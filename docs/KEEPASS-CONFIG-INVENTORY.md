@@ -100,7 +100,7 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
 | EscAction (None/Lock/Min/MinTray/Exit)   | Lock    | ⚠️ `general.escapeAction` 五种操作、默认锁定；弹窗/编辑优先与原生退出保存门禁已接入，真实 WebView/平台待验                     |
 | MinimizeToTray                           | false   | ✅ `security.minimizeToTray`                                                                                                   |
 | ShowFullPathInTitle                      | false   | ⚠️ `general.showFullPathInTitle`：配置/开关及原生 setTitle 已接入；平台运行待验                                                |
-| DropToBackAfterClipboardCopy             | false   | ❌（旧 gap 列为候选）                                                                                                          |
+| DropToBackAfterClipboardCopy             | false   | ❌ 复制设置未接入；main-only Windows 原生接口已提供，设置/锁定组合及真实平台待验                                               |
 | MinimizeAfterClipboardCopy               | false   | ❌                                                                                                                             |
 | MinimizeAfterAutoType                    | false   | ❌（当前无条件最小化）                                                                                                         |
 | MinimizeAfterLocking                     | true    | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                         |

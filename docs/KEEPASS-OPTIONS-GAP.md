@@ -150,7 +150,7 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 | Show recent files / max count                    | ✅ `general.recentFiles`（上限 8）                                                                             |
 | Always on top                                    | ✅ `general.alwaysOnTop`（本批实现）：Appearance → Window 开关，经 `set_always_on_top` Tauri 命令即时生效      |
 | Escape key action (None/Lock/Minimize/Tray/Exit) | ⚠️ `general.escapeAction` 默认 Lock；五种操作、编辑/弹窗优先和原生退出保存门禁已接入，真实 WebView/平台待验    |
-| Drop to background after copy                    | ❌ 未实现（复制后切回上次窗口）                                                                                |
+| Drop to background after copy                    | ❌ 未接入复制设置；已提供 Windows 原生接口。官方 Windows 交给后方可用窗口，Unix 临时最小化以失焦               |
 | Confirm before cmd:// / {CMD:...} / {REF:P@...}  | ❌ 未实现（TCATO/URL 执行确认）                                                                                |
 | Expiry soon days                                 | ✅ `security.expirySoonDays`（默认7天，开库提醒消费）                                                          |
 | Toolbar / columns config                         | ✅ `toolbarItems` / `entryColumns`                                                                             |

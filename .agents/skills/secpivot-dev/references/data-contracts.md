@@ -1,5 +1,21 @@
 # Data Contracts
 
+`drop_main_window_to_back()` is a desktop-registered, Windows-only command with
+an implicit calling WebviewWindow and `Result<bool,String>`. Non-main callers
+and unsupported platforms return WINDOW_ACTION_UNAVAILABLE. False means no
+eligible target, stale foreground/target, exhausted traversal or refused native
+activation; true means SetForegroundWindow accepted the request, not later focus
+confirmation. It checks the main HWND is still foreground, scans at most512
+successors with cycle detection and rechecks candidate metadata/foreground
+before activation. Own-process, invisible, untitled and shell windows are skipped;
+disabled/minimized/no-activate/tool windows are additionally excluded. It reads
+title length only and stores no external titles, handles across calls, clipboard
+contents or vault data. The final Win32 request is best-effort, not atomic with
+concurrent OS focus changes; no force/retry/minimize or focus-event suppression
+is introduced. No configuration field or automatic copy consumer is connected
+at this adapter stage. Synthetic policy/command checks and host native compilation
+do not prove real Windows handoff or native WebView behavior.
+
 `GeneralSettings.theme` / Rust `general.theme` accepts `dark`, `light`,
 `liquid-dark`, `liquid-light` and `custom`. Frontend and Rust normalization
 preserve all five; missing/invalid values keep the canonical Dark default.

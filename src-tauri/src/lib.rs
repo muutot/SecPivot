@@ -508,6 +508,8 @@ pub fn run() {
             commands::set_always_on_top,
             #[cfg(desktop)]
             commands::perform_window_action,
+            #[cfg(desktop)]
+            commands::drop_main_window_to_back,
             commands::open_vault,
             commands::create_vault,
             commands::close_vault,

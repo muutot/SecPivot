@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`platform/focus/drop_to_back.rs` owns bounded Windows Z-order traversal and
+best-effort activation; its child tests inject nonsecret window metadata and
+focus changes. `commands/window.rs::drop_main_window_to_back` is registered
+desktop-only in lib.rs, rejects non-main callers and returns native acceptance
+as a bool. `tests/window-focus.test.mjs` executes the complete command body with
+synthetic Tauri/native boundaries. No settings or clipboard consumer is connected
+at this adapter stage; real WebView/Windows focus and other platforms remain open.
+
 `lib/styles/liquid-glass.css`, imported by app.css, owns only the independent
 liquid-dark/liquid-light material variables and accessibility gates.
 `lib/utils/liquid-glass.ts` owns bounded, geometry-only rim maps and the

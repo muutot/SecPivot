@@ -61,3 +61,12 @@ pub(crate) fn perform_window_action(
         }
     }
 }
+
+/// Explicit Windows-only handoff; no implicit clipboard or lock side effects.
+#[tauri::command]
+pub(crate) fn drop_main_window_to_back(window: tauri::WebviewWindow) -> Result<bool, String> {
+    if window.label() != "main" {
+        return Err("WINDOW_ACTION_UNAVAILABLE".into());
+    }
+    crate::platform::focus::drop_main_to_back(&window)
+}

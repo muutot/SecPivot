@@ -5,6 +5,9 @@
 //! through `WM_CHAR` messages, which — unlike simulated key presses — are not
 //! observable by low-level keyboard hooks.
 
+mod drop_to_back;
+pub(crate) use drop_to_back::drop_main_to_back;
+
 /// Title of the foreground window, if one can be read.
 pub fn foreground_window_title() -> Option<String> {
     #[cfg(target_os = "windows")]
