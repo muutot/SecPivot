@@ -601,11 +601,27 @@ pub struct TotpCode {
     pub counter: Option<u64>,
 }
 
-/// A single historical snapshot of an entry (see `Entry.history`). Passwords
-/// are never serialized: restoring a version validates its selection token.
+/// Exact optional time metadata; no defaults or lossy JavaScript numbers.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryTimes {
+    pub created: Option<String>,
+    pub modified: Option<String>,
+    pub accessed: Option<String>,
+    pub expiry: Option<String>,
+    pub expires_enabled: Option<bool>,
+    /// Decimal text preserves every native count through JavaScript/JSON.
+    pub usage_count: Option<String>,
+    pub location_changed: Option<String>,
+}
+
+/// Historical content with both sides of its read-only time comparison.
+/// Passwords are never serialized; restoration validates the selection token.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryVersion {
+    pub times: HistoryTimes,
+    pub current_times: HistoryTimes,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub linked_fields: Option<super::LinkedFieldSet>,
     /// Position in the history list (0 = most recent snapshot).
@@ -662,6 +678,7 @@ pub struct HistoryItemChange {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryDiff {
+    pub created: bool,
     pub title: bool,
     pub username: bool,
     /// Whether the password text differs; the values themselves never leave

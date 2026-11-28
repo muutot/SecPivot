@@ -1,5 +1,18 @@
 # Project Structure and Runtime Surfaces
 
+`vault/dto.rs::HistoryTimes` and `vault/entries.rs::history_times` own exact
+nullable time projections for both sides of each HistoryVersion native read.
+`history_diff` adds creation and raw expiry/enabled identity, shared by the
+timeline. `utils/history-times.ts` owns seven read-only rows; `utils/date.ts`
+formats local date/time to seconds. HistoryVersionDialog composes existing
+Metadata rows/change badges/value switches and resets switches on selection
+replacement. ChangeTimelineDialog labels creation and expiry changes.
+`vault/history_metadata_tests.rs` covers masking, null/zero/native maximum,
+bookkeeping exclusion, timeline, KDBX reopen and unchanged session/token;
+`tests/history-times.test.mjs` executes the complete compiled production dialog
+script as well as row/date helpers. Separate synthetic browser previews exercise
+seven theme/language/viewport cases, including keyboard use and replacement.
+
 `platform/focus/drop_to_back.rs` owns bounded Windows Z-order traversal and
 best-effort activation; its child tests inject nonsecret window metadata and
 focus changes. `commands/window.rs::drop_main_window_to_back` is registered
@@ -776,7 +789,8 @@ access/usage/move deduplication controls, plus restored creation, fresh access,
 known/missing/saturated usage counts and pre-restore Times retained for undo.
 entries.rs restores ordinary snapshot Times while retaining location, then touches
 modification/access and increments a known count. Missing count stays absent;
-overflow saturates. The GUI history metadata view remains separate work.
+overflow saturates. The GUI now displays the same-read seven-field time pair
+through the HistoryTimes contract described above; native WebView remains unverified.
 Current same-time content conflicts still fail before database publication.
 It completes ordinary Times metadata from actual entry/group Created/Updated
 winners, preserving independently merged LocationChanged and previous parent.

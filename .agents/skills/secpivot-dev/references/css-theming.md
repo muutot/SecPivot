@@ -1,5 +1,13 @@
 # Project-wide UI Style and Theming
 
+HistoryVersionDialog's seven time rows reuse the existing field/read-value,
+diff badge, read-pre and swap button chrome. The scoped group only adds a
+full-width auto-fit grid,10px gaps,zero field margins and6px wrapped row padding.
+It introduces no palette, font, surface or theme token. Chinese/English light,
+dark, custom and both liquid-mode desktop/320px isolated Chrome previews confirm
+contained values, identical Cascadia stacks, mouse/Enter switches, selection reset
+and keyboard Close. These synthetic previews do not prove native WebView behavior.
+
 Security grouping uses the existing SettingsDialog secondary navigation and
 SecuritySettingsPanel card layout. Five localized groups share the existing
 single-line scrolling row, focus outlines and compact metrics. No new CSS,

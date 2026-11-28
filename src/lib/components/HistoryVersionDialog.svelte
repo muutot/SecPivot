@@ -8,7 +8,8 @@
     AttachmentInfo,
     WebsiteMode,
   } from "$lib/types/vault";
-  import { formatLocalDate } from "$lib/utils/date";
+  import { formatLocalDateTime } from "$lib/utils/date";
+  import { historyTimeRows } from "$lib/utils/history-times";
   import { formatBytes } from "$lib/utils/format";
   import { vault } from "$lib/services/vault";
   import { appSettings } from "$lib/services/settings";
@@ -54,6 +55,9 @@
     const selection = { index: version.index, selectionToken: version.selectionToken };
     untrack(() => {
       showCurrent.websiteRules = false;
+      for (const key of Object.keys(showCurrent)) {
+        if (key.startsWith("time:")) delete showCurrent[key];
+      }
       ruleView = initialHistoryRuleView();
     });
     const controller = new HistoryRuleView(
@@ -116,6 +120,8 @@
   const linkedFieldsDiff = $derived(diff.linkedFields === true);
   const favoriteDiff = $derived(diff.favorite);
   const passwordDiff = $derived(diff.password);
+  const timeRows = $derived(historyTimeRows(version.times, version.currentTimes));
+  const timeDiffCount = $derived(timeRows.filter((row) => row.changed).length);
 
   const fieldsGroupDiff = $derived(
     titleDiff || usernameDiff || expiresDiff || urlDiff || notesDiff || tagsDiff || passwordDiff,
@@ -127,7 +133,8 @@
       qualityCheckDiff ||
       colorDiff ||
       websiteRulesDiff ||
-      linkedFieldsDiff,
+      linkedFieldsDiff ||
+      timeDiffCount > 0,
   );
 
   type FieldChange = "unchanged" | "added" | "removed" | "modified";
@@ -271,7 +278,7 @@
       (passwordDiff ? 1 : 0) +
       (urlDiff ? 1 : 0) +
       (notesDiff ? 1 : 0) +
-      (expiresDiff ? 1 : 0) +
+      (timeRows.length ? timeDiffCount : expiresDiff ? 1 : 0) +
       (tagsDiff ? 1 : 0) +
       (hasTotpDiff ? 1 : 0) +
       (iconDiff ? 1 : 0) +
@@ -293,7 +300,13 @@
   }
 
   function fmtDate(value: string | null | undefined): string {
-    return value ? formatLocalDate(value, dateLocale) : t(lang, "history.none");
+    return value ? formatLocalDateTime(value, dateLocale) : t(lang, "history.none");
+  }
+
+  function timeValue(value: string | boolean | null, date: boolean): string {
+    if (value === null) return t(lang, "history.notRecorded");
+    if (typeof value === "boolean") return t(lang, value ? "history.enabled" : "history.disabled");
+    return date ? formatLocalDateTime(value, dateLocale) : value;
   }
 
   function fieldTipValue(value: string | undefined, isProtected: boolean | undefined): string {
@@ -332,7 +345,7 @@
 
 <ModalShell
   title={t(lang, "history.title")}
-  description={`${version.modified ? formatLocalDate(version.modified, dateLocale) : t(lang, "detail.unknownTime")}${totalDiffs > 0 ? ` · ${t(lang, "history.diffs", { count: totalDiffs })}` : ""}`}
+  description={`${version.modified ? formatLocalDateTime(version.modified, dateLocale) : t(lang, "detail.unknownTime")}${totalDiffs > 0 ? ` · ${t(lang, "history.diffs", { count: totalDiffs })}` : ""}`}
   size="large"
   scrollable
   closeOnEscape
@@ -431,10 +444,9 @@
           <span class="field-label">{t(lang, "editor.title")}</span>
           <div class="read-value" class:changed={titleDiff}>
             {#if titleDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-            <span class="read-text"
-              >{(showCurrent.title ? entry.title : version.title) ||
-                t(lang, "common.untitled")}</span
-            >
+            <span class="read-text">
+              {(showCurrent.title ? entry.title : version.title) || t(lang, "common.untitled")}
+            </span>
             {#if titleDiff}{@render swapBtn("title")}{/if}
           </div>
         </div>
@@ -453,9 +465,9 @@
             <span class="field-label">{t(lang, "tcato.username")}</span>
             <div class="read-value" class:changed={usernameDiff}>
               {#if usernameDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-              <span class="read-text"
-                >{(showCurrent.username ? entry.username : version.username) || "—"}</span
-              >
+              <span class="read-text">
+                {(showCurrent.username ? entry.username : version.username) || "—"}
+              </span>
               {#if usernameDiff}{@render swapBtn("username")}{/if}
             </div>
           </div>
@@ -463,9 +475,9 @@
             <span class="field-label">{t(lang, "detail.expires")}</span>
             <div class="read-value" class:changed={expiresDiff}>
               {#if expiresDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-              <span class="read-text"
-                >{fmtDate(showCurrent.expires ? entry.expires : version.expires)}</span
-              >
+              <span class="read-text">
+                {fmtDate(showCurrent.expires ? entry.expires : version.expires)}
+              </span>
               {#if expiresDiff}{@render swapBtn("expires")}{/if}
             </div>
           </div>
@@ -484,9 +496,9 @@
           <span class="field-label">{t(lang, "detail.notes")}</span>
           <div class="read-value read-area" class:changed={notesDiff}>
             {#if notesDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-            <span class="read-text read-pre"
-              >{(showCurrent.notes ? entry.notes : version.notes) || "—"}</span
-            >
+            <span class="read-text read-pre">
+              {(showCurrent.notes ? entry.notes : version.notes) || "—"}
+            </span>
             {#if notesDiff}{@render swapBtn("notes")}{/if}
           </div>
         </div>
@@ -502,17 +514,41 @@
       </div>
     {:else if activeTab === "meta"}
       <div class="meta-grid" role="tabpanel">
+        {#if timeRows.length}
+          <div class="history-times" role="group" aria-label={t(lang, "history.times")}>
+            {#each timeRows as row (row.key)}
+              <div class="field">
+                <span class="field-label">{t(lang, row.label)}</span>
+                <div class="read-value history-time-value" class:changed={row.changed}>
+                  {#if row.changed}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
+                  <span
+                    class="read-text read-pre"
+                    title={String(
+                      (showCurrent[`time:${row.key}`] ? row.currentValue : row.value) ?? "",
+                    )}
+                  >
+                    {timeValue(
+                      showCurrent[`time:${row.key}`] ? row.currentValue : row.value,
+                      row.date,
+                    )}
+                  </span>
+                  {#if row.changed}{@render swapBtn(`time:${row.key}`)}{/if}
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
         {#if websiteRulesDiff || version.hasWebsiteRules || entry.hasWebsiteRules}
           <div class="read-value website-policy" class:changed={websiteRulesDiff}>
             {#if websiteRulesDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
             <AppIcon name="globe" size={12} />
-            <span class="read-text"
-              >{t(lang, "editor.websiteRules")}: {(
+            <span class="read-text">
+              {t(lang, "editor.websiteRules")}: {(
                 showCurrent.websiteRules ? entry.hasWebsiteRules : version.hasWebsiteRules
               )
                 ? t(lang, "history.websiteRulesPresent")
-                : t(lang, "history.websiteRulesAbsent")}</span
-            >
+                : t(lang, "history.websiteRulesAbsent")}
+            </span>
             {#if websiteRulesDiff}{@render swapBtn("websiteRules")}{/if}
             <Button variant="action" onclick={viewRules}>
               {t(lang, ruleView.visible ? "history.websiteHide" : "history.websiteView")}
@@ -533,8 +569,9 @@
                     variant="action"
                     onclick={() =>
                       void ruleController?.load(showCurrent.websiteRules ? "current" : "version")}
-                    >{t(lang, "editor.websiteRetry")}</Button
                   >
+                    {t(lang, "editor.websiteRetry")}
+                  </Button>
                 {:else if ruleView.ready}
                   {#if ruleView.value?.bitwarden}
                     <p class="website-source">{t(lang, "editor.websiteBitwardenHint")}</p>
@@ -566,24 +603,24 @@
         <div class="read-value" class:changed={hasTotpDiff}>
           {#if hasTotpDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
           <AppIcon name="key" size={12} />
-          <span class="read-text"
-            >{(showCurrent.totp ? entry.hasTotp : version.hasTotp)
+          <span class="read-text">
+            {(showCurrent.totp ? entry.hasTotp : version.hasTotp)
               ? t(lang, "history.hasTotp")
-              : t(lang, "history.noTotp")}</span
-          >
+              : t(lang, "history.noTotp")}
+          </span>
           {#if hasTotpDiff}{@render swapBtn("totp")}{/if}
         </div>
         {#if linkedFieldsDiff || version.linkedFields?.links.length || entry.linkedFields?.links.length}
           <div class="read-value website-policy" class:changed={linkedFieldsDiff}>
             {#if linkedFieldsDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
             <AppIcon name="link" size={12} />
-            <span class="read-text"
-              >{t(lang, "editor.linkedFields")}: {t(lang, "history.linkedCount", {
+            <span class="read-text">
+              {t(lang, "editor.linkedFields")}: {t(lang, "history.linkedCount", {
                 count:
                   (showCurrent.linkedFields ? entry.linkedFields : version.linkedFields)?.links
                     .length ?? 0,
-              })}</span
-            >
+              })}
+            </span>
             {#if linkedFieldsDiff}{@render swapBtn("linkedFields")}{/if}
           </div>
         {/if}
@@ -596,31 +633,30 @@
         <div class="read-value" class:changed={favoriteDiff}>
           {#if favoriteDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
           <AppIcon name="star" size={12} filled={version.favorite} />
-          <span class="read-text"
-            >{(showCurrent.favorite ? entry.favorite : version.favorite)
+          <span class="read-text">
+            {(showCurrent.favorite ? entry.favorite : version.favorite)
               ? t(lang, "detail.favorited")
-              : t(lang, "detail.notFavorited")}</span
-          >
+              : t(lang, "detail.notFavorited")}
+          </span>
           {#if favoriteDiff}{@render swapBtn("favorite")}{/if}
         </div>
         <div class="read-value" class:changed={qualityCheckDiff}>
           {#if qualityCheckDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
           <AppIcon name="shield" size={12} />
-          <span class="read-text"
-            >{(showCurrent.qualityCheck ? entry.qualityCheck : version.qualityCheck)
+          <span class="read-text">
+            {(showCurrent.qualityCheck ? entry.qualityCheck : version.qualityCheck)
               ? t(lang, "history.qualityOn")
-              : t(lang, "history.qualityOff")}</span
-          >
+              : t(lang, "history.qualityOff")}
+          </span>
           {#if qualityCheckDiff}{@render swapBtn("qualityCheck")}{/if}
         </div>
         {#if colorDiff || version.color}
           <div class="read-value" class:changed={colorDiff}>
             {#if colorDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
             <span class="color-swatch" style:--swatch={version.color ?? "transparent"}></span>
-            <span class="read-text"
-              >{(showCurrent.color ? entry.color : version.color) ??
-                t(lang, "history.noColor")}</span
-            >
+            <span class="read-text">
+              {(showCurrent.color ? entry.color : version.color) ?? t(lang, "history.noColor")}
+            </span>
             {#if colorDiff}{@render swapBtn("color")}{/if}
           </div>
         {/if}
@@ -642,8 +678,10 @@
                   <span
                     class="diff-badge"
                     class:added={row.change === "added"}
-                    class:removed={row.change === "removed"}>{badgeLabel(row.change)}</span
+                    class:removed={row.change === "removed"}
                   >
+                    {badgeLabel(row.change)}
+                  </span>
                 {/if}
               </span>
               <div
@@ -701,8 +739,10 @@
                   <span
                     class="diff-badge"
                     class:added={row.change === "added"}
-                    class:removed={row.change === "removed"}>{badgeLabel(row.change)}</span
+                    class:removed={row.change === "removed"}
                   >
+                    {badgeLabel(row.change)}
+                  </span>
                 {/if}
               </span>
               <div
@@ -737,8 +777,10 @@
                   <span
                     class="diff-badge"
                     class:added={row.change === "added"}
-                    class:removed={row.change === "removed"}>{badgeLabel(row.change)}</span
+                    class:removed={row.change === "removed"}
                   >
+                    {badgeLabel(row.change)}
+                  </span>
                 {/if}
               </span>
               <div
@@ -788,6 +830,22 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 6px;
+  }
+
+  .history-times {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 10px;
+  }
+
+  .history-times .field {
+    margin-bottom: 0;
+  }
+
+  .history-time-value {
+    flex-wrap: wrap;
+    padding-block: 6px;
   }
 
   .website-policy {

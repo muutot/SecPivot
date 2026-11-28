@@ -1,5 +1,19 @@
 # Data Contracts
 
+`get_entry_history` now returns `HistoryVersion.times` and `currentTimes` from
+the same native read. Each `HistoryTimes` contains seven explicit nullable fields:
+created, modified, accessed, expiry, expiresEnabled, usageCount and locationChanged.
+Raw inactive expiry dates and missing flags/counts are retained; `usageCount` is
+decimal text, preserving every native `usize` through JSON/JavaScript. This does
+not expand the dependency's integer domain on a 32-bit target. `HistoryDiff.created`
+compares creation; `expires` compares raw expiry and optional enabled status.
+Modification/access/usage/location remain excluded from content identity, while
+the read-only Metadata tab displays and counts all seven raw differences once.
+Both sides of this time comparison use the retained pair, not a newer renderer
+entry snapshot. The existing effective `expires` projection remains nullable.
+Header/date values include local time to seconds; timeline chips label creation
+and expiry changes. No command argument, mutation or application setting is added.
+
 SecuritySettingsSection is a UI-only type: lock/clipboard/masterKey/saving/expiry.
 SettingsDialog owns the selected securityTab and sends section to the existing
 SecuritySettingsPanel; its optional all default preserves standalone composition.
@@ -1571,8 +1585,8 @@ The database meta name and description (`DatabaseName`/`DatabaseDescription`) ar
 | `DatabaseSettingsPatch` | Partial write: `kdf?: "Aes"|"Argon2"|"Argon2id"`, `kdfParameters?: KdfParameters`, `cipher?: "Aes256"|"ChaCha20"`, `compression?: "None"|"Gzip"` (present values re-encrypt), `historyMaxItems?: number|null`, `historyMaxSize?: number|null`, `recycleBinEnabled?: boolean|null`, `entryTemplatesGroup?: string|null` (invalid UUID rejected) — omitted fields are kept, explicit `null` resets to KeePass defaults. `Twofish` is read-compatible through `DatabaseSettings` but is not a writable patch value. |
 | `SecurityReport` | `total: number`, `empty: string[]`, `weak: WeakEntry[]`, `duplicates: DuplicatePasswords[]` (server-side analysis; no passwords leave the session) |
 | `MutationDelta` | Tagged union: `{ kind: "favorite", revision, uuid, favorite, modified: String, size: u64 }` or `{ kind: "groupsExpanded", revision, groups: Record<uuid, boolean> }`. Returned by small mutations instead of a rebuilt tree; the renderer applies it to its cached `VaultState` |
-| `HistoryVersion` | `index`, `selectionToken`, `modified?`, `title`, `username`, `url`, `notes`, `expires?`, `hasTotp`, `hasWebsiteRules`, `icon?`, `customIcon?`, `tags?`, `color?`, `favorite`, `qualityCheck`, `customData: CustomDataEntry[]`, `customFields: CustomField[]`, `attachments: AttachmentInfo[]`, `diff: HistoryDiff` (token-bound indexes into the entry's history, newest first; mirrors `VaultEntry` minus the read-only `uuid`/`groupUuid`/`created`/`expired`) |
-| `HistoryDiff` / `HistoryItemChange` | Backend-computed per-field difference between one snapshot and the entry's current state (`entries.rs::history_diff`): booleans `title`, `username`, `password`, `url`, `notes`, `expires`, `hasTotp`, `icon`, `color`, `tags`, `favorite`, `qualityCheck`, `websiteRules` plus item lists `customFields`/`customData`/`attachments` of `{ name, change: "added"\|"removed"\|"modified" }`. Computed backend-side so the password and protected custom-field values (never serialized to the renderer) still take part; only change flags cross the wire. The managed website policy and KPRPC JSON stay excluded from custom-field lists; website policy changes have their dedicated boolean |
+| `HistoryVersion` | `index`, `selectionToken`, `times: HistoryTimes`, `currentTimes: HistoryTimes`, `modified?`, `title`, `username`, `url`, `notes`, `expires?`, `hasTotp`, `hasWebsiteRules`, `icon?`, `customIcon?`, `tags?`, `color?`, `favorite`, `qualityCheck`, `customData: CustomDataEntry[]`, `customFields: CustomField[]`, `attachments: AttachmentInfo[]`, `diff: HistoryDiff` (token-bound indexes into the entry's history, newest first; both time projections are captured in the same native read) |
+| `HistoryDiff` / `HistoryItemChange` | Backend-computed per-field difference between one snapshot and the entry's current state (`entries.rs::history_diff`): booleans `created`, `title`, `username`, `password`, `url`, `notes`, `expires`, `hasTotp`, `icon`, `color`, `tags`, `favorite`, `qualityCheck`, `websiteRules`, `linkedFields` plus item lists `customFields`/`customData`/`attachments` of `{ name, change: "added"\|"removed"\|"modified" }`. Creation and raw expiry/enabled flags retain optional identity; bookkeeping is excluded. Computed backend-side so password/protected custom values take part without serialization. Managed website/link policies have dedicated booleans and remain excluded from custom-field lists with KPRPC JSON |
 | `EntryStorage` | `fields`, `attachments`, `history`, `total` (byte sizes; `total = fields + attachments + history`) |
 
 `WeakEntry` = `{ uuid, bits }`; `DuplicatePasswords` = `{ count, uuids }`; `SimilarPasswordGroup` = `{ entries: SimilarEntry[] }` where `SimilarEntry` = `{ uuid, title, username }` — similar-password clusters (at most two edits apart), passwords never included.

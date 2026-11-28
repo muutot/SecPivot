@@ -210,7 +210,7 @@ pub use self::dto::{
     DuplicatePasswords, EntryAutoTypeConfig, EntryAutoTypeInput, EntryInput, EntryPatch,
     EntryStorage, ExpiredEntry, FaviconFetch, FaviconJob, FaviconProgress, FaviconReport,
     GroupAutoTypeConfig, GroupAutoTypeInput, GroupInput, HibpProgress, HistoryCleanResult,
-    HistoryDiff, HistoryItemChange, HistoryVersion, ImportEntryInput, MutationDelta,
+    HistoryDiff, HistoryItemChange, HistoryTimes, HistoryVersion, ImportEntryInput, MutationDelta,
     MutationStatus, SecurityReport, SessionInfo, SimilarEntry, SimilarPasswordGroup,
     TempAttachmentRef, TotpCode, VaultEntry, VaultGroup, VaultOpenResult, VaultState, WeakEntry,
     WritableDatabaseCipher,

@@ -588,6 +588,7 @@ export interface HistoryItemChange {
  * protected custom-field values (never serialized to the renderer) still
  * take part; only change flags cross the wire. */
 export interface HistoryDiff {
+  created: boolean;
   title: boolean;
   username: boolean;
   /** Whether the password text differs; values never leave the backend. */
@@ -617,7 +618,22 @@ export interface HistorySelection {
 
 export type HistoryRuleSource = "version" | "current";
 
+/** Exact optional native time metadata. Counts use decimal text to preserve
+ * every representable native integer across the JSON/JavaScript boundary. */
+export interface HistoryTimes {
+  created: string | null;
+  modified: string | null;
+  accessed: string | null;
+  expiry: string | null;
+  expiresEnabled: boolean | null;
+  usageCount: string | null;
+  locationChanged: string | null;
+}
+
 export interface HistoryVersion extends HistorySelection {
+  times: HistoryTimes;
+  /** Current counterpart captured by the same native history read. */
+  currentTimes: HistoryTimes;
   linkedFields?: LinkedFieldSet;
   modified: string | null;
   title: string;

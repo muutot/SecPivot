@@ -1,5 +1,14 @@
 # Security Model
 
+History time comparisons serialize only ordinary date/flag/count metadata.
+The historical/current pair comes from one native read without touching the
+database, dirty/revision flags or selection token. Password/protected-field
+masking stays in the existing history mapper. Display/switching neither reads
+credentials nor invokes a vault mutation; replacement selection/session/entry
+clears time switches through the existing history controller ownership effect.
+Synthetic DTO, real temporary KDBX reopen and compiled-dialog/browser checks
+cover these boundaries; native WebView/client/provider execution remains separate.
+
 Copy-window follow-ups retain one nonsecret ticket, never clipboard text, hashes
 or external window titles. The ticket binds the successful copy generation and
 deadline to native active lifetime/revision and its one-shot end signal.

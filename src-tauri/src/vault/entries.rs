@@ -218,10 +218,6 @@ fn diff_attachments(
 pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) -> HistoryDiff {
     let field_of =
         |entry: &EntryRef<'_>, field: &str| entry.get(field).unwrap_or_default().to_owned();
-    let expires_of = |entry: &EntryRef<'_>| match entry.times.expires {
-        Some(true) => entry.times.expiry.map(format_iso),
-        _ => None,
-    };
     let icon_ids = |entry: &EntryRef<'_>| match entry.icon() {
         Some(Icon::BuiltIn(id)) => (Some(*id as u32), None::<String>),
         Some(Icon::Custom(id)) => (None, Some(id.uuid().to_string())),
@@ -240,12 +236,14 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
     let current_fields = visible_custom_fields(current);
 
     HistoryDiff {
+        created: historical.times.creation != current.times.creation,
         title: field_of(historical, FIELD_TITLE) != field_of(current, FIELD_TITLE),
         username: field_of(historical, FIELD_USERNAME) != field_of(current, FIELD_USERNAME),
         password: field_of(historical, FIELD_PASSWORD) != field_of(current, FIELD_PASSWORD),
         url: field_of(historical, FIELD_URL) != field_of(current, FIELD_URL),
         notes: field_of(historical, FIELD_NOTES) != field_of(current, FIELD_NOTES),
-        expires: expires_of(historical) != expires_of(current),
+        expires: historical.times.expiry != current.times.expiry
+            || historical.times.expires != current.times.expires,
         has_totp: entry_has_otp(historical) != entry_has_otp(current),
         icon: historical_icon != current_icon || historical_custom_icon != current_custom_icon,
         color: historical
@@ -286,6 +284,20 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
                 })
                 .collect::<Vec<_>>(),
         ),
+    }
+}
+
+/// Project optional values literally. Do not invent defaults for missing dates,
+/// disabled expiry, or usage counts; both compared entries stay native-owned.
+fn history_times(times: &Times) -> HistoryTimes {
+    HistoryTimes {
+        created: times.creation.map(format_iso),
+        modified: times.last_modification.map(format_iso),
+        accessed: times.last_access.map(format_iso),
+        expiry: times.expiry.map(format_iso),
+        expires_enabled: times.expires,
+        usage_count: times.usage_count.map(|count| count.to_string()),
+        location_changed: times.location_changed.map(format_iso),
     }
 }
 
@@ -741,6 +753,8 @@ impl VaultSession {
         Ok((0..count)
             .filter_map(|index| entry.historical(index).map(|h| (index, h)))
             .map(|(index, historical)| HistoryVersion {
+                times: history_times(&historical.times),
+                current_times: history_times(&entry.times),
                 index,
                 selection_token: self.history_selection_token(id, index),
                 diff: history_diff(&historical, &entry),

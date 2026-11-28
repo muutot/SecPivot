@@ -32,6 +32,15 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 ## Backend / vault
 
+- **History time metadata must preserve missing values and integer precision.**
+  Effective expiry hides inactive dates, and missing enabled/count values differ
+  from false/zero. Project both raw Times in the same native read; display seven
+  nullable rows and send usage counts as decimal text instead of JS numbers.
+  The native model still uses usize, so text does not enlarge its32-bit domain.
+  Compare creation/raw expiry/enabled for content identity, keeping modification,
+  access, usage and location as visible bookkeeping. Count raw rows once and
+  clear comparison switches when the retained history selection changes.
+
 - **Equal-time group comparison must retain creation and expiry identity.**
   The dependency clears all Times during group comparison, hiding changed
   creation, expiry date and enabled status. Capture first-party candidates after

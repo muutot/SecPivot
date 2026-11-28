@@ -52,12 +52,13 @@
     keyof Omit<HistoryDiff, "customFields" | "customData" | "attachments">,
     I18nKey
   > = {
+    created: "detail.created",
     title: "editor.title",
     username: "tcato.username",
     password: "tcato.password",
     url: "detail.url",
     notes: "detail.notes",
-    expires: "history.expired",
+    expires: "detail.expires",
     hasTotp: "timeline.totp",
     icon: "editor.iconSection",
     color: "history.color",

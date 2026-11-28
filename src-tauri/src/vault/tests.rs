@@ -12,6 +12,9 @@ mod merge_history_tests;
 #[path = "merge_times_tests.rs"]
 mod merge_times_tests;
 
+#[path = "history_metadata_tests.rs"]
+mod history_metadata_tests;
+
 fn kdf_overflow_fixtures() -> [&'static [u8]; 2] {
     [
         include_bytes!("../../../tests/fixtures/kdf-overflow-iterations.kdbx"),
