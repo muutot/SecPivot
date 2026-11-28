@@ -1,5 +1,11 @@
 # Data Contracts
 
+SecuritySettingsSection is a UI-only type: lock/clipboard/masterKey/saving/expiry.
+SettingsDialog owns the selected securityTab and sends section to the existing
+SecuritySettingsPanel; its optional all default preserves standalone composition.
+Changing sections neither writes a preference nor changes any security default.
+Existing setting cards retain their updateSecurity/updateIntegration owners.
+
 `drop_main_window_to_back()` is a desktop-registered, Windows-only command with
 an implicit calling WebviewWindow and `Result<bool,String>`. Non-main callers
 and unsupported platforms return WINDOW_ACTION_UNAVAILABLE. False means no

@@ -27,6 +27,7 @@
   type AppearanceTab = "theme" | "display" | "window" | "layout" | "toolbar";
   type RemoteTab = "s3" | "webdav";
   type IntegrationsTab = "http" | "rpc" | "url";
+  type SecurityTab = "lock" | "clipboard" | "masterKey" | "saving" | "expiry";
 
   interface Props {
     onclose: () => void;
@@ -60,6 +61,7 @@
   let active: Section = $state("general");
   let generalTab: GeneralTab = $state("general");
   let appearanceTab: AppearanceTab = $state("theme");
+  let securityTab: SecurityTab = $state("lock");
   let remoteTab: RemoteTab = $state("s3");
   let integrationsTab: IntegrationsTab = $state("http");
   let mobileNavOpen = $state(false);
@@ -69,11 +71,13 @@
       ? generalTab
       : active === "appearance"
         ? appearanceTab
-        : active === "remote"
-          ? remoteTab
-          : active === "integrations"
-            ? integrationsTab
-            : null,
+        : active === "security"
+          ? securityTab
+          : active === "remote"
+            ? remoteTab
+            : active === "integrations"
+              ? integrationsTab
+              : null,
   );
 
   const sections: {
@@ -115,6 +119,13 @@
       icon: "shield",
       title: t(lang, "nav.security.title"),
       description: t(lang, "nav.security.description"),
+      tabs: [
+        { id: "lock", label: t(lang, "nav.security.lock") },
+        { id: "clipboard", label: t(lang, "nav.security.clipboard") },
+        { id: "masterKey", label: t(lang, "nav.security.masterKey") },
+        { id: "saving", label: t(lang, "nav.security.saving") },
+        { id: "expiry", label: t(lang, "nav.security.expiry") },
+      ],
     },
     {
       id: "keyboard",
@@ -192,6 +203,7 @@
             active = section.id;
             if (section.id === "general") generalTab = "general";
             if (section.id === "appearance") appearanceTab = "theme";
+            if (section.id === "security") securityTab = "lock";
             if (section.id === "remote") remoteTab = "s3";
             if (section.id === "integrations") integrationsTab = "http";
             mobileNavOpen = false;
@@ -233,11 +245,11 @@
           <div class="settings-breadcrumb">{activeSection.title}</div>
         </div>
         <div class="settings-section-actions">
-          <span class="settings-count"
-            >{activeSection.tabs?.length
+          <span class="settings-count">
+            {activeSection.tabs?.length
               ? t(lang, "nav.groups", { count: activeSection.tabs.length })
-              : t(lang, "nav.page")}</span
-          >
+              : t(lang, "nav.page")}
+          </span>
           <button
             class="close-button"
             onclick={onclose}
@@ -261,6 +273,7 @@
               onclick={() => {
                 if (active === "general") generalTab = tab.id as GeneralTab;
                 if (active === "appearance") appearanceTab = tab.id as AppearanceTab;
+                if (active === "security") securityTab = tab.id as SecurityTab;
                 if (active === "remote") remoteTab = tab.id as RemoteTab;
                 if (active === "integrations") integrationsTab = tab.id as IntegrationsTab;
               }}
@@ -283,7 +296,7 @@
     {:else if active === "appearance"}
       <AppearanceSettingsPanel {onclose} showHeader={false} section={appearanceTab} />
     {:else if active === "security"}
-      <SecuritySettingsPanel {onclose} showHeader={false} />
+      <SecuritySettingsPanel {onclose} showHeader={false} section={securityTab} />
     {:else if active === "keyboard"}
       <KeyboardSettingsPanel {onclose} showHeader={false} />
     {:else if active === "database"}

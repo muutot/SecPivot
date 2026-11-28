@@ -1,5 +1,11 @@
 # Project-wide UI Style and Theming
 
+Security grouping uses the existing SettingsDialog secondary navigation and
+SecuritySettingsPanel card layout. Five localized groups share the existing
+single-line scrolling row, focus outlines and compact metrics. No new CSS,
+font, palette or theme token is introduced. Actual settings-route light/dark/
+custom and320px checks retain contained card widths and the root Cascadia stack.
+
 Copy-window preferences compose the existing SettingToggleCard/minimize icon in
 Appearance Window. Native capability controls disabled state; descriptions wrap
 within the canonical card. No font, palette, CSS declaration or metric changes.

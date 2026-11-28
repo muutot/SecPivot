@@ -8,6 +8,7 @@ export type Kdf = "Argon2id" | "Argon2" | "Aes";
 export type Cipher = "Aes256" | "ChaCha20";
 export type Compression = "None" | "Gzip";
 export type RemoteKind = "s3" | "webdav";
+export type SecuritySettingsSection = "lock" | "clipboard" | "masterKey" | "saving" | "expiry";
 export type RemoteProfilePath = `${RemoteKind}/${string}`;
 
 export interface SavedSearch {

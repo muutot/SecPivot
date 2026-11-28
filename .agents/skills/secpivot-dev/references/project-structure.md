@@ -15,6 +15,11 @@ cancels handoff after lock admission, while changed vault origins abort closure.
 Appearance Window exposes the default-off setting with the native capability gate.
 Real WebView/Windows focus, shared clipboard and other platforms remain open.
 
+SettingsDialog security navigation owns five UI sections and passes securityTab
+to SecuritySettingsPanel. The panel groups its existing cards into Lock & window,
+Clipboard, Master key, Saving and Expiry; standalone composition defaults to all.
+The UI-only SecuritySettingsSection type does not add a stored preference.
+
 `lib/styles/liquid-glass.css`, imported by app.css, owns only the independent
 liquid-dark/liquid-light material variables and accessibility gates.
 `lib/utils/liquid-glass.ts` owns bounded, geometry-only rim maps and the
