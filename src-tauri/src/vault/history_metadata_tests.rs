@@ -188,3 +188,164 @@ fn history_metadata_read_keeps_session_and_selection_unchanged() {
         flags
     );
 }
+
+fn foreground_pair(
+    old_color: Option<&str>,
+    current_color: Option<&str>,
+) -> (VaultSession, EntryId) {
+    let (mut db, id) = merge_base_db();
+    let mut old = (*db.entry(id).unwrap()).clone();
+    old.history = None;
+    old.foreground_color = old_color.map(|value| value.parse().unwrap());
+    old.times.last_modification = Some(merge_ts(20));
+    old.fields
+        .insert("Secret".into(), Value::protected("synthetic-color-secret"));
+    let mut entry = db.entry_mut(id).unwrap();
+    entry.foreground_color = current_color.map(|value| value.parse().unwrap());
+    entry.times.last_modification = Some(merge_ts(20));
+    entry.history = Some(History::from_entries(vec![old]));
+    (
+        VaultSession {
+            db: Some(db),
+            ..Default::default()
+        },
+        id,
+    )
+}
+
+#[test]
+fn history_foreground_projects_native_pair_and_distinguishes_unset_black_and_background() {
+    for (old, current) in [
+        (None, None),
+        (None, Some("#000000")),
+        (Some("#000000"), None),
+        (Some("#123456"), Some("#123456")),
+        (Some("#123456"), Some("#654321")),
+    ] {
+        let (mut session, id) = foreground_pair(old, current);
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .background_color = Some("#FF0000".parse().unwrap());
+        let versions = session.get_entry_history(&id.uuid().to_string()).unwrap();
+        let payload = serde_json::to_value(&versions[0]).unwrap();
+        assert!(
+            payload.get("foregroundColor").is_some(),
+            "unset historical color must be explicit"
+        );
+        assert!(
+            payload.get("currentForegroundColor").is_some(),
+            "current color must come from the same native read"
+        );
+        assert_eq!(payload["foregroundColor"], json!(old));
+        assert_eq!(payload["currentForegroundColor"], json!(current));
+        assert_eq!(payload["currentColor"], json!("#FF0000"));
+        assert_eq!(payload["diff"]["foregroundColor"], json!(old != current));
+        assert_eq!(payload["diff"]["color"], json!(true));
+        assert!(!payload.to_string().contains("synthetic-color-secret"));
+    }
+}
+
+#[test]
+fn history_foreground_timeline_compares_consecutive_versions_at_equal_timestamps() {
+    let (mut session, id) = foreground_pair(Some("#445566"), Some("#445566"));
+    let mut older = (*session.require_db().unwrap().entry(id).unwrap()).clone();
+    older.history = None;
+    older.foreground_color = Some("#112233".parse().unwrap());
+    let mut rows = session
+        .require_db()
+        .unwrap()
+        .entry(id)
+        .unwrap()
+        .history
+        .as_ref()
+        .unwrap()
+        .get_entries()
+        .to_vec();
+    rows.push(older);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .history = Some(History::from_entries(rows));
+    let versions =
+        serde_json::to_value(session.get_entry_history(&id.uuid().to_string()).unwrap()).unwrap();
+    assert_eq!(versions[0]["diff"]["foregroundColor"], json!(false));
+    assert_eq!(versions[1]["diff"]["foregroundColor"], json!(true));
+    assert_eq!(versions[1]["currentForegroundColor"], json!("#445566"));
+    let timeline = serde_json::to_value(session.change_timeline().unwrap()).unwrap();
+    assert_eq!(timeline.as_array().unwrap().len(), 2);
+    assert_eq!(timeline[0]["diff"]["foregroundColor"], json!(false));
+    assert_eq!(timeline[1]["diff"]["foregroundColor"], json!(true));
+    assert!(!timeline.to_string().contains("synthetic-color-secret"));
+}
+
+#[test]
+fn history_foreground_survives_kdbx_reopen_restore_undo_and_read_is_nonmutating() {
+    let dir = TempDir::new().unwrap();
+    let (mut session, id) = foreground_pair(Some("#123456"), Some("#654321"));
+    let path = dir.path().join("synthetic-foreground-history.kdbx");
+    save_database(
+        session.require_db().unwrap(),
+        &path,
+        DatabaseKey::new().with_password("synthetic-only"),
+    )
+    .unwrap();
+    session.open(&path, "synthetic-only", None).unwrap();
+    let before = session.require_db().unwrap().clone();
+    let flags = (session.dirty, session.revision, session.status_revision);
+    let first = session
+        .get_entry_history(&id.uuid().to_string())
+        .unwrap()
+        .remove(0);
+    let payload = serde_json::to_value(&first).unwrap();
+    assert_eq!(payload["foregroundColor"], json!("#123456"));
+    assert_eq!(payload["currentForegroundColor"], json!("#654321"));
+    assert_eq!(payload["diff"]["foregroundColor"], json!(true));
+    assert_eq!(
+        session.get_entry_history(&id.uuid().to_string()).unwrap()[0].selection_token,
+        first.selection_token
+    );
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!(
+        (session.dirty, session.revision, session.status_revision),
+        flags
+    );
+    session
+        .restore_entry_version(&id.uuid().to_string(), first.index, &first.selection_token)
+        .unwrap();
+    assert_eq!(
+        session
+            .require_db()
+            .unwrap()
+            .entry(id)
+            .unwrap()
+            .foreground_color
+            .as_ref()
+            .unwrap()
+            .to_string(),
+        "#123456"
+    );
+    let undo = session
+        .get_entry_history(&id.uuid().to_string())
+        .unwrap()
+        .remove(0);
+    session
+        .restore_entry_version(&id.uuid().to_string(), undo.index, &undo.selection_token)
+        .unwrap();
+    assert_eq!(
+        session
+            .require_db()
+            .unwrap()
+            .entry(id)
+            .unwrap()
+            .foreground_color
+            .as_ref()
+            .unwrap()
+            .to_string(),
+        "#654321"
+    );
+}

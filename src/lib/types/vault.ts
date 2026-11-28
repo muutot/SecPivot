@@ -599,6 +599,7 @@ export interface HistoryDiff {
   hasTotp: boolean;
   icon: boolean;
   color: boolean;
+  foregroundColor: boolean;
   tags: boolean;
   favorite: boolean;
   qualityCheck: boolean;
@@ -634,6 +635,10 @@ export interface HistoryVersion extends HistorySelection {
   times: HistoryTimes;
   /** Current counterpart captured by the same native history read. */
   currentTimes: HistoryTimes;
+  /** Exact nullable colors retained from the same native comparison read. */
+  foregroundColor: string | null;
+  currentForegroundColor: string | null;
+  currentColor: string | null;
   linkedFields?: LinkedFieldSet;
   modified: string | null;
   title: string;

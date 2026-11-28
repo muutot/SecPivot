@@ -91,6 +91,8 @@
     const selection = { index: version.index, selectionToken: version.selectionToken };
     untrack(() => {
       showCurrent.websiteRules = false;
+      showCurrent.foregroundColor = false;
+      showCurrent.color = false;
       for (const key of Object.keys(showCurrent)) {
         if (key.startsWith("time:")) delete showCurrent[key];
       }
@@ -151,6 +153,14 @@
   const hasTotpDiff = $derived(diff.hasTotp);
   const iconDiff = $derived(diff.icon);
   const colorDiff = $derived(diff.color);
+  const backgroundColor = $derived(
+    (showCurrent.color ? version.currentColor : version.color) ?? null,
+  );
+  const foregroundColorDiff = $derived(diff.foregroundColor === true);
+  const foregroundColor = $derived(
+    (showCurrent.foregroundColor ? version.currentForegroundColor : version.foregroundColor) ??
+      null,
+  );
   const qualityCheckDiff = $derived(diff.qualityCheck);
   const websiteRulesDiff = $derived(diff.websiteRules === true);
   const linkedFieldsDiff = $derived(diff.linkedFields === true);
@@ -168,6 +178,7 @@
       favoriteDiff ||
       qualityCheckDiff ||
       colorDiff ||
+      foregroundColorDiff ||
       websiteRulesDiff ||
       linkedFieldsDiff ||
       timeDiffCount > 0,
@@ -319,6 +330,7 @@
       (hasTotpDiff ? 1 : 0) +
       (iconDiff ? 1 : 0) +
       (colorDiff ? 1 : 0) +
+      (foregroundColorDiff ? 1 : 0) +
       (qualityCheckDiff ? 1 : 0) +
       (favoriteDiff ? 1 : 0) +
       (websiteRulesDiff ? 1 : 0) +
@@ -720,14 +732,30 @@
           </span>
           {#if qualityCheckDiff}{@render swapBtn("qualityCheck")}{/if}
         </div>
-        {#if colorDiff || version.color}
-          <div class="read-value" class:changed={colorDiff}>
-            {#if colorDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-            <span class="color-swatch" style:--swatch={version.color ?? "transparent"}></span>
-            <span class="read-text">
-              {(showCurrent.color ? entry.color : version.color) ?? t(lang, "history.noColor")}
-            </span>
-            {#if colorDiff}{@render swapBtn("color")}{/if}
+        {#if colorDiff || foregroundColorDiff || version.color || version.currentColor || version.foregroundColor || version.currentForegroundColor}
+          <div class="history-colors" role="group" aria-label={t(lang, "history.color")}>
+            <div class="field" role="group" aria-label={t(lang, "history.backgroundColor")}>
+              <span class="field-label">{t(lang, "history.backgroundColor")}</span>
+              <div class="read-value history-color-value" class:changed={colorDiff}>
+                {#if colorDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
+                <span class="color-swatch" style:--swatch={backgroundColor ?? "transparent"}></span>
+                <span class="read-text mono">{backgroundColor ?? t(lang, "history.noColor")}</span>
+                {#if colorDiff}{@render swapBtn("color")}{/if}
+              </div>
+            </div>
+            <div class="field" role="group" aria-label={t(lang, "history.foregroundColor")}>
+              <span class="field-label">{t(lang, "history.foregroundColor")}</span>
+              <div class="read-value history-color-value" class:changed={foregroundColorDiff}>
+                {#if foregroundColorDiff}<span class="diff-badge">
+                    {t(lang, "history.changed")}
+                  </span>{/if}
+                <span class="color-swatch" style:--swatch={foregroundColor ?? "transparent"}></span>
+                <span class="read-text mono">
+                  {foregroundColor ?? t(lang, "history.noForegroundColor")}
+                </span>
+                {#if foregroundColorDiff}{@render swapBtn("foregroundColor")}{/if}
+              </div>
+            </div>
           </div>
         {/if}
       </div>
@@ -902,18 +930,21 @@
     gap: 6px;
   }
 
-  .history-times {
+  .history-times,
+  .history-colors {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
     gap: 10px;
   }
 
-  .history-times .field {
+  .history-times .field,
+  .history-colors .field {
     margin-bottom: 0;
   }
 
-  .history-time-value {
+  .history-time-value,
+  .history-color-value {
     flex-wrap: wrap;
     padding-block: 6px;
   }

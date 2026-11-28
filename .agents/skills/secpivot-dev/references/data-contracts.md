@@ -1,5 +1,14 @@
 # Data Contracts
 
+HistoryVersion now retains nullable foregroundColor/currentForegroundColor and
+currentColor alongside its existing historical background color projection.
+All color values come from the same native get_entry_history read; explicit
+null current colors never fall back to a newer renderer entry. HistoryDiff adds
+foregroundColor, comparing native optional colors independently from background.
+The shared comparator feeds consecutive-version timeline events too. Metadata
+counts each changed color once and both text/swatch switches use the retained
+pair. No command argument, preference, mutation or credential read is added.
+
 HistoryVersionDialog reads current-only protected custom fields through the
 existing get_custom_field_value command, routed to its captured sessionId prop.
 Historical fields remain unfetchable. Acceptance requires the original keyed

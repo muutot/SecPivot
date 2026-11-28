@@ -622,6 +622,11 @@ pub struct HistoryTimes {
 pub struct HistoryVersion {
     pub times: HistoryTimes,
     pub current_times: HistoryTimes,
+    /// Native foreground colors from this same historical/current read.
+    /// Explicit null means unset, distinct from an explicit black color.
+    pub foreground_color: Option<String>,
+    pub current_foreground_color: Option<String>,
+    pub current_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub linked_fields: Option<super::LinkedFieldSet>,
     /// Position in the history list (0 = most recent snapshot).
@@ -691,6 +696,7 @@ pub struct HistoryDiff {
     /// Built-in icon or custom-icon reference changed.
     pub icon: bool,
     pub color: bool,
+    pub foreground_color: bool,
     pub tags: bool,
     pub favorite: bool,
     pub quality_check: bool,

@@ -4,6 +4,18 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 ## Frontend
 
+- **Keep Svelte script fixtures in the runtime's JavaScript realm.** Svelte
+  admits ordinary objects by prototype identity. A vm-created object literal
+  passed to an imported runtime can be treated as nonproxyable, making direct
+  reads pass while subscribed derived values stay stale. Compile complete
+  production scripts with synthetic props/services, execute their literals in
+  the runtime's realm and assert the subscribed state after toggles.
+- **History color switches must use one retained native pair.** A fresh renderer
+  entry can differ from the current side captured when history was read. Retain
+  both color sides, distinguish unset from black, update text and swatch together
+  and invalidate switches on replacement. Background and foreground are separate
+  native properties and must each produce their own change flag/count.
+
 - **Protected-field read caches need lifetime and per-field ownership.** Bind
   dialog reads to their origin prop and reject obsolete view/session epochs,
   entry/version objects, selections and rows. Subscribe synchronously to tab

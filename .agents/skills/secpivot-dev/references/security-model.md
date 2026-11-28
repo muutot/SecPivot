@@ -1,5 +1,13 @@
 # Security Model
 
+History color comparisons serialize ordinary nullable color metadata only.
+Both sides remain bound to the same native history read, and selection/resource
+replacement clears both color switches. Reads preserve database/dirty/revision
+and selection tokens; password/protected custom-field masking is unchanged.
+Synthetic KDBX reopen/restore/undo, complete compiled scripts, independent
+KeePassLib comparisons and isolated Chrome rendering cover this unit; native
+WebView, providers and complete cross-client semantics remain separate evidence.
+
 HistoryVersionDialog synchronously invalidates protected-field reads and clears
 its secret caches on active-tab transitions and vault snapshot publication;
 entry/version replacement and destruction also clear ownership. A-to-B-to-A

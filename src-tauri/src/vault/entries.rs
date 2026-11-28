@@ -249,11 +249,8 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
             || historical.times.expires != current.times.expires,
         has_totp: entry_has_otp(historical) != entry_has_otp(current),
         icon: historical_icon != current_icon || historical_custom_icon != current_custom_icon,
-        color: historical
-            .background_color
-            .as_ref()
-            .map(ToString::to_string)
-            != current.background_color.as_ref().map(ToString::to_string),
+        color: historical.background_color != current.background_color,
+        foreground_color: historical.foreground_color != current.foreground_color,
         tags: tags_of(historical) != tags_of(current),
         favorite: (historical.get(FIELD_FAVORITE) == Some(FIELD_FAVORITE_TRUE))
             != (current.get(FIELD_FAVORITE) == Some(FIELD_FAVORITE_TRUE)),
@@ -739,6 +736,12 @@ impl VaultSession {
             .map(|(index, historical)| HistoryVersion {
                 times: history_times(&historical.times),
                 current_times: history_times(&entry.times),
+                current_color: entry.background_color.as_ref().map(ToString::to_string),
+                foreground_color: historical
+                    .foreground_color
+                    .as_ref()
+                    .map(ToString::to_string),
+                current_foreground_color: entry.foreground_color.as_ref().map(ToString::to_string),
                 index,
                 selection_token: self.history_selection_token(id, index),
                 diff: history_diff(&historical, &entry),

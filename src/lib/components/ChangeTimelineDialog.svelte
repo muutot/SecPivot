@@ -62,6 +62,7 @@
     hasTotp: "timeline.totp",
     icon: "editor.iconSection",
     color: "history.color",
+    foregroundColor: "history.foregroundColor",
     tags: "detail.tags",
     favorite: "history.favorite",
     qualityCheck: "editor.qualityCheck",

@@ -1,5 +1,13 @@
 # Project-wide UI Style and Theming
 
+HistoryVersionDialog's foreground/background comparison reuses the time group's
+full-width auto-fit grid, field labels, zero field margins,10px gaps and6px wrapped
+row padding. The history-colors/history-color-value selectors share the existing
+time rules. Swatches retain the stored color while text retains the theme's
+foreground, so foreign vault colors never recolor labels or controls. No palette,
+font, surface, metric or theme token is added; two labeled rows preserve keyboard
+switches and contained320px geometry in isolated light/dark/custom/liquid previews.
+
 HistoryVersionDialog's seven time rows reuse the existing field/read-value,
 diff badge, read-pre and swap button chrome. The scoped group only adds a
 full-width auto-fit grid,10px gaps,zero field margins and6px wrapped row padding.

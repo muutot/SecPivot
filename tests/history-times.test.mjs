@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register, createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { compileModule } from "svelte/compiler";
@@ -14,6 +13,11 @@ const { t } = await import("../src/lib/i18n/index.ts");
 const sessionState = await import("../src/lib/utils/session-state.ts");
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
+// Svelte compares object prototypes when creating reactive proxies. Execute
+// compiled scripts in the runtime's realm so ordinary object literals are
+// proxied exactly as they are in a mounted component.
+const executeCompiled = (code, context) =>
+  new Function("exports", "require", "globalThis", code)(context.exports, context.require, context);
 const blank = () => ({
   created: null,
   modified: null,
@@ -36,6 +40,7 @@ const diff = () => ({
   hasTotp: false,
   icon: false,
   color: false,
+  foregroundColor: false,
   qualityCheck: false,
   websiteRules: false,
   linkedFields: false,
@@ -57,6 +62,9 @@ const version = (overrides = {}) => ({
   diff: diff(),
   times: blank(),
   currentTimes: blank(),
+  foregroundColor: null,
+  currentForegroundColor: null,
+  currentColor: null,
   ...overrides,
 });
 
@@ -109,7 +117,7 @@ script = script
   )
   .replaceAll("$appSettings", "globalThis.fixtureSettings");
 script += `\nexport const secrets = () => ({revealedFields: Object.assign(Object.create(null), revealedFields), fetchedValues: Object.assign(Object.create(null), fetchedValues)});
-export const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, attachmentRows, attachmentChangedCount, customFieldRows, ...secrets()});
+export const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, backgroundColor, foregroundColor, attachmentRows, attachmentChangedCount, customFieldRows, ...secrets()});
 export const reveal = toggleReveal;
 export const replaceEntry = (next) => {entry = next;};
 export const replaceSession = (next) => {sessionId = next;};
@@ -206,7 +214,7 @@ function fixture(ctx, initialVersion, entryOverrides = {}) {
   };
   let rendered;
   const dispose = client.effect_root(() => {
-    runInNewContext(commonjs, context);
+    executeCompiled(commonjs, context);
     client.render_effect(() => {
       rendered = exports.read();
     });
@@ -283,6 +291,133 @@ test("production history reports native attachment changes even when names and s
   assert.equal(state.totalDiffs, 1);
   assert.equal(state.attachmentRows[0].change, "modified");
   assert.equal(state.attachmentRows[0].size, state.attachmentRows[0].currentSize);
+});
+
+test("production history counts foreground changes independently from background color", (ctx) => {
+  const f = fixture(ctx, version({ diff: { ...diff(), foregroundColor: true } }));
+  assert.equal(f.read().metaGroupDiff, true);
+  assert.equal(f.read().totalDiffs, 1);
+  f.replace(version({ diff: { ...diff(), color: true, foregroundColor: true } }));
+  client.flush();
+  assert.equal(f.read().totalDiffs, 2);
+});
+
+test("production history switches both colors using the retained native pair", (ctx) => {
+  const selected = version({
+    color: "#112233",
+    currentColor: "#445566",
+    foregroundColor: null,
+    currentForegroundColor: "#000000",
+    diff: { ...diff(), color: true, foregroundColor: true },
+  });
+  const f = fixture(ctx, selected, { color: "#FFFFFF", foregroundColor: "#FFFFFF" });
+  assert.equal(f.read().backgroundColor, "#112233");
+  assert.equal(f.read().foregroundColor, null);
+  f.toggle("color");
+  f.toggle("foregroundColor");
+  client.flush();
+  assert.equal(f.fixture.rendered().backgroundColor, "#445566");
+  assert.equal(f.fixture.rendered().foregroundColor, "#000000");
+  f.replaceEntry({
+    uuid: "synthetic-entry",
+    customFields: [],
+    attachments: [],
+    color: "#999999",
+    foregroundColor: "#999999",
+  });
+  client.flush();
+  f.toggle("color");
+  f.toggle("foregroundColor");
+  client.flush();
+  assert.equal(f.read().backgroundColor, "#445566");
+  assert.equal(f.read().foregroundColor, "#000000");
+  assert.equal(f.fixture.pending.length, 0);
+});
+
+test("production history color switches reset on selection replacement and retain explicit unset", (ctx) => {
+  const f = fixture(
+    ctx,
+    version({
+      foregroundColor: "#123456",
+      currentForegroundColor: null,
+      diff: { ...diff(), foregroundColor: true },
+    }),
+  );
+  f.toggle("foregroundColor");
+  client.flush();
+  assert.equal(f.read().foregroundColor, null);
+  f.replace(
+    version({
+      selectionToken: "replacement-color",
+      color: "#112233",
+      currentColor: null,
+      foregroundColor: "#654321",
+      currentForegroundColor: "#000000",
+      diff: { ...diff(), foregroundColor: true },
+    }),
+  );
+  client.flush();
+  assert.equal(f.current().foregroundColor, false);
+  assert.equal(f.current().color, false);
+  assert.equal(f.read().foregroundColor, "#654321");
+  assert.equal(f.read().backgroundColor, "#112233");
+});
+
+test("production timeline labels foreground and background independently in both locales", (ctx) => {
+  let timelineScript = readFileSync("src/lib/components/ChangeTimelineDialog.svelte", "utf8").match(
+    /<script lang="ts">([^]*?)<\/script>/,
+  )[1];
+  timelineScript = timelineScript
+    .replace(
+      "let { onclose, onselect }: Props = $props();",
+      "const onclose = () => {}; const onselect = () => {};",
+    )
+    .replaceAll("$appSettings", "globalThis.fixtureSettings");
+  const timelineJs = ts.transpile(timelineScript + "\nexport const chips = diffChips;", {
+    target: ts.ScriptTarget.ESNext,
+  });
+  const timelineCompiled = ts.transpile(compileModule(timelineJs, { generate: "client" }).js.code, {
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.CommonJS,
+  });
+  for (const language of ["en", "zh-CN"]) {
+    const exports = {},
+      settings = { general: { language } };
+    const context = {
+      exports,
+      fixtureSettings: settings,
+      require(name) {
+        if (name === "svelte/internal/client") return client;
+        if (name === "$lib/services/vault") return { vault: { getActiveSessionId: () => null } };
+        if (name === "$lib/services/settings")
+          return {
+            appSettings: {
+              subscribe: (run) => {
+                run(settings);
+                return () => {};
+              },
+            },
+          };
+        if (name === "$lib/utils/date") return { formatLocalDate: String };
+        if (name === "$lib/i18n") return { t };
+        if (name.endsWith(".svelte")) return { default: () => {} };
+        throw new Error("Unexpected timeline import " + name);
+      },
+    };
+    const dispose = client.effect_root(() => {
+      executeCompiled(timelineCompiled, context);
+      client.render_effect(() => exports.chips({ diff: diff() }));
+    });
+    ctx.after(dispose);
+    client.flush();
+    assert.deepEqual(Array.from(exports.chips({ diff: { ...diff(), foregroundColor: true } })), [
+      t(language, "history.foregroundColor"),
+    ]);
+    assert.deepEqual(
+      Array.from(exports.chips({ diff: { ...diff(), color: true, foregroundColor: true } })),
+      [t(language, "history.color"), t(language, "history.foregroundColor")],
+    );
+  }
 });
 
 const secretEntry = (uuid = "synthetic-entry", names = ["Secret"]) => ({

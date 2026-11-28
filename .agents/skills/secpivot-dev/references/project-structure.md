@@ -1,5 +1,16 @@
 # Project Structure and Runtime Surfaces
 
+vault/entries.rs projects both current colors with each HistoryVersion and
+compares foreground/background optional native colors in history_diff.
+HistoryVersionDialog composes a labeled two-field color group using the existing
+time-grid/read-value/swatch/swap chrome; both displayed sides use the retained
+native pair. ChangeTimelineDialog adds the localized foreground change chip.
+history_metadata_tests.rs adds absent/black/background controls, consecutive
+same-second versions and KDBX reopen/restore/undo/nonmutation regressions.
+tests/history-times.test.mjs executes complete history/timeline scripts in the
+same JavaScript realm as Svelte's runtime, preserving ordinary object proxying
+and checking subscribed color/reveal state as well as direct projections.
+
 HistoryVersionDialog owns a KeyedViewGuard and per-field operation Map for
 current-only protected custom-field reads. Synchronous vault activeId/state
 subscriptions clear caches and invalidate pending callbacks independently of
