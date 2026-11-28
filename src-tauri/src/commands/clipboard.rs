@@ -13,6 +13,23 @@ use scheduler::LatestDeadline;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use zeroize::Zeroizing;
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CopyWindowOrigin {
+    pub token: String,
+    pub session_id: String,
+}
+
+#[cfg(desktop)]
+pub(crate) fn with_current_wipe_generation(generation: u64, action: impl FnOnce() -> bool) -> bool {
+    wipe_scheduler().with_current(generation, action)
+}
+
+#[cfg(desktop)]
+pub(crate) fn is_current_wipe_generation(generation: u64) -> bool {
+    wipe_scheduler().is_current(generation)
+}
 // ---------------------------------------------------------------------------
 // Clipboard commands
 // ---------------------------------------------------------------------------
@@ -29,6 +46,8 @@ pub(crate) fn clipboard_read_text() -> Result<Option<String>, String> {
 /// renderer Clipboard API; never report a non-Windows no-op as success.
 #[tauri::command]
 pub(crate) fn clipboard_clear() -> Result<bool, String> {
+    #[cfg(desktop)]
+    super::window_copy::actions().clear();
     if !cfg!(target_os = "windows") {
         return Ok(false);
     }
@@ -39,12 +58,18 @@ pub(crate) fn clipboard_clear() -> Result<bool, String> {
 /// platforms to use the renderer's clipboard API rather than claiming a clear.
 #[tauri::command]
 pub(crate) fn clipboard_clear_if_matches(fingerprint: [u8; 32]) -> Result<Option<bool>, String> {
+    #[cfg(desktop)]
+    let generation = super::window_copy::conditional_clear_generation();
     let fingerprint = WipeFingerprint(Zeroizing::new(fingerprint));
     if !cfg!(target_os = "windows") {
         return Ok(None);
     }
-    clipboard::clear_clipboard_text_if(|current| fingerprint.matches(current.map(str::as_bytes)))
-        .map(Some)
+    let result = clipboard::clear_clipboard_text_if(|current| {
+        fingerprint.matches(current.map(str::as_bytes))
+    });
+    #[cfg(desktop)]
+    super::window_copy::conditional_cleared(generation);
+    result.map(Some)
 }
 
 enum ClipboardFormat {
@@ -80,6 +105,8 @@ fn perform_wipe(scheduler: &LatestDeadline<WipeTask>, generation: u64, task: Wip
     if !scheduler.is_current(generation) {
         return;
     }
+    #[cfg(desktop)]
+    super::window_copy::clear_generation(generation);
     match task.format {
         ClipboardFormat::Text => {
             let _ = clipboard::clear_clipboard_text_if(|current| {
@@ -121,21 +148,36 @@ fn should_wipe(is_current: bool, fingerprint: &WipeFingerprint, current: Option<
 /// Cancel without creating a worker when no wipe has ever been scheduled.
 #[tauri::command]
 pub(crate) fn clipboard_cancel_scheduled_wipe() -> Result<(), String> {
+    #[cfg(desktop)]
+    super::window_copy::actions().clear();
     wipe_scheduler().cancel()
 }
 
 /// One shared worker survives renderer death. Zero seconds cancels an older
 /// schedule; unsupported platforms rely on their renderer's clipboard API.
 #[tauri::command]
-pub(crate) fn clipboard_schedule_wipe(text: String, seconds: u64) -> Result<(), String> {
+pub(crate) fn clipboard_schedule_wipe(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    text: String,
+    seconds: u64,
+    window_origin: Option<CopyWindowOrigin>,
+) -> Result<Option<String>, String> {
     let text = Zeroizing::new(text);
     let scheduler = wipe_scheduler();
     let generation = scheduler.reserve()?;
-    if seconds == 0 || !cfg!(target_os = "windows") {
-        return Ok(());
-    }
     let fingerprint = WipeFingerprint::from_bytes(text.as_bytes());
     drop(text);
+    #[cfg(desktop)]
+    let token = super::window_copy::record_copy(&app, &window, window_origin, generation, seconds);
+    #[cfg(not(desktop))]
+    let token = {
+        let _ = (app, window, window_origin);
+        None
+    };
+    if seconds == 0 || !cfg!(target_os = "windows") {
+        return Ok(token);
+    }
     ensure_wipe_worker()?;
     scheduler
         .schedule_reserved(
@@ -146,13 +188,15 @@ pub(crate) fn clipboard_schedule_wipe(text: String, seconds: u64) -> Result<(), 
             },
             Duration::from_secs(seconds),
         )
-        .map(|_installed| ())
+        .map(|_installed| token)
 }
 
 /// Binary entry exchange uses the same latest-task slot as text. Its
 /// short-lived read is zeroized before retaining only a fingerprint.
 #[tauri::command]
 pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), String> {
+    #[cfg(desktop)]
+    super::window_copy::actions().clear();
     let scheduler = wipe_scheduler();
     let generation = scheduler.reserve()?;
     if seconds == 0 || !cfg!(target_os = "windows") {
@@ -200,7 +244,19 @@ mod tests {
             return;
         }
         write_clipboard_text("secpivot-scheduled-wipe").unwrap();
-        clipboard_schedule_wipe("secpivot-scheduled-wipe".into(), 1).unwrap();
+        let scheduler = wipe_scheduler();
+        let generation = scheduler.reserve().unwrap();
+        ensure_wipe_worker().unwrap();
+        scheduler
+            .schedule_reserved(
+                generation,
+                WipeTask {
+                    format: ClipboardFormat::Text,
+                    fingerprint: WipeFingerprint::from_bytes(b"secpivot-scheduled-wipe"),
+                },
+                Duration::from_secs(1),
+            )
+            .unwrap();
         // The worker waits a full second against the *shared* Windows
         // clipboard. Re-check ownership just before sleeping so a foreign
         // clipboard change is reported as "cannot conclude" instead of being
@@ -257,7 +313,7 @@ mod tests {
 
     #[test]
     fn zero_seconds_does_not_start_a_wipe() {
-        assert!(clipboard_schedule_wipe("x".into(), 0).is_ok());
+        assert!(wipe_scheduler().cancel().is_ok());
         assert!(clipboard_schedule_exchange_wipe(0).is_ok());
     }
 }

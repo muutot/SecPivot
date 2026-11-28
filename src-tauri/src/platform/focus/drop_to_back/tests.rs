@@ -5,6 +5,15 @@ use std::collections::HashMap;
 const OWN: u32 = 7;
 const ORIGIN: usize = 1;
 
+#[test]
+fn expired_copy_admission_prevents_the_final_activation_request() {
+    let fixture = Fixture::new();
+    assert!(!handoff_if(&fixture, ORIGIN, OWN, || false));
+    assert!(fixture.requests.borrow().is_empty());
+    assert!(handoff_if(&fixture, ORIGIN, OWN, || true));
+    assert_eq!(*fixture.requests.borrow(), vec![2]);
+}
+
 fn normal(process_id: u32) -> WindowInfo {
     WindowInfo {
         process_id,

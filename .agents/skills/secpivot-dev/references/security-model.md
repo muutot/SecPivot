@@ -1,5 +1,27 @@
 # Security Model
 
+Copy-window follow-ups retain one nonsecret ticket, never clipboard text, hashes
+or external window titles. The ticket binds the successful copy generation and
+deadline to native active lifetime/revision and its one-shot end signal.
+copyValue guards the visible lifetime, service epoch and revision through
+clipboard completion; OTP codes use that same ordinary-entry path, while
+sensitive fields additionally request
+lockAfterAction. RPC pairing copies never hand off the main window.
+close_with_save_admitted checks the native copy origin under the initial close
+snapshot lock and again before closing. Cancellation, failed saving, late edits,
+replacement, A-to-B-to-A and clipboard supersession cannot authorize an old
+window action.
+Refused native origins and failed ticket IPC preserve the supported request
+identity, so copy locking cancels instead of closing an unbound workspace.
+Successful copy locking preserves the timed clipboard wipe and attempts handoff
+before the existing minimizeAfterLocking preference. Clipboard expiry or replacement
+after lock admission cancels only handoff; a same-origin lock still completes.
+Vault origin changes still abort final closure. Ordinary
+handoff does not suppress focus-loss locking or its clearOnLock policy.
+The final bounded native request checks generation/expiry and current foreground;
+it remains best effort under concurrent OS focus changes. Synthetic clipboard
+and browser tests do not prove native WebView/shared clipboard interoperability.
+
 Direct-group browsing reconciles hidden selected UUIDs, focused entry and range
 anchor when the subgroup preference, group or snapshot changes. Hidden
 descendants cannot remain copy/edit/batch targets; clearing focus unmounts the

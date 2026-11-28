@@ -1,5 +1,5 @@
 import { vault } from "$lib/services/vault";
-import { copyText } from "$lib/utils/clipboard";
+import { copyValue } from "$lib/services/security";
 
 /** Reactive one-time-password state shared by every OTP skin (detail widget,
  *  list badge). Centralizes the per-period fetch loop, HOTP static-code
@@ -211,7 +211,7 @@ export function useTotpCode(getUuid: () => string): TotpCodeState {
     const entry = cache.get(key);
     if (!entry || !entry.code) return;
     try {
-      await copyText(entry.code);
+      await copyValue(entry.code, false);
       if (generation !== copyGeneration || key !== cacheKey(sessionId, getUuid())) return;
       copied = true;
       if (copiedTimer) clearTimeout(copiedTimer);

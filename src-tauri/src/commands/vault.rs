@@ -207,8 +207,19 @@ pub(crate) async fn close_vault(
 /// path (toolbar lock, idle auto-lock, lock-after-action) uses this so locking
 /// never leaves other tabs decrypted in memory.
 #[tauri::command]
-pub(crate) async fn close_all_vaults(app: tauri::AppHandle) -> Result<(), String> {
+pub(crate) async fn close_all_vaults(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    copy_window_token: Option<String>,
+) -> Result<(), String> {
     let keep_rpc = keep_rpc_session(&app);
+    #[cfg(desktop)]
+    if let Some(token) = copy_window_token {
+        return super::vault_close::close_workspace_after_copy(&app, &window, &token, keep_rpc)
+            .await;
+    }
+    #[cfg(not(desktop))]
+    let _ = (window, copy_window_token);
     super::vault_close::close_workspace(&app, keep_rpc).await
 }
 

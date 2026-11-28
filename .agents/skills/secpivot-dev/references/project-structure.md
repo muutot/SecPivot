@@ -5,8 +5,15 @@ best-effort activation; its child tests inject nonsecret window metadata and
 focus changes. `commands/window.rs::drop_main_window_to_back` is registered
 desktop-only in lib.rs, rejects non-main callers and returns native acceptance
 as a bool. `tests/window-focus.test.mjs` executes the complete command body with
-synthetic Tauri/native boundaries. No settings or clipboard consumer is connected
-at this adapter stage; real WebView/Windows focus and other platforms remain open.
+synthetic Tauri/native boundaries. `commands/window_copy.rs` now owns one
+nonsecret generation/lifetime/revision ticket and the desktop capability/finish
+commands. `commands/clipboard.rs` records supported copy requests; security.ts
+and utils/clipboard.ts carry current entry/OTP copy admission through the native
+finish or vault.closeAll token path. vault_close.rs composes native copy-origin
+admission with vault/close.rs's guarded save/close transaction. Clipboard expiry
+cancels handoff after lock admission, while changed vault origins abort closure.
+Appearance Window exposes the default-off setting with the native capability gate.
+Real WebView/Windows focus, shared clipboard and other platforms remain open.
 
 `lib/styles/liquid-glass.css`, imported by app.css, owns only the independent
 liquid-dark/liquid-light material variables and accessibility gates.

@@ -7,6 +7,37 @@ use crate::{
 use std::{path::PathBuf, sync::Arc};
 use tempfile::TempDir;
 
+#[tokio::test]
+async fn late_copy_admission_refusal_keeps_every_session_and_does_not_write() {
+    let fixture = Fixture::new();
+    let first = fixture.open("first.kdbx");
+    let before = std::fs::read(fixture.path("first.kdbx")).unwrap();
+    fixture.edit(&first, "synthetic-dirty");
+    let mut admissions = 0;
+    let result = close_with_writer_admitted(
+        &fixture.vaults,
+        &fixture.active,
+        CloseTarget::All { keep_rpc: false },
+        false,
+        discard,
+        |_| {
+            admissions += 1;
+            if admissions == 1 {
+                Ok(())
+            } else {
+                Err(CANCELLED.into())
+            }
+        },
+        |_| async { panic!("discard cannot write") },
+    )
+    .await;
+    assert_eq!(result.err().as_deref(), Some(CANCELLED));
+    assert_eq!(admissions, 2);
+    assert_eq!(fixture.ids(), vec![first]);
+    assert!(fixture.active.lock().unwrap().is_open());
+    assert_eq!(std::fs::read(fixture.path("first.kdbx")).unwrap(), before);
+}
+
 struct Fixture {
     dir: TempDir,
     vaults: VaultSessions,

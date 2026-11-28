@@ -75,12 +75,31 @@ where
     P: FnMut(ClosePrompt) -> PF,
     PF: Future<Output = Result<CloseDecision, String>>,
 {
-    close_with_writer(
+    close_with_save_admitted(vaults, active, target, auto_save, prompt, |_| Ok(())).await
+}
+
+/// Copy follow-ups validate their nonsecret origin under the same active lock
+/// as the close snapshots and immediately before the final workspace wipe.
+pub(crate) async fn close_with_save_admitted<P, PF, A>(
+    vaults: &VaultSessions,
+    active: &Mutex<VaultSession>,
+    target: CloseTarget,
+    auto_save: bool,
+    prompt: P,
+    admit: A,
+) -> Result<ClosedSessions, String>
+where
+    P: FnMut(ClosePrompt) -> PF,
+    PF: Future<Output = Result<CloseDecision, String>>,
+    A: FnMut(&VaultSession) -> Result<(), String>,
+{
+    close_with_writer_admitted(
         vaults,
         active,
         target,
         auto_save,
         prompt,
+        admit,
         |job| async move {
             tokio::task::spawn_blocking(move || persist_save(job))
                 .await
@@ -92,12 +111,40 @@ where
 
 // The injected writer only supplies scheduling/failure controls in tests; the
 // ordinary entry point always runs the actual KDBX/local/remote save consumer.
+#[cfg(test)]
 async fn close_with_writer<P, PF, W, WF>(
     vaults: &VaultSessions,
     active: &Mutex<VaultSession>,
     target: CloseTarget,
     auto_save: bool,
+    prompt: P,
+    writer: W,
+) -> Result<ClosedSessions, String>
+where
+    P: FnMut(ClosePrompt) -> PF,
+    PF: Future<Output = Result<CloseDecision, String>>,
+    W: FnMut(SaveJob) -> WF,
+    WF: Future<Output = Result<PersistOutcome, String>>,
+{
+    close_with_writer_admitted(
+        vaults,
+        active,
+        target,
+        auto_save,
+        prompt,
+        |_| Ok(()),
+        writer,
+    )
+    .await
+}
+
+async fn close_with_writer_admitted<P, PF, W, WF, A>(
+    vaults: &VaultSessions,
+    active: &Mutex<VaultSession>,
+    target: CloseTarget,
+    auto_save: bool,
     mut prompt: P,
+    mut admit: A,
     mut writer: W,
 ) -> Result<ClosedSessions, String>
 where
@@ -105,6 +152,7 @@ where
     PF: Future<Output = Result<CloseDecision, String>>,
     W: FnMut(SaveJob) -> WF,
     WF: Future<Output = Result<PersistOutcome, String>>,
+    A: FnMut(&VaultSession) -> Result<(), String>,
 {
     vaults
         .closing
@@ -113,6 +161,7 @@ where
     let _closing = ClosePermit(vaults);
     let tickets = {
         let mut session = active.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
+        admit(&session)?;
         let ids = match &target {
             CloseTarget::One(id) => vec![vaults.resolve_id(id.as_deref())?],
             CloseTarget::All { .. } => vaults.close_session_ids()?,
@@ -231,6 +280,7 @@ where
             Ok(())
         })?;
     }
+    admit(&session)?;
     match target {
         CloseTarget::One(_) => {
             vaults.close(&mut session, Some(&tickets[0].id))?;

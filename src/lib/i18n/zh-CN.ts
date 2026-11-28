@@ -442,6 +442,9 @@ export const zhCN = {
   "settings.windowOpacityDesc": "调整主窗口的整体透明度",
   "settings.alwaysOnTop": "窗口始终置顶",
   "settings.escapeAction": "Esc 按键操作",
+  "settings.dropAfterCopy": "复制后退后台",
+  "settings.dropAfterCopyDesc":
+    "Windows：复制条目字段或验证码成功后，将焦点交给后方可用窗口。复制后锁定先处理保存提示；取消或失败不退后台，锁定后最小化仍按原设置执行。",
   "settings.escapeActionDesc": "对话框、菜单和内联编辑优先处理 Esc。锁定和退出沿用保存或取消提示。",
   "settings.escapeNone": "不操作",
   "settings.escapeLock": "锁定工作区",

@@ -18,6 +18,7 @@ import { closeErrorKind, reportCloseError } from "$lib/services/vault-close";
 export async function lockVault(options?: {
   preserveClipboard?: boolean;
   whenCurrent?: () => boolean;
+  copyWindowToken?: string;
 }): Promise<void> {
   // `lockAfterAction` copies first and then locks: clearing here would wipe the
   // value that was just copied (the timed `clipboardClearSeconds` wipe stays
@@ -26,7 +27,7 @@ export async function lockVault(options?: {
     !options?.preserveClipboard && get(appSettings).security.clearOnLock
       ? clearClipboard()
       : Promise.resolve();
-  await Promise.all([clearing, vault.closeAll(options?.whenCurrent)]);
+  await Promise.all([clearing, vault.closeAll(options?.whenCurrent, options?.copyWindowToken)]);
   if (isTauriRuntime() && get(appSettings).security.minimizeAfterLocking) {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -65,7 +66,15 @@ export async function rememberCredential(path: string, password: string): Promis
 /** Lock after a completed password copy only in its original visible lifetime.
  * Keep the nonsecret owner observers until queued lock admission finishes. */
 export async function copySensitive(value: string): Promise<void> {
-  if (!get(appSettings).security.lockAfterAction) {
+  await copyValue(value, true);
+}
+
+/** Entry copies share visible-lifetime guards. RPC pairing copies deliberately
+ * stay on copyText and never move the main window. */
+export async function copyValue(value: string, sensitive: boolean): Promise<void> {
+  const locking = sensitive && get(appSettings).security.lockAfterAction;
+  const handoff = isTauriRuntime() && get(appSettings).general.dropToBackAfterClipboardCopy;
+  if (!locking && !handoff) {
     await copyText(value);
     return;
   }
@@ -79,33 +88,45 @@ export async function copySensitive(value: string): Promise<void> {
   const stopState = vault.subscribe(syncOwner);
   const view = owner.capture();
   const sessionId = get(vault.activeId);
+  const vaultEpoch = sessionId ? vault.getSessionEpoch(sessionId) : undefined;
+  const revision = vault.get()?.revision;
   const whenCurrent = () =>
     view !== null &&
     owner.isCurrent(view) &&
     vault.getActiveSessionId() === sessionId &&
-    get(appSettings).security.lockAfterAction;
+    (sessionId ? vault.getSessionEpoch(sessionId) : undefined) === vaultEpoch &&
+    vault.get()?.revision === revision &&
+    (locking
+      ? get(appSettings).security.lockAfterAction
+      : get(appSettings).general.dropToBackAfterClipboardCopy);
+  let origin: { token: string; sessionId: string; whenCurrent: () => boolean } | undefined;
+  if (handoff && sessionId && typeof crypto.randomUUID === "function") {
+    origin = { token: crypto.randomUUID(), sessionId, whenCurrent };
+  }
   try {
-    await copyText(value, () => {
-      if (whenCurrent())
-        return lockVault({ preserveClipboard: true, whenCurrent }).catch((error) => {
-          if (closeErrorKind(error) !== "cancelled" && closeErrorKind(error) !== "busy")
-            throw error;
-        });
-    });
+    await copyText(
+      value,
+      async (windowToken) => {
+        if (!whenCurrent()) return;
+        if (locking) {
+          return lockVault({
+            preserveClipboard: true,
+            whenCurrent,
+            copyWindowToken: windowToken,
+          }).catch((error) => {
+            if (closeErrorKind(error) !== "cancelled" && closeErrorKind(error) !== "busy")
+              throw error;
+          });
+        }
+        if (windowToken && get(appSettings).general.dropToBackAfterClipboardCopy) {
+          await invoke("finish_copy_window_action", { token: windowToken }).catch(() => {});
+        }
+      },
+      origin,
+    );
   } finally {
     stopActive();
     stopState();
-  }
-}
-
-/** Copy a value, applying the sensitive copy path (with `lockAfterAction`)
- *  when the flag is set, otherwise a plain copy. Single dispatch used by every
- *  copy target so lock-after-action always behaves the same. */
-export async function copyValue(value: string, sensitive: boolean): Promise<void> {
-  if (sensitive) {
-    await copySensitive(value);
-  } else {
-    await copyText(value);
   }
 }
 

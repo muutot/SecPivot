@@ -105,6 +105,51 @@ pub(crate) async fn close_workspace(app: &tauri::AppHandle, keep_rpc: bool) -> R
     Ok(())
 }
 
+#[cfg(desktop)]
+pub(crate) async fn close_workspace_after_copy(
+    app: &tauri::AppHandle,
+    window: &tauri::WebviewWindow,
+    token: &str,
+    keep_rpc: bool,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("WINDOW_ACTION_UNAVAILABLE".into());
+    }
+    crate::platform::autotype::cancel_replay();
+    let config = app.state::<ConfigStore>().get()?;
+    if !cfg!(target_os = "windows") || !config.general.drop_to_back_after_clipboard_copy {
+        return close_workspace(app, keep_rpc).await;
+    }
+    let vaults = app.state::<VaultSessions>();
+    let mut ticket: Option<super::window_copy::Ticket> = None;
+    crate::vault::close::close_with_save_admitted(
+        &vaults,
+        &app.state::<Mutex<VaultSession>>(),
+        CloseTarget::All { keep_rpc },
+        config.security.auto_save_on_close,
+        |request| prompt(app.clone(), request),
+        |active| {
+            if ticket.is_none() {
+                ticket = super::window_copy::actions().take(token, &vaults, active);
+            }
+            if ticket
+                .as_ref()
+                .is_some_and(|ticket| ticket.origin_is_current(&vaults, active))
+            {
+                Ok(())
+            } else {
+                Err(crate::vault::close::CANCELLED.into())
+            }
+        },
+    )
+    .await?;
+    super::vault::cleanup_closed_workspace(app);
+    if let Some(ticket) = ticket {
+        super::window_copy::finish_locked(window, ticket.permit);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

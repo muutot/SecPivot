@@ -1,5 +1,9 @@
 # Project-wide UI Style and Theming
 
+Copy-window preferences compose the existing SettingToggleCard/minimize icon in
+Appearance Window. Native capability controls disabled state; descriptions wrap
+within the canonical card. No font, palette, CSS declaration or metric changes.
+
 ## Independent liquid glass themes
 
 `liquid-dark` and `liquid-light` are independent built-in modes alongside

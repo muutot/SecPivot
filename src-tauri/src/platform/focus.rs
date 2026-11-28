@@ -7,6 +7,7 @@
 
 mod drop_to_back;
 pub(crate) use drop_to_back::drop_main_to_back;
+pub(crate) use drop_to_back::drop_main_to_back_if;
 
 /// Title of the foreground window, if one can be read.
 pub fn foreground_window_title() -> Option<String> {

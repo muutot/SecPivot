@@ -33,6 +33,8 @@ pub(crate) mod vault_close;
 pub(crate) mod website_rules;
 #[cfg(desktop)]
 pub(crate) mod window;
+#[cfg(desktop)]
+pub(crate) mod window_copy;
 
 #[cfg(desktop)]
 pub(crate) use self::bridge::*;
@@ -58,6 +60,8 @@ pub(crate) use self::vault::*;
 pub(crate) use self::website_rules::*;
 #[cfg(desktop)]
 pub(crate) use self::window::*;
+#[cfg(desktop)]
+pub(crate) use self::window_copy::*;
 
 /// Resolve one renderer-originated command against the session id captured by
 /// the frontend. Omitting the id remains a compatibility fallback to the

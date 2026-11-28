@@ -457,6 +457,9 @@ export const en: Record<I18nKey, string> = {
   "settings.windowOpacityDesc": "Adjust overall main-window opacity",
   "settings.alwaysOnTop": "Always on top",
   "settings.escapeAction": "Escape key action",
+  "settings.dropAfterCopy": "Drop to back after copying",
+  "settings.dropAfterCopyDesc":
+    "Windows: after copying an entry field or one-time code, hand focus to an eligible window behind this one. Lock after copying handles saving first; cancellation or failure stops handoff. Minimize after locking still follows its setting.",
   "settings.escapeActionDesc":
     "Dialogs, menus and inline edits handle Escape first. Lock and Exit keep the usual save or cancel prompt.",
   "settings.escapeNone": "Do nothing",

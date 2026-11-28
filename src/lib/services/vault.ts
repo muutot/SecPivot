@@ -145,7 +145,7 @@ interface VaultStore {
   ) => Promise<VaultState>;
   close: () => Promise<void>;
   /** Close every open session (lock path); `remembered` stays for quick-reopen. */
-  closeAll: (whenCurrent?: () => boolean) => Promise<void>;
+  closeAll: (whenCurrent?: () => boolean, copyWindowToken?: string) => Promise<void>;
   save: (force?: boolean) => Promise<VaultState>;
   /** Download the remote vault's latest bytes and replace the session. */
   refreshRemote: () => Promise<VaultState>;
@@ -1067,7 +1067,7 @@ export const vault: VaultStore = {
   /** Lock-everything path shared by lock/idle/focus-loss: closes all backend
    *  sessions (zeroizing keys server-side) and discards every temp
    *  attachment directory. */
-  async closeAll(whenCurrent?: () => boolean): Promise<void> {
+  async closeAll(whenCurrent?: () => boolean, copyWindowToken?: string): Promise<void> {
     if (isTauriRuntime()) {
       return topologyQueue.enqueue(async () => {
         // A copy follow-up may have queued behind open/switch. Admit it only
@@ -1086,7 +1086,7 @@ export const vault: VaultStore = {
         const dropSaved = !get(appSettings).security.rememberPassword;
         await appSettings.flush();
         if (whenCurrent && !whenCurrent()) return;
-        await invokeClose("close_all_vaults");
+        await invokeClose("close_all_vaults", copyWindowToken ? { copyWindowToken } : undefined);
         topologyRevision++;
         activeSessionId = null;
         browserState = null;

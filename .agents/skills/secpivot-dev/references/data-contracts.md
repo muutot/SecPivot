@@ -12,9 +12,39 @@ disabled/minimized/no-activate/tool windows are additionally excluded. It reads
 title length only and stores no external titles, handles across calls, clipboard
 contents or vault data. The final Win32 request is best-effort, not atomic with
 concurrent OS focus changes; no force/retry/minimize or focus-event suppression
-is introduced. No configuration field or automatic copy consumer is connected
-at this adapter stage. Synthetic policy/command checks and host native compilation
-do not prove real Windows handoff or native WebView behavior.
+is introduced. `general.dropToBackAfterClipboardCopy` now mirrors the official
+default-off preference with strict TS normalization and Rust config reload.
+Appearance Window uses a shared toggle disabled without native Windows support.
+Entry fields/whole-entry text and OTP codes share copyValue; RPC pairing copies
+stay on copyText and never request handoff.
+
+`clipboard_schedule_wipe` accepts optional `windowOrigin:{token,sessionId}` and
+returns a nullable nonsecret token. Its ephemeral text is zeroized before recording
+one ticket bound to clipboard generation/deadline, native lifetime/revision and
+active-end signal.
+The supported request token is also returned when native origin admission fails;
+lock consumers then cancel rather than falling back to an unbound ordinary close.
+IPC failure preserves the request token for the same refusal boundary. Unsupported
+platforms and a disabled preference retain ordinary lock behavior.
+All old callers may omit the origin and ignore the result.
+`copy_window_action_supported()->bool` and `finish_copy_window_action(token:String)`
+are desktop registered; the latter requires the implicit main WebviewWindow.
+Plain copies finish only after successful still-current renderer admission,
+including the captured service epoch and visible revision for in-place reloads.
+`close_all_vaults(copyWindowToken?:String)` accepts the implicit calling window;
+copy locking consumes the ticket through close_with_save_admitted, validating
+under the initial snapshot lock and again immediately before wiping every vault.
+Clipboard generation/expiry authorizes initial admission and the final handoff;
+once locking is admitted, clipboard expiry/replacement alone cannot cancel the
+same-origin security lock. Native lifetime/revision still guard final closure.
+Cancellation/save failure ends the action; successful closure rechecks an empty
+workspace and the current preference before best-effort handoff. Existing
+minimizeAfterLocking still runs afterward. Copy/clear/exchange/timeout generations,
+active transitions and revisions reject obsolete actions, including A-to-B-to-A.
+No clipboard data or window titles are retained in tickets. Session exposes only
+the nonsecret copy_window_origin tuple. Scheduler with_current orders a bounded
+window request against reservations without clipboard I/O. Native/renderer tests
+do not prove live shared clipboard, native WebView or external-client behavior.
 
 `GeneralSettings.theme` / Rust `general.theme` accepts `dark`, `light`,
 `liquid-dark`, `liquid-light` and `custom`. Frontend and Rust normalization

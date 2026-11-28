@@ -400,6 +400,8 @@ pub struct GeneralSettings {
     pub always_on_top: bool,
     /// KeePass MainWindow.EscAction; default lock, normalized to five actions.
     pub escape_action: String,
+    /// KeePass MainWindow.DropToBackAfterClipboardCopy, Windows only.
+    pub drop_to_back_after_clipboard_copy: bool,
     #[serde(default = "default_true")]
     pub remember_last_database: bool,
     pub auto_reload_changed_files: bool,
@@ -519,6 +521,7 @@ impl Default for GeneralSettings {
             window_opacity: 100,
             always_on_top: false,
             escape_action: "lock".into(),
+            drop_to_back_after_clipboard_copy: false,
             remember_last_database: true,
             auto_reload_changed_files: false,
             recent_files: Vec::new(),

@@ -94,6 +94,15 @@ impl<T: Send + 'static> LatestDeadline<T> {
             .is_ok_and(|state| !state.stopped && state.generation == generation)
     }
 
+    /// Window handoff has no clipboard I/O; keep its bounded request ordered
+    /// against reservations without retaining a clipboard payload.
+    #[cfg(any(desktop, test))]
+    pub(super) fn with_current(&self, generation: u64, action: impl FnOnce() -> bool) -> bool {
+        self.state
+            .lock()
+            .is_ok_and(|state| !state.stopped && state.generation == generation && action())
+    }
+
     fn run(&self, callback: impl Fn(&Self, u64, T)) {
         let Ok(mut state) = self.state.lock() else {
             return;
@@ -156,6 +165,15 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
+
+    #[test]
+    fn bounded_actions_only_run_for_the_current_generation() {
+        let scheduler = LatestDeadline::<()>::new();
+        let first = scheduler.reserve().unwrap();
+        assert!(scheduler.with_current(first, || true));
+        scheduler.cancel().unwrap();
+        assert!(!scheduler.with_current(first, || panic!("stale action executed")));
+    }
 
     struct DropProbe(Arc<AtomicUsize>);
     impl Drop for DropProbe {

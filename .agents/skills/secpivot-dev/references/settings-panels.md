@@ -1,5 +1,12 @@
 # Settings Shell and Panel Patterns
 
+Appearance Window exposes the default-off Drop to back after copying preference
+through the existing minimize-icon SettingToggleCard. The control is disabled
+unless copy_window_action_supported confirms Windows desktop support; mobile
+omits it. Descriptions identify entry/OTP scope, save-cancellation behavior and
+the independent minimizeAfterLocking setting. No control CSS or theme token is
+introduced.
+
 Appearance > Theme exposes five independent choices: Dark, Light, Dark liquid
 glass, Light liquid glass and Custom. The new `liquid-dark`/`liquid-light`
 buttons use the existing segmented-control layout and localized labels;

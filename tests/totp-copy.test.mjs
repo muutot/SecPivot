@@ -55,10 +55,12 @@ function fixture(t) {
     require(name) {
       if (name === "svelte/internal/client") return client;
       if (name === "$lib/services/vault") return { vault };
-      if (name === "$lib/utils/clipboard") {
+      if (name === "$lib/services/security") {
         return {
-          copyText: (code) =>
-            new Promise((resolve, reject) => pending.push({ code, resolve, reject })),
+          copyValue: (code, sensitive) => {
+            assert.equal(sensitive, false);
+            return new Promise((resolve, reject) => pending.push({ code, resolve, reject }));
+          },
         };
       }
       throw new Error(`Unexpected compiled import ${name}`);

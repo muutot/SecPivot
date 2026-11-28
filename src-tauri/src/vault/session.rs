@@ -83,6 +83,14 @@ impl VaultSession {
         self.db.is_some()
     }
 
+    /// Nonsecret identity for delayed copy-window admission; no vault snapshot
+    /// or credential needs to cross the renderer boundary.
+    #[cfg(desktop)]
+    pub(crate) fn copy_window_origin(&self) -> Option<(Uuid, u64)> {
+        self.is_open()
+            .then_some((self.history_lifetime, self.revision))
+    }
+
     /// Cheap per-tab summary for the tab bar: `(path, file name, dirty)`.
     pub fn tab_summary(&self) -> Option<(String, String, bool)> {
         let path = self.path.as_ref()?;

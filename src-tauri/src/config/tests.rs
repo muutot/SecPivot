@@ -5,6 +5,37 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn copy_window_handoff_defaults_off_and_survives_config_reload() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [r#"{}"#, r#"{"general":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert!(
+            !store
+                .get()
+                .unwrap()
+                .general
+                .drop_to_back_after_clipboard_copy
+        );
+        for enabled in [true, false] {
+            let mut config = store.get().unwrap();
+            config.general.drop_to_back_after_clipboard_copy = enabled;
+            store.set(config).unwrap();
+            assert_eq!(
+                ConfigStore::load(dir.path().to_owned())
+                    .unwrap()
+                    .get()
+                    .unwrap()
+                    .general
+                    .drop_to_back_after_clipboard_copy,
+                enabled
+            );
+        }
+    }
+}
+
+#[test]
 fn escape_action_defaults_to_lock_normalizes_and_survives_config_reload() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

@@ -15,6 +15,12 @@ let nextId = 0;
 let closes = 0;
 const sessions = new Map();
 const writes = [];
+const windowActions = [];
+let closeFailure;
+let pendingSchedule;
+let nativeWindowToken;
+let refuseWindowOrigin = false;
+let scheduleFailure = false;
 
 Object.defineProperty(globalThis, "navigator", {
   configurable: true,
@@ -65,6 +71,10 @@ globalThis.__TAURI_INTERNALS__ = {
         active = args.sessionId;
         return sessions.get(active);
       case "close_all_vaults":
+        if (closeFailure) throw closeFailure;
+        if (args?.copyWindowToken && args.copyWindowToken !== nativeWindowToken)
+          throw "VAULT_CLOSE_CANCELLED:";
+        if (args?.copyWindowToken) windowActions.push(["lock-handoff", args.copyWindowToken]);
         closes += 1;
         sessions.clear();
         active = null;
@@ -73,8 +83,17 @@ globalThis.__TAURI_INTERNALS__ = {
         clipboardText = "";
         return true;
       case "clipboard_cancel_scheduled_wipe":
-      case "clipboard_schedule_wipe":
+        nativeWindowToken = undefined;
+        return;
       case "clear_saved_credential":
+        return;
+      case "clipboard_schedule_wipe":
+        if (args.windowOrigin && pendingSchedule) await pendingSchedule.promise;
+        if (args.windowOrigin && scheduleFailure) throw "synthetic-schedule-failure";
+        nativeWindowToken = refuseWindowOrigin ? undefined : args.windowOrigin?.token;
+        return args.windowOrigin?.token ?? null;
+      case "finish_copy_window_action":
+        windowActions.push(["handoff", args.token]);
         return;
       case "set_config":
         return args.config;
@@ -84,9 +103,28 @@ globalThis.__TAURI_INTERNALS__ = {
   },
 };
 const { vault } = await import("../src/lib/services/vault.ts");
-const { copySensitive } = await import("../src/lib/services/security.ts");
+const { copySensitive, copyValue } = await import("../src/lib/services/security.ts");
 const { copyText, clearClipboard } = await import("../src/lib/utils/clipboard.ts");
-const { appSettings, DEFAULT_SECURITY_SETTINGS } = await import("../src/lib/services/settings.ts");
+const { appSettings, DEFAULT_SECURITY_SETTINGS, DEFAULT_GENERAL_SETTINGS, normalizeSettings } =
+  await import("../src/lib/services/settings.ts");
+
+test("copy-window preference defaults off and only accepts explicit booleans", () => {
+  assert.equal(DEFAULT_GENERAL_SETTINGS.dropToBackAfterClipboardCopy, false);
+  for (const value of [true, false]) {
+    assert.equal(
+      normalizeSettings({ general: { dropToBackAfterClipboardCopy: value } }).general
+        .dropToBackAfterClipboardCopy,
+      value,
+    );
+  }
+  for (const value of [null, undefined, 1, "true"]) {
+    assert.equal(
+      normalizeSettings({ general: { dropToBackAfterClipboardCopy: value } }).general
+        .dropToBackAfterClipboardCopy,
+      false,
+    );
+  }
+});
 
 function deferred() {
   let resolve;
@@ -108,12 +146,23 @@ async function setup() {
   pendingWrite = deferred();
   openingGate = undefined;
   writes.length = 0;
+  windowActions.length = 0;
+  closeFailure = undefined;
+  pendingSchedule = undefined;
+  nativeWindowToken = undefined;
+  refuseWindowOrigin = false;
+  scheduleFailure = false;
   return vault.getActiveSessionId();
 }
 
 async function cleanup() {
   pendingWrite.resolve();
   openingGate?.resolve();
+  pendingSchedule?.resolve();
+  closeFailure = undefined;
+  refuseWindowOrigin = false;
+  scheduleFailure = false;
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", false);
   pendingText = "";
   await clearClipboard();
   await vault.closeAll();
@@ -269,6 +318,114 @@ test("current copy still locks when renderer digest support is unavailable", asy
     assert.equal(clipboardText, "synthetic-native-safety-net-password");
   } finally {
     crypto.subtle.digest = originalDigest;
+    await cleanup();
+  }
+});
+
+test("ordinary entry copies hand off without locking and sensitive copies carry one native lock ticket", async () => {
+  await setup();
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", true);
+  try {
+    await copyValue("synthetic-user-name", false);
+    assert.equal(closes, 0);
+    assert.equal(windowActions.length, 1);
+    assert.equal(windowActions[0][0], "handoff");
+    await copySensitive("synthetic-password");
+    assert.equal(closes, 1);
+    assert.equal(windowActions.length, 2);
+    assert.equal(windowActions[1][0], "lock-handoff");
+    assert.notEqual(windowActions[0][1], windowActions[1][1]);
+    assert.equal(clipboardText, "synthetic-password");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("cancelled or failed sensitive locking never invokes a separate window handoff", async () => {
+  await setup();
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", true);
+  try {
+    closeFailure = "VAULT_CLOSE_CANCELLED:";
+    await copySensitive("synthetic-cancelled-lock");
+    assert.ok(vault.get());
+    assert.deepEqual(windowActions, []);
+    closeFailure = "synthetic-save-failure";
+    await assert.rejects(copySensitive("synthetic-failed-lock"), /synthetic-save-failure/);
+    assert.ok(vault.get());
+    assert.deepEqual(windowActions, []);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("switching A to B to A during a delayed copy prevents handoff", async () => {
+  const ownerA = await setup();
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", true);
+  try {
+    const copy = copyValue(pendingText, false);
+    await vault.open("synthetic-B.kdbx", "synthetic-master");
+    await vault.setActiveSession(ownerA);
+    pendingWrite.resolve();
+    await copy;
+    assert.deepEqual(windowActions, []);
+    assert.equal(closes, 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("explicit clear supersedes a handoff awaiting its native schedule reply", async () => {
+  await setup();
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", true);
+  pendingSchedule = deferred();
+  try {
+    const copy = copyValue("synthetic-copy-before-clear", false);
+    await new Promise((resolve) => setImmediate(resolve));
+    await clearClipboard();
+    pendingSchedule.resolve();
+    await copy;
+    assert.equal(clipboardText, "");
+    assert.deepEqual(windowActions, []);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("refused or failed native ticket admission never falls back to closing an unbound workspace", async () => {
+  await setup();
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", true);
+  try {
+    refuseWindowOrigin = true;
+    await copySensitive("synthetic-stale-native-origin");
+    assert.equal(closes, 0);
+    assert.ok(vault.get());
+    assert.deepEqual(windowActions, []);
+    refuseWindowOrigin = false;
+    scheduleFailure = true;
+    await copySensitive("synthetic-failed-native-admission");
+    assert.equal(closes, 0);
+    assert.ok(vault.get());
+    assert.deepEqual(windowActions, []);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("an in-place vault replacement invalidates pending copy follow-ups even with the same ID and path", async () => {
+  await setup();
+  appSettings.updateGeneral("dropToBackAfterClipboardCopy", true);
+  let epoch = Symbol("synthetic-before");
+  const observed = mock.method(vault, "getSessionEpoch", () => epoch);
+  try {
+    const copy = copySensitive(pendingText);
+    epoch = Symbol("synthetic-after");
+    pendingWrite.resolve();
+    await copy;
+    assert.equal(closes, 0);
+    assert.ok(vault.get());
+    assert.deepEqual(windowActions, []);
+  } finally {
+    observed.mock.restore();
     await cleanup();
   }
 });

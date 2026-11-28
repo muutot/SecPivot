@@ -510,6 +510,10 @@ pub fn run() {
             commands::perform_window_action,
             #[cfg(desktop)]
             commands::drop_main_window_to_back,
+            #[cfg(desktop)]
+            commands::copy_window_action_supported,
+            #[cfg(desktop)]
+            commands::finish_copy_window_action,
             commands::open_vault,
             commands::create_vault,
             commands::close_vault,

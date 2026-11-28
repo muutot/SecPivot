@@ -226,6 +226,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   windowOpacity: 100,
   alwaysOnTop: false,
   escapeAction: "lock",
+  dropToBackAfterClipboardCopy: false,
   rememberLastDatabase: true,
   autoReloadChangedFiles: false,
   recentFiles: [],
@@ -984,6 +985,10 @@ export function normalizeSettings(
       g.escapeAction === "exit"
         ? g.escapeAction
         : (fallback.general.escapeAction ?? "lock"),
+    dropToBackAfterClipboardCopy:
+      typeof g.dropToBackAfterClipboardCopy === "boolean"
+        ? g.dropToBackAfterClipboardCopy
+        : (fallback.general.dropToBackAfterClipboardCopy ?? false),
     quickFindExcludeExpired:
       typeof g.quickFindExcludeExpired === "boolean"
         ? g.quickFindExcludeExpired

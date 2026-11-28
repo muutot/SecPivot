@@ -40,6 +40,16 @@ trait WindowApi {
 
 #[cfg(any(target_os = "windows", test))]
 fn handoff(api: &impl WindowApi, origin: usize, own_process: u32) -> bool {
+    handoff_if(api, origin, own_process, || true)
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn handoff_if(
+    api: &impl WindowApi,
+    origin: usize,
+    own_process: u32,
+    current: impl Fn() -> bool,
+) -> bool {
     if origin == 0
         || api.foreground() != origin
         || api.info(origin).is_none_or(|i| i.process_id != own_process)
@@ -59,7 +69,7 @@ fn handoff(api: &impl WindowApi, origin: usize, own_process: u32) -> bool {
         };
         // The window may disappear, change ownership or lose eligibility during
         // enumeration. Refuse a stale candidate rather than forcing activation.
-        if api.info(candidate) != Some(info) || api.foreground() != origin {
+        if api.info(candidate) != Some(info) || api.foreground() != origin || !current() {
             return false;
         }
         return api.activate(candidate);
@@ -82,6 +92,27 @@ pub(crate) fn drop_main_to_back(window: &tauri::WebviewWindow) -> Result<bool, S
     #[cfg(not(target_os = "windows"))]
     {
         let _ = window;
+        Err("WINDOW_ACTION_UNAVAILABLE".into())
+    }
+}
+
+pub(crate) fn drop_main_to_back_if(
+    window: &tauri::WebviewWindow,
+    current: impl Fn() -> bool,
+) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let hwnd = window.hwnd().map_err(|_| "WINDOW_ACTION_UNAVAILABLE")?;
+        Ok(handoff_if(
+            &native::Windows,
+            hwnd.0 as usize,
+            std::process::id(),
+            current,
+        ))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (window, current);
         Err("WINDOW_ACTION_UNAVAILABLE".into())
     }
 }

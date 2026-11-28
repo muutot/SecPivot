@@ -258,6 +258,8 @@ export interface GeneralSettings {
   alwaysOnTop: boolean;
   /** Unhandled plain Escape in the main window; KeePass default is lock. */
   escapeAction: EscapeAction;
+  /** KeePass MainWindow.DropToBackAfterClipboardCopy; Windows, default off. */
+  dropToBackAfterClipboardCopy: boolean;
   rememberLastDatabase: boolean;
   /** Automatically reload external changes, merging unsaved edits in memory. */
   autoReloadChangedFiles: boolean;

@@ -57,7 +57,8 @@ async function fingerprintText(text: string): Promise<Uint8Array> {
  * It is synchronous at the admission point, before any follow-up promise. */
 export async function copyText(
   text: string,
-  afterCopy?: () => void | Promise<void>,
+  afterCopy?: (windowToken?: string) => void | Promise<void>,
+  windowOrigin?: { token: string; sessionId: string; whenCurrent: () => boolean },
 ): Promise<void> {
   const epoch = ++operationEpoch;
   cancelRendererTimer();
@@ -70,10 +71,33 @@ export async function copyText(
   }
   if (epoch !== operationEpoch) return;
   const seconds = get(appSettings).security.clipboardClearSeconds;
+  let windowToken: string | undefined;
   if (isTauriRuntime()) {
     // Also send zero: it supersedes an earlier backend timer. The backend
     // zeroizes this short-lived input and retains only its fingerprint.
-    void invoke("clipboard_schedule_wipe", { text, seconds }).catch(() => {});
+    if (windowOrigin && windowOrigin.whenCurrent()) {
+      try {
+        await appSettings.flush();
+        if (epoch === operationEpoch && windowOrigin.whenCurrent()) {
+          // An IPC failure is not permission to close an unbound workspace.
+          // Native admission will cancel this token if no ticket was recorded.
+          windowToken = windowOrigin.token;
+          windowToken =
+            (await invoke<string | null>("clipboard_schedule_wipe", {
+              text,
+              seconds,
+              windowOrigin: { token: windowOrigin.token, sessionId: windowOrigin.sessionId },
+            })) ?? undefined;
+        }
+      } catch {
+        // A window follow-up is best effort; copying and sensitive locking still work.
+        if (epoch === operationEpoch) {
+          void invoke("clipboard_schedule_wipe", { text, seconds }).catch(() => {});
+        }
+      }
+    } else {
+      void invoke("clipboard_schedule_wipe", { text, seconds }).catch(() => {});
+    }
   }
   if (seconds > 0) {
     try {
@@ -90,7 +114,7 @@ export async function copyText(
       // fallback. The native scheduled wipe remains available on Windows.
     }
   }
-  if (afterCopy && epoch === operationEpoch) await afterCopy();
+  if (afterCopy && epoch === operationEpoch) await afterCopy(windowToken);
 }
 
 /** Clear only the copy owned by this timer. Object identity distinguishes

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { appSettings, isHexColor, isMobile } from "$lib/services/settings";
+  import { appSettings, isHexColor, isMobile, isTauriRuntime } from "$lib/services/settings";
+  import { invoke } from "@tauri-apps/api/core";
   import { t } from "$lib/i18n";
   import type { EscapeAction, GeneralSettings, WindowEffect } from "$lib/types/settings";
   import AppIcon from "$lib/components/AppIcon.svelte";
@@ -23,6 +24,20 @@
   let { onclose, showHeader = true, section }: Props = $props();
 
   let s = $state($appSettings);
+  let copyWindowSupported = $state(false);
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("copy_window_action_supported")
+        .then((supported) => {
+          if (!disposed) copyWindowSupported = supported;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
   $effect(() => {
     const unsubscribe = appSettings.subscribe((value) => {
       s = value;
@@ -858,6 +873,14 @@
 
   {#if section === "window"}
     {#if !isMobile()}
+      <SettingToggleCard
+        icon="minimize"
+        label={t(lang, "settings.dropAfterCopy")}
+        description={t(lang, "settings.dropAfterCopyDesc")}
+        checked={general.dropToBackAfterClipboardCopy}
+        disabled={!copyWindowSupported}
+        onchange={(checked) => change("dropToBackAfterClipboardCopy", checked)}
+      />
       <section class="setting-card">
         <div class="setting-heading">
           <span class="setting-icon"><AppIcon name="keyboard" size={17} /></span>
