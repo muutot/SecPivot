@@ -78,10 +78,10 @@ header p {
 /* ── cards ── */
 .setting-card {
   padding: 10px 13px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--glass-card-border, var(--border-subtle));
   border-radius: var(--settings-card-radius, 9px);
   background: var(--glass-card-fill, var(--card-bg));
-  backdrop-filter: var(--glass-filter, none);
+  backdrop-filter: var(--glass-card-filter, var(--glass-filter, none));
   box-shadow: var(--glass-card-shadow, none);
 }
 
@@ -414,9 +414,13 @@ header p {
 }
 
 .theme-segment.active {
-  border-color: var(--selection-color);
+  border-color: var(--glass-selected-border, var(--selection-color));
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--selection-color) 15%, var(--input-bg));
+  background: var(
+    --glass-selected-fill,
+    color-mix(in srgb, var(--selection-color) 15%, var(--input-bg))
+  );
+  box-shadow: var(--glass-card-shadow, none);
 }
 
 .swatch {

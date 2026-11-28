@@ -223,7 +223,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-color) transparent;
     padding: 4px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--glass-surface-border, var(--border-color));
     border-radius: var(--settings-control-radius, 6px);
     background: var(--glass-surface-fill, var(--surface-bg));
     backdrop-filter: var(--liquid-refraction-filter, var(--glass-filter, none));

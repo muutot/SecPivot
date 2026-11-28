@@ -27,34 +27,47 @@
   @media not (prefers-reduced-transparency: reduce) {
     @supports (backdrop-filter: blur(1px)) {
       :root:is([data-theme="liquid-dark"], [data-theme="liquid-light"]) {
-        --glass-filter: blur(18px);
+        --glass-filter: blur(14px);
+        --glass-card-filter: none;
         --glass-menu-base: transparent;
         --glass-menu-decoration: "";
-        --glass-card-fill: color-mix(in srgb, var(--card-bg) 78%, transparent);
-        --glass-surface-fill: color-mix(in srgb, var(--surface-bg) 84%, transparent);
-        --glass-sidebar-fill: color-mix(in srgb, var(--surface-bg) 80%, transparent);
-        --glass-rim: color-mix(in srgb, var(--text-primary) 24%, transparent);
+        --glass-card-fill: color-mix(in srgb, var(--card-bg) 94%, transparent);
+        --glass-card-border: color-mix(in srgb, var(--border-subtle) 70%, transparent);
+        --glass-surface-fill: linear-gradient(
+          160deg,
+          color-mix(in srgb, var(--surface-bg) 88%, transparent),
+          color-mix(in srgb, var(--surface-bg) 80%, transparent)
+        );
+        --glass-surface-border: color-mix(in srgb, var(--border-color) 65%, transparent);
+        --glass-sidebar-fill: color-mix(in srgb, var(--surface-bg) 76%, transparent);
+        --glass-rim: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        --glass-card-rim: color-mix(in srgb, var(--text-primary) 5%, transparent);
+        --glass-selected-border: color-mix(in srgb, var(--selection-color) 32%, transparent);
+        --glass-selected-fill: color-mix(in srgb, var(--selection-color) 12%, var(--hover-bg));
         --glass-under: color-mix(in srgb, var(--bg-app) 65%, transparent);
         --glass-shade: color-mix(in srgb, var(--bg-app) 70%, transparent);
-        --glass-card-shadow:
-          inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-under),
-          0 3px 12px -5px var(--glass-shade);
+        --glass-card-shadow: inset 0 1px 0 var(--glass-card-rim), 0 1px 4px -2px var(--glass-shade);
         --glass-surface-shadow:
           inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-under),
-          0 16px 40px -10px var(--glass-shade);
+          0 2px 4px -2px var(--glass-shade), 0 12px 28px -8px var(--glass-shade);
         --glass-settings-canvas: radial-gradient(
             ellipse at 10% 0%,
-            color-mix(in srgb, var(--hover-bg) 70%, transparent),
+            color-mix(in srgb, var(--hover-bg) 45%, transparent),
             transparent 65%
           )
           var(--bg-settings);
       }
 
       :root[data-theme="liquid-light"] {
-        --glass-card-fill: color-mix(in srgb, var(--card-bg) 68%, transparent);
-        --glass-surface-fill: color-mix(in srgb, var(--surface-bg) 88%, transparent);
-        --glass-sidebar-fill: color-mix(in srgb, var(--surface-bg) 74%, transparent);
+        --glass-card-fill: color-mix(in srgb, var(--card-bg) 92%, transparent);
+        --glass-surface-fill: linear-gradient(
+          160deg,
+          color-mix(in srgb, var(--surface-bg) 92%, transparent),
+          color-mix(in srgb, var(--surface-bg) 84%, transparent)
+        );
+        --glass-sidebar-fill: color-mix(in srgb, var(--surface-bg) 70%, transparent);
         --glass-rim: color-mix(in srgb, var(--card-bg) 94%, transparent);
+        --glass-card-rim: color-mix(in srgb, var(--card-bg) 80%, transparent);
         --glass-under: color-mix(in srgb, var(--text-primary) 8%, transparent);
         --glass-shade: color-mix(in srgb, var(--text-primary) 20%, transparent);
       }

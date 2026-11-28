@@ -26,6 +26,15 @@ untouched. The material is documented in `css-theming.md`; the new modes never
 activate the legacy light-only decoration. Config normalization and native
 write/reload preserve each new mode instead of falling back to Dark.
 
+Liquid-mode primary/secondary navigation and theme/language selections share
+the subdued selected fill/edge from liquid-glass.css. Shared settings cards
+retain9px radii and compact padding with more opaque unfiltered reading faces.
+The shell owns navigation states; settings-shared owns cards and segmented
+choices. Legacy Dark/Light/Custom fallbacks and focus outlines remain intact.
+Rendered Chinese/English desktop and320px checks cover both liquid themes,
+modal/listbox and cascade positioning; the real route confirms reduced-
+transparency fallback. Native WebView/compositor behavior remains separate.
+
 Appearance display adds Show entries of subgroups after the separator toggle,
 using existing folder-icon SettingToggleCard and updateGeneral. Default off
 shows only direct entries for concrete group browsing; the description identifies

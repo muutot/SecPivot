@@ -24,8 +24,17 @@ The optical variables are derived CSS values, not persisted palette fields:
 `--glass-filter`, `--glass-card-fill`, `--glass-surface-fill`,
 `--glass-sidebar-fill`, `--glass-rim`, `--glass-under`, `--glass-shade`,
 `--glass-card-shadow`, `--glass-surface-shadow`, `--glass-settings-canvas`,
-`--glass-menu-base` and `--glass-menu-decoration`. Cards use stable neutral
-translucent faces, directional one-pixel rims and lower-edge/contact shadows.
+`--glass-menu-base` and `--glass-menu-decoration`. The material hierarchy adds
+`--glass-card-filter`, `--glass-card-border`, `--glass-card-rim`,
+`--glass-surface-border`, `--glass-selected-border` and `--glass-selected-fill`.
+Reading cards use94% dark/92% light neutral faces without backdrop filtering,
+quiet borders and a small contact shadow. Navigation and short overlays retain
+glass: the sidebar/toolbar use14px frost, while overlays combine directional
+88%/80% dark or92%/84% light faces, a fine rim and two contact/depth shadows.
+Primary navigation, secondary navigation and theme/language choices share a
+12% selection tint and32% selection edge; keyboard focus keeps its existing
+stronger outline. All material values remain inside the exact liquid-mode and
+accessibility gates, with legacy declarations as component fallbacks.
 Settings shell/sidebar and AppToolbar consume the same material. Reading
 panes and controls retain their existing dimensions, font, palette and layout.
 The two swatches depict fixed preset colors; they are palette previews only.

@@ -410,9 +410,13 @@
   }
 
   .settings-nav-item.active {
-    border-color: var(--selection-color);
+    border-color: var(--glass-selected-border, var(--selection-color));
     color: var(--text-primary);
-    background: color-mix(in srgb, var(--selection-color) 15%, var(--hover-bg));
+    background: var(
+      --glass-selected-fill,
+      color-mix(in srgb, var(--selection-color) 15%, var(--hover-bg))
+    );
+    box-shadow: var(--glass-card-shadow, none);
   }
 
   .sidebar-foot {
@@ -506,9 +510,10 @@
   }
 
   .settings-subnav-item.active {
-    border-color: var(--border-color);
+    border-color: var(--glass-selected-border, var(--border-color));
     color: var(--text-primary);
-    background: var(--card-bg);
+    background: var(--glass-selected-fill, var(--card-bg));
+    box-shadow: var(--glass-card-shadow, none);
   }
 
   .settings-section-title {

@@ -85,7 +85,7 @@
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);
     padding: 0;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--glass-surface-border, var(--border-color));
     border-radius: var(--settings-control-radius, 6px);
     background: var(--glass-menu-base, var(--surface-bg));
     box-shadow: var(--glass-surface-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));

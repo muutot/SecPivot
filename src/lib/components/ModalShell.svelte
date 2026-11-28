@@ -170,7 +170,7 @@
     flex-direction: column;
     min-width: 0;
     padding: 20px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--glass-surface-border, var(--border-color));
     border-radius: 13px;
     background: var(--glass-surface-fill, var(--surface-bg));
     backdrop-filter: var(--liquid-refraction-filter, var(--glass-filter, none));
