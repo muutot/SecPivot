@@ -70,16 +70,14 @@ fn assign_content_times(dest: &mut Times, source: &Times) {
 /// comparison with IgnoreLastAccess. Access/usage/move bookkeeping and history
 /// do not identify a content version.
 fn content_diverged(a: &Entry, b: &Entry) -> bool {
-    if version_times_diverged(a, b) {
+    if version_times_diverged(&a.times, &b.times) {
         return true;
     }
     !a.content_eq(b)
 }
 
-fn version_times_diverged(a: &Entry, b: &Entry) -> bool {
-    a.times.creation != b.times.creation
-        || a.times.expiry != b.times.expiry
-        || a.times.expires != b.times.expires
+fn version_times_diverged(a: &Times, b: &Times) -> bool {
+    a.creation != b.creation || a.expiry != b.expiry || a.expires != b.expires
 }
 
 /// The crate ignores creation and expiry in its equal-current-time comparison. Capture
@@ -91,8 +89,25 @@ fn collect_equal_time_version_conflicts(dest: &Database, source: &Database) -> V
         .filter_map(|entry| {
             let local = dest.entry(entry.id())?;
             let time = entry.times.last_modification?;
-            (local.times.last_modification == Some(time) && version_times_diverged(&local, &entry))
-                .then_some(entry.id())
+            (local.times.last_modification == Some(time)
+                && version_times_diverged(&local.times, &entry.times))
+            .then_some(entry.id())
+        })
+        .collect()
+}
+
+/// Group equality in the crate also discards ordinary Times. Apply the same
+/// content conflict policy to matched groups, including the root, after bin
+/// exclusion. Access/usage and independent relocation remain bookkeeping.
+fn collect_equal_time_group_conflicts(dest: &Database, source: &Database) -> Vec<GroupId> {
+    source
+        .iter_all_groups()
+        .filter_map(|group| {
+            let local = dest.group(group.id())?;
+            let time = group.times.last_modification?;
+            (local.times.last_modification == Some(time)
+                && version_times_diverged(&local.times, &group.times))
+            .then_some(group.id())
         })
         .collect()
 }
@@ -474,14 +489,24 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
         .map_err(|error| format!("无法合并附件：{error}"))?;
     let losers = collect_losing_versions(&dest, &source);
     let version_conflicts = collect_equal_time_version_conflicts(&dest, &source);
+    let group_conflicts = collect_equal_time_group_conflicts(&dest, &source);
     let histories = take_shared_histories(&mut dest, &mut source);
     prepare_new_group_tags(&dest, &mut source);
     let log = dest.merge(&source).map_err(describe_merge_error)?;
     for id in version_conflicts {
         if let (Some(entry), Some(remote)) = (dest.entry(id), source.entry(id)) {
-            if version_times_diverged(&entry, &remote) {
+            if version_times_diverged(&entry.times, &remote.times) {
                 return Err(describe_merge_error(
                     MergeError::EntryModificationTimeNotUpdated(id),
+                ));
+            }
+        }
+    }
+    for id in group_conflicts {
+        if let (Some(group), Some(remote)) = (dest.group(id), source.group(id)) {
+            if version_times_diverged(&group.times, &remote.times) {
+                return Err(describe_merge_error(
+                    MergeError::GroupModificationTimeNotUpdated(id),
                 ));
             }
         }

@@ -782,11 +782,15 @@ It completes ordinary Times metadata from actual entry/group Created/Updated
 winners, preserving independently merged LocationChanged and previous parent.
 vault/merge_times_tests.rs covers populated/missing fields, both winner directions,
 KDBX reopen/resync, opposing content/move winners, creation and newer deletion.
+It also covers equal-time root/child group creation and expiry conflicts, missing
+metadata, access/usage/move controls, recycle-bin exclusion and the actual remote
+merge worker's unchanged uploaded bytes, mirror and dirty session on refusal.
 An independent official KeePassLib oracle confirms populated metadata assignment
 and relocation; equal-time/missing-time policies and live-client fidelity remain
 separate boundaries. It rejects surviving
-equal-time creation/expiration divergence after native deletion decisions; both are
-included in losing-version identity and its native save/reopen regressions.
+equal-time entry/group creation/expiration divergence after native deletion decisions.
+Both creation and expiration identify losing entry versions and their native
+save/reopen regressions; groups do not gain entry history.
 Historical expiration also participates in union identity when current times differ;
 bidirectional KDBX reopen/restore and repeated merge protect both same-time variants.
 Patched types/mod.rs provides History::from_entries for linear list construction

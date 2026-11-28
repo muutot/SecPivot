@@ -1441,9 +1441,15 @@ opposing content/move winners, source-only creation and newer deletion controls.
 Official KeePassLib 2.59 independently confirms populated metadata/move semantics;
 missing-value behavior and full-client interoperability remain separate boundaries.
 Equal-current-time creation/expiration conflict candidates are captured before winner
-timestamps change; surviving divergent entries reject after native deletion
+timestamps change; surviving divergent entries and groups (including the root) reject after native deletion
 decisions and before database publication or any persistence. Deleted objects
 are never re-created by this metadata completion step.
+Group comparison includes optional creation, expiry date and enabled status;
+access/usage and independent moves do not conflict. Bin contents remain excluded.
+Native bidirectional/root/child controls, saved/reopened KDBX and the actual remote
+merge worker verify refusal retains uploaded bytes, mirror, dirty state and revisions.
+KeePassLib 2.59 confirms group content identity but assigns source properties at
+equal times; SecPivot's refusal is its existing enhancement, not official behavior.
 
 Tracked edits lease old binaries until the pre-edit snapshot is appended;
 deletion affects only the addressed entry version. History count/size trimming,

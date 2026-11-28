@@ -32,6 +32,15 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 ## Backend / vault
 
+- **Equal-time group comparison must retain creation and expiry identity.**
+  The dependency clears all Times during group comparison, hiding changed
+  creation, expiry date and enabled status. Capture first-party candidates after
+  bin exclusion, then reject surviving differences after merge/deletion decisions
+  and before persistence. Access/usage and independent moves stay excluded.
+  Verify root/child groups, both directions, missing values, KDBX reopen and
+  unchanged remote bytes/mirror/dirty session. Official KeePass compares these
+  dates but assigns source properties at equality; refusal is SecPivot's policy.
+
 - **Content winners must carry ordinary time metadata without undoing moves.**
   The dependency's update branches copy last modification but omit creation,
   access, usage count and group expiry. Complete actual Created/Updated outcomes

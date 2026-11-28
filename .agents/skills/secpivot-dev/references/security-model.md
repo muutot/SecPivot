@@ -1200,6 +1200,14 @@ conflicts refuse publication under the existing first-party policy; the official
 library instead assigns source properties at equality, and its later sync may
 collapse enhanced same-time histories.
 
+Same-time group creation/expiry/enabled differences use that same refusal policy,
+including the root and absent optional values. Candidates are collected after bin
+exclusion and rejected only if still divergent and present after deletion decisions.
+Access/usage and independent moves do not block merging. Synthetic actual remote
+merge-worker tests verify failure occurs before upload, mirror write or backup,
+retaining database/dirty/revision/save-failure/base-hash state. Group dates remain
+native metadata; no new credentials or secret IPC payload are introduced.
+
 Merge location bookkeeping is independent of entry/group content timestamps.
 First-party Created/Updated completion assigns ordinary Times metadata from the
 actual source winner, including absent fields, while retaining the already merged

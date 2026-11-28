@@ -178,3 +178,204 @@ fn merge_times_source_only_metadata_is_copied_but_newer_deletion_stays_authorita
         }
     }
 }
+
+fn group_times_base() -> (Database, GroupId) {
+    let mut db = Database::new();
+    let id = {
+        let mut root = db.root_mut();
+        let mut group = root.add_group();
+        group.name = "Synthetic group metadata".into();
+        group.id()
+    };
+    let mut times = Times::default();
+    times.creation = Some(merge_ts(0));
+    times.last_modification = Some(merge_ts(40));
+    times.last_access = Some(merge_ts(0));
+    times.expires = Some(false);
+    times.usage_count = Some(0);
+    times.location_changed = Some(merge_ts(0));
+    db.root_mut().times = times.clone();
+    db.group_mut(id).unwrap().times = times;
+    (db, id)
+}
+
+fn assert_group_times_conflict(a: &Database, b: &Database) {
+    let before_a = a.clone();
+    let before_b = b.clone();
+    let error = merge_databases(a, b).expect_err("group metadata conflict must refuse");
+    assert!(error.contains("分组") && error.contains("同一时间戳"));
+    assert_eq!(a, &before_a);
+    assert_eq!(b, &before_b);
+}
+
+#[test]
+fn group_times_same_timestamp_creation_and_expiration_conflicts_are_not_ignored() {
+    for root in [false, true] {
+        for variant in 0..5 {
+            let (base, child) = group_times_base();
+            let id = if root { base.root().id() } else { child };
+            let mut source = base.clone();
+            {
+                let mut group = source.group_mut(id).unwrap();
+                match variant {
+                    0 => group.times.creation = Some(merge_ts(2)),
+                    1 => group.times.creation = None,
+                    2 => group.times.expiry = Some(merge_ts(60)),
+                    3 => group.times.expires = Some(true),
+                    _ => group.times.expires = None,
+                }
+            }
+            for (a, b) in [(&base, &source), (&source, &base)] {
+                assert_group_times_conflict(a, b);
+            }
+        }
+    }
+}
+
+#[test]
+fn group_times_expiration_conflicts_still_refuse_after_kdbx_reopen() {
+    let dir = TempDir::new().unwrap();
+    let (base, id) = group_times_base();
+    let mut source = base.clone();
+    source.group_mut(id).unwrap().times.expires = Some(true);
+    source.group_mut(id).unwrap().times.expiry = Some(merge_ts(60));
+    let mut sessions = [VaultSession::default(), VaultSession::default()];
+    for (index, db) in [&base, &source].into_iter().enumerate() {
+        let path = dir
+            .path()
+            .join(format!("synthetic-group-conflict-{index}.kdbx"));
+        save_database(
+            db,
+            &path,
+            DatabaseKey::new().with_password("synthetic-only"),
+        )
+        .unwrap();
+        sessions[index].open(&path, "synthetic-only", None).unwrap();
+    }
+    for (a, b) in [(0, 1), (1, 0)] {
+        assert_group_times_conflict(
+            sessions[a].require_db().unwrap(),
+            sessions[b].require_db().unwrap(),
+        );
+    }
+}
+
+#[test]
+fn group_times_access_usage_and_independent_moves_do_not_conflict() {
+    for different_parent in [false, true] {
+        let (mut base, id) = group_times_base();
+        let target = base.root_mut().add_group().id();
+        let mut source = base.clone();
+        {
+            let mut group = source.group_mut(id).unwrap();
+            if different_parent {
+                group.move_to(target).unwrap();
+            }
+            group.times.last_access = Some(merge_ts(50));
+            group.times.usage_count = Some(9);
+            group.times.location_changed = Some(merge_ts(90));
+        }
+        let expected_parent = if different_parent {
+            target
+        } else {
+            base.root().id()
+        };
+        for (a, b) in [(&base, &source), (&source, &base)] {
+            let merged = merge_databases(a, b).unwrap();
+            for db in [
+                &merged,
+                &merge_databases(&merged, a).unwrap(),
+                &merge_databases(&merged, b).unwrap(),
+            ] {
+                let group = db.group(id).unwrap();
+                assert_eq!(group.parent().unwrap().id(), expected_parent);
+                assert_eq!(group.times.location_changed, Some(merge_ts(90)));
+                assert_eq!(group.times.creation, Some(merge_ts(0)));
+                assert_eq!(group.times.expiry, None);
+                assert_eq!(group.times.expires, Some(false));
+            }
+        }
+    }
+}
+
+#[test]
+fn group_times_recycle_bin_metadata_stays_excluded_from_conflict_detection() {
+    let (mut local, id) = group_times_base();
+    let bin = add_bin(&mut local);
+    local.group_mut(id).unwrap().move_to(bin).unwrap();
+    local.group_mut(id).unwrap().times.location_changed = Some(merge_ts(50));
+    let mut source = local.clone();
+    source.group_mut(id).unwrap().times.creation = Some(merge_ts(2));
+    source.group_mut(id).unwrap().times.expires = Some(true);
+    source.group_mut(id).unwrap().times.expiry = Some(merge_ts(60));
+    for (a, b) in [(&local, &source), (&source, &local)] {
+        let merged = merge_databases(a, b).unwrap();
+        assert_eq!(merged.group(id).unwrap().times, a.group(id).unwrap().times);
+        assert_eq!(merged.group(id).unwrap().parent().unwrap().id(), bin);
+    }
+}
+
+#[test]
+fn group_times_remote_conflict_preserves_uploaded_bytes_mirror_and_dirty_session() {
+    let dir = TempDir::new().unwrap();
+    let (base, id) = group_times_base();
+    let path = dir.path().join("seed.kdbx");
+    save_database(
+        &base,
+        &path,
+        DatabaseKey::new().with_password("synthetic-only"),
+    )
+    .unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let storage = crate::remote::MemoryStorage::default();
+    storage.put("vaults/seed.kdbx", &bytes).unwrap();
+    let local_dir = dir.path().join("mirror");
+    let mut session = VaultSession::default();
+    session
+        .open_remote(
+            Arc::new(storage.clone()),
+            "vaults/seed.kdbx",
+            "synthetic-only",
+            None,
+            RemoteMode::SaveLocal,
+            &local_dir,
+            3,
+            DEFAULT_BACKUP_TEMPLATE,
+        )
+        .unwrap();
+    {
+        let mut group = session.require_db_mut().unwrap().group_mut(id).unwrap();
+        group.times.expires = Some(true);
+        group.times.expiry = Some(merge_ts(60));
+    }
+    session.mark_dirty();
+    let before = session.require_db().unwrap().clone();
+    let flags = (
+        session.dirty,
+        session.revision,
+        session.status_revision,
+        session.save_failures,
+    );
+    let hash = session.remote.as_ref().unwrap().base_hash;
+    let mirror = local_dir.join("seed.kdbx");
+    let mirror_bytes = std::fs::read(&mirror).unwrap();
+    let error = persist_remote_merge(session.prepare_remote_merge().unwrap())
+        .err()
+        .expect("group metadata conflict must stop before persistence");
+    assert!(error.message.contains("分组") && error.message.contains("同一时间戳"));
+    assert!(!error.persist_failure);
+    assert_eq!(storage.get("vaults/seed.kdbx").unwrap(), bytes);
+    assert_eq!(std::fs::read(&mirror).unwrap(), mirror_bytes);
+    assert_eq!(std::fs::read_dir(&local_dir).unwrap().count(), 1);
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!(
+        (
+            session.dirty,
+            session.revision,
+            session.status_revision,
+            session.save_failures
+        ),
+        flags
+    );
+    assert_eq!(session.remote.as_ref().unwrap().base_hash, hash);
+}
