@@ -912,8 +912,12 @@ impl VaultSession {
                         current.fields.insert(name.clone(), value.clone());
                     }
                     current.tags = version.tags.clone();
-                    current.times.expiry = version.times.expiry;
-                    current.times.expires = version.times.expires;
+                    // Restore the snapshot's metadata, while keeping the
+                    // current location. The restore action touches access and
+                    // modification below, matching KeePass's restore + Touch.
+                    let location_changed = current.times.location_changed;
+                    current.times.clone_from(&version.times);
+                    current.times.location_changed = location_changed;
                     match version.icon() {
                         Some(Icon::BuiltIn(icon_id)) => {
                             current.set_icon_builtin(*icon_id);
@@ -946,7 +950,13 @@ impl VaultSession {
                         current.add_attachment(name, data);
                     }
                 }
-                tracked.times.last_modification = Some(Times::now());
+                let restored_at = Times::now();
+                tracked.times.last_modification = Some(restored_at);
+                tracked.times.last_access = Some(restored_at);
+                tracked.times.usage_count = tracked
+                    .times
+                    .usage_count
+                    .map(|count| count.saturating_add(1));
             }
             trim_entry_history(&mut entry, cap);
             let sizes = snapshot_sizes(&entry.as_ref());

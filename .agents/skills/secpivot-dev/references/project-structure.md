@@ -771,6 +771,12 @@ history is never retimestamped. Source-only history stays attached; captured
 older current versions use that same identity in either direction.
 vault/merge_history_tests.rs is a child of the existing tests module and covers
 undated/epoch identity, bidirectional resync, KDBX reopen and history restoration.
+It also covers creation-only history/current versions and current conflicts,
+access/usage/move deduplication controls, plus restored creation, fresh access,
+known/missing/saturated usage counts and pre-restore Times retained for undo.
+entries.rs restores ordinary snapshot Times while retaining location, then touches
+modification/access and increments a known count. Missing count stays absent;
+overflow saturates. The GUI history metadata view remains separate work.
 Current same-time content conflicts still fail before database publication.
 It completes ordinary Times metadata from actual entry/group Created/Updated
 winners, preserving independently merged LocationChanged and previous parent.
@@ -779,7 +785,7 @@ KDBX reopen/resync, opposing content/move winners, creation and newer deletion.
 An independent official KeePassLib oracle confirms populated metadata assignment
 and relocation; equal-time/missing-time policies and live-client fidelity remain
 separate boundaries. It rejects surviving
-equal-time expiration divergence after native deletion decisions; expiration is
+equal-time creation/expiration divergence after native deletion decisions; both are
 included in losing-version identity and its native save/reopen regressions.
 Historical expiration also participates in union identity when current times differ;
 bidirectional KDBX reopen/restore and repeated merge protect both same-time variants.
@@ -788,7 +794,7 @@ after the wrapper sorts versions. Patched db/merge.rs merges same-parent locatio
 times independently of content, carries the winning move's previous parent
 through staged group relocation and retains missing-time destination provenance.
 Entry::content_eq excludes current/previous parent bookkeeping; first-party
-history identity adds expiration. Group deletion restores required ancestry and
+history identity adds creation/expiration. Group deletion restores required ancestry and
 removes only empty candidates in child-first order after entry/group moves;
 retained ancestors lose obsolete markers, Deleted events reflect actual removal.
 Native tests cover deep entry/group edits and moved-out descendants; dependency

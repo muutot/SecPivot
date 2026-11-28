@@ -1249,10 +1249,10 @@ First-party take_shared_histories removes and retains both original histories
 from matched entries in temporary canonicalized clones before the crate merge.
 The dependency therefore cannot normalize missing historical dates to the epoch.
 Source-only entries keep their histories. union_history compares original optional
-modification timestamps plus complete content and expiration after actual
+modification timestamps plus complete content, including creation and expiration, after actual
 winners/deletions, before restoring the local bin and final attachment collection.
 Undated and genuinely epoch-dated snapshots remain distinct; same-time content
-and expiry variants survive, and repeated merges do not grow duplicate versions.
+and creation/expiry variants survive, and repeated merges do not grow duplicate versions.
 Synthetic KDBX save/reopen, both merge directions, history restore and repeated
 merge cover this path. Same-time current-content conflicts still refuse publication.
 This preserves more historical variants than official KeePass's timestamp-only
@@ -1413,7 +1413,7 @@ binaries until actual winner ownership is installed. Entry removal respects
 those leases and visits each binary ID once when multiple filenames share it.
 The first-party merge wrapper owns both matched-entry histories for all current
 modification times. Local-winner source snapshots and history-only unions
-deduplicate by original optional timestamp plus content, including expiration and canonical
+deduplicate by original optional timestamp plus content, including creation/expiration and canonical
 binary references; distinct same-time versions remain restorable. Timestamp
 buckets limit comparisons to candidate duplicates. Repeated unions preserve
 version count, and descending time order keeps newest-first history indices.
@@ -1429,7 +1429,7 @@ final move. An opaque previous-parent UUID may refer to a removed group; the
 resolved previous_parent() helper returning None does not imply the UUID is lost.
 Different-parent moves with missing location times retain destination provenance
 and warn; they never stamp an unapplied source move onto the destination.
-Expiration date/enabled are part of first-party version content. Older current
+Creation and expiration date/enabled are part of first-party version content. Older current
 versions are captured in either merge direction, including expiration-only
 changes. Actual Entry/Group Created/Updated outcomes copy the source winner's
 creation, last modification, last access, expiry/enabled and usage count exactly,
@@ -1440,7 +1440,7 @@ Bidirectional native/KDBX reopen/resync tests cover ordinary values, absent meta
 opposing content/move winners, source-only creation and newer deletion controls.
 Official KeePassLib 2.59 independently confirms populated metadata/move semantics;
 missing-value behavior and full-client interoperability remain separate boundaries.
-Equal-current-time expiration conflict candidates are captured before winner
+Equal-current-time creation/expiration conflict candidates are captured before winner
 timestamps change; surviving divergent entries reject after native deletion
 decisions and before database publication or any persistence. Deleted objects
 are never re-created by this metadata completion step.
@@ -1459,6 +1459,21 @@ set for undo; normal history retention still applies. No binary bytes enter the
 history DTO. External attachment imports now use the same EntryTrack snapshot,
 last-modified update and count/size retention path as ordinary attachment edits.
 The session-bound temp reader and IPC schema are unchanged.
+
+History restore also assigns the snapshot's ordinary Times metadata while retaining
+the current LocationChanged and parent provenance. It then records one fresh
+modification/access timestamp and increments a known usage count with saturation;
+missing creation/expiry/usage values stay absent. The original current Times remain
+in the pre-restore undo snapshot. This mirrors official RestoreFromBackup followed
+by the GUI's Touch(true,false) for ordinary populated values; absent/saturated count
+handling is first-party preservation. Creation-only current differences retain the
+losing version; identical-current-time creation divergence follows SecPivot's
+explicit conflict refusal, rather than official source assignment at equality.
+History creation differences, including missing vs concrete dates, identify versions;
+access/usage/move bookkeeping still does not. Native bidirectional/reopened/resync,
+refusal/unchanged-input and restore/undo controls plus an official library oracle
+cover this boundary. History metadata display and actual GUI/client behavior remain
+separate work.
 
 Native history retention uses nonnegative count/size limits exactly: zero
 retains no snapshots, and negative values are unlimited. An absent count keeps

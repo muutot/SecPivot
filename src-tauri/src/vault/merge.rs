@@ -66,36 +66,39 @@ fn assign_content_times(dest: &mut Times, source: &Times) {
     dest.location_changed = location_changed;
 }
 
-/// Content comparison ignores bookkeeping timestamps and history, but expiry
-/// date/enabled are entry content and must remain part of version identity.
+/// Creation and expiry date/enabled identify entry content, as in KeePass's
+/// comparison with IgnoreLastAccess. Access/usage/move bookkeeping and history
+/// do not identify a content version.
 fn content_diverged(a: &Entry, b: &Entry) -> bool {
-    if expiration_diverged(a, b) {
+    if version_times_diverged(a, b) {
         return true;
     }
     !a.content_eq(b)
 }
 
-fn expiration_diverged(a: &Entry, b: &Entry) -> bool {
-    a.times.expiry != b.times.expiry || a.times.expires != b.times.expires
+fn version_times_diverged(a: &Entry, b: &Entry) -> bool {
+    a.times.creation != b.times.creation
+        || a.times.expiry != b.times.expiry
+        || a.times.expires != b.times.expires
 }
 
-/// The crate ignores expiration in its equal-current-time comparison. Capture
+/// The crate ignores creation and expiry in its equal-current-time comparison. Capture
 /// candidates before it changes winner timestamps, then reject only those still
 /// divergent and present after group/entry deletion decisions have completed.
-fn collect_equal_time_expiration_conflicts(dest: &Database, source: &Database) -> Vec<EntryId> {
+fn collect_equal_time_version_conflicts(dest: &Database, source: &Database) -> Vec<EntryId> {
     source
         .iter_all_entries()
         .filter_map(|entry| {
             let local = dest.entry(entry.id())?;
             let time = entry.times.last_modification?;
-            (local.times.last_modification == Some(time) && expiration_diverged(&local, &entry))
+            (local.times.last_modification == Some(time) && version_times_diverged(&local, &entry))
                 .then_some(entry.id())
         })
         .collect()
 }
 
 /// Capture the older current version in either direction. The crate does not
-/// consider expiration when deciding whether to back up a destination version.
+/// consider creation/expiry when deciding whether to back up a destination version.
 /// Exact timestamp/content deduplication after merge avoids duplicate backups.
 fn collect_losing_versions(dest: &Database, source: &Database) -> Vec<(EntryId, Entry)> {
     fn walk(
@@ -158,7 +161,7 @@ fn take_shared_histories(
         .collect()
 }
 
-/// Union versions by timestamp AND complete content, including expiration and
+/// Union versions by timestamp AND complete content, including creation/expiry and
 /// canonical attachment IDs. A shared timestamp does not identify a version.
 /// Timestamp buckets avoid comparing every unrelated pair in large histories.
 fn union_history(entry: &mut Entry, extra: impl Iterator<Item = Entry>) {
@@ -470,13 +473,13 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
         .prepare_attachment_merge(&mut source)
         .map_err(|error| format!("无法合并附件：{error}"))?;
     let losers = collect_losing_versions(&dest, &source);
-    let expiration_conflicts = collect_equal_time_expiration_conflicts(&dest, &source);
+    let version_conflicts = collect_equal_time_version_conflicts(&dest, &source);
     let histories = take_shared_histories(&mut dest, &mut source);
     prepare_new_group_tags(&dest, &mut source);
     let log = dest.merge(&source).map_err(describe_merge_error)?;
-    for id in expiration_conflicts {
+    for id in version_conflicts {
         if let (Some(entry), Some(remote)) = (dest.entry(id), source.entry(id)) {
-            if expiration_diverged(&entry, &remote) {
+            if version_times_diverged(&entry, &remote) {
                 return Err(describe_merge_error(
                     MergeError::EntryModificationTimeNotUpdated(id),
                 ));

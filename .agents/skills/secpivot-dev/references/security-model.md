@@ -1183,11 +1183,22 @@ old copies, backups and filesystem blocks remain outside this collection.
 Both original histories of matched entries are retained outside the dependency's
 merge pass in temporary native memory, after binary canonicalization. Original
 missing historical dates never become invented epoch dates; complete-content/
-expiration-aware union runs before final attachment collection. Source-only
+creation/expiration-aware union runs before final attachment collection. Source-only
 histories remain attached. Same-time historical variants must not disappear
 through dependency normalization or expiry-blind equality. No history plaintext or new
 credential data crosses IPC, config or logging. Current-content conflicts and
 failed publication retain the existing refusal/rollback rules.
+
+Creation-time differences participate in current conflict detection, losing-version
+retention and history identity, including absent dates. Access/usage/move bookkeeping
+does not create extra content versions. Restore copies ordinary snapshot Times,
+retains the current location and stamps fresh modification/access; known usage counts
+increment without overflow and absent counts stay absent. The pre-restore metadata
+remains in undo history subject to configured retention. These are native metadata
+operations, with no new IPC payload or credential lifetime. Same-time creation
+conflicts refuse publication under the existing first-party policy; the official
+library instead assigns source properties at equality, and its later sync may
+collapse enhanced same-time histories.
 
 Merge location bookkeeping is independent of entry/group content timestamps.
 First-party Created/Updated completion assigns ordinary Times metadata from the

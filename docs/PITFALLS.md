@@ -64,6 +64,16 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
   both directions, KDBX reopen, restoration and repeated merges; official KeePass
   itself keys its history union by timestamp, so extra retained variants are an
   enhancement rather than a claim of cross-client duplicate preservation.
+  Creation time is version content too, including absent vs concrete dates;
+  access/usage/location bookkeeping remains excluded. Capture creation-only
+  losing current versions and refuse surviving same-time current conflicts.
+
+- **History restore must restore creation before recording the new action.**
+  Restoring only expiry keeps the newer creation/usage metadata. Copy ordinary
+  snapshot Times while retaining current location, then set one fresh
+  modification/access timestamp and increment a known count. Preserve absent
+  counts and saturate overflow; retain pre-restore Times for undo. Official GUI
+  uses RestoreFromBackup followed by Touch(true,false), without relocating.
 
 - **WebDAV status belongs to one response or propstat.** Applying properties
   immediately let a404 block overwrite valid size/date or classify a file as a
