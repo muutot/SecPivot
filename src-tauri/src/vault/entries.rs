@@ -173,35 +173,38 @@ fn diff_custom_data(
     changes
 }
 
-/// Union-by-name diff of two attachment lists; a size change counts as a
-/// modification.
-fn diff_attachments(
-    historical: &[AttachmentInfo],
-    current: &[AttachmentInfo],
-) -> Vec<HistoryItemChange> {
-    let current_by_name: HashMap<&str, &AttachmentInfo> =
-        current.iter().map(|a| (a.name.as_str(), a)).collect();
+/// Compare native bytes and protection by name, without copying payloads or
+/// treating database-local IDs as content. Dangling references stay omitted.
+fn diff_attachments(historical: &EntryRef<'_>, current: &EntryRef<'_>) -> Vec<HistoryItemChange> {
+    let historical: HashMap<_, _> = historical
+        .attachments_named()
+        .filter(|(_, data)| attachment_size(data).is_some())
+        .collect();
+    let current_by_name: HashMap<_, _> = current
+        .attachments_named()
+        .filter(|(_, data)| attachment_size(data).is_some())
+        .collect();
     let mut changes: Vec<HistoryItemChange> = Vec::new();
-    for va in historical {
-        match current_by_name.get(va.name.as_str()) {
+    for (name, va) in &historical {
+        match current_by_name.get(name) {
             None => changes.push(HistoryItemChange {
-                name: va.name.clone(),
+                name: (*name).to_owned(),
                 change: "removed".to_owned(),
             }),
             Some(ca) => {
-                if ca.size != va.size {
+                if ca.data != va.data {
                     changes.push(HistoryItemChange {
-                        name: va.name.clone(),
+                        name: (*name).to_owned(),
                         change: "modified".to_owned(),
                     });
                 }
             }
         }
     }
-    for ca in current {
-        if !historical.iter().any(|va| va.name == ca.name) {
+    for name in current_by_name.keys() {
+        if !historical.contains_key(name) {
             changes.push(HistoryItemChange {
-                name: ca.name.clone(),
+                name: (*name).to_owned(),
                 change: "added".to_owned(),
             });
         }
@@ -264,26 +267,7 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
             &custom_data_entries(&historical.custom_data),
             &custom_data_entries(&current.custom_data),
         ),
-        attachments: diff_attachments(
-            &historical
-                .attachments_named()
-                .filter_map(|(name, attachment)| {
-                    attachment_size(&attachment).map(|size| AttachmentInfo {
-                        name: name.to_owned(),
-                        size,
-                    })
-                })
-                .collect::<Vec<_>>(),
-            &current
-                .attachments_named()
-                .filter_map(|(name, attachment)| {
-                    attachment_size(&attachment).map(|size| AttachmentInfo {
-                        name: name.to_owned(),
-                        size,
-                    })
-                })
-                .collect::<Vec<_>>(),
-        ),
+        attachments: diff_attachments(historical, current),
     }
 }
 

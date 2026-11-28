@@ -1,5 +1,14 @@
 # Data Contracts
 
+HistoryDiff attachment changes compare resolved native binary values, including
+bytes and protection, by name. Equal sizes do not imply equal content; internal
+attachment IDs do not identify user-visible differences. Added/removed/modified
+rows stay sorted and the existing wire shape contains names/change flags only.
+Dangling native references retain the existing skipped-payload behavior.
+Historical/current data stay borrowed within the read; no binary copy, fingerprint,
+new credential read or command/setting is introduced. The same comparator feeds
+entry history and consecutive-version timeline events.
+
 `get_entry_history` now returns `HistoryVersion.times` and `currentTimes` from
 the same native read. Each `HistoryTimes` contains seven explicit nullable fields:
 created, modified, accessed, expiry, expiresEnabled, usageCount and locationChanged.

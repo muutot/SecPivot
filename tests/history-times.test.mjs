@@ -107,7 +107,7 @@ script = script
 `,
   )
   .replaceAll("$appSettings", "globalThis.fixtureSettings");
-script += `\nexport const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff});
+script += `\nexport const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, attachmentRows, attachmentChangedCount});
 export const value = timeValue;
 export const toggle = toggleValue;
 export const current = () => ({...showCurrent});
@@ -118,13 +118,19 @@ const commonjs = ts.transpile(compiled, {
   target: ts.ScriptTarget.ESNext,
   module: ts.ModuleKind.CommonJS,
 });
-function fixture(ctx, initialVersion) {
+function fixture(ctx, initialVersion, entryOverrides = {}) {
   const exports = {},
     settings = { general: { language: "en" } };
   const context = {
     exports,
     fixtureProps: {
-      entry: { uuid: "synthetic-entry", created: "unrelated", customFields: [], attachments: [] },
+      entry: {
+        uuid: "synthetic-entry",
+        created: "unrelated",
+        customFields: [],
+        attachments: [],
+        ...entryOverrides,
+      },
       version: initialVersion,
     },
     fixtureSettings: settings,
@@ -189,4 +195,21 @@ test("production time switches reset on a different selected history token", (ct
   client.flush();
   assert.equal(f.current()["time:expiresEnabled"], undefined);
   assert.equal(f.read().totalDiffs, 0);
+});
+
+test("production history reports native attachment changes even when names and sizes match", (ctx) => {
+  const attachments = [{ name: "synthetic.bin", size: 8 }];
+  const f = fixture(
+    ctx,
+    version({
+      attachments,
+      diff: { ...diff(), attachments: [{ name: "synthetic.bin", change: "modified" }] },
+    }),
+    { attachments },
+  );
+  const state = f.read();
+  assert.equal(state.attachmentChangedCount, 1);
+  assert.equal(state.totalDiffs, 1);
+  assert.equal(state.attachmentRows[0].change, "modified");
+  assert.equal(state.attachmentRows[0].size, state.attachmentRows[0].currentSize);
 });

@@ -1,5 +1,12 @@
 # Security Model
 
+Attachment history comparisons borrow the native Value payloads and compare
+bytes/protection without cloning, hashing or serializing them. Only attachment
+names and change categories cross the existing wire. Reads leave the database,
+dirty/revision flags and history selection unchanged; dangling refs follow the
+existing skipped-payload projection. Synthetic native KDBX/restore/undo and
+compiled-dialog checks do not prove shared clipboard, provider or real client use.
+
 History time comparisons serialize only ordinary date/flag/count metadata.
 The historical/current pair comes from one native read without touching the
 database, dirty/revision flags or selection token. Password/protected-field

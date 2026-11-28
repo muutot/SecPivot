@@ -32,6 +32,12 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 ## Backend / vault
 
+- **Attachment size is not history content identity.** An equal-length binary
+  replacement or protection-only change must still produce Modified in history
+  and the timeline. Compare borrowed resolved native Values by name, including
+  byte/protection identity; store IDs alone produce false changes after reindexing.
+  Keep bytes/hashes out of history DTOs and retain the existing dangling-ref policy.
+
 - **History time metadata must preserve missing values and integer precision.**
   Effective expiry hides inactive dates, and missing enabled/count values differ
   from false/zero. Project both raw Times in the same native read; display seven

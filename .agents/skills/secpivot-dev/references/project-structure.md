@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`vault/entries.rs::diff_attachments` compares resolved AttachmentRef values by
+name, retaining byte/protection identity while ignoring store IDs. It borrows
+payloads, skips dangling refs and feeds the existing history/timeline DTOs.
+`vault/history_attachment_diff_tests.rs` covers equal-size replacements, empty
+protection changes, distinct IDs, sorted name union, KDBX reopen, restore/undo
+and unchanged session/selection. `tests/history-times.test.mjs` also executes
+the production dialog's attachment rows/counts for equal-size modified flags.
+
 `vault/dto.rs::HistoryTimes` and `vault/entries.rs::history_times` own exact
 nullable time projections for both sides of each HistoryVersion native read.
 `history_diff` adds creation and raw expiry/enabled identity, shared by the
