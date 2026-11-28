@@ -772,7 +772,13 @@ older current versions use that same identity in either direction.
 vault/merge_history_tests.rs is a child of the existing tests module and covers
 undated/epoch identity, bidirectional resync, KDBX reopen and history restoration.
 Current same-time content conflicts still fail before database publication.
-It completes current expiration from actual entry winners and rejects surviving
+It completes ordinary Times metadata from actual entry/group Created/Updated
+winners, preserving independently merged LocationChanged and previous parent.
+vault/merge_times_tests.rs covers populated/missing fields, both winner directions,
+KDBX reopen/resync, opposing content/move winners, creation and newer deletion.
+An independent official KeePassLib oracle confirms populated metadata assignment
+and relocation; equal-time/missing-time policies and live-client fidelity remain
+separate boundaries. It rejects surviving
 equal-time expiration divergence after native deletion decisions; expiration is
 included in losing-version identity and its native save/reopen regressions.
 Historical expiration also participates in union identity when current times differ;

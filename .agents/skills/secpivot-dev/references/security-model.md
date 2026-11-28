@@ -1190,6 +1190,13 @@ credential data crosses IPC, config or logging. Current-content conflicts and
 failed publication retain the existing refusal/rollback rules.
 
 Merge location bookkeeping is independent of entry/group content timestamps.
+First-party Created/Updated completion assigns ordinary Times metadata from the
+actual source winner, including absent fields, while retaining the already merged
+LocationChanged and relocation-owned previous parent. It runs only for surviving
+objects and never re-creates deleted records. Creation/access/expiry/usage data
+remain native database metadata; no new secret payload, IPC or persisted setting
+is introduced. Synthetic bidirectional/reopened/resync and deletion controls plus
+an official KeePassLib populated-value oracle cover this boundary, not live clients.
 Newer same-parent moves retain LocationChanged and PreviousParentGroup through
 KDBX save/reopen, so an older third-device move cannot undo a return. Structural
 parent differences never mask genuine equal-time field/name conflicts and never

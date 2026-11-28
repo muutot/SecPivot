@@ -1431,7 +1431,15 @@ Different-parent moves with missing location times retain destination provenance
 and warn; they never stamp an unapplied source move onto the destination.
 Expiration date/enabled are part of first-party version content. Older current
 versions are captured in either merge direction, including expiration-only
-changes. Actual Entry Created/Updated outcomes copy source expiration settings.
+changes. Actual Entry/Group Created/Updated outcomes copy the source winner's
+creation, last modification, last access, expiry/enabled and usage count exactly,
+including missing optional values. assign_content_times preserves the independently
+merged LocationChanged; PreviousParentGroup remains owned by the relocation pass.
+The source usage count replaces the older count rather than taking their maximum.
+Bidirectional native/KDBX reopen/resync tests cover ordinary values, absent metadata,
+opposing content/move winners, source-only creation and newer deletion controls.
+Official KeePassLib 2.59 independently confirms populated metadata/move semantics;
+missing-value behavior and full-client interoperability remain separate boundaries.
 Equal-current-time expiration conflict candidates are captured before winner
 timestamps change; surviving divergent entries reject after native deletion
 decisions and before database publication or any persistence. Deleted objects

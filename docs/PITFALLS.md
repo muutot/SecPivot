@@ -32,6 +32,14 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 ## Backend / vault
 
+- **Content winners must carry ordinary time metadata without undoing moves.**
+  The dependency's update branches copy last modification but omit creation,
+  access, usage count and group expiry. Complete actual Created/Updated outcomes
+  from the source winner, retaining the independent LocationChanged result and
+  previous-parent provenance. Missing optional fields replace older values too;
+  usage count is assignment, not max. Check both directions, saved/reopened KDBX,
+  repeated sync, opposing content/move winners and permanent deletion controls.
+
 - **Passwords are not surrounding form whitespace.** Remote secret normalization
   once trimmed both edges, breaking valid WebDAV passwords before Basic auth.
   Preserve opaque secret strings in frontend queues, native configuration and

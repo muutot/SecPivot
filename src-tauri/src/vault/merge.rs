@@ -57,6 +57,15 @@ fn active_change(times: &Times) -> Option<NaiveDateTime> {
     times.last_modification.max(times.location_changed)
 }
 
+/// KeePass assigns the content winner's ordinary time metadata, while the
+/// independent relocation pass owns LocationChanged. Copy optional values
+/// exactly, rather than filling them from the older destination or taking max.
+fn assign_content_times(dest: &mut Times, source: &Times) {
+    let location_changed = dest.location_changed;
+    dest.clone_from(source);
+    dest.location_changed = location_changed;
+}
+
 /// Content comparison ignores bookkeeping timestamps and history, but expiry
 /// date/enabled are entry content and must remain part of version identity.
 fn content_diverged(a: &Entry, b: &Entry) -> bool {
@@ -475,7 +484,7 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
         }
     }
     dest.complete_attachment_merge(&source, &log);
-    // The source-winner branches omit group tags and current entry expiration.
+    // The source-winner branches omit group tags and ordinary time metadata.
     // Use actual outcomes; objects deleted by later events stay removed.
     for event in log.events {
         if matches!(
@@ -488,14 +497,14 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
                         (dest.group_mut(id), remote.group(id))
                     {
                         group.tags.clone_from(&original.tags);
+                        assign_content_times(&mut group.times, &original.times);
                     }
                 }
                 MergeEventTarget::Entry(id) => {
                     if let (Some(mut entry), Some(original)) =
                         (dest.entry_mut(id), source.entry(id))
                     {
-                        entry.times.expiry = original.times.expiry;
-                        entry.times.expires = original.times.expires;
+                        assign_content_times(&mut entry.times, &original.times);
                     }
                 }
                 _ => {}
