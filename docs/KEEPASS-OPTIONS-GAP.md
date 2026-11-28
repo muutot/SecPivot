@@ -143,20 +143,20 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 旧配置/双值原生重载、实际编译 Svelte 筛选与 store、时间边界/偏移/继承/
 替换/关闭及浅色/深色/320px预览已验证；真实 WebView/跨平台运行仍待。
 
-| KeePass 项                                       | SecPivot 状态                                                                                                  |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| UI language / theme                              | ✅ `general.language` / `theme`                                                                                |
-| Minimize to tray                                 | ✅ `security.minimizeToTray`                                                                                   |
-| Show recent files / max count                    | ✅ `general.recentFiles`（上限 8）                                                                             |
-| Always on top                                    | ✅ `general.alwaysOnTop`（本批实现）：Appearance → Window 开关，经 `set_always_on_top` Tauri 命令即时生效      |
-| Escape key action (None/Lock/Minimize/Tray/Exit) | ⚠️ `general.escapeAction` 默认 Lock；五种操作、编辑/弹窗优先和原生退出保存门禁已接入，真实 WebView/平台待验    |
-| Drop to background after copy                    | ❌ 未接入复制设置；已提供 Windows 原生接口。官方 Windows 交给后方可用窗口，Unix 临时最小化以失焦               |
-| Confirm before cmd:// / {CMD:...} / {REF:P@...}  | ❌ 未实现（TCATO/URL 执行确认）                                                                                |
-| Expiry soon days                                 | ✅ `security.expirySoonDays`（默认7天，开库提醒消费）                                                          |
-| Toolbar / columns config                         | ✅ `toolbarItems` / `entryColumns`                                                                             |
-| Show entries of subgroups (View menu)            | ⚠️ `general.showEntriesOfSubGroups`，默认关；直属/后代浏览、视图复选菜单和原生配置重载已接入，真实 WebView待验 |
-| Font sizes / density                             | ✅ `fontSizes` / `density`                                                                                     |
-| Window effect / opacity                          | ✅ `windowEffect` / `windowOpacity`                                                                            |
+| KeePass 项                                       | SecPivot 状态                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI language / theme                              | ✅ `general.language` / `theme`                                                                                                             |
+| Minimize to tray                                 | ✅ `security.minimizeToTray`                                                                                                                |
+| Show recent files / max count                    | ✅ `general.recentFiles`（上限 12，与 KeePass AceMru 默认值对齐）                                                                           |
+| Always on top                                    | ✅ `general.alwaysOnTop`（本批实现）：Appearance → Window 开关，经 `set_always_on_top` Tauri 命令即时生效                                   |
+| Escape key action (None/Lock/Minimize/Tray/Exit) | ⚠️ `general.escapeAction` 默认 Lock；五种操作、编辑/弹窗优先和原生退出保存门禁已接入，真实 WebView/平台待验                                 |
+| Drop to background after copy                    | ⚠️ `general.dropToBackAfterClipboardCopy` 默认关；Windows 能力门禁、条目/OTP 复制及保存/锁定组合已接入，真实 Windows/WebView 与其他平台待验 |
+| Confirm before cmd:// / {CMD:...} / {REF:P@...}  | ❌ 未实现（TCATO/URL 执行确认）                                                                                                             |
+| Expiry soon days                                 | ✅ `security.expirySoonDays`（默认7天，开库提醒消费）                                                                                       |
+| Toolbar / columns config                         | ✅ `toolbarItems` / `entryColumns`                                                                                                          |
+| Show entries of subgroups (View menu)            | ⚠️ `general.showEntriesOfSubGroups`，默认关；直属/后代浏览、视图复选菜单和原生配置重载已接入，真实 WebView待验                              |
+| Font sizes / density                             | ✅ `fontSizes` / `density`                                                                                                                  |
+| Window effect / opacity                          | ✅ `windowEffect` / `windowOpacity`                                                                                                         |
 
 ### Integration（集成）
 
@@ -186,7 +186,7 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 3. ✅ **Always on top**（完成，0b4a790）：`general.alwaysOnTop` 默认 false，Appearance → Window 开关，settings-bootstrap 经 `set_always_on_top` Tauri 命令即时应用。
 4. ✅ **Auto-save after edit**（本批完成）：`security.autoSaveAfterEdit` 默认 false，编辑/新增成功后调用页面守卫的 `vault.save()`，失败保留脏状态可手动重试。
 5. ✅ **Lock on minimize to tray**（本批完成）：`security.lockOnMinimizeToTray` 默认 false，隐藏到托盘时复用 `tray-lock` 事件锁定，UI 依赖 minimizeToTray 开关。
-6. **Drop to background after copy**：前端复制后聚焦上一个窗口，需要平台支持（Win32 可在 Rust 侧实现），风险中等。
-7. **URL overrides / auto-type inter-key delay**：低优先级，需新增 IPC 与执行链改造。
+6. ⚠️ **Drop to background after copy**：默认关闭配置、外观窗口设置与条目/OTP 复制已接入。敏感复制先完成保存与锁定，取消/失败不退后台；代次、超时与会话守卫拒绝旧动作。Windows 原生调用为最佳努力，真实 WebView/共享剪贴板与其他平台仍待验证。
+7. ✅ **URL overrides**：全局模板、内置/自定义协议规则与原生打开链路已接入。**Auto-Type inter-key delay** 已因当前 Windows 后端不支持列入不实现项，不再作为占位开关的待办。
 
 不建议实现：Policy 强制策略（会把个人用户锁死）、Secure desktop（高风险高成本）、纯 UI 无行为的占位开关。
