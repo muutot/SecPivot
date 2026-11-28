@@ -1245,12 +1245,14 @@ headers retain the existing exclusion. Actual deleted entry/subtree merges and
 saved orphan-header fixtures cover both directions and repeated save/reopen;
 existing history/bin/current winner tests protect late owners.
 
-First-party collect_source_histories retains differing original source histories
-before the crate merge, regardless of current modification-time equality.
-union_history compares timestamp plus complete content and expiration after actual
+First-party take_shared_histories removes and retains both original histories
+from matched entries in temporary canonicalized clones before the crate merge.
+The dependency therefore cannot normalize missing historical dates to the epoch.
+Source-only entries keep their histories. union_history compares original optional
+modification timestamps plus complete content and expiration after actual
 winners/deletions, before restoring the local bin and final attachment collection.
-This recovers same-time history variants whose only difference is expiry; the
-crate's ordinary unequal-current path otherwise treats them as duplicates.
+Undated and genuinely epoch-dated snapshots remain distinct; same-time content
+and expiry variants survive, and repeated merges do not grow duplicate versions.
 Synthetic KDBX save/reopen, both merge directions, history restore and repeated
 merge cover this path. Same-time current-content conflicts still refuse publication.
 This preserves more historical variants than official KeePass's timestamp-only
@@ -1409,9 +1411,9 @@ copy_entry_attachment_versions_from and rebuild_attachment_references.
 Preparation rejects existing history/merge leases and leases all destination
 binaries until actual winner ownership is installed. Entry removal respects
 those leases and visits each binary ID once when multiple filenames share it.
-The first-party merge wrapper separately unions source histories when current
-modification times match. Local-winner source snapshots and history-only unions
-deduplicate by timestamp plus content, including expiration and canonical
+The first-party merge wrapper owns both matched-entry histories for all current
+modification times. Local-winner source snapshots and history-only unions
+deduplicate by original optional timestamp plus content, including expiration and canonical
 binary references; distinct same-time versions remain restorable. Timestamp
 buckets limit comparisons to candidate duplicates. Repeated unions preserve
 version count, and descending time order keeps newest-first history indices.

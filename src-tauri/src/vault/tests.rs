@@ -6,6 +6,9 @@ use keepass::config::OuterCipherConfig;
 use keepass::db::Icon;
 use keepass::DatabaseKey;
 
+#[path = "merge_history_tests.rs"]
+mod merge_history_tests;
+
 fn kdf_overflow_fixtures() -> [&'static [u8]; 2] {
     [
         include_bytes!("../../../tests/fixtures/kdf-overflow-iterations.kdbx"),

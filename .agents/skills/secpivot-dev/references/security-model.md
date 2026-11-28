@@ -1180,10 +1180,12 @@ headers and later-created binaries. Completion must not collect before late
 owners are installed. These synthetic KDBX tests establish final file contents;
 old copies, backups and filesystem blocks remain outside this collection.
 
-Differing original source histories remain in temporary native merge clones even
-when current timestamps differ; content/expiration-aware union runs before final
-attachment collection. Same-time historical expiry variants must not disappear
-through the dependency's expiry-blind equality. No history plaintext or new
+Both original histories of matched entries are retained outside the dependency's
+merge pass in temporary native memory, after binary canonicalization. Original
+missing historical dates never become invented epoch dates; complete-content/
+expiration-aware union runs before final attachment collection. Source-only
+histories remain attached. Same-time historical variants must not disappear
+through dependency normalization or expiry-blind equality. No history plaintext or new
 credential data crosses IPC, config or logging. Current-content conflicts and
 failed publication retain the existing refusal/rollback rules.
 

@@ -1,9 +1,9 @@
 //! Entry-level merge of the local vault with its remote counterpart
 //! (官方同步·条目级合并).
 //!
-//! The heavy lifting — UUID matching, last-modification comparison, ordinary
-//! history merge, deleted-object tracking, group/icon merge — comes from the keepass
-//! crate's `Database::merge`. On top of it this module enforces SecPivot's
+//! UUID matching, current last-modification comparison, deleted-object tracking
+//! and group/icon merge come from the keepass crate's `Database::merge`. This
+//! module owns complete-content history union and enforces SecPivot's
 //! recycle-bin rule (回收站排除): bin contents never take part in the merge.
 //! They are detached from both clones first, and the local bin is reattached
 //! afterwards. A detached bin object that collides with an object the merge
@@ -121,22 +121,30 @@ fn collect_losing_versions(dest: &Database, source: &Database) -> Vec<(EntryId, 
     losers
 }
 
-/// The crate skips history union when current times match and ignores expiry
-/// when deduplicating historical versions when those times differ. Retain the
-/// original source histories in both paths; current-content conflicts still
-/// reject the whole merge before these snapshots are applied.
-fn collect_source_histories(dest: &Database, source: &Database) -> Vec<(EntryId, History)> {
-    source
+/// Own history union outside the dependency's pass: it substitutes the epoch
+/// for missing dates and deduplicates without expiration. Take both originals
+/// after binary canonicalization; prepared leases keep their payloads alive.
+/// Source-only entries keep their history for the ordinary creation branch.
+fn take_shared_histories(
+    dest: &mut Database,
+    source: &mut Database,
+) -> Vec<(EntryId, Option<History>, Option<History>)> {
+    let ids: Vec<_> = source
         .iter_all_entries()
         .filter_map(|entry| {
             let local = dest.entry(entry.id())?;
-            if local.history == entry.history {
-                return None;
-            }
-            entry
-                .history
-                .as_ref()
-                .map(|history| (entry.id(), history.clone()))
+            (local.history.is_some() || entry.history.is_some()).then_some(entry.id())
+        })
+        .collect();
+    ids.into_iter()
+        .map(|id| {
+            let local = dest
+                .entry_mut(id)
+                .and_then(|mut entry| entry.history.take());
+            let remote = source
+                .entry_mut(id)
+                .and_then(|mut entry| entry.history.take());
+            (id, local, remote)
         })
         .collect()
 }
@@ -453,8 +461,8 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
         .prepare_attachment_merge(&mut source)
         .map_err(|error| format!("无法合并附件：{error}"))?;
     let losers = collect_losing_versions(&dest, &source);
-    let source_histories = collect_source_histories(&dest, &source);
     let expiration_conflicts = collect_equal_time_expiration_conflicts(&dest, &source);
+    let histories = take_shared_histories(&mut dest, &mut source);
     prepare_new_group_tags(&dest, &mut source);
     let log = dest.merge(&source).map_err(describe_merge_error)?;
     for id in expiration_conflicts {
@@ -495,9 +503,15 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
         }
     }
 
-    for (id, history) in source_histories {
+    for (id, local, remote) in histories {
         if let Some(mut entry) = dest.entry_mut(id) {
-            union_history(&mut entry, history.get_entries().iter().cloned());
+            union_history(
+                &mut entry,
+                local
+                    .iter()
+                    .chain(remote.iter())
+                    .flat_map(|history| history.get_entries().iter().cloned()),
+            );
         }
     }
     push_losers_into_history(&mut dest, losers);

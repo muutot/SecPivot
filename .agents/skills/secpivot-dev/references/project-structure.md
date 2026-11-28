@@ -764,9 +764,13 @@ local bin and unioning all retained history. Final collection validates leases
 and recursive owners, removes unowned prepared IDs, and preserves original local
 orphan headers and later-added binaries. Native bidirectional/repeated/reopened
 deletion and orphan-header tests accompany dependency lifetime/alias/error tests.
-The first-party vault/merge.rs retains differing source histories before merge,
-then unions them for equal or unequal current times using content-aware
-deduplication; captured older current versions use that same identity in either direction.
+The first-party vault/merge.rs takes both original histories of matched entries
+before the dependency merge, then unions them for equal or unequal current times
+using original optional timestamps and content-aware deduplication. Undated
+history is never retimestamped. Source-only history stays attached; captured
+older current versions use that same identity in either direction.
+vault/merge_history_tests.rs is a child of the existing tests module and covers
+undated/epoch identity, bidirectional resync, KDBX reopen and history restoration.
 Current same-time content conflicts still fail before database publication.
 It completes current expiration from actual entry winners and rejects surviving
 equal-time expiration divergence after native deletion decisions; expiration is

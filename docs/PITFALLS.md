@@ -49,8 +49,10 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 - **History equality must include expiry on every merge path.** Preserving
   same-time history only when current timestamps match still loses expiry-only
-  variants in the ordinary unequal-current merge. Retain differing source history
-  before that merge and apply timestamp/content/expiry union afterward. Verify
+  variants in the ordinary unequal-current merge. Retain both original histories
+  outside the dependency merge and apply timestamp/content/expiry union afterward.
+  Its history pass otherwise replaces missing dates with the Unix epoch, merging
+  undated and actually epoch-dated versions or creating duplicates on resync. Verify
   both directions, KDBX reopen, restoration and repeated merges; official KeePass
   itself keys its history union by timestamp, so extra retained variants are an
   enhancement rather than a claim of cross-client duplicate preservation.
