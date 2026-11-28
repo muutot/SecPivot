@@ -1,5 +1,15 @@
 # Project Structure and Runtime Surfaces
 
+HistoryVersionDialog owns a KeyedViewGuard and per-field operation Map for
+current-only protected custom-field reads. Synchronous vault activeId/state
+subscriptions clear caches and invalidate pending callbacks independently of
+Svelte batching; the resource effect and onDestroy own cleanup. The complete
+production-script fixture in tests/history-times.test.mjs uses the real guard
+and rune runtime with synthetic stores, deferred IPC and lifecycle boundaries.
+It covers tab/entry/selection/epoch replacement, destruction, deduplication,
+parallel fields, hide clearing, null/errors, historical refusal and literal names.
+No markup, CSS, native command or component routing changes.
+
 `vault/entries.rs::diff_attachments` compares resolved AttachmentRef values by
 name, retaining byte/protection identity while ignoring store IDs. It borrows
 payloads, skips dangling refs and feeds the existing history/timeline DTOs.

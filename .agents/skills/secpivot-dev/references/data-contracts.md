@@ -1,5 +1,13 @@
 # Data Contracts
 
+HistoryVersionDialog reads current-only protected custom fields through the
+existing get_custom_field_value command, routed to its captured sessionId prop.
+Historical fields remain unfetchable. Acceptance requires the original keyed
+view epoch, session epoch, entry/version identity, selection and row ownership.
+Per-field pending tokens deduplicate reads without blocking other fields.
+Null remains hidden and retryable; empty strings are valid. No IPC shape,
+backend behavior, application preference or history mutation changes.
+
 HistoryDiff attachment changes compare resolved native binary values, including
 bytes and protection, by name. Equal sizes do not imply equal content; internal
 attachment IDs do not identify user-visible differences. Added/removed/modified

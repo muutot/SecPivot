@@ -11,6 +11,7 @@ register("./helpers/lib-alias-loader.mjs", import.meta.url);
 const { historyTimeRows } = await import("../src/lib/utils/history-times.ts");
 const { formatLocalDateTime } = await import("../src/lib/utils/date.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
+const sessionState = await import("../src/lib/utils/session-state.ts");
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
 const blank = () => ({
@@ -107,7 +108,12 @@ script = script
 `,
   )
   .replaceAll("$appSettings", "globalThis.fixtureSettings");
-script += `\nexport const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, attachmentRows, attachmentChangedCount});
+script += `\nexport const secrets = () => ({revealedFields: Object.assign(Object.create(null), revealedFields), fetchedValues: Object.assign(Object.create(null), fetchedValues)});
+export const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, attachmentRows, attachmentChangedCount, customFieldRows, ...secrets()});
+export const reveal = toggleReveal;
+export const replaceEntry = (next) => {entry = next;};
+export const replaceSession = (next) => {sessionId = next;};
+export const changeSelection = (next) => {version.selectionToken = next;};
 export const value = timeValue;
 export const toggle = toggleValue;
 export const current = () => ({...showCurrent});
@@ -121,6 +127,39 @@ const commonjs = ts.transpile(compiled, {
 function fixture(ctx, initialVersion, entryOverrides = {}) {
   const exports = {},
     settings = { general: { language: "en" } };
+  const pending = [],
+    tips = [],
+    destroyers = [],
+    activeListeners = new Set(),
+    stateListeners = new Set();
+  let activeId = "synthetic-session",
+    epoch = Symbol("synthetic"),
+    route = null;
+  const subscribe = (listeners, initial) => (run) => {
+    listeners.add(run);
+    run(initial());
+    return () => listeners.delete(run);
+  };
+  const vaultSeam = {
+    activeId: { subscribe: subscribe(activeListeners, () => activeId) },
+    subscribe: subscribe(stateListeners, () => ({ revision: 1 })),
+    getActiveSessionId: () => activeId,
+    getSessionEpoch: () => epoch,
+    callInSession(id, run) {
+      const old = route;
+      route = id;
+      try {
+        return run();
+      } finally {
+        route = old;
+      }
+    },
+    getCustomFieldValue(uuid, name) {
+      return new Promise((resolve, reject) =>
+        pending.push({ resolve, reject, uuid, name, sessionId: route }),
+      );
+    },
+  };
   const context = {
     exports,
     fixtureProps: {
@@ -136,7 +175,8 @@ function fixture(ctx, initialVersion, entryOverrides = {}) {
     fixtureSettings: settings,
     require(name) {
       if (name === "svelte/internal/client") return client;
-      if (name === "svelte") return { untrack: client.untrack, onDestroy: () => {} };
+      if (name === "svelte")
+        return { untrack: client.untrack, onDestroy: (fn) => destroyers.push(fn) };
       if (name === "$lib/services/settings")
         return {
           appSettings: {
@@ -156,15 +196,46 @@ function fixture(ctx, initialVersion, entryOverrides = {}) {
             dispose() {}
           },
         };
-      if (name === "$lib/services/vault") return { vault: {} };
+      if (name === "$lib/services/vault") return { vault: vaultSeam };
+      if (name === "$lib/utils/session-state") return sessionState;
+      if (name === "$lib/services/tips") return { showTip: (...args) => tips.push(args) };
       if (name.endsWith(".svelte")) return { default: () => {} };
       if (name === "$lib/utils/format") return { formatBytes: String };
       throw new Error("Unexpected compiled import " + name);
     },
   };
-  const dispose = client.effect_root(() => runInNewContext(commonjs, context));
-  ctx.after(dispose);
+  let rendered;
+  const dispose = client.effect_root(() => {
+    runInNewContext(commonjs, context);
+    client.render_effect(() => {
+      rendered = exports.read();
+    });
+  });
+  let destroyed = false;
+  const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
+    destroyers.forEach((fn) => fn());
+    dispose();
+  };
+  ctx.after(destroy);
   client.flush();
+  exports.fixture = {
+    pending,
+    tips,
+    destroy,
+    rendered: () => rendered,
+    active(id) {
+      activeId = id;
+      activeListeners.forEach((fn) => fn(id));
+    },
+    publish() {
+      stateListeners.forEach((fn) => fn({ revision: 2 }));
+    },
+    replaceEpoch() {
+      epoch = Symbol("replacement");
+    },
+  };
   return exports;
 }
 
@@ -212,4 +283,157 @@ test("production history reports native attachment changes even when names and s
   assert.equal(state.totalDiffs, 1);
   assert.equal(state.attachmentRows[0].change, "modified");
   assert.equal(state.attachmentRows[0].size, state.attachmentRows[0].currentSize);
+});
+
+const secretEntry = (uuid = "synthetic-entry", names = ["Secret"]) => ({
+  uuid,
+  customFields: names.map((name) => ({ name, value: "", protected: true })),
+  attachments: [],
+});
+const secretRow = (f, name = "Secret") => f.read().customFieldRows.find((row) => row.name === name);
+function hidden(f, name = "Secret") {
+  assert.notEqual(f.secrets().revealedFields[name], true);
+  assert.equal(f.secrets().fetchedValues[name], undefined);
+}
+
+test("production history secret reads reject A-to-B-to-A and retain a newer read", async (ctx) => {
+  const f = fixture(ctx, version(), secretEntry());
+  const old = f.reveal(secretRow(f));
+  f.fixture.active("other-session");
+  f.fixture.active("synthetic-session");
+  const current = f.reveal(secretRow(f));
+  assert.equal(f.fixture.pending.length, 2);
+  assert.equal(f.fixture.pending[0].sessionId, "synthetic-session");
+  f.fixture.pending[0].resolve("synthetic-old");
+  await old;
+  hidden(f);
+  const duplicate = f.reveal(secretRow(f));
+  assert.equal(f.fixture.pending.length, 2);
+  await duplicate;
+  f.fixture.pending[1].resolve("synthetic-current");
+  await current;
+  assert.equal(f.read().fetchedValues.Secret, "synthetic-current");
+});
+
+test("production history secret reads reject entry, selection and native lifetime replacement", async (ctx) => {
+  for (const replace of [
+    (f) => f.replaceEntry(secretEntry("replacement-entry")),
+    (f) => f.replaceEntry(secretEntry()),
+    (f) => f.replace(version({ selectionToken: "replacement-selection" })),
+    (f) => f.changeSelection("replacement-in-place"),
+    (f) => f.replaceSession("replacement-origin"),
+    (f) => f.fixture.replaceEpoch(),
+  ]) {
+    const f = fixture(ctx, version(), secretEntry());
+    const old = f.reveal(secretRow(f));
+    replace(f);
+    f.fixture.pending[0].resolve("synthetic-obsolete");
+    await old;
+    hidden(f);
+    client.flush();
+    hidden(f);
+  }
+});
+
+test("production history clears cached secrets on snapshot publication and destruction", async (ctx) => {
+  for (const replace of [
+    (f) => f.fixture.publish(),
+    (f) => f.replaceEntry(secretEntry()),
+    (f) => f.fixture.destroy(),
+  ]) {
+    const f = fixture(ctx, version(), secretEntry());
+    const read = f.reveal(secretRow(f));
+    f.fixture.pending[0].resolve("synthetic-cached");
+    await read;
+    assert.equal(f.read().fetchedValues.Secret, "synthetic-cached");
+    replace(f);
+    client.flush();
+    hidden(f);
+  }
+  const f = fixture(ctx, version(), secretEntry());
+  const old = f.reveal(secretRow(f));
+  f.fixture.destroy();
+  f.fixture.pending[0].resolve("synthetic-detached");
+  await old;
+  hidden(f);
+});
+
+test("production history secret reveal deduplicates per field and accepts empty values", async (ctx) => {
+  const f = fixture(ctx, version(), secretEntry("synthetic-entry", ["Secret", "Other"]));
+  const one = f.reveal(secretRow(f)),
+    duplicate = f.reveal(secretRow(f)),
+    other = f.reveal(secretRow(f, "Other"));
+  assert.equal(f.fixture.pending.length, 2);
+  await duplicate;
+  f.fixture.pending[0].resolve("");
+  f.fixture.pending[1].resolve("synthetic-other");
+  await Promise.all([one, other]);
+  client.flush();
+  assert.equal(f.read().fetchedValues.Secret, "");
+  assert.equal(f.read().revealedFields.Secret, true);
+  assert.equal(f.fixture.rendered().fetchedValues.Secret, "");
+  assert.equal(f.fixture.rendered().revealedFields.Secret, true);
+  assert.equal(f.fixture.rendered().fetchedValues.Other, "synthetic-other");
+  await f.reveal(secretRow(f));
+  client.flush();
+  hidden(f);
+  assert.equal(f.fixture.rendered().fetchedValues.Secret, undefined);
+  assert.notEqual(f.fixture.rendered().revealedFields.Secret, true);
+});
+
+test("production history secret errors and missing values remain hidden and retryable", async (ctx) => {
+  const f = fixture(ctx, version(), secretEntry());
+  const failed = f.reveal(secretRow(f));
+  f.fixture.pending[0].reject(new Error("synthetic failure"));
+  await assert.doesNotReject(failed);
+  hidden(f);
+  assert.equal(f.fixture.tips.length, 1);
+  assert.equal(f.fixture.tips[0][0], t("en", "detail.opFailed"));
+  const missing = f.reveal(secretRow(f));
+  f.fixture.pending[1].resolve(null);
+  await missing;
+  hidden(f);
+  const current = f.reveal(secretRow(f));
+  f.fixture.pending[2].resolve("synthetic-current");
+  await current;
+  assert.equal(f.read().fetchedValues.Secret, "synthetic-current");
+});
+
+test("production history ignores stale errors, stale rows and inactive origins", async (ctx) => {
+  const f = fixture(ctx, version(), secretEntry());
+  const row = secretRow(f),
+    old = f.reveal(row);
+  f.replaceEntry(secretEntry("replacement-entry"));
+  client.flush();
+  f.fixture.pending[0].reject(new Error("synthetic obsolete"));
+  await assert.doesNotReject(old);
+  hidden(f);
+  assert.equal(f.fixture.tips.length, 0);
+  await f.reveal(row);
+  assert.equal(f.fixture.pending.length, 1);
+  f.fixture.active("other-session");
+  await f.reveal(secretRow(f));
+  assert.equal(f.fixture.pending.length, 1);
+  const historical = fixture(
+    ctx,
+    version({ customFields: [{ name: "Secret", value: "", protected: true }] }),
+    secretEntry(),
+  );
+  await historical.reveal(secretRow(historical));
+  assert.equal(historical.fixture.pending.length, 0);
+  hidden(historical);
+});
+
+test("production history treats prototype-like field names as literal secret cache keys", async (ctx) => {
+  const f = fixture(ctx, version(), secretEntry("synthetic-entry", ["toString", "__proto__"]));
+  for (const name of ["toString", "__proto__"]) {
+    const read = f.reveal(secretRow(f, name));
+    const pending = f.fixture.pending.at(-1);
+    assert.equal(pending?.name, name);
+    pending.resolve("synthetic-literal");
+    await read;
+    assert.equal(f.read().fetchedValues[name], "synthetic-literal");
+    await f.reveal(secretRow(f, name));
+    hidden(f, name);
+  }
 });

@@ -1,5 +1,16 @@
 # Security Model
 
+HistoryVersionDialog synchronously invalidates protected-field reads and clears
+its secret caches on active-tab transitions and vault snapshot publication;
+entry/version replacement and destruction also clear ownership. A-to-B-to-A
+cannot revive an earlier read. Native session epochs reject same-ID replacement.
+Hiding removes the cached plaintext; null or failed reads never reveal a field.
+Current failures show only a static localized tip; obsolete failures stay quiet.
+Null-prototype cache records retain literal field names such as `__proto__`.
+Historical protected fields remain masked and cannot use this current-only read.
+JavaScript reference disposal does not prove whole-heap erasure; synthetic
+compiled-script checks do not prove native WebView or cross-client operation.
+
 Attachment history comparisons borrow the native Value payloads and compare
 bytes/protection without cloning, hashing or serializing them. Only attachment
 names and change categories cross the existing wire. Reads leave the database,

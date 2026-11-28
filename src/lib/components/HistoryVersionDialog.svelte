@@ -12,6 +12,8 @@
   import { historyTimeRows } from "$lib/utils/history-times";
   import { formatBytes } from "$lib/utils/format";
   import { vault } from "$lib/services/vault";
+  import { showTip } from "$lib/services/tips";
+  import { KeyedViewGuard } from "$lib/utils/session-state";
   import { appSettings } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
@@ -40,8 +42,42 @@
   const lang = $derived(s.general.language);
   const dateLocale = $derived(lang === "en" ? "en-US" : "zh-CN");
 
-  let revealedFields = $state<Record<string, boolean>>({});
-  let fetchedValues = $state<Record<string, string>>({});
+  let revealedFields = $state<Record<string, boolean>>(Object.create(null));
+  let fetchedValues = $state<Record<string, string>>(Object.create(null));
+  const secretView = new KeyedViewGuard();
+  const pendingFields = new Map<string, symbol>();
+  let alive = true;
+
+  function clearSecrets(): void {
+    secretView.activate(null);
+    pendingFields.clear();
+    revealedFields = Object.create(null);
+    fetchedValues = Object.create(null);
+  }
+
+  $effect(() => {
+    const origin = sessionId;
+    const snapshot = entry;
+    const selected = version;
+    const key = JSON.stringify([origin, snapshot.uuid, selected.index, selected.selectionToken]);
+    const reset = () => {
+      clearSecrets();
+      if (alive && vault.getActiveSessionId() === origin) secretView.activate(key);
+    };
+    // Store callbacks run synchronously, preserving transitions that Svelte
+    // may batch (including A-to-B-to-A and same-entry snapshot replacement).
+    const unsubscribeActive = vault.activeId.subscribe(() => untrack(reset));
+    const unsubscribeState = vault.subscribe(() => untrack(reset));
+    return () => {
+      unsubscribeActive();
+      unsubscribeState();
+      clearSecrets();
+    };
+  });
+  onDestroy(() => {
+    alive = false;
+    clearSecrets();
+  });
   /** Per-field toggle: true shows the current-entry value instead of the
    * historical version value. */
   let showCurrent = $state<Record<string, boolean>>({});
@@ -325,21 +361,55 @@
   async function toggleReveal(row: CustomFieldRow): Promise<void> {
     // Only the current entry's protected values are fetchable on demand;
     // historical snapshots never carry their plaintext (server-side policy).
-    if (!row.protected || !row.fetchable) return;
+    if (!alive || !row.protected || !row.fetchable || !customFieldRows.includes(row)) return;
+    const origin = sessionId;
+    const view = secretView.capture();
+    const epoch = vault.getSessionEpoch(origin);
+    if (!view || !epoch || vault.getActiveSessionId() !== origin) return;
     if (revealedFields[row.name]) {
-      revealedFields[row.name] = false;
+      const revealed = Object.assign(Object.create(null), revealedFields);
+      const fetched = Object.assign(Object.create(null), fetchedValues);
+      delete revealed[row.name];
+      delete fetched[row.name];
+      revealedFields = revealed;
+      fetchedValues = fetched;
       return;
     }
-    if (row.fetchable) {
-      const sessionId = vault.getActiveSessionId();
-      if (!sessionId) return;
-      const value = await vault.callInSession(sessionId, () =>
-        vault.getCustomFieldValue(entry.uuid, row.name),
+    if (pendingFields.has(row.name)) return;
+    const snapshot = entry;
+    const selected = version;
+    const uuid = snapshot.uuid;
+    const index = selected.index;
+    const selectionToken = selected.selectionToken;
+    const operation = Symbol();
+    pendingFields.set(row.name, operation);
+    const isCurrent = () =>
+      alive &&
+      secretView.isCurrent(view) &&
+      pendingFields.get(row.name) === operation &&
+      sessionId === origin &&
+      vault.getActiveSessionId() === origin &&
+      vault.getSessionEpoch(origin) === epoch &&
+      entry === snapshot &&
+      entry.uuid === uuid &&
+      version === selected &&
+      version.index === index &&
+      version.selectionToken === selectionToken &&
+      customFieldRows.includes(row);
+    try {
+      const value = await vault.callInSession(origin, () =>
+        vault.getCustomFieldValue(uuid, row.name),
       );
-      if (vault.getActiveSessionId() !== sessionId) return;
-      if (value !== null) fetchedValues[row.name] = value;
+      if (!isCurrent() || value === null) return;
+      // Null-prototype records are not deeply proxied by Svelte; replacing
+      // them both preserves literal keys and publishes reveal/hide changes.
+      fetchedValues = Object.assign(Object.create(null), fetchedValues, { [row.name]: value });
+      revealedFields = Object.assign(Object.create(null), revealedFields, { [row.name]: true });
+    } catch {
+      if (isCurrent()) showTip(t(lang, "detail.opFailed"), "error");
+    } finally {
+      if (pendingFields.get(row.name) === operation) pendingFields.delete(row.name);
     }
-    revealedFields[row.name] = true;
   }
 </script>
 

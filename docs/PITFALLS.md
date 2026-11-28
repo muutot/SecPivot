@@ -4,6 +4,18 @@ Recurring traps discovered while developing SecPivot. Read before touching the r
 
 ## Frontend
 
+- **Protected-field read caches need lifetime and per-field ownership.** Bind
+  dialog reads to their origin prop and reject obsolete view/session epochs,
+  entry/version objects, selections and rows. Subscribe synchronously to tab
+  transitions and snapshot publication because batched effects can miss A→B→A.
+  Clearing a pending Map starts a new lifetime; an old finally may delete only
+  its own operation token. Hide must remove cached plaintext, while null/errors
+  stay hidden and retryable. Use null-prototype records for literal field names;
+  ordinary objects inherit `toString` and treat `__proto__` as a prototype setter.
+  Svelte does not deeply proxy null-prototype records: replace the record after
+  reveal/hide edits to publish changes. Test snapshots must preserve literal keys
+  and assert the subscribed renderer state, not only a direct function read.
+
 - **`$derived(get(store))` is frozen in Svelte 5.** `get()` subscribes inside `untrack`, so a `$derived` whose only inputs come from `get(appSettings)` evaluates once and never re-runs — inputs fed from it show stale values after the store changes (reported as "远程配置改完又变回老数据"). Fix pattern (as in `RemoteSettingsPanel.svelte`): mirror the store into `$state` and re-subscribe in an `$effect`, then derive from the mirror. The same applies to `$effect(() => { ... get(appSettings) ... })` with no other reactive reads — it never re-runs.
 - **Rune values returned from a composable need getters.** Returning `{ code, remaining }` directly captures their current values and triggers `state_referenced_locally`; consumers then keep the initial snapshot. Return `get code() { return code; }`-style properties (as in `useTotpCode.svelte.ts`) so reads stay reactive.
 - **Do not persist passwords in config or localStorage.** The browser fallback stores only demo data (`demo://vault.kdbx`). Never store a real vault password outside the backend session.
