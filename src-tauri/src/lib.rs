@@ -176,6 +176,9 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
     let Some(vaults) = app.try_state::<VaultSessions>() else {
         return;
     };
+    let Ok(mut replay) = platform::autotype::ReplaySession::new(app) else {
+        return;
+    };
     let action = {
         let mut session = match session.lock() {
             Ok(session) => session,
@@ -196,7 +199,10 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
             ),
         };
         match prepared {
-            Ok(action) => action,
+            Ok(action) => {
+                replay.bind_source(session.autotype_origin());
+                action
+            }
             Err(error) => {
                 eprintln!("global auto-type: {error}");
                 return;
@@ -214,11 +220,11 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
             }
         }
         vault::AutoTypeAction::Run(sequence, ctx) => {
-            std::thread::spawn(move || {
-                if let Err(e) = platform::autotype::run_sequence(&sequence, &ctx) {
-                    eprintln!("global auto-type: {e}");
-                }
-            });
+            let sequence = zeroize::Zeroizing::new(sequence);
+            if platform::autotype::run_sequence_admitted(&sequence, &ctx, replay, || true).is_err()
+            {
+                eprintln!("global auto-type admission failed");
+            }
         }
     }
 }
@@ -554,6 +560,7 @@ pub fn run() {
     let app = builder
         .invoke_handler(tauri::generate_handler![
             commands::get_config,
+            commands::validate_autotype_abort_windows,
             commands::remote_secret_present,
             commands::app_info,
             commands::set_config,

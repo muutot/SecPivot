@@ -9,6 +9,17 @@ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为�
 原生编译、重复卡片与测试路径失败记录保留，受影响/剩余检查按字节复用续跑。
 实际原生弹出/焦点/剪贴板/按键互操作待验，不能据设置卡片关闭平台 TODO。
 
+Auto-Type 输入安全四项已映射 `integration.autoTypeSafety`，官方 false/空默认。
+整批前端806项、原生1258项与ACL2项、窗口8/回放14项及依赖专项通过，
+按源字节复用及受影响/剩余检查续跑；设置三主题/桌面/320px实际预览通过。
+窗口/标题变化与禁止窗口规则在 Unicode 字符间检查并保持取消；未允许的
+并发请求直接拒绝，准备前准入沿用到输入，来源关闭/改动与已有取消不能被
+新回放重置。禁止窗口规则先全量原生校验再保存，支持精确/通配/有界 Rust
+正则，非完整 .NET 正则。原100ms域名墙钟失败及Clippy失败记录保留；
+最大批量输出、入队过期与真实QuickJS中断/同worker恢复分开验证，生产
+100ms政策不变，原超时原因未确定，不证明负载可用性或一次全套通过。
+TCATO 的已发布消息不能撤销；真实焦点/输入/WebView/其他平台证据仍缺失。
+
 > 本文只覆盖 Options 对话框可见项。KeePass `KeePass.config.xml` 的完整配置面（源码级穷举，字段过百）见 [KEEPASS-CONFIG-INVENTORY.md](KEEPASS-CONFIG-INVENTORY.md)。
 
 证据来源：KeePass 2.57 官方手册镜像 [keepass.cool 2.57](https://keepass.cool/2.x/2.57/Lapersonnalisation.html)、[keepass.info search 帮助](https://keepass.info/help/base/search.html#mode_se)、官方 changelog 转载（[2.39 Large Entries](https://www.neowin.net/news/keepass-password-safe-2391/#1)、[2.53 报告对话框筛选框](https://www.3dfxzone.it/files/?object=html&objid=21228)）、开源镜像 [dlech/KeePass2.x](https://github.com/dlech/KeePass2.x)。外部资料只作导航，最终以 SecPivot 本地源码为准。

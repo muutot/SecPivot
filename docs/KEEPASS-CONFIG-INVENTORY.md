@@ -245,11 +245,11 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | AutoTypePrependInitSequenceForIE                            | true             | ➖ IE 不适用                                                                                                                                                      |
 | AutoTypeReleaseAltWithKeyPress                              | true             | ➖ 平台细节                                                                                                                                                       |
 | AutoTypeAdjustKeyboardLayout                                | true             | ❌                                                                                                                                                                |
-| AutoTypeAllowInterleaved                                    | false            | ❌                                                                                                                                                                |
-| AutoTypeCancelOnWindowChange                                | false            | ❌                                                                                                                                                                |
-| AutoTypeCancelOnTitleChange                                 | false            | ❌                                                                                                                                                                |
+| AutoTypeAllowInterleaved                                    | false            | ⚠️ integration.autoTypeSafety.allowInterleaved，原生准入/取消整批专项通过；真实输入待验                                                                           |
+| AutoTypeCancelOnWindowChange                                | false            | ⚠️ integration.autoTypeSafety.cancelOnWindowChange，逐字符窗口身份整批专项通过；真实焦点待验                                                                      |
+| AutoTypeCancelOnTitleChange                                 | false            | ⚠️ integration.autoTypeSafety.cancelOnTitleChange，逐字符标题整批专项通过；真实焦点待验                                                                           |
 | AutoTypeInterKeyDelay                                       | -1               | ❌ enigo 0.6 仅 Linux X11 支持，Windows 假开关                                                                                                                    |
-| AutoTypeAbortOnWindows                                      | []               | ❌ 禁用自动填充的窗口列表                                                                                                                                         |
+| AutoTypeAbortOnWindows                                      | []               | ⚠️ integration.autoTypeSafety.abortOnWindows，完整校验/草稿/逐字符匹配整批专项通过；真实输入及完整.NET正则互操作待验                                              |
 | ProxyType / Address / Port / AuthType / UserName / Password | System/...       | ⚠️ SecPivot 远程走系统代理，无独立代理配置                                                                                                                        |
 
 ---

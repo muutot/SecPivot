@@ -5,6 +5,9 @@
 //! through `WM_CHAR` messages, which — unlike simulated key presses — are not
 //! observable by low-level keyboard hooks.
 
+#[cfg(target_os = "windows")]
+use zeroize::Zeroize;
+
 mod drop_to_back;
 #[cfg(desktop)]
 mod entry_menu;
@@ -120,7 +123,18 @@ pub fn apply_tcato_no_activate(_window: &tauri::WebviewWindow) {}
 /// engine. When the TCATO overlay itself is the foreground window (its buttons
 /// were just clicked), the next visible top-level window in Z-order is used
 /// instead so the keystrokes land in the intended target.
-pub fn send_text_to_foreground(text: &str) -> Result<(), String> {
+pub fn send_text_to_foreground(app: &tauri::AppHandle, text: &str) -> Result<(), String> {
+    let replay =
+        crate::platform::autotype::ReplaySession::new(app).map_err(|error| error.to_string())?;
+    send_text_to_foreground_admitted(text, replay)
+}
+
+/// TCATO resolves its channel after admission and transfers the same bound
+/// permit; close cannot be bypassed by creating a new replay after preparation.
+pub(crate) fn send_text_to_foreground_admitted(
+    text: &str,
+    mut replay: crate::platform::autotype::ReplaySession,
+) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -147,19 +161,35 @@ pub fn send_text_to_foreground(text: &str) -> Result<(), String> {
                     return Err("请先将焦点移到目标窗口，再点击注入按钮".to_owned());
                 }
             }
-            for unit in text.encode_utf16() {
-                if PostMessageW(hwnd, WM_CHAR, unit as usize, 0) == 0 {
-                    return Err("向目标窗口发送输入失败".to_owned());
+            for scalar in text.chars() {
+                if !replay
+                    .check_destination(hwnd as usize)
+                    .map_err(|e| e.to_string())?
+                {
+                    return Ok(());
                 }
+                // Keep a surrogate pair together. Already posted messages cannot
+                // be retracted; the next scalar observes cancellation/policy.
+                let mut units = [0u16; 2];
+                for unit in scalar.encode_utf16(&mut units) {
+                    if PostMessageW(hwnd, WM_CHAR, *unit as usize, 0) == 0 {
+                        units.zeroize();
+                        return Err("向目标窗口发送输入失败".to_owned());
+                    }
+                }
+                units.zeroize();
             }
         }
         Ok(())
     }
     #[cfg(not(target_os = "windows"))]
     {
-        crate::platform::autotype::execute_tokens(&[
-            crate::platform::autotype::AutotypeToken::Text(text.to_owned()),
-        ])
+        crate::platform::autotype::execute_tokens_admitted(
+            &[crate::platform::autotype::AutotypeToken::Text(
+                text.to_owned(),
+            )],
+            &mut replay,
+        )
         .map_err(|e| e.to_string())
     }
 }

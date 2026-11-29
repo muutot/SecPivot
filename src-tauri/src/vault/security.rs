@@ -628,6 +628,12 @@ impl VaultSession {
         self.prepare_autotype(uuid, &sequence)
     }
 
+    /// Nonsecret origin captured under the same lock as credential preparation.
+    #[cfg(desktop)]
+    pub(crate) fn autotype_origin(&self) -> (uuid::Uuid, u64) {
+        (self.history_lifetime, self.revision)
+    }
+
     pub(crate) fn prepare_password_autotype(
         &self,
         uuid: &str,
@@ -642,8 +648,11 @@ impl VaultSession {
         // A password-only request never resolves the username or copies other
         // fields. The password resolver's terminal text remains literal.
         let context = AutotypeContext {
+            username: String::new(),
             password: self.resolve_credential(uuid, FIELD_PASSWORD)?,
-            ..Default::default()
+            title: String::new(),
+            url: String::new(),
+            notes: String::new(),
         };
         Ok((
             super::autotype_matching::PASSWORD_SEQUENCE.to_owned(),

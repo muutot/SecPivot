@@ -1,5 +1,31 @@
 # Data Contracts
 
+`integration.autoTypeSafety` persists allowInterleaved, cancelOnWindowChange,
+cancelOnTitleChange (all false) and abortOnWindows (empty), matching KeePass.
+TS independently normalizes booleans; Rust uses container serde defaults.
+ConfigStore validates the complete list before writing: at most128 input lines,
+trimmed/deduplicated nonempty filters,4096 UTF-8 bytes each, no CR/LF/NUL;
+//...// regex bodies use the existing256-byte/100000-size Rust regex bounds.
+Errors expose a category/line number only. validate_autotype_abort_windows
+accepts {patterns} and returns normalized strings without changing configuration.
+The settings panel retains an independent draft, validates it before update,
+and requires a successful persistence flush on Apply. ConfigStore's replay
+revision advances only after successful policy/dash-setting persistence;
+unchanged per-character reads avoid the configuration mutex and credential clones.
+Invalid hand-edited native lists are refused at replay admission, never truncated.
+
+Desktop replay APIs take AppHandle: run_sequence/run_sequence_guarded,
+execute_tokens and focus::send_text_to_foreground. Credential-producing manual,
+selected, matched-global and TCATO commands admit ReplaySession before native
+preparation, bind its nonsecret lifetime/revision under the same active/registry
+locks after preparation, then transfer the exact permit through
+run_sequence_admitted or send_text_to_foreground_admitted. TCATO binds after HOTP
+counter mutation. VaultSession::autotype_origin and
+VaultSessions::autotype_origin_current check active/parked origin and workspace
+close admission; no origin or credential payload is added to IPC. Entry-menu
+run_sequence_guarded composes the existing captured source/focus/activity guard
+with the shared policy and retains the entire ActivityPermit until thread exit.
+
 Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
 empty/disabled by default, with typed TS normalization and native serde reload.
 They map to KeePass HotKeyGlobalAutoTypePassword and HotKeySelectedAutoType.

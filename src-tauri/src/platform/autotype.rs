@@ -20,25 +20,22 @@
 
 use std::fmt;
 #[cfg(desktop)]
-use std::sync::atomic::{AtomicBool, Ordering};
-#[cfg(desktop)]
-use std::thread;
-#[cfg(desktop)]
 use std::time::Duration;
+#[cfg(desktop)]
+use tauri::Manager;
 
 #[cfg(desktop)]
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
-/// Set by the vault lock path so an in-flight replay aborts before the next
-/// token instead of typing secrets into whatever window now has focus.
 #[cfg(desktop)]
-static REPLAY_CANCEL: AtomicBool = AtomicBool::new(false);
+mod replay;
+#[cfg(desktop)]
+mod safety;
 
-/// Request cancellation of any auto-type replay currently in flight. The
-/// vault lock path calls this right before zeroizing secrets.
+/// Cancels every currently admitted replay without resetting older requests.
 #[cfg(desktop)]
 pub fn cancel_replay() {
-    REPLAY_CANCEL.store(true, Ordering::SeqCst);
+    replay::coordinator().cancel();
 }
 
 /// Values available for `{PLACEHOLDER}` substitution.
@@ -49,6 +46,21 @@ pub struct AutotypeContext {
     pub title: String,
     pub url: String,
     pub notes: String,
+}
+
+impl zeroize::Zeroize for AutotypeContext {
+    fn zeroize(&mut self) {
+        self.username.zeroize();
+        self.password.zeroize();
+        self.title.zeroize();
+        self.url.zeroize();
+        self.notes.zeroize();
+    }
+}
+impl Drop for AutotypeContext {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(self);
+    }
 }
 
 /// One resolved auto-type action.
@@ -63,8 +75,13 @@ pub enum AutotypeToken {
 impl zeroize::Zeroize for AutotypeToken {
     fn zeroize(&mut self) {
         if let Self::Text(text) = self {
-            zeroize::Zeroize::zeroize(text);
+            text.zeroize();
         }
+    }
+}
+impl Drop for AutotypeToken {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(self);
     }
 }
 
@@ -100,6 +117,8 @@ pub enum AutotypeError {
     RefNotFound(String),
     /// enigo reported a keyboard simulation failure.
     Input(String),
+    /// Nonsecret admission or live policy category.
+    Policy(String),
 }
 
 impl fmt::Display for AutotypeError {
@@ -121,6 +140,7 @@ impl fmt::Display for AutotypeError {
                 write!(f, "字段引用未找到匹配条目: {{REF:{spec}}}")
             }
             AutotypeError::Input(msg) => write!(f, "键盘模拟失败: {msg}"),
+            AutotypeError::Policy(category) => f.write_str(category),
         }
     }
 }
@@ -155,7 +175,7 @@ pub fn expand_refs(
     sequence: &str,
     resolve: impl Fn(RefSpec<'_>) -> Option<String>,
 ) -> Result<String, AutotypeError> {
-    let mut out = String::with_capacity(sequence.len());
+    let mut out = zeroize::Zeroizing::new(String::with_capacity(sequence.len()));
     let mut chars = sequence.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
@@ -180,9 +200,11 @@ pub fn expand_refs(
                 let upper = name.to_ascii_uppercase();
                 if upper.starts_with("REF:") {
                     let spec = parse_ref(&name[4..])?;
-                    let value =
-                        resolve(spec).ok_or_else(|| AutotypeError::RefNotFound(name.clone()))?;
-                    out.push_str(&escape_value(&value));
+                    let value = zeroize::Zeroizing::new(
+                        resolve(spec).ok_or_else(|| AutotypeError::RefNotFound(name.clone()))?,
+                    );
+                    let escaped = zeroize::Zeroizing::new(escape_value(&value));
+                    out.push_str(&escaped);
                 } else {
                     out.push('{');
                     out.push_str(&name);
@@ -200,7 +222,7 @@ pub fn expand_refs(
             _ => out.push(c),
         }
     }
-    Ok(out)
+    Ok(std::mem::take(&mut *out))
 }
 
 /// Escape braces in a resolved REF value so `parse_sequence` treats it as
@@ -302,7 +324,7 @@ pub fn parse_sequence(
     ctx: &AutotypeContext,
 ) -> Result<Vec<AutotypeToken>, AutotypeError> {
     let mut tokens: Vec<AutotypeToken> = Vec::new();
-    let mut literal = String::new();
+    let mut literal = zeroize::Zeroizing::new(String::new());
 
     fn flush_literal(tokens: &mut Vec<AutotypeToken>, literal: &mut String) {
         if !literal.is_empty() {
@@ -365,74 +387,196 @@ pub fn parse_sequence(
     Ok(tokens)
 }
 
-/// Replay a resolved token stream via enigo keyboard simulation. Aborts
-/// quietly once [`cancel_replay`] has been requested (e.g. the vault was
-/// locked mid-replay).
+/// One admitted input operation, shared by keyboard replay and TCATO. Policy
+/// refresh never clones remote credentials; cancellation stays local and sticky.
 #[cfg(desktop)]
-pub fn execute_tokens(tokens: &[AutotypeToken]) -> Result<(), AutotypeError> {
-    execute_tokens_guarded(tokens, || true)
+pub(crate) struct ReplaySession {
+    app: tauri::AppHandle,
+    permit: replay::ReplayPermit,
+    safety: safety::SafetyGuard,
+    source: Option<(uuid::Uuid, u64)>,
+    source_cancelled: bool,
+}
+
+#[cfg(desktop)]
+impl ReplaySession {
+    pub(crate) fn new(app: &tauri::AppHandle) -> Result<Self, AutotypeError> {
+        let config = app.state::<crate::config::ConfigStore>();
+        let (_, policy, _) = config
+            .autotype_policy_after(None)
+            .map_err(AutotypeError::Policy)?
+            .ok_or_else(|| AutotypeError::Policy("AUTOTYPE_POLICY_UNAVAILABLE".into()))?;
+        policy
+            .validate_abort_windows()
+            .map_err(AutotypeError::Policy)?;
+        let permit = replay::coordinator()
+            .admit(policy.allow_interleaved)
+            .map_err(AutotypeError::Policy)?;
+        Ok(Self {
+            app: app.clone(),
+            permit,
+            safety: safety::SafetyGuard::new(safety::foreground_snapshot()),
+            source: None,
+            source_cancelled: false,
+        })
+    }
+
+    /// Bind while the preparation's active/registry locks still own this vault.
+    pub(crate) fn bind_source(&mut self, origin: (uuid::Uuid, u64)) {
+        self.source = Some(origin);
+    }
+
+    pub(crate) fn is_current(&mut self) -> bool {
+        if self.source_cancelled || !self.permit.current() {
+            return false;
+        }
+        if let Some(origin) = self.source {
+            let active = self
+                .app
+                .state::<std::sync::Mutex<crate::vault::VaultSession>>();
+            let current = active.lock().is_ok_and(|active| {
+                self.app
+                    .state::<crate::vault::VaultSessions>()
+                    .autotype_origin_current(&active, origin)
+            });
+            if !current {
+                self.source_cancelled = true;
+                return false;
+            }
+        }
+        self.permit.current()
+    }
+
+    fn begin(&mut self) {
+        self.safety = safety::SafetyGuard::new(safety::foreground_snapshot());
+    }
+
+    pub(crate) fn check(&mut self) -> Result<bool, AutotypeError> {
+        if !self.is_current() {
+            return Ok(false);
+        }
+        self.safety
+            .check(&self.app.state::<crate::config::ConfigStore>())
+            .map_err(AutotypeError::Policy)
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(crate) fn check_destination(&mut self, handle: usize) -> Result<bool, AutotypeError> {
+        if !self.is_current() {
+            return Ok(false);
+        }
+        self.safety
+            .check_destination(
+                &self.app.state::<crate::config::ConfigStore>(),
+                Some(handle),
+            )
+            .map_err(AutotypeError::Policy)
+    }
+}
+
+#[cfg(desktop)]
+pub fn execute_tokens(
+    app: &tauri::AppHandle,
+    tokens: &[AutotypeToken],
+) -> Result<(), AutotypeError> {
+    execute_tokens_admitted(tokens, &mut ReplaySession::new(app)?)
+}
+
+#[cfg(desktop)]
+pub(crate) fn execute_tokens_admitted(
+    tokens: &[AutotypeToken],
+    session: &mut ReplaySession,
+) -> Result<(), AutotypeError> {
+    execute_tokens_guarded(tokens, session, || true)
 }
 
 #[cfg(desktop)]
 fn execute_tokens_guarded(
     tokens: &[AutotypeToken],
+    session: &mut ReplaySession,
     current: impl Fn() -> bool,
 ) -> Result<(), AutotypeError> {
-    if !current() {
+    if !current() || !session.check()? {
         return Ok(());
     }
-    let mut enigo =
-        Enigo::new(&Settings::default()).map_err(|e| AutotypeError::Input(e.to_string()))?;
+    let mut enigo = Enigo::new(&Settings::default())
+        .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_UNAVAILABLE".into()))?;
     for token in tokens {
-        if REPLAY_CANCEL.load(Ordering::SeqCst) || !current() {
+        if !current() || !session.check()? {
             return Ok(());
         }
         match token {
             AutotypeToken::Text(text) => {
-                enigo
-                    .text(text)
-                    .map_err(|e| AutotypeError::Input(e.to_string()))?;
+                // One Unicode scalar per call allows cancellation even inside a
+                // password placeholder. No extra inter-key delay is introduced.
+                let mut chars = text.char_indices().peekable();
+                while let Some((start, _)) = chars.next() {
+                    if !current() || !session.check()? {
+                        return Ok(());
+                    }
+                    let end = chars.peek().map_or(text.len(), |(end, _)| *end);
+                    enigo
+                        .text(&text[start..end])
+                        .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
+                }
             }
             AutotypeToken::Key(key) => {
                 enigo
                     .key(key.to_enigo(), Direction::Click)
-                    .map_err(|e| AutotypeError::Input(e.to_string()))?;
+                    .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
             }
         }
     }
     Ok(())
 }
 
-/// Resolve and replay an auto-type sequence on a background thread.
-///
-/// A startup delay gives the user time to switch to the target window (the
-/// caller is expected to have minimized its own window first) before
-/// keystrokes are sent. Failures are logged rather than propagated,
-/// because the replay happens after this call has already returned.
 #[cfg(desktop)]
-pub fn run_sequence(sequence: &str, ctx: &AutotypeContext) -> Result<(), AutotypeError> {
-    run_sequence_guarded(sequence, ctx, || true)
+pub fn run_sequence(
+    app: &tauri::AppHandle,
+    sequence: &str,
+    ctx: &AutotypeContext,
+) -> Result<(), AutotypeError> {
+    run_sequence_guarded(app, sequence, ctx, || true)
 }
 
-/// Native entry menus retain their captured destination through startup and
-/// recheck it before each token. Losing it quietly cancels the remaining input.
+/// Entry-menu source/destination guards participate before each Unicode scalar
+/// alongside the global policy; the permit covers the existing startup delay.
 #[cfg(desktop)]
 pub(crate) fn run_sequence_guarded(
+    app: &tauri::AppHandle,
     sequence: &str,
     ctx: &AutotypeContext,
     current: impl Fn() -> bool + Send + 'static,
 ) -> Result<(), AutotypeError> {
+    run_sequence_admitted(sequence, ctx, ReplaySession::new(app)?, current)
+}
+
+/// Credential-producing callers admit before preparation, then transfer that
+/// exact permit here. A close between preparation and spawn cannot re-admit it.
+#[cfg(desktop)]
+pub(crate) fn run_sequence_admitted(
+    sequence: &str,
+    ctx: &AutotypeContext,
+    mut session: ReplaySession,
+    current: impl Fn() -> bool + Send + 'static,
+) -> Result<(), AutotypeError> {
+    if !session.is_current() || !current() {
+        return Ok(());
+    }
     let tokens = zeroize::Zeroizing::new(parse_sequence(sequence, ctx)?);
-    // A fresh replay starts uncancelled; any request arriving after this
-    // point (e.g. the user locks the vault during the startup delay) still
-    // aborts the loop in `execute_tokens`.
-    REPLAY_CANCEL.store(false, Ordering::SeqCst);
-    thread::spawn(move || {
-        thread::sleep(Duration::from_millis(1500));
-        if let Err(e) = execute_tokens_guarded(&tokens, current) {
-            eprintln!("auto-type failed: {e}");
-        }
-    });
+    std::thread::Builder::new()
+        .name("autotype-replay".into())
+        .spawn(move || {
+            if !session.permit.wait(Duration::from_millis(1500)) || !current() {
+                return;
+            }
+            // KeePass captures expected focus when replay actually begins.
+            session.begin();
+            if execute_tokens_guarded(&tokens, &mut session, current).is_err() {
+                eprintln!("auto-type replay failed");
+            }
+        })
+        .map_err(|_| AutotypeError::Input("AUTOTYPE_THREAD_UNAVAILABLE".into()))?;
     Ok(())
 }
 

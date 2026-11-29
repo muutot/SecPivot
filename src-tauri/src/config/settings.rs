@@ -1121,6 +1121,7 @@ pub const BUILT_IN_URL_OVERRIDES: &[BuiltInOverride] = &[
 #[serde(rename_all = "camelCase", default)]
 pub struct IntegrationSettings {
     pub auto_type_matching: AutoTypeMatchingSettings,
+    pub auto_type_safety: AutoTypeSafetySettings,
     /// KeePass drive-root keyfile suggestions, without reading key contents.
     #[serde(default = "default_true")]
     pub search_key_files: bool,
@@ -1141,6 +1142,7 @@ impl Default for IntegrationSettings {
     fn default() -> Self {
         Self {
             auto_type_matching: AutoTypeMatchingSettings::default(),
+            auto_type_safety: AutoTypeSafetySettings::default(),
             search_key_files: true,
             search_key_files_on_removable_media: false,
             url_override_enabled: true,
@@ -1175,6 +1177,51 @@ impl Default for AutoTypeMatchingSettings {
             allow_expired: false,
             always_show_selection: false,
         }
+    }
+}
+
+/// KeePass input execution controls; official defaults are false/empty.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AutoTypeSafetySettings {
+    pub allow_interleaved: bool,
+    pub cancel_on_window_change: bool,
+    pub cancel_on_title_change: bool,
+    pub abort_on_windows: Vec<String>,
+}
+
+impl AutoTypeSafetySettings {
+    pub fn validate_abort_windows(&self) -> Result<Vec<String>, String> {
+        if self.abort_on_windows.len() > 128 {
+            return Err("AUTOTYPE_FILTER_LIMIT".into());
+        }
+        let mut filters = Vec::new();
+        for (index, pattern) in self.abort_on_windows.iter().enumerate() {
+            let pattern = pattern.trim();
+            if pattern.is_empty() {
+                continue;
+            }
+            let invalid = pattern.len() > 4096 || pattern.contains(['\r', '\n', '\0']);
+            let regex_invalid =
+                if pattern.len() > 4 && pattern.starts_with("//") && pattern.ends_with("//") {
+                    let regex = &pattern[2..pattern.len() - 2];
+                    regex.len() > 256
+                        || regex::RegexBuilder::new(regex)
+                            .case_insensitive(true)
+                            .size_limit(100_000)
+                            .build()
+                            .is_err()
+                } else {
+                    false
+                };
+            if invalid || regex_invalid {
+                return Err(format!("AUTOTYPE_FILTER_INVALID:{}", index + 1));
+            }
+            if !filters.iter().any(|existing| existing == pattern) {
+                filters.push(pattern.to_owned());
+            }
+        }
+        Ok(filters)
     }
 }
 

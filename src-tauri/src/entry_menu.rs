@@ -725,21 +725,30 @@ async fn perform(
     match prepared {
         Prepared::Type(sequence, context) => {
             let focus = focus.ok_or("ENTRY_MENU_TARGET_UNAVAILABLE")?;
-            let app = app.clone();
-            crate::platform::autotype::run_sequence_guarded(&sequence, &context.0, move || {
-                // Own the action permit until the replay thread drops this guard.
-                let _activity = &activity;
-                if !action_activity_current(&app, activity.id) || !focus.is_current() {
-                    return false;
-                }
-                let active = app.state::<Mutex<VaultSession>>();
-                let Ok(active) = active.lock() else {
-                    return false;
-                };
-                let vaults = app.state::<VaultSessions>();
-                vaults.entry_menu_action_allowed()
-                    && vaults.entry_menu_origin_current(&active, &target.session_id, target.origin)
-            })
+            let guarded_app = app.clone();
+            crate::platform::autotype::run_sequence_guarded(
+                app,
+                &sequence,
+                &context.0,
+                move || {
+                    // Own the action permit until the replay thread drops this guard.
+                    let _activity = &activity;
+                    if !action_activity_current(&guarded_app, activity.id) || !focus.is_current() {
+                        return false;
+                    }
+                    let active = guarded_app.state::<Mutex<VaultSession>>();
+                    let Ok(active) = active.lock() else {
+                        return false;
+                    };
+                    let vaults = guarded_app.state::<VaultSessions>();
+                    vaults.entry_menu_action_allowed()
+                        && vaults.entry_menu_origin_current(
+                            &active,
+                            &target.session_id,
+                            target.origin,
+                        )
+                },
+            )
             .map_err(|_| "ENTRY_MENU_EXECUTION_FAILED".to_owned())?;
         }
         Prepared::Copied(generation) => {

@@ -231,6 +231,7 @@ pub(crate) fn tcato_state(
 /// Send one channel (`username`, `password`, or `totp`) to the window in focus.
 #[tauri::command]
 pub(crate) fn tcato_send(
+    app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     target: tauri::State<'_, TcatoTarget>,
@@ -239,21 +240,25 @@ pub(crate) fn tcato_send(
     let (session_id, uuid) = target
         .current_target()
         .ok_or_else(|| "TCATO 覆盖层尚未指定条目".to_owned())?;
+    let mut replay =
+        crate::platform::autotype::ReplaySession::new(&app).map_err(|error| error.to_string())?;
     let text = match channel.as_str() {
         "username" | "password" => {
-            let ctx = with_vault_session(
+            let mut ctx = with_vault_session(
                 vaults.inner(),
                 session.inner(),
                 Some(&session_id),
                 |target| {
                     target.ensure_tcato_allowed(&uuid)?;
-                    target.autotype_context(&uuid)
+                    let context = target.autotype_context(&uuid)?;
+                    replay.bind_source(target.autotype_origin());
+                    Ok(context)
                 },
             )?;
             let text = if channel == "username" {
-                ctx.username
+                std::mem::take(&mut ctx.username)
             } else {
-                ctx.password
+                std::mem::take(&mut ctx.password)
             };
             if text.is_empty() {
                 return Err(if channel == "username" {
@@ -273,11 +278,14 @@ pub(crate) fn tcato_send(
                 // HOTP counters advance here with the same semantics as the
                 // detail widget; the vault is marked dirty so the next
                 // explicit save persists them.
-                target.totp_code(&uuid).map(|code| code.code)
+                let code = target.totp_code(&uuid)?.code;
+                replay.bind_source(target.autotype_origin());
+                Ok(code)
             },
         )?,
         _ => return Err("无效的 TCATO 通道".to_owned()),
     };
+    let text = zeroize::Zeroizing::new(text);
     if let Some(window_title) = focus::foreground_window_title() {
         let _ = with_vault_session(
             vaults.inner(),
@@ -289,7 +297,7 @@ pub(crate) fn tcato_send(
             },
         );
     }
-    focus::send_text_to_foreground(&text)
+    focus::send_text_to_foreground_admitted(&text, replay)
 }
 
 /// Clear the in-memory TCATO target (session + entry) and any pending pick

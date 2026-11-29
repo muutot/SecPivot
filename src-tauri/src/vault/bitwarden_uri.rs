@@ -28,6 +28,17 @@ struct DomainRequest {
     inputs: Zeroizing<Vec<String>>,
     deadline: Instant,
     reply: mpsc::SyncSender<Result<Vec<Option<String>>, ()>>,
+    #[cfg(test)]
+    probe: Option<DomainRequestProbe>,
+}
+
+/// Request-local clock/entry observations for synthetic worker tests only.
+#[cfg(test)]
+#[derive(Clone)]
+struct DomainRequestProbe {
+    entered: mpsc::SyncSender<()>,
+    polls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    poll_now: Option<Instant>,
 }
 
 fn domain_worker() -> Result<&'static mpsc::SyncSender<DomainRequest>, ()> {
@@ -64,8 +75,22 @@ fn domain_worker() -> Result<&'static mpsc::SyncSender<DomainRequest>, ()> {
                     };
                     for request in receive {
                         let deadline = request.deadline;
+                        #[cfg(test)]
+                        let probe = request.probe.clone();
+                        #[cfg(test)]
+                        if let Some(probe) = &probe {
+                            let _ = probe.entered.try_send(());
+                        }
                         runtime.set_interrupt_handler(Some(Box::new(move || {
-                            Instant::now() >= deadline
+                            let now = Instant::now();
+                            #[cfg(test)]
+                            let now = probe.as_ref().map_or(now, |probe| {
+                                probe
+                                    .polls
+                                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                                probe.poll_now.unwrap_or(now)
+                            });
+                            now >= deadline
                         })));
                         let result = if Instant::now() >= deadline {
                             Err(())
@@ -289,6 +314,8 @@ fn domains(inputs: &[&str], deadline: Instant) -> Result<Vec<Option<String>>, ()
             inputs: Zeroizing::new(inputs.iter().map(|s| (*s).to_owned()).collect()),
             deadline,
             reply,
+            #[cfg(test)]
+            probe: None,
         })
         .map_err(|_| ())?;
     let result = receive

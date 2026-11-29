@@ -1,8 +1,13 @@
 <script lang="ts">
-  import { appSettings } from "$lib/services/settings";
-  import type { AutoTypeMatchingSettings } from "$lib/types/settings";
+  import { onDestroy, untrack } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { appSettings, isTauriRuntime, isMobile } from "$lib/services/settings";
+  import type { AutoTypeMatchingSettings, AutoTypeSafetySettings } from "$lib/types/settings";
   import { t } from "$lib/i18n";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
+  import TextField from "$lib/components/templates/form/TextField.svelte";
+  import Button from "$lib/components/templates/action/Button.svelte";
+  import Feedback from "$lib/components/templates/form/Feedback.svelte";
   interface Props {
     onclose: () => void;
     showHeader?: boolean;
@@ -21,6 +26,63 @@
   ] as const;
   function change(key: keyof AutoTypeMatchingSettings, checked: boolean): void {
     appSettings.updateIntegration("autoTypeMatching", { ...options, [key]: checked });
+  }
+  const safety = $derived($appSettings.integration.autoTypeSafety);
+  const safetyKeys = ["cancelOnWindowChange", "cancelOnTitleChange", "allowInterleaved"] as const;
+  function changeSafety(
+    key: Exclude<keyof AutoTypeSafetySettings, "abortOnWindows">,
+    checked: boolean,
+  ): void {
+    appSettings.updateIntegration("autoTypeSafety", { ...safety, [key]: checked });
+  }
+  const initialFilters = untrack(() => safety.abortOnWindows.join("\n"));
+  let savedFilters = $state(initialFilters);
+  let draft = $state(initialFilters);
+  let busy = $state(false);
+  let error = $state("");
+  let generation = 0;
+  $effect(() => {
+    const current = safety.abortOnWindows.join("\n");
+    if (current !== savedFilters) {
+      savedFilters = current;
+      draft = current;
+      error = "";
+      busy = false;
+      generation++;
+    }
+  });
+  onDestroy(() => {
+    generation++;
+  });
+  function cancelDraft(): void {
+    draft = safety.abortOnWindows.join("\n");
+    error = "";
+    generation++;
+  }
+  async function applyFilters(): Promise<void> {
+    if (busy || !isTauriRuntime() || isMobile()) return;
+    const run = ++generation;
+    busy = true;
+    error = "";
+    try {
+      const patterns = draft.split(/\r?\n/);
+      const valid = await invoke<string[]>("validate_autotype_abort_windows", { patterns });
+      if (run !== generation) return;
+      savedFilters = valid.join("\n");
+      draft = savedFilters;
+      appSettings.updateIntegration("autoTypeSafety", { ...safety, abortOnWindows: valid });
+      await appSettings.flush(true);
+    } catch (failure) {
+      if (run !== generation) return;
+      const row = /AUTOTYPE_FILTER_INVALID:(\d+)/.exec(String(failure));
+      error = row
+        ? t(lang, "autoType.abortInvalidRow", { row: row[1] })
+        : String(failure).includes("AUTOTYPE_FILTER_LIMIT")
+          ? t(lang, "autoType.abortLimit")
+          : t(lang, "error.settingsPersistFailed");
+    } finally {
+      if (run === generation) busy = false;
+    }
   }
 </script>
 
@@ -45,6 +107,45 @@
       onchange={(checked) => change(key, checked)}
     />
   {/each}
+  {#each safetyKeys as key}
+    <SettingToggleCard
+      icon="keyboard"
+      label={t(lang, `autoType.${key}`)}
+      description={t(lang, `autoType.${key}Desc`)}
+      checked={safety[key]}
+      disabled={isMobile()}
+      onchange={(checked) => changeSafety(key, checked)}
+    />
+  {/each}
+  <section class="setting-card">
+    <label class="settings-label" for="autotype-abort-windows"
+      >{t(lang, "autoType.abortOnWindows")}</label
+    >
+    <p class="settings-note">{t(lang, "autoType.abortOnWindowsDesc")}</p>
+    <TextField
+      id="autotype-abort-windows"
+      multiline
+      rows={4}
+      mono
+      spellcheck={false}
+      bind:value={draft}
+      disabled={busy || isMobile()}
+      oninput={() => (error = "")}
+    />
+    <div class="setting-row">
+      <p class="settings-note">{t(lang, "autoType.abortSyntax")}</p>
+      <Button variant="action" disabled={busy || draft === savedFilters} onclick={cancelDraft}
+        >{t(lang, "common.cancel")}</Button
+      >
+      <Button
+        variant="action"
+        {busy}
+        disabled={busy || isMobile() || !isTauriRuntime() || (!error && draft === savedFilters)}
+        onclick={() => void applyFilters()}>{t(lang, "common.apply")}</Button
+      >
+    </div>
+    {#if error}<Feedback inline message={error} />{/if}
+  </section>
   <p class="settings-note">{t(lang, "autoType.desc")}</p>
   <p class="auto-save-note">{t(lang, "settings.autoSaveNote")}</p>
 </div>

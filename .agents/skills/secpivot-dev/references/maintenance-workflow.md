@@ -174,6 +174,22 @@ publication, zero-second ownership and lock-order boundaries. Disposable offline
 Cargo projects use the shared target serially and validate cleanup roots.
 Neither fixture proves actual OS clipboard/focus/input or WebView behavior.
 
+`npm run test:autotype-safety-window` executes the complete current bounded
+foreground_snapshot body and its identity types against synthetic Win32 APIs.
+It covers initial/read/final identity refusal, growth, UTF-8 bounds and UTF-16
+conversion without querying the desktop. `npm run test:autotype-replay` executes
+current parser, ReplaySession, coordinator, SafetyGuard, TCATO admitted helper
+and origin methods with fake Tauri/config/vault/Enigo/Win32 seams. The full native
+suite separately covers real config and registry behavior; fixture configuration
+is only an in-memory policy store and its simple matcher is exact/case-insensitive.
+Real admitted workers, cancellation, scalar boundaries and UTF-16 posting loops
+execute; no native input is sent. The cleanup observer changes only payload field
+types in current context/token declarations, keeping Zeroize/Drop bodies intact.
+It records empty state while still owning the synthetic value before release,
+including unwind; it does not inspect released memory or prove process erasure.
+Both disposable offline Cargo fixtures use the shared target serially, enforce
+resolved cleanup roots, and run in the unified gate before ordinary Rust tests.
+
 - Audit evidence paths become immutable once their hashes are recorded. Use
   separate red/green artifact names and archive or remove temporary emitters
   before running ordinary tests again. Verify earlier hashes before sealing the

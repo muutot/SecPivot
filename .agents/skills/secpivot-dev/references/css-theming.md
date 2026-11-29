@@ -1,5 +1,10 @@
 # Project-wide UI Style and Theming
 
+AutoTypeSettingsPanel's input controls and filter editor reuse SettingToggleCard,
+setting-card/setting-row/settings-label/settings-note, TextField, Button and
+Feedback. No new CSS, color values or theme token aliases are introduced.
+Light/dark/custom/320px runtime appearance remains a separate verification gate.
+
 Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
 setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
 primitives. Both global rows and app actions inherit the shared wrapping and

@@ -139,18 +139,90 @@ fn source_profiles_and_domain_regex_resources_fail_closed_without_broadening_rul
 }
 
 #[test]
-fn initialized_domain_worker_handles_the_maximum_batch_and_recovers_after_expired_queries() {
+fn initialized_domain_worker_returns_the_official_projection_for_the_maximum_batch() {
     prepare_domain_engine().unwrap();
     for _ in 0..4 {
-        assert!(domains(&["https://synthetic.example"], Instant::now()).is_err());
-        let started = Instant::now();
+        // Correctness is separate from the policy's 100 ms authorization budget:
+        // arbitrary scheduling may exhaust that budget and must fail closed.
         let result = domains(
             &vec!["https://a.example.com/path"; 129],
-            started + Duration::from_millis(100),
+            Instant::now() + Duration::from_secs(2),
         )
         .unwrap();
+        assert_eq!(result.len(), 129);
         assert!(result.iter().all(|d| d.as_deref() == Some("example.com")));
-        assert!(started.elapsed() < Duration::from_millis(100));
+    }
+}
+
+fn worker_request_with_probe(
+    inputs: &[&str],
+    deadline: Instant,
+    poll_now: Option<Instant>,
+) -> (Result<Vec<Option<String>>, ()>, usize) {
+    let worker = domain_worker().unwrap();
+    let (reply, receive) = mpsc::sync_channel(1);
+    let (entered, observed) = mpsc::sync_channel(1);
+    let polls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    // Bypass only domains' caller preflight, so an expired request actually
+    // enters the real bounded worker and exercises its refusal/cleanup path.
+    worker
+        .send(DomainRequest {
+            inputs: Zeroizing::new(inputs.iter().map(|s| (*s).to_owned()).collect()),
+            deadline,
+            reply,
+            probe: Some(DomainRequestProbe {
+                entered,
+                polls: polls.clone(),
+                poll_now,
+            }),
+        })
+        .unwrap();
+    observed.recv_timeout(Duration::from_secs(3)).unwrap();
+    let result = receive.recv_timeout(Duration::from_secs(3)).unwrap();
+    (result, polls.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+#[test]
+fn domain_worker_rejects_expired_queued_requests_before_running_javascript_and_recovers() {
+    prepare_domain_engine().unwrap();
+    let (result, polls) =
+        worker_request_with_probe(&["https://synthetic.example"], Instant::now(), None);
+    assert!(result.is_err());
+    assert_eq!(polls, 0);
+    assert_eq!(
+        domains(
+            &["https://a.example.com/path"],
+            Instant::now() + Duration::from_secs(2),
+        )
+        .unwrap(),
+        vec![Some("example.com".into())],
+    );
+}
+
+#[test]
+fn domain_worker_clears_actual_quickjs_interruptions_before_reusing_the_engine() {
+    prepare_domain_engine().unwrap();
+    for _ in 0..4 {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        // Expire the clock sample at a real QuickJS interrupt poll. The fixed
+        // bundle, call, exception, cleanup and worker reply remain production
+        // code; no sleep, fake parser or fabricated error is involved.
+        let (result, polls) = worker_request_with_probe(
+            &vec!["https://a.example.com/path"; 129],
+            deadline,
+            Some(deadline),
+        );
+        assert!(polls > 0, "the request must reach a QuickJS interrupt poll");
+        assert!(result.is_err());
+        let recovered = domains(
+            &vec!["https://a.example.com/path"; 129],
+            Instant::now() + Duration::from_secs(2),
+        )
+        .unwrap();
+        assert_eq!(recovered.len(), 129);
+        assert!(recovered
+            .iter()
+            .all(|d| d.as_deref() == Some("example.com")));
     }
 }
 

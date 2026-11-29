@@ -355,6 +355,12 @@ export const DEFAULT_FAVICON_SETTINGS: FaviconSettings = {
 };
 
 export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
+  autoTypeSafety: {
+    allowInterleaved: false,
+    cancelOnWindowChange: false,
+    cancelOnTitleChange: false,
+    abortOnWindows: [],
+  },
   autoTypeMatching: {
     matchTitle: true,
     matchUrl: false,
@@ -1241,6 +1247,27 @@ export function normalizeSettings(
   }
 
   const integration: IntegrationSettings = {
+    autoTypeSafety: {
+      allowInterleaved:
+        typeof source.integration?.autoTypeSafety?.allowInterleaved === "boolean"
+          ? source.integration.autoTypeSafety.allowInterleaved
+          : (fallback.integration?.autoTypeSafety?.allowInterleaved ?? false),
+      cancelOnWindowChange:
+        typeof source.integration?.autoTypeSafety?.cancelOnWindowChange === "boolean"
+          ? source.integration.autoTypeSafety.cancelOnWindowChange
+          : (fallback.integration?.autoTypeSafety?.cancelOnWindowChange ?? false),
+      cancelOnTitleChange:
+        typeof source.integration?.autoTypeSafety?.cancelOnTitleChange === "boolean"
+          ? source.integration.autoTypeSafety.cancelOnTitleChange
+          : (fallback.integration?.autoTypeSafety?.cancelOnTitleChange ?? false),
+      abortOnWindows:
+        Array.isArray(source.integration?.autoTypeSafety?.abortOnWindows) &&
+        source.integration.autoTypeSafety.abortOnWindows.every((value) => typeof value === "string")
+          ? source.integration.autoTypeSafety.abortOnWindows
+              .map((value) => value.trim())
+              .filter(Boolean)
+          : [...(fallback.integration?.autoTypeSafety?.abortOnWindows ?? [])],
+    },
     autoTypeMatching: {
       matchTitle:
         typeof source.integration?.autoTypeMatching?.matchTitle === "boolean"

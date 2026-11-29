@@ -1,5 +1,32 @@
 # Security Model
 
+Auto-Type keyboard replay and TCATO share a replay admission coordinator.
+Default allowInterleaved=false refuses busy input instead of queuing it;
+allowInterleaved=true explicitly permits overlap. Every admitted operation holds
+an epoch permit; closing cancels existing permits and wakes the1500ms startup
+wait. Starting a later operation cannot clear the cancellation of earlier input.
+Replay captures expected foreground identity/title after its startup delay,
+refreshes persisted policy before each event/Unicode scalar, and compiles list
+regexes only after policy changes. Window/title/list/unknown-window cancellation
+is sticky. Windows identity includes HWND/PID/thread; snapshots are bounded,
+stable and never logged. Enabled window policies fail closed if unavailable on
+other platforms. Single-scalar keyboard calls add no inter-key delay; TCATO
+keeps UTF-16 surrogate pairs together. Already posted WM_CHAR messages cannot be
+retracted. Context/token Drop and partial parser/REF buffers zeroize owned text.
+Native entry-menu source/destination guards must remain composed with policy
+checks. Synthetic checks do not prove actual focus or injected input behavior.
+
+Credential-producing requests obtain their replay permit before preparation,
+then bind native lifetime/revision before releasing the preparation lock. They
+transfer that same permit into parsing/startup/input, so a close between
+preparation and scheduling cannot obtain a fresh cancellation epoch for old
+credentials. Every input event/scalar also checks the source in active/parked
+native sessions and refuses workspace close admission, missing/reopened origins
+or changed revisions. Source refusal is sticky even if a close prompt is later
+cancelled. TCATO captures its origin after a requested HOTP counter update.
+Entry-menu replay keeps its independent source, destination and bounded activity
+guards even when optional global window/title checks are disabled.
+
 Auto-Type dispatch binds native mode and request kind to a one-use session
 UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong
 ids and wrong consumers cannot take a newer request. Matching selection reloads
@@ -40,8 +67,8 @@ The native popup may activate main through the OS menu implementation. Auto-Type
 captures HWND/PID/thread/bounded title and restores only that destination while
 foreground is main or the captured target; it refuses another foreground app.
 Destination and originating vault are checked again after startup and before
-each token. Temporary context/expanded sequence and resolved replay tokens are
-zeroized on release. A single enigo text/key OS operation remains indivisible;
+each Unicode scalar/key. Temporary context/expanded sequence and resolved replay
+tokens are zeroized on release. One scalar/key OS operation remains indivisible;
 this is not proof of live focus/input interoperability. Non-Windows native copy
 and focus restoration are explicitly unsupported, not successful no-ops.
 
@@ -332,7 +359,14 @@ or filesystem. The bundle's parse allocates a fresh result and retains static
 tables/regexes plus boolean/numeric cursors, not URI strings. Pending exceptions
 are cleared and unreachable query values collected before the next request;
 owned native input strings/encoded output are Zeroizing. JS/allocator-wide
-erasure remains outside this evidence. Source regexes still use fresh bounded
+erasure remains outside this evidence. Maximum-batch output correctness is
+separate from a 100ms latency guarantee: exhausted policy time refuses a match.
+Synthetic native tests submit expired requests directly into the real worker
+queue and replace only a request-local interrupt-poll clock sample. The fixed
+QuickJS bundle/call, actual interruption, exception cleanup, GC and subsequent
+same-worker maximum-batch recovery execute unchanged. Their 2s correctness
+fixture budget does not change the production policy deadline or prove
+availability under load. Source regexes still use fresh bounded
 contexts and fail closed, including malformed/empty expressions. Existing
 HTTP(S)/no-userinfo request gates and block lists stay authoritative. Settings
 validation bounds groups/members128 each, names1024 bytes and32KiB total names.

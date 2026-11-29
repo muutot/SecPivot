@@ -7,6 +7,22 @@ import type { I18nKey } from "./zh-CN";
 export const en: Record<I18nKey, string> = {
   "pick.empty":
     "No entries match the target window. Close this dialog and adjust the window associations or matching options.",
+  "autoType.cancelOnWindowChange": "Cancel when the target window changes",
+  "autoType.cancelOnWindowChangeDesc":
+    "Stop remaining input if foreground window identity changes after replay starts.",
+  "autoType.cancelOnTitleChange": "Cancel when the target title changes",
+  "autoType.cancelOnTitleChangeDesc":
+    "Stop remaining input if the foreground title changes after replay starts.",
+  "autoType.allowInterleaved": "Allow concurrent Auto-Type",
+  "autoType.allowInterleavedDesc":
+    "Permit input from multiple replays to overlap. Off by default; busy requests are refused.",
+  "autoType.abortOnWindows": "Windows that must never receive Auto-Type",
+  "autoType.abortOnWindowsDesc":
+    "One window-title filter per line. A match stops remaining input, including inside a text placeholder. Apply validates and saves; Cancel discards the draft.",
+  "autoType.abortSyntax":
+    "Exact text, * wildcards, or //bounded Rust regex//. Maximum 128 lines; regex bodies up to 256 bytes.",
+  "autoType.abortInvalidRow": "Invalid window filter on line {row}.",
+  "autoType.abortLimit": "Use at most 128 filter lines.",
   "autoType.title": "Auto-Type",
   "autoType.desc":
     "Matching options apply to global Auto-Type and TCATO summon. Window associations take priority; disabled entries, the recycle bin and restricted website policies remain excluded.",

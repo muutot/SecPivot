@@ -1174,24 +1174,33 @@ pub(crate) fn auto_type(
     request_id: Option<String>,
 ) -> Result<(), String> {
     let options = config.get()?.integration.auto_type_matching;
+    let mut replay = autotype::ReplaySession::new(&app).map_err(|error| error.to_string())?;
     let (expanded, ctx) = with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| match request_id.as_deref() {
-            Some(id) => {
-                if sequence.is_some() {
-                    return Err("选中条目请求不接受覆盖序列".to_owned());
+        |target| {
+            let prepared = match request_id.as_deref() {
+                Some(id) => {
+                    if sequence.is_some() {
+                        return Err("选中条目请求不接受覆盖序列".to_owned());
+                    }
+                    target.prepare_selected_autotype(&uuid, id, &options)
                 }
-                target.prepare_selected_autotype(&uuid, id, &options)
-            }
-            None => target.prepare_manual_autotype(&uuid, sequence.as_deref()),
+                None => target.prepare_manual_autotype(&uuid, sequence.as_deref()),
+            }?;
+            replay.bind_source(target.autotype_origin());
+            Ok(prepared)
         },
     )?;
+    let expanded = zeroize::Zeroizing::new(expanded);
+    if !replay.is_current() {
+        return Ok(());
+    }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.minimize();
     }
-    autotype::run_sequence(&expanded, &ctx).map_err(|e| e.to_string())
+    autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).map_err(|e| e.to_string())
 }
 
 /// Run auto-type for the entry the user picked from the global-hotkey
@@ -1209,19 +1218,23 @@ pub(crate) fn autotype_pick(
     request_id: String,
 ) -> Result<(), String> {
     let options = config.get()?.integration.auto_type_matching;
+    let mut replay = autotype::ReplaySession::new(&app).map_err(|error| error.to_string())?;
     let (expanded, ctx) = with_vault_session(
         vaults.inner(),
         session.inner(),
         Some(&session_id),
-        |target| target.prepare_autotype_pick(&uuid, &options, &request_id),
+        |target| {
+            let prepared = target.prepare_autotype_pick(&uuid, &options, &request_id)?;
+            replay.bind_source(target.autotype_origin());
+            Ok(prepared)
+        },
     )?;
+    let expanded = zeroize::Zeroizing::new(expanded);
+    if !replay.is_current() {
+        return Ok(());
+    }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.minimize();
     }
-    std::thread::spawn(move || {
-        if let Err(e) = autotype::run_sequence(&expanded, &ctx) {
-            eprintln!("autotype pick: {e}");
-        }
-    });
-    Ok(())
+    autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).map_err(|e| e.to_string())
 }

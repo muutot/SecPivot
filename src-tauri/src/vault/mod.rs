@@ -4,7 +4,7 @@
 
 #[cfg(test)]
 mod attachment_edit_history_tests;
-mod autotype_matching;
+pub(crate) mod autotype_matching;
 #[cfg(test)]
 mod autotype_snapshot_tests;
 #[cfg(test)]
@@ -22,6 +22,8 @@ pub(crate) use autotype_matching::{AutoTypeAction, AutoTypeMode};
 mod autotype_dispatch_tests;
 #[cfg(test)]
 mod autotype_matching_tests;
+#[cfg(all(test, desktop))]
+mod autotype_origin_tests;
 pub(crate) mod entry_menu;
 #[cfg(test)]
 mod entry_menu_tests;

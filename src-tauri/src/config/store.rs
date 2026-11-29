@@ -5,6 +5,7 @@
 use super::{normalize_config, AppConfig, RemoteSettings};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 const CONFIG_SUBDIR: &str = "conf";
@@ -137,6 +138,7 @@ pub struct ConfigStore {
     project_dir: PathBuf,
     portable: bool,
     config: Mutex<AppConfig>,
+    autotype_revision: AtomicU64,
 }
 
 impl ConfigStore {
@@ -150,6 +152,7 @@ impl ConfigStore {
             project_dir,
             portable,
             config: Mutex::new(config),
+            autotype_revision: AtomicU64::new(0),
         })
     }
 
@@ -173,6 +176,30 @@ impl ConfigStore {
             .lock()
             .map(|guard| guard.clone())
             .map_err(|_| "配置锁已损坏".to_owned())
+    }
+
+    /// Replay checks borrow no remote credential settings. Unchanged policies
+    /// need no configuration lock or full AppConfig clone per character.
+    pub(crate) fn autotype_policy_after(
+        &self,
+        previous: Option<u64>,
+    ) -> Result<Option<(u64, super::AutoTypeSafetySettings, bool)>, String> {
+        if previous == Some(self.autotype_revision.load(Ordering::Acquire)) {
+            return Ok(None);
+        }
+        let guard = self
+            .config
+            .lock()
+            .map_err(|_| "AUTOTYPE_POLICY_UNAVAILABLE")?;
+        let revision = self.autotype_revision.load(Ordering::Acquire);
+        if previous == Some(revision) {
+            return Ok(None);
+        }
+        Ok(Some((
+            revision,
+            guard.integration.auto_type_safety.clone(),
+            guard.integration.auto_type_matching.normalize_dashes,
+        )))
     }
 
     /// Renderer-facing snapshot: remote credentials are blanked so stored
@@ -205,6 +232,10 @@ impl ConfigStore {
 
     pub fn set(&self, config: AppConfig) -> Result<AppConfig, String> {
         let mut normalized = normalize_config(config);
+        normalized.integration.auto_type_safety.abort_on_windows = normalized
+            .integration
+            .auto_type_safety
+            .validate_abort_windows()?;
         // Placeholder-keep: the renderer edits from a masked snapshot, so an
         // empty credential means "keep the stored one", never "clear it".
         // (Clearing happens by deleting the profile.) New non-empty values
@@ -228,7 +259,14 @@ impl ConfigStore {
             }
         }
         write_config(&self.project_dir, &normalized)?;
+        let policy_changed = guard.integration.auto_type_safety
+            != normalized.integration.auto_type_safety
+            || guard.integration.auto_type_matching.normalize_dashes
+                != normalized.integration.auto_type_matching.normalize_dashes;
         *guard = normalized.clone();
+        if policy_changed {
+            self.autotype_revision.fetch_add(1, Ordering::Release);
+        }
         drop(guard);
         // Echo back masked: `set_config` must not become a read-back oracle.
         for profile in &mut normalized.remote_profiles {
@@ -274,3 +312,7 @@ mod credential_namespace_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "autotype_policy_store_tests.rs"]
+mod autotype_policy_store_tests;

@@ -1,5 +1,29 @@
 # Project Structure and Runtime Surfaces
 
+`platform/autotype/replay.rs` owns UI-independent concurrent admission,
+cancellation epochs and cancellable startup waits. `autotype/safety.rs` owns
+bounded foreground snapshots, persisted policy revision caches and sticky
+window/title/abort-list checks. `platform/autotype.rs::ReplaySession` composes
+these for keyboard replay and TCATO; config/store.rs exposes only the small
+noncredential policy snapshot. AutoTypeSettingsPanel composes existing toggles,
+TextField, Button and Feedback for the three input controls and filter draft.
+
+ReplaySession also owns an optional native source lifetime/revision and sticky
+source refusal. VaultSession::autotype_origin captures preparation ownership;
+VaultSessions::autotype_origin_current checks active/parked state under the
+active -> registry lock order. Manual/picker/global/TCATO credential wrappers
+admit first, bind in preparation and transfer the same permit through admitted
+execution helpers. The entry menu retains its separate captured source/focus
+callback and owns its entire ActivityPermit in the replay-thread closure.
+
+autotype_origin_tests.rs covers the real registry's active/parked, revision,
+close/admission and same-path reopening boundaries with disposable databases.
+autotype-safety-settings.test.mjs executes actual normalization, persistence and
+current panel handler/effect bodies. scripts/test-autotype-safety-window.mjs and
+test-autotype-replay.mjs build tests/fixtures/*.rs around current production bodies;
+their synthetic API and owned-cleanup observation limits are documented in the
+maintenance workflow. They are serial steps in npm run verify.
+
 vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
 PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
 manual/saved, password-only, selected-window and matcher dispatch and consumes

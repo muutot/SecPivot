@@ -138,6 +138,25 @@ pub struct VaultSessions {
 }
 
 impl VaultSessions {
+    /// Input origins remain valid in either the active or parked slot. The
+    /// caller holds the active mutex, and any close admission stops input.
+    #[cfg(desktop)]
+    pub(crate) fn autotype_origin_current(
+        &self,
+        active: &VaultSession,
+        origin: (uuid::Uuid, u64),
+    ) -> bool {
+        if self.closing.load(std::sync::atomic::Ordering::Acquire) {
+            return false;
+        }
+        let Ok(inner) = self.inner.lock() else {
+            return false;
+        };
+        let matches =
+            |session: &VaultSession| session.is_open() && session.autotype_origin() == origin;
+        matches(active) || inner.parked.values().any(matches)
+    }
+
     pub(crate) fn entry_menu_action_allowed(&self) -> bool {
         !self.closing.load(std::sync::atomic::Ordering::Acquire)
     }

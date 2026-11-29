@@ -4,6 +4,19 @@
 
 export const zhCN = {
   "pick.empty": "没有匹配目标窗口的条目。请关闭此窗口，调整窗口关联或匹配选项后重试。",
+  "autoType.cancelOnWindowChange": "目标窗口变化时取消",
+  "autoType.cancelOnWindowChangeDesc": "从回放开始后，前台窗口身份变化即停止余下输入。",
+  "autoType.cancelOnTitleChange": "目标标题变化时取消",
+  "autoType.cancelOnTitleChangeDesc": "从回放开始后，前台窗口标题变化即停止余下输入。",
+  "autoType.allowInterleaved": "允许并发自动填充",
+  "autoType.allowInterleavedDesc": "允许多个回放的输入交错。默认关闭，忙碌时拒绝新请求。",
+  "autoType.abortOnWindows": "禁止自动填充的窗口",
+  "autoType.abortOnWindowsDesc":
+    "每行一个窗口标题规则。匹配后停止余下输入，文本占位符内部也会检查。应用会校验并保存，取消丢弃草稿。",
+  "autoType.abortSyntax":
+    "支持精确文字、* 通配符或 //有界 Rust 正则//。最多 128 行，正则内容最多 256 字节。",
+  "autoType.abortInvalidRow": "第 {row} 行窗口规则无效。",
+  "autoType.abortLimit": "窗口规则最多允许 128 行。",
   "autoType.title": "自动填充",
   "autoType.desc":
     "匹配选项用于全局自动填充与 TCATO 唤起。窗口关联优先；禁用条目、回收站和受限网站策略仍不参与匹配。",

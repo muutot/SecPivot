@@ -1,5 +1,13 @@
 # Settings Shell and Panel Patterns
 
+AutoTypeSettingsPanel includes matching preferences plus three AutoTypeSafety
+toggles and an independent abort-window list draft. All use existing settings
+cards/TextField/Button/Feedback; there is no new CSS or semantic token.
+Apply performs native validate_autotype_abort_windows then strict flush; Cancel
+only discards the draft. Generation guards ignore results after external settings
+replacement or panel destruction. List validation errors show static categories
+or row numbers; browser previews cannot claim native execution/persistence.
+
 KeyboardSettingsPanel adds two global binding cards for password-only matching
 and main-window selected entry, both initially unbound, plus app Ctrl+V and an
 unbound password-only action. Record/remove/cancel use existing binding chips,

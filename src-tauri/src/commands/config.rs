@@ -33,6 +33,18 @@ pub(crate) fn validate_local_backup_template(template: String) -> Result<String,
     crate::vault::local_backup::validate_template(&template)
 }
 
+/// Validate a draft without changing persistent or active settings.
+#[tauri::command]
+pub(crate) fn validate_autotype_abort_windows(
+    patterns: Vec<String>,
+) -> Result<Vec<String>, String> {
+    config::AutoTypeSafetySettings {
+        abort_on_windows: patterns,
+        ..Default::default()
+    }
+    .validate_abort_windows()
+}
+
 /// Nonsecret suggestions only; no database or keyfile content is read.
 #[tauri::command]
 pub(crate) async fn search_key_files(

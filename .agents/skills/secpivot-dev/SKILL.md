@@ -78,6 +78,8 @@ npm run test:rust
 npm run test:vault-credentials
 npm run test:clipboard-write
 npm run test:entry-menu-focus
+npm run test:autotype-safety-window
+npm run test:autotype-replay
 npm run test:entry-menu-publication
 npm run test:android-tls
 npm run lint:rust

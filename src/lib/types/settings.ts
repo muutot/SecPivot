@@ -407,9 +407,18 @@ export interface AutoTypeMatchingSettings {
 /** KeePass `Tools → Options → Integration → URL Overrides`. The built-in
  *  table is code-defined (27 entries, each with a bit flag); only the enabled
  *  bitmask and the user's overrides are persisted. */
+export interface AutoTypeSafetySettings {
+  /** KeePass defaults: false/false/false/empty. */
+  allowInterleaved: boolean;
+  cancelOnWindowChange: boolean;
+  cancelOnTitleChange: boolean;
+  abortOnWindows: string[];
+}
+
 export interface IntegrationSettings {
   /** KeePass AceIntegration window matching, shared with the TCATO summon flow. */
   autoTypeMatching: AutoTypeMatchingSettings;
+  autoTypeSafety: AutoTypeSafetySettings;
   /** KeePass drive-root keyfile suggestions; never selects or opens a file. */
   searchKeyFiles: boolean;
   /** Include removable drive roots; effective only while search is enabled. */
