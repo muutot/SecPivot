@@ -13,7 +13,7 @@ use super::serialize::{
 };
 use super::*;
 use keepass::db::{
-    AutoType, AutoTypeAssociation, EntryId, EntryRef, GroupId, Icon, Meta, Times, Value,
+    AutoType, AutoTypeAssociation, EntryId, EntryMut, EntryRef, GroupId, Icon, Meta, Times, Value,
 };
 use std::collections::HashMap;
 
@@ -451,8 +451,8 @@ impl VaultSession {
     /// fields (same pattern as `update_entry_autotype`). `override_url` is
     /// tri-state: absent keeps the current value, an empty string clears it,
     /// a non-empty string sets it (trimmed). `quality_check` sets the KDBX
-    /// per-entry password-quality flag when present. Actual changes refresh
-    /// the entry modification time for merge; normalized no-ops keep it.
+    /// per-entry password-quality flag when present. Actual changes back up the
+    /// old version and refresh modification time; normalized no-ops are inert.
     pub fn update_entry_flags(
         &mut self,
         uuid: &str,
@@ -460,52 +460,94 @@ impl VaultSession {
         quality_check: Option<bool>,
         foreground_color: Option<String>,
     ) -> Result<VaultState, String> {
+        let db = self.require_db()?;
+        let id = parse_entry_id(uuid)?;
+        let entry = db.entry(id).ok_or("条目不存在")?;
+        // Validate before any write: an Err must not mutate matching flags
+        // while leaving the cached snapshot and dirty revision unchanged.
+        if entry.fields.contains_key(FIELD_WEBSITE_RULES)
+            && override_url
+                .as_deref()
+                .is_some_and(|u| !u.trim().is_empty())
         {
-            let db = self.require_db_mut()?;
-            let id = parse_entry_id(uuid)?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            // Validate before any write: an Err must not mutate matching flags
-            // while leaving the cached snapshot and dirty revision unchanged.
-            if entry.fields.contains_key(FIELD_WEBSITE_RULES)
-                && override_url
-                    .as_deref()
-                    .is_some_and(|u| !u.trim().is_empty())
+            return Err("逐网址规则与覆盖网址不能同时启用".into());
+        }
+        let parsed_color = match foreground_color.as_deref().map(str::trim) {
+            None => None,
+            Some("") => Some(None),
+            Some(color) => Some(Some(
+                super::serialize::parse_color(Some(color))
+                    .ok_or_else(|| "前景色无效，应为 #RRGGBB".to_owned())?,
+            )),
+        };
+        let override_write = override_url.map(|value| {
+            let value = value.trim();
+            (!value.is_empty()).then(|| value.to_owned())
+        });
+        let changed = override_write
+            .as_ref()
+            .is_some_and(|value| &entry.override_url != value)
+            || quality_check.is_some_and(|value| entry.quality_check != value)
+            || parsed_color
+                .as_ref()
+                .is_some_and(|value| &entry.foreground_color != value);
+        if !changed {
+            return self.snapshot_without_icons();
+        }
+        self.edit_entry_metadata(id, move |entry| {
+            if let Some(value) = override_write {
+                entry.override_url = value;
+            }
+            if let Some(value) = quality_check {
+                entry.quality_check = value;
+            }
+            if let Some(value) = parsed_color {
+                entry.foreground_color = value;
+            }
+        })
+    }
+
+    /// Commit a validated, effective metadata change with one complete backup.
+    /// Candidate mutation keeps publication failures from altering the session.
+    fn edit_entry_metadata(
+        &mut self,
+        id: EntryId,
+        edit: impl FnOnce(&mut EntryMut<'_>),
+    ) -> Result<VaultState, String> {
+        let db = self.require_db()?;
+        let (cap, max_size) = history_limits(&db.meta);
+        let mut candidate = db.clone();
+        {
+            let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
             {
-                return Err("逐网址规则与覆盖网址不能同时启用".into());
+                let mut tracked = entry.track_changes();
+                let mut current = tracked.as_mut();
+                edit(&mut current);
+                current.times.last_modification = Some(Times::now());
             }
-            let parsed_color = match foreground_color.as_deref().map(str::trim) {
-                None => None,
-                Some("") => Some(None),
-                Some(color) => Some(Some(
-                    super::serialize::parse_color(Some(color))
-                        .ok_or_else(|| "前景色无效，应为 #RRGGBB".to_owned())?,
-                )),
-            };
-            let mut changed = false;
-            if let Some(value) = override_url {
-                let value = value.trim();
-                let override_url = if value.is_empty() {
-                    None
-                } else {
-                    Some(value.to_owned())
-                };
-                changed |= entry.override_url != override_url;
-                entry.override_url = override_url;
-            }
-            if let Some(check) = quality_check {
-                changed |= entry.quality_check != check;
-                entry.quality_check = check;
-            }
-            if let Some(color) = parsed_color {
-                changed |= entry.foreground_color != color;
-                entry.foreground_color = color;
-            }
-            if changed {
-                entry.times.last_modification = Some(Times::now());
+            trim_entry_history(&mut entry, cap);
+            let sizes = snapshot_sizes(&entry.as_ref());
+            trim_entry_history_by_size(&mut entry, max_size, &sizes);
+        }
+        let original = self.db.replace(candidate);
+        let dirty = self.dirty;
+        let revision = self.revision;
+        let modified = self.modified_at.clone();
+        let cache = self.cached_snapshot.take();
+        let pending_reload = self.pending_file_reload.take();
+        self.mark_dirty();
+        match self.snapshot_without_icons() {
+            Ok(state) => Ok(state),
+            Err(error) => {
+                self.db = original;
+                self.dirty = dirty;
+                self.revision = revision;
+                self.modified_at = modified;
+                self.cached_snapshot = cache;
+                self.pending_file_reload = pending_reload;
+                Err(error)
             }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
     }
 
     /// Apply one partial patch to several entries in a single transaction.
@@ -1507,25 +1549,21 @@ impl VaultSession {
     }
 
     /// Replace an entry's Auto-Type configuration (enabled flag, default
-    /// sequence, and window associations) in one write. Actual changes refresh
-    /// the entry modification time for merge; normalized no-ops keep it.
+    /// sequence, and window associations) in one historical transaction.
+    /// Normalized no-ops preserve history, time, dirty state and revision.
     pub fn update_entry_autotype(
         &mut self,
         uuid: &str,
         input: &EntryAutoTypeInput,
     ) -> Result<VaultState, String> {
-        {
-            let db = self.require_db_mut()?;
-            let id = parse_entry_id(uuid)?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            let autotype = Some(build_entry_autotype(input, entry.autotype.as_ref()));
-            if entry.autotype != autotype {
-                entry.autotype = autotype;
-                entry.times.last_modification = Some(Times::now());
-            }
+        let db = self.require_db()?;
+        let id = parse_entry_id(uuid)?;
+        let entry = db.entry(id).ok_or("条目不存在")?;
+        let autotype = Some(build_entry_autotype(input, entry.autotype.as_ref()));
+        if entry.autotype == autotype {
+            return self.snapshot_without_icons();
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.edit_entry_metadata(id, move |entry| entry.autotype = autotype)
     }
 
     /// Update a group's Auto-Type settings. A missing/null enabled flag

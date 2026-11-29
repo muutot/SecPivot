@@ -313,12 +313,16 @@ fn editor_save_all_fields_have_one_revision_and_complete_history() {
         )
         .unwrap();
     let before = session.revision;
+    let prior_history = session.get_entry_history(&uuid).unwrap().len();
     let saved = session.save_entry(&request(Some(&uuid), "After", json!({
         "overrideUrl":" https://new.example ","qualityCheck":false,"foregroundColor":"#112233"
     }))).unwrap();
     assert_eq!(saved.uuid, uuid);
     assert_eq!(saved.state.revision, before + 1);
-    assert_eq!(session.get_entry_history(&uuid).unwrap().len(), 1);
+    assert_eq!(
+        session.get_entry_history(&uuid).unwrap().len(),
+        prior_history + 1
+    );
     session.save().unwrap();
     let mut reopened = VaultSession::default();
     reopened

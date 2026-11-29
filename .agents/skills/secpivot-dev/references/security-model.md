@@ -506,6 +506,17 @@ This changes metadata fidelity and prevents a false standalone modification-time
 change; it adds no replay behavior or claim about key logging resistance.
 Temporary KDBX tests exercise prior/current/history and failed save rollback.
 
+Standalone Auto-Type and matching/quality/foreground metadata edits now preserve
+their complete prior native state through EntryTrack. Existing protected custom
+fields, passwords and attachment bytes retain their protection in the backup;
+ordinary history replies remain masked. Candidate publication and history count/
+byte retention execute before one session adoption. A refused snapshot restores
+the old database/publication cache and pending reload offer. Normalized no-ops
+create no backup, dirty revision or new modification time. No new secret field,
+log, file operation, clipboard access or replay path is introduced; synthetic
+temporary KDBX tests cover preservation, rollback and restore/undo. This changes
+these two metadata APIs, not all entry-edit or process-memory guarantees.
+
 Entry-exchange retains the stored AutoType None/UseClipboard metadata option
 instead of silently replacing it with None. Preparation validates the known
 0/1 integer domain and resolves native configuration before insertion; unknown

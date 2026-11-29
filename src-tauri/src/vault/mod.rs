@@ -47,6 +47,8 @@ pub use self::master_key_expiry::MasterKeyExpiryOffer;
 #[cfg(test)]
 mod master_key_time_tests;
 mod merge;
+#[cfg(test)]
+mod metadata_history_tests;
 mod persist;
 #[cfg(test)]
 mod save_as_snapshot_tests;

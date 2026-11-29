@@ -781,6 +781,14 @@ existing pattern/text/compiled-size bounds remain unchanged.
 `vault/entries.rs::update_entry_flags` validates color before writing any flags;
 its regressions compare raw entry, cached DTO, dirty/revision, browser matching
 and KDBX persistence for both rejected set and clear requests.
+Both this API and `update_entry_autotype` use the private `edit_entry_metadata`
+candidate/history/retention/publication helper. Native `metadata_history_tests.rs`
+covers complete backups, effective no-ops, count/byte caps, protected fields and
+attachment preservation, KDBX reopen/restore/undo, invalid/closed targets,
+save-degradation policy and refused-publication rollback including pending reload.
+The existing command/service signatures remain; production service seam checks
+in `history-selection-service.test.mjs` cover exact requests, parked owners,
+clean no-op replies and closed-origin completion refusal. No UI route is added.
 
 `vault/import.rs` retains Bitwarden source password history as a protected,
 collision-safe JSON custom field. Actual command/wire/bulk/KDBX tests cover

@@ -65,6 +65,8 @@ const backend = {
       case "get_entry_history":
       case "get_history_website_rules":
       case "get_history_entry_properties":
+      case "update_entry_flags":
+      case "update_entry_autotype":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -142,6 +144,58 @@ test("history properties reject closed/replaced responses and browser reads", as
     await assert.rejects(vault.getHistoryEntryProperties("synthetic-entry", selection));
   } finally {
     globalThis.__TAURI_INTERNALS__ = backend;
+  }
+});
+
+test("metadata history mutations keep exact requests and originating sessions", async () => {
+  for (const autoType of [false, true]) {
+    const owner = await fixture();
+    await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    const other = vault.getActiveSessionId();
+    const input = {
+      enabled: false,
+      defaultSequence: " {USERNAME} ",
+      associations: [{ window: " Synthetic * ", sequence: "{PASSWORD}" }],
+    };
+    const flags = {
+      overrideUrl: " cmd://synthetic/{PASSWORD} ",
+      qualityCheck: false,
+      foregroundColor: " #112233 ",
+    };
+    const task = vault.callInSession(owner, () =>
+      autoType
+        ? vault.updateEntryAutoType("synthetic-entry", input)
+        : vault.updateEntryFlags("synthetic-entry", flags),
+    );
+    assert.equal(pending[0].command, autoType ? "update_entry_autotype" : "update_entry_flags");
+    assert.deepEqual(pending[0].args, {
+      sessionId: owner,
+      uuid: "synthetic-entry",
+      ...(autoType ? { input } : flags),
+    });
+    pending[0].resolve(snapshot(owner, 2));
+    assert.equal((await task).revision, 2);
+    assert.equal(vault.getActiveSessionId(), other);
+    assert.equal(vault.get().revision, 1);
+  }
+});
+
+test("metadata history no-op replies stay clean and closed-origin replies are refused", async () => {
+  for (const autoType of [false, true]) {
+    const owner = await fixture();
+    const run = () =>
+      autoType
+        ? vault.updateEntryAutoType("synthetic-entry", { enabled: true, associations: [] })
+        : vault.updateEntryFlags("synthetic-entry", {});
+    const task = run();
+    pending[0].resolve(snapshot(owner, 1));
+    assert.equal((await task).revision, 1);
+    assert.equal(vault.get().dirty, false);
+    const late = Promise.allSettled([run()]);
+    await vault.closeAll();
+    pending[1].resolve(snapshot(owner, 2));
+    assert.equal((await late)[0].status, "rejected");
+    assert.equal(vault.get(), null);
   }
 });
 

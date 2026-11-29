@@ -107,10 +107,16 @@ fn entry_autotype_retention_standalone_same_and_changed_keep_hidden_option() {
                 let entry = session.require_db().unwrap().entry(id).unwrap();
                 let actual = entry.autotype.as_ref().unwrap();
                 assert!(visible(actual) == visible(&expected));
-                assert!(entry
-                    .history
-                    .as_ref()
-                    .is_none_or(|history| history.get_entries().is_empty())); // Standalone API retains its existing history policy.
+                assert_eq!(
+                    entry
+                        .history
+                        .as_ref()
+                        .map_or(0, |history| history.get_entries().len()),
+                    usize::from(changed)
+                );
+                if changed {
+                    assert!(entry.historical(0).unwrap().autotype == Some(config(&flag, false)));
+                }
                 if actual != &expected
                     || (entry.times.last_modification == Some(old_time())) == changed
                 {
