@@ -304,6 +304,13 @@ export interface GeneralSettings {
   focusSearchOnType: boolean;
   /** KeePass QuickFindExcludeExpired; advanced searches keep their own filters. */
   quickFindExcludeExpired: boolean;
+  /** KeePass quick-find focus preferences; all default off. */
+  focusResultsAfterQuickFind: boolean;
+  /** KeePass window opening/start preferences; default off. */
+  minimizeAfterOpeningDatabase: boolean;
+  startMinimizedAndLocked: boolean;
+  focusQuickFindOnRestore: boolean;
+  focusQuickFindOnUntray: boolean;
   /** KeePass ShowEntriesOfSubGroups; ordinary group browsing, default off. */
   showEntriesOfSubGroups: boolean;
   /** Render the full entry-table column grid on narrow screens too. */

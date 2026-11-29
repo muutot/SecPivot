@@ -91,6 +91,7 @@
   } from "$lib/stores/activeContextMenu.svelte";
   import VaultWelcome from "$lib/components/VaultWelcome.svelte";
   import KdfOpenPrompt from "$lib/components/KdfOpenPrompt.svelte";
+  import type { KdfPromptOwner } from "$lib/services/kdf-open-prompt";
   import FileReloadMonitor from "$lib/components/FileReloadMonitor.svelte";
   import BitwardenImportSettingsDialog from "$lib/components/BitwardenImportSettingsDialog.svelte";
   import LockScreen from "$lib/components/LockScreen.svelte";
@@ -474,8 +475,14 @@
     let unlistenVaultChanged: Promise<UnlistenFn> | undefined;
     let unlistenAutotypePick: Promise<UnlistenFn> | undefined;
     let unlistenSelectedAutotype: Promise<UnlistenFn> | undefined;
+    let unlistenWindowSearch: Promise<UnlistenFn> | undefined;
     if (isTauriRuntime()) {
       unlistenVaultChanged = listen("browser-vault-changed", () => void vault.refresh());
+      if (!isMobile())
+        unlistenWindowSearch = listen<WindowSearchFocusRequest>(
+          "window-search-focus",
+          (event) => void handleWindowSearchFocus(event.payload),
+        );
       unlistenAutotypePick = listen<AutoTypePickRequest>("autotype-pick-request", (event) => {
         handleAutotypePickRequest(event.payload);
       });
@@ -494,6 +501,10 @@
       void unlistenVaultChanged?.then((stop) => stop());
       void unlistenAutotypePick?.then((stop) => stop());
       void unlistenSelectedAutotype?.then((stop) => stop());
+      void unlistenWindowSearch?.then((stop) => stop());
+      searchFocusGeneration++;
+      pendingOpenMinimize = null;
+      reviewedOpenWindows.clear();
       if (windowResizeTimer) clearTimeout(windowResizeTimer);
       sessionView.activate(null);
       finishBitwardenPrompt(null);
@@ -1443,6 +1454,140 @@
     focusSearch: (seed?: string) => void;
   } | null = $state(null);
 
+  let resultTable: { focusResults: (whenCurrent: () => boolean) => Promise<void> } | null =
+    $state(null);
+  let searchFocusGeneration = 0;
+  interface WindowSearchFocusRequest {
+    requestId: string;
+    sessionId: string;
+    reason: "restore" | "untray";
+  }
+
+  function canFocusSearch(): boolean {
+    return Boolean(
+      currentVault &&
+      !busy &&
+      !escapeActionPending &&
+      !isCommandSurfaceOpen() &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending(),
+    );
+  }
+
+  let pendingOpenMinimize = $state<KdfPromptOwner | null>(null);
+  const reviewedOpenWindows = new Map<string, symbol>();
+  function handleOpenReady(owner: KdfPromptOwner): void {
+    const live = new Set(get(vault.tabs).map((tab) => tab.sessionId));
+    for (const id of reviewedOpenWindows.keys()) if (!live.has(id)) reviewedOpenWindows.delete(id);
+    if (reviewedOpenWindows.get(owner.sessionId) === owner.epoch) return;
+    reviewedOpenWindows.set(owner.sessionId, owner.epoch);
+    if (
+      isTauriRuntime() &&
+      !isMobile() &&
+      settings.general.minimizeAfterOpeningDatabase &&
+      currentVaultSessionId === owner.sessionId &&
+      vault.getSessionEpoch(owner.sessionId) === owner.epoch
+    )
+      pendingOpenMinimize = owner;
+  }
+  $effect(() => {
+    const owner = pendingOpenMinimize;
+    if (!owner) return;
+    if (
+      !settings.general.minimizeAfterOpeningDatabase ||
+      currentVaultSessionId !== owner.sessionId ||
+      vault.getSessionEpoch(owner.sessionId) !== owner.epoch
+    ) {
+      pendingOpenMinimize = null;
+      return;
+    }
+    if (!canFocusSearch()) return;
+    pendingOpenMinimize = null;
+    void minimizeReviewedOpen(owner);
+  });
+  async function minimizeReviewedOpen(owner: KdfPromptOwner): Promise<void> {
+    const view = sessionView.capture();
+    if (!view || view.sessionId !== owner.sessionId) return;
+    const current = (): boolean =>
+      canFocusSearch() &&
+      settings.general.minimizeAfterOpeningDatabase &&
+      sessionView.isCurrent(view) &&
+      vault.getSessionEpoch(owner.sessionId) === owner.epoch;
+    try {
+      await tick();
+      await appSettings.flush(true);
+      if (!current()) return;
+      const token = await invoke<string | null>("prepare_open_window_minimize", {
+        sessionId: owner.sessionId,
+      });
+      if (token && current())
+        await invoke<boolean>("complete_open_window_minimize", {
+          token,
+          sessionId: owner.sessionId,
+        });
+    } catch {
+      /* A failed optional window action keeps the opened database visible. */
+    }
+  }
+
+  function handleQuickFindSubmit(): boolean {
+    if (!settings.general.focusResultsAfterQuickFind || !canFocusSearch()) return false;
+    const view = sessionView.capture();
+    if (!view) return false;
+    const epoch = vault.getSessionEpoch(view.sessionId);
+    const query = search;
+    const generation = ++searchFocusGeneration;
+    const current = (): boolean =>
+      generation === searchFocusGeneration &&
+      canFocusSearch() &&
+      sessionView.isCurrent(view) &&
+      vault.getSessionEpoch(view.sessionId) === epoch &&
+      search === query &&
+      settings.general.focusResultsAfterQuickFind;
+    void tick().then(() => {
+      if (current()) return resultTable?.focusResults(current);
+    });
+    return true;
+  }
+
+  async function handleWindowSearchFocus(request: WindowSearchFocusRequest): Promise<void> {
+    if (
+      !request ||
+      typeof request.requestId !== "string" ||
+      typeof request.sessionId !== "string" ||
+      (request.reason !== "restore" && request.reason !== "untray")
+    )
+      return;
+    const enabled = (): boolean =>
+      request.reason === "restore"
+        ? settings.general.focusQuickFindOnRestore
+        : settings.general.focusQuickFindOnUntray;
+    if (!enabled() || !canFocusSearch() || currentVaultSessionId !== request.sessionId) return;
+    const view = sessionView.capture();
+    if (!view || view.sessionId !== request.sessionId) return;
+    const epoch = vault.getSessionEpoch(view.sessionId);
+    const generation = ++searchFocusGeneration;
+    const current = (): boolean =>
+      generation === searchFocusGeneration &&
+      enabled() &&
+      canFocusSearch() &&
+      sessionView.isCurrent(view) &&
+      currentVaultSessionId === request.sessionId &&
+      vault.getSessionEpoch(view.sessionId) === epoch;
+    await tick();
+    if (!current()) return;
+    try {
+      const admitted = await invoke<boolean>("consume_window_search_focus", {
+        requestId: request.requestId,
+        sessionId: request.sessionId,
+      });
+      if (admitted && current() && document.hasFocus() && document.visibilityState === "visible")
+        toolbarEl?.focusSearch();
+    } catch {
+      /* Optional focus never disrupts restoration. */
+    }
+  }
+
   /** Select and reveal the group that contains the selected entry (Ctrl+G and
    *  the group-tree locate button). No-op without a selected entry/vault. */
   function locateSelectedInTree(): void {
@@ -2246,7 +2391,7 @@
 
 <svelte:window onkeydowncapture={handleShortcutKeydown} onkeydown={handleEscapeKeydown} />
 
-{#if !isTcatoOverlay}<KdfOpenPrompt /><FileReloadMonitor />{/if}
+{#if !isTcatoOverlay}<KdfOpenPrompt onready={handleOpenReady} /><FileReloadMonitor />{/if}
 {#if !isTcatoOverlay}
   {#each bitwardenPrompt ? [bitwardenPrompt] : [] as prompt (prompt)}
     <BitwardenImportSettingsDialog
@@ -2312,6 +2457,8 @@
         onclearhistory={() => void handleClearHistory()}
         ondbsettings={() => (dbSettingsOpen = true)}
         onimportcsv={() => void handleImportCsv()}
+        onsearchsubmit={handleQuickFindSubmit}
+        onsearchinput={() => searchFocusGeneration++}
         bind:this={toolbarEl}
       />
 
@@ -2380,6 +2527,7 @@
 
         <section class="entry-panel">
           <EntryTable
+            bind:this={resultTable}
             rows={displayRows}
             entryCount={displayEntryCount}
             visibleCols={columns.visibleCols}

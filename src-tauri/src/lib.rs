@@ -35,6 +35,8 @@ pub mod remote;
 pub mod rpc;
 pub mod util;
 pub mod vault;
+#[cfg(desktop)]
+mod window_search;
 
 use crate::config::ConfigStore;
 use crate::vault::{VaultSession, VaultSessions};
@@ -355,9 +357,18 @@ fn toggle_main_window(app: &tauri::AppHandle, force_show: bool) {
     let visible = window.is_visible().unwrap_or(false);
     let focused = window.is_focused().unwrap_or(false);
     if force_show || !visible || !focused {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
+        if !visible {
+            if let Some(state) = app.try_state::<window_search::WindowSearchState>() {
+                state.untray();
+            }
+        }
+        if window.show().is_ok()
+            && window.unminimize().is_ok()
+            && window.set_focus().is_ok()
+            && !visible
+        {
+            window_search::request(app, window_search::FocusReason::Untray);
+        }
     } else {
         let _ = window.hide();
     }
@@ -498,6 +509,8 @@ pub fn run() {
             app.manage(entry_menu::EntryMenuState::default());
             #[cfg(desktop)]
             app.manage(exit::ExitGate::default());
+            #[cfg(desktop)]
+            app.manage(window_search::WindowSearchState::default());
             app.manage(vault::AttachmentTempStore::default());
             app.manage(commands::FaviconCancel::default());
             app.manage(commands::HibpCancel::default());
@@ -511,6 +524,21 @@ pub fn run() {
             app.manage(crate::rpc::server::RpcState::default());
             commands::sync_vault_matching(app.handle(), &config);
             commands::sync_local_backup(app.handle(), &config);
+            #[cfg(desktop)]
+            if config.general.start_minimized_and_locked {
+                // Setup begins with empty VaultSession/VaultSessions. No saved
+                // credential is fetched and startup does not open a database.
+                if let Some(window) = app.get_webview_window("main") {
+                    if window.minimize().is_err() {
+                        eprintln!("startup minimize failed");
+                    } else if config.security.minimize_to_tray
+                        && app.tray_by_id(TRAY_ID).is_some()
+                        && window.hide().is_err()
+                    {
+                        eprintln!("startup tray hide failed");
+                    }
+                }
+            }
             #[cfg(desktop)]
             commands::sync_bridge(app.handle(), &config);
             #[cfg(desktop)]
@@ -543,6 +571,23 @@ pub fn run() {
 
     #[cfg(desktop)]
     let builder = builder.on_window_event(|window, event| {
+        if window.label() == "main"
+            && matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_))
+        {
+            if let (Some(state), Ok(minimized)) = (
+                window
+                    .app_handle()
+                    .try_state::<window_search::WindowSearchState>(),
+                window.is_minimized(),
+            ) {
+                if state.observe_minimized(minimized) && window.is_visible().unwrap_or(false) {
+                    window_search::request(
+                        window.app_handle(),
+                        window_search::FocusReason::Restore,
+                    );
+                }
+            }
+        }
         if let WindowEvent::CloseRequested { api, .. } = event {
             // The TCATO overlay can be dismissed directly (Alt+F4); tell
             // the main window so its focus-loss lock re-arms and clear the
@@ -561,6 +606,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_config,
             commands::validate_autotype_abort_windows,
+            #[cfg(desktop)]
+            window_search::consume_window_search_focus,
+            #[cfg(desktop)]
+            window_search::prepare_open_window_minimize,
+            #[cfg(desktop)]
+            window_search::complete_open_window_minimize,
             commands::remote_secret_present,
             commands::app_info,
             commands::set_config,

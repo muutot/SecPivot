@@ -452,8 +452,14 @@
     scrollTop = nextScrollTop;
   }
 
-  async function focusRowAt(index: number, direction: 1 | -1 = 1): Promise<void> {
-    if (rows.length === 0 || !entryTableEl) return;
+  async function focusRowAt(
+    index: number,
+    direction: 1 | -1 = 1,
+    whenCurrent: () => boolean = () => true,
+  ): Promise<void> {
+    if (rows.length === 0 || !entryTableEl || !whenCurrent()) return;
+    const sourceRows = rows;
+    const sourceTable = entryTableEl;
     let targetIndex = Math.max(0, Math.min(rows.length - 1, index));
     const resolved = findNearestEntryIndex(rows, targetIndex, direction);
     if (resolved === null) return;
@@ -472,9 +478,24 @@
     scrollTop = nextScrollTop;
     lastFocusedIndex = targetIndex;
     await tick();
+    if (!whenCurrent() || rows !== sourceRows || entryTableEl !== sourceTable) return;
     entryTableEl
       ?.querySelector<HTMLElement>(`[data-entry-index="${targetIndex}"]`)
       ?.focus({ preventScroll: true });
+  }
+
+  /** Focus current quick-find results, including the empty list. */
+  export async function focusResults(whenCurrent: () => boolean): Promise<void> {
+    if (!whenCurrent()) return;
+    const selected = rows.findIndex(
+      (row) => row.kind === "entry" && selectedUuids.has(row.entry.uuid),
+    );
+    const index = selected >= 0 ? selected : findNextEntryIndex(rows, 0, 1);
+    if (index === null) {
+      entryListEl?.focus({ preventScroll: true });
+      return;
+    }
+    await focusRowAt(index, 1, whenCurrent);
   }
 
   function handleListKeydown(event: KeyboardEvent): void {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { findNearestEntryIndex } from "../src/lib/utils/entry-nav.ts";
+import { findNearestEntryIndex, findNextEntryIndex } from "../src/lib/utils/entry-nav.ts";
 import { buildEntryRowOffsets } from "../src/lib/utils/entry-row-layout.ts";
 
 const require = createRequire(import.meta.url);
@@ -24,9 +24,18 @@ const focus = ast.statements.find(
 const clamp = ast.statements.find(
   (node) => ts.isExpressionStatement(node) && node.getText(ast).includes("const maxScrollTop"),
 );
-assert.ok(focus && clamp, "execute the full production focus handler and scroll-clamp effect");
+const results = ast.statements.find(
+  (node) => ts.isFunctionDeclaration(node) && node.name?.text === "focusResults",
+);
+assert.ok(
+  focus && clamp && results,
+  "execute the full production focus handlers and scroll-clamp effect",
+);
 const js = ts.transpileModule(
   focus.getText(ast) +
+    "\n" +
+    results.getText(ast).replace(/^export\s+/, "") +
+    "\nexports.results = focusResults;" +
     "\nexports.focus = focusRowAt; exports.clamp = () => {\n" +
     clamp.getText(ast) +
     "\n};",
@@ -49,6 +58,9 @@ function fixture(headerHeight, rowHeight, viewportHeight, count = 100) {
     scrollTop: 0,
     lastFocusedIndex: 0,
     findNearestEntryIndex,
+    findNextEntryIndex,
+    selectedUuids: new Set(),
+    entryListEl: { focus: (options) => focused.push({ list: true, options }) },
     tick: async () => {},
     $effect: (run) => run(),
     get rowOffsets() {
@@ -139,4 +151,41 @@ test("focus uses clientHeight when the resize observer has not populated viewpor
   f.context.viewportHeight = 0;
   await f.focus(99, -1);
   assert.equal(f.bounds(99).bottom, 150);
+});
+
+test("quick-find results prefer a selected entry, skip separators and focus an empty list", async () => {
+  const f = fixture(28, 30, 150);
+  f.context.rows = [{ kind: "group" }, ...f.context.rows];
+  await f.results(() => true);
+  assert.equal(f.focused.at(-1).index, 1);
+  f.context.selectedUuids.add("row-80");
+  await f.results(() => true);
+  assert.equal(f.focused.at(-1).index, 81);
+  assert.ok(f.bounds(81).bottom <= 150);
+  f.context.rows = [];
+  await f.results(() => true);
+  assert.equal(f.focused.at(-1).list, true);
+  assert.equal(f.focused.at(-1).options.preventScroll, true);
+  const count = f.focused.length;
+  await f.results(() => false);
+  assert.equal(f.focused.length, count);
+});
+
+test("quick-find row focus rejects stale owner, replaced rows and replaced table after tick", async () => {
+  for (const replacement of ["owner", "rows", "table"]) {
+    const f = fixture(28, 30, 150);
+    let release,
+      current = true;
+    f.context.tick = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const pending = f.results(() => current);
+    if (replacement === "owner") current = false;
+    if (replacement === "rows") f.context.rows = [...f.context.rows];
+    if (replacement === "table") f.context.entryTableEl = { ...f.table };
+    release();
+    await pending;
+    assert.equal(f.focused.length, 0, replacement);
+  }
 });

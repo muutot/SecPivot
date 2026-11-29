@@ -27,6 +27,24 @@ cancelled. TCATO captures its origin after a requested HOTP counter update.
 Entry-menu replay keeps its independent source, destination and bounded activity
 guards even when optional global window/title checks are disabled.
 
+Opening minimization follows completed master-key/KDF prompts and does not
+acknowledge, skip or hide unresolved required review. A KDF inspection failure
+keeps its pre-existing nonblocking-open behavior; an upgrade failure is still a
+visible prompt. Native prepare/complete minimize requires a current active-end
+signal, two-second one-time token and current preference. Final minimize retains
+the active vault admission; new window event work only try-locks that vault.
+Starting minimized/locked leaves the initial vault empty, minimizes after native
+setup and optionally hides behind an existing tray; no saved key/password is read.
+
+Optional search focus never opens or unlocks a vault. Native restore/untray
+requests use two-second one-time opaque IDs and SessionEndSignal; UI callbacks
+also require current session view/epoch, enabled preference, visible/focused
+document, no close/persistence/editor/modal/menu/reload activity. Unrecognized
+IDs cannot consume a newer ticket. Native event handling uses active.try_lock
+so optional focus does not block a busy database. Tickets contain no field text,
+password, key, window title or persistent focus state. Quick-search input,
+replacement requests, unmount and view changes revoke delayed focus callbacks.
+
 Auto-Type dispatch binds native mode and request kind to a one-use session
 UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong
 ids and wrong consumers cannot take a newer request. Matching selection reloads

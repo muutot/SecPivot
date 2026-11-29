@@ -8,6 +8,25 @@ only discards the draft. Generation guards ignore results after external setting
 replacement or panel destruction. List validation errors show static categories
 or row numbers; browser previews cannot claim native execution/persistence.
 
+Appearance > Window also composes existing toggle cards for
+minimizeAfterOpeningDatabase and startMinimizedAndLocked, default off. Startup
+applies on next native launch; opening minimization waits until master-key/KDF
+prompts finish and existing UI activity ends. Both are desktop-only.
+
+Appearance > Display composes existing SettingToggleCard controls for
+focusResultsAfterQuickFind, focusQuickFindOnRestore and focusQuickFindOnUntray.
+All default off. Quick-search Enter requests current result focus; incremental
+typing retains the caret. Restore means an actual minimized-to-normal/maximized
+transition; untray means successfully showing a hidden main window from the
+tray. Active dialogs/edits and stale sessions keep their existing focus.
+
+Eighteen isolated actual-component previews cover Display, Window and toolbar/
+table in Chinese light/English dark/custom at1280/320px. All five switch controls
+have independent names, Space state changes and strict synthetic configuration
+writes. Virtualized selected/filtered/empty results receive focus; typing,
+modified/composing Enter and a disabled option preserve the caret. No OS window,
+real startup/tray, vault or shared clipboard behavior is implied by this preview.
+
 KeyboardSettingsPanel adds two global binding cards for password-only matching
 and main-window selected entry, both initially unbound, plus app Ctrl+V and an
 unbound password-only action. Record/remove/cancel use existing binding chips,

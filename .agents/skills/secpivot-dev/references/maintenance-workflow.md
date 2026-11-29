@@ -129,6 +129,18 @@ explicit audit comparison; ordinary verification always extracts current sources
 
 ## Browser vs desktop truth
 
+`npm run test:window-search` runs eleven synthetic groups against complete current
+startup branch, window_search commands and session-end observers, adapting only Tauri command
+attributes and import roots. Config, vault slots and native window APIs are
+seams; real one-use tickets, deadlines, observer invalidation and admission
+bodies execute without OS focus or minimizing a real window. Startup coverage
+keeps the synthetic vault closed and checks preference/window/tray availability,
+minimize refusal and hide refusal with the unchanged complete setup branch. A disposable
+offline Cargo project copies the committed lock, pins serde/serde_json/uuid,
+uses the shared target serially and validates its cleanup root. Frontend tests
+execute current readiness/page/table handlers and actual settings writes with
+synthetic IPC. These checks do not verify Windows/WebView/startup transitions.
+
 Native logging is scoped by lib.rs's lexical eprintln macro before all modules.
 Keep new diagnostics inside that gate; do not bypass it with std::eprintln,
 print/println/dbg or a separate first-party logger. Record static templates only;

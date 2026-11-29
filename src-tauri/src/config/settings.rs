@@ -448,6 +448,12 @@ pub struct GeneralSettings {
     pub focus_search_on_type: bool,
     /// KeePass MainWindow.QuickFindExcludeExpired; default off.
     pub quick_find_exclude_expired: bool,
+    /// KeePass quick-find focus preferences, all off by default.
+    pub focus_results_after_quick_find: bool,
+    pub minimize_after_opening_database: bool,
+    pub start_minimized_and_locked: bool,
+    pub focus_quick_find_on_restore: bool,
+    pub focus_quick_find_on_untray: bool,
     /// KeePass MainWindow.ShowEntriesOfSubGroups; ordinary browsing, default off.
     pub show_entries_of_sub_groups: bool,
     /// KeepPass-style subgroup separator line above each group's entries (default on).
@@ -541,6 +547,11 @@ impl Default for GeneralSettings {
             show_detail_on_select: true,
             focus_search_on_type: true,
             quick_find_exclude_expired: false,
+            focus_results_after_quick_find: false,
+            minimize_after_opening_database: false,
+            start_minimized_and_locked: false,
+            focus_quick_find_on_restore: false,
+            focus_quick_find_on_untray: false,
             show_entries_of_sub_groups: false,
             show_group_separators: true,
             group_separator_color: String::new(),

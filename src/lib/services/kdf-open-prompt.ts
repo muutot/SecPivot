@@ -30,6 +30,7 @@ function sameOwner(a: KdfPromptOwner | null, b: KdfPromptOwner | null): boolean 
  * native token/parameter validation independently guards the actual mutation. */
 export class KdfOpenPromptController {
   readonly state = writable<KdfOpenPrompt | null>(null);
+  readonly ready = writable<KdfPromptOwner | null>(null);
   #owner: KdfPromptOwner | null = null;
   #generation = 0;
   #seen = new Map<string, symbol>();
@@ -49,10 +50,16 @@ export class KdfOpenPromptController {
     if (sameOwner(this.#owner, owner)) return;
     this.#owner = owner;
     const generation = ++this.#generation;
+    this.ready.set(null);
     this.#publish(null);
-    if (!owner || this.#seen.get(owner.sessionId) === owner.epoch) return;
+    if (!owner) return;
+    if (this.#seen.get(owner.sessionId) === owner.epoch) {
+      this.ready.set(owner);
+      return;
+    }
     if (!this.#host.enabled()) {
       this.#seen.set(owner.sessionId, owner.epoch);
+      this.ready.set(owner);
       return;
     }
     void this.#host
@@ -62,11 +69,14 @@ export class KdfOpenPromptController {
         this.#seen.set(owner.sessionId, owner.epoch);
         if (this.#host.enabled() && offer.recommended) {
           this.#publish({ owner, offer, busy: false, error: "" });
+        } else {
+          this.ready.set(owner);
         }
       })
       .catch(() => {
         // An inspection failure must not turn a successful unlock into a failure.
         // Revisit can inspect again; no upgrade or acknowledgement was published.
+        if (generation === this.#generation && sameOwner(this.#owner, owner)) this.ready.set(owner);
       });
   }
 
@@ -77,7 +87,10 @@ export class KdfOpenPromptController {
   }
 
   dismiss(): void {
-    if (!this.#prompt?.busy) this.#publish(null);
+    if (!this.#prompt?.busy) {
+      this.#publish(null);
+      this.ready.set(this.#owner);
+    }
   }
 
   async upgrade(): Promise<void> {
@@ -86,13 +99,17 @@ export class KdfOpenPromptController {
       return;
     if (!this.#host.enabled()) {
       this.#publish(null);
+      this.ready.set(this.#owner);
       return;
     }
     const generation = this.#generation;
     this.#publish({ ...prompt, busy: true, error: "" });
     try {
       await this.#host.upgrade(prompt.owner.sessionId, prompt.offer);
-      if (generation === this.#generation) this.#publish(null);
+      if (generation === this.#generation) {
+        this.#publish(null);
+        this.ready.set(this.#owner);
+      }
     } catch (error) {
       if (generation === this.#generation) {
         this.#publish({ ...prompt, busy: false, error: this.#host.error(error) });
@@ -104,6 +121,7 @@ export class KdfOpenPromptController {
     this.#generation++;
     this.#owner = null;
     this.#seen.clear();
+    this.ready.set(null);
     this.#publish(null);
   }
 }

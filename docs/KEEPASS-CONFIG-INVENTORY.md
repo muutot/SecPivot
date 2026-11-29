@@ -69,7 +69,7 @@ Version · PreferUserConfiguration · OmitItemsWithDefaultValues · DpiFactorX �
 
 ### AceStartUp（6）
 
-OpenLastFile ✅ `rememberLastDatabase` · CheckForUpdate ➖ · CheckForUpdateConfigured ➖ · MinimizedAndLocked ❌ · PluginCacheDeleteOld ➖ · PluginCacheClearOnce ➖
+OpenLastFile ✅ `rememberLastDatabase` · CheckForUpdate ➖ · CheckForUpdateConfigured ➖ · MinimizedAndLocked ⚠️ `general.startMinimizedAndLocked` 原生空库启动最小化/托盘，合成分支/32组合重载已验，真实启动待验 · PluginCacheDeleteOld ➖ · PluginCacheClearOnce ➖
 
 ### AceOpenDb（2）
 
@@ -104,12 +104,12 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
 | MinimizeAfterClipboardCopy               | false   | ❌                                                                                                                             |
 | MinimizeAfterAutoType                    | false   | ❌（当前无条件最小化）                                                                                                         |
 | MinimizeAfterLocking                     | true    | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                         |
-| MinimizeAfterOpeningDatabase             | false   | ❌                                                                                                                             |
+| MinimizeAfterOpeningDatabase             | false   | ⚠️ general.minimizeAfterOpeningDatabase，主密钥/KDF ready后来源票据控制；组合回归/预览已验，平台待验                           |
 | QuickFindSearchInPasswords               | false   | ❌（搜索不含密码）                                                                                                             |
 | QuickFindExcludeExpired                  | false   | ⚠️ `general.quickFindExcludeExpired`：配置/显示页/实际快速搜索与边界回归已接入；真实 WebView待验                               |
 | QuickFindDerefData                       | false   | ❌                                                                                                                             |
-| FocusResultsAfterQuickFind               | false   | ❌                                                                                                                             |
-| FocusQuickFindOnRestore / OnUntray       | false   | ❌                                                                                                                             |
+| FocusResultsAfterQuickFind               | false   | ⚠️ general.focusResultsAfterQuickFind，Enter 后当前结果焦点；实际虚拟/空列表预览已验，平台待验                                 |
+| FocusQuickFindOnRestore / OnUntray       | false   | ⚠️ general.focusQuickFindOnRestore / focusQuickFindOnUntray，原生转换/来源票据；票据/旧来源回归与预览已验，平台待验            |
 | CopyUrlsInsteadOfOpening                 | false   | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                      |
 | EntrySelGroupSel                         | true    | ✅ 选中关联分组行为                                                                                                            |
 | DisableSaveIfNotModified                 | false   | ➖ 语义细节                                                                                                                    |

@@ -12,6 +12,9 @@ mod tests;
 #[cfg(test)]
 mod autotype_safety_tests;
 
+#[cfg(test)]
+mod window_search_tests;
+
 /// Recent-files cap; aligned with KeePass's `AceMru::DefaultMaxItemCount` (12).
 pub(crate) const RECENT_FILES_MAX: usize = 12;
 

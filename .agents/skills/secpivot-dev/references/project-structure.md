@@ -24,6 +24,20 @@ test-autotype-replay.mjs build tests/fixtures/*.rs around current production bod
 their synthetic API and owned-cleanup observation limits are documented in the
 maintenance workflow. They are serial steps in npm run verify.
 
+KdfOpenPromptController.ready publishes opening readiness for disabled/no-offer,
+dismissed or successful upgrade paths; stale/failed upgrade remains pending.
+KdfOpenPrompt routes master-key readiness into KDF and emits onready afterward.
+The page tracks reviewed decrypted lifetimes and waits for activity blockers
+before guarded optional open-minimize. window_search.rs owns its separate native
+one-time ticket; lib.rs applies next-launch minimized/locked startup behavior.
+
+`src-tauri/src/window_search.rs` owns optional native restore/untray search-focus
+transitions and short-lived active-lifetime tickets. lib.rs observes actual
+minimized state and requests untray focus after successful window show/focus.
+The page validates/consumes native requests against its current view/epoch and
+existing UI activity blockers. AppToolbar reports quick-search Enter/input;
+EntryTable exports guarded focusResults using its existing row virtualization.
+
 vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
 PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
 manual/saved, password-only, selected-window and matcher dispatch and consumes

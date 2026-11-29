@@ -32,6 +32,8 @@
     onlock: () => void;
     onnewentry: () => void;
     onclearsearch: () => void;
+    onsearchsubmit?: () => boolean;
+    onsearchinput?: () => void;
     onadvancedsearch: () => void;
     ontoggledetail: () => void;
     onreport: () => void;
@@ -70,6 +72,8 @@
     onlock,
     onnewentry,
     onclearsearch,
+    onsearchsubmit,
+    onsearchinput,
     onadvancedsearch,
     ontoggledetail,
     onreport,
@@ -411,6 +415,19 @@
         bind:value={search}
         bind:this={searchInputEl}
         aria-label={t(lang, "toolbar.searchEntries")}
+        oninput={() => onsearchinput?.()}
+        onkeydown={(event) => {
+          if (
+            event.key === "Enter" &&
+            !event.isComposing &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.shiftKey &&
+            onsearchsubmit?.()
+          )
+            event.preventDefault();
+        }}
       />
       {#if search}
         <button

@@ -40,7 +40,8 @@ function fixture(runtime = true, masterRequired = false) {
   const cleanups = [],
     calls = [],
     inspections = [],
-    masterInspections = [];
+    masterInspections = [],
+    ready = [];
   let active = null;
   const epochs = new Map();
   let operationOwner = null;
@@ -74,6 +75,7 @@ function fixture(runtime = true, masterRequired = false) {
   const context = {
     exports: {},
     $state: (value) => value,
+    $props: () => ({ onready: (owner) => ready.push(owner) }),
     get,
     appSettings,
     vault,
@@ -90,6 +92,7 @@ function fixture(runtime = true, masterRequired = false) {
     calls,
     inspections,
     masterInspections,
+    ready,
     open: (id) => {
       active = id;
       epochs.set(id, Symbol(id));
@@ -114,10 +117,13 @@ test("actual prompt host subscribes to native lifetimes and scopes approval to t
   f.inspections[0].resolve(offer);
   await flush();
   assert.equal(f.context.exports.prompt().offer, offer);
+  assert.deepEqual(f.ready, []);
   assert.deepEqual(f.calls, []);
   await f.context.exports.controller.upgrade();
   assert.deepEqual(f.calls, [{ id: "origin", offer }]);
   assert.equal(f.context.exports.prompt(), null);
+  assert.equal(f.ready.length, 1);
+  assert.equal(f.ready[0].sessionId, "origin");
   f.cleanup();
 });
 
@@ -161,6 +167,7 @@ test("actual host requires the master-key decision before inspecting KDF costs",
   f.open("origin");
   assert.equal(f.masterInspections[0].id, "origin");
   assert.deepEqual(f.inspections, []);
+  assert.deepEqual(f.ready, []);
   const required = {
     token: "native-expiry",
     required: true,
@@ -180,5 +187,8 @@ test("actual host requires the master-key decision before inspecting KDF costs",
   f.inspections[0].resolve(offer);
   await flush();
   assert.equal(f.context.exports.prompt().offer, offer);
+  assert.deepEqual(f.ready, []);
+  f.context.exports.controller.dismiss();
+  assert.equal(f.ready.at(-1).sessionId, "origin");
   f.cleanup();
 });

@@ -490,6 +490,21 @@ export const en: Record<I18nKey, string> = {
   "settings.showDescriptions": "Show entry descriptions",
   "settings.showDescriptionsDesc": "Show scheme-stripped URLs in the list",
   "settings.showDescriptionsAria": "Show descriptions",
+  "settings.focusResultsAfterQuickFind": "Focus results after quick search",
+  "settings.focusResultsAfterQuickFindDesc":
+    "Press Enter in quick search to focus the current results. Typing keeps the search caret.",
+  "settings.focusQuickFindOnRestore": "Focus search when restoring the window",
+  "settings.focusQuickFindOnRestoreDesc":
+    "Focus quick search after restoring a minimized main window with a database open.",
+  "settings.focusQuickFindOnUntray": "Focus search when restoring from tray",
+  "settings.focusQuickFindOnUntrayDesc":
+    "Focus quick search after showing the hidden main window from the tray. Active dialogs and edits keep focus.",
+  "settings.minimizeAfterOpeningDatabase": "Minimize after opening a database",
+  "settings.minimizeAfterOpeningDatabaseDesc":
+    "Minimize once master-key and KDF opening prompts finish. New databases and pending dialogs stay visible until ready.",
+  "settings.startMinimizedAndLocked": "Start minimized and locked",
+  "settings.startMinimizedAndLockedDesc":
+    "On the next launch, keep databases closed and minimize the main window. Use the tray when minimizing to tray is enabled.",
   "settings.focusSearchOnType": "Type to focus search",
   "settings.focusSearchOnTypeDesc":
     "Typing a character in the main window focuses the search box and enters that character; shortcuts are unaffected",

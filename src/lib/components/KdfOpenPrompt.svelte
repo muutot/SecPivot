@@ -3,7 +3,11 @@
   import { get } from "svelte/store";
   import { vault } from "$lib/services/vault";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
-  import { KdfOpenPromptController, type KdfOpenPrompt } from "$lib/services/kdf-open-prompt";
+  import {
+    KdfOpenPromptController,
+    type KdfOpenPrompt,
+    type KdfPromptOwner,
+  } from "$lib/services/kdf-open-prompt";
   import KdfUpgradeDialog from "$lib/components/KdfUpgradeDialog.svelte";
   import MasterKeyExpiryDialog from "$lib/components/MasterKeyExpiryDialog.svelte";
   import {
@@ -12,6 +16,7 @@
   } from "$lib/services/master-key-open-prompt";
   import { t } from "$lib/i18n";
 
+  let { onready = () => {} }: { onready?: (owner: KdfPromptOwner) => void } = $props();
   const controller = new KdfOpenPromptController({
     enabled: () => isTauriRuntime() && get(appSettings).security.keyTransformWeakWarning,
     inspect: (id) => vault.callInSession(id, () => vault.getKdfUpgradeOffer()),
@@ -36,6 +41,9 @@
   const unsubscribeReady = masterController.ready.subscribe((owner) => controller.activate(owner));
   let prompt = $state<KdfOpenPrompt | null>(null);
   const unsubscribePrompt = controller.state.subscribe((value) => (prompt = value));
+  const unsubscribeKdfReady = controller.ready.subscribe((owner) => {
+    if (owner) onready(owner);
+  });
   const unsubscribeVault = vault.subscribe((value) => {
     const id = vault.getActiveSessionId();
     const epoch = id ? vault.getSessionEpoch(id) : undefined;
@@ -54,6 +62,7 @@
     unsubscribeReady();
     controller.dispose();
     unsubscribePrompt();
+    unsubscribeKdfReady();
   });
 </script>
 

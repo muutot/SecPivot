@@ -26,6 +26,23 @@ close admission; no origin or credential payload is added to IPC. Entry-menu
 run_sequence_guarded composes the existing captured source/focus/activity guard
 with the shared policy and retains the entire ActivityPermit until thread exit.
 
+`general.minimizeAfterOpeningDatabase` and startMinimizedAndLocked mirror
+MainWindow.MinimizeAfterOpeningDatabase and Application.Start.MinimizedAndLocked
+(false). Opening controller readiness is emitted after master-key/KDF review;
+prepare_open_window_minimize accepts {sessionId} and returns a nullable opaque
+2-second token; complete_open_window_minimize consumes {token,sessionId} against
+active-end/native preference/window checks. Startup applies only in native setup,
+which starts with empty vault state and never reads a saved master credential.
+
+`general.focusResultsAfterQuickFind`, focusQuickFindOnRestore and
+focusQuickFindOnUntray mirror the three KeePass MainWindow booleans (all false).
+TS normalizes each boolean independently; Rust GeneralSettings container defaults
+load old/partial config. The display settings page reuses existing toggle cards.
+Desktop window-search-focus emits {requestId,sessionId,reason:restore|untray};
+consume_window_search_focus receives {requestId,sessionId} from the main window
+and consumes only a matching two-second ticket. Tickets retain a nonsecret active
+end signal so switching/closing/reopening cannot revive stale focus requests.
+
 Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
 empty/disabled by default, with typed TS normalization and native serde reload.
 They map to KeePass HotKeyGlobalAutoTypePassword and HotKeySelectedAutoType.

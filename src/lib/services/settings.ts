@@ -246,6 +246,13 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   showDetailOnSelect: true,
   focusSearchOnType: true,
   quickFindExcludeExpired: false,
+  focusResultsAfterQuickFind: false,
+  minimizeAfterOpeningDatabase: false,
+  startMinimizedAndLocked: false,
+
+  focusQuickFindOnRestore: false,
+  focusQuickFindOnUntray: false,
+
   showEntriesOfSubGroups: false,
   entryColumns: DEFAULT_ENTRY_COLUMNS,
   savedSearches: [],
@@ -1009,6 +1016,26 @@ export function normalizeSettings(
       typeof g.dropToBackAfterClipboardCopy === "boolean"
         ? g.dropToBackAfterClipboardCopy
         : (fallback.general.dropToBackAfterClipboardCopy ?? false),
+    minimizeAfterOpeningDatabase:
+      typeof g.minimizeAfterOpeningDatabase === "boolean"
+        ? g.minimizeAfterOpeningDatabase
+        : (fallback.general.minimizeAfterOpeningDatabase ?? false),
+    startMinimizedAndLocked:
+      typeof g.startMinimizedAndLocked === "boolean"
+        ? g.startMinimizedAndLocked
+        : (fallback.general.startMinimizedAndLocked ?? false),
+    focusResultsAfterQuickFind:
+      typeof g.focusResultsAfterQuickFind === "boolean"
+        ? g.focusResultsAfterQuickFind
+        : (fallback.general.focusResultsAfterQuickFind ?? false),
+    focusQuickFindOnRestore:
+      typeof g.focusQuickFindOnRestore === "boolean"
+        ? g.focusQuickFindOnRestore
+        : (fallback.general.focusQuickFindOnRestore ?? false),
+    focusQuickFindOnUntray:
+      typeof g.focusQuickFindOnUntray === "boolean"
+        ? g.focusQuickFindOnUntray
+        : (fallback.general.focusQuickFindOnUntray ?? false),
     quickFindExcludeExpired:
       typeof g.quickFindExcludeExpired === "boolean"
         ? g.quickFindExcludeExpired

@@ -205,6 +205,9 @@ impl VaultSessions {
                 .is_some_and(|session| session.entry_menu_origin_matches(origin))
         }
     }
+    pub(crate) fn is_closing(&self) -> bool {
+        self.closing.load(std::sync::atomic::Ordering::Acquire)
+    }
 
     /// Background checks skip busy writers instead of delaying an explicit save.
     pub(crate) fn try_acquire_persistence(&self) -> Option<PersistencePermit> {

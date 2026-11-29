@@ -20,6 +20,24 @@ Auto-Type 输入安全四项已映射 `integration.autoTypeSafety`，官方 fals
 100ms政策不变，原超时原因未确定，不证明负载可用性或一次全套通过。
 TCATO 的已发布消息不能撤销；真实焦点/输入/WebView/其他平台证据仍缺失。
 
+窗口打开/启动两项也已接入：`general.minimizeAfterOpeningDatabase` 等待主密钥和
+KDF 提示完成后，以短期活跃来源票据控制最小化；`startMinimizedAndLocked`
+下次原生启动保持空库并最小化，按既有偏好使用托盘，不读取保存主凭据。
+均默认关闭。五项合批前端818项、原生1260项及ACL2项、窗口/启动11项和
+凭据/回放专项、类型/合同/构建/Clippy/最终格式检查已覆盖；七组依赖专项
+按输入源码与锁字节一致复用。前端两个适配失败和既有 URI Oracle 全跑失败
+保留，分别只重跑受影响12项和原样隔离1项；原 URI 失败原因未确定，
+生产100ms不变，不声称一次全套通过或负载可用性。真实启动/托盘仍待验证。
+
+快速搜索焦点三项映射到 `general.focusResultsAfterQuickFind`、
+`focusQuickFindOnRestore`、`focusQuickFindOnUntray`，官方默认均关闭。
+输入过程中保留搜索光标，Enter 后可聚焦当前虚拟结果；实际恢复/托盘显示
+由原生转换生成短期来源票据，旧会话及活动弹窗/编辑不得抢焦点。
+本批统一组合验证已覆盖32种配置组合、原生重载与票据/旧来源拒绝；18组
+中文浅色/英文深色/自定义、1280/320px实际设置/工具栏/表格预览通过，包含
+Space开关、已选虚拟行/过滤首行/空列表焦点、输入/修饰Enter/IME光标保留。
+真实 Windows/WebView/窗口恢复/托盘证据仍待补充。
+
 > 本文只覆盖 Options 对话框可见项。KeePass `KeePass.config.xml` 的完整配置面（源码级穷举，字段过百）见 [KEEPASS-CONFIG-INVENTORY.md](KEEPASS-CONFIG-INVENTORY.md)。
 
 证据来源：KeePass 2.57 官方手册镜像 [keepass.cool 2.57](https://keepass.cool/2.x/2.57/Lapersonnalisation.html)、[keepass.info search 帮助](https://keepass.info/help/base/search.html#mode_se)、官方 changelog 转载（[2.39 Large Entries](https://www.neowin.net/news/keepass-password-safe-2391/#1)、[2.53 报告对话框筛选框](https://www.3dfxzone.it/files/?object=html&objid=21228)）、开源镜像 [dlech/KeePass2.x](https://github.com/dlech/KeePass2.x)。外部资料只作导航，最终以 SecPivot 本地源码为准。

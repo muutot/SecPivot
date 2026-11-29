@@ -5,6 +5,17 @@ setting-card/setting-row/settings-label/settings-note, TextField, Button and
 Feedback. No new CSS, color values or theme token aliases are introduced.
 Light/dark/custom/320px runtime appearance remains a separate verification gate.
 
+The two opening/startup window preference controls reuse the existing
+SettingToggleCard primitive inside Appearance > Window with no new CSS/token.
+
+Quick-find focus options reuse existing display SettingToggleCard controls.
+AppToolbar adds event callbacks and EntryTable reuses existing row focus and
+scroll handling; no CSS or theme tokens change. Actual light/dark/custom settings
+and toolbar/table components at1280/320px retain contained cards and controls.
+Space changes the five switches; Enter focuses selected virtualized results,
+filtered first results or the empty list. Typing, modified/composing Enter and
+disabled focus preference retain the search caret. Windows/WebView is separate.
+
 Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
 setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
 primitives. Both global rows and app actions inherit the shared wrapping and

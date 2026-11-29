@@ -15,6 +15,12 @@
 
   type Section = "theme" | "display" | "window" | "layout" | "toolbar";
 
+  const openWindowKeys = ["minimizeAfterOpeningDatabase", "startMinimizedAndLocked"] as const;
+  const searchFocusKeys = [
+    "focusResultsAfterQuickFind",
+    "focusQuickFindOnRestore",
+    "focusQuickFindOnUntray",
+  ] as const;
   interface Props {
     onclose: () => void;
     showHeader?: boolean;
@@ -772,6 +778,16 @@
       checked={general.focusSearchOnType}
       onchange={(checked) => change("focusSearchOnType", checked)}
     />
+    {#each searchFocusKeys as key}
+      <SettingToggleCard
+        icon="search"
+        label={t(lang, `settings.${key}`)}
+        description={t(lang, `settings.${key}Desc`)}
+        checked={general[key]}
+        disabled={key !== "focusResultsAfterQuickFind" && isMobile()}
+        onchange={(checked) => change(key, checked)}
+      />
+    {/each}
     <SettingToggleCard
       icon="search"
       label={t(lang, "settings.quickFindExcludeExpired")}
@@ -873,6 +889,15 @@
 
   {#if section === "window"}
     {#if !isMobile()}
+      {#each openWindowKeys as key}
+        <SettingToggleCard
+          icon="minimize"
+          label={t(lang, `settings.${key}`)}
+          description={t(lang, `settings.${key}Desc`)}
+          checked={general[key]}
+          onchange={(checked) => change(key, checked)}
+        />
+      {/each}
       <SettingToggleCard
         icon="minimize"
         label={t(lang, "settings.dropAfterCopy")}

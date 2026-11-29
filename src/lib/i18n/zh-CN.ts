@@ -468,6 +468,20 @@ export const zhCN = {
   "settings.showDescriptions": "显示条目描述",
   "settings.showDescriptionsDesc": "在列表中展示去除协议后的网址信息",
   "settings.showDescriptionsAria": "显示描述",
+  "settings.focusResultsAfterQuickFind": "快速搜索后聚焦结果",
+  "settings.focusResultsAfterQuickFindDesc":
+    "在快速搜索框按 Enter 后聚焦当前结果，输入过程中保留搜索光标。",
+  "settings.focusQuickFindOnRestore": "窗口恢复时聚焦搜索",
+  "settings.focusQuickFindOnRestoreDesc": "数据库打开时，从最小化状态恢复主窗口后聚焦快速搜索。",
+  "settings.focusQuickFindOnUntray": "从托盘恢复时聚焦搜索",
+  "settings.focusQuickFindOnUntrayDesc":
+    "从托盘显示隐藏的主窗口后聚焦快速搜索，已有弹窗和编辑保留焦点。",
+  "settings.minimizeAfterOpeningDatabase": "打开数据库后最小化",
+  "settings.minimizeAfterOpeningDatabaseDesc":
+    "主密钥和 KDF 打开提示处理完毕后最小化。新建库和待处理弹窗也会等待准备就绪。",
+  "settings.startMinimizedAndLocked": "启动时最小化并保持锁定",
+  "settings.startMinimizedAndLockedDesc":
+    "下次启动时保持数据库关闭并最小化主窗口；启用最小化到托盘时使用托盘。",
   "settings.focusSearchOnType": "输入即聚焦搜索框",
   "settings.focusSearchOnTypeDesc":
     "在主窗口直接输入字符时自动聚焦搜索框，并把该字符填入搜索内容；快捷键不受影响",
