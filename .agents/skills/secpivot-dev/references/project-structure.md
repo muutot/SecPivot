@@ -7,8 +7,8 @@ reopen/restore/undo, invalid/closed targets and failed publication/reload rollba
 Batch editing probes the canonical patch in one candidate, restores each changed
 entry before EntryTrack and reapplies the deterministic patch for a complete old
 version. Unchanged targets avoid tracking. Metadata/custom-field/batch edits share
-`publish_entry_candidate`; legacy full edits and attachment operations remain
-separate. `history-selection-service.test.mjs` covers exact batch requests and
+`publish_entry_candidate`; legacy full edits remain separate. Standalone attachment
+additions also use the history helper. `history-selection-service.test.mjs` covers exact batch requests and
 originating/closed-session completions without UI or browser fallback changes.
 
 commands/history_properties.rs owns the explicit-session read-only history property command and its request/routing tests; vault/history_properties.rs projects the exact selected historical/current native pair, with history_properties_tests.rs covering equality, nonmutation, KDBX reopen and restore/undo. HistoryVersionDialog's sixth Properties tab owns explicit viewing/hiding and side switches. HistoryDiff and ChangeTimelineDialog include Auto-Type/OverrideURL change flags. tests/history-times.test.mjs executes the complete compiled production dialog and timeline scripts; history-selection-service.test.mjs exercises the production service with synthetic IPC.
@@ -798,7 +798,7 @@ existing pattern/text/compiled-size bounds remain unchanged.
 `vault/entries.rs::update_entry_flags` validates color before writing any flags;
 its regressions compare raw entry, cached DTO, dirty/revision, browser matching
 and KDBX persistence for both rejected set and clear requests.
-This API, `update_entry_autotype` and `update_custom_field` use `edit_entry_metadata`
+This API, `update_entry_autotype`, `update_custom_field` and `add_attachments` use `edit_entry_metadata`
 candidate/history/retention/publication helper. Native `metadata_history_tests.rs`
 covers complete backups, effective no-ops, count/byte caps, protected fields and
 attachment preservation, KDBX reopen/restore/undo, invalid/closed targets,
@@ -813,6 +813,13 @@ no-op candidates, full prior backups, retention, KDBX restore/undo and publicati
 rollback including a pending reload offer. Same-value detachment or stale alias
 repair still counts as an edit. The existing metadata callers retain their fast
 normalized no-op checks and report an effective change through the same helper.
+
+attachment_edit_history_tests.rs covers final binary-name/byte/protection equality,
+same-byte replacement and duplicate intermediate payload disposal, complete
+backups, empty protection changes, exact names, retention/reverse-reference
+collection, KDBX reopen/restore/undo and snapshot/reload rollback. The service
+fixture also checks exact attachment requests, parked owners, empty payloads,
+inert/refused snapshots and closed-origin completion rejection.
 
 `vault/import.rs` retains Bitwarden source password history as a protected,
 collision-safe JSON custom field. Actual command/wire/bulk/KDBX tests cover

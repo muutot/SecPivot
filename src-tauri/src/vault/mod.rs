@@ -3,6 +3,8 @@
 //! `src/lib/types/vault.ts`.
 
 #[cfg(test)]
+mod attachment_edit_history_tests;
+#[cfg(test)]
 mod autotype_snapshot_tests;
 #[cfg(test)]
 mod batch_history_tests;

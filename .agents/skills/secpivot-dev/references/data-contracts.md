@@ -1,5 +1,18 @@
 # Data Contracts
 
+`add_attachments` now uses `edit_entry_metadata` and its shared candidate
+publication boundary. All payloads still decode before mutation; skipped/empty
+payload requests retain the existing no-op behavior. Incoming names remain exact,
+duplicate names retain last-write-wins semantics, and writes use protected binary
+values. After the complete batch, the borrowed native attachment comparator checks
+name, bytes and protection, including empty values, without treating local IDs as
+content. Equal final maps discard the candidate and preserve history/time/dirty/
+revision/cache/selected history and pending reload. Effective additions/replacements
+get one complete prior version and count/byte retention; publication failure
+restores the database, binary ownership and all publication/reload state. Ordinary
+snapshots and history still carry names/sizes/change flags, never binary payloads.
+No IPC, file-picker, extraction-token, external editing or browser fallback change.
+
 `update_entries` validates every UUID and deduplicates parsed identities before
 applying its partial patch to a candidate database. Equality includes complete
 field/protection maps after linked-field refresh, raw expiry/enabled status, icon,

@@ -1,5 +1,16 @@
 # Security Model
 
+Standalone attachment additions/replacements now run in a database candidate under
+the existing EntryTrack lease boundary. Final equality compares borrowed native
+bytes/protection by exact name, including empty values; new local IDs do not cause
+false changes. Discarded equal candidates cannot leave intermediate duplicate
+payloads or attachment references in the session. Effective changes retain the
+complete prior protected fields/binaries and apply history limits; snapshot failure
+restores original binary ownership, database, cache, dirty/revision/time and pending
+reload. The existing protected write policy, decode limits, skipped-payload behavior,
+save-degradation memory editing and native secret projections remain unchanged.
+This adds no file/clipboard/provider access or whole-process erasure guarantee.
+
 Batch entry patches use a validated, deduplicated candidate and the same
 publication rollback as standalone metadata/custom-field edits. Only effective
 field/protection, raw expiry or exposed metadata changes receive complete prior

@@ -508,7 +508,7 @@ impl VaultSession {
         })
     }
 
-    /// Commit a validated, effective metadata change with one complete backup.
+    /// Commit a validated, effective entry change with one complete backup.
     /// The callback reports effective changes after any dependent-field refresh.
     /// Failed and unchanged candidates never alter the session.
     fn edit_entry_metadata(
@@ -1456,7 +1456,8 @@ impl VaultSession {
     /// Add (or replace by name) new attachment payloads to an existing entry
     /// without rewriting its fields. Decodes all payloads up-front so a bad
     /// base64 payload aborts the whole mutation; existing attachments that are
-    /// not named by a payload are kept untouched.
+    /// not named by a payload are kept untouched. Final name/byte/protection
+    /// equality is inert; effective edits back up and publish atomically.
     pub fn add_attachments(
         &mut self,
         uuid: &str,
@@ -1467,24 +1468,12 @@ impl VaultSession {
             return self.snapshot_without_icons();
         }
         let id = parse_entry_id(uuid)?;
-        let (cap, max_history_size) = {
-            let db = self.require_db()?;
-            history_limits(&db.meta)
-        };
-        {
-            let db = self.require_db_mut()?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            {
-                let mut tracked = entry.track_changes();
-                add_attachment_payloads(&mut tracked.as_mut(), &payloads);
-                tracked.times.last_modification = Some(Times::now());
-            }
-            trim_entry_history(&mut entry, cap);
-            let sizes = snapshot_sizes(&entry.as_ref());
-            trim_entry_history_by_size(&mut entry, max_history_size, &sizes);
-        }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.edit_entry_metadata(id, move |entry, before| {
+            add_attachment_payloads(entry, &payloads);
+            // Replacement allocates database-local IDs even for identical
+            // payloads. Compare resolved values, retaining empty protection.
+            Ok(!diff_attachments(&entry.as_ref(), before).is_empty())
+        })
     }
 
     /// Persist a group's expanded state to the KDBX `Group.is_expanded` flag so

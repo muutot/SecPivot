@@ -69,6 +69,7 @@ const backend = {
       case "update_entry_autotype":
       case "update_custom_field":
       case "update_entries":
+      case "add_attachments":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -273,6 +274,45 @@ test("batch edit no-op, refusal and closed-origin replies preserve renderer stat
   const before = vault.get();
   const refused = Promise.allSettled([run()]);
   pending[1].reject(new Error("Synthetic batch refusal"));
+  assert.equal((await refused)[0].status, "rejected");
+  assert.equal(vault.get(), before);
+  const late = Promise.allSettled([run()]);
+  await vault.closeAll();
+  pending[2].resolve(snapshot(owner, 2));
+  assert.equal((await late)[0].status, "rejected");
+  assert.equal(vault.get(), null);
+});
+
+test("attachment edits retain exact names, empty bytes, duplicates and the originating session", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const attachments = [
+    { name: " padded.bin ", data: "AQID" },
+    { name: "empty.bin", data: "" },
+    { name: " padded.bin ", data: "CQgH" },
+  ];
+  const task = vault.callInSession(owner, () =>
+    vault.addAttachments("synthetic-entry", attachments),
+  );
+  assert.equal(pending[0].command, "add_attachments");
+  assert.deepEqual(pending[0].args, { sessionId: owner, uuid: "synthetic-entry", attachments });
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await task).revision, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+});
+
+test("attachment edit no-op, refusal and closed-origin replies preserve renderer state", async () => {
+  const owner = await fixture();
+  const run = () => vault.addAttachments("synthetic-entry", [{ name: "empty.bin", data: "" }]);
+  const noop = run();
+  pending[0].resolve(snapshot(owner, 1));
+  assert.equal((await noop).revision, 1);
+  assert.equal(vault.get().dirty, false);
+  const before = vault.get();
+  const refused = Promise.allSettled([run()]);
+  pending[1].reject(new Error("Synthetic attachment refusal"));
   assert.equal((await refused)[0].status, "rejected");
   assert.equal(vault.get(), before);
   const late = Promise.allSettled([run()]);
