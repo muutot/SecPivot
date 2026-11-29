@@ -663,3 +663,200 @@ fn full_editor_history_count_byte_retention_reopen_and_binary_ownership_remain_c
         }
     }
 }
+
+#[test]
+fn entry_movement_history_same_group_preserves_clean_dirty_history_and_selection() {
+    let mut results = Vec::new();
+    for dirty in [false, true] {
+        for has_history in [false, true] {
+            let (dir, mut session, id, _) = fixture();
+            if has_history {
+                session
+                    .update_custom_field(&id.to_string(), "Source", "synthetic-new", true)
+                    .unwrap();
+                reopen(&dir, &mut session);
+            } else {
+                session
+                    .require_db_mut()
+                    .unwrap()
+                    .entry_mut(id)
+                    .unwrap()
+                    .history = None;
+            }
+            if dirty {
+                session.mark_dirty();
+            }
+            session.snapshot().unwrap();
+            let selected =
+                has_history.then(|| session.get_entry_history(&id.to_string()).unwrap()[0].clone());
+            let original = session.require_db().unwrap().clone();
+            let previous = state(&session);
+            for _ in 0..2 {
+                let reply = session.move_entry(&id.to_string(), "root").unwrap();
+                let valid = selected
+                    .as_ref()
+                    .map(|s| {
+                        session
+                            .get_history_entry_properties(
+                                &id.to_string(),
+                                s.index,
+                                &s.selection_token,
+                            )
+                            .is_ok()
+                    })
+                    .unwrap_or(true);
+                results.push((
+                    dirty,
+                    has_history,
+                    reply.dirty == dirty,
+                    session.require_db().unwrap() == &original,
+                    state(&session) == previous,
+                    valid,
+                ));
+            }
+        }
+    }
+    assert!(
+        results.iter().all(|r| r.2 && r.3 && r.4 && r.5),
+        "same-group move (dirty,history,dirty-preserved,native,publication,selection): {results:?}"
+    );
+}
+
+#[test]
+fn entry_movement_history_real_moves_preserve_complete_content_history_and_binary_ids() {
+    for has_history in [false, true] {
+        let (dir, mut session, id, destination) = fixture();
+        if has_history {
+            session
+                .update_custom_field(&id.to_string(), "Source", "synthetic-new", true)
+                .unwrap();
+            reopen(&dir, &mut session);
+        } else {
+            session
+                .require_db_mut()
+                .unwrap()
+                .entry_mut(id)
+                .unwrap()
+                .history = None;
+        }
+        let before = session.require_db().unwrap().clone();
+        let original = before.entry(id).unwrap();
+        let content = logical(&session, id);
+        for target in [&destination, &ROOT_GROUP_UUID.to_owned()] {
+            let revision = session.revision;
+            let parent = session
+                .require_db()
+                .unwrap()
+                .entry(id)
+                .unwrap()
+                .parent()
+                .id();
+            let reply = session.move_entry(&id.to_string(), target).unwrap();
+            assert!(reply.dirty);
+            assert_eq!(reply.revision, revision + 1);
+            let entry = session.require_db().unwrap().entry(id).unwrap();
+            assert_eq!(entry.previous_parent().unwrap().id(), parent);
+            assert_eq!(
+                entry.parent().id(),
+                helpers::resolve_group_id(session.require_db().unwrap(), target).unwrap()
+            );
+            assert_eq!(entry.history, original.history);
+            let ids = |e: &keepass::db::EntryRef<'_>| {
+                e.attachments_named()
+                    .map(|(name, attachment)| (name.to_owned(), attachment.id()))
+                    .collect::<std::collections::BTreeMap<_, _>>()
+            };
+            assert_eq!(ids(&entry), ids(&original));
+            assert_eq!(
+                session.require_db().unwrap().num_attachments(),
+                before.num_attachments()
+            );
+            let mut expected = original.times.clone();
+            expected.location_changed = entry.times.location_changed;
+            assert_eq!(entry.times, expected);
+            assert_ne!(
+                entry.times.location_changed,
+                original.times.location_changed
+            );
+            assert!(logical(&session, id) == content);
+        }
+        reopen(&dir, &mut session);
+        assert!(logical(&session, id) == content);
+        assert_eq!(
+            session.get_entry_history(&id.to_string()).unwrap().len(),
+            usize::from(has_history)
+        );
+    }
+}
+
+#[test]
+fn entry_movement_history_invalid_closed_targets_and_save_degradation_preserve_policy() {
+    let (_dir, mut session, id, destination) = fixture();
+    session.snapshot().unwrap();
+    let before = session.require_db().unwrap().clone();
+    let previous = state(&session);
+    for (entry, target) in [
+        ("invalid", destination.as_str()),
+        ("00000000-0000-0000-0000-000000000000", destination.as_str()),
+        (id.to_string().as_str(), "missing"),
+    ] {
+        assert!(session.move_entry(entry, target).is_err());
+        assert!(session.require_db().unwrap() == &before);
+        assert_eq!(state(&session), previous);
+    }
+    session.save_failures = 3;
+    let result = session.move_entry(&id.to_string(), &destination).unwrap();
+    assert!(result.dirty && result.read_only);
+    assert!(session.save().is_err());
+    session.close();
+    assert!(session.move_entry(&id.to_string(), &destination).is_err());
+    assert!(session.state().unwrap().is_none());
+}
+
+#[test]
+fn entry_movement_history_refused_publication_and_noop_keep_external_reload_retryable() {
+    for same_group in [false, true] {
+        let (dir, mut session, id, destination) = fixture();
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name = Some("Synthetic external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let previous = state(&session);
+        if same_group {
+            session.move_entry(&id.to_string(), "root").unwrap();
+        } else {
+            let path = session.path.take();
+            let refused = session.move_entry(&id.to_string(), &destination).is_err();
+            session.path = path;
+            assert!(refused);
+        }
+        assert!(
+            session.require_db().unwrap() == &before,
+            "move changed native state on no-op/refusal"
+        );
+        assert_eq!(state(&session), previous);
+        assert!(session.pending_file_reload.is_some());
+        let applied = session.apply_file_reload(&token).unwrap().state.unwrap();
+        assert_eq!(applied.database_name.as_deref(), Some("Synthetic external"));
+    }
+}

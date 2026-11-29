@@ -1,5 +1,12 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::move_entry` shares `publish_entry_candidate` with the editor while
+keeping pure movement independent of tracking. Same-parent requests return inert;
+real moves clone the original, update native location provenance and publish once.
+`full_editor_history_tests.rs` also hosts standalone movement controls using its
+shared synthetic fixture; `history-selection-service.test.mjs` covers destination/
+origin routing and no-op/refused/closed replies through the production service.
+
 `entries.rs::edit_full_entry` owns the full-editor candidate/equality/history/move
 boundary for legacy `update_entry` and `entry_save.rs::save_entry` edits. Its
 borrowed comparator covers complete native field/protection and entry attributes,

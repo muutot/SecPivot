@@ -713,19 +713,23 @@ impl VaultSession {
     /// Move an entry into another group (used by drag-and-drop).
     pub fn move_entry(&mut self, uuid: &str, group_uuid: &str) -> Result<VaultState, String> {
         let id = parse_entry_id(uuid)?;
-        let target = resolve_group_id(self.require_db()?, group_uuid)?;
-        {
-            let db = self.require_db_mut()?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            if entry.parent_mut().id() != target {
-                entry
-                    .move_to(target)
-                    .map_err(|e| format!("移动条目失败: {e}"))?;
-                entry.times.location_changed = Some(Times::now());
-            }
+        let db = self.require_db()?;
+        let target = resolve_group_id(db, group_uuid)?;
+        let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
+        if entry.parent().id() == target {
+            return self.snapshot_without_icons();
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        let mut candidate = db.clone();
+        {
+            let mut entry = candidate
+                .entry_mut(id)
+                .ok_or_else(|| "条目不存在".to_owned())?;
+            entry
+                .move_to(target)
+                .map_err(|e| format!("移动条目失败: {e}"))?;
+            entry.times.location_changed = Some(Times::now());
+        }
+        self.publish_entry_candidate(candidate)
     }
 
     /// Move several entries into the recycle bin — or permanently delete them

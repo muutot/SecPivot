@@ -72,6 +72,7 @@ const backend = {
       case "add_attachments":
       case "update_entry":
       case "save_entry":
+      case "move_entry":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -398,6 +399,42 @@ test("full editor no-op, refusal and closed-origin replies preserve renderer sta
     assert.equal((await late)[0].status, "rejected");
     assert.equal(vault.get(), null);
   }
+});
+
+test("entry movement retains exact destination and the originating session", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const task = vault.callInSession(owner, () =>
+    vault.moveEntry("synthetic-entry", "synthetic-destination"),
+  );
+  assert.equal(pending[0].command, "move_entry");
+  assert.deepEqual(pending[0].args, {
+    sessionId: owner,
+    uuid: "synthetic-entry",
+    groupUuid: "synthetic-destination",
+  });
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await task).revision, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+});
+
+test("entry movement no-op, refusal and closed-origin completion preserve renderer state", async () => {
+  const owner = await fixture();
+  const noop = vault.moveEntry("synthetic-entry", "root");
+  pending[0].resolve(snapshot(owner));
+  assert.equal((await noop).dirty, false);
+  const before = vault.get();
+  const refused = Promise.allSettled([vault.moveEntry("synthetic-entry", "synthetic-destination")]);
+  pending[1].reject(new Error("Synthetic movement refusal"));
+  assert.equal((await refused)[0].status, "rejected");
+  assert.equal(vault.get(), before);
+  const late = Promise.allSettled([vault.moveEntry("synthetic-entry", "synthetic-destination")]);
+  await vault.closeAll();
+  pending[2].resolve(snapshot(owner, 2));
+  assert.equal((await late)[0].status, "rejected");
+  assert.equal(vault.get(), null);
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {

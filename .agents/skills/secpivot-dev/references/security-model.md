@@ -1,5 +1,11 @@
 # Security Model
 
+Standalone drag movement now publishes a database candidate. Same-parent requests
+preserve dirty/revision/cache/history/time/selections and pending reload; real moves
+change only location provenance. Snapshot refusal restores native ownership and
+the complete publication/reload state. Synthetic movement tests use the existing
+protected full-entry fixture and disposable KDBX, without provider/clipboard access.
+
 Full editor edits now share a candidate/history/movement transaction. Equality
 compares native protected values and complete entry attributes within the backend;
 binary IDs and bookkeeping cannot manufacture a content version. Equal submissions

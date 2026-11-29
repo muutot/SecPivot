@@ -1,5 +1,12 @@
 # Data Contracts
 
+Standalone `move_entry` validates entry and destination before cloning, returns
+the existing snapshot for the same parent and publishes a moved candidate for a
+real change. Native parent/previous-parent/LocationChanged are the only entry
+changes; complete content, history (including absent history), attachment IDs
+and other times remain. Shared publication rollback retains all session/cache/
+pending-reload state on refusal. Drag IPC and save-degradation policy are unchanged.
+
 Full editing through `save_entry` and `update_entry` shares
 `entries.rs::edit_full_entry`. Final native equality covers all fields/protection,
 Auto-Type (including obfuscation/ordered associations), tags, CustomData, icon,
