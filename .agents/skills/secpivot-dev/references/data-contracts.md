@@ -1,5 +1,13 @@
 # Data Contracts
 
+`clear_all_history` collects only entries with actual historical versions across
+the full tree, including recycled subtrees. `cleared` counts those entries. No
+versions returns zero without normalizing absent/empty history or changing native/
+dirty/revision/cache/time/selection/pending reload state. Effective purge clears
+and reindexes histories in one candidate, preserving all current values/times/
+locations and binary IDs, then publishes once with full rollback on refusal.
+IPC, browser refusal and save-degradation memory-edit policy remain unchanged.
+
 `restore_entry_version` and `delete_entry_history` retain selection validation and
 operate on database candidates through `publish_entry_candidate`. Restore remains
 an explicit action even for equal content: it backs up current data, applies the

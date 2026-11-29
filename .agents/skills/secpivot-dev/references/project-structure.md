@@ -1,5 +1,12 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::clear_all_history` collects real history owners, returns inert on an
+empty collection and clears/reindexes one candidate before shared publication.
+`full_editor_history_tests.rs` hosts full-tree purge coverage for counts, raw empty/
+absent history, current values/times/location, binary ownership, recycled trees,
+KDBX reopen and publication/reload refusal. Production service tests cover origin,
+count and zero/refused/closed replies through the unchanged clear-all IPC.
+
 `entries.rs` selected-history restore/deletion use `publish_entry_candidate` after
 their existing validation and native restore/reindex logic. Shared synthetic
 helpers in `full_editor_history_tests.rs` cover publication/reload rollback,

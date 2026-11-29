@@ -1155,3 +1155,221 @@ fn history_mutation_save_degradation_keeps_existing_memory_edit_policy() {
         assert!(session.save().is_err());
     }
 }
+
+#[test]
+fn history_purge_empty_requests_keep_clean_dirty_and_raw_empty_history() {
+    let mut results = Vec::new();
+    for dirty in [false, true] {
+        for absent in [false, true] {
+            let (_dir, mut session, id, _) = fixture();
+            session
+                .require_db_mut()
+                .unwrap()
+                .entry_mut(id)
+                .unwrap()
+                .history = if absent {
+                None
+            } else {
+                Some(keepass::db::History::default())
+            };
+            if dirty {
+                session.mark_dirty();
+            }
+            session.snapshot().unwrap();
+            let before = session.require_db().unwrap().clone();
+            let publication = state(&session);
+            for _ in 0..2 {
+                let reply = session.clear_all_history().unwrap();
+                results.push((
+                    dirty,
+                    absent,
+                    reply.cleared == 0,
+                    reply.state.dirty == dirty,
+                    session.require_db().unwrap() == &before,
+                    state(&session) == publication,
+                ));
+            }
+        }
+    }
+    assert!(
+        results.iter().all(|r| r.2 && r.3 && r.4 && r.5),
+        "empty purge (dirty,absent,count,dirty-preserved,native,publication): {results:?}"
+    );
+}
+
+#[test]
+fn history_purge_mixed_tree_counts_real_removals_and_preserves_current_records() {
+    let (dir, mut session, id, _) = history_mutation_fixture();
+    let mut input = input_from(&session, id);
+    input.group_uuid = "root".into();
+    input.title = "Synthetic recycled".into();
+    let reply = session.add_entry(&input).unwrap();
+    let other = helpers::parse_entry_id(&reply.root.entries[0].uuid).unwrap();
+    let mut patch = input_from(&session, other);
+    patch.title = "Synthetic recycled changed".into();
+    session.update_entry(&other.to_string(), &patch).unwrap();
+    session.delete_entry(&other.to_string()).unwrap();
+    let empty = session
+        .require_db_mut()
+        .unwrap()
+        .root_mut()
+        .add_entry()
+        .id();
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(empty)
+        .unwrap()
+        .history = Some(keepass::db::History::default());
+    let absent = session
+        .require_db_mut()
+        .unwrap()
+        .root_mut()
+        .add_entry()
+        .id();
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(absent)
+        .unwrap()
+        .history = None;
+    let before = session.require_db().unwrap().clone();
+    let entries = [id, other, empty, absent];
+    let contents: Vec<_> = entries.iter().map(|id| logical(&session, *id)).collect();
+    let revision = session.revision;
+    let reply = session.clear_all_history().unwrap();
+    assert_eq!(reply.cleared, 2);
+    assert_eq!(reply.state.revision, revision + 1);
+    assert!(reply.state.dirty);
+    for (position, id) in entries.iter().enumerate() {
+        assert!(logical(&session, *id) == contents[position]);
+        let current = session.require_db().unwrap().entry(*id).unwrap();
+        assert_eq!(current.times, before.entry(*id).unwrap().times);
+        assert_eq!(
+            current.parent().id(),
+            before.entry(*id).unwrap().parent().id()
+        );
+        assert!(session
+            .get_entry_history(&id.to_string())
+            .unwrap()
+            .is_empty());
+    }
+    assert_eq!(
+        session.require_db().unwrap().entry(empty).unwrap().history,
+        before.entry(empty).unwrap().history
+    );
+    assert_eq!(
+        session.require_db().unwrap().entry(absent).unwrap().history,
+        before.entry(absent).unwrap().history
+    );
+    assert_eq!(session.require_db().unwrap().num_attachments(), 2);
+    let native = session.require_db().unwrap().clone();
+    let publication = state(&session);
+    assert_eq!(session.clear_all_history().unwrap().cleared, 0);
+    assert!(session.require_db().unwrap() == &native);
+    assert_eq!(state(&session), publication);
+    reopen(&dir, &mut session);
+    for (position, id) in entries[..2].iter().enumerate() {
+        assert!(logical(&session, *id) == contents[position]);
+        assert!(session
+            .get_entry_history(&id.to_string())
+            .unwrap()
+            .is_empty());
+    }
+    assert_eq!(session.require_db().unwrap().num_attachments(), 2);
+}
+
+#[test]
+fn history_purge_refusal_and_inert_requests_keep_selection_and_external_reload_retryable() {
+    let mut results = Vec::new();
+    for effective in [false, true] {
+        let (dir, mut session, id, _) = history_mutation_fixture();
+        if !effective {
+            session
+                .require_db_mut()
+                .unwrap()
+                .entry_mut(id)
+                .unwrap()
+                .history = None;
+        }
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name = Some("Synthetic external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let selected =
+            effective.then(|| session.get_entry_history(&id.to_string()).unwrap()[0].clone());
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        let path = if effective { session.path.take() } else { None };
+        let result = session.clear_all_history();
+        if effective {
+            session.path = path;
+        }
+        let outcome = if effective {
+            result.is_err()
+        } else {
+            result.map(|r| r.cleared == 0).unwrap_or(false)
+        };
+        let native = session.require_db().unwrap() == &before;
+        let published = state(&session) == publication;
+        let selection = selected
+            .as_ref()
+            .map(|s| {
+                session
+                    .get_history_entry_properties(&id.to_string(), s.index, &s.selection_token)
+                    .is_ok()
+            })
+            .unwrap_or(true);
+        let pending = session.pending_file_reload.is_some();
+        let retry = pending
+            && session
+                .apply_file_reload(&token)
+                .map(|r| r.state.unwrap().database_name.as_deref() == Some("Synthetic external"))
+                .unwrap_or(false);
+        results.push((
+            effective, outcome, native, published, selection, pending, retry,
+        ));
+    }
+    assert!(
+        results
+            .iter()
+            .all(|r| r.1 && r.2 && r.3 && r.4 && r.5 && r.6),
+        "purge (effective,outcome,native,publication,selection,reload,retry): {results:?}"
+    );
+}
+
+#[test]
+fn history_purge_closed_and_save_degraded_sessions_keep_existing_policy() {
+    let (_dir, mut session, id, _) = history_mutation_fixture();
+    session.save_failures = 3;
+    let reply = session.clear_all_history().unwrap();
+    assert!(reply.state.dirty && reply.state.read_only);
+    assert_eq!(reply.cleared, 1);
+    assert!(session
+        .get_entry_history(&id.to_string())
+        .unwrap()
+        .is_empty());
+    assert!(session.save().is_err());
+    session.close();
+    assert!(session.clear_all_history().is_err());
+    assert!(session.state().unwrap().is_none());
+}

@@ -1110,7 +1110,13 @@ impl VaultSession {
             let db = self.require_db()?;
             fn collect(group: &keepass::db::GroupRef<'_>, ids: &mut Vec<EntryId>) {
                 for entry in group.entries() {
-                    ids.push(entry.id());
+                    if entry
+                        .history
+                        .as_ref()
+                        .is_some_and(|history| !history.get_entries().is_empty())
+                    {
+                        ids.push(entry.id());
+                    }
                 }
                 for child in group.groups() {
                     collect(&child, ids);
@@ -1118,19 +1124,24 @@ impl VaultSession {
             }
             collect(&db.root(), &mut ids);
         }
-        let mut cleared = 0usize;
+        if ids.is_empty() {
+            return Ok(HistoryCleanResult {
+                cleared: 0,
+                state: self.snapshot_without_icons()?,
+            });
+        }
+        let cleared = ids.len();
+        let mut candidate = self.require_db()?.clone();
         {
-            let db = self.require_db_mut()?;
             for id in ids {
-                let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-                if entry.history.take().is_some() {
-                    cleared += 1;
-                    entry.reindex_attachment_history();
-                }
+                let mut entry = candidate
+                    .entry_mut(id)
+                    .ok_or_else(|| "条目不存在".to_owned())?;
+                entry.history = None;
+                entry.reindex_attachment_history();
             }
         }
-        self.mark_dirty();
-        let state = self.snapshot_without_icons()?;
+        let state = self.publish_entry_candidate(candidate)?;
         Ok(HistoryCleanResult { cleared, state })
     }
 

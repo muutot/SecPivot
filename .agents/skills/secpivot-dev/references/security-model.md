@@ -1,5 +1,12 @@
 # Security Model
 
+Full-tree history purge now changes only entries that own real versions, retaining
+empty/absent history and session state for inert requests. Effective candidate
+clearing reindexes attachment ownership, releasing history-only references while
+keeping current protected values/binaries untouched. Publication refusal restores
+all histories, binary ownership, selection and publication/reload state. Synthetic
+mixed/recycled-tree, KDBX, no-op/refusal/retry tests use no user vault or provider.
+
 Selected history restore/deletion now mutates database candidates before a shared
 publication transaction. Failure restores full native content, history and binary
 ownership plus session/cache/reload state, without invalidating the prior selection.

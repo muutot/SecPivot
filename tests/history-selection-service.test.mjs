@@ -73,6 +73,7 @@ const backend = {
       case "update_entry":
       case "save_entry":
       case "move_entry":
+      case "clear_all_history":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -457,6 +458,37 @@ test("history restore and deletion refusal retain the selected request for retry
     assert.equal((await retry).revision, 2);
     assert.equal(vault.get().revision, 2);
   }
+});
+
+test("history purge retains its originating session and returns the native count", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const task = vault.callInSession(owner, () => vault.clearAllHistory());
+  assert.equal(pending[0].command, "clear_all_history");
+  assert.deepEqual(pending[0].args, { sessionId: owner });
+  pending[0].resolve({ cleared: 2, state: snapshot(owner, 2) });
+  assert.equal(await task, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+});
+
+test("history purge zero count, refusal and closed-origin replies preserve renderer state", async () => {
+  const owner = await fixture();
+  const noop = vault.clearAllHistory();
+  pending[0].resolve({ cleared: 0, state: snapshot(owner) });
+  assert.equal(await noop, 0);
+  assert.equal(vault.get().dirty, false);
+  const before = vault.get();
+  const refused = Promise.allSettled([vault.clearAllHistory()]);
+  pending[1].reject(new Error("Synthetic purge refusal"));
+  assert.equal((await refused)[0].status, "rejected");
+  assert.equal(vault.get(), before);
+  const late = Promise.allSettled([vault.clearAllHistory()]);
+  await vault.closeAll();
+  pending[2].resolve({ cleared: 2, state: snapshot(owner, 2) });
+  assert.equal((await late)[0].status, "rejected");
+  assert.equal(vault.get(), null);
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {
