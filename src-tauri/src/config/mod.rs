@@ -2,6 +2,8 @@
 //! (`src/lib/types/settings.ts`), plus normalization and atomic persistence
 //! to `<project_dir>/conf/config.json`.
 
+#[cfg(test)]
+mod entry_menu_tests;
 pub mod settings;
 pub mod store;
 #[cfg(test)]

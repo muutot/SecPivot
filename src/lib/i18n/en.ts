@@ -788,6 +788,10 @@ export const en: Record<I18nKey, string> = {
   "shortcuts.autotype-password.label": "Auto-type selected password",
   "shortcuts.autotype-password.description":
     "Fill only the selected entry's password without submitting. Unbound by default.",
+
+  "keyboard.entryMenu": "Global entry menu hotkey",
+  "keyboard.entryMenuDesc":
+    "Open a native menu of all open databases to auto-type an entry or copy its user name or password. Disabled when unbound.",
   "keyboard.showWindow": "Global show-window hotkey",
   "keyboard.showWindowDesc":
     "KeePass-compatible (default Ctrl+Alt+K): bring the main window to front from anywhere",

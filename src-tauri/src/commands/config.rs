@@ -178,6 +178,7 @@ pub(crate) fn set_config(
             ),
             (&saved.keyboard.tcato_summon_global, HotkeyKind::Tcato),
             (&saved.keyboard.show_window_global, HotkeyKind::ShowWindow),
+            (&saved.keyboard.entry_menu_global, HotkeyKind::EntryMenu),
         ],
     );
     sync_vault_matching(&app, &saved);

@@ -22,6 +22,9 @@ pub(crate) use autotype_matching::{AutoTypeAction, AutoTypeMode};
 mod autotype_dispatch_tests;
 #[cfg(test)]
 mod autotype_matching_tests;
+pub(crate) mod entry_menu;
+#[cfg(test)]
+mod entry_menu_tests;
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryDuplicationResult {

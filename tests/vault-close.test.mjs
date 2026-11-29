@@ -295,7 +295,15 @@ test("native close dialogs suppress focus lock and pending listener cleanup rema
     screenCaptureActivity: new ActivityLeaseGuard(),
     get: () => ({ security: { lockOnFocusLoss: true } }),
     appSettings: {},
-    vault: { get: () => ({}) },
+    vault: {
+      get: () => ({}),
+      getActiveSessionId: () => "synthetic-owner",
+      getSessionEpoch: () => 1,
+      activeId: { subscribe: () => () => {} },
+    },
+    invoke: async () => null,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
     isTauriRuntime: () => true,
     lockVaultAutomatically: async () => {
       locks++;
@@ -326,9 +334,10 @@ test("native close dialogs suppress focus lock and pending listener cleanup rema
   assert.equal(locks, 0);
   callbacks.get("vault-close-dialog")({ payload: false });
   listeners.get("blur")();
+  await new Promise(setImmediate);
   assert.equal(locks, 1);
   stop();
   await Promise.resolve();
-  assert.equal(removed, 3);
+  assert.equal(removed, 4);
   assert.equal(listeners.size, 0);
 });

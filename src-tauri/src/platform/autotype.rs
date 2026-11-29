@@ -60,6 +60,14 @@ pub enum AutotypeToken {
     Key(SpecialKey),
 }
 
+impl zeroize::Zeroize for AutotypeToken {
+    fn zeroize(&mut self) {
+        if let Self::Text(text) = self {
+            zeroize::Zeroize::zeroize(text);
+        }
+    }
+}
+
 /// Special keys understood by the sequence syntax.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpecialKey {
@@ -362,10 +370,21 @@ pub fn parse_sequence(
 /// locked mid-replay).
 #[cfg(desktop)]
 pub fn execute_tokens(tokens: &[AutotypeToken]) -> Result<(), AutotypeError> {
+    execute_tokens_guarded(tokens, || true)
+}
+
+#[cfg(desktop)]
+fn execute_tokens_guarded(
+    tokens: &[AutotypeToken],
+    current: impl Fn() -> bool,
+) -> Result<(), AutotypeError> {
+    if !current() {
+        return Ok(());
+    }
     let mut enigo =
         Enigo::new(&Settings::default()).map_err(|e| AutotypeError::Input(e.to_string()))?;
     for token in tokens {
-        if REPLAY_CANCEL.load(Ordering::SeqCst) {
+        if REPLAY_CANCEL.load(Ordering::SeqCst) || !current() {
             return Ok(());
         }
         match token {
@@ -392,14 +411,25 @@ pub fn execute_tokens(tokens: &[AutotypeToken]) -> Result<(), AutotypeError> {
 /// because the replay happens after this call has already returned.
 #[cfg(desktop)]
 pub fn run_sequence(sequence: &str, ctx: &AutotypeContext) -> Result<(), AutotypeError> {
-    let tokens = parse_sequence(sequence, ctx)?;
+    run_sequence_guarded(sequence, ctx, || true)
+}
+
+/// Native entry menus retain their captured destination through startup and
+/// recheck it before each token. Losing it quietly cancels the remaining input.
+#[cfg(desktop)]
+pub(crate) fn run_sequence_guarded(
+    sequence: &str,
+    ctx: &AutotypeContext,
+    current: impl Fn() -> bool + Send + 'static,
+) -> Result<(), AutotypeError> {
+    let tokens = zeroize::Zeroizing::new(parse_sequence(sequence, ctx)?);
     // A fresh replay starts uncancelled; any request arriving after this
     // point (e.g. the user locks the vault during the startup delay) still
     // aborts the loop in `execute_tokens`.
     REPLAY_CANCEL.store(false, Ordering::SeqCst);
     thread::spawn(move || {
         thread::sleep(Duration::from_millis(1500));
-        if let Err(e) = execute_tokens(&tokens) {
+        if let Err(e) = execute_tokens_guarded(&tokens, current) {
             eprintln!("auto-type failed: {e}");
         }
     });

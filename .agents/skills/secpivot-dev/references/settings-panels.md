@@ -13,6 +13,14 @@ and the selected global binding recorded in isolated synthetic IPC previews.
 The updated empty picker was inspected in English custom at1280/320px and
 closed with Escape. These checks do not execute native hotkeys or keystrokes.
 
+Keyboard includes an unbound-by-default `entryMenuGlobal` recorder/removal card
+for KeePass HotKeyEntryMenu. Reuse the extraGlobals loop, shared toggle-card
+heading/icon and existing binding-chip/recording controls. It opens a desktop
+native menu of all open databases for Auto-Type/Copy User Name/Copy Password;
+there is no renderer tree carrying secrets. Labels and descriptions are bilingual.
+Keep one extraGlobals loop immediately after the ordinary global Auto-Type card;
+password-only, selected-entry and entry-menu bindings each render exactly once.
+
 Integrations has an Auto-Type secondary tab alongside KeePassHttp, KeePassRPC
 and URL Overrides.
 AutoTypeSettingsPanel exposes seven shared SettingToggleCards: title, full URL,

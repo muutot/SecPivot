@@ -408,4 +408,72 @@ mod tests {
     fn binary_publication_failure_wipes_and_frees_owned_bytes() {
         failure_case(true, Failure::Publish, false, false);
     }
+
+    #[test]
+    fn committed_text_callback_runs_once_after_publication_before_unlock() {
+        api::reset(Failure::None);
+        let mut called = 0;
+        let value = clipboard::write_clipboard_text_committed("synthetic-commit", || {
+            called += 1;
+            api::inspect(|s| {
+                assert!(s.open);
+                assert!(s.owner_live);
+                assert_eq!(s.publications, 1);
+                assert_eq!(s.closes, 0);
+                assert!(s.posted.is_some());
+            });
+            Ok(47u64)
+        })
+        .unwrap();
+        assert_eq!((value, called), (47, 1));
+        api::inspect(|s| {
+            assert!(!s.open);
+            assert_eq!((s.empties, s.closes), (1, 1));
+        });
+    }
+
+    #[test]
+    fn failed_commit_clears_published_text_before_releasing_same_lock() {
+        api::reset(Failure::None);
+        let result = clipboard::write_clipboard_text_committed("synthetic-commit", || {
+            api::inspect(|s| {
+                assert!(s.open);
+                assert_eq!(s.publications, 1);
+            });
+            Err::<(), _>("synthetic-commit-refused".into())
+        });
+        assert_eq!(result.unwrap_err(), "synthetic-commit-refused");
+        api::inspect(|s| {
+            assert!(s.posted.is_none());
+            assert_eq!((s.opens, s.closes, s.empties, s.publications), (1, 1, 2, 1));
+            assert!(!s.open);
+            assert!(
+                s.freed_zeroed.is_empty(),
+                "published memory belongs to the simulated OS"
+            );
+        });
+    }
+
+    #[test]
+    fn write_failures_never_commit_wipe_ownership() {
+        for failure in [
+            Failure::Owner,
+            Failure::Allocate,
+            Failure::Lock,
+            Failure::Open,
+            Failure::Empty,
+            Failure::Publish,
+        ] {
+            api::reset(failure);
+            let mut called = false;
+            assert!(
+                clipboard::write_clipboard_text_committed("synthetic-commit", || {
+                    called = true;
+                    Ok(())
+                })
+                .is_err()
+            );
+            assert!(!called, "{failure:?} must not replace scheduling ownership");
+        }
+    }
 }

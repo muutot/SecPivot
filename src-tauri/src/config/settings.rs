@@ -576,6 +576,8 @@ pub struct KeyboardSettings {
     /// `HotKeyShowWindow`). Empty means the hotkey is disabled.
     #[serde(default)]
     pub show_window_global: String,
+    /// KeePass HotKeyEntryMenu; empty disables the native workspace popup.
+    pub entry_menu_global: String,
     /// App-window shortcuts: action id → accelerator. An absent key or empty
     /// value means the action is unbound.
     pub shortcuts: HashMap<String, String>,

@@ -138,6 +138,55 @@ pub struct VaultSessions {
 }
 
 impl VaultSessions {
+    pub(crate) fn entry_menu_action_allowed(&self) -> bool {
+        !self.closing.load(std::sync::atomic::Ordering::Acquire)
+    }
+    /// Caller holds the active mutex. All open databases are projected under
+    /// one registry read; no active switching or credential reads occur.
+    pub(crate) fn entry_menu_databases(
+        &self,
+        active: &VaultSession,
+    ) -> Result<Vec<super::entry_menu::EntryMenuDatabase>, String> {
+        if self.closing.load(std::sync::atomic::Ordering::Acquire) {
+            return Err("VAULT_CLOSE_BUSY:".into());
+        }
+        let inner = self.inner.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
+        let mut remaining = super::entry_menu::MAX_MENU_NODES;
+        let mut databases = Vec::new();
+        if let Some(id) = &inner.active_id {
+            if active.is_open() {
+                databases.push(active.entry_menu_database(id, &mut remaining)?);
+            }
+        }
+        for id in &inner.order {
+            if let Some(session) = inner.parked.get(id).filter(|session| session.is_open()) {
+                databases.push(session.entry_menu_database(id, &mut remaining)?);
+            }
+        }
+        Ok(databases)
+    }
+
+    /// Repeated close-after-copy admission can inspect a parked origin without
+    /// activating it. The caller holds the active mutex before this registry.
+    pub(crate) fn entry_menu_origin_current(
+        &self,
+        active: &VaultSession,
+        session_id: &str,
+        origin: (uuid::Uuid, u64),
+    ) -> bool {
+        let Ok(inner) = self.inner.lock() else {
+            return false;
+        };
+        if inner.active_id.as_deref() == Some(session_id) {
+            active.entry_menu_origin_matches(origin)
+        } else {
+            inner
+                .parked
+                .get(session_id)
+                .is_some_and(|session| session.entry_menu_origin_matches(origin))
+        }
+    }
+
     /// Background checks skip busy writers instead of delaying an explicit save.
     pub(crate) fn try_acquire_persistence(&self) -> Option<PersistencePermit> {
         let mut busy = self

@@ -22,6 +22,8 @@ pub mod config;
 pub mod crypto;
 mod diagnostics;
 #[cfg(desktop)]
+mod entry_menu;
+#[cfg(desktop)]
 mod exit;
 mod keyfile_search;
 #[cfg(desktop)]
@@ -74,6 +76,8 @@ pub(crate) enum HotkeyKind {
     AutoType,
     AutoTypePassword,
     AutoTypeSelected,
+
+    EntryMenu,
     Tcato,
     ShowWindow,
 }
@@ -99,6 +103,8 @@ pub(crate) fn register_global_hotkeys(app: &tauri::AppHandle, hotkeys: &[(&str, 
             HotkeyKind::AutoType => "auto-type",
             HotkeyKind::AutoTypePassword => "auto-type-password",
             HotkeyKind::AutoTypeSelected => "auto-type-selected",
+
+            HotkeyKind::EntryMenu => "entry-menu",
             HotkeyKind::Tcato => "tcato-summon",
             HotkeyKind::ShowWindow => "show-window",
         };
@@ -106,6 +112,8 @@ pub(crate) fn register_global_hotkeys(app: &tauri::AppHandle, hotkeys: &[(&str, 
             HotkeyKind::AutoType => handle_global_hotkey,
             HotkeyKind::AutoTypePassword => handle_password_hotkey,
             HotkeyKind::AutoTypeSelected => handle_selected_autotype_hotkey,
+
+            HotkeyKind::EntryMenu => handle_entry_menu_hotkey,
             HotkeyKind::Tcato => handle_tcato_summon_hotkey,
             HotkeyKind::ShowWindow => handle_show_window_hotkey,
         };
@@ -118,6 +126,17 @@ pub(crate) fn register_global_hotkeys(app: &tauri::AppHandle, hotkeys: &[(&str, 
             eprintln!("failed to register global {label} hotkey `{shortcut}`: {e}");
         }
     }
+}
+
+#[cfg(desktop)]
+fn handle_entry_menu_hotkey(app: &tauri::AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(error) = entry_menu::show(&app) {
+            eprintln!("entry menu: popup failed: {error}");
+            entry_menu::report_error(&app, &error);
+        }
+    });
 }
 
 /// Bring the main window to front (KeePass `HotKeyShowWindow`); logged only
@@ -462,23 +481,6 @@ pub fn run() {
             let config = store.get()?;
             diagnostics::global().configure(store.data_dir(), config.logging.enabled);
             #[cfg(desktop)]
-            register_global_hotkeys(
-                app.handle(),
-                &[
-                    (&config.keyboard.auto_type_global, HotkeyKind::AutoType),
-                    (
-                        &config.keyboard.auto_type_password_global,
-                        HotkeyKind::AutoTypePassword,
-                    ),
-                    (
-                        &config.keyboard.auto_type_selected_global,
-                        HotkeyKind::AutoTypeSelected,
-                    ),
-                    (&config.keyboard.tcato_summon_global, HotkeyKind::Tcato),
-                    (&config.keyboard.show_window_global, HotkeyKind::ShowWindow),
-                ],
-            );
-            #[cfg(desktop)]
             setup_tray(app.handle())?;
             app.manage(store);
             // Crash leftovers: a killed process never ran its temp-attachment
@@ -486,6 +488,8 @@ pub fn run() {
             vault::sweep_stale_temp_attachments(std::time::Duration::from_secs(24 * 3600));
             app.manage(Mutex::new(VaultSession::default()));
             app.manage(VaultSessions::default());
+            #[cfg(desktop)]
+            app.manage(entry_menu::EntryMenuState::default());
             #[cfg(desktop)]
             app.manage(exit::ExitGate::default());
             app.manage(vault::AttachmentTempStore::default());
@@ -505,11 +509,31 @@ pub fn run() {
             commands::sync_bridge(app.handle(), &config);
             #[cfg(desktop)]
             commands::sync_rpc(app.handle(), &config);
+            #[cfg(desktop)]
+            register_global_hotkeys(
+                app.handle(),
+                &[
+                    (&config.keyboard.auto_type_global, HotkeyKind::AutoType),
+                    (
+                        &config.keyboard.auto_type_password_global,
+                        HotkeyKind::AutoTypePassword,
+                    ),
+                    (
+                        &config.keyboard.auto_type_selected_global,
+                        HotkeyKind::AutoTypeSelected,
+                    ),
+                    (&config.keyboard.tcato_summon_global, HotkeyKind::Tcato),
+                    (&config.keyboard.show_window_global, HotkeyKind::ShowWindow),
+                    (&config.keyboard.entry_menu_global, HotkeyKind::EntryMenu),
+                ],
+            );
             Ok(())
         });
 
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    let builder = builder
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .on_menu_event(|app, event| entry_menu::handle_event(app, event.id().as_ref()));
 
     #[cfg(desktop)]
     let builder = builder.on_window_event(|window, event| {
@@ -543,6 +567,8 @@ pub fn run() {
             commands::copy_window_action_supported,
             #[cfg(desktop)]
             commands::finish_copy_window_action,
+            #[cfg(desktop)]
+            entry_menu::entry_menu_focus_lease,
             commands::open_vault,
             commands::create_vault,
             commands::close_vault,

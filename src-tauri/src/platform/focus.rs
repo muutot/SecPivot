@@ -6,8 +6,12 @@
 //! observable by low-level keyboard hooks.
 
 mod drop_to_back;
+#[cfg(desktop)]
+mod entry_menu;
 pub(crate) use drop_to_back::drop_main_to_back;
 pub(crate) use drop_to_back::drop_main_to_back_if;
+#[cfg(desktop)]
+pub(crate) use entry_menu::{entry_menu_popup_foreground_allowed, EntryMenuFocus};
 
 /// Title of the foreground window, if one can be read.
 pub fn foreground_window_title() -> Option<String> {

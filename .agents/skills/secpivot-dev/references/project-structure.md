@@ -13,6 +13,28 @@ tests/autotype-hotkeys.test.mjs cover dispatch/config/owner controls; the shared
 autotype-dispatch-oracle.json records180 official library inheritance/sequence
 results. Real OS injection/other platform focus remains unverified.
 
+Desktop `src-tauri/src/entry_menu.rs` builds the global workspace native menu,
+owns bounded one-shot native menu requests and executes admitted copy/Auto-Type
+actions. `vault/entry_menu.rs` projects metadata and checks lifetime/revision;
+`VaultSessions` aggregates all open owners without activation. The global menu
+event hook lives on Builder; the tray hook remains independent. The managed
+EntryMenuState is cleared after workspace close and requests Windows EndMenu
+when a native popup is displaying. `platform/focus/entry_menu.rs` captures and
+restores the popup's external destination. `commands/clipboard.rs` owns native
+publication sequence/wipe guards; `platform/clipboard.rs` commits scheduling
+within OS publication. KeyboardSettingsPanel reuses its global binding cards.
+
+`EntryMenuState` also owns the source-bound popup/action FocusActivity and
+token/phase-specific RAII release. `entry_menu_focus_lease` exposes only its
+opaque id/remaining duration to main after owner/foreground revalidation;
+`entry-menu-focus-lease` events invalidate pending renderer queries.
+`security.ts::installFocusLock` owns bounded native-query polling, IPC watchdog,
+blur generation and session epoch guards and focus/listener/timer cleanup.
+The native replay guard retains its action permit through thread completion.
+The entry-menu test modules are wired in desktop/menu, vault and config roots;
+synthetic focus/publication fixtures never operate the shared OS clipboard or
+inject real keys. Actual Windows/WebView focus behavior remains unverified.
+
 `settings/AutoTypeSettingsPanel.svelte` is the Integrations > Auto-Type panel;
 settings types/services/native config own its seven matching preferences.
 `vault/autotype_matching.rs` owns shared candidate traversal, exact/wildcard/

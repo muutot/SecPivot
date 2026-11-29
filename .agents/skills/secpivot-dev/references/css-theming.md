@@ -9,6 +9,12 @@ long descriptions wrap within the existing narrow layout. The English custom
 empty picker remains contained at1280/320px and Escape closes it. Images were
 observed through the browser tool; no saved screenshot files are claimed.
 
+The entry-menu global shortcut uses KeyboardSettingsPanel's existing
+extraGlobals cards, binding chips and shared settings tokens. No CSS selector,
+theme variable, color, density or layout primitive is added. The entry tree is
+an OS native menu; DOM/settings appearance checks do not validate native popup
+placement, hidden-main behavior or focus handoff.
+
 AutoTypeSettingsPanel composes existing SettingToggleCard, settings-scroll/note
 and auto-save-note primitives. SettingsDialog reuses its single-line scrolling
 secondary tabs for Auto-Type. The picker empty state uses existing empty-note.

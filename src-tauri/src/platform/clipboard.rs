@@ -149,11 +149,29 @@ impl Drop for ClipboardWriteBuffer {
 
 #[cfg(target_os = "windows")]
 fn write_clipboard_data(format: u32, bytes: &[u8]) -> Result<(), String> {
+    write_clipboard_data_committed(format, bytes, || Ok(()))
+}
+
+#[cfg(target_os = "windows")]
+fn write_clipboard_data_committed<T>(
+    format: u32,
+    bytes: &[u8],
+    commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
     let owner = ClipboardWriterOwner::new()?;
     let buffer = ClipboardWriteBuffer::new(bytes)?;
     let _open = open_clipboard_for(owner.0)?;
     empty_open()?;
-    buffer.publish(format)
+    buffer.publish(format)?;
+    match commit() {
+        Ok(value) => Ok(value),
+        Err(error) => {
+            // Scheduling failed after OS publication: erase under the same
+            // clipboard lock instead of leaving an unscheduled sensitive copy.
+            let _ = empty_open();
+            Err(error)
+        }
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -251,6 +269,16 @@ pub fn clear_clipboard() -> Result<(), String> {
 #[allow(dead_code)]
 #[cfg(target_os = "windows")]
 pub fn write_clipboard_text(text: &str) -> Result<(), String> {
+    write_clipboard_text_committed(text, || Ok(()))
+}
+
+/// Commit native wipe ownership while still holding the OS clipboard lock.
+/// The callback performs metadata work only, never recursive clipboard I/O.
+#[cfg(target_os = "windows")]
+pub(crate) fn write_clipboard_text_committed<T>(
+    text: &str,
+    commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
     let encoded = zeroize::Zeroizing::new(
         text.encode_utf16()
             .chain(std::iter::once(0))
@@ -258,7 +286,15 @@ pub fn write_clipboard_text(text: &str) -> Result<(), String> {
     );
     // SAFETY: view only our live-owned UTF-16 allocation as native-endian bytes.
     let bytes = unsafe { std::slice::from_raw_parts(encoded.as_ptr().cast(), encoded.len() * 2) };
-    write_clipboard_data(CF_UNICODETEXT, bytes)
+    write_clipboard_data_committed(CF_UNICODETEXT, bytes, commit)
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn write_clipboard_text_committed<T>(
+    _text: &str,
+    _commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    Err("CLIPBOARD_NATIVE_UNAVAILABLE".into())
 }
 
 /// Non-Windows stub: webview clipboard writes are done by the renderer.

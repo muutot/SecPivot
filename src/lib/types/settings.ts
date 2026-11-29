@@ -343,6 +343,9 @@ export interface KeyboardSettings {
   /** Global show-window hotkey: brings the main window to front (KeePass
    *  `HotKeyShowWindow`, default Ctrl+Alt+K); empty disables it. */
   showWindowGlobal: string;
+  /** Native menu of entries from all open databases (KeePass HotKeyEntryMenu).
+   * Empty disables it. */
+  entryMenuGlobal: string;
   /** App-window shortcuts: action id → accelerator. An absent key or empty value means unbound. */
   shortcuts: Record<string, string>;
 }

@@ -147,7 +147,7 @@ TLS key remain confined to the disposable test; the checked-in key is expressly
 non-production. This is host execution of Android configuration, not an Android
 target/APK/OS verifier or real provider result.
 
-`npm run test:clipboard-write` runs fourteen independent text/binary write checks
+`npm run test:clipboard-write` runs seventeen independent text/binary write checks
 in a disposable offline Cargo project with the repository's pinned zeroize.
 It extracts the complete platform clipboard module, replacing only the Win32
 import root and platform cfg selector with a synthetic API. Real byte copies and
@@ -158,6 +158,21 @@ is a read-only comparison. A separate native Rust test only creates/destroys the
 invisible message-only owner window. Neither check proves live clipboard/client
 interoperability or external identical-copy ownership. Temporary cleanup verifies
 the resolved created directory stays inside the system temp root before deletion.
+Three committed-publication controls verify callback order, same-lock cleanup on
+commit refusal and suppression of the callback after each native write failure.
+
+`npm run test:entry-menu-focus` runs ten synthetic tests against the complete
+current platform/focus/entry_menu.rs body. Only platform cfg and Win32/Tauri import
+roots change; fake HWND/PID/thread/title and main-window APIs cover capture,
+restore refusal, reuse and popup-lease admission without OS focus or injection.
+`npm run test:entry-menu-publication` runs seven synthetic tests against the
+complete current clipboard-command and scheduler bodies, with command attrs,
+platform cfg and native API roots adapted. Locked sha2/serde/zeroize execute;
+fake clipboard lock/sequence and window/vault seams exercise delayed same-value
+renderer writes/timers, native replacement, external sequence changes, failed
+publication, zero-second ownership and lock-order boundaries. Disposable offline
+Cargo projects use the shared target serially and validate cleanup roots.
+Neither fixture proves actual OS clipboard/focus/input or WebView behavior.
 
 - Audit evidence paths become immutable once their hashes are recorded. Use
   separate red/green artifact names and archive or remove temporary emitters

@@ -16,6 +16,48 @@ current pending_autotype field name without changing the extracted close body or
 credential observers; its request field is a nonsecret stub. Renderer selection and completion keep current
 owner/view guards. Synthetic tests do not perform real key injection.
 
+Native entry-menu actions recheck session owner/lifetime/revision, entry
+existence and workspace close admission. Copy resolves into Zeroizing<String>,
+publishes/schedules under the active+registry admission locks, and releases the
+temporary before leaving them. Password copies honor lockAfterAction through
+the real save/discard/cancel close transaction; username copies do not lock.
+Follow-up handoff/minimize require the originating vault (or still-empty locked
+workspace), current native clipboard generation/sequence and deadline. A newly
+opened vault never inherits those window actions. Clipboard survives copy-lock
+until its configured timed wipe, matching the existing renderer copy path.
+
+Native text publication commits the wipe after successful SetClipboardData but
+before closing the same OS clipboard lock; failed writes preserve the previous
+schedule, and failed commits attempt same-lock clearing. Publication serializes
+production reservations; release it before renderer record_copy takes a vault
+lock. Never hold the scheduler mutex during clipboard I/O. Native ownership
+stores only Windows clipboard sequence/generation; the worker additionally
+checks that sequence inside its read/clear lock. Old renderer schedules and
+conditional timers cannot supersede or clear the still-current native copy,
+including equal text. Explicit clear/cancel can revoke native ownership.
+
+The native popup may activate main through the OS menu implementation. Auto-Type
+captures HWND/PID/thread/bounded title and restores only that destination while
+foreground is main or the captured target; it refuses another foreground app.
+Destination and originating vault are checked again after startup and before
+each token. Temporary context/expanded sequence and resolved replay tokens are
+zeroized on release. A single enigo text/key OS operation remains indivisible;
+this is not proof of live focus/input interoperability. Non-Windows native copy
+and focus restoration are explicitly unsupported, not successful no-ops.
+
+Native entry-menu focus activity is bounded and tied to the request token,
+captured database origins and foreground identity. Popup120s may transfer once
+to Action10s; only main or the validated captured destination admits a lease.
+The main renderer queries on blur and at most every250ms while leased, with
+session epoch/query generation guards and a1s IPC watchdog. A release/start event
+invalidates old replies. Focus/unmount/active-owner replacement revoke local
+pending queries; cancellation, popup failure, workspace close and expiry release
+native state. Popup cleanup cannot release an already transferred action, while
+the replay thread retains its action permit and checks expiry before each token.
+This exception applies only to focus-loss locking; idle and explicit lock keep
+their original paths. Close-dialog activity handles the separate native prompt.
+These controls do not establish live Windows popup/focus/input interoperability.
+
 Auto-Type matching options live in typed application config and contain booleans
 only. Candidate traversal never resolves passwords or field references. Global
 forced one/zero and multiple selection prepares no secret context. The owner-bearing

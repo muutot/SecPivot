@@ -227,7 +227,7 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | HotKeyGlobalAutoTypePassword                                | Ctrl+Alt+Shift+A | ⚠ `keyboard.autoTypePasswordGlobal`：默认空，注册/匹配/密码字段隔离与原生一次性选择已实现；真实全局热键/按键仍待验                                                |
 | HotKeySelectedAutoType                                      | None             | ⚠ `keyboard.autoTypeSelectedGlobal`：默认空，捕获外部窗口、主窗口单选守卫/保存序列与原生一次性请求已实现；真实热键/焦点/按键仍待验                                |
 | HotKeyShowWindow                                            | Ctrl+Alt+K       | ✅ `keyboard.showWindowGlobal`（A3 批次）：统一 `register_global_hotkeys` 注册集                                                                                  |
-| HotKeyEntryMenu                                             | None             | ❌ 条目菜单热键                                                                                                                                                   |
+| HotKeyEntryMenu                                             | None             | ⚠️ `keyboard.entryMenuGlobal` 默认空；所有已打开库的递归原生菜单及三项动作已接入，具名库/根直属条目增强；整批及三主题/320px合成回归通过，真实原生交互待验         |
 | CheckHotKeys                                                | true             | ➖ 热键冲突检查                                                                                                                                                   |
 | UrlOverrideEnabled                                          | true             | ✅ `integration.urlOverrideEnabled`：仅控制全局模板；条目覆盖和协议规则独立生效，默认 on                                                                          |
 | UrlOverride（全局 KeeUrlOverride 字符串）                   | ""               | ✅ `integration.urlOverride` 独立输入，精确保留命令空格；条目模板优先，展开后再匹配一次协议规则；桌面运行链                                                       |
@@ -321,7 +321,7 @@ NativeKeyTransformations ❌（原生 KDF 加速开关，SecPivot 固定用最�
 - 斑马纹、分组树连线、完整路径与 `QuickFindExcludeExpired` 已接入配置/消费点，剩余运行验证见逐项表
 - `CopyUrlsInsteadOfOpening` 已接入；`QuickFindSearchInPasswords` 尚未实现，需保持默认不读取密码的搜索边界
 - `MinimizeAfterLocking` / `MinimizeAfterAutoType`：需谨慎，前者低风险，后者涉及焦点交接
-- `HotKeyEntryMenu`：官方为全部打开库的层次化条目菜单，需独立实现；仅密码/选中条目/显示窗口热键见逐项运行边界
+- `HotKeyEntryMenu`：全部打开库的递归原生菜单、三动作和独立设置已实现；整批合成回归通过，真实原生弹出/焦点/剪贴板/输入仍见逐项运行边界
 
 **B 层 — 中等改动**
 

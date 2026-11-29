@@ -281,21 +281,87 @@ export function beginScreenCapture(): { release: () => void } {
  * is open, losing window focus locks immediately. Returns a cleanup.
  */
 export function installFocusLock(): () => void {
+  let disposed = false;
+  let blurred = false;
+  let generation = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancelQuery = () => {
+    generation++;
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  const protectedActivity = () =>
+    isVaultClosePending() ||
+    tcatoOverlayActivity.isActive() ||
+    screenCaptureActivity.isActive() ||
+    nativeCloseDialogActivity.isActive();
+  const checkBlur = () => {
+    cancelQuery();
+    if (disposed || !blurred || protectedActivity()) return;
+    if (!get(appSettings).security.lockOnFocusLoss || !vault.get()) return;
+    const sessionId = vault.getActiveSessionId();
+    if (!isTauriRuntime() || !sessionId) {
+      void lockVaultAutomatically();
+      return;
+    }
+    const epoch = vault.getSessionEpoch(sessionId);
+    const query = generation;
+    const current = () =>
+      !disposed &&
+      blurred &&
+      generation === query &&
+      vault.getActiveSessionId() === sessionId &&
+      vault.getSessionEpoch(sessionId) === epoch &&
+      !!vault.get() &&
+      get(appSettings).security.lockOnFocusLoss &&
+      !protectedActivity();
+    // A stalled IPC cannot grant an unbounded focus-lock exemption.
+    timer = setTimeout(() => {
+      timer = undefined;
+      if (!current()) return;
+      generation++;
+      void lockVaultAutomatically();
+    }, 1000);
+    void invoke<{ id: string; remainingMs: number } | null>("entry_menu_focus_lease", {
+      sessionId,
+    })
+      .catch(() => null)
+      .then((lease) => {
+        if (!current()) return;
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
+        if (
+          lease &&
+          typeof lease.id === "string" &&
+          lease.id.length > 0 &&
+          Number.isFinite(lease.remainingMs) &&
+          lease.remainingMs > 0 &&
+          lease.remainingMs <= 120_000
+        ) {
+          // Revalidate native foreground while main stays blurred: switching
+          // from the captured target to another app need not emit a new blur.
+          timer = setTimeout(checkBlur, Math.min(lease.remainingMs, 250));
+        } else {
+          void lockVaultAutomatically();
+        }
+      });
+  };
   const onBlur = () => {
-    if (isVaultClosePending()) return;
-    if (tcatoOverlayActivity.isActive()) return;
-    if (screenCaptureActivity.isActive()) return;
-    if (nativeCloseDialogActivity.isActive()) return;
-    if (!get(appSettings).security.lockOnFocusLoss) return;
-    if (!vault.get()) return;
-    void lockVaultAutomatically();
+    blurred = true;
+    checkBlur();
+  };
+  const onFocus = () => {
+    blurred = false;
+    cancelQuery();
   };
   window.addEventListener("blur", onBlur);
+  window.addEventListener("focus", onFocus);
   // Keep the promises: if the cleanup runs before listen() resolves, the
   // then-callback still unregisters, closing the unmount race.
   let stopOpen: Promise<UnlistenFn> | undefined;
   let stopClose: Promise<UnlistenFn> | undefined;
   let stopCloseDialog: Promise<UnlistenFn> | undefined;
+  let stopEntryMenu: Promise<UnlistenFn> | undefined;
   if (isTauriRuntime()) {
     stopOpen = listen("tcato-overlay-open", () => {
       setTcatoOverlayOpen(true);
@@ -306,12 +372,25 @@ export function installFocusLock(): () => void {
     stopCloseDialog = listen<boolean>("vault-close-dialog", (event) => {
       nativeCloseDialogActivity.setConfirmed(event.payload);
     });
+    stopEntryMenu = listen<{ id: string; active: boolean }>("entry-menu-focus-lease", () => {
+      // Both start and release invalidate an older in-flight reply. Events are
+      // hints; only the native query can admit a bounded, owner-scoped lease.
+      checkBlur();
+    });
   }
+  const stopActive = vault.activeId.subscribe(() => {
+    if (blurred) checkBlur();
+  });
   return () => {
+    disposed = true;
+    cancelQuery();
     window.removeEventListener("blur", onBlur);
+    window.removeEventListener("focus", onFocus);
+    stopActive();
     void stopOpen?.then((fn) => fn());
     void stopClose?.then((fn) => fn());
     void stopCloseDialog?.then((fn) => fn());
+    void stopEntryMenu?.then((fn) => fn());
     nativeCloseDialogActivity.setConfirmed(false);
   };
 }

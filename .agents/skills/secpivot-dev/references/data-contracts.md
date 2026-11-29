@@ -26,8 +26,7 @@ title, URL and notes remain empty. Terminal credential text stays literal.
 Windows global/TCATO dispatch uses foreground_external_window_title: reject
 missing/current-process PID, empty/oversized titles and a foreground HWND change
 during title read. Replay is the existing focus handoff; this check does not prove
-the eventual target window or real keystrokes. HotKeyEntryMenu remains separate
-and unimplemented. Native sequence/inheritance checks use180 independently
+the eventual target window or real keystrokes. HotKeyEntryMenu has its separate workspace menu described below. Native sequence/inheritance checks use180 independently
 executed official KeePassLib results; disposable KDBX and synthetic IPC tests
 do not establish WebView/client/OS keyboard interoperability. The native batch
 passes1218 unit tests plus2 ACL checks; frontend coverage is788 eventual passing
@@ -35,6 +34,38 @@ checks, with52 affected checks rerun after two new fixture corrections. The
 credential-control fixture retains the complete current close body using the
 renamed nonsecret pending_autotype stub. Verification is composite: earlier
 failed attempts are preserved and only affected/remaining checks are resumed.
+
+`keyboard.entryMenuGlobal` maps KeePass HotKeyEntryMenu, defaults to empty and
+is trimmed independently in TS; native container serde defaults preserve older
+config. Startup registers it after managed config/session/menu state exists,
+and config writes re-register it with the other global bindings. Desktop
+`entry_menu` owns native Menu event dispatch (Builder hook, independent of tray).
+Its UUIDv4 action IDs never contain entry/session IDs or field values. Each
+120-second request captures database sessionId/lifetime/revision; unknown/old
+IDs preserve the newer request, and known IDs consume it once. No new secret
+IPC payload or persisted foreground-title preference is introduced.
+
+`VaultSessions::entry_menu_databases` projects active and parked databases under
+the existing active -> registry lock order without switching the active vault.
+The tree includes root entries, recursive groups and recycle-bin content; title
+and username form sanitized labels, while password fields are read only after
+action admission. Limits are 4096 total group/entry nodes, 64 tree levels and
+200 label characters; oversized trees are refused with a localized native
+message. Database-named submenus/root entries extend the official EntryMenu tree.
+Native copy publication returns a generation only; credentials stay native.
+
+`entry_menu_focus_lease {sessionId}` is desktop-only and accepts only main. It
+returns null or `{id,remainingMs}` after checking the current active owner,
+every captured database lifetime/revision, close admission and foreground HWND.
+The popup FocusActivity shares its UUIDv4 request token and 120-second deadline;
+selection consumes the request and transfers activity once to a 10-second action.
+The main-window `entry-menu-focus-lease {id,active}` event is only an invalidation
+hint, never authorization. Cancel/failure/close/expiry release only the matching
+token/phase, with native menu destruction outside the state mutexes. On Windows,
+popup-return cleanup is queued after Muda's selected MenuEvent; a popup permit
+cannot clear a transferred action. The replay guard owns the action permit until
+the input thread finishes. Non-Windows foreground admission is unsupported and
+nonblocking popups retain only their bounded request, not a focus-lock bypass.
 
 `integration.autoTypeMatching` persists seven independently normalized booleans:
 matchTitle=true, matchUrl=false, matchHost=false, matchTags=false,

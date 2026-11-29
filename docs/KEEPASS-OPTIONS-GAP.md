@@ -1,5 +1,14 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+回收站仍展示，Auto-Type 继承禁用仍生效。整批前端798项、原生1233项与ACL2项，
+新焦点10/发布7项及既有依赖专项通过；类型/合同/构建/Clippy与最终格式覆盖。
+浅色中文、深色英文、自定义实际颜色与桌面/320px录制/移除/Esc取消通过。
+原生编译、重复卡片与测试路径失败记录保留，受影响/剩余检查按字节复用续跑。
+实际原生弹出/焦点/剪贴板/按键互操作待验，不能据设置卡片关闭平台 TODO。
+
 > 本文只覆盖 Options 对话框可见项。KeePass `KeePass.config.xml` 的完整配置面（源码级穷举，字段过百）见 [KEEPASS-CONFIG-INVENTORY.md](KEEPASS-CONFIG-INVENTORY.md)。
 
 证据来源：KeePass 2.57 官方手册镜像 [keepass.cool 2.57](https://keepass.cool/2.x/2.57/Lapersonnalisation.html)、[keepass.info search 帮助](https://keepass.info/help/base/search.html#mode_se)、官方 changelog 转载（[2.39 Large Entries](https://www.neowin.net/news/keepass-password-safe-2391/#1)、[2.53 报告对话框筛选框](https://www.3dfxzone.it/files/?object=html&objid=21228)）、开源镜像 [dlech/KeePass2.x](https://github.com/dlech/KeePass2.x)。外部资料只作导航，最终以 SecPivot 本地源码为准。

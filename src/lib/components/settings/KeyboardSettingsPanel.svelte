@@ -37,6 +37,12 @@
       label: "keyboard.autoTypeSelected",
       description: "keyboard.autoTypeSelectedDesc",
     },
+    {
+      target: "entryMenu",
+      key: "entryMenuGlobal",
+      label: "keyboard.entryMenu",
+      description: "keyboard.entryMenuDesc",
+    },
   ] as const;
 
   function change<K extends keyof KeyboardSettings>(key: K, value: KeyboardSettings[K]): void {
@@ -112,6 +118,7 @@
     else if (target === "autoTypeSelected") change("autoTypeSelectedGlobal", shortcut);
     else if (target === "tcato") change("tcatoSummonGlobal", shortcut);
     else if (target === "showWindow") change("showWindowGlobal", shortcut);
+    else if (target === "entryMenu") change("entryMenuGlobal", shortcut);
     else setBinding(target, shortcut);
   }
 

@@ -227,6 +227,7 @@ pub(crate) fn cleanup_closed_workspace(app: &tauri::AppHandle) {
     app.state::<vault::AttachmentTempStore>().discard_all();
     #[cfg(desktop)]
     {
+        crate::entry_menu::clear(app);
         crate::commands::tcato::clear_tcato_target(app);
         if let Some(window) = app.get_webview_window(crate::commands::tcato::TCATO_WINDOW_LABEL) {
             let _ = window.close();

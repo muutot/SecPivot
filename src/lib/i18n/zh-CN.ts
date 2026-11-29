@@ -751,6 +751,10 @@ export const zhCN = {
   "shortcuts.autotype.description": "遵循条目/分组序列，默认序列不提交；输入框与弹窗中不触发。",
   "shortcuts.autotype-password.label": "仅填选中条目密码",
   "shortcuts.autotype-password.description": "只填写选中条目的密码，不提交；默认未绑定。",
+
+  "keyboard.entryMenu": "全局条目菜单热键",
+  "keyboard.entryMenuDesc":
+    "打开所有已打开数据库的原生条目菜单，选择自动填充、复制用户名或密码。未绑定时禁用。",
   "keyboard.showWindow": "全局显示窗口热键",
   "keyboard.showWindowDesc": "KeePass 对齐（默认 Ctrl+Alt+K）：任意界面按热键把主窗口调到前台",
   "keyboard.autoTypeDesc":

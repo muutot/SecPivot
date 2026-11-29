@@ -345,6 +345,7 @@ export const DEFAULT_KEYBOARD_SETTINGS: KeyboardSettings = {
   autoTypeSelectedGlobal: "",
   tcatoSummonGlobal: "",
   showWindowGlobal: "",
+  entryMenuGlobal: "",
   shortcuts: {},
 };
 
@@ -1224,6 +1225,10 @@ export function normalizeSettings(
       typeof k?.showWindowGlobal === "string" && k.showWindowGlobal.trim()
         ? k.showWindowGlobal.trim()
         : (fallback.keyboard?.showWindowGlobal ?? ""),
+    entryMenuGlobal:
+      typeof k?.entryMenuGlobal === "string"
+        ? k.entryMenuGlobal.trim()
+        : (fallback.keyboard?.entryMenuGlobal ?? ""),
     shortcuts: {},
   };
   if (k && typeof k.shortcuts === "object" && k.shortcuts !== null) {
