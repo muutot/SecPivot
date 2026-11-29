@@ -67,6 +67,7 @@ const backend = {
       case "get_history_entry_properties":
       case "update_entry_flags":
       case "update_entry_autotype":
+      case "update_custom_field":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -197,6 +198,53 @@ test("metadata history no-op replies stay clean and closed-origin replies are re
     assert.equal((await late)[0].status, "rejected");
     assert.equal(vault.get(), null);
   }
+});
+
+test("custom field requests retain exact text, protection and originating sessions", async () => {
+  for (const protectedField of [false, true]) {
+    const owner = await fixture();
+    await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    const other = vault.getActiveSessionId();
+    const task = vault.callInSession(owner, () =>
+      vault.updateCustomFieldValue(
+        "synthetic-entry",
+        " Source ",
+        " synthetic value ",
+        protectedField,
+      ),
+    );
+    assert.equal(pending[0].command, "update_custom_field");
+    assert.deepEqual(pending[0].args, {
+      sessionId: owner,
+      uuid: "synthetic-entry",
+      name: " Source ",
+      value: " synthetic value ",
+      protected: protectedField,
+    });
+    pending[0].resolve(snapshot(owner, 2));
+    assert.equal((await task).revision, 2);
+    assert.equal(vault.getActiveSessionId(), other);
+    assert.equal(vault.get().revision, 1);
+  }
+});
+
+test("custom field no-op, refusal and closed-origin replies preserve renderer state", async () => {
+  const owner = await fixture();
+  const run = () => vault.updateCustomFieldValue("synthetic-entry", "Source", "", true);
+  const noop = run();
+  pending[0].resolve(snapshot(owner, 1));
+  assert.equal((await noop).revision, 1);
+  assert.equal(vault.get().dirty, false);
+  const before = vault.get();
+  const refused = Promise.allSettled([run()]);
+  pending[1].reject(new Error("Synthetic field refusal"));
+  assert.equal((await refused)[0].status, "rejected");
+  assert.equal(vault.get(), before);
+  const late = Promise.allSettled([run()]);
+  await vault.closeAll();
+  pending[2].resolve(snapshot(owner, 2));
+  assert.equal((await late)[0].status, "rejected");
+  assert.equal(vault.get(), null);
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {

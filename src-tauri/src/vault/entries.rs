@@ -494,7 +494,7 @@ impl VaultSession {
         if !changed {
             return self.snapshot_without_icons();
         }
-        self.edit_entry_metadata(id, move |entry| {
+        self.edit_entry_metadata(id, move |entry, _| {
             if let Some(value) = override_write {
                 entry.override_url = value;
             }
@@ -504,30 +504,41 @@ impl VaultSession {
             if let Some(value) = parsed_color {
                 entry.foreground_color = value;
             }
+            Ok(true)
         })
     }
 
     /// Commit a validated, effective metadata change with one complete backup.
-    /// Candidate mutation keeps publication failures from altering the session.
+    /// The callback reports effective changes after any dependent-field refresh.
+    /// Failed and unchanged candidates never alter the session.
     fn edit_entry_metadata(
         &mut self,
         id: EntryId,
-        edit: impl FnOnce(&mut EntryMut<'_>),
+        edit: impl FnOnce(&mut EntryMut<'_>, &EntryRef<'_>) -> Result<bool, String>,
     ) -> Result<VaultState, String> {
         let db = self.require_db()?;
+        let before = db.entry(id).ok_or("条目不存在")?;
         let (cap, max_size) = history_limits(&db.meta);
         let mut candidate = db.clone();
+        let changed;
         {
             let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
             {
                 let mut tracked = entry.track_changes();
                 let mut current = tracked.as_mut();
-                edit(&mut current);
-                current.times.last_modification = Some(Times::now());
+                changed = edit(&mut current, &before)?;
+                if changed {
+                    current.times.last_modification = Some(Times::now());
+                }
             }
-            trim_entry_history(&mut entry, cap);
-            let sizes = snapshot_sizes(&entry.as_ref());
-            trim_entry_history_by_size(&mut entry, max_size, &sizes);
+            if changed {
+                trim_entry_history(&mut entry, cap);
+                let sizes = snapshot_sizes(&entry.as_ref());
+                trim_entry_history_by_size(&mut entry, max_size, &sizes);
+            }
+        }
+        if !changed {
+            return self.snapshot_without_icons();
         }
         let original = self.db.replace(candidate);
         let dirty = self.dirty;
@@ -599,7 +610,7 @@ impl VaultSession {
     /// (and every other custom field) untouched. `protected` keeps or drops the
     /// KDBX protected flag for this field; reserved/standard column names are
     /// rejected so this never clobbers Title/UserName/… . A history snapshot is
-    /// recorded like the other mutations.
+    /// recorded for effective changes; normalized no-ops preserve publication.
     pub fn update_custom_field(
         &mut self,
         uuid: &str,
@@ -612,37 +623,21 @@ impl VaultSession {
             return Err("自定义字段名称无效".to_owned());
         }
         let id = parse_entry_id(uuid)?;
-        let (cap, max_history_size) = {
-            let db = self.require_db()?;
-            history_limits(&db.meta)
-        };
-        {
-            let db = self.require_db_mut()?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            super::linked_fields::read(&entry.as_ref())?;
-            {
-                let mut tracked = entry.track_changes();
-                super::linked_fields::detach(&mut tracked.as_mut(), &field_name)?;
-                tracked.set(
-                    field_name.clone(),
-                    if protected {
-                        Value::protected(value.to_owned())
-                    } else {
-                        Value::unprotected(value.to_owned())
-                    },
-                );
-                super::linked_fields::refresh(&mut tracked.as_mut());
-                tracked.times.last_modification = Some(Times::now());
-            }
-            // Trim after the tracking scope drops: `EntryTrack::drop` appends
-            // the pre-change snapshot, so trimming inside the scope would run
-            // before the snapshot lands and let history grow to cap + 1.
-            trim_entry_history(&mut entry, cap);
-            let sizes = snapshot_sizes(&entry.as_ref());
-            trim_entry_history_by_size(&mut entry, max_history_size, &sizes);
-        }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.edit_entry_metadata(id, move |entry, before| {
+            super::linked_fields::detach(entry, &field_name)?;
+            entry.set(
+                field_name,
+                if protected {
+                    Value::protected(value.to_owned())
+                } else {
+                    Value::unprotected(value.to_owned())
+                },
+            );
+            super::linked_fields::refresh(entry);
+            // A same-value alias detachment or stale dependent repair is still
+            // a change. Value equality also distinguishes protection flags.
+            Ok(entry.fields != before.fields)
+        })
     }
 
     /// Move an entry into another group (used by drag-and-drop).
@@ -1563,7 +1558,10 @@ impl VaultSession {
         if entry.autotype == autotype {
             return self.snapshot_without_icons();
         }
-        self.edit_entry_metadata(id, move |entry| entry.autotype = autotype)
+        self.edit_entry_metadata(id, move |entry, _| {
+            entry.autotype = autotype;
+            Ok(true)
+        })
     }
 
     /// Update a group's Auto-Type settings. A missing/null enabled flag

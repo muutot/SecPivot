@@ -517,6 +517,16 @@ log, file operation, clipboard access or replay path is introduced; synthetic
 temporary KDBX tests cover preservation, rollback and restore/undo. This changes
 these two metadata APIs, not all entry-edit or process-memory guarantees.
 
+Standalone custom-field edits now use that candidate/history/publication boundary.
+The fallible callback compares native fields, including protection and refreshed
+linked values, with the original entry. Same text can still detach an alias or
+repair a stale dependent value; only an equal final field map is inert. A refused
+callback or snapshot keeps protected fields, complete history, cache, revision and
+pending reload offer intact. Explicit protection changes retain the old protected
+value in history; an effective edit still applies count/byte limits. Ordinary
+snapshots/history retain existing masking. This adds no secret projection or
+clipboard/replay path and does not establish whole-process memory erasure.
+
 Entry-exchange retains the stored AutoType None/UseClipboard metadata option
 instead of silently replacing it with None. Preparation validates the known
 0/1 integer domain and resolves native configuration before insertion; unknown
