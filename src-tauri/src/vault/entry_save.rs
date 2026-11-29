@@ -1,8 +1,8 @@
 //! One logical editor submission: validate, mutate a candidate, publish once.
 use super::helpers::{parse_entry_id, resolve_group_id};
 use super::serialize::{
-    decode_attachments, parse_color, sync_attachments, sync_custom_fields, trim_entry_history,
-    trim_entry_history_by_size, write_fields, AttachmentPayload,
+    decode_attachments, parse_color, sync_attachments, sync_custom_fields, write_fields,
+    AttachmentPayload,
 };
 use super::*;
 use keepass::db::{AutoType, Color, EntryMut, Value};
@@ -201,20 +201,10 @@ impl VaultSession {
             .as_ref()
             .map(|input| super::entries::build_entry_autotype(input, existing_autotype.as_ref()));
         let payloads = decode_attachments(&request.input.attachments)?;
-        let (cap, max_size) = super::entries::history_limits(&db.meta);
-        let mut candidate = db.clone();
-        let uuid = if let Some(id) = id {
-            let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
-            if entry.parent_mut().id() != group_id {
-                entry
-                    .move_to(group_id)
-                    .map_err(|e| format!("移动条目失败: {e}"))?;
-                entry.times.location_changed = Some(keepass::db::Times::now());
-            }
-            {
-                let mut tracked = entry.track_changes();
+        if let Some(id) = id {
+            let state = self.edit_full_entry(id, group_id, |entry| {
                 write_editor_fields(
-                    &mut tracked.as_mut(),
+                    entry,
                     request,
                     &payloads,
                     &autotype,
@@ -222,13 +212,14 @@ impl VaultSession {
                     changed.then_some(rules.as_ref()),
                     links_changed.then_some(links.as_ref()),
                 );
-                tracked.times.last_modification = Some(keepass::db::Times::now());
-            }
-            trim_entry_history(&mut entry, cap);
-            let sizes = super::entries::snapshot_sizes(&entry.as_ref());
-            trim_entry_history_by_size(&mut entry, max_size, &sizes);
-            entry.id().to_string()
-        } else {
+            })?;
+            return Ok(EntrySaveResult {
+                uuid: id.to_string(),
+                state,
+            });
+        }
+        let mut candidate = db.clone();
+        let uuid = {
             let mut group = candidate.group_mut(group_id).ok_or("目标分组不存在")?;
             let mut entry = group.add_entry();
             write_editor_fields(
@@ -242,22 +233,7 @@ impl VaultSession {
             );
             entry.id().to_string()
         };
-        let original = self.db.replace(candidate);
-        let dirty = self.dirty;
-        let revision = self.revision;
-        let modified = self.modified_at.clone();
-        let cache = self.cached_snapshot.take();
-        self.mark_dirty();
-        match self.snapshot_without_icons() {
-            Ok(state) => Ok(EntrySaveResult { uuid, state }),
-            Err(error) => {
-                self.db = original;
-                self.dirty = dirty;
-                self.revision = revision;
-                self.modified_at = modified;
-                self.cached_snapshot = cache;
-                Err(error)
-            }
-        }
+        let state = self.publish_entry_candidate(candidate)?;
+        Ok(EntrySaveResult { uuid, state })
     }
 }

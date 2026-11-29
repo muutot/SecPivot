@@ -70,6 +70,8 @@ const backend = {
       case "update_custom_field":
       case "update_entries":
       case "add_attachments":
+      case "update_entry":
+      case "save_entry":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -320,6 +322,82 @@ test("attachment edit no-op, refusal and closed-origin replies preserve renderer
   pending[2].resolve(snapshot(owner, 2));
   assert.equal((await late)[0].status, "rejected");
   assert.equal(vault.get(), null);
+});
+
+test("full editor updates retain exact requests, UUIDs and the originating session", async () => {
+  for (const modern of [false, true]) {
+    const owner = await fixture();
+    await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    const other = vault.getActiveSessionId();
+    const input = {
+      groupUuid: "synthetic-destination",
+      title: " Synthetic ",
+      username: "",
+      password: " synthetic-new ",
+      url: "https://synthetic.example",
+      notes: " synthetic note ",
+      customFields: [{ name: "Source", value: "", protected: true }],
+      attachments: [{ name: "empty.bin", data: "" }],
+    };
+    const request = {
+      target: { mode: "edit", uuid: "synthetic-entry" },
+      input,
+      autoType: { enabled: false, associations: [] },
+      flags: { qualityCheck: false },
+    };
+    const task = vault.callInSession(owner, () =>
+      modern ? vault.saveEntry(request) : vault.updateEntry("synthetic-entry", input),
+    );
+    assert.equal(pending[0].command, modern ? "save_entry" : "update_entry");
+    assert.deepEqual(
+      pending[0].args,
+      modern ? { sessionId: owner, request } : { sessionId: owner, uuid: "synthetic-entry", input },
+    );
+    pending[0].resolve(
+      modern ? { uuid: "synthetic-entry", state: snapshot(owner, 2) } : snapshot(owner, 2),
+    );
+    const result = await task;
+    assert.equal((modern ? result.state : result).revision, 2);
+    if (modern) assert.equal(result.uuid, "synthetic-entry");
+    assert.equal(vault.getActiveSessionId(), other);
+    assert.equal(vault.get().revision, 1);
+  }
+});
+
+test("full editor no-op, refusal and closed-origin replies preserve renderer state", async () => {
+  for (const modern of [false, true]) {
+    const owner = await fixture();
+    const input = {
+      groupUuid: "root",
+      title: "Synthetic",
+      username: "",
+      password: "",
+      url: "",
+      notes: "",
+    };
+    const request = { target: { mode: "edit", uuid: "synthetic-entry" }, input };
+    const run = () =>
+      modern ? vault.saveEntry(request) : vault.updateEntry("synthetic-entry", input);
+    const reply = (revision) =>
+      modern
+        ? { uuid: "synthetic-entry", state: snapshot(owner, revision) }
+        : snapshot(owner, revision);
+    const noop = run();
+    pending[0].resolve(reply(1));
+    const result = await noop;
+    assert.equal((modern ? result.state : result).revision, 1);
+    assert.equal(vault.get().dirty, false);
+    const before = vault.get();
+    const refused = Promise.allSettled([run()]);
+    pending[1].reject(new Error("Synthetic full editor refusal"));
+    assert.equal((await refused)[0].status, "rejected");
+    assert.equal(vault.get(), before);
+    const late = Promise.allSettled([run()]);
+    await vault.closeAll();
+    pending[2].resolve(reply(2));
+    assert.equal((await late)[0].status, "rejected");
+    assert.equal(vault.get(), null);
+  }
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {

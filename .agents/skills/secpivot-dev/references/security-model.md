@@ -1,5 +1,18 @@
 # Security Model
 
+Full editor edits now share a candidate/history/movement transaction. Equality
+compares native protected values and complete entry attributes within the backend;
+binary IDs and bookkeeping cannot manufacture a content version. Equal submissions
+retain all session/history state. Pure moves preserve content time/history while
+updating native location provenance; combined edits back up the full original
+before the move. Complete prior protected fields, binary leases and history limits
+remain enforced. Editor creation and both full-edit APIs use the shared publication
+rollback, including a pending external-reload offer. Invalid input, failed snapshot
+or a closed target cannot leave adopted content, movement, history or publication
+state. The existing writer normalization, save-degradation memory edits, secret
+projections and restore location rule remain. Synthetic controls add no actual
+WebView/provider/clipboard or whole-process erasure guarantee.
+
 Standalone attachment additions/replacements now run in a database candidate under
 the existing EntryTrack lease boundary. Final equality compares borrowed native
 bytes/protection by exact name, including empty values; new local IDs do not cause

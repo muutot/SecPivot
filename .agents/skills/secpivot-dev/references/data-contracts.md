@@ -1,5 +1,20 @@
 # Data Contracts
 
+Full editing through `save_entry` and `update_entry` shares
+`entries.rs::edit_full_entry`. Final native equality covers all fields/protection,
+Auto-Type (including obfuscation/ordered associations), tags, CustomData, icon,
+both colors, override, quality and raw creation/expiry/enabled values; binaries
+compare resolved bytes/protection by name. Accounting and movement are independent.
+Equal submissions discard candidate tracking/IDs and keep history/times/dirty/
+revision/cache/selections and pending reload. Pure moves discard the content
+candidate, then update only parent/previous-parent/LocationChanged and publish once;
+content modification time and history (including absent history) stay intact.
+Combined changes back up the complete original before moving and apply count/byte
+limits. Restore retains the current location under its existing rules. All full
+edits and editor creation now use `publish_entry_candidate`, including pending
+reload rollback on snapshot failure. Validation, native write normalization,
+managed rule/link behavior, save-degradation edits and IPC envelopes remain.
+
 `add_attachments` now uses `edit_entry_metadata` and its shared candidate
 publication boundary. All payloads still decode before mutation; skipped/empty
 payload requests retain the existing no-op behavior. Incoming names remain exact,

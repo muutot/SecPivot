@@ -1,0 +1,665 @@
+//! Full synthetic editor transactions, including independent movement semantics.
+use super::*;
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use keepass::db::{
+    AutoType, AutoTypeAssociation, CustomDataItem, CustomDataValue, DataTransferObfuscation,
+    EntryId, Value,
+};
+use serde_json::json;
+
+fn old_time() -> chrono::NaiveDateTime {
+    chrono::NaiveDate::from_ymd_opt(2020, 1, 2)
+        .unwrap()
+        .and_hms_opt(3, 4, 5)
+        .unwrap()
+}
+fn fixture() -> (tempfile::TempDir, VaultSession, EntryId, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("synthetic-full-editor.kdbx");
+    let mut session = VaultSession::default();
+    session
+        .create(&path, "synthetic-master", "Aes", "Aes256", "None", None)
+        .unwrap();
+    let input:EntryInput=serde_json::from_value(json!({
+        "groupUuid":"root","title":"Synthetic","username":"synthetic-user","password":"synthetic-password",
+        "url":"https://synthetic.example","notes":"synthetic-note","tags":"one, two","color":"#112233",
+        "customFields":[{"name":"Source","value":"synthetic-secret","protected":true}]
+    })).unwrap();
+    let state = session.add_entry(&input).unwrap();
+    let id = helpers::parse_entry_id(&state.root.entries[0].uuid).unwrap();
+    let state = session
+        .add_group(
+            &serde_json::from_value(json!({"parentUuid":"root","name":"Synthetic destination"}))
+                .unwrap(),
+        )
+        .unwrap();
+    let destination = state.root.children[0].uuid.clone();
+    {
+        let mut e = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        e.add_attachment("target.bin", Value::protected(vec![1, 2, 3]));
+        e.add_attachment("empty.bin", Value::unprotected(Vec::<u8>::new()));
+        e.autotype = Some(AutoType {
+            enabled: true,
+            default_sequence: Some("{USERNAME}".into()),
+            data_transfer_obfuscation: DataTransferObfuscation::UseClipboard,
+            associations: vec![AutoTypeAssociation {
+                window: "Synthetic original *".into(),
+                sequence: "{PASSWORD}{ENTER}".into(),
+            }],
+        });
+        e.override_url = Some("cmd://synthetic/{PASSWORD}".into());
+        e.foreground_color = Some("#AABBCC".parse().unwrap());
+        e.custom_data.insert(
+            "synthetic.binary".into(),
+            CustomDataItem {
+                value: Some(CustomDataValue::Binary(vec![4, 5])),
+                last_modification_time: Some(old_time()),
+            },
+        );
+        e.times.last_modification = Some(old_time());
+        e.times.location_changed = Some(old_time());
+    }
+    session.mark_dirty();
+    reopen(&dir, &mut session);
+    (dir, session, id, destination)
+}
+fn reopen(dir: &tempfile::TempDir, session: &mut VaultSession) {
+    session.save().unwrap();
+    session.close();
+    session
+        .open(
+            &dir.path().join("synthetic-full-editor.kdbx"),
+            "synthetic-master",
+            None,
+        )
+        .unwrap();
+}
+fn input_from(session: &VaultSession, id: EntryId) -> EntryInput {
+    let db = session.require_db().unwrap();
+    let e = db.entry(id).unwrap();
+    EntryInput {
+        group_uuid: if e.parent().id() == db.root().id() {
+            ROOT_GROUP_UUID.into()
+        } else {
+            e.parent().id().to_string()
+        },
+        title: e.get(FIELD_TITLE).unwrap_or_default().into(),
+        username: e.get(FIELD_USERNAME).unwrap_or_default().into(),
+        password: e.get(FIELD_PASSWORD).unwrap_or_default().into(),
+        url: e.get(FIELD_URL).unwrap_or_default().into(),
+        notes: e.get(FIELD_NOTES).unwrap_or_default().into(),
+        totp: e.get(FIELD_OTP).map(str::to_owned),
+        expires: if e.times.expires == Some(true) {
+            e.times.expiry.map(serialize::format_iso)
+        } else {
+            None
+        },
+        icon: None,
+        color: e.background_color.as_ref().map(ToString::to_string),
+        tags: Some(e.tags.join(", ")),
+        custom_fields: e
+            .fields
+            .iter()
+            .filter(|(name, _)| !RESERVED_FIELDS.contains(&name.as_str()))
+            .map(|(name, value)| CustomField {
+                name: name.clone(),
+                value: value.get().clone(),
+                protected: value.is_protected(),
+            })
+            .collect(),
+        attachments: e
+            .attachments_named()
+            .map(|(name, _)| AttachmentInput {
+                name: name.into(),
+                data: None,
+            })
+            .collect(),
+    }
+}
+fn request(id: EntryId, input: EntryInput) -> EntrySaveRequest {
+    EntrySaveRequest {
+        target: entry_save::EntrySaveTarget::Edit {
+            uuid: id.to_string(),
+        },
+        input,
+        auto_type: None,
+        flags: None,
+        website_rules: None,
+        linked_fields: None,
+    }
+}
+fn run(
+    session: &mut VaultSession,
+    id: EntryId,
+    modern: bool,
+    request: &EntrySaveRequest,
+) -> Result<VaultState, String> {
+    if modern {
+        let result = session.save_entry(request)?;
+        assert_eq!(result.uuid, id.to_string());
+        Ok(result.state)
+    } else {
+        session.update_entry(&id.to_string(), &request.input)
+    }
+}
+fn state(session: &VaultSession) -> (bool, u64, String, serde_json::Value) {
+    (
+        session.dirty,
+        session.revision,
+        session.modified_at.clone(),
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+    )
+}
+#[derive(PartialEq)]
+struct LogicalEntry {
+    fields: std::collections::BTreeMap<String, (bool, String)>,
+    binaries: std::collections::BTreeMap<String, (bool, Vec<u8>)>,
+    auto_type: Option<AutoType>,
+    tags: Vec<String>,
+    custom_data: std::collections::HashMap<String, CustomDataItem>,
+    icon: Option<keepass::db::Icon>,
+    foreground: Option<keepass::db::Color>,
+    background: Option<keepass::db::Color>,
+    override_url: Option<String>,
+    quality: bool,
+    created: Option<chrono::NaiveDateTime>,
+    expiry: Option<chrono::NaiveDateTime>,
+    expires: Option<bool>,
+}
+fn logical(session: &VaultSession, id: EntryId) -> LogicalEntry {
+    let e = session.require_db().unwrap().entry(id).unwrap();
+    let fields: std::collections::BTreeMap<_, _> = e
+        .fields
+        .iter()
+        .map(|(n, v)| (n.clone(), (v.is_protected(), v.get().clone())))
+        .collect();
+    let binaries: std::collections::BTreeMap<_, _> = e
+        .attachments_named()
+        .map(|(n, v)| (n.to_owned(), (v.data.is_protected(), v.data.get().clone())))
+        .collect();
+    LogicalEntry {
+        fields,
+        binaries,
+        auto_type: e.autotype.clone(),
+        tags: e.tags.clone(),
+        custom_data: e.custom_data.clone(),
+        icon: e.icon().cloned(),
+        foreground: e.foreground_color.clone(),
+        background: e.background_color.clone(),
+        override_url: e.override_url.clone(),
+        quality: e.quality_check,
+        created: e.times.creation,
+        expiry: e.times.expiry,
+        expires: e.times.expires,
+    }
+}
+
+#[test]
+fn full_editor_history_normalized_noops_keep_clean_dirty_cache_times_and_selections() {
+    let mut results = Vec::new();
+    for modern in [false, true] {
+        for dirty in [false, true] {
+            let (dir, mut session, id, _) = fixture();
+            session
+                .update_custom_field(&id.to_string(), "Source", "synthetic-new", true)
+                .unwrap();
+            session
+                .update_custom_field(&id.to_string(), "Source", "synthetic-secret", true)
+                .unwrap();
+            reopen(&dir, &mut session);
+            if dirty {
+                session
+                    .update_entry_flags(&id.to_string(), None, Some(false), None)
+                    .unwrap();
+            }
+            session.snapshot().unwrap();
+            let original = session.require_db().unwrap().clone();
+            let previous = state(&session);
+            let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+            let mut input = input_from(&session, id);
+            input.tags = Some(" one , two ".into());
+            input
+                .attachments
+                .iter_mut()
+                .find(|a| a.name == "target.bin")
+                .unwrap()
+                .data = Some(" AQID \r\n".into());
+            let request = request(id, input);
+            for _ in 0..2 {
+                let result = run(&mut session, id, modern, &request).unwrap();
+                results.push((
+                    modern,
+                    dirty,
+                    result.dirty == dirty,
+                    state(&session) == previous,
+                    session.require_db().unwrap() == &original,
+                    session
+                        .get_history_entry_properties(
+                            &id.to_string(),
+                            selected.index,
+                            &selected.selection_token,
+                        )
+                        .is_ok(),
+                ));
+            }
+        }
+    }
+    assert!(
+        results.iter().all(|r| r.2 && r.3 && r.4 && r.5),
+        "inert full editor results (modern,dirty,clean,publication,native,selection): {results:?}"
+    );
+}
+
+#[test]
+fn full_editor_history_content_change_records_complete_prior_values_and_restores_undo() {
+    for modern in [false, true] {
+        let (dir, mut session, id, _) = fixture();
+        let original = session.require_db().unwrap().clone();
+        let before = logical(&session, id);
+        let mut input = input_from(&session, id);
+        input.title = "Synthetic changed".into();
+        input.username = "synthetic-new-user".into();
+        input.password = "synthetic-new-password".into();
+        input.url = "https://new.synthetic.example".into();
+        input.notes = "synthetic-new-note".into();
+        input.expires = Some("2030-01-02T03:04:05Z".into());
+        input.icon = Some(Some(7));
+        input.color = Some("#445566".into());
+        input.tags = Some("three".into());
+        input
+            .custom_fields
+            .iter_mut()
+            .find(|f| f.name == "Source")
+            .unwrap()
+            .value = "synthetic-new-secret".into();
+        input
+            .attachments
+            .iter_mut()
+            .find(|a| a.name == "target.bin")
+            .unwrap()
+            .data = Some(BASE64.encode([9, 8, 7]));
+        let mut request = request(id, input);
+        if modern {
+            request.auto_type=Some(serde_json::from_value(json!({"enabled":false,"defaultSequence":" {PASSWORD} ","associations":[{"window":" Synthetic changed * ","sequence":"{ENTER}"}]})).unwrap());
+            request.flags=Some(serde_json::from_value(json!({"overrideUrl":"https://new.synthetic.example","qualityCheck":false,"foregroundColor":"#778899"})).unwrap());
+        }
+        let revision = session.revision;
+        let result = run(&mut session, id, modern, &request).unwrap();
+        assert_eq!(result.revision, revision + 1);
+        assert!(result.dirty);
+        let e = session.require_db().unwrap().entry(id).unwrap();
+        let old = e.historical(0).unwrap();
+        assert_eq!(e.history.as_ref().unwrap().get_entries().len(), 1);
+        assert!(old.content_eq(&original.entry(id).unwrap()));
+        assert_eq!(old.times, original.entry(id).unwrap().times);
+        assert!(e.custom_data == original.entry(id).unwrap().custom_data);
+        assert_eq!(
+            e.autotype.as_ref().unwrap().data_transfer_obfuscation,
+            DataTransferObfuscation::UseClipboard
+        );
+        assert_eq!(e.autotype.as_ref().unwrap().enabled, !modern);
+        assert_eq!(e.fields[FIELD_PASSWORD].get(), "synthetic-new-password");
+        assert!(!serde_json::to_string(&result)
+            .unwrap()
+            .contains("synthetic-new-password"));
+        let after = logical(&session, id);
+        reopen(&dir, &mut session);
+        assert!(logical(&session, id) == after);
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        session
+            .restore_entry_version(&id.to_string(), selected.index, &selected.selection_token)
+            .unwrap();
+        assert!(logical(&session, id) == before);
+        let undo = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        session
+            .restore_entry_version(&id.to_string(), undo.index, &undo.selection_token)
+            .unwrap();
+        assert!(logical(&session, id) == after);
+    }
+}
+
+#[test]
+fn full_editor_history_pure_moves_keep_history_and_content_times_combined_moves_back_up_origin() {
+    for modern in [false, true] {
+        for content in [false, true] {
+            let (dir, mut session, id, destination) = fixture();
+            if !content {
+                let mut e = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+                e.history = None;
+                e.times.last_access = None;
+                e.times.usage_count = None;
+            }
+            let before = session.require_db().unwrap().clone();
+            let previous = logical(&session, id);
+            let mut input = input_from(&session, id);
+            input.group_uuid = destination.clone();
+            if content {
+                input.title = "Synthetic moved content".into();
+            }
+            let request = request(id, input);
+            let revision = session.revision;
+            let result = run(&mut session, id, modern, &request).unwrap();
+            assert_eq!(result.revision, revision + 1);
+            assert!(result.dirty);
+            let e = session.require_db().unwrap().entry(id).unwrap();
+            assert_eq!(e.parent().id().to_string(), destination);
+            assert_ne!(
+                e.times.location_changed,
+                before.entry(id).unwrap().times.location_changed
+            );
+            assert_eq!(
+                e.previous_parent().unwrap().id(),
+                before.entry(id).unwrap().parent().id()
+            );
+            if content {
+                let old = e.historical(0).unwrap();
+                assert!(old.content_eq(&before.entry(id).unwrap()));
+                assert_eq!(
+                    old.times,
+                    before.entry(id).unwrap().times,
+                    "combined move backed up post-move timestamps"
+                );
+                assert_eq!(old.parent().id(), before.entry(id).unwrap().parent().id());
+            } else {
+                assert!(e.history.is_none(), "pure move added or normalized history");
+                assert_eq!(
+                    e.times.last_modification,
+                    before.entry(id).unwrap().times.last_modification
+                );
+                assert_eq!(
+                    e.times.last_access,
+                    before.entry(id).unwrap().times.last_access
+                );
+                assert_eq!(e.times.usage_count, None);
+                assert!(logical(&session, id) == previous);
+                assert_eq!(
+                    session.require_db().unwrap().num_attachments(),
+                    before.num_attachments()
+                );
+            }
+            let revision = session.revision;
+            run(&mut session, id, modern, &request).unwrap();
+            assert_eq!(session.revision, revision);
+            reopen(&dir, &mut session);
+            assert_eq!(
+                session
+                    .require_db()
+                    .unwrap()
+                    .entry(id)
+                    .unwrap()
+                    .parent()
+                    .id()
+                    .to_string(),
+                destination
+            );
+            assert_eq!(
+                session.get_entry_history(&id.to_string()).unwrap().len(),
+                usize::from(content)
+            );
+            if content {
+                let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+                let location = session
+                    .require_db()
+                    .unwrap()
+                    .entry(id)
+                    .unwrap()
+                    .times
+                    .location_changed;
+                session
+                    .restore_entry_version(
+                        &id.to_string(),
+                        selected.index,
+                        &selected.selection_token,
+                    )
+                    .unwrap();
+                let restored = session.require_db().unwrap().entry(id).unwrap();
+                assert_eq!(restored.parent().id().to_string(), destination);
+                assert_eq!(restored.times.location_changed, location);
+                assert!(logical(&session, id) == previous);
+            }
+        }
+    }
+}
+
+#[test]
+fn full_editor_history_raw_expiry_protection_and_editor_only_properties_count_once() {
+    for (modern, mode) in [
+        (false, "expiry"),
+        (true, "expiry"),
+        (false, "protection"),
+        (true, "protection"),
+        (false, "binary"),
+        (true, "binary"),
+        (true, "autotype"),
+        (true, "override"),
+        (true, "foreground"),
+        (true, "quality"),
+        (true, "rules"),
+        (true, "links"),
+    ] {
+        let (_dir, mut session, id, _) = fixture();
+        if mode == "expiry" {
+            let mut e = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+            e.times.expiry = Some(old_time());
+            e.times.expires = None;
+        }
+        if mode == "protection" {
+            session
+                .require_db_mut()
+                .unwrap()
+                .entry_mut(id)
+                .unwrap()
+                .set(FIELD_USERNAME, Value::protected("synthetic-user"));
+        }
+        let before = session.require_db().unwrap().clone();
+        let mut input = input_from(&session, id);
+        if mode == "binary" {
+            input
+                .attachments
+                .iter_mut()
+                .find(|a| a.name == "empty.bin")
+                .unwrap()
+                .data = Some(String::new());
+        }
+        if mode == "links" {
+            input.custom_fields.push(CustomField {
+                name: "Alias".into(),
+                value: "synthetic-secret".into(),
+                protected: true,
+            });
+        }
+        let mut request = request(id, input);
+        match mode {
+            "autotype"=>request.auto_type=Some(serde_json::from_value(json!({"enabled":false,"defaultSequence":"{PASSWORD}","associations":[]})).unwrap()),
+            "override"=>request.flags=Some(serde_json::from_value(json!({"overrideUrl":"https://changed.synthetic.example"})).unwrap()),
+            "foreground"=>request.flags=Some(serde_json::from_value(json!({"foregroundColor":"#445566"})).unwrap()),
+            "quality"=>request.flags=Some(serde_json::from_value(json!({"qualityCheck":false})).unwrap()),
+            "rules"=>{request.flags=Some(serde_json::from_value(json!({"overrideUrl":""})).unwrap());request.website_rules=Some(serde_json::from_value(json!({"mode":"set","rules":{"version":1,"rules":[{"url":"https://synthetic.example","mode":"exact"}]}})).unwrap());},
+            "links"=>request.linked_fields=Some(serde_json::from_value(json!({"mode":"set","fields":{"version":1,"links":[{"name":"Alias","target":{"kind":"field","name":"Source"}}]}})).unwrap()),
+            _=>{}
+        }
+        let revision = session.revision;
+        run(&mut session, id, modern, &request).unwrap();
+        assert_eq!(
+            session.revision,
+            revision + 1,
+            "effective property omitted: {mode}"
+        );
+        let e = session.require_db().unwrap().entry(id).unwrap();
+        assert!(e
+            .historical(0)
+            .unwrap()
+            .content_eq(&before.entry(id).unwrap()));
+        assert_eq!(
+            e.historical(0).unwrap().times,
+            before.entry(id).unwrap().times
+        );
+        let revision = session.revision;
+        run(&mut session, id, modern, &request).unwrap();
+        assert_eq!(
+            session.revision, revision,
+            "repeated property created another version: {mode}"
+        );
+    }
+}
+
+#[test]
+fn full_editor_history_failed_create_edit_move_publications_keep_pending_reload_retryable() {
+    let mut results = Vec::new();
+    for route in ["legacy-edit", "modern-edit", "modern-create"] {
+        let (dir, mut session, id, destination) = fixture();
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name = Some("Synthetic external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let original = session.require_db().unwrap().clone();
+        let previous = state(&session);
+        let mut input = input_from(&session, id);
+        input.group_uuid = destination;
+        input.title = "Synthetic refused".into();
+        input
+            .attachments
+            .iter_mut()
+            .find(|a| a.name == "target.bin")
+            .unwrap()
+            .data = Some(BASE64.encode([9, 8, 7]));
+        let mut request = request(id, input);
+        if route == "modern-create" {
+            request.target = entry_save::EntrySaveTarget::Create {};
+        }
+        let path = session.path.take();
+        let refused = if route == "legacy-edit" {
+            session
+                .update_entry(&id.to_string(), &request.input)
+                .is_err()
+        } else {
+            session.save_entry(&request).is_err()
+        };
+        session.path = path;
+        let unchanged = session.require_db().unwrap() == &original;
+        let publication = state(&session) == previous;
+        let offer = session.pending_file_reload.is_some();
+        let retry = if offer {
+            session
+                .apply_file_reload(&token)
+                .map(|r| r.state.unwrap().database_name.as_deref() == Some("Synthetic external"))
+                .unwrap_or(false)
+        } else {
+            false
+        };
+        results.push((route, refused, unchanged, publication, offer, retry));
+    }
+    assert!(
+        results.iter().all(|r| r.1 && r.2 && r.3 && r.4 && r.5),
+        "full transaction refusal (route,error,native,publication,reload,retry): {results:?}"
+    );
+}
+
+#[test]
+fn full_editor_history_validation_closed_targets_and_save_degradation_preserve_policy() {
+    for modern in [false, true] {
+        let (_dir, mut session, id, _) = fixture();
+        session.snapshot().unwrap();
+        let original = session.require_db().unwrap().clone();
+        let previous = state(&session);
+        let mut input = input_from(&session, id);
+        input.title = "Synthetic refused".into();
+        input.group_uuid = "missing".into();
+        assert!(run(&mut session, id, modern, &request(id, input)).is_err());
+        let mut input = input_from(&session, id);
+        input.title = "Synthetic refused".into();
+        input.attachments.push(AttachmentInput {
+            name: "bad.bin".into(),
+            data: Some("!!!".into()),
+        });
+        assert!(run(&mut session, id, modern, &request(id, input)).is_err());
+        let input = input_from(&session, id);
+        let missing = EntryId::from_uuid(uuid::Uuid::nil());
+        assert!(run(&mut session, missing, modern, &request(missing, input)).is_err());
+        assert!(session.require_db().unwrap() == &original);
+        assert_eq!(state(&session), previous);
+        session.save_failures = 3;
+        let mut input = input_from(&session, id);
+        input.title = "Synthetic memory edit".into();
+        let request = request(id, input);
+        let result = run(&mut session, id, modern, &request).unwrap();
+        assert!(result.dirty && result.read_only);
+        assert!(session.save().is_err());
+        session.close();
+        assert!(run(&mut session, id, modern, &request).is_err());
+        assert!(session.state().unwrap().is_none());
+    }
+}
+
+#[test]
+fn full_editor_history_count_byte_retention_reopen_and_binary_ownership_remain_complete() {
+    for modern in [false, true] {
+        for (count, bytes, expected) in
+            [(0, -1, 0), (1, -1, 1), (10, 0, 0), (10, 1, 0), (-1, -1, 3)]
+        {
+            let (dir, mut session, id, _) = fixture();
+            session.require_db_mut().unwrap().meta.history_max_items = Some(count);
+            session.require_db_mut().unwrap().meta.history_max_size = Some(bytes);
+            for version in 6..9 {
+                let mut input = input_from(&session, id);
+                input.title = format!("Synthetic-{version}");
+                input
+                    .attachments
+                    .iter_mut()
+                    .find(|a| a.name == "target.bin")
+                    .unwrap()
+                    .data = Some(BASE64.encode([version, version]));
+                let request = request(id, input);
+                run(&mut session, id, modern, &request).unwrap();
+                let revision = session.revision;
+                run(&mut session, id, modern, &request).unwrap();
+                assert_eq!(session.revision, revision);
+            }
+            assert_eq!(
+                session.get_entry_history(&id.to_string()).unwrap().len(),
+                expected
+            );
+            assert_eq!(
+                session.require_db().unwrap().num_attachments(),
+                2 + expected
+            );
+            reopen(&dir, &mut session);
+            assert_eq!(
+                session.get_entry_history(&id.to_string()).unwrap().len(),
+                expected
+            );
+            assert_eq!(
+                session.require_db().unwrap().num_attachments(),
+                2 + expected
+            );
+            assert_eq!(
+                session
+                    .attachment_data(&id.to_string(), "target.bin")
+                    .unwrap(),
+                [8, 8]
+            );
+            assert!(
+                session.require_db().unwrap().entry(id).unwrap().fields["Source"].is_protected()
+            );
+        }
+    }
+}

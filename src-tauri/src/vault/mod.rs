@@ -25,6 +25,8 @@ pub mod exchange;
 pub(crate) mod file_io;
 pub(crate) mod file_reload;
 #[cfg(test)]
+mod full_editor_history_tests;
+#[cfg(test)]
 mod group_move_tests;
 #[cfg(test)]
 mod group_search_tests;

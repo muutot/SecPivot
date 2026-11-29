@@ -213,6 +213,25 @@ fn diff_attachments(historical: &EntryRef<'_>, current: &EntryRef<'_>) -> Vec<Hi
     changes
 }
 
+/// Full editor content identity uses native optional values and protection,
+/// including raw expiry and creation. Movement and access/use bookkeeping are
+/// independent; database-local binary IDs never identify content.
+fn full_entry_content_changed(before: &EntryRef<'_>, current: &EntryRef<'_>) -> bool {
+    before.fields != current.fields
+        || before.autotype != current.autotype
+        || before.tags != current.tags
+        || before.custom_data != current.custom_data
+        || before.icon() != current.icon()
+        || before.foreground_color != current.foreground_color
+        || before.background_color != current.background_color
+        || before.override_url != current.override_url
+        || before.quality_check != current.quality_check
+        || before.times.creation != current.times.creation
+        || before.times.expiry != current.times.expiry
+        || before.times.expires != current.times.expires
+        || !diff_attachments(before, current).is_empty()
+}
+
 /// Compare two entry states field by field. Runs in the backend so the
 /// password and protected custom-field values (which are never serialized to
 /// the renderer) still take part in the comparison. Shared by the per-entry
@@ -413,38 +432,61 @@ impl VaultSession {
         // Decode attachment payloads up-front; a decode failure must not
         // leave a half-applied update (fields written, history snapshotted).
         let payloads = decode_attachments(&input.attachments)?;
-        let (cap, max_history_size) = {
-            let db = self.require_db()?;
-            history_limits(&db.meta)
-        };
+        self.edit_full_entry(id, target_group, |entry| {
+            write_fields(entry, input);
+            sync_custom_fields(entry, &input.custom_fields);
+            sync_attachments(entry, &input.attachments, &payloads);
+        })
+    }
+
+    /// Apply one validated full edit. Content changes back up the original
+    /// before movement; pure moves preserve content history and modification
+    /// time. Equal submissions discard all candidate normalization/IDs.
+    pub(super) fn edit_full_entry(
+        &mut self,
+        id: EntryId,
+        target_group: GroupId,
+        edit: impl FnOnce(&mut EntryMut<'_>),
+    ) -> Result<VaultState, String> {
+        let db = self.require_db()?;
+        let before = db.entry(id).ok_or("条目不存在")?;
+        let moved = before.parent().id() != target_group;
+        let (cap, max_size) = history_limits(&db.meta);
+        let mut candidate = db.clone();
+        let changed;
         {
-            let db = self.require_db_mut()?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            if entry.parent_mut().id() != target_group {
-                entry
-                    .move_to(target_group)
-                    .map_err(|e| format!("移动条目失败: {e}"))?;
-                // KeePass stamps LocationChanged on moves; the remote merge
-                // compares it to resolve move/delete conflicts.
-                entry.times.location_changed = Some(Times::now());
-            }
+            let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
             {
-                // Snapshots the pre-change state into the entry's history on drop.
                 let mut tracked = entry.track_changes();
-                {
-                    let mut current = tracked.as_mut();
-                    write_fields(&mut current, input);
-                    sync_custom_fields(&mut current, &input.custom_fields);
-                    sync_attachments(&mut current, &input.attachments, &payloads);
+                let mut current = tracked.as_mut();
+                edit(&mut current);
+                changed = full_entry_content_changed(&before, &current.as_ref());
+                if changed {
+                    current.times.last_modification = Some(Times::now());
                 }
-                tracked.times.last_modification = Some(Times::now());
             }
-            trim_entry_history(&mut entry, cap);
-            let sizes = snapshot_sizes(&entry.as_ref());
-            trim_entry_history_by_size(&mut entry, max_history_size, &sizes);
+            if changed {
+                trim_entry_history(&mut entry, cap);
+                let sizes = snapshot_sizes(&entry.as_ref());
+                trim_entry_history_by_size(&mut entry, max_size, &sizes);
+            }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        if !changed {
+            if !moved {
+                return self.snapshot_without_icons();
+            }
+            // A pure move must not retain the discarded tracking backup or
+            // fresh binary IDs allocated by a byte-identical full submission.
+            candidate = db.clone();
+        }
+        if moved {
+            let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
+            entry
+                .move_to(target_group)
+                .map_err(|e| format!("移动条目失败: {e}"))?;
+            entry.times.location_changed = Some(Times::now());
+        }
+        self.publish_entry_candidate(candidate)
     }
 
     /// Update the entry's matching/quality flags without touching its stored
@@ -545,7 +587,10 @@ impl VaultSession {
 
     /// Adopt one prepared entry-edit transaction, restoring the whole session
     /// if its authoritative snapshot cannot be published.
-    fn publish_entry_candidate(&mut self, candidate: Database) -> Result<VaultState, String> {
+    pub(super) fn publish_entry_candidate(
+        &mut self,
+        candidate: Database,
+    ) -> Result<VaultState, String> {
         let original = self.db.replace(candidate);
         let dirty = self.dirty;
         let revision = self.revision;
