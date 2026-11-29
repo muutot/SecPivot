@@ -168,6 +168,9 @@ struct LogicalEntry {
 }
 fn logical(session: &VaultSession, id: EntryId) -> LogicalEntry {
     let e = session.require_db().unwrap().entry(id).unwrap();
+    logical_ref(&e)
+}
+fn logical_ref(e: &keepass::db::EntryRef<'_>) -> LogicalEntry {
     let fields: std::collections::BTreeMap<_, _> = e
         .fields
         .iter()
@@ -858,5 +861,297 @@ fn entry_movement_history_refused_publication_and_noop_keep_external_reload_retr
         assert!(session.pending_file_reload.is_some());
         let applied = session.apply_file_reload(&token).unwrap().state.unwrap();
         assert_eq!(applied.database_name.as_deref(), Some("Synthetic external"));
+    }
+}
+
+fn history_mutation_fixture() -> (tempfile::TempDir, VaultSession, EntryId, String) {
+    let (dir, mut session, id, destination) = fixture();
+    for version in [6, 7] {
+        let mut input = input_from(&session, id);
+        input.title = format!("Synthetic history-{version}");
+        input.password = format!("synthetic-password-{version}");
+        input
+            .attachments
+            .iter_mut()
+            .find(|a| a.name == "target.bin")
+            .unwrap()
+            .data = Some(BASE64.encode([version, version, version]));
+        session.save_entry(&request(id, input)).unwrap();
+    }
+    session.move_entry(&id.to_string(), &destination).unwrap();
+    reopen(&dir, &mut session);
+    (dir, session, id, destination)
+}
+
+#[test]
+fn history_mutation_publication_refusal_keeps_native_state_selection_and_reload_retry() {
+    let mut results = Vec::new();
+    for restore in [false, true] {
+        let (dir, mut session, id, _) = history_mutation_fixture();
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[1].clone();
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name = Some("Synthetic external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        let path = session.path.take();
+        let refused = if restore {
+            session
+                .restore_entry_version(&id.to_string(), selected.index, &selected.selection_token)
+                .is_err()
+        } else {
+            session
+                .delete_entry_history(&id.to_string(), selected.index, &selected.selection_token)
+                .is_err()
+        };
+        session.path = path;
+        let native = session.require_db().unwrap() == &before;
+        let state_kept = state(&session) == publication;
+        let selection = session
+            .get_history_entry_properties(
+                &id.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+            .is_ok();
+        let pending = session.pending_file_reload.is_some();
+        let retry = pending
+            && session
+                .apply_file_reload(&token)
+                .map(|r| r.state.unwrap().database_name.as_deref() == Some("Synthetic external"))
+                .unwrap_or(false);
+        results.push((
+            restore, refused, native, state_kept, selection, pending, retry,
+        ));
+    }
+    assert!(
+        results
+            .iter()
+            .all(|r| r.1 && r.2 && r.3 && r.4 && r.5 && r.6),
+        "history refusal (restore,error,native,publication,selection,reload,retry): {results:?}"
+    );
+}
+
+#[test]
+fn history_mutation_restore_preserves_complete_prior_data_location_and_undo_after_reopen() {
+    let (dir, mut session, id, destination) = history_mutation_fixture();
+    let before = session.require_db().unwrap().clone();
+    let current = logical(&session, id);
+    let selected = session.get_entry_history(&id.to_string()).unwrap()[1].clone();
+    let before_entry = before.entry(id).unwrap();
+    let historical = before_entry.historical(selected.index).unwrap();
+    let revision = session.revision;
+    let reply = session
+        .restore_entry_version(&id.to_string(), selected.index, &selected.selection_token)
+        .unwrap();
+    assert!(reply.dirty);
+    assert_eq!(reply.revision, revision + 1);
+    assert!(!serde_json::to_string(&reply)
+        .unwrap()
+        .contains("synthetic-password"));
+    let entry = session.require_db().unwrap().entry(id).unwrap();
+    assert_eq!(entry.parent().id().to_string(), destination);
+    assert_eq!(
+        entry.previous_parent().map(|g| g.id()),
+        before.entry(id).unwrap().previous_parent().map(|g| g.id())
+    );
+    assert_eq!(
+        entry.times.location_changed,
+        before.entry(id).unwrap().times.location_changed
+    );
+    assert!(logical(&session, id) == logical_ref(&historical));
+    assert!(entry
+        .historical(0)
+        .unwrap()
+        .content_eq(&before.entry(id).unwrap()));
+    assert_eq!(
+        entry.historical(0).unwrap().times,
+        before.entry(id).unwrap().times
+    );
+    assert_eq!(entry.times.creation, historical.times.creation);
+    assert_eq!(entry.times.expiry, historical.times.expiry);
+    assert_eq!(entry.times.expires, historical.times.expires);
+    assert_eq!(
+        entry.times.usage_count,
+        historical.times.usage_count.map(|n| n.saturating_add(1))
+    );
+    assert_eq!(entry.times.last_access, entry.times.last_modification);
+    assert!(entry.fields["Source"].is_protected());
+    assert_eq!(entry.autotype, historical.autotype);
+    assert_eq!(entry.custom_data, historical.custom_data);
+    assert_eq!(
+        session
+            .attachment_data(&id.to_string(), "target.bin")
+            .unwrap(),
+        [1, 2, 3]
+    );
+    let restored = logical(&session, id);
+    reopen(&dir, &mut session);
+    assert!(logical(&session, id) == restored);
+    let undo = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+    session
+        .restore_entry_version(&id.to_string(), undo.index, &undo.selection_token)
+        .unwrap();
+    assert!(logical(&session, id) == current);
+    assert!(session
+        .get_history_entry_properties(&id.to_string(), selected.index, &selected.selection_token)
+        .is_err());
+}
+
+#[test]
+fn history_mutation_restore_equal_content_remains_explicit_and_enforces_limits() {
+    for (count, bytes, expected) in [(0, -1, 0), (1, -1, 1), (10, 0, 0), (10, 1, 0), (-1, -1, 4)] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        // Restore the identical content from an explicit synthetic backup.
+        {
+            let mut e = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+            drop(e.track_changes());
+        }
+        session.mark_dirty();
+        session.snapshot().unwrap();
+        let current = logical(&session, id);
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        session.require_db_mut().unwrap().meta.history_max_items = Some(count);
+        session.require_db_mut().unwrap().meta.history_max_size = Some(bytes);
+        let revision = session.revision;
+        session
+            .restore_entry_version(&id.to_string(), selected.index, &selected.selection_token)
+            .unwrap();
+        assert_eq!(session.revision, revision + 1);
+        assert!(logical(&session, id) == current);
+        assert_eq!(
+            session.get_entry_history(&id.to_string()).unwrap().len(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn history_mutation_delete_keeps_current_and_remaining_order_and_reclaims_binary_ownership() {
+    for index in [0, 1] {
+        let (dir, mut session, id, _) = history_mutation_fixture();
+        let before = session.require_db().unwrap().clone();
+        let content = logical(&session, id);
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[index].clone();
+        let other = before
+            .entry(id)
+            .unwrap()
+            .historical(1 - index)
+            .unwrap()
+            .clone();
+        let revision = session.revision;
+        let reply = session
+            .delete_entry_history(&id.to_string(), selected.index, &selected.selection_token)
+            .unwrap();
+        assert!(reply.dirty);
+        assert_eq!(reply.revision, revision + 1);
+        assert!(logical(&session, id) == content);
+        let entry = session.require_db().unwrap().entry(id).unwrap();
+        assert_eq!(entry.times, before.entry(id).unwrap().times);
+        assert_eq!(entry.parent().id(), before.entry(id).unwrap().parent().id());
+        assert_eq!(entry.history.as_ref().unwrap().get_entries().len(), 1);
+        assert!(entry.historical(0).unwrap().content_eq(&other));
+        assert_eq!(session.require_db().unwrap().num_attachments(), 3);
+        assert!(session
+            .get_history_entry_properties(
+                &id.to_string(),
+                selected.index,
+                &selected.selection_token
+            )
+            .is_err());
+        reopen(&dir, &mut session);
+        assert!(logical(&session, id) == content);
+        assert_eq!(session.require_db().unwrap().num_attachments(), 3);
+        let remaining = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        session
+            .delete_entry_history(&id.to_string(), remaining.index, &remaining.selection_token)
+            .unwrap();
+        assert_eq!(session.require_db().unwrap().num_attachments(), 2);
+        assert!(session
+            .get_entry_history(&id.to_string())
+            .unwrap()
+            .is_empty());
+    }
+}
+
+#[test]
+fn history_mutation_validation_and_closed_target_refuse_without_changes() {
+    for restore in [false, true] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        for (entry, index, token) in [
+            (id, 0, "stale".to_owned()),
+            (id, 99, session.history_selection_token(id, 99)),
+            (
+                EntryId::from_uuid(uuid::Uuid::nil()),
+                0,
+                session.history_selection_token(EntryId::from_uuid(uuid::Uuid::nil()), 0),
+            ),
+        ] {
+            let result = if restore {
+                session.restore_entry_version(&entry.to_string(), index, &token)
+            } else {
+                session.delete_entry_history(&entry.to_string(), index, &token)
+            };
+            assert!(result.is_err());
+            assert!(session.require_db().unwrap() == &before);
+            assert_eq!(state(&session), publication);
+        }
+        session.close();
+        let result = if restore {
+            session.restore_entry_version(
+                &id.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+        } else {
+            session.delete_entry_history(&id.to_string(), selected.index, &selected.selection_token)
+        };
+        assert!(result.is_err());
+        assert!(session.state().unwrap().is_none());
+    }
+}
+
+#[test]
+fn history_mutation_save_degradation_keeps_existing_memory_edit_policy() {
+    for restore in [false, true] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        session.save_failures = 3;
+        let reply = if restore {
+            session.restore_entry_version(
+                &id.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+        } else {
+            session.delete_entry_history(&id.to_string(), selected.index, &selected.selection_token)
+        }
+        .unwrap();
+        assert!(reply.dirty && reply.read_only);
+        assert!(session.save().is_err());
     }
 }

@@ -1,5 +1,14 @@
 # Data Contracts
 
+`restore_entry_version` and `delete_entry_history` retain selection validation and
+operate on database candidates through `publish_entry_candidate`. Restore remains
+an explicit action even for equal content: it backs up current data, applies the
+selected complete native values/attachment protection and retention, preserves
+current location and touches modification/access/known usage. Deletion preserves
+current entry content/times, remaining order and binary ownership. Publication
+refusal restores database/dirty/revision/cache/time/pending reload and keeps the
+original selection usable for retry. Save-degradation memory edits and IPC remain.
+
 Standalone `move_entry` validates entry and destination before cloning, returns
 the existing snapshot for the same parent and publishes a moved candidate for a
 real change. Native parent/previous-parent/LocationChanged are the only entry

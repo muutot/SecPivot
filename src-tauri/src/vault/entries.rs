@@ -1009,13 +1009,12 @@ impl VaultSession {
                 .collect();
             (historical.clone(), attachments)
         };
+        let mut candidate = self.require_db()?.clone();
         {
-            let (cap, max_history_size) = {
-                let db = self.require_db()?;
-                history_limits(&db.meta)
-            };
-            let db = self.require_db_mut()?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
+            let (cap, max_history_size) = history_limits(&candidate.meta);
+            let mut entry = candidate
+                .entry_mut(id)
+                .ok_or_else(|| "条目不存在".to_owned())?;
             {
                 let mut tracked = entry.track_changes();
                 {
@@ -1078,8 +1077,7 @@ impl VaultSession {
             let sizes = snapshot_sizes(&entry.as_ref());
             trim_entry_history_by_size(&mut entry, max_history_size, &sizes);
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Permanently delete one historical snapshot from an entry's history.
@@ -1092,15 +1090,16 @@ impl VaultSession {
     ) -> Result<VaultState, String> {
         let id = parse_entry_id(uuid)?;
         self.validate_history_selection(id, index, selection_token)?;
+        let mut candidate = self.require_db()?.clone();
         {
-            let db = self.require_db_mut()?;
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
+            let mut entry = candidate
+                .entry_mut(id)
+                .ok_or_else(|| "条目不存在".to_owned())?;
             if !delete_history_entry(&mut entry, index) {
                 return Err("历史版本不存在".to_owned());
             }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Clear the stored history of every entry in the database. The current

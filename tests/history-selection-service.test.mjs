@@ -437,6 +437,28 @@ test("entry movement no-op, refusal and closed-origin completion preserve render
   assert.equal(vault.get(), null);
 });
 
+test("history restore and deletion refusal retain the selected request for retry", async () => {
+  for (const restore of [false, true]) {
+    const owner = await fixture();
+    const mutate = () =>
+      restore
+        ? vault.restoreEntryVersion("synthetic-entry", selection)
+        : vault.deleteEntryHistory("synthetic-entry", selection);
+    const before = vault.get();
+    const refused = Promise.allSettled([mutate()]);
+    assert.equal(pending[0].command, restore ? "restore_entry_version" : "delete_entry_history");
+    assert.deepEqual(pending[0].args, { sessionId: owner, uuid: "synthetic-entry", ...selection });
+    pending[0].reject(new Error("Synthetic history publication refusal"));
+    assert.equal((await refused)[0].status, "rejected");
+    assert.equal(vault.get(), before);
+    const retry = mutate();
+    assert.deepEqual(pending[1].args, pending[0].args);
+    pending[1].resolve(snapshot(owner, 2));
+    assert.equal((await retry).revision, 2);
+    assert.equal(vault.get().revision, 2);
+  }
+});
+
 test("historical rule read binds both sources to the exact selected token", async () => {
   for (const source of ["version", "current"]) {
     const id = await fixture();

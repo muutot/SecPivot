@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs` selected-history restore/deletion use `publish_entry_candidate` after
+their existing validation and native restore/reindex logic. Shared synthetic
+helpers in `full_editor_history_tests.rs` cover publication/reload rollback,
+complete restore/undo/location/retention, explicit equal-content restore, deletion
+ordering/binary cleanup, invalid/closed targets and save-degradation policy.
+`history-selection-service.test.mjs` verifies unchanged selected requests and retry
+after refusal through the production service; IPC and UI surfaces are unchanged.
+
 `entries.rs::move_entry` shares `publish_entry_candidate` with the editor while
 keeping pure movement independent of tracking. Same-parent requests return inert;
 real moves clone the original, update native location provenance and publish once.

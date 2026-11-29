@@ -1,5 +1,13 @@
 # Security Model
 
+Selected history restore/deletion now mutates database candidates before a shared
+publication transaction. Failure restores full native content, history and binary
+ownership plus session/cache/reload state, without invalidating the prior selection.
+Restore continues to retain complete protected prior/current values for undo and
+enforce limits; deletion reindexes ownership without exposing binary or secret
+payloads. Invalid/stale/closed targets are rejected before publication. Synthetic
+KDBX/refusal/retry controls do not operate user vaults, providers or clipboard.
+
 Standalone drag movement now publishes a database candidate. Same-parent requests
 preserve dirty/revision/cache/history/time/selections and pending reload; real moves
 change only location provenance. Snapshot refusal restores native ownership and
