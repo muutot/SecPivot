@@ -58,6 +58,9 @@
           {/if}
         </button>
       {/each}
+      {#if candidates.length === 0}
+        <p class="empty-note">{t(lang, "pick.empty")}</p>
+      {/if}
     </div>
   {/snippet}
 </ModalShell>

@@ -352,6 +352,15 @@ export const DEFAULT_FAVICON_SETTINGS: FaviconSettings = {
 };
 
 export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
+  autoTypeMatching: {
+    matchTitle: true,
+    matchUrl: false,
+    matchHost: false,
+    matchTags: false,
+    normalizeDashes: true,
+    allowExpired: false,
+    alwaysShowSelection: false,
+  },
   searchKeyFiles: true,
   searchKeyFilesOnRemovableMedia: false,
   urlOverrideEnabled: true,
@@ -1217,6 +1226,36 @@ export function normalizeSettings(
   }
 
   const integration: IntegrationSettings = {
+    autoTypeMatching: {
+      matchTitle:
+        typeof source.integration?.autoTypeMatching?.matchTitle === "boolean"
+          ? source.integration.autoTypeMatching.matchTitle
+          : fallback.integration.autoTypeMatching.matchTitle,
+      matchUrl:
+        typeof source.integration?.autoTypeMatching?.matchUrl === "boolean"
+          ? source.integration.autoTypeMatching.matchUrl
+          : fallback.integration.autoTypeMatching.matchUrl,
+      matchHost:
+        typeof source.integration?.autoTypeMatching?.matchHost === "boolean"
+          ? source.integration.autoTypeMatching.matchHost
+          : fallback.integration.autoTypeMatching.matchHost,
+      matchTags:
+        typeof source.integration?.autoTypeMatching?.matchTags === "boolean"
+          ? source.integration.autoTypeMatching.matchTags
+          : fallback.integration.autoTypeMatching.matchTags,
+      normalizeDashes:
+        typeof source.integration?.autoTypeMatching?.normalizeDashes === "boolean"
+          ? source.integration.autoTypeMatching.normalizeDashes
+          : fallback.integration.autoTypeMatching.normalizeDashes,
+      allowExpired:
+        typeof source.integration?.autoTypeMatching?.allowExpired === "boolean"
+          ? source.integration.autoTypeMatching.allowExpired
+          : fallback.integration.autoTypeMatching.allowExpired,
+      alwaysShowSelection:
+        typeof source.integration?.autoTypeMatching?.alwaysShowSelection === "boolean"
+          ? source.integration.autoTypeMatching.alwaysShowSelection
+          : fallback.integration.autoTypeMatching.alwaysShowSelection,
+    },
     searchKeyFiles:
       typeof source.integration?.searchKeyFiles === "boolean"
         ? source.integration.searchKeyFiles

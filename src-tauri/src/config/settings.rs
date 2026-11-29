@@ -1113,6 +1113,7 @@ pub const BUILT_IN_URL_OVERRIDES: &[BuiltInOverride] = &[
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct IntegrationSettings {
+    pub auto_type_matching: AutoTypeMatchingSettings,
     /// KeePass drive-root keyfile suggestions, without reading key contents.
     #[serde(default = "default_true")]
     pub search_key_files: bool,
@@ -1132,12 +1133,40 @@ pub struct IntegrationSettings {
 impl Default for IntegrationSettings {
     fn default() -> Self {
         Self {
+            auto_type_matching: AutoTypeMatchingSettings::default(),
             search_key_files: true,
             search_key_files_on_removable_media: false,
             url_override_enabled: true,
             url_override: String::new(),
             built_in_overrides_enabled: 0,
             custom_overrides: Vec::new(),
+        }
+    }
+}
+
+/// KeePass AceIntegration automatic window matching preferences.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AutoTypeMatchingSettings {
+    pub match_title: bool,
+    pub match_url: bool,
+    pub match_host: bool,
+    pub match_tags: bool,
+    pub normalize_dashes: bool,
+    pub allow_expired: bool,
+    pub always_show_selection: bool,
+}
+
+impl Default for AutoTypeMatchingSettings {
+    fn default() -> Self {
+        Self {
+            match_title: true,
+            match_url: false,
+            match_host: false,
+            match_tags: false,
+            normalize_dashes: true,
+            allow_expired: false,
+            always_show_selection: false,
         }
     }
 }

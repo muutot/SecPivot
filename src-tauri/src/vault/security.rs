@@ -5,12 +5,13 @@
 use super::entries::history_diff;
 use super::helpers::{
     entry_autotype_enabled, otp_kind_name, parse_entry_id, parse_entry_otp_spec, parse_group_id,
-    recycle_bin_id, walk_match, walk_match_candidates, walk_ref_match,
+    recycle_bin_id, walk_ref_match,
 };
 use super::serialize::{
     collect_favicon_hosts, entry_size, escape_csv, estimate_entropy, extract_host, format_iso,
 };
 use super::*;
+use crate::config::AutoTypeMatchingSettings;
 use crate::crypto::otp;
 use crate::platform::autotype::{self, AutotypeContext};
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -411,6 +412,19 @@ impl VaultSession {
         uuid: &str,
         window_title: &str,
     ) -> Result<Option<String>, String> {
+        self.resolve_autotype_sequence_for_window_with_options(
+            uuid,
+            window_title,
+            &AutoTypeMatchingSettings::default(),
+        )
+    }
+
+    pub fn resolve_autotype_sequence_for_window_with_options(
+        &self,
+        uuid: &str,
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+    ) -> Result<Option<String>, String> {
         let db = self.require_db()?;
         let id = parse_entry_id(uuid)?;
         let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
@@ -419,7 +433,11 @@ impl VaultSession {
         }
         if let Some(autotype) = &entry.autotype {
             for association in &autotype.associations {
-                if Self::window_title_matches(&association.window, window_title) {
+                if super::autotype_matching::window_matches(
+                    &association.window,
+                    window_title,
+                    options.normalize_dashes,
+                ) {
                     if !association.sequence.trim().is_empty() {
                         return Ok(Some(association.sequence.clone()));
                     }
@@ -445,83 +463,70 @@ impl VaultSession {
                 None => break,
             }
         }
-        Ok(None)
+        Ok(Some(super::autotype_matching::DEFAULT_SEQUENCE.to_owned()))
     }
 
-    /// KeePass-style window matching for Auto-Type associations: case
-    /// insensitive; a bare pattern matches any title containing it, and `*`
-    /// acts as a glob wildcard (anchored prefix/suffix around the literal
-    /// parts).
+    /// KeePass simple filters and bounded regex, with the default dash policy.
     pub fn window_title_matches(pattern: &str, title: &str) -> bool {
-        let pattern = pattern.to_lowercase();
-        let title = title.to_lowercase();
-        if !pattern.contains('*') {
-            return title.contains(&pattern);
-        }
-        let anchored_start = !pattern.starts_with('*');
-        let anchored_end = !pattern.ends_with('*');
-        let parts: Vec<&str> = pattern.split('*').filter(|part| !part.is_empty()).collect();
-        // A pattern of only wildcards matches any title.
-        if parts.is_empty() {
-            return true;
-        }
-        let mut rest = title.as_str();
-        for (index, part) in parts.iter().enumerate() {
-            if index == 0 && anchored_start {
-                let Some(head) = rest.strip_prefix(part) else {
-                    return false;
-                };
-                rest = head;
-            } else if index + 1 == parts.len() && anchored_end {
-                // The trailing literal must terminate the title; earlier
-                // parts keep the longest possible span because `find` is
-                // leftmost.
-                return rest.ends_with(part);
-            } else {
-                let Some(position) = rest.find(part) else {
-                    return false;
-                };
-                rest = &rest[position + part.len()..];
-            }
-        }
-        true
+        super::autotype_matching::window_matches(pattern, title, true)
     }
 
-    /// Best-matching entry for global auto-type given the title of the window
-    /// in focus. Matches the URL host or the entry title against the window
-    /// title (case-insensitive); entries inside the recycle bin are skipped.
-    /// Returns the entry UUID.
+    /// Best matching entry under the official default options.
     pub fn autotype_match(&self, window_title: &str) -> Result<String, String> {
-        let db = self.require_db()?;
-        let lower = window_title.to_lowercase();
-        if lower.trim().is_empty() {
-            return Err("目标窗口标题为空".to_owned());
-        }
-        let bin_id = recycle_bin_id(db);
-        let mut best: Option<(i32, String)> = None;
-        walk_match(db.root(), bin_id, &lower, &mut best, true);
-        best.map(|(_, uuid)| uuid)
+        self.autotype_match_with_options(window_title, &AutoTypeMatchingSettings::default())
+    }
+
+    pub fn autotype_match_with_options(
+        &self,
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+    ) -> Result<String, String> {
+        self.autotype_match_candidates_with_options(window_title, options)?
+            .into_iter()
+            .next()
+            .map(|candidate| candidate.uuid)
             .ok_or_else(|| "没有找到匹配的条目".to_owned())
     }
 
-    /// Collect every entry that matches the focused window title (same
-    /// scoring as `autotype_match`), best first, capped for the picker UI.
     pub fn autotype_match_candidates(
         &self,
         window_title: &str,
     ) -> Result<Vec<AutotypeCandidate>, String> {
+        self.autotype_match_candidates_with_options(
+            window_title,
+            &AutoTypeMatchingSettings::default(),
+        )
+    }
+
+    /// Shared global Auto-Type/TCATO matcher; explicit associations precede
+    /// heuristic hits. Existing ranking, eight-result cap and policy vetoes stay.
+    pub fn autotype_match_candidates_with_options(
+        &self,
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+    ) -> Result<Vec<AutotypeCandidate>, String> {
         let db = self.require_db()?;
-        let lower = window_title.to_lowercase();
-        if lower.trim().is_empty() {
+        if window_title.len() > 4096 {
+            return Err("目标窗口标题过长".to_owned());
+        }
+        let normalized =
+            super::autotype_matching::normalize(window_title, options.normalize_dashes);
+        if normalized.is_empty() {
             return Err("目标窗口标题为空".to_owned());
         }
-        let bin_id = recycle_bin_id(db);
-        let mut scored: Vec<(i32, String)> = Vec::new();
-        walk_match_candidates(db.root(), bin_id, &lower, &mut scored, true);
+        let mut scored = Vec::new();
+        super::autotype_matching::walk(
+            db.root(),
+            recycle_bin_id(db),
+            &normalized,
+            options,
+            Times::now(),
+            &mut scored,
+            true,
+        );
         scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-
         let mut candidates = Vec::new();
-        for (_, uuid) in scored {
+        for (_, uuid) in scored.into_iter().take(8) {
             let id = parse_entry_id(&uuid)?;
             let Some(entry) = db.entry(id) else {
                 continue;
@@ -532,14 +537,64 @@ impl VaultSession {
                 username: entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
                 uuid,
             });
-            if candidates.len() >= 8 {
-                break;
-            }
         }
-        if candidates.is_empty() {
+        if candidates.is_empty() && !options.always_show_selection {
             return Err("没有找到匹配的条目".to_owned());
         }
         Ok(candidates)
+    }
+
+    pub(crate) fn prepare_global_autotype(
+        &mut self,
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+        session_id: &str,
+    ) -> Result<super::AutoTypeAction, String> {
+        self.set_pending_autotype_window(None);
+        let mut candidates = self.autotype_match_candidates_with_options(window_title, options)?;
+        for candidate in &mut candidates {
+            candidate.session_id = session_id.to_owned();
+        }
+        if candidates.len() > 1 || options.always_show_selection {
+            self.set_pending_autotype_window(Some(window_title.to_owned()));
+            return Ok(super::AutoTypeAction::Pick(
+                super::autotype_matching::AutoTypePickRequest {
+                    session_id: session_id.to_owned(),
+                    candidates,
+                },
+            ));
+        }
+        self.set_pending_autotype_window(None);
+        let uuid = &candidates
+            .first()
+            .ok_or_else(|| "没有找到匹配的条目".to_owned())?
+            .uuid;
+        let sequence = self
+            .resolve_autotype_sequence_for_window_with_options(uuid, window_title, options)?
+            .ok_or_else(|| "条目自动填充已禁用".to_owned())?;
+        let (expanded, context) = self.prepare_autotype(uuid, &sequence)?;
+        Ok(super::AutoTypeAction::Run(expanded, context))
+    }
+
+    pub(crate) fn prepare_autotype_pick(
+        &mut self,
+        uuid: &str,
+        options: &AutoTypeMatchingSettings,
+    ) -> Result<(String, AutotypeContext), String> {
+        let window_title = self
+            .take_pending_autotype_window()
+            .ok_or_else(|| "没有待处理的自动填充请求".to_owned())?;
+        if !self
+            .autotype_match_candidates_with_options(&window_title, options)?
+            .iter()
+            .any(|candidate| candidate.uuid == uuid)
+        {
+            return Err("条目不再匹配自动填充目标".to_owned());
+        }
+        let sequence = self
+            .resolve_autotype_sequence_for_window_with_options(uuid, &window_title, options)?
+            .ok_or_else(|| "条目自动填充已禁用".to_owned())?;
+        self.prepare_autotype(uuid, &sequence)
     }
 
     pub fn set_pending_autotype_window(&mut self, window_title: Option<String>) {

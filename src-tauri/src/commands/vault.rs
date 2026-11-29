@@ -17,10 +17,6 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 use zeroize::{Zeroize, Zeroizing};
 
-/// Fallback sequence when an entry resolves no explicit Auto-Type sequence
-/// (mirrors `lib.rs::GLOBAL_AUTOTYPE_SEQUENCE`).
-#[cfg(desktop)]
-const GLOBAL_AUTOTYPE_SEQUENCE: &str = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
 // ---------------------------------------------------------------------------
 
 /// Whether KeePassRPC session keys survive a lock (`rpc.keep_session_after_lock`).
@@ -1191,33 +1187,18 @@ pub(crate) fn auto_type(
 #[cfg(desktop)]
 pub(crate) fn autotype_pick(
     app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: String,
     uuid: String,
 ) -> Result<(), String> {
+    let options = config.get()?.integration.auto_type_matching;
     let (expanded, ctx) = with_vault_session(
         vaults.inner(),
         session.inner(),
         Some(&session_id),
-        |target| {
-            let window_title = target
-                .take_pending_autotype_window()
-                .ok_or_else(|| "没有待处理的自动填充请求".to_owned())?;
-            let sequence =
-                match target.resolve_autotype_sequence_for_window(&uuid, &window_title)? {
-                    Some(sequence) => sequence,
-                    None => return Err("条目自动填充已禁用".to_owned()),
-                };
-            let sequence = if sequence.trim().is_empty() {
-                GLOBAL_AUTOTYPE_SEQUENCE.to_owned()
-            } else {
-                sequence
-            };
-            let ctx = target.autotype_context(&uuid)?;
-            let expanded = target.expand_autotype_sequence(&sequence)?;
-            Ok((expanded, ctx))
-        },
+        |target| target.prepare_autotype_pick(&uuid, &options),
     )?;
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.minimize();

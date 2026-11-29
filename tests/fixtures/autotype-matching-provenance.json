@@ -1,0 +1,15 @@
+{
+  "source": ".workbuddy/todo-verification/xml-official-source/KeePass2.x-VS2022/KeePass/Util/AutoType.cs",
+  "sourceSha256": "43278faed005ae59e8f489b7161d152308c4a94634d43358f6f343c4b053299d",
+  "library": ".workbuddy/todo-verification/xml-official-library.dll",
+  "librarySha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0",
+  "oracleSource": ".workbuddy/todo-verification/autotype-matching-official-20261129-v3.cs",
+  "oracleSourceSha256": "bad47f5075f0f0d7eeec2d5e275b197f288fd1f673eed823031233101b9e5e86",
+  "windows": 54,
+  "hosts": 11,
+  "method": "Exact official AutoType IsMatchWindow/IsMatchSub/NormalizeWindowText bodies, real KeePassLib StrUtil.SimplePatternMatch/RemovePlaceholders and UrlUtil.GetHost; no GUI/client/provider/keyboard/clipboard",
+  "limitations": [
+    "Rust regex supports a bounded syntax subset; unsupported .NET-only patterns are separately rejected",
+    "Full SprEngine NonActive field compilation and application GUI/runtime are not claimed"
+  ]
+}

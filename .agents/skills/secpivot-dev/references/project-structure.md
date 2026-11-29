@@ -1,5 +1,19 @@
 # Project Structure and Runtime Surfaces
 
+`settings/AutoTypeSettingsPanel.svelte` is the Integrations > Auto-Type panel;
+settings types/services/native config own its seven matching preferences.
+`vault/autotype_matching.rs` owns shared candidate traversal, exact/wildcard/
+bounded-regex filters, dash/host/Windows ordinal matching and picker envelope.
+`vault/security.rs` owns option-aware candidate/sequence methods and actual
+prepare_global_autotype/prepare_autotype_pick boundaries. `lib.rs` reads config
+for global/TCATO dispatch outside OS actions; `commands/vault.rs` re-reads it for
+selection. `+page.svelte::handleAutotypePickRequest` checks request/row ownership.
+`autotype_matching_tests.rs` covers native config/matching/preparation/KDBX;
+`tests/autotype-matching-settings.test.mjs` covers real normalization/write/reload
+and page consumer. Shared official fixtures record 54 window and11 host controls.
+The old separate helpers walk_match/walk_match_candidates have been replaced by
+this one walker. Both public default wrappers now use official default options.
+
 `EntryDuplicationOptions.svelte` owns the shared three-option compact control;
 `EntryDuplicationDialog.svelte` owns a fresh per-opening draft. The Database
 settings panel shares that control. `+page.svelte` owns source-view/selection,

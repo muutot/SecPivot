@@ -11,6 +11,7 @@
   import BridgeSettingsPanel from "$lib/components/settings/BridgeSettingsPanel.svelte";
   import RpcSettingsPanel from "$lib/components/settings/RpcSettingsPanel.svelte";
   import UrlOverridesSettingsPanel from "$lib/components/settings/UrlOverridesSettingsPanel.svelte";
+  import AutoTypeSettingsPanel from "$lib/components/settings/AutoTypeSettingsPanel.svelte";
   import KeyboardSettingsPanel from "$lib/components/settings/KeyboardSettingsPanel.svelte";
   import AboutSettingsPanel from "$lib/components/settings/AboutSettingsPanel.svelte";
 
@@ -26,7 +27,7 @@
   type GeneralTab = "general" | "network";
   type AppearanceTab = "theme" | "display" | "window" | "layout" | "toolbar";
   type RemoteTab = "s3" | "webdav";
-  type IntegrationsTab = "http" | "rpc" | "url";
+  type IntegrationsTab = "http" | "rpc" | "url" | "autoType";
   type SecurityTab = "lock" | "clipboard" | "masterKey" | "saving" | "expiry";
 
   interface Props {
@@ -162,6 +163,7 @@
         { id: "http", label: "KeePassHttp" },
         { id: "rpc", label: "KeePassRPC" },
         { id: "url", label: t(lang, "nav.integrations.urlOverrides") },
+        { id: "autoType", label: t(lang, "autoType.title") },
       ],
     },
     {
@@ -308,6 +310,8 @@
         <RpcSettingsPanel {onclose} showHeader={false} />
       {:else if integrationsTab === "url"}
         <UrlOverridesSettingsPanel {onclose} showHeader={false} />
+      {:else if integrationsTab === "autoType"}
+        <AutoTypeSettingsPanel {onclose} showHeader={false} />
       {:else}
         <BridgeSettingsPanel {onclose} showHeader={false} />
       {/if}

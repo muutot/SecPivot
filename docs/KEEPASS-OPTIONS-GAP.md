@@ -8,6 +8,21 @@
 
 ## KeePass Options 六个 tab 与 SecPivot 现状
 
+Auto-Type 匹配七项已映射为 `integration.autoTypeMatching` 并接入 Integrations
+页、配置重载、全局快捷键与 TCATO：标题默认开，完整网址/主机/继承标签默认关，
+破折号规范化默认开，过期候选/总是选择默认关。显式窗口关联独立参与候选，
+普通文字精确匹配、`*` 通配与有界正则、官方七种破折号及 Windows ordinal
+比较已实现；主机提取保留官方容错与 HTTP(S) www 规则。强制选择包括零候选，
+事件显式携带来源会话；选择时重新读取设置并校验当前条目，消费一次待处理窗口后
+才准备凭据。8组原生及官方54窗口/11主机对照通过；完整 SprEngine 字段编译、
+.NET 专用正则、非 Windows Unicode、真实按键/WebView/客户端/Android 待验。
+既有排序/8候选上限及搜索/回收站/浏览器策略保留为本端规则。
+
+统一验证采用分阶段记录：782项前端及全部依赖专项通过；原生全跑1205项通过，
+三项旧默认夹具修正和既有100ms worker原样重跑后，相关47+1+1项及ACL2项通过。
+Clippy、最终构建/类型/契约/36项前端/格式通过，失败日志全部保留。实际组件
+浅色/深色/自定义与桌面/320px、键盘切换和空候选关闭通过；这是合成预览。
+
 `Defaults.Duplication` 三项偏好已接入 Database 页和复制确认弹窗，默认
 ExtendTitle=true/CreateFieldReferences=false/CopyHistory=true。单条/批量菜单与
 Ctrl+D 共用原生完整复制，保留历史/附件/图标/自动填充/原生元数据，修改当前
@@ -173,6 +188,7 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 
 | KeePass 项                                  | SecPivot 状态                                                                                                                                                                                                                            |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auto-Type window matching / selection       | ⚠️ `integration.autoTypeMatching` 七项与原生匹配/候选确认已接入，完整字段编译与真实平台待验                                                                                                                                              |
 | Auto-Type global hotkey                     | ✅ `keyboard.autoTypeGlobal`                                                                                                                                                                                                             |
 | TCATO summon hotkey                         | ✅ `keyboard.tcatoSummonGlobal`（KeePass 双通道混淆对等）                                                                                                                                                                                |
 | Browser integration                         | ✅ `bridge` (KeePassHttp) / `rpc` (KeePassRPC)                                                                                                                                                                                           |

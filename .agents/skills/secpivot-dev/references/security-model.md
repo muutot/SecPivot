@@ -1,5 +1,20 @@
 # Security Model
 
+Auto-Type matching options live in typed application config and contain booleans
+only. Candidate traversal never resolves passwords or field references. Global
+forced one/zero and multiple selection prepares no secret context. The owner-bearing
+picker event is checked against the active renderer session even with no rows.
+Native selection consumes its pending window once, reloads current config and
+rechecks enable inheritance, expiry, recycle/searching scope and existing website
+policy vetoes before prepare_autotype resolves credentials. Old pending state
+clears before each global dispatch. Existing disable inheritance remains stronger
+than association/default selection; enabled missing sequences use the official
+default. Pending titles remain session memory, never settings or diagnostic values.
+Windows ordinal matching uses explicit live UTF-16 slices; bounded regex rejects
+unsupported syntax. Non-Windows Unicode and complete SprEngine placeholder
+compilation remain separate compatibility boundaries. Synthetic checks do not
+prove actual keyboard injection, WebView or client/provider interoperability.
+
 Duplication copies native protected fields/history in one in-memory candidate;
 it does not send passwords through the entry DTO, config or logs. Reference mode
 stores only whole-field U/P UUID references for current UserName/Password and

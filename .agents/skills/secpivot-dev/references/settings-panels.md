@@ -1,5 +1,19 @@
 # Settings Shell and Panel Patterns
 
+Integrations has an Auto-Type secondary tab alongside KeePassHttp, KeePassRPC
+and URL Overrides.
+AutoTypeSettingsPanel exposes seven shared SettingToggleCards: title, full URL,
+URL host, inherited tags, dash normalization, expired entries and always select.
+Defaults are true/false/false/false/true/false/false. Changes use updateIntegration
+and native typed persistence. Localized descriptions distinguish global/TCATO
+matching from manual Auto-Type and state that explicit associations remain active.
+The actual picker supports a localized empty note for forced zero candidates.
+All controls retain shared layout, focus, compact typography and semantic tokens.
+Actual components were inspected in Chinese light, English dark/custom, desktop
+and320px synthetic previews. Switches and the empty picker stay within their
+containers; keyboard Space toggles and Esc closes. This is appearance evidence,
+not native WebView/IPC or actual keyboard injection.
+
 DatabaseSettingsPanel groups duplication's three options in one settings card
 using `EntryDuplicationOptions`: extend title, reference current credentials,
 and retain history. The same Toggle rows appear in the small scrollable

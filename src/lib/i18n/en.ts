@@ -5,6 +5,30 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "pick.empty":
+    "No entries match the target window. Close this dialog and adjust the window associations or matching options.",
+  "autoType.title": "Auto-Type",
+  "autoType.desc":
+    "Matching options apply to global Auto-Type and TCATO summon. Window associations take priority; disabled entries, the recycle bin and restricted website policies remain excluded.",
+  "autoType.matchTitle": "Match entry titles",
+  "autoType.matchTitleDesc": "Find entries whose title appears in the target window title.",
+  "autoType.matchUrl": "Match URLs in window titles",
+  "autoType.matchUrlDesc":
+    "Match the complete entry URL or an alternative URL as window title text.",
+  "autoType.matchHost": "Match URL hosts in window titles",
+  "autoType.matchHostDesc":
+    "Match the URL host as window title text. HTTP(S) hosts may omit the www. prefix.",
+  "autoType.matchTags": "Match tags in window titles",
+  "autoType.matchTagsDesc": "Match entry tags and tags inherited from ancestor groups.",
+  "autoType.normalizeDashes": "Treat similar dashes as equal",
+  "autoType.normalizeDashesDesc":
+    "Normalize hyphens, en/em dashes and minus signs in window titles and associations.",
+  "autoType.allowExpired": "Allow expired entries to match",
+  "autoType.allowExpiredDesc":
+    "Include expired entries in automatic matching. Manual entry actions remain independent.",
+  "autoType.alwaysShowSelection": "Always show entry selection",
+  "autoType.alwaysShowSelectionDesc":
+    "Global Auto-Type shows the picker even for one or no matches. TCATO asks you to choose when matches exist.",
   "common.ok": "OK",
   "common.cancel": "Cancel",
   "common.close": "Close",
@@ -728,7 +752,7 @@ export const en: Record<I18nKey, string> = {
   "nav.integrations.label": "Integrations",
   "nav.integrations.title": "Integrations",
   "nav.integrations.description":
-    "Browser bridges (KeePassHttp and KeePassRPC), authorized clients and URL opening rules.",
+    "Browser bridges (KeePassHttp and KeePassRPC), authorized clients, URL rules and Auto-Type matching.",
   "nav.about.label": "About",
   "nav.about.title": "About",
   "nav.about.description": "Version, stack, and license info.",
@@ -1266,7 +1290,7 @@ export const en: Record<I18nKey, string> = {
   "report.entriesCount_one": "{count} entry",
   "pick.failed": "Auto-type failed: {error}",
   "pick.title": "Choose an entry to auto-type",
-  "pick.desc": "Multiple entries match the current window; choose one",
+  "pick.desc": "Choose an entry for the current window. Press Esc to close.",
   "pick.list": "Auto-type candidates",
   "dbsettings.noVault": "Database is not open",
   "dbsettings.browserUnsupported": "Browser preview doesn't support database settings",

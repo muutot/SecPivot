@@ -313,6 +313,12 @@ export interface AutotypeCandidate {
   username: string;
 }
 
+/** Origin remains explicit when the forced picker has no candidates. */
+export interface AutoTypePickRequest {
+  sessionId: string;
+  candidates: AutotypeCandidate[];
+}
+
 /** Cipher value reported for an open database. */
 export type DatabaseCipher = "Aes256" | "Twofish" | "ChaCha20";
 

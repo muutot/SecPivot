@@ -68,6 +68,7 @@
     EntryAutoTypeConfig,
     ImportRow,
     AutotypeCandidate,
+    AutoTypePickRequest,
     VaultEntry,
     VaultGroup,
     VaultState,
@@ -474,15 +475,8 @@
     let unlistenAutotypePick: Promise<UnlistenFn> | undefined;
     if (isTauriRuntime()) {
       unlistenVaultChanged = listen("browser-vault-changed", () => void vault.refresh());
-      unlistenAutotypePick = listen<AutotypeCandidate[]>("autotype-pick-request", (event) => {
-        const candidates = event.payload;
-        if (
-          candidates.length === 0 ||
-          candidates.some((candidate) => candidate.sessionId !== vault.getActiveSessionId())
-        ) {
-          return;
-        }
-        autotypePick = candidates;
+      unlistenAutotypePick = listen<AutoTypePickRequest>("autotype-pick-request", (event) => {
+        handleAutotypePickRequest(event.payload);
       });
     }
     void vault.refresh();
@@ -1142,6 +1136,16 @@
       if (sessionView.isCurrent(view))
         flash(t(settings.general.language, "page.copyFailed"), "error");
     }
+  }
+
+  function handleAutotypePickRequest(request: AutoTypePickRequest): void {
+    const owner = vault.getActiveSessionId();
+    if (
+      request.sessionId !== owner ||
+      request.candidates.some((candidate) => candidate.sessionId !== owner)
+    )
+      return;
+    autotypePick = request.candidates;
   }
 
   async function copyEntryUsername(entry: VaultEntry): Promise<void> {

@@ -1,5 +1,14 @@
 # Project-wide UI Style and Theming
 
+AutoTypeSettingsPanel composes existing SettingToggleCard, settings-scroll/note
+and auto-save-note primitives. SettingsDialog reuses its single-line scrolling
+secondary tabs for Auto-Type. The picker empty state uses existing empty-note.
+No CSS declarations, palette, font, metric or theme variable are introduced.
+Actual Chinese light/English dark/custom settings previews at1280px and320px
+retain contained card widths and the canonical Cascadia font stack. Empty picker
+text wraps in its278px dialog at320px; keyboard toggles and Esc dismissal work.
+These isolated synthetic previews do not prove native WebView execution.
+
 EntryDuplicationOptions reuses the shared Toggle and semantic border/text/font
 tokens: three flex rows with10px gap,8px vertical padding, no last border and
 wrapping text. EntryDuplicationDialog uses small scrollable ModalShell and shared

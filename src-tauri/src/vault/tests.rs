@@ -10745,17 +10745,40 @@ fn autotype_match_ranks_url_host_above_title_and_skips_recycle_bin() {
     // URL host wins over title when both match.
     assert_eq!(
         session
-            .autotype_match("GitHub - Home · github.com")
+            .autotype_match_with_options(
+                "GitHub - Home · github.com",
+                &crate::config::AutoTypeMatchingSettings {
+                    match_host: true,
+                    ..Default::default()
+                }
+            )
             .unwrap(),
         github
     );
     // Title-only match still works.
     assert_eq!(
-        session.autotype_match("Log in to Notebook").unwrap().len(),
+        session
+            .autotype_match_with_options(
+                "Log in to Notebook",
+                &crate::config::AutoTypeMatchingSettings {
+                    match_host: true,
+                    ..Default::default()
+                }
+            )
+            .unwrap()
+            .len(),
         36
     );
     // No match.
-    let err = session.autotype_match("Random app").unwrap_err();
+    let err = session
+        .autotype_match_with_options(
+            "Random app",
+            &crate::config::AutoTypeMatchingSettings {
+                match_host: true,
+                ..Default::default()
+            },
+        )
+        .unwrap_err();
     assert!(err.contains("没有找到匹配"));
 
     // Trashed entries are never matched.
@@ -10779,7 +10802,15 @@ fn autotype_match_ranks_url_host_above_title_and_skips_recycle_bin() {
             attachments: vec![],
         })
         .unwrap();
-    let err = session.autotype_match("Trashy dashboard").unwrap_err();
+    let err = session
+        .autotype_match_with_options(
+            "Trashy dashboard",
+            &crate::config::AutoTypeMatchingSettings {
+                match_host: true,
+                ..Default::default()
+            },
+        )
+        .unwrap_err();
     assert!(err.contains("没有找到匹配"));
 }
 
@@ -11863,7 +11894,15 @@ fn autotype_match_considers_alt_urls() {
         "https://example.com",
         vec!["https://alt1.example"],
     );
-    let matched = session.autotype_match("Login · alt1.example").unwrap();
+    let matched = session
+        .autotype_match_with_options(
+            "Login · alt1.example",
+            &crate::config::AutoTypeMatchingSettings {
+                match_host: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
     assert_eq!(matched, uuid);
 }
 
@@ -11916,7 +11955,15 @@ fn override_url_replaces_url_for_matching() {
         1
     );
     // Auto-type window detection uses the override too.
-    let matched = session.autotype_match("Login · real.example").unwrap();
+    let matched = session
+        .autotype_match_with_options(
+            "Login · real.example",
+            &crate::config::AutoTypeMatchingSettings {
+                match_host: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
     assert_eq!(matched, uuid);
 }
 
@@ -12227,7 +12274,15 @@ fn rpc_and_autotype_honor_blocked_urls() {
         .is_empty());
     // Auto-type still finds the entry via its primary host.
     assert_eq!(
-        session.autotype_match("Dashboard · example.com").unwrap(),
+        session
+            .autotype_match_with_options(
+                "Dashboard · example.com",
+                &crate::config::AutoTypeMatchingSettings {
+                    match_host: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap(),
         uuid
     );
 }
@@ -15384,7 +15439,13 @@ fn empty_kprpc_allow_regex_does_not_grant_unrelated_browser_credentials() {
             None,
         );
         let candidates = session
-            .autotype_match_candidates("Unrelated public window")
+            .autotype_match_candidates_with_options(
+                "Unrelated public window",
+                &crate::config::AutoTypeMatchingSettings {
+                    match_host: true,
+                    ..Default::default()
+                },
+            )
             .unwrap_or_else(|e| {
                 assert_eq!(e, "没有找到匹配的条目");
                 Vec::new()
@@ -15396,12 +15457,26 @@ fn empty_kprpc_allow_regex_does_not_grant_unrelated_browser_credentials() {
         );
         assert_eq!(
             session
-                .autotype_match("Dashboard · authorized.example")
+                .autotype_match_with_options(
+                    "Dashboard · authorized.example",
+                    &crate::config::AutoTypeMatchingSettings {
+                        match_host: true,
+                        ..Default::default()
+                    }
+                )
                 .unwrap(),
             id
         );
         assert!(
-            session.autotype_match("Unrelated public window").is_err(),
+            session
+                .autotype_match_with_options(
+                    "Unrelated public window",
+                    &crate::config::AutoTypeMatchingSettings {
+                        match_host: true,
+                        ..Default::default()
+                    }
+                )
+                .is_err(),
             "empty allow regex granted unrelated auto-type"
         );
     }
@@ -15423,7 +15498,13 @@ fn empty_kprpc_block_regex_does_not_hide_legitimate_matches() {
     let bridge = session.logins_for("https://authorized.example", None);
     let rpc = session.find_logins(&["https://authorized.example".to_owned()], None, None, None);
     let candidates = session
-        .autotype_match_candidates("Dashboard · authorized.example")
+        .autotype_match_candidates_with_options(
+            "Dashboard · authorized.example",
+            &crate::config::AutoTypeMatchingSettings {
+                match_host: true,
+                ..Default::default()
+            },
+        )
         .unwrap_or_else(|e| {
             assert_eq!(e, "没有找到匹配的条目");
             Vec::new()
@@ -15435,7 +15516,13 @@ fn empty_kprpc_block_regex_does_not_hide_legitimate_matches() {
     );
     assert_eq!(
         session
-            .autotype_match("Dashboard · authorized.example")
+            .autotype_match_with_options(
+                "Dashboard · authorized.example",
+                &crate::config::AutoTypeMatchingSettings {
+                    match_host: true,
+                    ..Default::default()
+                }
+            )
             .unwrap(),
         id
     );

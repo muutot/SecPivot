@@ -1,0 +1,374 @@
+{
+  "windows": [
+    {
+      "pattern": "Exact",
+      "window": "Exact",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "Exact",
+      "window": "Exact",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Exact",
+      "window": "Exact extra",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Exact",
+      "window": "Exact extra",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "*Exact*",
+      "window": "Some Exact extra",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "*Exact*",
+      "window": "Some Exact extra",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": " aa ",
+      "window": "AA",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": " aa ",
+      "window": "AA",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "*a*a*",
+      "window": "a",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "*a*a*",
+      "window": "a",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "a*a",
+      "window": "aba",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "a*a",
+      "window": "aba",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "*a*a",
+      "window": "ababa",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "*a*a",
+      "window": "ababa",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "*",
+      "window": "",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "*",
+      "window": "",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "",
+      "window": "",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "",
+      "window": "",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "",
+      "window": "nonempty",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "",
+      "window": "nonempty",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "//^Login[0-9]+$//",
+      "window": "LOGIN42",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "//^Login[0-9]+$//",
+      "window": "LOGIN42",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "//[invalid//",
+      "window": "anything",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "//[invalid//",
+      "window": "anything",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "Σ",
+      "window": "ς",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Σ",
+      "window": "ς",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "K",
+      "window": "k",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "K",
+      "window": "k",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "İ",
+      "window": "i",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "İ",
+      "window": "i",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "ı",
+      "window": "I",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "ı",
+      "window": "I",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "ſ",
+      "window": "S",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "ſ",
+      "window": "S",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "Straße",
+      "window": "STRASSE",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Straße",
+      "window": "STRASSE",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "é",
+      "window": "É",
+      "normalizeDashes": false,
+      "expected": true
+    },
+    {
+      "pattern": "é",
+      "window": "É",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Café",
+      "window": "cafe",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Café",
+      "window": "cafe",
+      "normalizeDashes": true,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic‐login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic‐login",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic‑login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic‑login",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic‒login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic‒login",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic–login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic–login",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic—login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic—login",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic―login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic―login",
+      "normalizeDashes": true,
+      "expected": true
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic−login",
+      "normalizeDashes": false,
+      "expected": false
+    },
+    {
+      "pattern": "Synthetic-login",
+      "window": "Synthetic−login",
+      "normalizeDashes": true,
+      "expected": true
+    }
+  ],
+  "hosts": [
+    {
+      "url": "https://www.login.example/path",
+      "expected": "login.example"
+    },
+    {
+      "url": "HTTP://WWW.LOGIN.EXAMPLE:443/path",
+      "expected": "LOGIN.EXAMPLE"
+    },
+    {
+      "url": "ftp://www.login.example/path",
+      "expected": "www.login.example"
+    },
+    {
+      "url": "s://u:p@domain.tld:80/path?q#f",
+      "expected": "domain.tld"
+    },
+    {
+      "url": "login.example/path",
+      "expected": "login.example/path"
+    },
+    {
+      "url": "https://user@www.login.example/path",
+      "expected": "login.example"
+    },
+    {
+      "url": "https://www.login.example/{USERNAME}",
+      "expected": "login.example"
+    },
+    {
+      "url": "https://[::1]:443/path",
+      "expected": "[::1]"
+    },
+    {
+      "url": "https://例子.测试/path",
+      "expected": "例子.测试"
+    },
+    {
+      "url": "https://login.example",
+      "expected": "login.example"
+    },
+    {
+      "url": "{URL}https://www.login.example/path",
+      "expected": "login.example"
+    }
+  ]
+}

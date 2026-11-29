@@ -53,6 +53,7 @@ test("legacy integration config loads an empty global template without changing 
   };
   assert.deepEqual(normalizeSettings({ integration }, DEFAULT_APP_SETTINGS).integration, {
     ...integration,
+    autoTypeMatching: DEFAULT_APP_SETTINGS.integration.autoTypeMatching,
     searchKeyFiles: true,
     searchKeyFilesOnRemovableMedia: false,
     urlOverride: "",

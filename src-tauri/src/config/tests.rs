@@ -5,6 +5,57 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn autotype_matching_defaults_partial_config_and_all_options_survive_reload() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [
+        r#"{}"#,
+        r#"{"integration":{}}"#,
+        r#"{"integration":{"autoTypeMatching":{}}}"#,
+    ] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert_eq!(
+            store.get().unwrap().integration.auto_type_matching,
+            AutoTypeMatchingSettings::default()
+        );
+    }
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    for mask in 0..128 {
+        let options = AutoTypeMatchingSettings {
+            match_title: mask & 1 != 0,
+            match_url: mask & 2 != 0,
+            match_host: mask & 4 != 0,
+            match_tags: mask & 8 != 0,
+            normalize_dashes: mask & 16 != 0,
+            allow_expired: mask & 32 != 0,
+            always_show_selection: mask & 64 != 0,
+        };
+        let mut config = store.get().unwrap();
+        config.integration.auto_type_matching = options.clone();
+        store.set(config).unwrap();
+        assert_eq!(
+            ConfigStore::load(dir.path().to_owned())
+                .unwrap()
+                .get()
+                .unwrap()
+                .integration
+                .auto_type_matching,
+            options
+        );
+    }
+    let partial: IntegrationSettings =
+        serde_json::from_str(r#"{"autoTypeMatching":{"matchTags":true}}"#).unwrap();
+    assert_eq!(
+        partial.auto_type_matching,
+        AutoTypeMatchingSettings {
+            match_tags: true,
+            ..AutoTypeMatchingSettings::default()
+        }
+    );
+}
+
+#[test]
 fn entry_duplication_defaults_partial_settings_and_all_preferences_survive_reload() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

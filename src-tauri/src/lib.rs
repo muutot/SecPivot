@@ -50,11 +50,6 @@ use tauri::WindowEvent;
 #[cfg(desktop)]
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
-/// Default sequence replayed by the global auto-type hotkey when neither the
-/// entry nor any ancestor group defines its own AutoType sequence.
-#[cfg(desktop)]
-const GLOBAL_AUTOTYPE_SEQUENCE: &str = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
-
 /// Tray icon identifiers.
 #[cfg(desktop)]
 const TRAY_ID: &str = "main";
@@ -134,11 +129,9 @@ fn handle_show_window_hotkey(app: &tauri::AppHandle) {
 /// Runs on a background thread; failures are logged only.
 #[cfg(desktop)]
 fn handle_global_hotkey(app: &tauri::AppHandle) {
-    enum Action {
-        Pick(Vec<vault::AutotypeCandidate>),
-        Run(String, platform::autotype::AutotypeContext),
-    }
-
+    let Some(options) = configured_autotype_matching(app) else {
+        return;
+    };
     let Some(window_title) = platform::focus::foreground_window_title() else {
         return;
     };
@@ -150,75 +143,31 @@ fn handle_global_hotkey(app: &tauri::AppHandle) {
     };
     let action = {
         let mut session = match session.lock() {
-            Ok(s) => s,
+            Ok(session) => session,
             Err(_) => return,
         };
         let Some(session_id) = vaults.active_id() else {
             return;
         };
-        let mut candidates = match session.autotype_match_candidates(&window_title) {
-            Ok(candidates) => candidates,
-            Err(e) => {
-                eprintln!("global auto-type: {e}");
+        match session.prepare_global_autotype(&window_title, &options, &session_id) {
+            Ok(action) => action,
+            Err(error) => {
+                eprintln!("global auto-type: {error}");
                 return;
             }
-        };
-        for candidate in &mut candidates {
-            candidate.session_id.clone_from(&session_id);
-        }
-        if candidates.is_empty() {
-            eprintln!("global auto-type: no entry matches the foreground window");
-            return;
-        }
-        if candidates.len() > 1 {
-            session.set_pending_autotype_window(Some(window_title.clone()));
-            Action::Pick(candidates)
-        } else {
-            session.set_pending_autotype_window(None);
-            let uuid = candidates[0].uuid.clone();
-            // Honor window associations first, then the entry's / ancestor
-            // group's stored default sequence; `None` means auto-type is
-            // disabled for this entry.
-            let sequence = match session.resolve_autotype_sequence_for_window(&uuid, &window_title)
-            {
-                Ok(seq) => match seq {
-                    Some(seq) => seq,
-                    None => {
-                        eprintln!("global auto-type: entry auto-type disabled");
-                        return;
-                    }
-                },
-                Err(e) => {
-                    eprintln!("global auto-type: {e}");
-                    return;
-                }
-            };
-            let sequence = if sequence.trim().is_empty() {
-                GLOBAL_AUTOTYPE_SEQUENCE.to_owned()
-            } else {
-                sequence
-            };
-            let ctx = match session.autotype_context(&uuid) {
-                Ok(ctx) => ctx,
-                Err(e) => {
-                    eprintln!("global auto-type: {e}");
-                    return;
-                }
-            };
-            Action::Run(sequence, ctx)
         }
     };
 
     match action {
-        Action::Pick(candidates) => {
-            let _ = app.emit("autotype-pick-request", &candidates);
+        vault::AutoTypeAction::Pick(request) => {
+            let _ = app.emit("autotype-pick-request", &request);
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.show();
                 let _ = window.set_focus();
             }
         }
-        Action::Run(sequence, ctx) => {
+        vault::AutoTypeAction::Run(sequence, ctx) => {
             std::thread::spawn(move || {
                 if let Err(e) = platform::autotype::run_sequence(&sequence, &ctx) {
                     eprintln!("global auto-type: {e}");
@@ -233,6 +182,9 @@ fn handle_global_hotkey(app: &tauri::AppHandle) {
 /// Runs on the hotkey thread; failures are logged only.
 #[cfg(desktop)]
 fn handle_tcato_summon_hotkey(app: &tauri::AppHandle) {
+    let Some(options) = configured_autotype_matching(app) else {
+        return;
+    };
     let Some(window_title) = platform::focus::foreground_window_title() else {
         return;
     };
@@ -257,18 +209,19 @@ fn handle_tcato_summon_hotkey(app: &tauri::AppHandle) {
         let Some(session_id) = vaults.active_id() else {
             return;
         };
-        let mut candidates = match guard.autotype_match_candidates(&window_title) {
-            Ok(candidates) => candidates,
-            Err(e) => {
-                eprintln!("tcato summon: {e}");
-                return;
-            }
-        };
+        let mut candidates =
+            match guard.autotype_match_candidates_with_options(&window_title, &options) {
+                Ok(candidates) => candidates,
+                Err(e) => {
+                    eprintln!("tcato summon: {e}");
+                    return;
+                }
+            };
         if candidates.is_empty() {
             eprintln!("tcato summon: no entry matches the foreground window");
             return;
         }
-        if candidates.len() == 1 {
+        if candidates.len() == 1 && !options.always_show_selection {
             let uuid = candidates[0].uuid.clone();
             Summon::Target(session_id, uuid)
         } else {
@@ -294,6 +247,16 @@ fn handle_tcato_summon_hotkey(app: &tauri::AppHandle) {
     if let Err(e) = result {
         eprintln!("tcato summon: {e}");
     }
+}
+
+#[cfg(desktop)]
+fn configured_autotype_matching(
+    app: &tauri::AppHandle,
+) -> Option<config::AutoTypeMatchingSettings> {
+    app.try_state::<ConfigStore>()?
+        .get()
+        .ok()
+        .map(|settings| settings.integration.auto_type_matching)
 }
 
 // ---------------------------------------------------------------------------

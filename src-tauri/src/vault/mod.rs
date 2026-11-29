@@ -4,6 +4,7 @@
 
 #[cfg(test)]
 mod attachment_edit_history_tests;
+mod autotype_matching;
 #[cfg(test)]
 mod autotype_snapshot_tests;
 #[cfg(test)]
@@ -16,6 +17,9 @@ mod custom_field_history_tests;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+pub(crate) use autotype_matching::AutoTypeAction;
+#[cfg(test)]
+mod autotype_matching_tests;
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryDuplicationResult {

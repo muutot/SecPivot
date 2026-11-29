@@ -3,6 +3,25 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "pick.empty": "没有匹配目标窗口的条目。请关闭此窗口，调整窗口关联或匹配选项后重试。",
+  "autoType.title": "自动填充",
+  "autoType.desc":
+    "匹配选项用于全局自动填充与 TCATO 唤起。窗口关联优先；禁用条目、回收站和受限网站策略仍不参与匹配。",
+  "autoType.matchTitle": "匹配条目标题",
+  "autoType.matchTitleDesc": "目标窗口标题包含条目标题时参与匹配。",
+  "autoType.matchUrl": "匹配窗口标题中的网址",
+  "autoType.matchUrlDesc": "以完整条目网址或备用网址匹配窗口标题文字。",
+  "autoType.matchHost": "匹配窗口标题中的主机名",
+  "autoType.matchHostDesc": "以网址主机名匹配窗口标题文字；HTTP(S) 主机可省略 www. 前缀。",
+  "autoType.matchTags": "匹配窗口标题中的标签",
+  "autoType.matchTagsDesc": "匹配条目标签及从上级分组继承的标签。",
+  "autoType.normalizeDashes": "相似破折号视为相同",
+  "autoType.normalizeDashesDesc": "统一窗口标题和关联中的连字符、短横线、长横线与减号。",
+  "autoType.allowExpired": "允许过期条目参与匹配",
+  "autoType.allowExpiredDesc": "自动匹配时包含已过期条目；手动条目操作独立。",
+  "autoType.alwaysShowSelection": "始终显示条目选择",
+  "autoType.alwaysShowSelectionDesc":
+    "全局自动填充即使只有一条或没有匹配也显示选择；TCATO 在有匹配时要求选择。",
   "common.ok": "确定",
   "common.cancel": "取消",
   "common.close": "关闭",
@@ -699,7 +718,7 @@ export const zhCN = {
   "nav.integrations.label": "集成",
   "nav.integrations.title": "集成",
   "nav.integrations.description":
-    "浏览器桥接（KeePassHttp 与 KeePassRPC）、授权客户端与 URL 打开规则。",
+    "浏览器桥接（KeePassHttp 与 KeePassRPC）、授权客户端、URL 打开规则与自动填充匹配。",
   "nav.about.label": "关于",
   "nav.about.title": "关于",
   "nav.about.description": "版本、技术栈与许可证信息。",
@@ -992,7 +1011,7 @@ export const zhCN = {
   "report.entriesCount_one": "{count} 个条目",
   "pick.failed": "自动键入失败：{error}",
   "pick.title": "选择要自动填充的条目",
-  "pick.desc": "多个条目匹配当前窗口，请选择其一",
+  "pick.desc": "为当前窗口选择条目；按 Esc 可关闭。",
   "pick.list": "自动填充候选",
   "timeline.title": "变更时间线",
   "timeline.desc": "全库修改历史（按时间倒序，回收站条目不参与）",
