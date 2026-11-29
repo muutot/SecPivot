@@ -51,6 +51,7 @@ const surfaces = [
   "groupMetaUuid",
   "reportOpen",
   "confirmState",
+  "duplicationDraft",
   "entryMenu",
   "blankMenu",
   "toolbarMenu",

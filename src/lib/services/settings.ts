@@ -281,6 +281,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
 };
 
 export const DEFAULT_DATABASE_SETTINGS: DatabaseDefaults = {
+  duplication: { extendTitle: true, createFieldReferences: false, copyHistory: true },
   recycleBinCollapse: false,
   kdf: "Argon2id",
   cipher: "Aes256",
@@ -1149,6 +1150,20 @@ export function normalizeSettings(
   const database: DatabaseDefaults = {
     ...fallback.database,
     ...(typeof d === "object" ? d : {}),
+    duplication: {
+      extendTitle:
+        typeof d.duplication?.extendTitle === "boolean"
+          ? d.duplication.extendTitle
+          : fallback.database.duplication.extendTitle,
+      createFieldReferences:
+        typeof d.duplication?.createFieldReferences === "boolean"
+          ? d.duplication.createFieldReferences
+          : fallback.database.duplication.createFieldReferences,
+      copyHistory:
+        typeof d.duplication?.copyHistory === "boolean"
+          ? d.duplication.copyHistory
+          : fallback.database.duplication.copyHistory,
+    },
     generator: {
       ...fallback.database.generator,
       ...(typeof d.generator === "object" ? d.generator : {}),

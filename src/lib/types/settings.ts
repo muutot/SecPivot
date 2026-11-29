@@ -36,7 +36,15 @@ export interface PasswordGeneratorSettings {
   pattern?: string;
 }
 
+export interface EntryDuplicationSettings {
+  extendTitle: boolean;
+  createFieldReferences: boolean;
+  copyHistory: boolean;
+}
+
 export interface DatabaseDefaults {
+  /** KeePass Defaults.Duplication; also used as the next dialog's defaults. */
+  duplication: EntryDuplicationSettings;
   /** KeePass Defaults.RecycleBinCollapse; applies only to newly created bins. */
   recycleBinCollapse: boolean;
   kdf: Kdf;

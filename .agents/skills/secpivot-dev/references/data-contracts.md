@@ -1,5 +1,32 @@
 # Data Contracts
 
+Entry duplication uses `duplicate_entries { uuids, sessionId }` and returns
+`EntryDuplicationResult { uuids, state }`. The command reads persisted
+`database.duplication` and locale. Defaults match KeePass AceDefaults.Duplication:
+`extendTitle: true`, `createFieldReferences: false`, `copyHistory: true`.
+TS normalizes each boolean independently; Rust uses container serde defaults for
+old/partial configurations. Only confirmation updates preferences; strict config
+flush failure stops native mutation. The service captures UUIDs, owner and epoch
+before that flush and checks the epoch before IPC and after its response.
+Browser duplication is explicitly unsupported because its DTO is incomplete.
+
+`VaultSession::duplicate_entries` validates and deduplicates the complete batch,
+then publishes one cloned candidate with rollback. Empty requests are inert;
+read-only/invalid targets are refused. Vendor `Database::duplicate_entry` copies
+the complete native entry in its original parent, including retained history,
+binaries/protection, icons and metadata. Current/history UUIDs are new; current
+creation/access/location times reset, other times/usage/expiry/previous parent
+remain. Existing references still target original UUIDs. Title suffix and optional
+U/P UUID references use the database's field-protection settings. Missing retained
+resources or active leases fail before mutation, and copied resource owners are
+registered. Duplication does not automatically save the KDBX.
+
+`get_entry_username { uuid, sessionId }`, `get_entry_password` and Auto-Type context
+resolve whole-field U/P UUID references through the same bounded native resolver.
+It rejects missing/recycled targets, invalid UUIDs, cycles and excessive depth;
+terminal values remain literal. Embedded/search/custom references retain their
+separate existing sequence-expansion contract, not a generic reference compiler.
+
 `ensure_recycle_bin(db, collapse)` rejects a configured root before mutation. Nonempty default-policy single/
 batch entry deletion therefore refuses that configuration without publishing or
 removing entries; empty batches remain inert and explicitly disabled recycling

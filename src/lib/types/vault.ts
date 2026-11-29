@@ -1,3 +1,8 @@
+export interface EntryDuplicationResult {
+  uuids: string[];
+  state: VaultState;
+}
+
 export interface BitwardenCounts {
   folders: number;
   collections: number;

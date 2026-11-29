@@ -1,5 +1,18 @@
 # Security Model
 
+Duplication copies native protected fields/history in one in-memory candidate;
+it does not send passwords through the entry DTO, config or logs. Reference mode
+stores only whole-field U/P UUID references for current UserName/Password and
+retains history according to the explicit option. Native credential reads follow
+at most32 entries and reject cycles/missing/recycled targets without exposing
+field values in errors. Terminal command-looking text remains literal; the
+existing Auto-Type path owns sequence interpretation. Username copies that need
+resolution use the sensitive-copy path because a U reference can target P.
+Page/detail view guards discard replaced-session results before copying.
+Strict preference flush and renderer epoch checks bind duplication to its
+original owner; native candidate publication rolls back on failure. No user
+vault/provider/shared clipboard is required by the synthetic regressions.
+
 Shared bin admission rejects a root-configured bin before any active entry can
 be misclassified as recycled and permanently removed. Empty requests stay inert;
 disabled recycling keeps its explicit permanent-delete policy. Newly created bins

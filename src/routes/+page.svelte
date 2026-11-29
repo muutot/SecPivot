@@ -10,7 +10,7 @@
   import { isFileReloadBlocked } from "$lib/services/file-reload";
   import { appSettings, isAndroid, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { createDocument } from "$lib/services/saf";
-  import type { EntryColumnState, Language } from "$lib/types/settings";
+  import type { EntryColumnState, Language, EntryDuplicationSettings } from "$lib/types/settings";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -96,6 +96,7 @@
   import GroupTree from "$lib/components/GroupTree.svelte";
   import VaultTabs from "$lib/components/VaultTabs.svelte";
   import GroupAutoTypeDialog from "$lib/components/GroupAutoTypeDialog.svelte";
+  import EntryDuplicationDialog from "$lib/components/EntryDuplicationDialog.svelte";
   import GroupMetaDialog from "$lib/components/GroupMetaDialog.svelte";
   import EntryDetail from "$lib/components/EntryDetail.svelte";
   import EntryEditorDialog from "$lib/components/EntryEditorDialog.svelte";
@@ -194,6 +195,7 @@
   let groupIconPick = $state<number | null>(null);
   let groupIconSaving = $state(false);
   let confirmState = $state<{ message: string; onconfirm: () => void } | null>(null);
+  let duplicationDraft = $state<{ view: SessionViewToken; uuids: string[] } | null>(null);
   let autotypePick = $state<AutotypeCandidate[] | null>(null);
   let busy = $state(false);
   let bitwardenPrompt = $state<{
@@ -450,6 +452,7 @@
       dbMetaOpen = false;
       dbSettingsOpen = false;
       confirmState = null;
+      duplicationDraft = null;
       autotypePick = null;
       faviconDialog = null;
       remoteConflict = null;
@@ -1141,6 +1144,32 @@
     }
   }
 
+  async function copyEntryUsername(entry: VaultEntry): Promise<void> {
+    if (!/^\{REF:[UP]@I:/i.test(entry.username)) {
+      await copyEntryValue(entry.username, t(settings.general.language, "page.fieldUsername"));
+      return;
+    }
+    const view = sessionView.capture();
+    if (!view) return;
+    try {
+      const copied = await consumeCurrentView(
+        sessionView,
+        view,
+        () => vault.callInSession(view.sessionId, () => vault.getEntryUsername(entry.uuid)),
+        (value) => copyValue(value, true),
+      );
+      if (copied && sessionView.isCurrent(view))
+        flash(
+          t(settings.general.language, "page.copiedField", {
+            label: t(settings.general.language, "page.fieldUsername"),
+          }),
+        );
+    } catch {
+      if (sessionView.isCurrent(view))
+        flash(t(settings.general.language, "page.copyFailed"), "error");
+    }
+  }
+
   /** KeePass `Entry → Data Exchange → Copy Entry`: put the selected entries on
    *  the clipboard as a KDBX entry-exchange payload. Both variants carry
    *  plaintext field values, so this schedules the exchange wipe (the text wipe
@@ -1411,6 +1440,7 @@
       groupMetaUuid ||
       reportOpen ||
       confirmState ||
+      duplicationDraft ||
       entryMenu ||
       blankMenu ||
       toolbarMenu !== null ||
@@ -1533,6 +1563,7 @@
     }
     if (
       dispatchShortcut(event, shortcuts, {
+        duplicate: () => openEntryDuplication(),
         save: () => void handleSave(),
         lock: () => void handleLock(),
         edit: () => {
@@ -1566,6 +1597,63 @@
   /** Collect the fully-populated entries behind the current selection. */
   function collectSelectedEntries(): VaultEntry[] {
     return allEntries.filter((entry) => selection.selectedUuids.has(entry.uuid));
+  }
+
+  function openEntryDuplication(entry?: VaultEntry): void {
+    if (
+      !isTauriRuntime() ||
+      !currentVault ||
+      currentVault.readOnly ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      isFileReloadBlocked() ||
+      duplicationDraft
+    )
+      return;
+    const view = sessionView.capture();
+    if (!view) return;
+    const uuids =
+      entry && selection.selectedUuids.size <= 1
+        ? [entry.uuid]
+        : collectSelectedEntries().map((value) => value.uuid);
+    if (uuids.length === 0) return;
+    duplicationDraft = { view, uuids };
+  }
+
+  async function confirmEntryDuplication(options: EntryDuplicationSettings): Promise<void> {
+    const draft = duplicationDraft;
+    if (
+      !draft ||
+      !sessionView.isCurrent(draft.view) ||
+      busy ||
+      currentVault?.readOnly ||
+      $fileReloadApplying ||
+      isVaultClosePending()
+    )
+      return;
+    duplicationDraft = null;
+    const operation = busyOperations.begin();
+    busy = true;
+    try {
+      appSettings.updateDatabase("duplication", { ...options });
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.duplicateEntries(draft.uuids),
+      );
+      if (!sessionView.isCurrent(draft.view)) return;
+      const created = result.uuids
+        .map((uuid) => findEntryByUuid(result.state, uuid))
+        .filter((entry): entry is VaultEntry => entry !== null);
+      selection.selectedUuids = new Set(created.map((entry) => entry.uuid));
+      selection.selectedEntry = created[0] ?? null;
+      selection.selectionAnchor = null;
+      flash(t(settings.general.language, "duplication.done", { count: created.length }));
+    } catch (e) {
+      if (sessionView.isCurrent(draft.view))
+        flash(t(settings.general.language, "duplication.failed", { e: String(e) }), "error");
+    } finally {
+      if (sessionView.isCurrent(draft.view) && busyOperations.isCurrent(operation)) busy = false;
+    }
   }
 
   function openEditEntry(entry: VaultEntry): void {
@@ -1957,6 +2045,7 @@
     return buildEntryMenuItems({
       entry,
       selectedCount: selection.selectedUuids.size,
+      canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       isDesktop: isTauriRuntime(),
       locale: settings.general.language,
     });
@@ -1996,9 +2085,12 @@
   );
 
   function handleEntryMenuAction(id: string, entry: VaultEntry): void {
+    if (id === "duplicate") {
+      openEntryDuplication(entry);
+      return;
+    }
     if (id === "edit" || id === "edit-selected") openEditEntry(entry);
-    else if (id === "copy-username" && entry.username)
-      void copyEntryValue(entry.username, t(settings.general.language, "page.fieldUsername"));
+    else if (id === "copy-username" && entry.username) void copyEntryUsername(entry);
     else if (id === "copy-password") void copyEntryPassword(entry);
     else if (id === "copy-url" && entry.url)
       void copyEntryValue(entry.url, t(settings.general.language, "page.fieldUrl"));
@@ -2278,11 +2370,7 @@
             onselectentry={setSingleSelection}
             onfavorite={(entry) => void toggleFavorite(entry)}
             oncopyusername={(entry) => {
-              if (entry.username)
-                void copyEntryValue(
-                  entry.username,
-                  t(settings.general.language, "page.fieldUsername"),
-                );
+              if (entry.username) void copyEntryUsername(entry);
             }}
             oncopypassword={(entry) => void copyEntryPassword(entry)}
           />
@@ -2699,6 +2787,14 @@
       </Button>
     {/snippet}
   </ModalShell>
+{/if}
+
+{#if duplicationDraft}
+  <EntryDuplicationDialog
+    count={duplicationDraft.uuids.length}
+    onclose={() => (duplicationDraft = null)}
+    onconfirm={(options) => void confirmEntryDuplication(options)}
+  />
 {/if}
 
 {#if confirmState}

@@ -16,6 +16,8 @@ export type EntryMenuInput = {
   selectedCount: number;
   /** Whether the real desktop backend is available (Tauri runtime). */
   isDesktop: boolean;
+  /** Refuse duplication for readonly or busy sessions. */
+  canDuplicate?: boolean;
   /** UI locale for labels. */
   locale: Language;
 };
@@ -26,6 +28,7 @@ export function buildEntryMenuItems({
   entry,
   selectedCount,
   isDesktop,
+  canDuplicate = true,
   locale,
 }: EntryMenuInput): ContextMenuItem[] {
   const multi = selectedCount > 1;
@@ -103,6 +106,14 @@ export function buildEntryMenuItems({
         { id: "exchange-paste", label: t(locale, "menu.exchangePaste"), icon: "file" },
       ],
       disabled: !isDesktop,
+    },
+    {
+      id: "duplicate",
+      label: multi
+        ? t(locale, "menu.duplicateSelected", { count: selectedCount })
+        : t(locale, "menu.duplicateEntry"),
+      icon: "copy",
+      disabled: !isDesktop || !canDuplicate,
     },
     { id: "delete", label: t(locale, "menu.deleteEntry"), icon: "trash", destructive: true },
     {

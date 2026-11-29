@@ -75,6 +75,16 @@ Only these upstream files are changed:
   source settings/deletion intent are not adopted. First-party candidates own
   target/lifetime/schema/resource validation, protected source archival and
   publication rollback. Owned reference-rewrite buffers use Zeroizing.
+  Database::duplicate_entry copies the complete native current/history entry in
+  its original parent, with a fresh UUID for current/history and new current
+  creation/access/location times. Other metadata, usage/expiry/previous parent,
+  fields/protection, binary payloads and Auto-Type remain; existing references
+  still point to original IDs. Optional history removal preserves current owners.
+  Missing retained resources/parent/entry and live leases fail before mutation;
+  new icon/binary owners protect the copy after tracked source removal. Two direct
+  tests cover resource lifetimes, missing-resource atomic refusal and unchanged
+  self references. First-party code owns preference transforms, batch validation,
+  candidate publication/rollback, persistence and credential resolution.
 - `src/format/xml_db/mod.rs`: reconstruct attachment ownership on load and map
   every current/history `Binary Ref` to the exact dense inner-header position on
   save. Missing references fail before destination publication. Serialize raw CR
@@ -145,7 +155,7 @@ truth for byte identity.
 
 Native application regressions cover replacement/removal, history deletion and
 retention, lease lifetime, sparse IDs, rejected writes and KDBX save/reopen.
-The thirty-eight dependency-specific tests can be run separately:
+The forty dependency-specific tests can be run separately:
 
 ```powershell
 npm run test:keepass-patch

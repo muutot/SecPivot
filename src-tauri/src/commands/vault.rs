@@ -749,6 +749,28 @@ pub(crate) async fn change_master_key(
 }
 
 #[tauri::command]
+pub(crate) fn duplicate_entries(
+    config: tauri::State<'_, ConfigStore>,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: Option<String>,
+    uuids: Vec<String>,
+) -> Result<crate::vault::EntryDuplicationResult, String> {
+    let settings = config.get()?;
+    let suffix = if settings.general.language == "en" {
+        "Copy"
+    } else {
+        "副本"
+    };
+    with_vault_session(
+        vaults.inner(),
+        session.inner(),
+        session_id.as_deref(),
+        |target| target.duplicate_entries(&uuids, &settings.database.duplication, suffix),
+    )
+}
+
+#[tauri::command]
 pub(crate) fn add_entry(
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,

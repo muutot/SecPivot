@@ -22,6 +22,8 @@ describe("effectiveShortcuts", () => {
     const merged = effectiveShortcuts({});
     assert.equal(merged.save, "Ctrl+S");
     assert.equal(merged["copy-password"], "Ctrl+Shift+C");
+    assert.equal(merged.duplicate, "Ctrl+D");
+    assert.equal(merged["focus-search"], "Ctrl+K");
   });
 
   it("keeps stored bindings and still fills missing ones", () => {

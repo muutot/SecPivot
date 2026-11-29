@@ -304,6 +304,81 @@ fn history_times(times: &Times) -> HistoryTimes {
 }
 
 impl VaultSession {
+    /// Clone native objects on a candidate, then publish the whole batch once.
+    /// Only the ordinary masked state and newly generated IDs cross IPC.
+    pub fn duplicate_entries(
+        &mut self,
+        uuids: &[String],
+        options: &crate::config::EntryDuplicationSettings,
+        copy_suffix: &str,
+    ) -> Result<EntryDuplicationResult, String> {
+        self.ensure_writable()?;
+        let db = self.require_db()?;
+        let mut ids = Vec::new();
+        let mut seen = HashSet::new();
+        for uuid in uuids {
+            let id = parse_entry_id(uuid)?;
+            db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
+            if seen.insert(id) {
+                ids.push(id);
+            }
+        }
+        if ids.is_empty() {
+            return Ok(EntryDuplicationResult {
+                uuids: Vec::new(),
+                state: self.snapshot_without_icons()?,
+            });
+        }
+        let mut candidate = db.clone();
+        let protection = candidate.meta.memory_protection.clone().unwrap_or_default();
+        let mut created = Vec::with_capacity(ids.len());
+        for source_id in ids {
+            let id = candidate
+                .duplicate_entry(source_id, options.copy_history)
+                .map_err(str::to_owned)?;
+            let mut entry = candidate
+                .entry_mut(id)
+                .ok_or_else(|| "条目不存在".to_owned())?;
+            if options.extend_title {
+                let title = format!(
+                    "{} - {}",
+                    entry.get_title().unwrap_or_default(),
+                    copy_suffix
+                );
+                entry.set(
+                    FIELD_TITLE,
+                    if protection.protect_title {
+                        Value::protected(title)
+                    } else {
+                        Value::unprotected(title)
+                    },
+                );
+            }
+            if options.create_field_references {
+                let uuid = source_id.uuid().simple().to_string().to_uppercase();
+                for (field, code, protected) in [
+                    (FIELD_USERNAME, "U", protection.protect_username),
+                    (FIELD_PASSWORD, "P", protection.protect_password),
+                ] {
+                    let reference = format!("{{REF:{code}@I:{uuid}}}");
+                    entry.set(
+                        field,
+                        if protected {
+                            Value::protected(reference)
+                        } else {
+                            Value::unprotected(reference)
+                        },
+                    );
+                }
+            }
+            created.push(id.uuid().to_string());
+        }
+        Ok(EntryDuplicationResult {
+            uuids: created,
+            state: self.publish_entry_candidate(candidate)?,
+        })
+    }
+
     pub fn add_entry(&mut self, input: &EntryInput) -> Result<VaultState, String> {
         let rules = super::website_rules::input_rules(&input.custom_fields)?;
         let links = super::linked_fields::input(&input.custom_fields)?;

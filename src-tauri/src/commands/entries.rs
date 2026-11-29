@@ -93,6 +93,22 @@ pub(crate) fn cancel_hibp(
 /// Text import cap (8 MiB), enforced during reads as well as metadata preflight.
 const MAX_TEXT_IMPORT_BYTES: u64 = 8 * 1024 * 1024;
 
+/// Resolve a username UUID reference only for an explicit user action.
+#[tauri::command]
+pub(crate) fn get_entry_username(
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: Option<String>,
+    uuid: String,
+) -> Result<String, String> {
+    with_vault_session(
+        vaults.inner(),
+        session.inner(),
+        session_id.as_deref(),
+        |target| target.get_entry_username(&uuid),
+    )
+}
+
 /// Fetch one entry's password on demand; passwords are never part of `VaultState`.
 #[tauri::command]
 pub(crate) fn get_entry_password(

@@ -294,8 +294,8 @@ impl VaultSession {
         let id = parse_entry_id(uuid)?;
         let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
         Ok(AutotypeContext {
-            username: entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
-            password: entry.get(FIELD_PASSWORD).unwrap_or_default().to_owned(),
+            username: self.resolve_credential(uuid, FIELD_USERNAME)?,
+            password: self.resolve_credential(uuid, FIELD_PASSWORD)?,
             title: entry.get_title().unwrap_or_default().to_owned(),
             url: entry.get(FIELD_URL).unwrap_or_default().to_owned(),
             notes: entry.get(FIELD_NOTES).unwrap_or_default().to_owned(),
@@ -562,10 +562,66 @@ impl VaultSession {
     }
 
     pub fn get_entry_password(&self, uuid: &str) -> Result<String, String> {
+        self.resolve_credential(uuid, FIELD_PASSWORD)
+    }
+
+    pub fn get_entry_username(&self, uuid: &str) -> Result<String, String> {
+        self.resolve_credential(uuid, FIELD_USERNAME)
+    }
+
+    /// Follow complete U/P UUID references created by duplication, retaining
+    /// literal terminal text (including braces/commands) without executing it.
+    /// Other reference formats retain their existing separate Auto-Type path.
+    fn resolve_credential(&self, uuid: &str, field: &str) -> Result<String, String> {
         let db = self.require_db()?;
-        let id = parse_entry_id(uuid)?;
-        let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
-        Ok(entry.get(FIELD_PASSWORD).unwrap_or_default().to_owned())
+        let mut id = parse_entry_id(uuid)?;
+        let mut field = field;
+        let mut visited = std::collections::HashSet::new();
+        for depth in 0..32 {
+            if !visited.insert((id, field)) {
+                return Err("凭据字段引用存在循环或层级过深".into());
+            }
+            let entry = db
+                .entry(id)
+                .ok_or_else(|| "凭据字段引用的条目不存在".to_owned())?;
+            if depth > 0 {
+                if let Some(bin) = recycle_bin_id(db) {
+                    if super::helpers::group_contains(db, bin, entry.parent().id()) {
+                        return Err("凭据字段引用的条目已在回收站".into());
+                    }
+                }
+            }
+            let value = entry.get(field).unwrap_or_default();
+            let Some(prefix) = value.get(..5) else {
+                return Ok(value.to_owned());
+            };
+            if !prefix.eq_ignore_ascii_case("{REF:") {
+                return Ok(value.to_owned());
+            }
+            let Some(inner) = value.get(5..).and_then(|v| v.strip_suffix('}')) else {
+                return Ok(value.to_owned());
+            };
+            let Some((code, rest)) = inner.split_once('@') else {
+                return Ok(value.to_owned());
+            };
+            let Some((search, target)) = rest.split_once(':') else {
+                return Ok(value.to_owned());
+            };
+            if !search.eq_ignore_ascii_case("I")
+                || !(code.eq_ignore_ascii_case("U") || code.eq_ignore_ascii_case("P"))
+            {
+                return Ok(value.to_owned());
+            }
+            id = uuid::Uuid::parse_str(target)
+                .map(EntryId::from_uuid)
+                .map_err(|_| "凭据字段引用的 UUID 无效".to_owned())?;
+            field = if code.eq_ignore_ascii_case("U") {
+                FIELD_USERNAME
+            } else {
+                FIELD_PASSWORD
+            };
+        }
+        Err("凭据字段引用存在循环或层级过深".into())
     }
 
     /// Serialize the given entries into a KDBX entry-exchange payload and put it

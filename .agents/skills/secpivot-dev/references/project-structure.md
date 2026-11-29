@@ -1,5 +1,20 @@
 # Project Structure and Runtime Surfaces
 
+`EntryDuplicationOptions.svelte` owns the shared three-option compact control;
+`EntryDuplicationDialog.svelte` owns a fresh per-opening draft. The Database
+settings panel shares that control. `+page.svelte` owns source-view/selection,
+confirmation, operation busy state and returned-copy selection. Context menus
+and configurable Ctrl+D open the same flow; existing Ctrl+K search is retained
+as a SecPivot shortcut choice. Settings types/defaults/normalization and native
+config serde stay aligned at `database.duplication`.
+`vault.ts::duplicateEntries` owns strict flush/epoch/IPC publication;
+`commands/vault.rs::duplicate_entries` selects persisted preferences/locale;
+`vault/entries.rs` owns the batch candidate and vendor `types/mod.rs` owns full
+entry/resource cloning. `entry_duplication_tests.rs` covers fidelity, rollback,
+KDBX reopen and credential references. `commands/entries.rs` exposes on-demand
+username reads; `vault/security.rs` resolves bounded U/P UUID credentials.
+Page/detail copy routes consume resolved usernames only for the matching view.
+
 `helpers.rs::ensure_recycle_bin` owns root refusal and new-bin icon/search/Auto-Type
 defaults, including the creation-only collapse argument. `touch_access` and `touch_group_access` own non-content accounting; the
 entry/group recycling branches in `entries.rs` call them only after movement,

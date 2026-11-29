@@ -22,6 +22,12 @@ Read this before any repository change. It is the operating contract for every e
 
 ## Task loop
 
+Implement a batch of related requested features before unified verification,
+as the user prefers. Reuse successful checks only when their source bytes still
+match; after a failure, rerun the affected checks. Keep independently reviewable
+commit units and run the complete gate at integration milestones, without
+repeating it for every option or small implementation step.
+
 1. Read `SKILL.md` and this workflow.
 2. Inspect status, `git log --oneline -10`, `TODO.md`, and the exact files in scope.
 3. Read the routing-table references fully before editing a subsystem.
@@ -64,7 +70,7 @@ QuickXML's package and byte-preserving patch are exempt from Git text/EOL
 normalization because its upstream files use CRLF. Check staged byte hashes,
 not only working files, before committing a package/provenance change.
 
-`npm run test:keepass-patch` and `npm run test:quickxml-patch` run the 38 KeePass
+`npm run test:keepass-patch` and `npm run test:quickxml-patch` run the 40 KeePass
 specialized tests and QuickXML's serialization-enabled library unit tests in
 disposable source copies, preserving the published standalone Cargo locks.
 Both run in `npm run verify`. The helper validates its created temporary root

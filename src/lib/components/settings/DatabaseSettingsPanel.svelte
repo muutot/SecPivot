@@ -7,6 +7,7 @@
   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
   import LocalBackupSettingsCard from "$lib/components/settings/LocalBackupSettingsCard.svelte";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
+  import EntryDuplicationOptions from "$lib/components/EntryDuplicationOptions.svelte";
 
   interface Props {
     onclose: () => void;
@@ -112,6 +113,19 @@
 
 <div class="settings-scroll">
   <LocalBackupSettingsCard />
+  <section class="setting-card">
+    <div class="setting-heading">
+      <span class="setting-icon"><AppIcon name="copy" size={17} /></span>
+      <div>
+        <strong>{t(lang, "duplication.settingsTitle")}</strong>
+        <p>{t(lang, "duplication.settingsDesc")}</p>
+      </div>
+    </div>
+    <EntryDuplicationOptions
+      value={s.database.duplication}
+      onchange={(value) => appSettings.updateDatabase("duplication", value)}
+    />
+  </section>
   <SettingToggleCard
     icon="trash"
     label={t(lang, "database.recycleBinCollapse")}

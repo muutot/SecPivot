@@ -256,20 +256,20 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 
 ## 7. AceDefaults（20 + 子对象）
 
-| 字段                                                                       | 默认  | SecPivot                                                                                                 |
-| -------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------- |
-| NewEntryExpiresInDays                                                      | -1    | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                           |
-| OptionsTabIndex                                                            | 0     | ➖                                                                                                       |
-| TanCharacters / TanExpiresOnUse                                            | —     | ➖ TAN 不适用                                                                                            |
-| FileSaveAsDirectory                                                        | ""    | ❌ 另存为默认目录                                                                                        |
-| RememberKeySources                                                         | true  | ⚠️ `rememberPassword` 部分                                                                               |
-| KeySources (AceKeyAssoc[])                                                 | —     | ➖ 密钥源关联                                                                                            |
-| CustomColors                                                               | ""    | ➖                                                                                                       |
-| RecycleBinCollapse                                                         | false | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验 |
-| Duplication（ExtendTitle/CreateFieldReferences/CopyHistory）               | —     | ❌ 复制条目行为                                                                                          |
-| Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）                       | —     | ❌ 打印系统不适用                                                                                        |
-| ExportMasterKeySpec / ExportParentGroups / ExportPostOpen / ExportPostShow | false | ❌ 导出细节                                                                                              |
-| WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix                    | —     | ➖ Windows 收藏夹导出                                                                                    |
+| 字段                                                                       | 默认            | SecPivot                                                                                                                  |
+| -------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| NewEntryExpiresInDays                                                      | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                            |
+| OptionsTabIndex                                                            | 0               | ➖                                                                                                                        |
+| TanCharacters / TanExpiresOnUse                                            | —               | ➖ TAN 不适用                                                                                                             |
+| FileSaveAsDirectory                                                        | ""              | ❌ 另存为默认目录                                                                                                         |
+| RememberKeySources                                                         | true            | ⚠️ `rememberPassword` 部分                                                                                                |
+| KeySources (AceKeyAssoc[])                                                 | —               | ➖ 密钥源关联                                                                                                             |
+| CustomColors                                                               | ""              | ➖                                                                                                                        |
+| RecycleBinCollapse                                                         | false           | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验                  |
+| Duplication（ExtendTitle/CreateFieldReferences/CopyHistory）               | true/false/true | ⚠️ `database.duplication`：完整原生单条/批量复制、偏好与确认已实现；官方库84项/保存重开/回滚覆盖，真实 WebView/客户端待验 |
+| Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）                       | —               | ❌ 打印系统不适用                                                                                                         |
+| ExportMasterKeySpec / ExportParentGroups / ExportPostOpen / ExportPostShow | false           | ❌ 导出细节                                                                                                               |
+| WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix                    | —               | ➖ Windows 收藏夹导出                                                                                                     |
 
 ---
 

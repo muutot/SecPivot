@@ -62,9 +62,16 @@ test("entry detail invalidates detached secret-copy consumers", async () => {
   assert.ok(destroyBlock, "EntryDetail must clean up when detached");
   assert.match(destroyBlock[1], /detailView\.activate\(null\)/);
   assert.match(destroyBlock[1], /clearTimeout\(notesSaveTimer\)/);
-  assert.equal(guardedConsumers?.length, 2);
+  assert.equal(guardedConsumers?.length, 3);
   assert.match(source, /ensurePassword\(view\)/);
   assert.match(source, /ensureCustomField\(name, view\)/);
+  const copyBlock = topLevelFunction(source, "handleCopy");
+  assert.match(copyBlock, /consumeCurrentView\(\s*detailView,\s*view,/);
+  assert.match(
+    copyBlock,
+    /vault\.callInSession\(sessionId, \(\) => vault\.getEntryUsername\(uuid\)\)/,
+  );
+  assert.match(copyBlock, /\(resolved\) => copyValue\(resolved, true\)/);
 });
 
 test("entry attachment save rejects stale native-picker results", async () => {

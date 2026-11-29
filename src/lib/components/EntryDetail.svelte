@@ -461,6 +461,24 @@
   }
 
   async function handleCopy(value: string, kind: string, sensitive = false): Promise<void> {
+    if (kind === "username" && /^\{REF:[UP]@I:/i.test(value)) {
+      const view = detailView.capture();
+      const sessionId = detailSessionId();
+      if (!view || !sessionId) return;
+      const uuid = entry.uuid;
+      try {
+        const copied = await consumeCurrentView(
+          detailView,
+          view,
+          () => vault.callInSession(sessionId, () => vault.getEntryUsername(uuid)),
+          (resolved) => copyValue(resolved, true),
+        );
+        if (copied && detailView.isCurrent(view)) flash(kind);
+      } catch {
+        if (detailView.isCurrent(view)) flash("error");
+      }
+      return;
+    }
     try {
       await copyValue(value, sensitive);
       flash(kind);

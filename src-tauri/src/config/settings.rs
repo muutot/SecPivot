@@ -712,6 +712,7 @@ impl Default for PasswordGeneratorSettings {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DatabaseDefaults {
+    pub duplication: EntryDuplicationSettings,
     /// KeePass Defaults.RecycleBinCollapse; only applied when a bin is created.
     pub recycle_bin_collapse: bool,
     pub kdf: String,
@@ -729,12 +730,32 @@ impl Default for DatabaseDefaults {
     fn default() -> Self {
         Self {
             recycle_bin_collapse: false,
+            duplication: EntryDuplicationSettings::default(),
             kdf: "Argon2id".into(),
             cipher: "Aes256".into(),
             compression: "Gzip".into(),
             generator: PasswordGeneratorSettings::default(),
             generator_profiles: Vec::new(),
             file_extension: "kdbx".into(),
+        }
+    }
+}
+
+/// KeePass Defaults.Duplication, including defaults for old configurations.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EntryDuplicationSettings {
+    pub extend_title: bool,
+    pub create_field_references: bool,
+    pub copy_history: bool,
+}
+
+impl Default for EntryDuplicationSettings {
+    fn default() -> Self {
+        Self {
+            extend_title: true,
+            create_field_references: false,
+            copy_history: true,
         }
     }
 }

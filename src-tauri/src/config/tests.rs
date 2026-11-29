@@ -5,6 +5,53 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn entry_duplication_defaults_partial_settings_and_all_preferences_survive_reload() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [
+        r#"{}"#,
+        r#"{"database":{}}"#,
+        r#"{"database":{"duplication":{}}}"#,
+    ] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert_eq!(
+            store.get().unwrap().database.duplication,
+            EntryDuplicationSettings::default()
+        );
+        for mask in 0..8 {
+            let options = EntryDuplicationSettings {
+                extend_title: mask & 1 != 0,
+                create_field_references: mask & 2 != 0,
+                copy_history: mask & 4 != 0,
+            };
+            let mut settings = store.get().unwrap();
+            settings.database.duplication = options.clone();
+            store.set(settings).unwrap();
+            let loaded = ConfigStore::load(dir.path().to_owned())
+                .unwrap()
+                .get()
+                .unwrap();
+            assert_eq!(loaded.database.duplication, options);
+            let json = serde_json::to_value(&loaded).unwrap();
+            assert_eq!(
+                json["database"]["duplication"]["copyHistory"],
+                options.copy_history
+            );
+        }
+    }
+    let partial: DatabaseDefaults =
+        serde_json::from_str(r#"{"duplication":{"copyHistory":false}}"#).unwrap();
+    assert_eq!(
+        partial.duplication,
+        EntryDuplicationSettings {
+            copy_history: false,
+            ..EntryDuplicationSettings::default()
+        }
+    );
+}
+
+#[test]
 fn recycle_bin_collapse_defaults_off_and_survives_config_reload() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

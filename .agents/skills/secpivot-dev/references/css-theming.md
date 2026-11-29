@@ -1,5 +1,14 @@
 # Project-wide UI Style and Theming
 
+EntryDuplicationOptions reuses the shared Toggle and semantic border/text/font
+tokens: three flex rows with10px gap,8px vertical padding, no last border and
+wrapping text. EntryDuplicationDialog uses small scrollable ModalShell and shared
+Buttons; DatabaseSettingsPanel embeds the same controls in one grouped card.
+No palette/font/token is added. Actual components/menus were inspected at1280px
+and320px in Chinese light/English dark and the custom settings theme; text and
+actions remain contained. Those disposable synthetic previews do not exercise
+native IPC or prove desktop WebView rendering.
+
 HistoryVersionDialog's Properties tab reuses the horizontal editor tabs, field/read-value/read-pre/diff/swap chrome and Button/Feedback primitives. Semantic property selectors compose the existing 230px auto-fit grid,10px gaps,6px padding and bounded240px/30vh keyboard-scrollable list. Strings pre-wrap and wrap anywhere; stored URL overrides are plain text. Colors, fonts, borders, radii and scrollbars use existing theme tokens. No theme variable, palette or setting is added. Isolated synthetic light/dark/custom/liquid and320px previews exercise full contents and keyboard switches; they do not prove native WebView behavior.
 
 HistoryVersionDialog's foreground/background comparison reuses the time group's

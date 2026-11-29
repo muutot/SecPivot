@@ -11,6 +11,25 @@ const baseEntry = { username: "u", password: "p", url: "https://x", favorite: fa
 const zh = { locale: "zh-CN" };
 
 describe("buildEntryMenuItems", () => {
+  it("offers one single/batch duplication command and gates native readonly or busy sessions", () => {
+    for (const locale of ["en", "zh-CN"])
+      for (const selectedCount of [1, 3]) {
+        for (const isDesktop of [false, true])
+          for (const canDuplicate of [false, true]) {
+            const items = buildEntryMenuItems({
+              entry: baseEntry,
+              selectedCount,
+              isDesktop,
+              canDuplicate,
+              locale,
+            });
+            const copies = items.filter((item) => item.id === "duplicate");
+            assert.equal(copies.length, 1);
+            assert.equal(copies[0].disabled, !isDesktop || !canDuplicate);
+            if (selectedCount > 1) assert.match(copies[0].label, /3/);
+          }
+      }
+  });
   it("offers explicit permanent entry and selection actions in both locales", () => {
     for (const locale of ["en", "zh-CN"]) {
       for (const selectedCount of [1, 3]) {

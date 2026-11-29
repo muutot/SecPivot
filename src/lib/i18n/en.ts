@@ -64,6 +64,28 @@ export const en: Record<I18nKey, string> = {
   "menu.deleteSelected": "Delete selected entries ({count})",
   "menu.deleteSelectedPerm": "Delete selected entries permanently ({count})",
   "menu.deleteEntryPerm": "Delete entry permanently",
+  "menu.duplicateEntry": "Duplicate entry…",
+  "menu.duplicateSelected": "Duplicate selected entries ({count})…",
+  "shortcuts.duplicate.label": "Duplicate entries",
+  "shortcuts.duplicate.description": "Open duplication options for the selected entries.",
+  "browser.featEntryDuplication": "complete native entry duplication",
+  "duplication.title": "Duplicate entries ({count})",
+  "duplication.desc":
+    "Create independent copies in each original group. These options are remembered after confirmation.",
+  "duplication.settingsTitle": "Entry duplication",
+  "duplication.settingsDesc":
+    "Defaults for the duplication dialog. Each copy keeps its original group.",
+  "duplication.extendTitle": "Append “Copy” to the title",
+  "duplication.extendTitleDesc": "Keep the original title followed by “ - Copy”.",
+  "duplication.createFieldReferences": "Reference the original credentials",
+  "duplication.createFieldReferencesDesc":
+    "Link only username and password to the original entry. Changes there also affect these copies.",
+  "duplication.copyHistory": "Copy entry history",
+  "duplication.copyHistoryDesc":
+    "Keep complete previous versions, including their attachments and protected fields.",
+  "duplication.confirm": "Duplicate",
+  "duplication.done": "Duplicated {count} entries",
+  "duplication.failed": "Could not duplicate entries: {e}",
   "menu.editEntry": "Edit entry",
   "menu.copyUsername": "Copy username",
   "menu.copyPassword": "Copy password",

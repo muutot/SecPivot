@@ -15,6 +15,13 @@ export interface KeyboardAction {
 
 export const KEYBOARD_ACTIONS: KeyboardAction[] = [
   {
+    id: "duplicate",
+    label: "shortcuts.duplicate.label",
+    description: "shortcuts.duplicate.description",
+    icon: "copy",
+    default: "Ctrl+D",
+  },
+  {
     id: "save",
     label: "shortcuts.save.label",
     description: "shortcuts.save.description",

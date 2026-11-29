@@ -8,6 +8,16 @@
 
 ## KeePass Options 六个 tab 与 SecPivot 现状
 
+`Defaults.Duplication` 三项偏好已接入 Database 页和复制确认弹窗，默认
+ExtendTitle=true/CreateFieldReferences=false/CopyHistory=true。单条/批量菜单与
+Ctrl+D 共用原生完整复制，保留历史/附件/图标/自动填充/原生元数据，修改当前
+UUID/创建/访问/位置时间，引用仍指向原记录；新标题/凭据引用遵循库保护配置。
+严格刷新偏好与来源/epoch 守卫防止切库误写，失败候选回滚；取消不改偏好。
+凭据完整 U/P UUID 引用按需解析，循环/缺失/回收来源拒绝，终值不解释命令。
+独立官方库84项、原生/前端/依赖专项和真实组件桌面/320px预览通过；保留
+Ctrl+K 搜索为本端选择，通用嵌入引用编译、真实 WebView/客户端/Android 不由
+这些合成检查关闭。浏览器 DTO 不完整，明确不支持复制操作。
+
 常规页的自动加载外部数据库变化是 SecPivot 增强功能；官方配置目录源码
 没有 `AutoReloadChangedFiles` 字段，不声称其为官方 Options 选项。独立开关
 默认关闭，获得焦点/切换当前库及可见时每30秒读取加密字节；变更以两阶段

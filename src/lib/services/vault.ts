@@ -8,6 +8,7 @@ import type {
   EntryInput,
   EntrySaveRequest,
   EntrySaveResult,
+  EntryDuplicationResult,
   ImportEntryInput,
   OnePuxImportResult,
   OnePuxCounts,
@@ -160,6 +161,7 @@ interface VaultStore {
     expiryToken?: string,
   ) => Promise<VaultState>;
   addEntry: (input: EntryInput) => Promise<VaultState>;
+  duplicateEntries: (uuids: string[]) => Promise<EntryDuplicationResult>;
   saveEntry: (request: EntrySaveRequest) => Promise<EntrySaveResult>;
   addEntries: (inputs: ImportEntryInput[]) => Promise<VaultState>;
   importKeePassXml: (
@@ -200,6 +202,7 @@ interface VaultStore {
   restoreEntryVersion: (uuid: string, selection: HistorySelection) => Promise<VaultState>;
   totpCode: (uuid: string) => Promise<TotpCode>;
   getEntryPassword: (uuid: string) => Promise<string>;
+  getEntryUsername: (uuid: string) => Promise<string>;
   /** Resolve entry OverrideURL / global scheme overrides; `handled: true`
    *  means the backend already launched the command or URL. */
   openEntryUrl: (uuid: string) => Promise<{ handled: boolean }>;
@@ -1382,6 +1385,27 @@ export const vault: VaultStore = {
     return { uuid, state: committed };
   },
 
+  async duplicateEntries(uuids: string[]): Promise<EntryDuplicationResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featEntryDuplication");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const targets = [...uuids];
+    // Native consumes persisted preferences; keep the original owner through
+    // that yield, and never send UUIDs to a replacement database lifetime.
+    await appSettings.flush(true);
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    const result = await invokeSession<EntryDuplicationResult>(
+      "duplicate_entries",
+      { uuids: targets },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    return {
+      uuids: result.uuids,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
+  },
+
   async addEntry(input: EntryInput): Promise<VaultState> {
     if (isTauriRuntime()) {
       return invokeSessionState("add_entry", { input });
@@ -1621,6 +1645,12 @@ export const vault: VaultStore = {
     }
     const current = browserState ?? (await ensureBrowserLoaded());
     return findEntry(current.root, uuid)?.password ?? "";
+  },
+
+  async getEntryUsername(uuid: string): Promise<string> {
+    if (isTauriRuntime()) return invokeSession<string>("get_entry_username", { uuid });
+    const current = browserState ?? (await ensureBrowserLoaded());
+    return findEntry(current.root, uuid)?.username ?? "";
   },
 
   /** Resolve the KeePass URL override chain on the backend. Returns whether

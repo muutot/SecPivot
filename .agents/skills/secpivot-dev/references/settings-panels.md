@@ -1,5 +1,16 @@
 # Settings Shell and Panel Patterns
 
+DatabaseSettingsPanel groups duplication's three options in one settings card
+using `EntryDuplicationOptions`: extend title, reference current credentials,
+and retain history. The same Toggle rows appear in the small scrollable
+EntryDuplicationDialog. Defaults are true/false/true; each opening copies the
+preferences to an independent draft. Cancel/escape leaves preferences unchanged;
+Confirm writes them and the service strictly flushes before native duplication.
+Existing ModalShell/Button/Toggle, semantic tokens and compact typography are
+retained. Chinese light, English dark/custom, desktop and320px synthetic previews
+covered the real components and cancel/reopen/toggle/confirm behavior without
+horizontal overflow; this is appearance evidence, not native WebView execution.
+
 DatabaseSettingsPanel exposes `database.recycleBinCollapse` (KeePass
 Defaults.RecycleBinCollapse, default false) through the shared SettingToggleCard
 and trash icon. It only sets newly created/replacement recycle bins' initial

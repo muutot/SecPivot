@@ -16,8 +16,16 @@ mod custom_field_history_tests;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryDuplicationResult {
+    pub uuids: Vec<String>,
+    pub state: VaultState,
+}
 #[cfg(test)]
 mod entry_autotype_retention_tests;
+#[cfg(test)]
+mod entry_duplication_tests;
 mod entry_save;
 #[cfg(test)]
 mod entry_save_tests;

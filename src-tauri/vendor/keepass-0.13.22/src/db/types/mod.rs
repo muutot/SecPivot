@@ -46,6 +46,141 @@ use crate::config::DatabaseConfig;
 use chrono::NaiveDateTime;
 use uuid::Uuid;
 
+#[cfg(test)]
+mod duplication_tests {
+    use super::*;
+    use crate::db::fields;
+    use std::collections::HashSet;
+
+    #[test]
+    fn secpivot_duplicate_entry_registers_current_history_icons_and_binary_owners() {
+        for copy_history in [false, true] {
+            let mut db = Database::new();
+            let id = db.root_mut().add_entry().id();
+            let current_icon;
+            let old_icon;
+            {
+                let mut entry = db.entry_mut(id).unwrap();
+                entry.add_attachment("old.txt", Value::protected(b"synthetic-old".to_vec()));
+                old_icon = entry
+                    .set_icon_custom_new(b"synthetic-old-icon".to_vec())
+                    .id();
+                entry.edit_tracking(|tracked| {
+                    let mut entry = tracked.as_mut();
+                    entry.remove_attachment_by_name("old.txt");
+                    entry.add_attachment(
+                        "now.txt",
+                        Value::unprotected(b"synthetic-current".to_vec()),
+                    );
+                    entry.set_icon_custom_new(b"synthetic-new-icon".to_vec());
+                });
+                current_icon = entry.as_ref().custom_icon().unwrap().id();
+            }
+            let original = db.entries[&id].clone();
+            let clone_id = db.duplicate_entry(id, copy_history).unwrap();
+            assert!(db.entries[&id] == original);
+            let copy = db.entry(clone_id).unwrap();
+            assert_eq!(
+                copy.history.as_ref().unwrap().get_entries().len(),
+                usize::from(copy_history)
+            );
+            if copy_history {
+                assert_eq!(copy.historical(0).unwrap().id(), clone_id);
+                assert!(db.custom_icons[&old_icon]
+                    .entries
+                    .contains(&(clone_id, Some(0))));
+            }
+            assert!(db.custom_icons[&current_icon]
+                .entries
+                .contains(&(clone_id, None)));
+            db.entry_mut(id).unwrap().track_changes().remove();
+            let copy = db.entry(clone_id).unwrap();
+            assert!(
+                copy.attachment_by_name("now.txt").unwrap().get().as_slice()
+                    == b"synthetic-current"
+            );
+            if copy_history {
+                assert!(
+                    copy.historical(0)
+                        .unwrap()
+                        .attachment_by_name("old.txt")
+                        .unwrap()
+                        .get()
+                        .as_slice()
+                        == b"synthetic-old"
+                );
+            }
+            db.custom_icon_mut(current_icon).unwrap().remove();
+            assert!(db.entry(clone_id).unwrap().icon().is_none());
+            db.entry_mut(clone_id).unwrap().track_changes().remove();
+            assert_eq!(db.num_attachments(), 0);
+        }
+    }
+
+    #[test]
+    fn secpivot_duplicate_entry_refuses_missing_retained_resources_and_live_leases_atomically() {
+        for failure in ["current", "history", "icon", "lease", "parent", "entry"] {
+            let mut db = Database::new();
+            let id = db.root_mut().add_entry().id();
+            let missing = AttachmentId::new(999);
+            match failure {
+                "current" => {
+                    db.entries
+                        .get_mut(&id)
+                        .unwrap()
+                        .attachments
+                        .insert("missing.txt".into(), missing);
+                }
+                "history" => {
+                    let mut version = db.entries[&id].clone();
+                    version.attachments.insert("missing.txt".into(), missing);
+                    db.entries.get_mut(&id).unwrap().history =
+                        Some(History::from_entries(vec![version]));
+                }
+                "icon" => {
+                    db.entries.get_mut(&id).unwrap().icon =
+                        Some(Icon::Custom(CustomIconId::from_uuid(Uuid::new_v4())));
+                }
+                "lease" => {
+                    db.pending_history_attachments.insert(missing, 1);
+                }
+                "parent" => {
+                    db.entries.get_mut(&id).unwrap().parent = GroupId::from_uuid(Uuid::new_v4());
+                }
+                _ => {
+                    db.entries.remove(&id);
+                }
+            }
+            let original = db.clone();
+            let leases = db.pending_history_attachments.clone();
+            assert!(db.duplicate_entry(id, true).is_err());
+            assert!(
+                db.entries == original.entries
+                    && db.groups == original.groups
+                    && db.attachments == original.attachments
+                    && db.custom_icons == original.custom_icons
+            );
+            assert_eq!(db.pending_history_attachments, leases);
+            if failure == "history" {
+                assert!(db.duplicate_entry(id, false).is_ok());
+            }
+        }
+        // No UUID reference is rewritten to the new copy, even a self reference.
+        let mut db = Database::new();
+        let id = db.root_mut().add_entry().id();
+        let reference = format!("{{REF:P@I:{}}}", id.uuid().simple());
+        db.entry_mut(id)
+            .unwrap()
+            .set_protected(fields::PASSWORD, reference.clone());
+        let copy = db.duplicate_entry(id, true).unwrap();
+        assert!(db.entry(copy).unwrap().get_password().unwrap() == reference);
+        assert_eq!(
+            db.root().entries().map(|e| e.id()).collect::<HashSet<_>>(),
+            HashSet::from([id, copy])
+        );
+    }
+}
+
 /// A decrypted KeePass database
 #[derive(Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serialization", derive(serde::Serialize))]
@@ -901,6 +1036,101 @@ impl Database {
         self.entries
             .contains_key(&id)
             .then(move || EntryRef::new(self, id))
+    }
+
+    /// Duplicate a complete entry within its parent, without resolving or
+    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
+    /// fresh current/history UUIDs and current creation/access/location times;
+    /// all other native metadata, binary bytes and protection remain unchanged.
+    /// Missing retained resources or active history leases fail before mutation.
+    pub fn duplicate_entry(
+        &mut self,
+        source_id: EntryId,
+        copy_history: bool,
+    ) -> Result<EntryId, &'static str> {
+        if !self.pending_history_attachments.is_empty() {
+            return Err("Attachment history or merge leases are still active");
+        }
+        let source = self
+            .entries
+            .get(&source_id)
+            .ok_or("Entry to duplicate is missing")?;
+        if !self.groups.contains_key(&source.parent) {
+            return Err("Entry parent is missing");
+        }
+        let versions = std::iter::once(source).chain(
+            source
+                .history
+                .as_ref()
+                .into_iter()
+                .flat_map(|history| history.entries.iter())
+                .filter(|_| copy_history),
+        );
+        for entry in versions {
+            if entry
+                .attachments
+                .values()
+                .any(|id| !self.attachments.contains_key(id))
+            {
+                return Err("A current or historical attachment payload is missing");
+            }
+            if let Some(Icon::Custom(id)) = entry.icon {
+                if !self.custom_icons.contains_key(&id) {
+                    return Err("A current or historical custom icon is missing");
+                }
+            }
+        }
+        let id = loop {
+            let uuid = Uuid::new_v4();
+            let id = EntryId::from_uuid(uuid);
+            if !self.entries.contains_key(&id)
+                && !self.groups.contains_key(&GroupId::from_uuid(uuid))
+                && !self
+                    .custom_icons
+                    .contains_key(&CustomIconId::from_uuid(uuid))
+                && !self.deleted_objects.contains_key(&uuid)
+            {
+                break id;
+            }
+        };
+        let mut duplicate = source.clone();
+        duplicate.id = id;
+        let now = Times::now();
+        duplicate.times.creation = Some(now);
+        duplicate.times.last_access = Some(now);
+        duplicate.times.location_changed = Some(now);
+        if copy_history {
+            if let Some(history) = &mut duplicate.history {
+                for version in &mut history.entries {
+                    version.id = id;
+                    version.history = None;
+                }
+            }
+        } else {
+            duplicate.history = Some(History::default());
+        }
+        let versions = std::iter::once((None, &duplicate)).chain(
+            duplicate
+                .history
+                .as_ref()
+                .into_iter()
+                .flat_map(|history| history.entries.iter().enumerate())
+                .map(|(index, entry)| (Some(index), entry)),
+        );
+        for (index, entry) in versions {
+            if let Some(Icon::Custom(icon_id)) = entry.icon {
+                // Validated above; no mutation can remove a resource here.
+                if let Some(icon) = self.custom_icons.get_mut(&icon_id) {
+                    icon.entries.insert((id, index));
+                }
+            }
+        }
+        if let Some(parent) = self.groups.get_mut(&duplicate.parent) {
+            parent.entries.insert(id);
+        }
+        self.entries.insert(id, duplicate);
+        self.reindex_entry_attachments(id);
+        Ok(id)
     }
 
     /// Get a mutable reference to the entry with the given ID, if it exists
