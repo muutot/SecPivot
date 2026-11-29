@@ -4,8 +4,8 @@
 
 use super::entries::history_diff;
 use super::helpers::{
-    otp_kind_name, parse_entry_id, parse_entry_otp_spec, parse_group_id, recycle_bin_id,
-    walk_match, walk_match_candidates, walk_ref_match,
+    entry_autotype_enabled, otp_kind_name, parse_entry_id, parse_entry_otp_spec, parse_group_id,
+    recycle_bin_id, walk_match, walk_match_candidates, walk_ref_match,
 };
 use super::serialize::{
     collect_favicon_hosts, entry_size, escape_csv, estimate_entropy, extract_host, format_iso,
@@ -302,6 +302,23 @@ impl VaultSession {
         })
     }
 
+    /// Admit manual Auto-Type before expanding a sequence or copying fields.
+    pub fn prepare_autotype(
+        &self,
+        uuid: &str,
+        sequence: &str,
+    ) -> Result<(String, AutotypeContext), String> {
+        let db = self.require_db()?;
+        let id = parse_entry_id(uuid)?;
+        let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
+        if !entry_autotype_enabled(&entry) {
+            return Err("条目自动填充已禁用".to_owned());
+        }
+        let expanded = self.expand_autotype_sequence(sequence)?;
+        let context = self.autotype_context(uuid)?;
+        Ok((expanded, context))
+    }
+
     /// Whether the entry carries an OTP seed (for the TCATO TOTP channel).
     pub fn entry_has_totp(&self, uuid: &str) -> Result<bool, String> {
         let db = self.require_db()?;
@@ -353,17 +370,16 @@ impl VaultSession {
     /// KeePass lookup order: the entry's own `AutoType.default_sequence`,
     /// then the nearest ancestor group's `default_autotype_sequence` (walking
     /// up the tree), then the global default. `AutoType.enabled=false` on the
-    /// entry, or `enable_autotype=false` on an ancestor group, yields `None`
+    /// entry, or the nearest explicit group flag being false, yields `None`
     /// (auto-type is disabled for this entry entirely).
     pub fn resolve_autotype_sequence(&self, uuid: &str) -> Result<Option<String>, String> {
         let db = self.require_db()?;
         let id = parse_entry_id(uuid)?;
         let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
-        // Entry-level AutoType: explicitly disabled entries never auto-type.
+        if !entry_autotype_enabled(&entry) {
+            return Ok(None);
+        }
         if let Some(autotype) = &entry.autotype {
-            if !autotype.enabled {
-                return Ok(None);
-            }
             if let Some(seq) = autotype.default_sequence.as_deref() {
                 if !seq.trim().is_empty() {
                     return Ok(Some(seq.to_owned()));
@@ -374,9 +390,6 @@ impl VaultSession {
         let mut gid = entry.parent().id();
         loop {
             let group = db.group(gid).ok_or_else(|| "分组不存在".to_owned())?;
-            if group.enable_autotype == Some(false) {
-                return Ok(None);
-            }
             if let Some(seq) = group.default_autotype_sequence.as_deref() {
                 if !seq.trim().is_empty() {
                     return Ok(Some(seq.to_owned()));
@@ -401,10 +414,10 @@ impl VaultSession {
         let db = self.require_db()?;
         let id = parse_entry_id(uuid)?;
         let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
+        if !entry_autotype_enabled(&entry) {
+            return Ok(None);
+        }
         if let Some(autotype) = &entry.autotype {
-            if !autotype.enabled {
-                return Ok(None);
-            }
             for association in &autotype.associations {
                 if Self::window_title_matches(&association.window, window_title) {
                     if !association.sequence.trim().is_empty() {
@@ -422,9 +435,6 @@ impl VaultSession {
         let mut group_id = entry.parent().id();
         loop {
             let group = db.group(group_id).ok_or_else(|| "分组不存在".to_owned())?;
-            if group.enable_autotype == Some(false) {
-                return Ok(None);
-            }
             if let Some(sequence) = group.default_autotype_sequence.as_deref() {
                 if !sequence.trim().is_empty() {
                     return Ok(Some(sequence.to_owned()));

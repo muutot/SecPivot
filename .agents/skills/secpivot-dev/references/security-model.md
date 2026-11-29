@@ -1,5 +1,22 @@
 # Security Model
 
+Shared bin admission rejects a root-configured bin before any active entry can
+be misclassified as recycled and permanently removed. Empty requests stay inert;
+disabled recycling keeps its explicit permanent-delete policy. Newly created bins
+disable inherited Auto-Type and searching and use the official bin icon; existing
+client settings remain. Recycle access/use accounting touches only each moved
+object and new ancestors inside the candidate, without content history changes.
+Native missing counters stay missing and known counters saturate. Publication
+refusal restores those ancestor times/counts along with the complete session.
+Fixtures use disposable KDBX and synthetic values, without shared clipboard,
+providers or user data. Official collapse/confirmation and real clients remain open.
+Entry/group/window-association sequences cannot bypass Auto-Type disable flags.
+Shared native admission honors the entry flag and nearest explicit group flag,
+with true child overrides matching official inheritance. Match walkers exclude
+disabled entries, and manual command preparation refuses before expanding refs,
+copying context or minimizing/replaying. General context reads remain available
+to their URL and TCATO callers under those callers' existing policies.
+
 Group deletion validates targets/root aliases before materializing a bin and
 rejects root-bin configuration or bin/ancestor recycling requests before mutation.
 This prevents refused requests from changing metadata and avoids silently making
@@ -8,8 +25,8 @@ candidate; publication failure restores complete database/history/binary ownersh
 session, retained selection and pending reload. Disabled recycling still removes
 permanently. Synthetic KDBX/reload and actual service/confirmation-flow controls
 use no user vault/provider/clipboard and retain cancel/current-view selection guards.
-Native recycle accounting remains unchanged; official recycle Touch(false) also
-updates the group and ancestor access/use, with that difference recorded separately.
+Native recycle accounting updates group and new ancestor access/use like official
+Touch(false); native absent/saturated counters retain their documented extensions.
 
 Recycle-bin clearing rejects a root-configured or missing bin before deletion;
 empty bins preserve all native/publication/selection/reload state. Effective

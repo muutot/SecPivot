@@ -1412,6 +1412,9 @@ fn entry_delete_duplicate_parsed_ids_recycle_once_without_losing_content_or_hist
     assert_eq!(entry.history, before.entry(id).unwrap().history);
     let mut times = before.entry(id).unwrap().times.clone();
     times.location_changed = entry.times.location_changed;
+    assert_ne!(entry.times.last_access, Some(old_time()));
+    times.last_access = entry.times.last_access;
+    times.usage_count = times.usage_count.map(|count| count.saturating_add(1));
     assert_eq!(entry.times, times);
     assert!(!db.deleted_objects.contains_key(&id.uuid()));
     assert_eq!(db.num_attachments(), before.num_attachments());
@@ -2621,7 +2624,7 @@ fn group_delete_recycling_preserves_complete_subtree_and_previous_parent_through
     for route in ["existing-bin", "new-bin", "stale-bin"] {
         let mut f = group_delete_fixture(route);
         let before = f.session.require_db().unwrap().clone();
-        let content = group_restore_content(&before, f.id);
+        let mut content = group_restore_content(&before, f.id);
         let revision = f.session.revision;
         let result = f.session.delete_group(&f.id.to_string()).unwrap();
         assert!(result.dirty && result.revision == revision + 1);
@@ -2629,6 +2632,12 @@ fn group_delete_recycling_preserves_complete_subtree_and_previous_parent_through
         let bin = helpers::recycle_bin_id(db).unwrap();
         assert!(bin != db.root().id());
         let group = db.group(f.id).unwrap();
+        assert_ne!(group.times.last_access, Some(old_time()));
+        content.times.last_access = group.times.last_access;
+        content.times.usage_count = content
+            .times
+            .usage_count
+            .map(|count| count.saturating_add(1));
         assert_eq!(group.parent().unwrap().id(), bin);
         assert_eq!(group.previous_parent().unwrap().id(), f.origin);
         assert!(group.times.location_changed != before.group(f.id).unwrap().times.location_changed);
@@ -2859,4 +2868,434 @@ fn group_delete_save_degradation_and_closed_sessions_keep_existing_policy() {
     f.session.close();
     assert!(f.session.delete_group(&f.id.to_string()).is_err());
     assert!(f.session.state().unwrap().is_none());
+}
+
+#[test]
+fn recycle_alignment_new_bins_have_safe_defaults_and_existing_bins_are_unchanged() {
+    for stale in [false, true] {
+        let (_dir, mut session, _, _) = fixture();
+        let db = session.require_db_mut().unwrap();
+        if stale {
+            db.meta.recyclebin_uuid = Some(uuid::Uuid::nil());
+        }
+        let bin = helpers::ensure_recycle_bin(db).unwrap();
+        let group = db.group(bin).unwrap();
+        assert_eq!(group.parent().unwrap().id(), db.root().id());
+        assert_eq!(group.icon(), Some(&keepass::db::Icon::BuiltIn(43)));
+        assert_eq!(group.enable_autotype, Some(false));
+        assert_eq!(group.enable_searching, Some(false));
+        // Keep an existing client's choices rather than resetting them.
+        let mut group = db.group_mut(bin).unwrap();
+        group.enable_autotype = Some(true);
+        group.enable_searching = None;
+        group.is_expanded = false;
+        group.set_icon_builtin(9);
+        let before = db.clone();
+        assert_eq!(helpers::ensure_recycle_bin(db).unwrap(), bin);
+        assert!(*db == before);
+        db.meta.recyclebin_uuid = Some(db.root().id().uuid());
+        let before = db.clone();
+        assert!(helpers::ensure_recycle_bin(db).is_err());
+        assert!(*db == before);
+    }
+}
+
+#[test]
+fn recycle_alignment_root_bin_refuses_single_and_batch_deletion_without_data_loss() {
+    for route in ["single-root", "batch-nested", "batch-mixed", "degraded"] {
+        for dirty in [false, true] {
+            let mut f = group_delete_fixture("existing-bin");
+            if route == "single-root" {
+                f.session.move_entry(&f.entry.to_string(), "root").unwrap();
+            } else if route == "batch-mixed" {
+                f.session
+                    .move_entry(&f.child_entry.to_string(), &f.old_bin.to_string())
+                    .unwrap();
+            }
+            let db = f.session.require_db_mut().unwrap();
+            db.meta.recyclebin_uuid = Some(db.root().id().uuid());
+            f.session.mark_dirty();
+            reopen(&f.dir, &mut f.session);
+            if dirty {
+                f.session.mark_dirty();
+            }
+            if route == "degraded" {
+                f.session.save_failures = 3;
+            }
+            f.session.snapshot().unwrap();
+            let selected = f.session.get_entry_history(&f.entry.to_string()).unwrap()[0].clone();
+            let before = f.session.require_db().unwrap().clone();
+            let publication = state(&f.session);
+            let result = if route.starts_with("batch") {
+                f.session.delete_entries(&[
+                    f.entry.to_string(),
+                    f.child_entry.to_string(),
+                    f.entry.to_string().to_uppercase(),
+                ])
+            } else {
+                f.session.delete_entry(&f.entry.to_string())
+            };
+            assert!(result.is_err());
+            assert!(f.session.require_db().unwrap() == &before);
+            assert!(state(&f.session) == publication);
+            assert!(f
+                .session
+                .get_history_entry_properties(
+                    &f.entry.to_string(),
+                    selected.index,
+                    &selected.selection_token,
+                )
+                .is_ok());
+            assert_eq!(
+                f.session.save_failures,
+                if route == "degraded" { 3 } else { 0 }
+            );
+        }
+    }
+}
+
+#[test]
+fn recycle_alignment_root_bin_refusal_preserves_pending_reload_and_empty_disabled_policy() {
+    let mut f = group_delete_fixture("existing-bin");
+    let db = f.session.require_db_mut().unwrap();
+    db.meta.recyclebin_uuid = Some(db.root().id().uuid());
+    f.session.mark_dirty();
+    reopen(&f.dir, &mut f.session);
+    let mut external = VaultSession::default();
+    external
+        .open(
+            &f.dir.path().join("synthetic-full-editor.kdbx"),
+            "synthetic-master",
+            None,
+        )
+        .unwrap();
+    external.require_db_mut().unwrap().meta.database_name =
+        Some("Synthetic root-bin reload".into());
+    external.mark_dirty();
+    external.save().unwrap();
+    external.close();
+    let ticket = f.session.prepare_file_check().unwrap();
+    let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+    let loaded =
+        file_reload::reload_file(f.session.prepare_file_reload(&ticket, changed).unwrap()).unwrap();
+    let token = f
+        .session
+        .stage_file_reload(ticket, loaded)
+        .unwrap()
+        .token
+        .unwrap();
+    f.session.snapshot().unwrap();
+    let before = f.session.require_db().unwrap().clone();
+    let publication = state(&f.session);
+    assert!(f
+        .session
+        .delete_entries(&[f.entry.to_string(), f.child_entry.to_string()])
+        .is_err());
+    assert!(f.session.require_db().unwrap() == &before);
+    assert!(state(&f.session) == publication);
+    assert!(f.session.pending_file_reload.is_some());
+    f.session.delete_entries(&[]).unwrap();
+    assert!(f.session.require_db().unwrap() == &before);
+    assert!(state(&f.session) == publication);
+    assert!(f.session.pending_file_reload.is_some());
+    let reply = f.session.apply_file_reload(&token).unwrap();
+    assert_eq!(
+        reply.state.unwrap().database_name.as_deref(),
+        Some("Synthetic root-bin reload")
+    );
+    // Explicitly disabled recycling still permits permanent removal.
+    f.session.require_db_mut().unwrap().meta.recyclebin_enabled = Some(false);
+    f.session.delete_entry(&f.entry.to_string()).unwrap();
+    assert!(f.session.require_db().unwrap().entry(f.entry).is_none());
+    assert!(f
+        .session
+        .require_db()
+        .unwrap()
+        .deleted_objects
+        .contains_key(&f.entry.uuid()));
+    assert!(f
+        .session
+        .require_db()
+        .unwrap()
+        .entry(f.child_entry)
+        .is_some());
+    reopen(&f.dir, &mut f.session);
+    assert!(f.session.require_db().unwrap().entry(f.entry).is_none());
+    f.session.close();
+    assert!(f.session.delete_entry(&f.child_entry.to_string()).is_err());
+}
+
+fn assert_recycled_access(before: &Times, after: &Times, increment: usize) {
+    let mut expected = before.clone();
+    assert_ne!(after.last_access, before.last_access);
+    expected.last_access = after.last_access;
+    expected.usage_count = expected
+        .usage_count
+        .map(|count| count.saturating_add(increment));
+    assert_eq!(*after, expected);
+}
+
+#[test]
+fn recycle_alignment_entry_batch_touches_each_unique_entry_and_only_new_ancestors() {
+    for count in [Some(0), None, Some(usize::MAX)] {
+        let mut f = group_delete_fixture("existing-bin");
+        let db = f.session.require_db_mut().unwrap();
+        let root = db.root().id();
+        for id in [root, f.old_bin, f.origin, f.id, f.child] {
+            let mut group = db.group_mut(id).unwrap();
+            group.times.last_access = Some(old_time());
+            group.times.usage_count = count;
+        }
+        for id in [f.entry, f.child_entry] {
+            let mut entry = db.entry_mut(id).unwrap();
+            entry.times.last_access = Some(old_time());
+            entry.times.usage_count = count;
+        }
+        let before = db.clone();
+        f.session
+            .delete_entries(&[
+                f.entry.to_string(),
+                f.child_entry.to_string(),
+                f.entry.to_string().to_uppercase(),
+            ])
+            .unwrap();
+        let db = f.session.require_db().unwrap();
+        for id in [f.entry, f.child_entry] {
+            let entry = db.entry(id).unwrap();
+            let old = before.entry(id).unwrap();
+            let mut old_times = old.times.clone();
+            old_times.location_changed = entry.times.location_changed;
+            assert_recycled_access(&old_times, &entry.times, 1);
+            assert_eq!(entry.history, old.history);
+            assert!(logical_ref(&entry).binaries == logical_ref(&old).binaries);
+        }
+        for id in [root, f.old_bin] {
+            assert_recycled_access(
+                &before.group(id).unwrap().times,
+                &db.group(id).unwrap().times,
+                2,
+            );
+        }
+        for id in [f.origin, f.id, f.child] {
+            assert_eq!(db.group(id).unwrap().times, before.group(id).unwrap().times);
+        }
+        assert!(*db.entry(f.survivor).unwrap() == *before.entry(f.survivor).unwrap());
+        let recycled = db.clone();
+        reopen(&f.dir, &mut f.session);
+        let db = f.session.require_db().unwrap();
+        for id in [root, f.old_bin] {
+            assert_eq!(
+                db.group(id).unwrap().times,
+                recycled.group(id).unwrap().times
+            );
+        }
+        for id in [f.entry, f.child_entry] {
+            assert_eq!(
+                db.entry(id).unwrap().times,
+                recycled.entry(id).unwrap().times
+            );
+        }
+        f.session.delete_entry(&f.entry.to_string()).unwrap();
+        let db = f.session.require_db().unwrap();
+        for id in [root, f.old_bin] {
+            assert_eq!(
+                db.group(id).unwrap().times,
+                recycled.group(id).unwrap().times
+            );
+        }
+    }
+}
+
+#[test]
+fn recycle_alignment_group_touches_itself_and_new_ancestors_without_touching_descendants() {
+    for count in [Some(4), None, Some(usize::MAX)] {
+        let mut f = group_delete_fixture("existing-bin");
+        let db = f.session.require_db_mut().unwrap();
+        let root = db.root().id();
+        for id in [root, f.old_bin, f.origin, f.id, f.child] {
+            let mut group = db.group_mut(id).unwrap();
+            group.times.last_access = Some(old_time());
+            group.times.usage_count = count;
+        }
+        let before = db.clone();
+        f.session.delete_group(&f.id.to_string()).unwrap();
+        let db = f.session.require_db().unwrap();
+        for id in [root, f.old_bin, f.id] {
+            let mut old = before.group(id).unwrap().times.clone();
+            if id == f.id {
+                old.location_changed = db.group(id).unwrap().times.location_changed;
+            }
+            assert_recycled_access(&old, &db.group(id).unwrap().times, 1);
+        }
+        assert_eq!(
+            db.group(f.origin).unwrap().times,
+            before.group(f.origin).unwrap().times
+        );
+        assert!(*db.group(f.child).unwrap() == *before.group(f.child).unwrap());
+        for id in [f.entry, f.child_entry, f.survivor] {
+            assert!(*db.entry(id).unwrap() == *before.entry(id).unwrap());
+        }
+        let recycled = db.clone();
+        reopen(&f.dir, &mut f.session);
+        let db = f.session.require_db().unwrap();
+        for id in [root, f.old_bin, f.id] {
+            assert_eq!(
+                db.group(id).unwrap().times,
+                recycled.group(id).unwrap().times
+            );
+        }
+    }
+}
+
+#[test]
+fn recycle_alignment_created_bin_disables_inherited_autotype_after_native_reopen() {
+    let (dir, mut session, id, _) = history_mutation_fixture();
+    assert!(session
+        .resolve_autotype_sequence(&id.to_string())
+        .unwrap()
+        .is_some());
+    session.delete_entry(&id.to_string()).unwrap();
+    reopen(&dir, &mut session);
+    assert!(session
+        .resolve_autotype_sequence(&id.to_string())
+        .unwrap()
+        .is_none());
+    assert!(session
+        .resolve_autotype_sequence_for_window(&id.to_string(), "Synthetic original page")
+        .unwrap()
+        .is_none());
+    assert!(session
+        .prepare_autotype(&id.to_string(), "{PASSWORD}")
+        .is_err());
+    let db = session.require_db().unwrap();
+    let bin = helpers::recycle_bin_id(db).unwrap();
+    let group = db.group(bin).unwrap();
+    assert_eq!(group.enable_searching, Some(false));
+    assert_eq!(group.enable_autotype, Some(false));
+    assert_eq!(group.icon(), Some(&keepass::db::Icon::BuiltIn(43)));
+    assert!(
+        !session
+            .state()
+            .unwrap()
+            .unwrap()
+            .root
+            .children
+            .iter()
+            .find(|g| g.uuid == bin.to_string())
+            .unwrap()
+            .enable_searching
+    );
+}
+
+#[test]
+fn recycle_alignment_autotype_admission_checks_flags_before_sequences_and_window_associations() {
+    for (root_flag, parent_flag, child_flag, entry_flag, allowed) in [
+        (Some(true), Some(true), Some(true), Some(false), false),
+        (Some(true), Some(false), None, Some(true), false),
+        (Some(false), None, None, Some(true), false),
+        (Some(false), Some(false), Some(true), Some(true), true),
+        (Some(false), Some(true), None, Some(true), true),
+        (None, None, None, Some(true), true),
+        (Some(true), Some(true), Some(false), Some(true), false),
+        (Some(false), None, None, None, false),
+    ] {
+        let mut f = group_delete_fixture("existing-bin");
+        let db = f.session.require_db_mut().unwrap();
+        let root = db.root().id();
+        // The inheritance matrix owns one matching subject. Other fixture
+        // entries must not compete with it in the best-match heuristic.
+        for id in [f.entry, f.survivor] {
+            db.entry_mut(id).unwrap().autotype = Some(AutoType {
+                enabled: false,
+                ..Default::default()
+            });
+        }
+        for id in [root, f.origin, f.id, f.child] {
+            db.group_mut(id).unwrap().enable_searching = Some(true);
+            db.group_mut(id).unwrap().enable_autotype = None;
+        }
+        db.group_mut(root).unwrap().enable_autotype = root_flag;
+        db.group_mut(f.id).unwrap().enable_autotype = parent_flag;
+        let mut child = db.group_mut(f.child).unwrap();
+        child.enable_autotype = child_flag;
+        child.default_autotype_sequence = Some("{TITLE}".into());
+        let mut entry = db.entry_mut(f.child_entry).unwrap();
+        entry.set(
+            FIELD_TITLE,
+            Value::unprotected("Unique synthetic autotype admission"),
+        );
+        entry.autotype = entry_flag.map(|enabled| AutoType {
+            enabled,
+            default_sequence: Some("{USERNAME}".into()),
+            data_transfer_obfuscation: DataTransferObfuscation::None,
+            associations: vec![AutoTypeAssociation {
+                window: "Unique synthetic autotype *".into(),
+                sequence: "{PASSWORD}".into(),
+            }],
+        });
+        f.session.mark_dirty();
+        reopen(&f.dir, &mut f.session);
+        let before = f.session.require_db().unwrap().clone();
+        let publication = state(&f.session);
+        let uuid = f.child_entry.to_string();
+        assert_eq!(
+            f.session
+                .resolve_autotype_sequence(&uuid)
+                .unwrap()
+                .is_some(),
+            allowed
+        );
+        assert_eq!(
+            f.session
+                .resolve_autotype_sequence_for_window(&uuid, "Unique synthetic autotype admission")
+                .unwrap()
+                .is_some(),
+            allowed
+        );
+        assert_eq!(
+            f.session.prepare_autotype(&uuid, "{USERNAME}").is_ok(),
+            allowed
+        );
+        assert_eq!(
+            f.session
+                .autotype_match("Unique synthetic autotype admission")
+                .map(|id| id == uuid)
+                .unwrap_or(false),
+            allowed,
+            "flags={:?}, managed={}, recycled={}, title={}, searching={:?}",
+            (root_flag, parent_flag, child_flag, entry_flag),
+            f.session
+                .require_db()
+                .unwrap()
+                .entry(f.child_entry)
+                .unwrap()
+                .fields
+                .contains_key(FIELD_WEBSITE_RULES),
+            helpers::group_contains(f.session.require_db().unwrap(), f.old_bin, f.child),
+            f.session
+                .require_db()
+                .unwrap()
+                .entry(f.child_entry)
+                .unwrap()
+                .get_title()
+                == Some("Unique synthetic autotype admission"),
+            f.session
+                .require_db()
+                .unwrap()
+                .group(f.child)
+                .unwrap()
+                .enable_searching
+        );
+        assert_eq!(
+            f.session
+                .autotype_match_candidates("Unique synthetic autotype admission")
+                .map(|entries| entries.iter().any(|entry| entry.uuid == uuid))
+                .unwrap_or(false),
+            allowed
+        );
+        assert!(f.session.require_db().unwrap() == &before);
+        assert!(state(&f.session) == publication);
+        f.session.close();
+        assert!(f.session.prepare_autotype(&uuid, "{USERNAME}").is_err());
+    }
 }

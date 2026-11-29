@@ -1,5 +1,24 @@
 # Data Contracts
 
+`ensure_recycle_bin` rejects a configured root before mutation. Nonempty single/
+batch entry deletion therefore refuses that configuration without publishing or
+removing entries; empty batches remain inert and explicitly disabled recycling
+still removes permanently. New or stale-bin replacements receive official TrashBin
+icon43 and explicit false Auto-Type/searching; existing non-root bins retain their
+settings. Expansion keeps its existing default; the official collapse preference
+remains separate. Successful entry/group recycling now applies Touch(false)-style
+access/use accounting to each unique recycled object and its new group ancestors,
+without changing content modification time, descendants, history or binaries.
+Native absent counters remain absent and known counters saturate. All accounting
+is inside the same publication candidate, so refusal also restores ancestors.
+Auto-Type admission now checks entry disable and the nearest explicit ancestor
+flag before choosing any entry/group/window-association sequence. Explicit child
+enable overrides more distant disable as in KeePass. Match walkers use the same
+gate. Manual `auto_type` calls `prepare_autotype` before minimizing/replaying;
+admission precedes reference expansion and context field copies. General context
+reads for URL/TCATO retain their separate owners. No IPC shape/default sequence
+fallback or OS replay implementation changes.
+
 `delete_group` parses and validates the existing target before bin creation,
 rejecting virtual/real/case-varied root identities. With recycling enabled it
 rejects a root-configured bin, the bin itself and any ancestor containing it;
@@ -8,8 +27,8 @@ recycling or recursive permanent removal runs on one candidate and shared
 publication rolls back all tree/bin metadata, entries/history/binary ownership
 and session/cache/pending reload on refusal. Existing previous-parent/location,
 disabled-recycling permanent deletion and tombstone rules remain. IPC is unchanged.
-Native recycling retains existing content accounting; official group recycling
-Touch(false) updates access/use for the group and its ancestors.
+Native group recycling updates access/use for the group and its new ancestors,
+matching official Touch(false) for ordinary known counters.
 Official Shift/bin/bin-ancestor permanent confirmation routes remain separate.
 
 `empty_recycle_bin` validates an existing non-root bin before mutation. An empty
@@ -48,8 +67,9 @@ are recycled or permanently removed once in a candidate; disabled recycling,
 recursive recycled containment, original-group metadata and native tombstones
 retain their rules. Shared publication rolls back the complete tree/bin metadata,
 entries/history/binary ownership and session/cache/reload state on refusal.
-Recycling preserves existing content/history/time rules; IPC and degradation policy
-are unchanged. Repeated raw/case-varied IDs cannot recycle then delete one entry.
+Recycling preserves content/history/modification times while updating access/use
+for each unique entry and new ancestors. IPC and degradation policy are unchanged.
+Repeated raw/case-varied IDs cannot recycle then delete one entry.
 
 `clear_all_history` collects only entries with actual historical versions across
 the full tree, including recycled subtrees. `cleared` counts those entries. No

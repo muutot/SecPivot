@@ -3,7 +3,7 @@
 
 use super::helpers::{
     ensure_recycle_bin, entry_has_otp, group_contains, parse_entry_id, parse_group_id,
-    recycle_bin_id, resolve_group_id,
+    recycle_bin_id, resolve_group_id, touch_access, touch_group_access,
 };
 use super::serialize::{
     add_attachment_payloads, apply_patch_fields, attachment_size, custom_data_entries,
@@ -791,7 +791,10 @@ impl VaultSession {
                         .map_err(|e| format!("移入回收站失败: {e}"))?;
                     // The move-to-bin timestamp lets the remote merge tell
                     // "deleted locally" apart from "edited remotely".
-                    entry.times.location_changed = Some(Times::now());
+                    let now = Times::now();
+                    entry.times.location_changed = Some(now);
+                    touch_access(&mut entry.times, now);
+                    touch_group_access(db, bin_id, now);
                 }
             }
         }
@@ -1214,7 +1217,9 @@ impl VaultSession {
                 group
                     .move_to(bin_id)
                     .map_err(|e| format!("移入回收站失败: {e}"))?;
-                group.times.location_changed = Some(Times::now());
+                let now = Times::now();
+                group.times.location_changed = Some(now);
+                touch_group_access(db, id, now);
             }
         }
         self.publish_entry_candidate(candidate)

@@ -1144,15 +1144,11 @@ pub(crate) fn auto_type(
     uuid: String,
     sequence: String,
 ) -> Result<(), String> {
-    let (ctx, expanded) = with_vault_session(
+    let (expanded, ctx) = with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| {
-            let ctx = target.autotype_context(&uuid)?;
-            let expanded = target.expand_autotype_sequence(&sequence)?;
-            Ok((ctx, expanded))
-        },
+        |target| target.prepare_autotype(&uuid, &sequence),
     )?;
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.minimize();

@@ -13,7 +13,7 @@ use crate::crypto::otp;
 use crate::platform::autotype;
 use crate::util::{url_authority, url_host};
 use keepass::config::{CompressionConfig, KdfConfig, OuterCipherConfig};
-use keepass::db::{Entry, EntryId, GroupId, GroupRef};
+use keepass::db::{Entry, EntryId, EntryRef, GroupId, GroupRef, Times};
 use keepass::{Database, DatabaseKey};
 #[cfg(test)]
 use std::io::Cursor;
@@ -454,6 +454,9 @@ pub(crate) fn walk_match(
         if !searchable {
             break;
         }
+        if !entry_autotype_enabled(&entry) {
+            continue;
+        }
         // A window title cannot establish an HTTP URL/port/path identity.
         // Native policies therefore never participate in heuristic auto-type.
         if entry.fields.contains_key(FIELD_WEBSITE_RULES) {
@@ -516,6 +519,9 @@ pub(crate) fn walk_match_candidates(
         if !searchable {
             break;
         }
+        if !entry_autotype_enabled(&entry) {
+            continue;
+        }
         if entry.fields.contains_key(FIELD_WEBSITE_RULES) {
             continue;
         }
@@ -555,9 +561,36 @@ pub(crate) fn walk_match_candidates(
     }
 }
 
-/// Return the recycle bin group id, creating the group under root on first use.
+/// Entry disable wins; otherwise the nearest explicit group flag wins.
+/// KeePass defaults to enabled when all groups inherit.
+pub(crate) fn entry_autotype_enabled(entry: &EntryRef<'_>) -> bool {
+    if entry
+        .autotype
+        .as_ref()
+        .is_some_and(|config| !config.enabled)
+    {
+        return false;
+    }
+    let db = entry.database();
+    let mut current = Some(entry.parent().id());
+    while let Some(id) = current {
+        let Some(group) = db.group(id) else {
+            return false;
+        };
+        if let Some(enabled) = group.enable_autotype {
+            return enabled;
+        }
+        current = group.parent().map(|parent| parent.id());
+    }
+    true
+}
+
+/// Return a non-root recycle bin, creating safe defaults on first use.
 pub(crate) fn ensure_recycle_bin(db: &mut Database) -> Result<GroupId, String> {
     if let Some(id) = recycle_bin_id(db) {
+        if id == db.root().id() {
+            return Err("回收站配置无效".to_owned());
+        }
         if db.group(id).is_some() {
             return Ok(id);
         }
@@ -566,10 +599,32 @@ pub(crate) fn ensure_recycle_bin(db: &mut Database) -> Result<GroupId, String> {
         let mut root = db.root_mut();
         let mut bin = root.add_group();
         bin.name = "回收站".to_owned();
+        bin.set_icon_builtin(43); // KeePass PwIcon.TrashBin
+        bin.enable_autotype = Some(false);
+        bin.enable_searching = Some(false);
         bin.id()
     };
     db.meta.recyclebin_uuid = Some(bin_id.uuid());
     Ok(bin_id)
+}
+
+/// KeePass Touch(false) accounting without content modification or history.
+/// Preserve absent native counters and saturate instead of wrapping them.
+pub(crate) fn touch_access(times: &mut Times, now: chrono::NaiveDateTime) {
+    times.last_access = Some(now);
+    times.usage_count = times.usage_count.map(|count| count.saturating_add(1));
+}
+
+/// Touch the current group and its ancestors, after a recycled object moves.
+pub(crate) fn touch_group_access(db: &mut Database, id: GroupId, now: chrono::NaiveDateTime) {
+    let mut current = Some(id);
+    while let Some(id) = current {
+        let Some(mut group) = db.group_mut(id) else {
+            break;
+        };
+        current = group.parent_mut().map(|parent| parent.id());
+        touch_access(&mut group.times, now);
+    }
 }
 
 /// Whether `group_id` is `ancestor` itself or nested inside it.

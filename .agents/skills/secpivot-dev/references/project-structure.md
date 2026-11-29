@@ -1,5 +1,21 @@
 # Project Structure and Runtime Surfaces
 
+`helpers.rs::ensure_recycle_bin` owns root refusal and new-bin icon/search/Auto-Type
+defaults. `touch_access` and `touch_group_access` own non-content accounting; the
+entry/group recycling branches in `entries.rs` call them only after movement,
+inside the publication candidate. `full_editor_history_tests.rs::recycle_alignment_*`
+covers helper reuse/defaults, single/batch root refusal, pending reload/disabled
+controls, unique-object/new-ancestor accounting, raw counter boundaries and native
+reopen/inherited Auto-Type. Existing deletion rollback fixtures cover ancestor
+state too because they compare the complete database. IPC and markup are unchanged.
+`helpers.rs::entry_autotype_enabled` resolves native enable inheritance separately
+from sequence selection. Both matching walkers and `security.rs` resolvers share
+it; `security.rs::prepare_autotype` owns manual admission/expansion/context and
+`commands/vault.rs::auto_type` consumes it before window or replay work. The
+recycle-alignment native matrix covers explicit/default/association sequences,
+nearest true/false inheritance, both matchers, manual preparation, closed sessions,
+nonmutation and KDBX reopen. OS replay remains outside synthetic evidence.
+
 `entries.rs::delete_group` validates the target/root and safe bin relationship
 before cloning and publishes recycling/permanent subtree removal through the
 shared candidate helper. `full_editor_history_tests.rs` covers existing/new/stale
