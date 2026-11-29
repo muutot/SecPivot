@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::delete_entries` owns the shared entry-removal candidate transaction;
+`delete_entry` delegates one identity to it. Validation and parsed-ID deduplication
+precede bin creation/removal, with empty batches returning inert. Full synthetic
+fixture tests cover duplicate/case-varied targets, permanent tombstones, complete
+content/history/binary retention, mixed recycled/active targets, KDBX reopen and
+invalid/closed/refused publication. Service tests retain exact single/batch IPC and
+origin/refusal/closed-state behavior. Recycle restoration remains separate.
+
 `entries.rs::clear_all_history` collects real history owners, returns inert on an
 empty collection and clears/reindexes one candidate before shared publication.
 `full_editor_history_tests.rs` hosts full-tree purge coverage for counts, raw empty/

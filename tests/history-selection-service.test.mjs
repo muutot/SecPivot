@@ -74,6 +74,8 @@ const backend = {
       case "save_entry":
       case "move_entry":
       case "clear_all_history":
+      case "delete_entry":
+      case "delete_entries":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -489,6 +491,52 @@ test("history purge zero count, refusal and closed-origin replies preserve rende
   pending[2].resolve({ cleared: 2, state: snapshot(owner, 2) });
   assert.equal((await late)[0].status, "rejected");
   assert.equal(vault.get(), null);
+});
+
+test("entry deletion retains exact identities, duplicates and the originating session", async () => {
+  for (const batch of [false, true]) {
+    const owner = await fixture();
+    await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    const other = vault.getActiveSessionId();
+    const uuids = ["synthetic-entry", "synthetic-entry"];
+    const task = vault.callInSession(owner, () =>
+      batch ? vault.deleteEntries(uuids) : vault.deleteEntry(uuids[0]),
+    );
+    assert.equal(pending[0].command, batch ? "delete_entries" : "delete_entry");
+    assert.deepEqual(
+      pending[0].args,
+      batch ? { sessionId: owner, uuids } : { sessionId: owner, uuid: uuids[0] },
+    );
+    pending[0].resolve(snapshot(owner, 2));
+    assert.equal((await task).revision, 2);
+    assert.equal(vault.getActiveSessionId(), other);
+    assert.equal(vault.get().revision, 1);
+  }
+});
+
+test("entry deletion empty, refused and closed-origin replies preserve renderer state", async () => {
+  for (const batch of [false, true]) {
+    const owner = await fixture();
+    if (batch) {
+      const empty = vault.deleteEntries([]);
+      assert.deepEqual(pending[0].args, { sessionId: owner, uuids: [] });
+      pending[0].resolve(snapshot(owner));
+      assert.equal((await empty).dirty, false);
+      pending.length = 0;
+    }
+    const run = () =>
+      batch ? vault.deleteEntries(["synthetic-entry"]) : vault.deleteEntry("synthetic-entry");
+    const before = vault.get();
+    const refused = Promise.allSettled([run()]);
+    pending[0].reject(new Error("Synthetic deletion refusal"));
+    assert.equal((await refused)[0].status, "rejected");
+    assert.equal(vault.get(), before);
+    const late = Promise.allSettled([run()]);
+    await vault.closeAll();
+    pending[1].resolve(snapshot(owner, 2));
+    assert.equal((await late)[0].status, "rejected");
+    assert.equal(vault.get(), null);
+  }
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {

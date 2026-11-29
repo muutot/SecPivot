@@ -1,5 +1,15 @@
 # Data Contracts
 
+`delete_entry` delegates to the validated batch transaction. `delete_entries`
+validates every input UUID/existing entry, deduplicates parsed identities in order
+and returns inert for an empty batch before materializing a bin. Distinct targets
+are recycled or permanently removed once in a candidate; disabled recycling,
+recursive recycled containment, original-group metadata and native tombstones
+retain their rules. Shared publication rolls back the complete tree/bin metadata,
+entries/history/binary ownership and session/cache/reload state on refusal.
+Recycling preserves existing content/history/time rules; IPC and degradation policy
+are unchanged. Repeated raw/case-varied IDs cannot recycle then delete one entry.
+
 `clear_all_history` collects only entries with actual historical versions across
 the full tree, including recycled subtrees. `cleared` counts those entries. No
 versions returns zero without normalizing absent/empty history or changing native/

@@ -1,5 +1,13 @@
 # Security Model
 
+Single and batch entry deletion now share validate-first, parsed-UUID deduplication
+and candidate publication. Duplicate targets are acted on once, preventing a
+single request from recycling then permanently deleting the same active entry.
+Invalid/empty requests cannot create a bin or change native/publication state;
+failed publication restores all entries/history/binary ownership, bin metadata,
+selection and pending reload. Existing permanent tombstones and secret projections
+remain. Synthetic mixed deletion/KDBX/refusal controls access no user vault/provider.
+
 Full-tree history purge now changes only entries that own real versions, retaining
 empty/absent history and session state for inert requests. Effective candidate
 clearing reindexes attachment ownership, releasing history-only references while

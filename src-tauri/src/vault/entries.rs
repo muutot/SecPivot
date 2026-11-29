@@ -737,17 +737,27 @@ impl VaultSession {
     /// bin (`Meta.recyclebin_enabled == Some(false)`; no bin group is created
     /// in that case).
     pub fn delete_entries(&mut self, uuids: &[String]) -> Result<VaultState, String> {
-        // Validate every uuid up-front so a bad id aborts the whole batch
-        // before any entry is moved or removed (no partial delete).
-        {
+        // Validate every identity before mutation and process it only once.
+        // Otherwise a duplicate can recycle and then permanently delete it.
+        let ids = {
             let db = self.require_db()?;
+            let mut ids = Vec::new();
+            let mut seen = HashSet::new();
             for uuid in uuids {
                 let id = parse_entry_id(uuid)?;
                 db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
+                if seen.insert(id) {
+                    ids.push(id);
+                }
             }
+            ids
+        };
+        if ids.is_empty() {
+            return self.snapshot_without_icons();
         }
+        let mut candidate = self.require_db()?.clone();
         {
-            let db = self.require_db_mut()?;
+            let db = &mut candidate;
             let recycle_disabled = db.meta.recyclebin_enabled == Some(false);
             // Only materialize the bin when it is actually needed.
             let bin_id = if recycle_disabled {
@@ -755,8 +765,7 @@ impl VaultSession {
             } else {
                 Some(ensure_recycle_bin(db)?)
             };
-            for uuid in uuids {
-                let id = parse_entry_id(uuid)?;
+            for id in ids {
                 let in_bin = match bin_id {
                     Some(bin_id) => {
                         // Recursive containment: an entry inside a subgroup of
@@ -786,51 +795,14 @@ impl VaultSession {
                 }
             }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Move an entry to the recycle bin — or permanently delete it when it is
     /// already recycled or the database disabled its recycle bin (no bin group
     /// is created in that case).
     pub fn delete_entry(&mut self, uuid: &str) -> Result<VaultState, String> {
-        {
-            let db = self.require_db_mut()?;
-            let id = parse_entry_id(uuid)?;
-            let recycle_disabled = db.meta.recyclebin_enabled == Some(false);
-            let bin_id = if recycle_disabled {
-                None
-            } else {
-                Some(ensure_recycle_bin(db)?)
-            };
-            let in_bin = match bin_id {
-                Some(bin_id) => {
-                    // Recursive containment: an entry inside a subgroup of the
-                    // bin counts as recycled, like the group path.
-                    let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
-                    let parent = entry.parent().id();
-                    group_contains(db, bin_id, parent)
-                }
-                None => false,
-            };
-            if recycle_disabled || in_bin {
-                let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-                entry.track_changes().remove();
-            } else {
-                let bin_id = bin_id.expect("bin exists unless recycling is disabled");
-                let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-                if entry.get(FIELD_ORIGINAL_GROUP).is_none() {
-                    let original = entry.parent_mut().id().uuid().to_string();
-                    entry.set(FIELD_ORIGINAL_GROUP, Value::unprotected(original));
-                }
-                entry
-                    .move_to(bin_id)
-                    .map_err(|e| format!("移入回收站失败: {e}"))?;
-                entry.times.location_changed = Some(Times::now());
-            }
-        }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.delete_entries(&[uuid.to_owned()])
     }
 
     /// List the historical snapshots of an entry, newest first. Passwords are

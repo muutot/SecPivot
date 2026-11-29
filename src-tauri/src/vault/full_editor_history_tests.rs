@@ -1373,3 +1373,307 @@ fn history_purge_closed_and_save_degraded_sessions_keep_existing_policy() {
     assert!(session.clear_all_history().is_err());
     assert!(session.state().unwrap().is_none());
 }
+
+#[test]
+fn entry_delete_duplicate_parsed_ids_recycle_once_without_losing_content_or_history() {
+    let (dir, mut session, id, destination) = history_mutation_fixture();
+    let before = session.require_db().unwrap().clone();
+    let mut expected = logical(&session, id);
+    expected.fields.insert(
+        FIELD_ORIGINAL_GROUP.into(),
+        (
+            false,
+            helpers::parse_group_id(&destination)
+                .unwrap()
+                .uuid()
+                .to_string(),
+        ),
+    );
+    let revision = session.revision;
+    let reply = session
+        .delete_entries(&[
+            id.to_string(),
+            id.to_string().to_uppercase(),
+            id.to_string(),
+        ])
+        .unwrap();
+    assert_eq!(reply.revision, revision + 1);
+    let db = session.require_db().unwrap();
+    assert!(
+        db.entry(id).is_some(),
+        "duplicate delete permanently removed an active entry"
+    );
+    let entry = db.entry(id).unwrap();
+    assert_eq!(entry.parent().id(), helpers::recycle_bin_id(db).unwrap());
+    assert_eq!(
+        entry.previous_parent().unwrap().id(),
+        before.entry(id).unwrap().parent().id()
+    );
+    assert_eq!(entry.history, before.entry(id).unwrap().history);
+    let mut times = before.entry(id).unwrap().times.clone();
+    times.location_changed = entry.times.location_changed;
+    assert_eq!(entry.times, times);
+    assert!(!db.deleted_objects.contains_key(&id.uuid()));
+    assert_eq!(db.num_attachments(), before.num_attachments());
+    assert!(logical(&session, id) == expected);
+    reopen(&dir, &mut session);
+    assert!(logical(&session, id) == expected);
+    assert_eq!(session.get_entry_history(&id.to_string()).unwrap().len(), 2);
+}
+
+#[test]
+fn entry_delete_duplicate_permanent_targets_succeed_once_and_keep_one_tombstone() {
+    let mut results = Vec::new();
+    for disabled in [false, true] {
+        let (dir, mut session, id, _) = history_mutation_fixture();
+        if disabled {
+            session.require_db_mut().unwrap().meta.recyclebin_enabled = Some(false);
+        } else {
+            session.delete_entry(&id.to_string()).unwrap();
+        }
+        let revision = session.revision;
+        let reply = session.delete_entries(&[id.to_string(), id.to_string().to_uppercase()]);
+        let success = reply
+            .as_ref()
+            .map(|r| r.revision == revision + 1 && r.dirty)
+            .unwrap_or(false);
+        let db = session.require_db().unwrap();
+        results.push((
+            disabled,
+            success,
+            db.entry(id).is_none(),
+            db.deleted_objects.contains_key(&id.uuid()),
+            db.deleted_objects.len() == 1,
+            db.num_attachments() == 0,
+        ));
+        reopen(&dir, &mut session);
+        results.push((
+            disabled,
+            true,
+            session.require_db().unwrap().entry(id).is_none(),
+            session
+                .require_db()
+                .unwrap()
+                .deleted_objects
+                .contains_key(&id.uuid()),
+            session.require_db().unwrap().deleted_objects.len() == 1,
+            session.require_db().unwrap().num_attachments() == 0,
+        ));
+    }
+    assert!(
+        results.iter().all(|r| r.1 && r.2 && r.3 && r.4 && r.5),
+        "permanent duplicates (disabled,success,removed,tombstone,unique,binaries): {results:?}"
+    );
+}
+
+#[test]
+fn entry_delete_empty_batches_keep_clean_dirty_database_and_selections_without_a_bin() {
+    let mut results = Vec::new();
+    for dirty in [false, true] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        if dirty {
+            session.mark_dirty();
+        }
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        for _ in 0..2 {
+            let reply = session.delete_entries(&[]).unwrap();
+            let selection = session
+                .get_history_entry_properties(
+                    &id.to_string(),
+                    selected.index,
+                    &selected.selection_token,
+                )
+                .is_ok();
+            results.push((
+                dirty,
+                reply.dirty == dirty,
+                session.require_db().unwrap() == &before,
+                state(&session) == publication,
+                selection,
+                helpers::recycle_bin_id(session.require_db().unwrap()).is_none(),
+            ));
+        }
+    }
+    assert!(
+        results.iter().all(|r| r.1 && r.2 && r.3 && r.4 && r.5),
+        "empty deletion (dirty,dirty-kept,native,publication,selection,no-bin): {results:?}"
+    );
+}
+
+#[test]
+fn entry_delete_invalid_single_and_batch_targets_never_materialize_a_bin_or_mutate() {
+    let mut results = Vec::new();
+    for batch in [false, true] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        for invalid in ["invalid", "00000000-0000-0000-0000-000000000000"] {
+            let refused = if batch {
+                session
+                    .delete_entries(&[id.to_string(), invalid.into()])
+                    .is_err()
+            } else {
+                session.delete_entry(invalid).is_err()
+            };
+            results.push((
+                batch,
+                refused,
+                session.require_db().unwrap() == &before,
+                state(&session) == publication,
+            ));
+        }
+        session.close();
+        let refused = if batch {
+            session.delete_entries(&[id.to_string()]).is_err()
+        } else {
+            session.delete_entry(&id.to_string()).is_err()
+        };
+        results.push((batch, refused, session.state().unwrap().is_none(), true));
+    }
+    assert!(
+        results.iter().all(|r| r.1 && r.2 && r.3),
+        "invalid deletion (batch,refused,native,publication): {results:?}"
+    );
+}
+
+#[test]
+fn entry_delete_failed_publication_keeps_all_targets_binaries_selection_and_reload() {
+    let mut results = Vec::new();
+    for route in [
+        "single-recycle",
+        "batch-recycle",
+        "single-permanent",
+        "batch-mixed",
+    ] {
+        let (dir, mut session, id, _) = history_mutation_fixture();
+        let mut ids = vec![id.to_string()];
+        if route.starts_with("batch") {
+            let mut input = input_from(&session, id);
+            input.group_uuid = "root".into();
+            input.title = "Synthetic second".into();
+            let reply = session.add_entry(&input).unwrap();
+            let other = reply.root.entries[0].uuid.clone();
+            if route == "batch-mixed" {
+                session.delete_entry(&other).unwrap();
+            }
+            ids.push(other);
+        }
+        if route == "single-permanent" {
+            session.require_db_mut().unwrap().meta.recyclebin_enabled = Some(false);
+        }
+        reopen(&dir, &mut session);
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name = Some("Synthetic external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        let path = session.path.take();
+        let refused = if route.starts_with("batch") {
+            session.delete_entries(&ids).is_err()
+        } else {
+            session.delete_entry(&ids[0]).is_err()
+        };
+        session.path = path;
+        let native = session.require_db().unwrap() == &before;
+        let published = state(&session) == publication;
+        let selection = session
+            .get_history_entry_properties(
+                &id.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+            .is_ok();
+        let pending = session.pending_file_reload.is_some();
+        let retry = pending
+            && session
+                .apply_file_reload(&token)
+                .map(|r| r.state.unwrap().database_name.as_deref() == Some("Synthetic external"))
+                .unwrap_or(false);
+        results.push((route, refused, native, published, selection, pending, retry));
+    }
+    assert!(
+        results
+            .iter()
+            .all(|r| r.1 && r.2 && r.3 && r.4 && r.5 && r.6),
+        "delete refusal (route,error,native,publication,selection,reload,retry): {results:?}"
+    );
+}
+
+#[test]
+fn entry_delete_mixed_recycled_and_active_targets_use_each_initial_identity_once() {
+    let (dir, mut session, id, _) = history_mutation_fixture();
+    let mut input = input_from(&session, id);
+    input.group_uuid = "root".into();
+    input.title = "Synthetic recycled".into();
+    let reply = session.add_entry(&input).unwrap();
+    let recycled = helpers::parse_entry_id(&reply.root.entries[0].uuid).unwrap();
+    session.delete_entry(&recycled.to_string()).unwrap();
+    let before = session.require_db().unwrap().clone();
+    let revision = session.revision;
+    let reply = session
+        .delete_entries(&[
+            id.to_string(),
+            recycled.to_string(),
+            id.to_string().to_uppercase(),
+        ])
+        .unwrap();
+    assert_eq!(reply.revision, revision + 1);
+    let db = session.require_db().unwrap();
+    assert!(db.entry(id).is_some());
+    assert!(db.entry(recycled).is_none());
+    assert!(!db.deleted_objects.contains_key(&id.uuid()));
+    assert!(db.deleted_objects.contains_key(&recycled.uuid()));
+    assert_eq!(
+        db.entry(id).unwrap().history,
+        before.entry(id).unwrap().history
+    );
+    assert_eq!(db.num_attachments(), 4);
+    reopen(&dir, &mut session);
+    let db = session.require_db().unwrap();
+    assert!(db.entry(id).is_some());
+    assert!(db.entry(recycled).is_none());
+    assert_eq!(db.num_attachments(), 4);
+}
+
+#[test]
+fn entry_delete_save_degradation_retains_memory_edit_policy_for_both_routes() {
+    for batch in [false, true] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        session.save_failures = 3;
+        let reply = if batch {
+            session.delete_entries(&[id.to_string()])
+        } else {
+            session.delete_entry(&id.to_string())
+        }
+        .unwrap();
+        assert!(reply.dirty && reply.read_only);
+        assert!(session.save().is_err());
+        session.close();
+        assert!(session.state().unwrap().is_none());
+    }
+}
