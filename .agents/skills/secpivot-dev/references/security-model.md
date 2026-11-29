@@ -1,5 +1,14 @@
 # Security Model
 
+Recycle restoration validates recursive bin membership and rejects a missing or
+root-configured bin before mutation. Only existing destinations outside the bin
+are accepted, with retained original marker/native previous parent/root priority.
+Candidate publication preserves complete protected content/history/binary ownership
+and restores database/session/selection/pending reload on refusal. No content touch
+or new history is introduced. Production service and actual page-body controls
+cover exact origin, nested membership, refusal and obsolete completion; native
+synthetic KDBX/reload tests use no user vault, provider or shared clipboard.
+
 Single and batch entry deletion now share validate-first, parsed-UUID deduplication
 and candidate publication. Duplicate targets are acted on once, preventing a
 single request from recycling then permanently deleting the same active entry.

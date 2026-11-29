@@ -1,5 +1,15 @@
 # Data Contracts
 
+`restore_entry` validates an existing entry anywhere inside a real, non-root
+recycle bin before mutation. Its destination must exist outside that bin: prefer
+the retained SecPivot original-group field, then native PreviousParentGroup,
+then root. A candidate move updates PreviousParent/LocationChanged and removes
+the original-group marker; complete content, other times, history and binary IDs
+remain unchanged. Shared publication restores the full database and dirty/revision/
+time/cache/pending reload on refusal. IPC and save-degradation memory edits remain.
+Outside-bin/root fallback and marker priority are SecPivot recovery enhancements;
+official previous-parent movement can also move within the bin.
+
 `delete_entry` delegates to the validated batch transaction. `delete_entries`
 validates every input UUID/existing entry, deduplicates parsed identities in order
 and returns inert for an empty batch before materializing a bin. Distinct targets

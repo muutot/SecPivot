@@ -1117,39 +1117,41 @@ impl VaultSession {
         Ok(HistoryCleanResult { cleared, state })
     }
 
-    /// Restore a recycled entry to its original group (or root when the
-    /// original group no longer exists).
+    /// Restore an entry from anywhere inside the recycle bin to a valid
+    /// original/previous group outside the bin, falling back to the root.
     pub fn restore_entry(&mut self, uuid: &str) -> Result<VaultState, String> {
-        {
-            let db = self.require_db_mut()?;
-            let id = parse_entry_id(uuid)?;
+        let id = parse_entry_id(uuid)?;
+        let (mut candidate, target) = {
+            let db = self.require_db()?;
             let bin_id = recycle_bin_id(db).ok_or_else(|| "回收站不存在".to_owned())?;
-            let (in_bin, original_group) = {
-                let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
-                (
-                    entry.parent().id() == bin_id,
-                    entry
-                        .get(FIELD_ORIGINAL_GROUP)
-                        .map(|value| value.to_owned())
-                        .and_then(|uuid| parse_group_id(&uuid).ok()),
-                )
-            };
-            if !in_bin {
+            let entry = db.entry(id).ok_or_else(|| "条目不存在".to_owned())?;
+            if bin_id == db.root().id() || !group_contains(db, bin_id, entry.parent().id()) {
                 return Err("只有回收站中的条目可以恢复".to_owned());
             }
-            let target = match original_group {
-                Some(group_id) if db.group(group_id).is_some() => group_id,
-                _ => db.root().id(),
-            };
-            let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
+            let original = entry
+                .get(FIELD_ORIGINAL_GROUP)
+                .and_then(|uuid| parse_group_id(uuid).ok());
+            let previous = entry.previous_parent().map(|group| group.id());
+            let target = [original, previous]
+                .into_iter()
+                .flatten()
+                .find(|group_id| {
+                    db.group(*group_id).is_some() && !group_contains(db, bin_id, *group_id)
+                })
+                .unwrap_or_else(|| db.root().id());
+            (db.clone(), target)
+        };
+        {
+            let mut entry = candidate
+                .entry_mut(id)
+                .ok_or_else(|| "条目不存在".to_owned())?;
             entry
                 .move_to(target)
                 .map_err(|e| format!("恢复条目失败: {e}"))?;
             entry.times.location_changed = Some(Times::now());
             entry.fields.remove(FIELD_ORIGINAL_GROUP);
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Delete a group: move the whole subtree to the recycle bin — or

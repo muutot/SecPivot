@@ -76,6 +76,7 @@ const backend = {
       case "clear_all_history":
       case "delete_entry":
       case "delete_entries":
+      case "restore_entry":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -537,6 +538,50 @@ test("entry deletion empty, refused and closed-origin replies preserve renderer 
     assert.equal((await late)[0].status, "rejected");
     assert.equal(vault.get(), null);
   }
+});
+
+test("recycle restoration sends the exact UUID to its parked origin", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const task = vault.callInSession(owner, () => vault.restoreEntry("synthetic-recycled-entry"));
+  assert.equal(pending[0].command, "restore_entry");
+  assert.deepEqual(pending[0].args, { uuid: "synthetic-recycled-entry", sessionId: owner });
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await task).revision, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+  await vault.setActiveSession(owner);
+  assert.equal(vault.get().revision, 2);
+});
+
+test("recycle restoration refusal preserves state; obsolete replies cannot replace current state", async () => {
+  for (const replace of [false, true]) {
+    const owner = await fixture();
+    const before = vault.get();
+    const refused = Promise.allSettled([vault.restoreEntry("synthetic-recycled-entry")]);
+    pending[0].reject(new Error("Synthetic restore refusal"));
+    assert.equal((await refused)[0].status, "rejected");
+    assert.equal(vault.get(), before);
+    const late = Promise.allSettled([vault.restoreEntry("synthetic-recycled-entry")]);
+    if (replace) await vault.refreshRemote();
+    else await vault.closeAll();
+    pending[1].resolve(snapshot(owner, 99));
+    const [outcome] = await late;
+    if (replace) {
+      assert.equal(outcome.status, "fulfilled");
+      assert.equal(outcome.value, vault.get());
+      assert.equal(vault.get().databaseName, "Synthetic replacement");
+      assert.equal(vault.get().revision, 1);
+    } else {
+      assert.equal(outcome.status, "rejected");
+      assert.equal(vault.get(), null);
+    }
+  }
+  await vault.closeAll();
+  calls.length = 0;
+  await assert.rejects(vault.restoreEntry("synthetic-recycled-entry"));
+  assert.equal(calls.length, 0);
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {

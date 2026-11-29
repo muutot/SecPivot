@@ -1677,3 +1677,316 @@ fn entry_delete_save_degradation_retains_memory_edit_policy_for_both_routes() {
         assert!(session.state().unwrap().is_none());
     }
 }
+
+fn recycle_restore_fixture(
+    nested: bool,
+    standard_only: bool,
+) -> (tempfile::TempDir, VaultSession, EntryId, String) {
+    let (dir, mut session, id, destination) = history_mutation_fixture();
+    session.delete_entry(&id.to_string()).unwrap();
+    if standard_only {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .fields
+            .remove(FIELD_ORIGINAL_GROUP);
+    }
+    if nested {
+        let db = session.require_db_mut().unwrap();
+        let bin = helpers::recycle_bin_id(db).unwrap();
+        let child = db.group_mut(bin).unwrap().add_group().id();
+        let deep = db.group_mut(child).unwrap().add_group().id();
+        session
+            .move_entry(&id.to_string(), &deep.to_string())
+            .unwrap();
+    }
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .times
+        .location_changed = Some(old_time());
+    session.mark_dirty();
+    reopen(&dir, &mut session);
+    (dir, session, id, destination)
+}
+
+#[test]
+fn recycle_restore_direct_nested_and_standard_previous_parent_preserve_complete_records() {
+    let mut results = Vec::new();
+    for (nested, standard) in [(false, false), (true, false), (false, true)] {
+        let (dir, mut session, id, destination) = recycle_restore_fixture(nested, standard);
+        let before = session.require_db().unwrap().clone();
+        let mut expected = logical(&session, id);
+        expected.fields.remove(FIELD_ORIGINAL_GROUP);
+        let revision = session.revision;
+        let result = session.restore_entry(&id.to_string());
+        let success = result
+            .as_ref()
+            .map(|r| r.dirty && r.revision == revision + 1)
+            .unwrap_or(false);
+        let db = session.require_db().unwrap();
+        let entry = db.entry(id).unwrap();
+        let target = entry.parent().id().to_string() == destination;
+        let previous = entry.previous_parent().map(|g| g.id())
+            == Some(before.entry(id).unwrap().parent().id());
+        let history = entry.history == before.entry(id).unwrap().history;
+        let mut times = before.entry(id).unwrap().times.clone();
+        times.location_changed = entry.times.location_changed;
+        let metadata = entry.times == times
+            && entry.times.location_changed != before.entry(id).unwrap().times.location_changed;
+        let content = logical(&session, id) == expected;
+        let binaries = db.num_attachments() == before.num_attachments();
+        results.push((
+            nested, standard, success, target, previous, history, metadata, content, binaries,
+        ));
+        if success && target {
+            reopen(&dir, &mut session);
+            assert!(logical(&session, id) == expected);
+            assert_eq!(session.get_entry_history(&id.to_string()).unwrap().len(), 2);
+            assert_eq!(
+                session
+                    .require_db()
+                    .unwrap()
+                    .entry(id)
+                    .unwrap()
+                    .parent()
+                    .id()
+                    .to_string(),
+                destination
+            );
+        }
+    }
+    assert!(results.iter().all(|r|r.2 && r.3 && r.4 && r.5 && r.6 && r.7 && r.8),"restore records (nested,standard,success,target,previous,history,times,content,binaries): {results:?}");
+}
+
+#[test]
+fn recycle_restore_retained_original_group_precedes_a_different_standard_previous_parent() {
+    let (_dir, mut session, id, destination) = recycle_restore_fixture(false, false);
+    let bin = helpers::recycle_bin_id(session.require_db().unwrap()).unwrap();
+    let alternate = session
+        .require_db_mut()
+        .unwrap()
+        .root_mut()
+        .add_group()
+        .id();
+    session
+        .move_entry(&id.to_string(), &alternate.to_string())
+        .unwrap();
+    session
+        .move_entry(&id.to_string(), &bin.to_string())
+        .unwrap();
+    assert_eq!(
+        session
+            .require_db()
+            .unwrap()
+            .entry(id)
+            .unwrap()
+            .previous_parent()
+            .unwrap()
+            .id(),
+        alternate
+    );
+    session.restore_entry(&id.to_string()).unwrap();
+    assert_eq!(
+        session
+            .require_db()
+            .unwrap()
+            .entry(id)
+            .unwrap()
+            .parent()
+            .id()
+            .to_string(),
+        destination
+    );
+}
+
+#[test]
+fn recycle_restore_missing_invalid_and_recycled_origins_use_a_valid_parent_or_root() {
+    let mut results = Vec::new();
+    for mode in [
+        "absent",
+        "invalid",
+        "missing",
+        "bin",
+        "recycled-group",
+        "standard-fallback",
+    ] {
+        let (_dir, mut session, id, destination) = recycle_restore_fixture(false, false);
+        let bin = helpers::recycle_bin_id(session.require_db().unwrap()).unwrap();
+        if mode != "standard-fallback" {
+            let nested = session
+                .require_db_mut()
+                .unwrap()
+                .group_mut(bin)
+                .unwrap()
+                .add_group()
+                .id();
+            session
+                .move_entry(&id.to_string(), &nested.to_string())
+                .unwrap();
+            session
+                .move_entry(&id.to_string(), &bin.to_string())
+                .unwrap();
+        }
+        if mode == "recycled-group" {
+            session
+                .require_db_mut()
+                .unwrap()
+                .group_mut(helpers::parse_group_id(&destination).unwrap())
+                .unwrap()
+                .move_to(bin)
+                .unwrap();
+        }
+        {
+            let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+            match mode {
+                "absent" => {
+                    entry.fields.remove(FIELD_ORIGINAL_GROUP);
+                }
+                "invalid" | "standard-fallback" => {
+                    entry.set(FIELD_ORIGINAL_GROUP, Value::unprotected("invalid"))
+                }
+                "missing" => entry.set(
+                    FIELD_ORIGINAL_GROUP,
+                    Value::unprotected(uuid::Uuid::nil().to_string()),
+                ),
+                "bin" => entry.set(FIELD_ORIGINAL_GROUP, Value::unprotected(bin.to_string())),
+                _ => {}
+            }
+        }
+        let target = if mode == "standard-fallback" {
+            helpers::parse_group_id(&destination).unwrap()
+        } else {
+            session.require_db().unwrap().root().id()
+        };
+        let result = session.restore_entry(&id.to_string());
+        let db = session.require_db().unwrap();
+        let entry = db.entry(id).unwrap();
+        results.push((
+            mode,
+            result.is_ok(),
+            entry.parent().id() == target,
+            !helpers::group_contains(db, bin, entry.parent().id()),
+            entry.get(FIELD_ORIGINAL_GROUP).is_none(),
+        ));
+    }
+    assert!(
+        results.iter().all(|r| r.1 && r.2 && r.3 && r.4),
+        "restore fallback (mode,success,target,outside-bin,marker-cleared): {results:?}"
+    );
+}
+
+#[test]
+fn recycle_restore_refused_publication_keeps_record_selection_and_pending_reload() {
+    let mut results = Vec::new();
+    for (nested, standard) in [(false, false), (true, false), (false, true)] {
+        let (dir, mut session, id, _) = recycle_restore_fixture(nested, standard);
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name = Some("Synthetic external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let selected = session.get_entry_history(&id.to_string()).unwrap()[0].clone();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        let path = session.path.take();
+        let refused = session.restore_entry(&id.to_string()).is_err();
+        session.path = path;
+        let native = session.require_db().unwrap() == &before;
+        let published = state(&session) == publication;
+        let selection = session
+            .get_history_entry_properties(
+                &id.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+            .is_ok();
+        let pending = session.pending_file_reload.is_some();
+        let retry = pending
+            && session
+                .apply_file_reload(&token)
+                .map(|r| r.state.unwrap().database_name.as_deref() == Some("Synthetic external"))
+                .unwrap_or(false);
+        results.push((
+            nested, standard, refused, native, published, selection, pending, retry,
+        ));
+    }
+    assert!(results.iter().all(|r|r.2 && r.3 && r.4 && r.5 && r.6 && r.7),"restore refusal (nested,standard,error,native,publication,selection,reload,retry): {results:?}");
+}
+
+#[test]
+fn recycle_restore_invalid_targets_and_invalid_bin_configuration_preserve_native_state() {
+    let mut results = Vec::new();
+    for mode in [
+        "active",
+        "missing-entry",
+        "invalid-id",
+        "missing-bin",
+        "root-bin",
+    ] {
+        let (_dir, mut session, id, _) = history_mutation_fixture();
+        let mut target = id.to_string();
+        match mode {
+            "missing-entry" => target = uuid::Uuid::nil().to_string(),
+            "invalid-id" => target = "invalid".into(),
+            "missing-bin" => {
+                session.require_db_mut().unwrap().meta.recyclebin_uuid = Some(uuid::Uuid::nil())
+            }
+            "root-bin" => {
+                session.move_entry(&id.to_string(), "root").unwrap();
+                let root = session.require_db().unwrap().root().id().uuid();
+                session.require_db_mut().unwrap().meta.recyclebin_uuid = Some(root);
+            }
+            _ => {
+                helpers::ensure_recycle_bin(session.require_db_mut().unwrap()).unwrap();
+            }
+        }
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let publication = state(&session);
+        results.push((
+            mode,
+            session.restore_entry(&target).is_err(),
+            session.require_db().unwrap() == &before,
+            state(&session) == publication,
+        ));
+    }
+    assert!(
+        results.iter().all(|r| r.1 && r.2 && r.3),
+        "restore validation (mode,refused,native,publication): {results:?}"
+    );
+}
+
+#[test]
+fn recycle_restore_save_degradation_and_closed_sessions_keep_existing_policy() {
+    let (_dir, mut session, id, _) = recycle_restore_fixture(false, false);
+    session.save_failures = 3;
+    let reply = session.restore_entry(&id.to_string()).unwrap();
+    assert!(reply.dirty && reply.read_only);
+    assert!(session.save().is_err());
+    session.close();
+    assert!(session.restore_entry(&id.to_string()).is_err());
+    assert!(session.state().unwrap().is_none());
+}

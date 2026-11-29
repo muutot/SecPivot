@@ -1,12 +1,22 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::restore_entry` validates recursive recycled containment and selects
+an existing outside-bin destination from original marker/native previous parent/
+root, then moves one candidate through `publish_entry_candidate`. Its native
+fixture groups in `full_editor_history_tests.rs` cover complete content/history/
+times/binary IDs, fallback, KDBX reopen and refusal/reload retry. Production service
+controls retain the exact restore UUID and parked origin;
+`recycle-restore-page.test.mjs` executes the actual page membership/restore bodies with the real tree
+index, covering nested membership and current-view selection/feedback. Existing
+EntryDetail restoration wiring needs no markup or CSS change.
+
 `entries.rs::delete_entries` owns the shared entry-removal candidate transaction;
 `delete_entry` delegates one identity to it. Validation and parsed-ID deduplication
 precede bin creation/removal, with empty batches returning inert. Full synthetic
 fixture tests cover duplicate/case-varied targets, permanent tombstones, complete
 content/history/binary retention, mixed recycled/active targets, KDBX reopen and
 invalid/closed/refused publication. Service tests retain exact single/batch IPC and
-origin/refusal/closed-state behavior. Recycle restoration remains separate.
+origin/refusal/closed-state behavior. Recycle restoration uses its own candidate.
 
 `entries.rs::clear_all_history` collects real history owners, returns inert on an
 empty collection and clears/reindexes one candidate before shared publication.
