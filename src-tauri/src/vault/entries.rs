@@ -15,7 +15,7 @@ use super::*;
 use keepass::db::{
     AutoType, AutoTypeAssociation, EntryId, EntryMut, EntryRef, GroupId, Icon, Meta, Times, Value,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 fn normalize_optional_sequence(value: Option<&str>) -> Option<String> {
     value
@@ -540,6 +540,12 @@ impl VaultSession {
         if !changed {
             return self.snapshot_without_icons();
         }
+        self.publish_entry_candidate(candidate)
+    }
+
+    /// Adopt one prepared entry-edit transaction, restoring the whole session
+    /// if its authoritative snapshot cannot be published.
+    fn publish_entry_candidate(&mut self, candidate: Database) -> Result<VaultState, String> {
         let original = self.db.replace(candidate);
         let dirty = self.dirty;
         let revision = self.revision;
@@ -565,7 +571,8 @@ impl VaultSession {
     /// Only the fields present in the patch are written; the rest of each
     /// entry (including the password) is left untouched. All uuids are
     /// validated up-front so a bad id aborts the whole batch before any
-    /// entry is modified; the snapshot is built once afterwards.
+    /// entry is modified. Parsed targets are deduplicated, only effective edits
+    /// gain a backup, and one candidate is published atomically afterwards.
     pub fn update_entries(
         &mut self,
         uuids: &[String],
@@ -574,36 +581,54 @@ impl VaultSession {
         if uuids.is_empty() {
             return self.snapshot_without_icons();
         }
+        let mut seen = HashSet::new();
         let ids: Vec<EntryId> = uuids
             .iter()
             .map(|uuid| parse_entry_id(uuid))
-            .collect::<Result<_, _>>()?;
-        let (cap, max_history_size) = {
-            let db = self.require_db()?;
-            history_limits(&db.meta)
-        };
-        {
-            let db = self.require_db_mut()?;
-            for id in &ids {
-                db.entry(*id).ok_or_else(|| "条目不存在".to_owned())?;
-            }
-            for id in ids {
-                let mut entry = db.entry_mut(id).expect("validated entry must exist");
-                {
-                    let mut tracked = entry.track_changes();
-                    {
-                        let mut current = tracked.as_mut();
-                        apply_patch_fields(&mut current, patch);
-                    }
-                    tracked.times.last_modification = Some(Times::now());
-                }
-                trim_entry_history(&mut entry, cap);
-                let sizes = snapshot_sizes(&entry.as_ref());
-                trim_entry_history_by_size(&mut entry, max_history_size, &sizes);
-            }
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .filter(|id| seen.insert(*id))
+            .collect();
+        let db = self.require_db()?;
+        for id in &ids {
+            db.entry(*id).ok_or("条目不存在")?;
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        let (cap, max_history_size) = history_limits(&db.meta);
+        let mut candidate = db.clone();
+        let mut changed = false;
+        for id in ids {
+            let before = db.entry(id).ok_or("条目不存在")?;
+            let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
+            // Probe the canonical patch before tracking: unchanged targets in
+            // a mixed batch must keep even absent history and raw timestamps.
+            // This patch cannot write attachments or alter their ownership.
+            apply_patch_fields(&mut entry, patch);
+            let effective = entry.fields != before.fields
+                || entry.times.expiry != before.times.expiry
+                || entry.times.expires != before.times.expires
+                || entry.icon() != before.icon()
+                || entry.background_color != before.background_color
+                || entry.tags != before.tags;
+            if !effective {
+                continue;
+            }
+            // Restore before tracking so the backup contains the full prior
+            // entry, then apply the same deterministic patch under EntryTrack.
+            *entry = before.clone();
+            {
+                let mut tracked = entry.track_changes();
+                apply_patch_fields(&mut tracked.as_mut(), patch);
+                tracked.times.last_modification = Some(Times::now());
+            }
+            trim_entry_history(&mut entry, cap);
+            let sizes = snapshot_sizes(&entry.as_ref());
+            trim_entry_history_by_size(&mut entry, max_history_size, &sizes);
+            changed = true;
+        }
+        if !changed {
+            return self.snapshot_without_icons();
+        }
+        self.publish_entry_candidate(candidate)
     }
 
     /// Update a single custom field's value in place, leaving every other field

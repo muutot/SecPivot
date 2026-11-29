@@ -1,5 +1,18 @@
 # Security Model
 
+Batch entry patches use a validated, deduplicated candidate and the same
+publication rollback as standalone metadata/custom-field edits. Only effective
+field/protection, raw expiry or exposed metadata changes receive complete prior
+history; inert targets retain times/history, while an entirely inert batch also
+preserves a pending reload and the shared publication state.
+Snapshot refusal restores all target entries, protected values, history, cache,
+dirty/revision/time and reload state. The existing partial patch never fetches
+unchanged secrets into the renderer or writes attachments. A protection-only
+standard-field change and a stale linked-value repair remain effective edits;
+history preserves the original protection. Existing invalid optional-value
+normalization and save-degradation memory-edit policy remain unchanged. Synthetic
+KDBX and service checks add no OS clipboard, provider or process-erasure evidence.
+
 Historical Auto-Type sequences and URL overrides may contain literal sensitive text. HistoryVersion carries presence/diff flags; only explicit Properties Show reads both sides. The pair stays in the open dialog, without logging, persistence, resolution, links, typing or clipboard access. The existing keyed view/session epoch and synchronous active-id/state subscriptions also clear this pair. Entry/version identity, UUID/index/token, active tab and per-operation Symbol own publication; tab transitions, hide, store publication, selection/resource replacement and destroy discard retained values and invalidate pending reads. Stale failures remain quiet and current failures use generic inline feedback with retry. A cancelled completion cannot clear a newer loading operation. These are renderer reference-lifetime guarantees, not whole-process memory-erasure proof.
 
 History color comparisons serialize ordinary nullable color metadata only.

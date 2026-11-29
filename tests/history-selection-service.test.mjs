@@ -68,6 +68,7 @@ const backend = {
       case "update_entry_flags":
       case "update_entry_autotype":
       case "update_custom_field":
+      case "update_entries":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -238,6 +239,40 @@ test("custom field no-op, refusal and closed-origin replies preserve renderer st
   const before = vault.get();
   const refused = Promise.allSettled([run()]);
   pending[1].reject(new Error("Synthetic field refusal"));
+  assert.equal((await refused)[0].status, "rejected");
+  assert.equal(vault.get(), before);
+  const late = Promise.allSettled([run()]);
+  await vault.closeAll();
+  pending[2].resolve(snapshot(owner, 2));
+  assert.equal((await late)[0].status, "rejected");
+  assert.equal(vault.get(), null);
+});
+
+test("batch edit requests retain exact patches, duplicate targets and the originating session", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const uuids = ["synthetic-entry", "synthetic-entry", "synthetic-other"];
+  const patch = { password: " synthetic-new ", totp: "", clearExpires: true, tags: " one , two " };
+  const task = vault.callInSession(owner, () => vault.updateEntries(uuids, patch));
+  assert.equal(pending[0].command, "update_entries");
+  assert.deepEqual(pending[0].args, { sessionId: owner, uuids, patch });
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await task).revision, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+});
+
+test("batch edit no-op, refusal and closed-origin replies preserve renderer state", async () => {
+  const owner = await fixture();
+  const run = () => vault.updateEntries(["synthetic-entry"], {});
+  const noop = run();
+  pending[0].resolve(snapshot(owner, 1));
+  assert.equal((await noop).revision, 1);
+  assert.equal(vault.get().dirty, false);
+  const before = vault.get();
+  const refused = Promise.allSettled([run()]);
+  pending[1].reject(new Error("Synthetic batch refusal"));
   assert.equal((await refused)[0].status, "rejected");
   assert.equal(vault.get(), before);
   const late = Promise.allSettled([run()]);

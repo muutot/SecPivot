@@ -1,5 +1,16 @@
 # Project Structure and Runtime Surfaces
 
+`vault/batch_history_tests.rs` exercises `entries.rs::update_entries` with synthetic
+two-entry KDBX fixtures: mixed effective/inert targets, parsed UUID deduplication,
+field protection and linked repairs, raw expiry/optional metadata, retention,
+reopen/restore/undo, invalid/closed targets and failed publication/reload rollback.
+Batch editing probes the canonical patch in one candidate, restores each changed
+entry before EntryTrack and reapplies the deterministic patch for a complete old
+version. Unchanged targets avoid tracking. Metadata/custom-field/batch edits share
+`publish_entry_candidate`; legacy full edits and attachment operations remain
+separate. `history-selection-service.test.mjs` covers exact batch requests and
+originating/closed-session completions without UI or browser fallback changes.
+
 commands/history_properties.rs owns the explicit-session read-only history property command and its request/routing tests; vault/history_properties.rs projects the exact selected historical/current native pair, with history_properties_tests.rs covering equality, nonmutation, KDBX reopen and restore/undo. HistoryVersionDialog's sixth Properties tab owns explicit viewing/hiding and side switches. HistoryDiff and ChangeTimelineDialog include Auto-Type/OverrideURL change flags. tests/history-times.test.mjs executes the complete compiled production dialog and timeline scripts; history-selection-service.test.mjs exercises the production service with synthetic IPC.
 
 vault/entries.rs projects both current colors with each HistoryVersion and

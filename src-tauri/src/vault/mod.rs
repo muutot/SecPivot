@@ -4,6 +4,8 @@
 
 #[cfg(test)]
 mod autotype_snapshot_tests;
+#[cfg(test)]
+mod batch_history_tests;
 mod bitwarden_uri;
 mod breach;
 pub(crate) mod close;
