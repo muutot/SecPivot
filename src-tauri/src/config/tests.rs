@@ -5,6 +5,29 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn recycle_bin_collapse_defaults_off_and_survives_config_reload() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [r#"{}"#, r#"{"database":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert!(!store.get().unwrap().database.recycle_bin_collapse);
+        for collapse in [true, false] {
+            let mut config = store.get().unwrap();
+            config.database.recycle_bin_collapse = collapse;
+            store.set(config).unwrap();
+            let reloaded = ConfigStore::load(dir.path().to_owned())
+                .unwrap()
+                .get()
+                .unwrap();
+            assert_eq!(reloaded.database.recycle_bin_collapse, collapse);
+            let serialized = serde_json::to_value(&reloaded).unwrap();
+            assert_eq!(serialized["database"]["recycleBinCollapse"], collapse);
+        }
+    }
+}
+
+#[test]
 fn copy_window_handoff_defaults_off_and_survives_config_reload() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

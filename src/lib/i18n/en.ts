@@ -62,6 +62,8 @@ export const en: Record<I18nKey, string> = {
   "window.maximize": "Maximize",
   "menu.editSelected": "Edit selected entries ({count})",
   "menu.deleteSelected": "Delete selected entries ({count})",
+  "menu.deleteSelectedPerm": "Delete selected entries permanently ({count})",
+  "menu.deleteEntryPerm": "Delete entry permanently",
   "menu.editEntry": "Edit entry",
   "menu.copyUsername": "Copy username",
   "menu.copyPassword": "Copy password",
@@ -819,6 +821,9 @@ export const en: Record<I18nKey, string> = {
   "database.cipher": "Cipher",
   "database.cipherDesc": "Database symmetric encryption standard",
   "database.fileExtension": "File extension",
+  "database.recycleBinCollapse": "Collapse new recycle bins",
+  "database.recycleBinCollapseDesc":
+    "Start newly created recycle bins collapsed. Existing groups keep their expanded state.",
   "database.fileExtensionDesc": "Default extension for save-as; also used for backups without one",
   "database.passwordLength": "Default password length",
   "database.passwordLengthDesc": "Default generated password length",
@@ -1336,6 +1341,10 @@ export const en: Record<I18nKey, string> = {
     "Delete {n} selected entries? They can be restored from the recycle bin.",
   "page.selectedDeletedPerm": "Selected entries permanently deleted",
   "page.selectedDeletedBin": "Selected entries moved to recycle bin",
+  "page.deleteSelectedMixedAsk":
+    "Permanently delete {permanent} recycled entries and move {recycled} entries to the recycle bin? Permanent deletion cannot be undone.",
+  "page.selectedDeletedMixed":
+    "{permanent} entries permanently deleted; {recycled} moved to recycle bin",
   "page.copiedField": "Copied {label}",
   "page.templatesSet": "New entries can now use this group as templates",
   "page.templatesCleared": "Templates group cleared",
@@ -1475,6 +1484,7 @@ export const en: Record<I18nKey, string> = {
   "editor.websiteOverrideConflict":
     "Website rules and URL override cannot be enabled together. Clear the URL override in Metadata or disable website rules.",
   "error.noOpenDb": "Database is not open",
+  "error.settingsPersistFailed": "Settings could not be saved. Please retry the operation.",
   "error.noTotpSeed": "This entry has no TOTP seed",
   "error.attachmentGone": "Temporary attachment was cleaned up or doesn't exist",
   "error.sessionNotOpen": "Database session is not open",

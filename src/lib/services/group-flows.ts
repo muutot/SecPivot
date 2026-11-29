@@ -164,7 +164,7 @@ export function confirmDeleteGroupFlow(
     sessionId: string;
     uuid: string;
     inBin: boolean;
-    /** The database disabled its recycle bin: deletion is permanent. */
+    /** Explicit action, disabled recycling, or a bin/ancestor removal. */
     permanent?: boolean;
     resetSelectedGroup: () => void;
   },
@@ -174,7 +174,7 @@ export function confirmDeleteGroupFlow(
   host.ask(t(lang(), permanent ? "groupflow.deletePermAsk" : "groupflow.deleteAsk"), async () => {
     if (!host.sessionView.isCurrent(view)) return;
     try {
-      await vault.callInSession(sessionId, () => vault.deleteGroup(uuid));
+      await vault.callInSession(sessionId, () => vault.deleteGroup(uuid, permanent));
       if (!host.sessionView.isCurrent(view)) return;
       params.resetSelectedGroup();
       host.notify(t(lang(), permanent ? "groupflow.deletedPerm" : "groupflow.deletedBin"));

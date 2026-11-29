@@ -737,6 +737,17 @@ impl VaultSession {
     /// bin (`Meta.recyclebin_enabled == Some(false)`; no bin group is created
     /// in that case).
     pub fn delete_entries(&mut self, uuids: &[String]) -> Result<VaultState, String> {
+        self.delete_entries_with_policy(uuids, false, false)
+    }
+
+    /// Explicit permanent deletion bypasses recycling, without creating a bin.
+    /// Collapse is a creation default; existing bin settings are preserved.
+    pub fn delete_entries_with_policy(
+        &mut self,
+        uuids: &[String],
+        permanent: bool,
+        recycle_bin_collapse: bool,
+    ) -> Result<VaultState, String> {
         // Validate every identity before mutation and process it only once.
         // Otherwise a duplicate can recycle and then permanently delete it.
         let ids = {
@@ -758,12 +769,12 @@ impl VaultSession {
         let mut candidate = self.require_db()?.clone();
         {
             let db = &mut candidate;
-            let recycle_disabled = db.meta.recyclebin_enabled == Some(false);
+            let recycle_disabled = permanent || db.meta.recyclebin_enabled == Some(false);
             // Only materialize the bin when it is actually needed.
             let bin_id = if recycle_disabled {
                 None
             } else {
-                Some(ensure_recycle_bin(db)?)
+                Some(ensure_recycle_bin(db, recycle_bin_collapse)?)
             };
             for id in ids {
                 let in_bin = match bin_id {
@@ -1161,6 +1172,16 @@ impl VaultSession {
     /// permanently delete it when it is already recycled or the database
     /// disabled its recycle bin (no bin group is created in that case).
     pub fn delete_group(&mut self, uuid: &str) -> Result<VaultState, String> {
+        self.delete_group_with_policy(uuid, false, false)
+    }
+
+    /// Bin/ancestor removal requires an explicitly confirmed permanent policy.
+    pub fn delete_group_with_policy(
+        &mut self,
+        uuid: &str,
+        permanent: bool,
+        recycle_bin_collapse: bool,
+    ) -> Result<VaultState, String> {
         if uuid == ROOT_GROUP_UUID {
             return Err("不能删除根分组".to_owned());
         }
@@ -1171,7 +1192,7 @@ impl VaultSession {
             if id == db.root().id() {
                 return Err("不能删除根分组".to_owned());
             }
-            if db.meta.recyclebin_enabled != Some(false) {
+            if !permanent && db.meta.recyclebin_enabled != Some(false) {
                 if let Some(bin_id) = recycle_bin_id(db) {
                     if bin_id == db.root().id() {
                         return Err("回收站配置无效".to_owned());
@@ -1190,11 +1211,11 @@ impl VaultSession {
         };
         {
             let db = &mut candidate;
-            let recycle_disabled = db.meta.recyclebin_enabled == Some(false);
+            let recycle_disabled = permanent || db.meta.recyclebin_enabled == Some(false);
             let bin_id = if recycle_disabled {
                 None
             } else {
-                let bin_id = ensure_recycle_bin(db)?;
+                let bin_id = ensure_recycle_bin(db, recycle_bin_collapse)?;
                 if id == bin_id {
                     return Err("请先清空或移动回收站内容,再删除回收站".to_owned());
                 }

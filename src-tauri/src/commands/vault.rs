@@ -852,16 +852,19 @@ pub(crate) fn update_custom_field(
 
 #[tauri::command]
 pub(crate) fn delete_entry(
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     uuid: String,
+    permanent: Option<bool>,
 ) -> Result<VaultState, String> {
+    let collapse = config.get()?.database.recycle_bin_collapse;
     with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.delete_entry(&uuid),
+        |target| target.delete_entries_with_policy(&[uuid], permanent.unwrap_or(false), collapse),
     )
 }
 
@@ -883,16 +886,19 @@ pub(crate) fn move_entry(
 
 #[tauri::command]
 pub(crate) fn delete_entries(
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     uuids: Vec<String>,
+    permanent: Option<bool>,
 ) -> Result<VaultState, String> {
+    let collapse = config.get()?.database.recycle_bin_collapse;
     with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.delete_entries(&uuids),
+        |target| target.delete_entries_with_policy(&uuids, permanent.unwrap_or(false), collapse),
     )
 }
 

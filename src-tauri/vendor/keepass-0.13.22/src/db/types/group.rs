@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use crate::{
     db::{
-        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Entry,
-        EntryId, EntryMut, EntryRef, Icon, Times,
+        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
+        CustomIconRef, Entry, EntryId, EntryMut, EntryRef, Icon, Times,
     },
     Database,
 };
@@ -370,7 +370,10 @@ impl GroupMut<'_> {
     ///         e.set_unprotected(fields::TITLE, "My entry with defined UUID");
     ///     });
     /// ```
-    pub fn add_entry_with_id(&mut self, id: EntryId) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
+    pub fn add_entry_with_id(
+        &mut self,
+        id: EntryId,
+    ) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
         if self.database.entries.contains_key(&id) {
             return Err(DuplicateEntryIdError(id));
         }
@@ -401,7 +404,10 @@ impl GroupMut<'_> {
     ///     .unwrap()
     ///     .edit(|g| g.name = "Pinned group".to_string());
     /// ```
-    pub fn add_group_with_id(&mut self, id: GroupId) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
+    pub fn add_group_with_id(
+        &mut self,
+        id: GroupId,
+    ) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
         if self.database.groups.contains_key(&id) {
             return Err(DuplicateGroupIdError(id));
         }
@@ -494,7 +500,10 @@ impl GroupMut<'_> {
     }
 
     /// Set a custom icon for this group by its ID, removing any existing icon.
-    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
+    pub fn set_icon_custom(
+        &mut self,
+        custom_icon_id: CustomIconId,
+    ) -> Result<(), CustomIconNotFoundError> {
         self.set_icon_none();
 
         let id = self.id;
@@ -569,12 +578,14 @@ impl GroupMut<'_> {
         }
 
         // Remove from old parent
-        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that old_parent_id exists
+        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
+        // we checked that old_parent_id exists
         let mut old_parent = self.database.group_mut(old_parent_id).unwrap();
         old_parent.groups.shift_remove(&self.id);
 
         // Insert into new parent
-        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that new_parent_id exists
+        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
+        // we checked that new_parent_id exists
         let mut new_parent = self.database.group_mut(new_parent_id).unwrap();
         new_parent.groups.insert(self.id);
 
@@ -718,7 +729,7 @@ impl GroupTrack<'_> {
 
     /// Deletes this group and all its child groups and entries from the database,
     /// adding them to the deleted entries and groups sets.
-    pub fn remove(self) -> Result<(), CannotDeleteRootError> {
+    pub fn remove(mut self) -> Result<(), CannotDeleteRootError> {
         if self.id() == self.database.root().id() {
             return Err(CannotDeleteRootError);
         }
@@ -747,8 +758,9 @@ impl GroupTrack<'_> {
             }
         }
 
-        // Finally, remove this group from the database and add to deleted groups
-        self.database.groups.remove(&self.id);
+        // Tracked recursion already recorded every descendant. Reuse raw final
+        // cleanup for this group's icon back-reference and Meta UUID fields.
+        self.as_mut().remove();
         self.database
             .deleted_objects
             .insert(self.id.uuid(), Some(Times::now()));
@@ -776,7 +788,71 @@ impl Deref for GroupTrack<'_> {
 impl DerefMut for GroupTrack<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // group existence is guaranteed
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.database.groups.get_mut(&self.id).expect("Group not found")
+        self.database
+            .groups
+            .get_mut(&self.id)
+            .expect("Group not found")
+    }
+}
+
+#[cfg(test)]
+mod secpivot_group_deletion_tests {
+    use crate::Database;
+
+    #[test]
+    fn secpivot_tracked_group_removal_clears_recursive_icons_meta_and_records_each_object() {
+        let mut db = Database::new();
+        let target = db.root_mut().add_group().id();
+        let child = db.group_mut(target).unwrap().add_group().id();
+        let entry = db.group_mut(child).unwrap().add_entry().id();
+        let survivor = db.root_mut().add_group().id();
+        let icon = db
+            .group_mut(target)
+            .unwrap()
+            .set_icon_custom_new(vec![1, 2, 3])
+            .id();
+        db.group_mut(child).unwrap().set_icon_custom(icon).unwrap();
+        db.group_mut(survivor)
+            .unwrap()
+            .set_icon_custom(icon)
+            .unwrap();
+        db.meta.recyclebin_uuid = Some(child.uuid());
+        db.meta.entry_templates_group = Some(target.uuid());
+        db.meta.last_selected_group = Some(child.uuid());
+        db.meta.last_top_visible_group = Some(target.uuid());
+        db.group_mut(target)
+            .unwrap()
+            .track_changes()
+            .remove()
+            .unwrap();
+        assert!(
+            db.group(target).is_none() && db.group(child).is_none() && db.entry(entry).is_none()
+        );
+        assert!(db.meta.recyclebin_uuid.is_none() && db.meta.entry_templates_group.is_none());
+        assert!(db.meta.last_selected_group.is_none() && db.meta.last_top_visible_group.is_none());
+        let icon_ref = db.custom_icon(icon).unwrap();
+        let references = &icon_ref.groups;
+        assert_eq!(references.len(), 1);
+        assert!(references.contains(&survivor));
+        assert_eq!(db.deleted_objects.len(), 3);
+        for id in [target.uuid(), child.uuid(), entry.uuid()] {
+            assert!(db.deleted_objects.get(&id).is_some_and(Option::is_some));
+        }
+        assert!(!db.deleted_objects.contains_key(&survivor.uuid()));
+        db.custom_icon_mut(icon).unwrap().remove();
+        assert!(db.group(survivor).unwrap().icon.is_none());
+    }
+
+    #[test]
+    fn secpivot_tracked_root_removal_preserves_all_data_and_references() {
+        let mut db = Database::new();
+        let root = db.root().id();
+        db.root_mut().add_group();
+        db.root_mut().set_icon_custom_new(vec![1, 2, 3]);
+        db.meta.recyclebin_uuid = Some(root.uuid());
+        let before = db.clone();
+        assert!(db.root_mut().track_changes().remove().is_err());
+        assert!(db == before);
     }
 }
 
@@ -795,7 +871,11 @@ mod group_tests {
     fn get() {
         let mut db = Database::new();
 
-        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
+        let general_group_id = db
+            .root_mut()
+            .add_group()
+            .edit(|g| g.name = "General".into())
+            .id();
 
         let sample_entry_id = db
             .group_mut(general_group_id)
@@ -835,7 +915,11 @@ mod group_tests {
     fn get_mut() {
         let mut db = Database::new();
 
-        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
+        let general_group_id = db
+            .root_mut()
+            .add_group()
+            .edit(|g| g.name = "General".into())
+            .id();
 
         let sample_entry_id = db
             .group_mut(general_group_id)

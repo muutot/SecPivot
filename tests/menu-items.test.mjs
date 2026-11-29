@@ -11,6 +11,25 @@ const baseEntry = { username: "u", password: "p", url: "https://x", favorite: fa
 const zh = { locale: "zh-CN" };
 
 describe("buildEntryMenuItems", () => {
+  it("offers explicit permanent entry and selection actions in both locales", () => {
+    for (const locale of ["en", "zh-CN"]) {
+      for (const selectedCount of [1, 3]) {
+        const items = buildEntryMenuItems({
+          entry: baseEntry,
+          selectedCount,
+          isDesktop: true,
+          locale,
+        });
+        assert.equal(items.find((i) => i.id === "delete-permanently").destructive, true);
+        const selection = items.find((i) => i.id === "delete-selected-permanently");
+        assert.equal(Boolean(selection), selectedCount > 1);
+        if (selection) {
+          assert.equal(selection.destructive, true);
+          assert.match(selection.label, /\(3\)/);
+        }
+      }
+    }
+  });
   it("switches to multi-select items when several rows are selected", () => {
     const single = buildEntryMenuItems({
       entry: baseEntry,

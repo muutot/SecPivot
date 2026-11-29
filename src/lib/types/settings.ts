@@ -37,6 +37,8 @@ export interface PasswordGeneratorSettings {
 }
 
 export interface DatabaseDefaults {
+  /** KeePass Defaults.RecycleBinCollapse; applies only to newly created bins. */
+  recycleBinCollapse: boolean;
   kdf: Kdf;
   cipher: Cipher;
   compression: Compression;

@@ -9,7 +9,14 @@ object and new ancestors inside the candidate, without content history changes.
 Native missing counters stay missing and known counters saturate. Publication
 refusal restores those ancestor times/counts along with the complete session.
 Fixtures use disposable KDBX and synthetic values, without shared clipboard,
-providers or user data. Official collapse/confirmation and real clients remain open.
+providers or user data. Creation-only collapse defaults and explicit permanent
+confirmation now propagate through typed config and deletion IPC. Normal native
+recycling still refuses bin/bin-ancestor removal; only an explicit permanent flag
+bypasses that guard, without admitting the root or creating a bin. The page warns
+about any permanent members of a mixed selection and keeps per-entry policy.
+Origin is captured before settings flush; failed config writes and changed/closed
+lifetimes refuse before mutation. Tracked subtree deletion clears removed icon/Meta
+references inside the rollback candidate. Actual WebView and real clients remain open.
 Entry/group/window-association sequences cannot bypass Auto-Type disable flags.
 Shared native admission honors the entry flag and nearest explicit group flag,
 with true child overrides matching official inheritance. Match walkers exclude

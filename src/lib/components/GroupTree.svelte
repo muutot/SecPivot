@@ -39,7 +39,7 @@
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
-    ondelete: (uuid: string) => void;
+    ondelete: (uuid: string, permanent?: boolean) => void;
     onrestore?: (uuid: string) => void;
     onemptybin?: () => void;
     ondropentry?: (groupUuid: string, uuids: string[]) => void;

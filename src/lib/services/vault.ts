@@ -181,8 +181,8 @@ interface VaultStore {
   updateEntry: (uuid: string, input: EntryInput) => Promise<VaultState>;
   updateEntryFlags: (uuid: string, flags: EntryFlags) => Promise<VaultState>;
   updateEntries: (uuids: string[], patch: EntryPatch) => Promise<VaultState>;
-  deleteEntry: (uuid: string) => Promise<VaultState>;
-  deleteEntries: (uuids: string[]) => Promise<VaultState>;
+  deleteEntry: (uuid: string, permanent?: boolean) => Promise<VaultState>;
+  deleteEntries: (uuids: string[], permanent?: boolean) => Promise<VaultState>;
   moveEntry: (uuid: string, groupUuid: string) => Promise<VaultState>;
   restoreEntry: (uuid: string) => Promise<VaultState>;
   getEntryHistory: (uuid: string) => Promise<HistoryVersion[]>;
@@ -252,7 +252,7 @@ interface VaultStore {
   updateEntryAutoType: (uuid: string, input: EntryAutoTypeConfig) => Promise<VaultState>;
   updateGroupAutoType: (uuid: string, input: GroupAutoTypeConfig) => Promise<VaultState>;
   updateDbMeta: (name?: string, description?: string) => Promise<VaultState>;
-  deleteGroup: (uuid: string) => Promise<VaultState>;
+  deleteGroup: (uuid: string, permanent?: boolean) => Promise<VaultState>;
   restoreGroup: (uuid: string) => Promise<VaultState>;
   emptyRecycleBin: () => Promise<VaultState>;
   refresh: () => Promise<void>;
@@ -467,9 +467,10 @@ function ensureBinGroup(root: VaultGroup): VaultGroup {
     parentUuid: root.uuid,
     name: "Recycle Bin",
     isRecycleBin: true,
-    enableSearching: true,
-    searchingSetting: null,
-    isExpanded: true,
+    enableSearching: false,
+    searchingSetting: false,
+    icon: 43,
+    isExpanded: !get(appSettings).database.recycleBinCollapse,
     children: [],
     entries: [],
   };
@@ -636,9 +637,16 @@ async function invokeSession<T>(
 async function invokeSessionState(
   command: string,
   args: Record<string, unknown> = {},
+  flushSettings = false,
 ): Promise<VaultState> {
   const sessionId = captureSessionId();
   const epoch = captureSessionEpoch(sessionId);
+  if (flushSettings) {
+    // Capture origin before yielding; a pending settings write must not move
+    // a confirmed deletion onto whichever tab became active in the meantime.
+    await appSettings.flush(true);
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+  }
   const result = await invokeSession<VaultState>(command, args, sessionId);
   return commitSessionStateAtEpoch(sessionId, epoch, result);
 }
@@ -2102,14 +2110,16 @@ export const vault: VaultStore = {
     return result;
   },
 
-  async deleteEntry(uuid: string): Promise<VaultState> {
+  async deleteEntry(uuid: string, permanent = false): Promise<VaultState> {
     if (isTauriRuntime()) {
-      return invokeSessionState("delete_entry", { uuid });
+      return invokeSessionState("delete_entry", { uuid, permanent }, true);
     }
     const result = applyEdit((draft) => {
       const entry = findEntry(draft.root, uuid);
       if (!entry) throw new Error("entry not found");
+      const removePermanently = permanent || groupInBin(draft.root, entry.groupUuid);
       removeEntryFromGroup(draft.root, uuid);
+      if (removePermanently) return;
       const bin = ensureBinGroup(draft.root);
       entry.groupUuid = bin.uuid;
       bin.entries.push(entry);
@@ -2119,16 +2129,22 @@ export const vault: VaultStore = {
   },
 
   /** Delete entries to the recycle bin (multi-select). */
-  async deleteEntries(uuids: string[]): Promise<VaultState> {
+  async deleteEntries(uuids: string[], permanent = false): Promise<VaultState> {
     if (isTauriRuntime()) {
-      return invokeSessionState("delete_entries", { uuids });
+      return invokeSessionState("delete_entries", { uuids, permanent }, true);
     }
+    if (uuids.length === 0) return get(state)!;
     const result = applyEdit((draft) => {
-      const bin = ensureBinGroup(draft.root);
-      for (const uuid of uuids) {
+      const entries = [...new Set(uuids)].map((uuid) => {
         const entry = findEntry(draft.root, uuid);
-        if (!entry) continue;
-        removeEntryFromGroup(draft.root, uuid);
+        if (!entry) throw new Error("entry not found");
+        return entry;
+      });
+      for (const entry of entries) {
+        const removePermanently = permanent || groupInBin(draft.root, entry.groupUuid);
+        removeEntryFromGroup(draft.root, entry.uuid);
+        if (removePermanently) continue;
+        const bin = ensureBinGroup(draft.root);
         entry.groupUuid = bin.uuid;
         bin.entries.push(entry);
       }
@@ -2250,15 +2266,20 @@ export const vault: VaultStore = {
     throw browserModeUnsupported("browser.featHistoryRestore");
   },
 
-  async deleteGroup(uuid: string): Promise<VaultState> {
+  async deleteGroup(uuid: string, permanent = false): Promise<VaultState> {
     if (isTauriRuntime()) {
-      return invokeSessionState("delete_group", { uuid });
+      return invokeSessionState("delete_group", { uuid, permanent }, true);
     }
-    if (uuid === "root") throw new Error("cannot delete root");
     const result = applyEdit((draft) => {
+      if (uuid === "root" || uuid === draft.root.uuid) throw new Error("cannot delete root");
+      const group = collectAllGroups(draft.root).find((g) => g.uuid === uuid);
+      if (!group) throw new Error("group not found");
+      if (!permanent && collectAllGroups(group).some((g) => g.isRecycleBin)) {
+        throw new Error("permanent deletion confirmation required");
+      }
       // A group already inside the recycle bin is permanently deleted; any
       // other group moves (with its contents) into the bin.
-      if (groupInBin(draft.root, uuid)) {
+      if (permanent || groupInBin(draft.root, uuid)) {
         if (!removeGroupFromTree(draft.root, uuid)) throw new Error("group not found");
         return;
       }

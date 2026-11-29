@@ -6,6 +6,7 @@
   import Select from "$lib/components/Select.svelte";
   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
   import LocalBackupSettingsCard from "$lib/components/settings/LocalBackupSettingsCard.svelte";
+  import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
 
   interface Props {
     onclose: () => void;
@@ -111,6 +112,13 @@
 
 <div class="settings-scroll">
   <LocalBackupSettingsCard />
+  <SettingToggleCard
+    icon="trash"
+    label={t(lang, "database.recycleBinCollapse")}
+    description={t(lang, "database.recycleBinCollapseDesc")}
+    checked={s.database.recycleBinCollapse}
+    onchange={(checked) => appSettings.updateDatabase("recycleBinCollapse", checked)}
+  />
   <section class="setting-card">
     <div class="setting-heading">
       <span class="setting-icon"><AppIcon name="shield" size={17} /></span>
@@ -268,19 +276,19 @@
       <div class="profile-row">
         <span class="profile-name">
           {profile.name}
-          {#if isDefault(profile)}<span class="profile-default"
-              >{t(lang, "database.isDefault")}</span
-            >{/if}
+          {#if isDefault(profile)}<span class="profile-default">
+              {t(lang, "database.isDefault")}
+            </span>{/if}
         </span>
-        <span class="profile-length"
-          >{t(lang, "database.lengthUnit", { count: profile.length })}</span
-        >
+        <span class="profile-length">
+          {t(lang, "database.lengthUnit", { count: profile.length })}
+        </span>
         <button type="button" class="profile-action" onclick={() => setDefault(profile)}>
           {t(lang, "database.setDefault")}
         </button>
-        <button type="button" class="profile-action" onclick={() => startEdit(index)}
-          >{t(lang, "database.editProfile")}</button
-        >
+        <button type="button" class="profile-action" onclick={() => startEdit(index)}>
+          {t(lang, "database.editProfile")}
+        </button>
         <button
           type="button"
           class="profile-action destructive"
@@ -303,11 +311,11 @@
       <div class="setting-heading">
         <span class="setting-icon"><AppIcon name="key" size={17} /></span>
         <div>
-          <strong
-            >{editingIndex === -1
+          <strong>
+            {editingIndex === -1
               ? t(lang, "database.newProfile")
-              : t(lang, "database.editProfileTitle")}</strong
-          >
+              : t(lang, "database.editProfileTitle")}
+          </strong>
           <p>{t(lang, "database.profileDesc")}</p>
         </div>
       </div>
@@ -331,35 +339,45 @@
           <button
             class="charset-chip"
             class:active={draft.includeUpper}
-            onclick={() => toggleDraft("includeUpper")}>A–Z</button
+            onclick={() => toggleDraft("includeUpper")}
           >
+            A–Z
+          </button>
           <button
             class="charset-chip"
             class:active={draft.includeLower}
-            onclick={() => toggleDraft("includeLower")}>a–z</button
+            onclick={() => toggleDraft("includeLower")}
           >
+            a–z
+          </button>
           <button
             class="charset-chip"
             class:active={draft.includeDigits}
-            onclick={() => toggleDraft("includeDigits")}>0–9</button
+            onclick={() => toggleDraft("includeDigits")}
           >
+            0–9
+          </button>
           <button
             class="charset-chip"
             class:active={draft.includeSymbols}
-            onclick={() => toggleDraft("includeSymbols")}>!@#</button
+            onclick={() => toggleDraft("includeSymbols")}
           >
+            !@#
+          </button>
           <button
             class="charset-chip"
             class:active={draft.excludeSimilar}
             onclick={() => toggleDraft("excludeSimilar")}
-            >{t(lang, "database.excludeSimilar")}</button
           >
+            {t(lang, "database.excludeSimilar")}
+          </button>
           <button
             class="charset-chip"
             class:active={draft.excludeAmbiguous}
             onclick={() => toggleDraft("excludeAmbiguous")}
-            >{t(lang, "database.excludeAmbiguous")}</button
           >
+            {t(lang, "database.excludeAmbiguous")}
+          </button>
         </div>
         <input
           class="profile-text"

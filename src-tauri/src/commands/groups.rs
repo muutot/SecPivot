@@ -1,6 +1,7 @@
 //! Group CRUD IPC commands (extracted from commands.rs).
 
 use super::with_vault_session;
+use crate::config::ConfigStore;
 use crate::vault::{
     GroupAutoTypeInput, GroupInput, MutationDelta, VaultSession, VaultSessions, VaultState,
 };
@@ -157,16 +158,19 @@ pub(crate) fn update_db_meta(
 
 #[tauri::command]
 pub(crate) fn delete_group(
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     uuid: String,
+    permanent: Option<bool>,
 ) -> Result<VaultState, String> {
+    let collapse = config.get()?.database.recycle_bin_collapse;
     with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.delete_group(&uuid),
+        |target| target.delete_group_with_policy(&uuid, permanent.unwrap_or(false), collapse),
     )
 }
 

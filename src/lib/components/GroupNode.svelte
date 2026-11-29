@@ -48,7 +48,7 @@
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
-    ondelete: (uuid: string) => void;
+    ondelete: (uuid: string, permanent?: boolean) => void;
     onrestore?: (uuid: string) => void;
     onemptybin?: () => void;
     ondropentry?: (groupUuid: string, uuids: string[]) => void;
@@ -168,16 +168,24 @@
 
   const menuItems: ContextMenuItem[] = $derived(
     isBin
-      ? count > 0
-        ? [
-            {
-              id: "empty-bin",
-              label: t(lang, "groupnode.emptyBin"),
-              icon: "trash",
-              destructive: true,
-            },
-          ]
-        : []
+      ? [
+          ...(count > 0 || hasChildren
+            ? [
+                {
+                  id: "empty-bin",
+                  label: t(lang, "groupnode.emptyBin"),
+                  icon: "trash" as const,
+                  destructive: true,
+                },
+              ]
+            : []),
+          {
+            id: "delete-permanently",
+            label: t(lang, "groupnode.deletePerm"),
+            icon: "trash",
+            destructive: true,
+          },
+        ]
       : inRecycleBin
         ? [
             { id: "restore", label: t(lang, "groupnode.restore"), icon: "undo" },
@@ -207,6 +215,12 @@
             {
               id: "delete",
               label: t(lang, "groupnode.deleteGroup"),
+              icon: "trash",
+              destructive: true,
+            },
+            {
+              id: "delete-permanently",
+              label: t(lang, "groupnode.deletePerm"),
               icon: "trash",
               destructive: true,
             },
@@ -261,6 +275,7 @@
     else if (id === "meta") onmeta?.(group.uuid);
     else if (id === "templates") ontemplates?.(group.uuid);
     else if (id === "delete") ondelete(group.uuid);
+    else if (id === "delete-permanently") ondelete(group.uuid, true);
     else if (id === "restore") onrestore?.(group.uuid);
     else if (id === "empty-bin") onemptybin?.();
   }

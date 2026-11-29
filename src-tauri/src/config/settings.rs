@@ -712,6 +712,8 @@ impl Default for PasswordGeneratorSettings {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DatabaseDefaults {
+    /// KeePass Defaults.RecycleBinCollapse; only applied when a bin is created.
+    pub recycle_bin_collapse: bool,
     pub kdf: String,
     pub cipher: String,
     pub compression: String,
@@ -726,6 +728,7 @@ pub struct DatabaseDefaults {
 impl Default for DatabaseDefaults {
     fn default() -> Self {
         Self {
+            recycle_bin_collapse: false,
             kdf: "Argon2id".into(),
             cipher: "Aes256".into(),
             compression: "Gzip".into(),

@@ -3399,3 +3399,126 @@
 -            time: NaiveDateTime::parse_from_str("2023-10-05T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +            time: NaiveDateTime::parse_from_str("2023-10-05T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                .unwrap(),
+--- a/src/db/types/group.rs
++++ b/src/db/types/group.rs
+@@ -12,2 +12,2 @@ use crate::{
+-        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Entry,
+-        EntryId, EntryMut, EntryRef, Icon, Times,
++        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
++        CustomIconRef, Entry, EntryId, EntryMut, EntryRef, Icon, Times,
+@@ -373 +373,4 @@ impl GroupMut<'_> {
+-    pub fn add_entry_with_id(&mut self, id: EntryId) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
++    pub fn add_entry_with_id(
++        &mut self,
++        id: EntryId,
++    ) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
+@@ -404 +407,4 @@ impl GroupMut<'_> {
+-    pub fn add_group_with_id(&mut self, id: GroupId) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
++    pub fn add_group_with_id(
++        &mut self,
++        id: GroupId,
++    ) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
+@@ -497 +503,4 @@ impl GroupMut<'_> {
+-    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
++    pub fn set_icon_custom(
++        &mut self,
++        custom_icon_id: CustomIconId,
++    ) -> Result<(), CustomIconNotFoundError> {
+@@ -572 +581,2 @@ impl GroupMut<'_> {
+-        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that old_parent_id exists
++        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
++        // we checked that old_parent_id exists
+@@ -577 +587,2 @@ impl GroupMut<'_> {
+-        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that new_parent_id exists
++        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
++        // we checked that new_parent_id exists
+@@ -721 +732 @@ impl GroupTrack<'_> {
+-    pub fn remove(self) -> Result<(), CannotDeleteRootError> {
++    pub fn remove(mut self) -> Result<(), CannotDeleteRootError> {
+@@ -750,2 +761,3 @@ impl GroupTrack<'_> {
+-        // Finally, remove this group from the database and add to deleted groups
+-        self.database.groups.remove(&self.id);
++        // Tracked recursion already recorded every descendant. Reuse raw final
++        // cleanup for this group's icon back-reference and Meta UUID fields.
++        self.as_mut().remove();
+@@ -779 +791,65 @@ impl DerefMut for GroupTrack<'_> {
+-        self.database.groups.get_mut(&self.id).expect("Group not found")
++        self.database
++            .groups
++            .get_mut(&self.id)
++            .expect("Group not found")
++    }
++}
++
++#[cfg(test)]
++mod secpivot_group_deletion_tests {
++    use crate::Database;
++
++    #[test]
++    fn secpivot_tracked_group_removal_clears_recursive_icons_meta_and_records_each_object() {
++        let mut db = Database::new();
++        let target = db.root_mut().add_group().id();
++        let child = db.group_mut(target).unwrap().add_group().id();
++        let entry = db.group_mut(child).unwrap().add_entry().id();
++        let survivor = db.root_mut().add_group().id();
++        let icon = db
++            .group_mut(target)
++            .unwrap()
++            .set_icon_custom_new(vec![1, 2, 3])
++            .id();
++        db.group_mut(child).unwrap().set_icon_custom(icon).unwrap();
++        db.group_mut(survivor)
++            .unwrap()
++            .set_icon_custom(icon)
++            .unwrap();
++        db.meta.recyclebin_uuid = Some(child.uuid());
++        db.meta.entry_templates_group = Some(target.uuid());
++        db.meta.last_selected_group = Some(child.uuid());
++        db.meta.last_top_visible_group = Some(target.uuid());
++        db.group_mut(target)
++            .unwrap()
++            .track_changes()
++            .remove()
++            .unwrap();
++        assert!(
++            db.group(target).is_none() && db.group(child).is_none() && db.entry(entry).is_none()
++        );
++        assert!(db.meta.recyclebin_uuid.is_none() && db.meta.entry_templates_group.is_none());
++        assert!(db.meta.last_selected_group.is_none() && db.meta.last_top_visible_group.is_none());
++        let icon_ref = db.custom_icon(icon).unwrap();
++        let references = &icon_ref.groups;
++        assert_eq!(references.len(), 1);
++        assert!(references.contains(&survivor));
++        assert_eq!(db.deleted_objects.len(), 3);
++        for id in [target.uuid(), child.uuid(), entry.uuid()] {
++            assert!(db.deleted_objects.get(&id).is_some_and(Option::is_some));
++        }
++        assert!(!db.deleted_objects.contains_key(&survivor.uuid()));
++        db.custom_icon_mut(icon).unwrap().remove();
++        assert!(db.group(survivor).unwrap().icon.is_none());
++    }
++
++    #[test]
++    fn secpivot_tracked_root_removal_preserves_all_data_and_references() {
++        let mut db = Database::new();
++        let root = db.root().id();
++        db.root_mut().add_group();
++        db.root_mut().set_icon_custom_new(vec![1, 2, 3]);
++        db.meta.recyclebin_uuid = Some(root.uuid());
++        let before = db.clone();
++        assert!(db.root_mut().track_changes().remove().is_err());
++        assert!(db == before);
+@@ -798 +874,5 @@ mod group_tests {
+-        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
++        let general_group_id = db
++            .root_mut()
++            .add_group()
++            .edit(|g| g.name = "General".into())
++            .id();
+@@ -838 +918,5 @@ mod group_tests {
+-        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
++        let general_group_id = db
++            .root_mut()
++            .add_group()
++            .edit(|g| g.name = "General".into())
++            .id();

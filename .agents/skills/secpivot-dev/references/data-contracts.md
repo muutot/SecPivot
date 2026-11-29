@@ -1,12 +1,15 @@
 # Data Contracts
 
-`ensure_recycle_bin` rejects a configured root before mutation. Nonempty single/
+`ensure_recycle_bin(db, collapse)` rejects a configured root before mutation. Nonempty default-policy single/
 batch entry deletion therefore refuses that configuration without publishing or
 removing entries; empty batches remain inert and explicitly disabled recycling
 still removes permanently. New or stale-bin replacements receive official TrashBin
 icon43 and explicit false Auto-Type/searching; existing non-root bins retain their
-settings. Expansion keeps its existing default; the official collapse preference
-remains separate. Successful entry/group recycling now applies Touch(false)-style
+settings. New bins use `is_expanded = !database.recycleBinCollapse` (default false),
+read from typed ConfigStore at deletion admission. Existing expansion is preserved.
+The preference has matching TS/native defaults, strict boolean normalization,
+old-config load and write/reload tests; DatabaseSettingsPanel uses SettingToggleCard.
+Successful entry/group recycling now applies Touch(false)-style
 access/use accounting to each unique recycled object and its new group ancestors,
 without changing content modification time, descendants, history or binaries.
 Native absent counters remain absent and known counters saturate. All accounting
@@ -19,17 +22,37 @@ admission precedes reference expansion and context field copies. General context
 reads for URL/TCATO retain their separate owners. No IPC shape/default sequence
 fallback or OS replay implementation changes.
 
-`delete_group` parses and validates the existing target before bin creation,
+`delete_group` is the default-policy wrapper; `delete_group_with_policy` parses and validates the existing target before bin creation,
 rejecting virtual/real/case-varied root identities. With recycling enabled it
 rejects a root-configured bin, the bin itself and any ancestor containing it;
-the frontend does not promise permanent deletion for those requests. Effective
+unless the caller explicitly requests permanent deletion. The frontend always
+confirms bin/bin-ancestor removal as permanent. Effective
 recycling or recursive permanent removal runs on one candidate and shared
 publication rolls back all tree/bin metadata, entries/history/binary ownership
 and session/cache/pending reload on refusal. Existing previous-parent/location,
-disabled-recycling permanent deletion and tombstone rules remain. IPC is unchanged.
+disabled-recycling permanent deletion and tombstone rules remain. `delete_entry`,
+`delete_entries` and `delete_group` IPC accept optional `permanent` (omitted = false).
+Explicit permanent entry/group deletion bypasses bin creation. The commands use
+`delete_entries_with_policy` / `delete_group_with_policy`; default native wrappers
+remain. Tracked group removal now reuses raw icon/Meta pointer cleanup after
+recursive tombstones, preserving survivor references and atomic publication.
 Native group recycling updates access/use for the group and its new ancestors,
 matching official Touch(false) for ordinary known counters.
-Official Shift/bin/bin-ancestor permanent confirmation routes remain separate.
+Page/context menus and Delete/Shift+Delete dispatch the confirmed policy. Global
+keyboard guards remain; tree focus targets the selected group and other focus
+targets entry selection, with read-only deletion blocked. Mixed entry selections
+confirm and report the permanent/recycled counts while retaining per-entry policy.
+The service captures the origin/epoch before `appSettings.flush(true)`; stale/closed
+lifetimes or failed configuration writes refuse before native deletion. The
+browser demo supports explicit permanent deletion and bin creation defaults;
+it does not implement native tombstones or KDBX persistence.
+
+`appSettings.flush(requireSuccess = false)` keeps existing best-effort callers.
+The strict deletion path checks the persistence queue after draining and rejects
+with localized generic feedback when the latest value remains unwritten. Failed
+values retain the existing bounded retry, and a successful explicit flush permits
+the original operation to be retried. The actual set_config-refusal service test
+covers this path; source does not infer write success from an awaited drain alone.
 
 `empty_recycle_bin` validates an existing non-root bin before mutation. An empty
 bin returns inert without changing native data, dirty/revision/time/cache,

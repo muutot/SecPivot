@@ -28,6 +28,12 @@ Only these upstream files are changed:
   orphan headers are preserved. `content_eq` excludes timestamps,
   history and current/previous parent bookkeeping; callers check expiration
   separately when it forms part of version identity.
+- `src/db/types/group.rs`: after tracked descendant deletion, reuse raw group
+  removal for final custom-icon back-reference and Meta UUID cleanup. Every
+  removed group/entry still receives its own tombstone, and root refusal remains
+  atomic. Two direct regressions cover recursive icon owners, all four Meta
+  pointers, surviving shared-icon owners, later icon removal and root refusal.
+  This newly patched file is formatted without traversing upstream modules.
 - `src/db/merge.rs`: merge newer same-parent location time and previous-parent
   provenance independently of content. Relocations and newly created groups keep
   the source move's previous parent, including after cycle-safe group staging.
@@ -123,10 +129,10 @@ Only these upstream files are changed:
   Base64-looking custom values remain text at this import boundary. Existing
   KDBX read/type interpretation and source archive preserve their separate limits.
 
-The other 51 upstream files are byte-for-byte unchanged. The provenance JSON
-records each original hash and the nine reviewed patched hashes. Run
+The other 50 upstream files are byte-for-byte unchanged. The provenance JSON
+records each original hash and the ten reviewed patched hashes. Run
 `npm run verify:keepass-patch` after any patch edit; it verifies source hashes,
-Cargo wiring and formatting of the patched Rust files. Update the nine patched
+Cargo wiring and formatting of the patched Rust files. Update the ten patched
 hashes only after reviewing the changes against the original archive. The
 ordinary `npm run verify` includes this gate.
 
@@ -139,7 +145,7 @@ truth for byte identity.
 
 Native application regressions cover replacement/removal, history deletion and
 retention, lease lifetime, sparse IDs, rejected writes and KDBX save/reopen.
-The thirty-six dependency-specific tests can be run separately:
+The thirty-eight dependency-specific tests can be run separately:
 
 ```powershell
 npm run test:keepass-patch

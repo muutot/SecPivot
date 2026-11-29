@@ -1517,6 +1517,20 @@
       return;
     }
     const shortcuts = effectiveShortcuts(get(appSettings).keyboard.shortcuts);
+    if (event.key === "Delete" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (currentVault.readOnly) return;
+      // Tree focus targets the selected group; list/detail focus targets entries.
+      if (target?.closest(".group-tree")) {
+        if (!selectedGroup) return;
+        askDeleteGroup(selectedGroup, event.shiftKey);
+      } else if (selection.selectedUuids.size > 1) {
+        askDeleteEntries(event.shiftKey);
+      } else if (selection.selectedEntry) {
+        askDeleteEntry(selection.selectedEntry, event.shiftKey);
+      } else return;
+      event.preventDefault();
+      return;
+    }
     if (
       dispatchShortcut(event, shortcuts, {
         save: () => void handleSave(),
@@ -1664,8 +1678,10 @@
     });
   }
 
-  function askDeleteGroup(uuid: string): void {
+  function askDeleteGroup(uuid: string, forcePermanent = false): void {
     const inBin = selectedGroupInBin(uuid);
+    const group = treeIndex?.groupByUuid.get(uuid);
+    const containsBin = group ? collectGroups(group).some((child) => child.isRecycleBin) : false;
     const view = sessionView.capture();
     if (!view) return;
     confirmDeleteGroupFlow(groupFlowHost, {
@@ -1673,7 +1689,7 @@
       sessionId: view.sessionId,
       uuid,
       inBin,
-      permanent: !recycleBinEnabled,
+      permanent: forcePermanent || !recycleBinEnabled || containsBin,
       resetSelectedGroup: () => {
         if (selectedGroup === uuid) selectedGroup = null;
         // The deleted group's entries left the visible tree; drop them from
@@ -1710,8 +1726,8 @@
     }
   }
 
-  function askDeleteEntry(entry: VaultEntry): void {
-    const permanent = entryInBin(entry.uuid) || !recycleBinEnabled;
+  function askDeleteEntry(entry: VaultEntry, forcePermanent = false): void {
+    const permanent = forcePermanent || entryInBin(entry.uuid) || !recycleBinEnabled;
     const view = sessionView.capture();
     if (!view) return;
     const { sessionId } = view;
@@ -1724,7 +1740,7 @@
       onconfirm: async () => {
         if (!sessionView.isCurrent(view)) return;
         try {
-          await vault.callInSession(sessionId, () => vault.deleteEntry(entry.uuid));
+          await vault.callInSession(sessionId, () => vault.deleteEntry(entry.uuid, permanent));
           if (!sessionView.isCurrent(view)) return;
           if (selection.selectedEntry?.uuid === entry.uuid) selection.selectedEntry = null;
           if (selection.selectedUuids.has(entry.uuid)) {
@@ -1749,30 +1765,44 @@
     };
   }
 
-  function askDeleteEntries(): void {
+  function askDeleteEntries(forcePermanent = false): void {
     const uuids = Array.from(selection.selectedUuids);
     if (uuids.length === 0) return;
-    const allInBin = uuids.every((uuid) => entryInBin(uuid)) || !recycleBinEnabled;
+    const permanentCount =
+      forcePermanent || !recycleBinEnabled
+        ? uuids.length
+        : uuids.filter((uuid) => entryInBin(uuid)).length;
+    const recycledCount = uuids.length - permanentCount;
+    const mixed = permanentCount > 0 && recycledCount > 0;
     const view = sessionView.capture();
     if (!view) return;
     const { sessionId } = view;
     confirmState = {
       message: t(
         settings.general.language,
-        allInBin ? "page.deleteSelectedPermAsk" : "page.deleteSelectedAsk",
-        { n: uuids.length },
+        mixed
+          ? "page.deleteSelectedMixedAsk"
+          : permanentCount > 0
+            ? "page.deleteSelectedPermAsk"
+            : "page.deleteSelectedAsk",
+        { n: uuids.length, permanent: permanentCount, recycled: recycledCount },
       ),
       onconfirm: async () => {
         if (!sessionView.isCurrent(view)) return;
         try {
-          await vault.callInSession(sessionId, () => vault.deleteEntries(uuids));
+          await vault.callInSession(sessionId, () => vault.deleteEntries(uuids, forcePermanent));
           if (!sessionView.isCurrent(view)) return;
           selection.selectedUuids = new Set();
           selection.selectedEntry = null;
           flash(
             t(
               settings.general.language,
-              allInBin ? "page.selectedDeletedPerm" : "page.selectedDeletedBin",
+              mixed
+                ? "page.selectedDeletedMixed"
+                : permanentCount > 0
+                  ? "page.selectedDeletedPerm"
+                  : "page.selectedDeletedBin",
+              { permanent: permanentCount, recycled: recycledCount },
             ),
           );
         } catch (e) {
@@ -1982,6 +2012,8 @@
     else if (id === "favorite") void toggleFavorite(entry);
     else if (id === "delete") askDeleteEntry(entry);
     else if (id === "delete-selected") askDeleteEntries();
+    else if (id === "delete-permanently") askDeleteEntry(entry, true);
+    else if (id === "delete-selected-permanently") askDeleteEntries(true);
   }
 
   /** KeePass-standard default auto-type sequence; no trailing enter, so the

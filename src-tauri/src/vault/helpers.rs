@@ -586,7 +586,7 @@ pub(crate) fn entry_autotype_enabled(entry: &EntryRef<'_>) -> bool {
 }
 
 /// Return a non-root recycle bin, creating safe defaults on first use.
-pub(crate) fn ensure_recycle_bin(db: &mut Database) -> Result<GroupId, String> {
+pub(crate) fn ensure_recycle_bin(db: &mut Database, collapse: bool) -> Result<GroupId, String> {
     if let Some(id) = recycle_bin_id(db) {
         if id == db.root().id() {
             return Err("回收站配置无效".to_owned());
@@ -602,6 +602,7 @@ pub(crate) fn ensure_recycle_bin(db: &mut Database) -> Result<GroupId, String> {
         bin.set_icon_builtin(43); // KeePass PwIcon.TrashBin
         bin.enable_autotype = Some(false);
         bin.enable_searching = Some(false);
+        bin.is_expanded = !collapse;
         bin.id()
     };
     db.meta.recyclebin_uuid = Some(bin_id.uuid());

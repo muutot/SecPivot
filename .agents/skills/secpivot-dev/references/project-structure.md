@@ -1,13 +1,14 @@
 # Project Structure and Runtime Surfaces
 
 `helpers.rs::ensure_recycle_bin` owns root refusal and new-bin icon/search/Auto-Type
-defaults. `touch_access` and `touch_group_access` own non-content accounting; the
+defaults, including the creation-only collapse argument. `touch_access` and `touch_group_access` own non-content accounting; the
 entry/group recycling branches in `entries.rs` call them only after movement,
 inside the publication candidate. `full_editor_history_tests.rs::recycle_alignment_*`
 covers helper reuse/defaults, single/batch root refusal, pending reload/disabled
 controls, unique-object/new-ancestor accounting, raw counter boundaries and native
 reopen/inherited Auto-Type. Existing deletion rollback fixtures cover ancestor
-state too because they compare the complete database. IPC and markup are unchanged.
+state too because they compare the complete database. Deletion IPC now accepts
+optional `permanent`; the command also reads typed `database.recycle_bin_collapse`.
 `helpers.rs::entry_autotype_enabled` resolves native enable inheritance separately
 from sequence selection. Both matching walkers and `security.rs` resolvers share
 it; `security.rs::prepare_autotype` owns manual admission/expansion/context and
@@ -16,13 +17,20 @@ recycle-alignment native matrix covers explicit/default/association sequences,
 nearest true/false inheritance, both matchers, manual preparation, closed sessions,
 nonmutation and KDBX reopen. OS replay remains outside synthetic evidence.
 
-`entries.rs::delete_group` validates the target/root and safe bin relationship
+`entries.rs::delete_group_with_policy` validates the target/root and safe bin relationship
 before cloning and publishes recycling/permanent subtree removal through the
 shared candidate helper. `full_editor_history_tests.rs` covers existing/new/stale
 bins, complete recycling/restore/reopen, recursive tombstones/binary cleanup,
 invalid roots/ancestry and failed publication/reload retry. Production service and
 `confirmDeleteGroupFlow` approval/origin/selection/feedback controls live in
-`history-selection-service.test.mjs`; IPC and UI markup are unchanged.
+`history-selection-service.test.mjs`. The default wrapper preserves refusal of
+ordinary bin/ancestor recycling. Explicit permanent deletion skips bin creation;
+the vendor GroupTrack cleanup clears icon/Meta pointers after tracked recursion.
+`full_editor_history_tests.rs::deletion_policy_*` covers both policies, defaults,
+deduplication/refusal, survivors, root protection and native save/reopen.
+`deletion-policy-page.test.mjs` executes actual confirmation and shortcut handlers;
+`recycle-collapse-settings.test.mjs` covers actual settings write/reload. The service
+captures origin before settings flush and refuses stale/closed lifetimes.
 
 `entries.rs::empty_recycle_bin` validates a non-root bin, returns inert for empty
 contents and clears one candidate through shared publication. Native fixture
@@ -610,7 +618,7 @@ Native KDBX `format/xml_db/timestamp.rs` now validates exactly eight Base64
 bytes and checked signed-second/year-one date arithmetic before publishing
 a Timestamp. Four dependency regressions cover invalid lengths/date bounds,
 valid signed/ISO controls, inner XML refusal and normal AES KDBX reopen.
-The timestamp file is among nine reviewed patches; 51 upstream files remain
+The timestamp file is among ten reviewed patches; 50 upstream files remain
 unchanged. Other native metadata/container/client semantics are separate.
 
 `exchange_icon_metadata_tests.rs` is a test-only child of `vault/exchange.rs`.
@@ -918,13 +926,13 @@ collision-safe JSON custom field. Actual command/wire/bulk/KDBX tests cover
 fidelity, masking and batch rejection; no new DTO or fabricated native history
 snapshot is introduced.
 
-`src-tauri/vendor/keepass-0.13.22/` is the complete upstream package plus nine
+`src-tauri/vendor/keepass-0.13.22/` is the complete upstream package plus ten
 reviewed attachment/history/location/deletion/serialization/KDF/timestamp/metadata patches. Cargo's local patch keeps
 the version pinned; `vendor/KEEPASS_PATCH.md` and its provenance JSON describe
 the changes. `scripts/verify-keepass-patch.mjs` verifies all 60 file hashes,
-Cargo wiring and the nine patched files' formatting as part of `npm run verify`.
+Cargo wiring and the ten patched files' formatting as part of `npm run verify`.
 The untouched upstream tree stays outside Prettier; owned patch files remain
-in the audit scope. Native vault tests cover the application boundary and thirty-six
+in the audit scope. Native vault tests cover the application boundary and thirty-eight
 dependency-specific tests cover shared references, guard unwind, missing-payload
 rejection, exact-byte/protection deduplication and prepared-owner lifetime.
 EntryTrack drop explicitly collects its released unowned snapshot IDs after
@@ -979,7 +987,7 @@ removes only empty candidates in child-first order after entry/group moves;
 retained ancestors lose obsolete markers, Deleted events reflect actual removal.
 Native tests cover deep entry/group edits and moved-out descendants; dependency
 tests cover independent ancestor/child markers, unmarked descendants and existing
-equal/missing timestamp policy. The nine-file provenance gate applies.
+equal/missing timestamp policy. The ten-file provenance gate applies.
 
 Patched crypt/kdf.rs validates the Argon2 u64 iteration count and byte-to-KiB
 memory value with checked u32 conversions before derivation. Unrepresentable

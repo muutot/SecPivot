@@ -43,6 +43,12 @@ export function buildEntryMenuItems({
             icon: "trash" as const,
             destructive: true,
           },
+          {
+            id: "delete-selected-permanently",
+            label: t(locale, "menu.deleteSelectedPerm", { count: selectedCount }),
+            icon: "trash" as const,
+            destructive: true,
+          },
         ]
       : []),
     { id: "edit", label: t(locale, "menu.editEntry"), icon: "edit" },
@@ -99,6 +105,12 @@ export function buildEntryMenuItems({
       disabled: !isDesktop,
     },
     { id: "delete", label: t(locale, "menu.deleteEntry"), icon: "trash", destructive: true },
+    {
+      id: "delete-permanently",
+      label: t(locale, "menu.deleteEntryPerm"),
+      icon: "trash",
+      destructive: true,
+    },
   ];
   return items;
 }

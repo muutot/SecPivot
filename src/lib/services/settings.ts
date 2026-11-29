@@ -281,6 +281,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
 };
 
 export const DEFAULT_DATABASE_SETTINGS: DatabaseDefaults = {
+  recycleBinCollapse: false,
   kdf: "Argon2id",
   cipher: "Aes256",
   compression: "Gzip",
@@ -1155,6 +1156,10 @@ export function normalizeSettings(
     },
     generatorProfiles: normalizeGeneratorProfiles(d.generatorProfiles),
     fileExtension: normalizeFileExtension(d.fileExtension ?? fallback.database.fileExtension),
+    recycleBinCollapse:
+      typeof d.recycleBinCollapse === "boolean"
+        ? d.recycleBinCollapse
+        : fallback.database.recycleBinCollapse,
   };
 
   const remoteProfiles = normalizeRemoteProfiles(source.remoteProfiles ?? fallback.remoteProfiles);
@@ -1299,7 +1304,8 @@ interface AppSettingsStore {
   updateKeyboard: <K extends keyof KeyboardSettings>(key: K, value: KeyboardSettings[K]) => void;
   updateFavicon: <K extends keyof FaviconSettings>(key: K, value: FaviconSettings[K]) => void;
   merge: (partial: Partial<AppSettings>) => void;
-  flush: () => Promise<void>;
+  /** Strict callers refuse operations when the latest value remains unwritten. */
+  flush: (requireSuccess?: boolean) => Promise<void>;
   destroy: () => void;
 }
 
@@ -1671,12 +1677,15 @@ export const appSettings: AppSettingsStore = {
     schedulePersist();
   },
 
-  async flush(): Promise<void> {
+  async flush(requireSuccess = false): Promise<void> {
     if (persistTimer) {
       clearTimeout(persistTimer);
       persistTimer = null;
     }
     await runPersist();
+    if (requireSuccess && persistQueue.hasPending) {
+      throw new Error(t(get(settings).general.language, "error.settingsPersistFailed"));
+    }
   },
 
   destroy(): void {

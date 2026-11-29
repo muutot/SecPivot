@@ -1,5 +1,11 @@
 # Settings Shell and Panel Patterns
 
+DatabaseSettingsPanel exposes `database.recycleBinCollapse` (KeePass
+Defaults.RecycleBinCollapse, default false) through the shared SettingToggleCard
+and trash icon. It only sets newly created/replacement recycle bins' initial
+expanded state; existing groups retain their state. Both locales explain this
+scope. Updates use updateDatabase and the native typed config retains the field.
+
 HistoryVersionDialog includes a sixth read-only Properties tab for stored Auto-Type/OverrideURL values. Show/Hide and generic failure/retry use existing Button/Feedback primitives. Both historical/current sides come from one revision-bound native read; independent existing swap controls switch the retained pair locally. Enabled, default sequence, supported obfuscation and ordered window associations are labeled; null and empty strings are distinct. Leaving the tab clears the pair and pending ownership. These values are viewed literally and are not executed or written as application settings.
 
 Security secondary navigation has five sections: Lock & window, Clipboard,

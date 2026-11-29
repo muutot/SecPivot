@@ -1963,7 +1963,7 @@ fn recycle_restore_invalid_targets_and_invalid_bin_configuration_preserve_native
                 session.require_db_mut().unwrap().meta.recyclebin_uuid = Some(root);
             }
             _ => {
-                helpers::ensure_recycle_bin(session.require_db_mut().unwrap()).unwrap();
+                helpers::ensure_recycle_bin(session.require_db_mut().unwrap(), false).unwrap();
             }
         }
         session.snapshot().unwrap();
@@ -2009,7 +2009,7 @@ fn group_restore_fixture(
     let (dir, mut session, entry_id, destination) = history_mutation_fixture();
     let db = session.require_db_mut().unwrap();
     let origin = db.root_mut().add_group().id();
-    let bin = helpers::ensure_recycle_bin(db).unwrap();
+    let bin = helpers::ensure_recycle_bin(db, false).unwrap();
     let parent = if nested {
         let child = db.group_mut(bin).unwrap().add_group().id();
         db.group_mut(child).unwrap().add_group().id()
@@ -2878,7 +2878,7 @@ fn recycle_alignment_new_bins_have_safe_defaults_and_existing_bins_are_unchanged
         if stale {
             db.meta.recyclebin_uuid = Some(uuid::Uuid::nil());
         }
-        let bin = helpers::ensure_recycle_bin(db).unwrap();
+        let bin = helpers::ensure_recycle_bin(db, false).unwrap();
         let group = db.group(bin).unwrap();
         assert_eq!(group.parent().unwrap().id(), db.root().id());
         assert_eq!(group.icon(), Some(&keepass::db::Icon::BuiltIn(43)));
@@ -2891,11 +2891,11 @@ fn recycle_alignment_new_bins_have_safe_defaults_and_existing_bins_are_unchanged
         group.is_expanded = false;
         group.set_icon_builtin(9);
         let before = db.clone();
-        assert_eq!(helpers::ensure_recycle_bin(db).unwrap(), bin);
+        assert_eq!(helpers::ensure_recycle_bin(db, false).unwrap(), bin);
         assert!(*db == before);
         db.meta.recyclebin_uuid = Some(db.root().id().uuid());
         let before = db.clone();
-        assert!(helpers::ensure_recycle_bin(db).is_err());
+        assert!(helpers::ensure_recycle_bin(db, false).is_err());
         assert!(*db == before);
     }
 }
@@ -3297,5 +3297,227 @@ fn recycle_alignment_autotype_admission_checks_flags_before_sequences_and_window
         assert!(state(&f.session) == publication);
         f.session.close();
         assert!(f.session.prepare_autotype(&uuid, "{USERNAME}").is_err());
+    }
+}
+
+#[test]
+fn deletion_policy_permanent_entries_validate_deduplicate_and_never_create_a_bin() {
+    for route in ["new-bin", "stale-bin", "existing-bin", "recycled-nested"] {
+        let mut f = group_delete_fixture(route);
+        let before = f.session.require_db().unwrap().clone();
+        let publication = state(&f.session);
+        f.session
+            .delete_entries_with_policy(&[], true, true)
+            .unwrap();
+        assert!(f.session.require_db().unwrap() == &before);
+        assert!(state(&f.session) == publication);
+        let ids = vec![
+            f.entry.to_string(),
+            f.entry.to_string().to_uppercase(),
+            f.child_entry.to_string(),
+        ];
+        let mut invalid = ids.clone();
+        invalid.push(uuid::Uuid::nil().to_string());
+        assert!(f
+            .session
+            .delete_entries_with_policy(&invalid, true, true)
+            .is_err());
+        assert!(f.session.require_db().unwrap() == &before);
+        assert!(state(&f.session) == publication);
+        f.session
+            .delete_entries_with_policy(&ids, true, true)
+            .unwrap();
+        let db = f.session.require_db().unwrap();
+        assert!(db.entry(f.entry).is_none() && db.entry(f.child_entry).is_none());
+        assert!(db.meta.recyclebin_uuid == before.meta.recyclebin_uuid);
+        assert_eq!(db.num_groups(), before.num_groups());
+        assert!(db.deleted_objects.contains_key(&f.entry.uuid()));
+        assert!(db.deleted_objects.contains_key(&f.child_entry.uuid()));
+        assert!(logical(&f.session, f.survivor) == logical_ref(&before.entry(f.survivor).unwrap()));
+        reopen(&f.dir, &mut f.session);
+        assert!(f.session.require_db().unwrap().entry(f.entry).is_none());
+        assert!(f
+            .session
+            .require_db()
+            .unwrap()
+            .entry(f.child_entry)
+            .is_none());
+    }
+}
+
+#[test]
+fn deletion_policy_permanent_groups_preserve_survivors_and_clear_removed_meta_after_reopen() {
+    for route in ["new-bin", "existing-bin", "bin", "ancestor"] {
+        let mut f = group_delete_fixture(if route == "new-bin" {
+            "new-bin"
+        } else {
+            "existing-bin"
+        });
+        let target = {
+            let db = f.session.require_db_mut().unwrap();
+            if route == "ancestor" {
+                db.group_mut(f.old_bin).unwrap().move_to(f.origin).unwrap();
+            }
+            let target = match route {
+                "bin" => f.old_bin,
+                "ancestor" => f.origin,
+                _ => f.id,
+            };
+            db.meta.entry_templates_group = Some(target.uuid());
+            db.meta.last_selected_group = Some(target.uuid());
+            db.meta.last_top_visible_group = Some(target.uuid());
+            target
+        };
+        let before = f.session.require_db().unwrap().clone();
+        let targets = empty_bin_objects(&before, target);
+        if matches!(route, "bin" | "ancestor") {
+            assert!(f.session.delete_group(&target.to_string()).is_err());
+            assert!(f.session.require_db().unwrap() == &before);
+        }
+        f.session
+            .delete_group_with_policy(&target.to_string(), true, true)
+            .unwrap();
+        let db = f.session.require_db().unwrap();
+        assert!(db.group(target).is_none());
+        for uuid in targets.into_iter().chain(std::iter::once(target.uuid())) {
+            assert!(db.deleted_objects.contains_key(&uuid));
+        }
+        assert!(db.meta.entry_templates_group.is_none());
+        assert!(db.meta.last_selected_group.is_none());
+        assert!(db.meta.last_top_visible_group.is_none());
+        if matches!(route, "bin" | "ancestor") {
+            assert!(db.meta.recyclebin_uuid.is_none());
+        } else {
+            assert!(db.meta.recyclebin_uuid == before.meta.recyclebin_uuid);
+        }
+        assert!(logical(&f.session, f.survivor) == logical_ref(&before.entry(f.survivor).unwrap()));
+        reopen(&f.dir, &mut f.session);
+        let db = f.session.require_db().unwrap();
+        assert!(db.group(target).is_none() && db.meta.entry_templates_group.is_none());
+        assert!(db.meta.last_selected_group.is_none() && db.meta.last_top_visible_group.is_none());
+    }
+}
+
+#[test]
+fn deletion_policy_permanent_refusal_restores_database_publication_history_and_can_retry() {
+    for group in [false, true] {
+        let mut f = group_delete_fixture("existing-bin");
+        f.session.snapshot().unwrap();
+        let selected = f.session.get_entry_history(&f.entry.to_string()).unwrap()[0].clone();
+        let before = f.session.require_db().unwrap().clone();
+        let published = state(&f.session);
+        let path = f.session.path.take();
+        let result = if group {
+            f.session
+                .delete_group_with_policy(&f.id.to_string(), true, true)
+        } else {
+            f.session.delete_entries_with_policy(
+                &[f.entry.to_string(), f.child_entry.to_string()],
+                true,
+                true,
+            )
+        };
+        f.session.path = path;
+        assert!(result.is_err());
+        assert!(f.session.require_db().unwrap() == &before);
+        assert!(state(&f.session) == published);
+        assert!(f
+            .session
+            .get_history_entry_properties(
+                &f.entry.to_string(),
+                selected.index,
+                &selected.selection_token
+            )
+            .is_ok());
+        if group {
+            f.session
+                .delete_group_with_policy(&f.id.to_string(), true, true)
+                .unwrap();
+        } else {
+            f.session
+                .delete_entries_with_policy(&[f.entry.to_string()], true, true)
+                .unwrap();
+        }
+        assert!(f.session.require_db().unwrap().entry(f.entry).is_none());
+        f.session.close();
+        assert!(f
+            .session
+            .delete_group_with_policy(&f.id.to_string(), true, true)
+            .is_err());
+        assert!(f
+            .session
+            .delete_entries_with_policy(&[f.entry.to_string()], true, true)
+            .is_err());
+    }
+}
+
+#[test]
+fn deletion_policy_collapse_applies_only_to_new_or_replacement_bins_and_survives_reopen() {
+    for collapse in [false, true] {
+        for group in [false, true] {
+            for route in ["new-bin", "stale-bin", "existing-bin"] {
+                let mut f = group_delete_fixture(route);
+                if route == "existing-bin" {
+                    f.session
+                        .require_db_mut()
+                        .unwrap()
+                        .group_mut(f.old_bin)
+                        .unwrap()
+                        .is_expanded = collapse;
+                }
+                if group {
+                    f.session
+                        .delete_group_with_policy(&f.id.to_string(), false, collapse)
+                        .unwrap();
+                } else {
+                    f.session
+                        .delete_entries_with_policy(&[f.entry.to_string()], false, collapse)
+                        .unwrap();
+                }
+                let expected = if route == "existing-bin" {
+                    collapse
+                } else {
+                    !collapse
+                };
+                let bin = helpers::recycle_bin_id(f.session.require_db().unwrap()).unwrap();
+                assert_eq!(
+                    f.session
+                        .require_db()
+                        .unwrap()
+                        .group(bin)
+                        .unwrap()
+                        .is_expanded,
+                    expected
+                );
+                reopen(&f.dir, &mut f.session);
+                assert_eq!(
+                    f.session
+                        .require_db()
+                        .unwrap()
+                        .group(bin)
+                        .unwrap()
+                        .is_expanded,
+                    expected
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn deletion_policy_explicit_permanent_never_admits_root_or_invalid_group() {
+    let mut f = group_delete_fixture("new-bin");
+    let root = f.session.require_db().unwrap().root().id();
+    for id in [
+        "root".to_owned(),
+        root.to_string(),
+        root.to_string().to_uppercase(),
+        uuid::Uuid::nil().to_string(),
+    ] {
+        let before = f.session.require_db().unwrap().clone();
+        let published = state(&f.session);
+        assert!(f.session.delete_group_with_policy(&id, true, true).is_err());
+        assert!(f.session.require_db().unwrap() == &before);
+        assert!(state(&f.session) == published);
     }
 }

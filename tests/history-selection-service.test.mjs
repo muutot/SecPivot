@@ -15,6 +15,7 @@ const pending = [];
 const calls = [];
 let sequence = 0;
 let active = null;
+let failConfigWrite = false;
 const selection = { index: 1, selectionToken: "synthetic-lifetime:4:synthetic-entry:1" };
 function snapshot(id, revision = 1) {
   return {
@@ -84,6 +85,7 @@ const backend = {
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
       case "set_config":
+        if (failConfigWrite) return Promise.reject(new Error("Synthetic config write refusal"));
         return Promise.resolve(args.config);
       case "clear_saved_credential":
         return Promise.resolve();
@@ -94,6 +96,7 @@ const backend = {
 };
 globalThis.__TAURI_INTERNALS__ = backend;
 const { vault } = await import("../src/lib/services/vault.ts");
+const { appSettings } = await import("../src/lib/services/settings.ts");
 const { restoreGroupFlow, confirmEmptyRecycleBinFlow, confirmDeleteGroupFlow } =
   await import("../src/lib/services/group-flows.ts");
 async function fixture() {
@@ -103,6 +106,83 @@ async function fixture() {
   calls.length = 0;
   return vault.getActiveSessionId();
 }
+
+test("permanent deletion captures origin before settings flush and rejects a disposed lifetime", async () => {
+  const original = appSettings.flush;
+  try {
+    for (const kind of ["entry", "entries", "group"]) {
+      for (const mode of ["success", "closed", "replaced", "flush-failure"]) {
+        const owner = await fixture();
+        let release, refuse;
+        let firstFlush = true;
+        appSettings.flush = () => {
+          if (!firstFlush) return original();
+          firstFlush = false;
+          return new Promise((a, b) => {
+            release = a;
+            refuse = b;
+          });
+        };
+        const outcome = Promise.allSettled([
+          vault.callInSession(owner, () =>
+            kind === "entry"
+              ? vault.deleteEntry("synthetic-target", true)
+              : kind === "entries"
+                ? vault.deleteEntries(["synthetic-target"], true)
+                : vault.deleteGroup("synthetic-target", true),
+          ),
+        ]);
+        assert.equal(pending.length, 0);
+        if (mode === "closed") await vault.closeAll();
+        else if (mode === "replaced") await vault.refreshRemote();
+        else await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+        const activeBefore = vault.getActiveSessionId();
+        if (mode === "flush-failure") refuse(new Error("Synthetic config refusal"));
+        else release();
+        await new Promise(setImmediate);
+        if (mode === "success") {
+          assert.equal(pending[0].args.permanent, true);
+          assert.equal(pending[0].args.sessionId, owner);
+          pending[0].resolve(snapshot(owner, 2));
+        } else assert.equal(pending.length, 0);
+        assert.equal((await outcome)[0].status, mode === "success" ? "fulfilled" : "rejected");
+        assert.equal(vault.getActiveSessionId(), activeBefore);
+        appSettings.flush = original;
+      }
+    }
+  } finally {
+    appSettings.flush = original;
+  }
+});
+
+test("actual failed config write refuses deletion, retains the latest preference and allows retry", async () => {
+  const owner = await fixture();
+  const before = vault.get();
+  appSettings.updateDatabase("recycleBinCollapse", true);
+  failConfigWrite = true;
+  try {
+    await assert.rejects(
+      vault.deleteEntry("synthetic-target", true),
+      /设置未能保存|Settings could not be saved/,
+    );
+    assert.equal(pending.length, 0);
+    assert.equal(vault.get(), before);
+  } finally {
+    failConfigWrite = false;
+    appSettings.destroy();
+  }
+  await appSettings.flush(true);
+  assert.equal(
+    calls.filter((c) => c.command === "set_config").at(-1).args.config.database.recycleBinCollapse,
+    true,
+  );
+  const retry = vault.callInSession(owner, () => vault.deleteEntry("synthetic-target", true));
+  await new Promise(setImmediate);
+  assert.equal(pending[0].args.permanent, true);
+  assert.equal(pending[0].args.sessionId, owner);
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await retry).revision, 2);
+});
 
 test("history read retains the exact token and originating session", async () => {
   const id = await fixture();
@@ -508,10 +588,13 @@ test("entry deletion retains exact identities, duplicates and the originating se
     const task = vault.callInSession(owner, () =>
       batch ? vault.deleteEntries(uuids) : vault.deleteEntry(uuids[0]),
     );
+    await new Promise(setImmediate);
     assert.equal(pending[0].command, batch ? "delete_entries" : "delete_entry");
     assert.deepEqual(
       pending[0].args,
-      batch ? { sessionId: owner, uuids } : { sessionId: owner, uuid: uuids[0] },
+      batch
+        ? { sessionId: owner, uuids, permanent: false }
+        : { sessionId: owner, uuid: uuids[0], permanent: false },
     );
     pending[0].resolve(snapshot(owner, 2));
     assert.equal((await task).revision, 2);
@@ -525,7 +608,8 @@ test("entry deletion empty, refused and closed-origin replies preserve renderer 
     const owner = await fixture();
     if (batch) {
       const empty = vault.deleteEntries([]);
-      assert.deepEqual(pending[0].args, { sessionId: owner, uuids: [] });
+      await new Promise(setImmediate);
+      assert.deepEqual(pending[0].args, { sessionId: owner, uuids: [], permanent: false });
       pending[0].resolve(snapshot(owner));
       assert.equal((await empty).dirty, false);
       pending.length = 0;
@@ -534,10 +618,12 @@ test("entry deletion empty, refused and closed-origin replies preserve renderer 
       batch ? vault.deleteEntries(["synthetic-entry"]) : vault.deleteEntry("synthetic-entry");
     const before = vault.get();
     const refused = Promise.allSettled([run()]);
+    await new Promise(setImmediate);
     pending[0].reject(new Error("Synthetic deletion refusal"));
     assert.equal((await refused)[0].status, "rejected");
     assert.equal(vault.get(), before);
     const late = Promise.allSettled([run()]);
+    await new Promise(setImmediate);
     await vault.closeAll();
     pending[1].resolve(snapshot(owner, 2));
     assert.equal((await late)[0].status, "rejected");
@@ -760,8 +846,13 @@ test("group deletion forwards its exact identity and publishes only the parked o
   await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
   const other = vault.getActiveSessionId();
   const task = vault.callInSession(owner, () => vault.deleteGroup("synthetic-delete-group"));
+  await new Promise(setImmediate);
   assert.equal(pending[0].command, "delete_group");
-  assert.deepEqual(pending[0].args, { uuid: "synthetic-delete-group", sessionId: owner });
+  assert.deepEqual(pending[0].args, {
+    uuid: "synthetic-delete-group",
+    sessionId: owner,
+    permanent: false,
+  });
   pending[0].resolve(snapshot(owner, 2));
   assert.equal((await task).revision, 2);
   assert.equal(vault.getActiveSessionId(), other);
@@ -775,10 +866,12 @@ test("group deletion refusal and obsolete completions preserve renderer state", 
     const owner = await fixture();
     const before = vault.get();
     const refused = Promise.allSettled([vault.deleteGroup("synthetic-delete-group")]);
+    await new Promise(setImmediate);
     pending[0].reject(new Error("Synthetic group deletion refusal"));
     assert.equal((await refused)[0].status, "rejected");
     assert.equal(vault.get(), before);
     const late = Promise.allSettled([vault.deleteGroup("synthetic-delete-group")]);
+    await new Promise(setImmediate);
     if (replace) await vault.refreshRemote();
     else await vault.closeAll();
     pending[1].resolve(snapshot(owner, 99));
@@ -843,8 +936,13 @@ test("actual group deletion confirmation preserves approval, exact origin and cu
         assert.equal(resets, 0);
         continue;
       }
+      await new Promise(setImmediate);
       assert.equal(pending[0].command, "delete_group");
-      assert.deepEqual(pending[0].args, { uuid: "synthetic-delete-group", sessionId: owner });
+      assert.deepEqual(pending[0].args, {
+        uuid: "synthetic-delete-group",
+        sessionId: owner,
+        permanent: inBin || permanent,
+      });
       if (mode === "stale-after" || mode === "late-failure") current = false;
       if (mode === "failure" || mode === "late-failure")
         pending[0].reject(new Error("Synthetic confirmation refusal"));

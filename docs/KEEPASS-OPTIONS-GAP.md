@@ -119,6 +119,7 @@ KeePass 的 Policy tab 是**管理员强制策略**（最小密码长度、字�
 
 - ✅ 密码生成器已有 `length / includeUpper / includeLower / includeDigits / includeSymbols / excludeSimilar / excludeAmbiguous / customCharset / excludeChars / requiredChars / pattern` 与命名配置档（Database 页）。
 - ✅ 数据库历史/回收站策略在 **Database Settings**（KeePass 官方也在 Database Settings → Advanced/Compression/Recycle Bin，不在 Options），已完整实现（`history_max_items` / `history_max_size` / `recyclebin_enabled`）。
+- 回收站新建折叠偏好 `Defaults.RecycleBinCollapse` 对应应用 Database 页的 `database.recycleBinCollapse`，默认 false，仅影响新建/失效替换回收站；已有分组展开状态保留。删除菜单与 Delete/Shift+Delete 传递显式永久删除意图，混合选择明确显示永久/回收数量，回收站自身及其祖先使用永久确认。真实 WebView 与跨客户端操作仍待验证。
 - ❌ 强制策略执行（enforce）无对应需求：强加会给现有库造成"改不了密码"的锁死风险。**建议不实现纯 UI 壳**。
 
 ### Interface (1) / (2)（界面）
