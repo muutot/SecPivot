@@ -129,6 +129,16 @@ explicit audit comparison; ordinary verification always extracts current sources
 
 ## Browser vs desktop truth
 
+`npm run test:maintenance-persistence` extracts the complete current maintenance
+command, process-local persistence gate/permit and async acquisition. Only Tauri
+command attributes and API roots are adapted; mutation and publication are
+bounded synthetic worker seams. Actual Tokio caller abort must leave the actual
+gate held until worker completion. Refusal and panic release it without synthetic
+publication. The disposable offline fixture copies the committed Cargo lock,
+runs serially with the shared target and validates its cleanup root. It proves
+command/worker permit ownership, not actual vault maintenance, OS IPC or provider
+behavior; native domain tests separately exercise disposable KDBX data.
+
 `npm run test:window-search` runs eleven synthetic groups against complete current
 startup branch, window_search commands and session-end observers, adapting only Tauri command
 attributes and import roots. Config, vault slots and native window APIs are
@@ -177,14 +187,14 @@ commit refusal and suppression of the callback after each native write failure.
 current platform/focus/entry_menu.rs body. Only platform cfg and Win32/Tauri import
 roots change; fake HWND/PID/thread/title and main-window APIs cover capture,
 restore refusal, reuse and popup-lease admission without OS focus or injection.
-`npm run test:entry-menu-publication` runs seven synthetic tests against the
+`npm run test:entry-menu-publication` runs thirteen synthetic tests against the
 complete current clipboard-command and scheduler bodies, with command attrs,
 platform cfg and native API roots adapted. Locked sha2/serde/zeroize execute;
 fake clipboard lock/sequence and window/vault seams exercise delayed same-value
 renderer writes/timers, native replacement, external sequence changes, failed
 publication, zero-second ownership and lock-order boundaries. Disposable offline
 Cargo projects use the shared target serially and validate cleanup roots.
-Neither fixture proves actual OS clipboard/focus/input or WebView behavior.
+The publication fixture also executes approved-exit/empty-workspace cleanup, zero-delay owned fingerprints and replacement/failed-close boundaries. Native window/exit/config APIs remain synthetic seams. Neither fixture proves actual OS clipboard/focus/input or WebView behavior.
 
 `npm run test:autotype-safety-window` executes the complete current bounded
 foreground_snapshot body and its identity types against synthetic Win32 APIs.

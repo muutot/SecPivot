@@ -2,15 +2,22 @@
   import { appSettings, isHexColor, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "$lib/i18n";
-  import type { EscapeAction, GeneralSettings, WindowEffect } from "$lib/types/settings";
+  import type {
+    EscapeAction,
+    GeneralSettings,
+    ListGroupingMode,
+    WindowEffect,
+  } from "$lib/types/settings";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import Select from "$lib/components/Select.svelte";
   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
+  import DataEditorSettings from "$lib/components/settings/DataEditorSettings.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import Toggle from "$lib/components/templates/form/Toggle.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
+  import Feedback from "$lib/components/templates/form/Feedback.svelte";
   import { DARK_THEME_COLORS, LIGHT_THEME_COLORS, type ThemeColors } from "$lib/types/theme";
 
   type Section = "theme" | "display" | "window" | "layout" | "toolbar";
@@ -105,6 +112,26 @@
   function clearSeparatorColor(): void {
     separatorColorDraft = null;
     change("groupSeparatorColor", "");
+  }
+
+  let alternatingColorDraft = $state<string | null>(null);
+  const alternatingColorShown = $derived(
+    alternatingColorDraft ?? general.alternatingRowColor ?? "",
+  );
+  const alternatingColorInvalid = $derived(
+    alternatingColorDraft !== null &&
+      alternatingColorDraft !== "" &&
+      !isHexColor(alternatingColorDraft),
+  );
+
+  function commitAlternatingColor(raw: string): void {
+    alternatingColorDraft = raw;
+    if (raw === "" || isHexColor(raw)) change("alternatingRowColor", raw);
+  }
+
+  function clearAlternatingColor(): void {
+    alternatingColorDraft = null;
+    change("alternatingRowColor", "");
   }
 
   function updateColor(key: keyof ThemeColors, value: string): void {
@@ -762,6 +789,21 @@
   {/if}
 
   {#if section === "display"}
+    <DataEditorSettings />
+    <SettingToggleCard
+      icon="save"
+      label={t(lang, "settings.disableSaveIfNotModified")}
+      description={t(lang, "settings.disableSaveIfNotModifiedDesc")}
+      checked={general.disableSaveIfNotModified}
+      onchange={(checked) => change("disableSaveIfNotModified", checked)}
+    />
+    <SettingToggleCard
+      icon="x"
+      label={t(lang, "settings.hideCloseDatabaseButton")}
+      description={t(lang, "settings.hideCloseDatabaseButtonDesc")}
+      checked={general.hideCloseDatabaseButton}
+      onchange={(checked) => change("hideCloseDatabaseButton", checked)}
+    />
     <SettingToggleCard
       icon="eye"
       label={t(lang, "settings.showDescriptions")}
@@ -794,6 +836,20 @@
       description={t(lang, "settings.quickFindExcludeExpiredDesc")}
       checked={general.quickFindExcludeExpired}
       onchange={(checked) => change("quickFindExcludeExpired", checked)}
+    />
+    <SettingToggleCard
+      icon="search"
+      label={t(lang, "settings.quickFindSearchInPasswords")}
+      description={t(lang, "settings.quickFindSearchInPasswordsDesc")}
+      checked={general.quickFindSearchInPasswords}
+      onchange={(checked) => change("quickFindSearchInPasswords", checked)}
+    />
+    <SettingToggleCard
+      icon="search"
+      label={t(lang, "settings.quickFindDerefData")}
+      description={t(lang, "settings.quickFindDerefDataDesc")}
+      checked={general.quickFindDerefData}
+      onchange={(checked) => change("quickFindDerefData", checked)}
     />
 
     <SettingToggleCard
@@ -837,13 +893,34 @@
       onchange={(checked) => change("mobileColumns", checked)}
     />
 
+    <section class="setting-card">
+      <div class="setting-heading">
+        <span class="setting-icon"><AppIcon name="grid" size={17} /></span>
+        <div class="heading-inline">
+          <div>
+            <strong>{t(lang, "settings.listGrouping")}</strong>
+            <p>{t(lang, "settings.listGroupingDesc")}</p>
+          </div>
+          <Select
+            ariaLabel={t(lang, "settings.listGrouping")}
+            value={general.listGrouping}
+            options={[
+              { value: "auto", label: t(lang, "settings.listGroupingAuto") },
+              { value: "on", label: t(lang, "settings.listGroupingOn") },
+              { value: "off", label: t(lang, "settings.listGroupingOff") },
+            ]}
+            onchange={(value) => change("listGrouping", value as ListGroupingMode)}
+          />
+        </div>
+      </div>
+    </section>
+
     <SettingToggleCard
-      icon="grid"
-      label={t(lang, "settings.showSeparators")}
-      description={t(lang, "settings.showSeparatorsDesc")}
-      checked={general.showGroupSeparators ?? true}
-      ariaLabel={t(lang, "settings.showSeparators")}
-      onchange={(checked) => change("showGroupSeparators", checked)}
+      icon="folder"
+      label={t(lang, "settings.entrySelGroupSel")}
+      description={t(lang, "settings.entrySelGroupSelDesc")}
+      checked={general.entrySelGroupSel}
+      onchange={(checked) => change("entrySelGroupSel", checked)}
     />
 
     <SettingToggleCard
@@ -860,6 +937,60 @@
       description={t(lang, "settings.alternatingRowsDesc")}
       checked={general.alternatingRowColors}
       onchange={(checked) => change("alternatingRowColors", checked)}
+    />
+
+    {#if general.alternatingRowColors}
+      <section class="setting-card">
+        <div class="setting-row">
+          <div class="setting-heading">
+            <span class="setting-icon"><AppIcon name="palette" size={17} /></span>
+            <div>
+              <strong>{t(lang, "settings.alternatingRowColor")}</strong>
+              <p>{t(lang, "settings.alternatingRowColorDesc")}</p>
+            </div>
+          </div>
+          <div class="color-control">
+            <input
+              type="color"
+              class="color-input"
+              aria-label={t(lang, "settings.alternatingRowColor")}
+              title={t(lang, "settings.alternatingRowColor")}
+              value={general.alternatingRowColor?.slice(0, 7) || "#999999"}
+              oninput={(event) => commitAlternatingColor(event.currentTarget.value)}
+            />
+            <div class="color-hex-input">
+              <TextField
+                size="control"
+                spellcheck={false}
+                value={alternatingColorShown}
+                placeholder={t(lang, "settings.leaveDefault")}
+                ariaLabel={t(lang, "settings.alternatingRowColor")}
+                invalid={alternatingColorInvalid}
+                oninput={(event) => commitAlternatingColor(event.currentTarget.value)}
+              />
+            </div>
+            {#if general.alternatingRowColor || alternatingColorDraft}
+              <Button
+                variant="action"
+                title={t(lang, "settings.clearCustomColor")}
+                ariaLabel={t(lang, "common.clear")}
+                onclick={clearAlternatingColor}>{t(lang, "common.clear")}</Button
+              >
+            {/if}
+          </div>
+        </div>
+        {#if alternatingColorInvalid}
+          <Feedback inline message={t(lang, "settings.invalidHexColor")} />
+        {/if}
+      </section>
+    {/if}
+
+    <SettingToggleCard
+      icon="grid"
+      label={t(lang, "settings.entryListAutoResizeColumns")}
+      description={t(lang, "settings.entryListAutoResizeColumnsDesc")}
+      checked={general.entryListAutoResizeColumns}
+      onchange={(checked) => change("entryListAutoResizeColumns", checked)}
     />
 
     <SettingToggleCard
@@ -905,6 +1036,14 @@
         checked={general.dropToBackAfterClipboardCopy}
         disabled={!copyWindowSupported}
         onchange={(checked) => change("dropToBackAfterClipboardCopy", checked)}
+      />
+      <SettingToggleCard
+        icon="minimize"
+        label={t(lang, "settings.minimizeAfterCopy")}
+        description={t(lang, "settings.minimizeAfterCopyDesc")}
+        checked={general.minimizeAfterClipboardCopy}
+        disabled={!copyWindowSupported}
+        onchange={(checked) => change("minimizeAfterClipboardCopy", checked)}
       />
       <section class="setting-card">
         <div class="setting-heading">

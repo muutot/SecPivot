@@ -1,5 +1,73 @@
 # Data Contracts
 
+Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
+
+Quick Find adds general.quickFindSearchInPasswords and quickFindDerefData,
+both false by default in TS and Rust. Appearance > Display uses the shared
+SettingToggleCard; strict normalization and native container serde defaults
+preserve old configuration. ConfigStore::quick_find_settings reads only these
+flags and quickFindExcludeExpired, without cloning remote credentials.
+
+Main-only quick_find_entries takes {query, sessionId, revision, requestId};
+requestId is UUIDv4. It reads saved native preferences and returns only
+{revision, options: {searchInPasswords, derefData, excludeExpired}, entryIds}.
+cancel_quick_find takes {requestId} and cancels only that current request.
+Both commands use static QUICK_FIND_* errors. The query enters Zeroizing before
+validation; matches, expanded values and query text are never returned or saved.
+The worker holds the addressed session/registry during its read, checks revision
+and close/cancel state, and yields QUICK_FIND_BUSY rather than waiting for the
+active session mutex. Query permits cancel superseded work and compare identity
+plus Arc ownership before clearing their slot on Drop.
+
+services/quick-find.ts owns120ms debounce, UUID requests, finite BUSY/CANCELLED
+retry and readiness. +page flushes preferences strictly before invoking and
+checks controller generation after the flush. SessionViewGuard, renderer epoch,
+revision, query and preference identity reject stale results, including A→B→A.
+The native ID getter synchronously rejects stale IDs before effects rerun;
+handleQuickFindSubmit waits for ready() and a render tick before native-result
+focus; its guards also retain the captured browseGroup, advanced query and revision.
+Native nonempty ordinary Quick Find uses the private search pipeline; advanced
+search stays separate and browser demo keeps its existing public metadata filter.
+
+Native search supports ASCII whitespace/quoted AND terms, negative terms and
+bounded //case-insensitive regex//, standard/custom values, inherited tags,
+group paths/names and UUIDs. EnableSearching inheritance limits result rows;
+REF target resolution also catalogs disabled-searching rows. The recycle-bin
+subtree is excluded from both rows and references as a SecPivot protection.
+Password search is opt-in; enabling dereference can nevertheless match a password
+referenced from another field, and the setting explains that behavior.
+
+Read-only expansion covers TITLE/USERNAME/PASSWORD/URL/NOTES, S:custom,
+URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD and REF targets
+T/U/P/A/N/I plus custom-name targets, searching T/U/P/A/N/I/O. O searches
+custom values. Unknown/invalid references and cycles retain their literal;
+missing recognized custom values and invalid URL components expand to empty.
+No command, environment, OTP or macro execution occurs. Rust url parses URL
+components; .NET Uri canonicalization/default-port and non-HTTP details remain
+an interoperability boundary, requiring an independent oracle. This new search
+resolver does not change the older Auto-Type helper's REF search semantics.
+
+Limits are4096 query bytes/128 terms,100000 rows/64 group levels,64KiB values
+and expansion,4096 inherited entry tags,32 expansion levels,2M budget steps,
+64MiB processed bytes and2s deadline. Limit/cancel errors discard the whole
+result. Secret field/term/expansion/lowercase buffers are Zeroizing; parsed URL
+serialization is reclaimed into Zeroizing on Drop. Parser/library temporaries,
+framework query copies and whole-process erasure are not claimed. Native domain/config/controller and synthetic UI checks pass; complete AppHandle command concurrency and independent resolver oracle remain partial.
+
+Text-preview batch adds general.dataEditorWordWrap (strict bool/default
+true) and dataEditorFont {family,size,bold,italic}. TS/Rust container defaults
+agree on default/0/false/false. Family accepts only default/mono/sans/serif;
+size accepts0 or integer8–32px, with invalid values normalized to the default.
+The TS utility supports a current fallback and returns a fresh font object;
+settings writes replace the nested object. Zero size follows secondary UI font,
+default family keeps the existing preview font and an explicit family maps only
+to code-owned local CSS font stacks. No arbitrary CSS or remote font URL is stored.
+Word-wrap toggling changes only pre white-space/word-break and horizontal scrolling;
+font/bold/italic are presentation. No vault/attachment IPC, bytes or external editor
+contract changes. DataEditorSettings is shared between Appearance Display and the
+preview's nested DataEditorSettingsDialog. Full AceFont/RichText/content editing
+is not implemented. Old-config/native write/reload and actual controls/text preview/theme-width synthetic verification pass; native WebView/provider and complete AceFont remain partial.
+
 `integration.autoTypeSafety` persists allowInterleaved, cancelOnWindowChange,
 cancelOnTitleChange (all false) and abortOnWindows (empty), matching KeePass.
 TS independently normalizes booleans; Rust uses container serde defaults.
@@ -42,6 +110,133 @@ Desktop window-search-focus emits {requestId,sessionId,reason:restore|untray};
 consume_window_search_focus receives {requestId,sessionId} from the main window
 and consumes only a matching two-second ticket. Tickets retain a nonsecret active
 end signal so switching/closing/reopening cannot revive stale focus requests.
+
+`integration.checkHotKeys` defaults true in TS/Rust and is normalized as an
+independent strict boolean. Container serde defaults retain older config loads.
+The desktop main-only `check_auto_type_hotkey` takes no renderer arguments and
+returns nullable `{layoutId, character, shortcut}`. ConfigStore reads only this
+flag and shortcut, without copying remote credentials. The native result checks
+the exact Ctrl+Alt+A accelerator and Polish primary layout language. Windows10
+1607+ uses a fake256-byte key state and bounded8 UTF-16 units with ToUnicodeEx
+flag4; older systems/other OSes return null. No key state read/input injection.
+`appSettings.disableHotkeyWarning(whenCurrent)` stages false only in the existing
+persistence queue; the visible store changes after a current successful masked
+acknowledgement. A failed false snapshot is replaced with current settings before
+retry. Cross-field edits keep the existing queue's superseding semantics.
+
+General adds entryListAutoResizeColumns=false and alternatingRowColor="" in
+TS/Rust defaults with native container serde compatibility. Normalization is
+strict boolean and existing validHex/valid_hex accepts only empty/RGB/RGBA.
+Appearance > Display publishes through updateGeneral; invalid hex remains a
+local draft. EntryTable receives autoResizeColumns/zebraColor from +page.
+Auto-resize is display state only: fixed34px/70px icon/action columns are
+reserved, visible data columns receive equal units from clientWidth-1, with
+the existing30px minimum. Window/list/visible order/mode changes reset runtime
+manual overrides; pointerup still persists the resized column width, and
+pointercancel restores the grid without saving. Turning auto-resize off uses
+the persisted manual widths. Default behavior remains the fixed-width layout.
+Custom zebra color defaults to the semantic theme; group-only parity remains
+stable across virtual slices and hover/selection colors retain priority.
+Native reload, layout truth tables and actual ResizeObserver/zebra/theme-width synthetic checks pass; real pointer resize and opt-in mobile full columns remain partial.
+
+general.minimizeAfterClipboardCopy=false and security.clipboardClearOnExit=true
+mirror KeePass MainWindow.MinimizeAfterClipboardCopy/AceSecurity.ClipboardClearOnExit.
+TS/Rust defaults and strict boolean normalization preserve older config; native
+container serde defaults supply missing values. Appearance > Window reuses
+copy_window_action_supported and its shared toggle; Security > Clipboard adds
+a desktop-only toggle gated by clipboard_exit_clear_supported. Both native
+adapters currently support Windows, without claiming other-platform execution.
+
+CopyWindowPermit captures DropToBack/Minimize from saved native preferences;
+Minimize takes priority. record_copy/take/finish retain existing clipboard
+generation, deadline, active origin lifetime/revision and close transaction
+checks. current_action checks the captured action again at final dispatch;
+flag changes cannot turn an old ticket into a different window operation.
+Renderer copyValue captures the choice and checks view/epoch/revision/settings
+before admission; sensitive locking still precedes the window action. Native
+entry-menu copies use the same precedence and preserve their source/generation
+and captured action across save prompts. Native/renderer locking and
+minimizeAfterLocking remain independent. ConfigStore's new narrow getters copy
+only two window flags or the exit flag, without cloning remote credentials.
+
+Clipboard Publication adds one (generation, WipeTask) owned record containing
+only a zeroizing SHA-256 fingerprint, format and optional native sequence.
+Native text, renderer text scheduling and binary exchange record it even with
+zero timed delay. Replacement, explicit clear/cancel and successful conditional
+or timed clear release it. Native text retains its committed sequence; renderer
+text/binary paths remain hash-based and do not prove ownership of externally
+re-copied identical bytes. No copied plaintext or exchange payload is retained.
+
+The existing native ExitGate calls clear_our_copy_on_exit only after approval
+and a final empty-workspace check under the active mutex. Enabled Windows
+cleanup verifies current generation/content (and native sequence when present)
+under the existing clipboard lock; foreign content is preserved. Config error
+uses the enabled default; clipboard I/O failure is best effort and does not
+cancel an approved exit. Cancelled/failed close never calls exit cleanup.
+The one owned fingerprint is serialized with reservations/timed clearing via
+PUBLICATION, without retaining the scheduler lock during clipboard I/O.
+The initial old zero-second test attempted a Windows binary clipboard-read API and returned Err; no content was logged/persisted. Later native live tests require explicit opt-in. Synthetic publication/exit, captured permit/config/UI checks pass; final native dispatch and real clipboard remain partial. Pending renderer/plugin writes during final process teardown,
+foreign identical copies, cross-window/native ordering and platform clipboard
+interoperability remain separate evidence boundaries.
+
+Save/close toolbar batch: GeneralSettings adds strict boolean
+disableSaveIfNotModified=false and hideCloseDatabaseButton=true on both TS/Rust
+container-defaulted config paths. Normalization rejects non-boolean frontend
+values. Manual Save may persist a clean database through unchanged save_vault
+with force=false; the preference gates renderer actions only. Auto-save stays
+dirty-only. Configuration reload/shared predicate checks pass; dedicated clean native persistence and full toolbar-close interaction remain partial.
+
+Tree/list batch: TS GeneralSettings adds entrySelGroupSel=true and
+listGrouping="auto" (auto/on/off). Rust adds strict bool plus optional
+ListGroupingMode; missing old mode migrates showGroupSeparators true→Auto,
+false→Off in normalize_config. New explicit mode wins; the old flag is a
+derived compatibility alias (mode != Off). Rust's serialized Some enum is the
+lowercase string expected by TS. Invalid frontend values use fallback; invalid
+native enum/bool types remain config parse errors. No new IPC/vault payload.
+Migration, persistence/reload and strict-mode checks pass; actual tree pointer and complete official control-flow oracle remain partial.
+
+Database maintenance passes native domain/KDBX, actual worker permit and synthetic UI checks; independent official and complete budget/collision evidence remain partial.
+`database_maintenance_offer {sessionId:String,expectedRevision:u64}` returns
+nonsecret `{token:String,revision:u64}` from the current decrypted lifetime.
+`maintain_database {sessionId:String,kind,expectedRevision:u64,token:String}`
+accepts camelCase duplicateEntries/emptyGroups/unusedIcons and returns
+`{kind,deleted:usize,state:VaultState}`. Native checks writable/lifetime/revision
+before waiting and at worker entry, holds registry persistence through worker
+publication and uses one admitted blocking worker. Analysis limits are five
+seconds,100000 entries/groups,2000000 steps and128MiB hashed/compared bytes;
+per-entry duplicate limits are4096 fields/1024 attachments. These bounds cover
+analysis, not candidate cloning, vendor removal or snapshot publication time.
+No-op returns an icon-omitting snapshot without marking dirty or invalidating
+the cache/pending reload. Changes clone after analysis and publish through
+`publish_entry_candidate_snapshot(candidate,include_icons)`; the existing
+entry publisher delegates with false. Unused-icon deletion passes true so the
+renderer receives an authoritative complete icon set; either snapshot branch
+retains the complete original rollback including pending reload.
+The service captures session/epoch, strictly flushes config for mutation and
+commits only current replies. The page obtains the lifetime before enabling
+confirmation and owns its source view/revision/token/busy state. After publication,
+missing tree-selection and browseGroup identities are both cleared; Quick Find
+keeps the list's browse scope independent of tree following. Browser mode
+explicitly rejects native maintenance. `general.showDbMaintenanceResultsDialog`
+is a strict boolean/default true in TS and container-default native config;
+it controls result dialogs, while status tips and destructive confirmations stay.
+Official equality compares standard/custom strings and binary name/bytes without
+protection; history and remaining settings are not merged. All duplicate copies
+are reduced to the newest, preferring outside-bin, with later preorder entry
+winning equal dates; this one-pass completeness enhances official repeated runs.
+Missing/native unknown dates rank past, including KeePass's legacy sentinel.
+Empty special-group metadata cleanup and conservative reverse-icon retention
+are explicit enhancements. Native KDBX/rollback/config and synthetic runtime checks pass; independent official fixtures, complete budget/collision/deep-history and actual provider/WebView remain partial.
+
+`database.fileSaveAsDirectory` defaults empty. TS/Rust accept absolute drive/UNC/
+Unix local paths without trimming spaces; reject ASCII controls, relative/URI
+forms, dot/dot-dot UNC server or share components (including device namespaces),
+invalid Windows characters and lengths over4096 UTF-16 units. Invalid
+typed config fields default safely; serde/default preserves old configs.
+Only desktop database creation/Save As consumes it. `general.showImportStatusDialog`
+defaults false with strict bool normalization. No vault IPC changes.
+IoHost.setImportStatus receives an opaque Symbol id, captured view/operation/
+native epoch and generic phase or null, never percent or file data. Native config/current picker/activity and actual synthetic theme-width checks pass; real dialog/provider execution remains partial.
 
 Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
 empty/disabled by default, with typed TS normalization and native serde reload.

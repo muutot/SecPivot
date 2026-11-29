@@ -1,4 +1,5 @@
 import { writable, get } from "svelte/store";
+import { normalizeListGrouping } from "$lib/utils/list-grouping";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AppSettings,
@@ -26,6 +27,8 @@ import { DARK_THEME_COLORS, LIGHT_THEME_COLORS, type ThemeColors } from "$lib/ty
 import { KEYBOARD_ACTIONS } from "$lib/services/keyboard";
 import { LatestPersistQueue } from "$lib/utils/latest-persist-queue";
 import { normalizeMasterKeyTries } from "$lib/utils/master-key-attempts";
+import { DEFAULT_DATA_EDITOR_FONT, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
+import { normalizeDatabaseSaveDirectory } from "$lib/utils/database-save-path";
 import { showTip } from "$lib/services/tips";
 import { t } from "$lib/i18n";
 
@@ -221,20 +224,27 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
     showGroupChevron: true,
   },
   showDescriptions: true,
+  dataEditorWordWrap: true,
+  dataEditorFont: { ...DEFAULT_DATA_EDITOR_FONT },
   fontSizes: { base: 14, secondary: 11, cardTitle: 13, cardPreview: 11 },
   windowEffect: "off",
   windowOpacity: 100,
   alwaysOnTop: false,
   escapeAction: "lock",
   dropToBackAfterClipboardCopy: false,
+  minimizeAfterClipboardCopy: false,
   rememberLastDatabase: true,
   autoReloadChangedFiles: false,
+  showDbMaintenanceResultsDialog: true,
+  showImportStatusDialog: false,
   recentFiles: [],
   recentFileNames: {},
   windowWidth: 1100,
   windowHeight: 720,
   panelWidths: { group: 200, detail: 300, urlCol: 200 },
   iconOnlyButtons: false,
+  disableSaveIfNotModified: false,
+  hideCloseDatabaseButton: true,
   mobileColumns: false,
   toolbarOverflowMenu: isMobile(),
   toolbarItems: defaultToolbarItems(),
@@ -253,12 +263,18 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   focusQuickFindOnRestore: false,
   focusQuickFindOnUntray: false,
 
+  quickFindSearchInPasswords: false,
+  quickFindDerefData: false,
   showEntriesOfSubGroups: false,
   entryColumns: DEFAULT_ENTRY_COLUMNS,
   savedSearches: [],
   showGroupSeparators: true,
+  listGrouping: "auto",
+  entrySelGroupSel: true,
   groupSeparatorColor: "",
   alternatingRowColors: false,
+  alternatingRowColor: "",
+  entryListAutoResizeColumns: false,
   groupTreeLines: false,
   showFullPathInTitle: false,
   copyUrlsInsteadOfOpening: false,
@@ -270,6 +286,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   minimizeToTray: true,
   lockOnMinimizeToTray: false,
   clearOnLock: true,
+  clipboardClearOnExit: true,
   lockAfterAction: false,
   lockOnFocusLoss: false,
   defaultExpireDays: 0,
@@ -288,6 +305,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
 };
 
 export const DEFAULT_DATABASE_SETTINGS: DatabaseDefaults = {
+  fileSaveAsDirectory: "",
   duplication: { extendTitle: true, createFieldReferences: false, copyHistory: true },
   recycleBinCollapse: false,
   kdf: "Argon2id",
@@ -368,6 +386,7 @@ export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
     cancelOnTitleChange: false,
     abortOnWindows: [],
   },
+  checkHotKeys: true,
   autoTypeMatching: {
     matchTitle: true,
     matchUrl: false,
@@ -910,10 +929,26 @@ export function normalizeSettings(
   fallback: AppSettings = DEFAULT_APP_SETTINGS,
 ): AppSettings {
   const g = source.general ?? fallback.general;
+  const listGrouping = normalizeListGrouping(
+    g.listGrouping,
+    g.showGroupSeparators,
+    fallback.general.listGrouping,
+  );
   const recentFiles = normalizeRecentFiles(g.recentFiles);
   const general: GeneralSettings = {
     ...fallback.general,
     ...(typeof g === "object" ? g : {}),
+    showDbMaintenanceResultsDialog:
+      typeof g.showDbMaintenanceResultsDialog === "boolean"
+        ? g.showDbMaintenanceResultsDialog
+        : fallback.general.showDbMaintenanceResultsDialog,
+    dataEditorWordWrap:
+      typeof g.dataEditorWordWrap === "boolean"
+        ? g.dataEditorWordWrap
+        : fallback.general.dataEditorWordWrap,
+    dataEditorFont: normalizeDataEditorFont(g.dataEditorFont, fallback.general.dataEditorFont),
+    showImportStatusDialog:
+      typeof g.showImportStatusDialog === "boolean" ? g.showImportStatusDialog : false,
     theme:
       g.theme === "light" ||
       g.theme === "liquid-dark" ||
@@ -1036,10 +1071,22 @@ export function normalizeSettings(
       typeof g.focusQuickFindOnUntray === "boolean"
         ? g.focusQuickFindOnUntray
         : (fallback.general.focusQuickFindOnUntray ?? false),
+    minimizeAfterClipboardCopy:
+      typeof g.minimizeAfterClipboardCopy === "boolean"
+        ? g.minimizeAfterClipboardCopy
+        : (fallback.general.minimizeAfterClipboardCopy ?? false),
     quickFindExcludeExpired:
       typeof g.quickFindExcludeExpired === "boolean"
         ? g.quickFindExcludeExpired
         : (fallback.general.quickFindExcludeExpired ?? false),
+    quickFindSearchInPasswords:
+      typeof g.quickFindSearchInPasswords === "boolean"
+        ? g.quickFindSearchInPasswords
+        : (fallback.general.quickFindSearchInPasswords ?? false),
+    quickFindDerefData:
+      typeof g.quickFindDerefData === "boolean"
+        ? g.quickFindDerefData
+        : (fallback.general.quickFindDerefData ?? false),
     showEntriesOfSubGroups:
       typeof g.showEntriesOfSubGroups === "boolean"
         ? g.showEntriesOfSubGroups
@@ -1055,6 +1102,14 @@ export function normalizeSettings(
     },
     iconOnlyButtons:
       typeof g.iconOnlyButtons === "boolean" ? g.iconOnlyButtons : fallback.general.iconOnlyButtons,
+    disableSaveIfNotModified:
+      typeof g.disableSaveIfNotModified === "boolean"
+        ? g.disableSaveIfNotModified
+        : fallback.general.disableSaveIfNotModified,
+    hideCloseDatabaseButton:
+      typeof g.hideCloseDatabaseButton === "boolean"
+        ? g.hideCloseDatabaseButton
+        : fallback.general.hideCloseDatabaseButton,
     mobileColumns:
       typeof g.mobileColumns === "boolean" ? g.mobileColumns : fallback.general.mobileColumns,
     toolbarOverflowMenu:
@@ -1104,10 +1159,12 @@ export function normalizeSettings(
       typeof (g as unknown as Record<string, unknown>).focusSearchOnType === "boolean"
         ? ((g as unknown as Record<string, unknown>).focusSearchOnType as boolean)
         : (fallback.general.focusSearchOnType ?? true),
-    showGroupSeparators:
-      typeof (g as unknown as Record<string, unknown>).showGroupSeparators === "boolean"
-        ? ((g as unknown as Record<string, unknown>).showGroupSeparators as boolean)
-        : (fallback.general.showGroupSeparators ?? true),
+    listGrouping,
+    showGroupSeparators: listGrouping !== "off",
+    entrySelGroupSel:
+      typeof g.entrySelGroupSel === "boolean"
+        ? g.entrySelGroupSel
+        : fallback.general.entrySelGroupSel,
     groupSeparatorColor: validHex(
       String(
         (g as unknown as Record<string, unknown>).groupSeparatorColor ??
@@ -1120,6 +1177,16 @@ export function normalizeSettings(
       typeof (g as unknown as Record<string, unknown>).alternatingRowColors === "boolean"
         ? ((g as unknown as Record<string, unknown>).alternatingRowColors as boolean)
         : (fallback.general.alternatingRowColors ?? false),
+    alternatingRowColor: validHex(
+      typeof g.alternatingRowColor === "string"
+        ? g.alternatingRowColor
+        : (fallback.general.alternatingRowColor ?? ""),
+      fallback.general.alternatingRowColor ?? "",
+    ),
+    entryListAutoResizeColumns:
+      typeof g.entryListAutoResizeColumns === "boolean"
+        ? g.entryListAutoResizeColumns
+        : (fallback.general.entryListAutoResizeColumns ?? false),
     groupTreeLines:
       typeof (g as unknown as Record<string, unknown>).groupTreeLines === "boolean"
         ? ((g as unknown as Record<string, unknown>).groupTreeLines as boolean)
@@ -1150,6 +1217,10 @@ export function normalizeSettings(
     minimizeToTray: asBool(s.minimizeToTray, fallback.security.minimizeToTray),
     lockOnMinimizeToTray: asBool(s.lockOnMinimizeToTray, fallback.security.lockOnMinimizeToTray),
     clearOnLock: asBool(s.clearOnLock, fallback.security.clearOnLock),
+    clipboardClearOnExit: asBool(
+      s.clipboardClearOnExit,
+      fallback.security.clipboardClearOnExit ?? true,
+    ),
     lockAfterAction: asBool(s.lockAfterAction, fallback.security.lockAfterAction),
     lockOnFocusLoss: asBool(s.lockOnFocusLoss, fallback.security.lockOnFocusLoss),
     defaultExpireDays: clampInt(
@@ -1216,6 +1287,11 @@ export function normalizeSettings(
     },
     generatorProfiles: normalizeGeneratorProfiles(d.generatorProfiles),
     fileExtension: normalizeFileExtension(d.fileExtension ?? fallback.database.fileExtension),
+    fileSaveAsDirectory: normalizeDatabaseSaveDirectory(
+      d.fileSaveAsDirectory === undefined
+        ? fallback.database.fileSaveAsDirectory
+        : d.fileSaveAsDirectory,
+    ),
     recycleBinCollapse:
       typeof d.recycleBinCollapse === "boolean"
         ? d.recycleBinCollapse
@@ -1295,6 +1371,10 @@ export function normalizeSettings(
               .filter(Boolean)
           : [...(fallback.integration?.autoTypeSafety?.abortOnWindows ?? [])],
     },
+    checkHotKeys:
+      typeof source.integration?.checkHotKeys === "boolean"
+        ? source.integration.checkHotKeys
+        : fallback.integration.checkHotKeys,
     autoTypeMatching: {
       matchTitle:
         typeof source.integration?.autoTypeMatching?.matchTitle === "boolean"
@@ -1429,6 +1509,8 @@ interface AppSettingsStore {
   merge: (partial: Partial<AppSettings>) => void;
   /** Strict callers refuse operations when the latest value remains unwritten. */
   flush: (requireSuccess?: boolean) => Promise<void>;
+  /** Confirm the hotkey warning's suppression only after a successful save. */
+  disableHotkeyWarning: (whenCurrent: () => boolean) => Promise<boolean>;
   destroy: () => void;
 }
 
@@ -1808,6 +1890,30 @@ export const appSettings: AppSettingsStore = {
     await runPersist();
     if (requireSuccess && persistQueue.hasPending) {
       throw new Error(t(get(settings).general.language, "error.settingsPersistFailed"));
+    }
+  },
+
+  async disableHotkeyWarning(whenCurrent): Promise<boolean> {
+    await appSettings.flush(true);
+    if (!whenCurrent()) return false;
+    const current = get(settings);
+    if (!current.integration.checkHotKeys) return false;
+    // Stage the false flag in the existing persistence queue without changing
+    // the visible store. Only the current successful acknowledgement publishes
+    // it; concurrent user edits retain the queue's usual superseding semantics.
+    persistQueue.enqueue(
+      normalizeSettings({
+        ...current,
+        integration: { ...current.integration, checkHotKeys: false },
+      }),
+    );
+    try {
+      await appSettings.flush(true);
+      return !get(settings).integration.checkHotKeys;
+    } catch (error) {
+      // The failed false snapshot must never be retried in the background.
+      schedulePersist();
+      throw error;
     }
   },
 

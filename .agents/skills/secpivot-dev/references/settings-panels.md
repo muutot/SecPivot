@@ -1,5 +1,15 @@
 # Settings Shell and Panel Patterns
 
+Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
+
+DataEditorSettings composes one shared SettingToggleCard for wrapping
+and one canonical setting-card for font family/size Select controls, labeled
+bold/italic Toggle rows and default-font Button. Appearance Display and the
+small scrollable DataEditorSettingsDialog render this same component. Changes
+apply immediately via updateGeneral; there is no content draft or save action.
+Defaults retain the current preview typography and wrapped lines. The font
+reset changes only font settings, leaving wrap independent. Nested Escape and both-locale dark/light/custom/320px synthetic checks pass; actual WebView attachment/provider behavior remains unverified.
+
 AutoTypeSettingsPanel includes matching preferences plus three AutoTypeSafety
 toggles and an independent abort-window list draft. All use existing settings
 cards/TextField/Button/Feedback; there is no new CSS or semantic token.
@@ -26,6 +36,73 @@ have independent names, Space state changes and strict synthetic configuration
 writes. Virtualized selected/filtered/empty results receive focus; typing,
 modified/composing Enter and a disabled option preserve the caret. No OS window,
 real startup/tray, vault or shared clipboard behavior is implied by this preview.
+
+KeyboardSettingsPanel reuses SettingToggleCard for integration.checkHotKeys
+(default true), explicitly labeled as the Polish Ctrl+Alt+A warning. The main
+layout's HotkeyConflictPrompt reuses small ModalShell, Button, Toggle, Feedback
+and existing note/card classes without new CSS. Escape/close dismiss only this
+session; checked confirmation re-queries the current native layout, stages the
+preference and closes only after successful save. Failures keep checking enabled.
+The controller defers behind existing modals at250ms for up to60 seconds after
+activation; focus/settings changes restart a bounded query. Rendering and native
+layout behavior remain separate verification requirements.
+
+Appearance > Display adds general.quickFindSearchInPasswords and
+quickFindDerefData, both false by default, using shared SettingToggleCard.
+The latter description explains that expanded references may contain passwords
+independently of direct password search. Native saved preferences govern the
+ID-only search command; the main page flushes preferences strictly before
+requesting a search. The browser demo remains public-metadata-only.
+Types/defaults/normalization/Rust serde/getter and consumer are wired;
+Native domain, controller/reload and light/dark/custom/narrow synthetic checks pass; full command concurrency and interoperability remain partial.
+
+Appearance > Display adds entryListAutoResizeColumns via SettingToggleCard and
+alternatingRowColor beneath the existing alternatingRowColors toggle. The color
+card reuses color-control/color-input/color-hex-input, TextField, Button and
+inline Feedback; local invalid drafts never reach updateGeneral, and Clear
+returns to the theme. RGB/RGBA and empty values share existing normalization.
+Auto-resize defaults off and its description explains equal widths, transient
+manual resizing and minimum-width scrolling. Native config reload and actual theme/narrow synthetic previews pass; real pointer resizing and opt-in mobile full columns remain unverified.
+
+Appearance > Window adds minimizeAfterClipboardCopy=false beneath the existing
+dropToBackAfterClipboardCopy card, sharing the Windows capability gate and
+SettingToggleCard. Its localized text explains save/lock ordering and minimize
+precedence. Security > Clipboard adds clipboardClearOnExit=true independently
+of clearOnLock/timed clearing, via a desktop-only SettingToggleCard and the
+read-only clipboard_exit_clear_supported command. Native getter reads saved
+preferences; old serde/TS config is compatible. Captured permit/publication, reload and actual light/dark/custom/narrow synthetic rendering pass; final native window dispatch and real clipboard remain partial.
+
+Save/close batch: Appearance Display owns two SettingToggleCards for
+disableSaveIfNotModified (default false) and hideCloseDatabaseButton (default
+true). Descriptions explain clean manual re-save and the single-database-only
+hide rule. Values update GeneralSettings immediately; tab close controls remain
+independent. Save/close callbacks reject busy/reload/pending close, and native
+close flushes config through the existing transaction. Reload and display preview checks pass; complete toolbar-close runtime interaction remains partial.
+
+Tree/list batch: Appearance Display replaces the separator-only switch
+with shared Select in setting-card/setting-heading/heading-inline for the
+Auto/On/Off listGrouping preference; entrySelGroupSel uses SettingToggleCard.
+Descriptions distinguish tree highlighting from list scope and flat sorting
+from grouped sorting. View→Entry list grouping changes the same setting and
+marks one mode checked. Old separator config migrates once; explicit mode wins.
+Defaults/reload, current page handler and actual list theme/narrow checks pass; real tree pointer/menu behavior remains partial.
+
+The maintenance batch adds a default-on GeneralSettingsPanel
+SettingToggleCard for showDbMaintenanceResultsDialog. DatabaseMaintenanceDialog
+uses the small scrollable ModalShell, existing Button/Feedback/AppIcon and
+SettingToggleCard; no custom shell/control CSS is introduced. Its destructive
+description states complete comparison/removal scope, unsaved changes and
+duplicate history/settings loss. Offer preparation can be cancelled; confirmed
+maintenance disables close/Escape/repeated submission while busy. The result
+dialog's hide-next draft publishes only on result close; future confirmations
+and completion tips remain. Actual dark/light/custom and320px synthetic rendering, preference write/reload, cancellation and busy/result checks pass; actual WebView/provider behavior remains partial.
+
+DatabaseSaveDirectoryCard composes setting-card/heading, TextField, Button and
+Feedback without new CSS. Choose Folder and Clear change a draft; Apply flushes
+typed settings with requireSuccess=true. Unmount/external replacement invalidates
+picker callbacks; mobile/browser disable folder controls. DatabaseSettingsPanel
+reuses SettingToggleCard for ShowImportStatusDialog. ImportStatusDialog uses small
+ModalShell and a live generic phase, with no unsupported cancellation. Theme/narrow synthetic evidence passes; actual native picker/provider behavior remains partial.
 
 KeyboardSettingsPanel adds two global binding cards for password-only matching
 and main-window selected entry, both initially unbound, plus app Ctrl+V and an

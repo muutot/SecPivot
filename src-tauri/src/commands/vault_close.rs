@@ -117,7 +117,10 @@ pub(crate) async fn close_workspace_after_copy(
     }
     crate::platform::autotype::cancel_replay();
     let config = app.state::<ConfigStore>().get()?;
-    if !cfg!(target_os = "windows") || !config.general.drop_to_back_after_clipboard_copy {
+    if !cfg!(target_os = "windows")
+        || !(config.general.drop_to_back_after_clipboard_copy
+            || config.general.minimize_after_clipboard_copy)
+    {
         return close_workspace(app, keep_rpc).await;
     }
     let vaults = app.state::<VaultSessions>();

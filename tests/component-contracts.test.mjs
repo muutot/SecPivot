@@ -607,14 +607,50 @@ test("KeePass display preferences reach the table, tree and window title", async
     assert.equal(normalizeSettings({ general: { [key]: "yes" } }).general[key], false);
   }
 
-  // Zebra uses stable virtual-row parity and a semantic theme token; tree
+  // Zebra uses group-local entry parity and a semantic theme token; tree
   // lines flow through the component chain; the title uses the Tauri API.
-  assert.match(table, /class:zebra-odd=\{rowIndex % 2 === 1\}/);
+  assert.match(table, /const zebraOddIndices = \$derived\(zebraRowIndices\(rows\)\)/);
+  assert.match(table, /class:zebra-odd=\{zebraOddIndices\.has\(rowIndex\)\}/);
   assert.match(table, /color-mix\(in srgb, var\(--card-bg\)/);
   assert.match(page, /zebra=\{settings\.general\.alternatingRowColors\}/);
   assert.match(page, /treeLines=\{settings\.general\.groupTreeLines\}/);
   assert.match(page, /getCurrentWindow\(\)\s*[\s\S]*?\.setTitle\(title\)/);
   assert.match(tree, /class:tree-lines=\{treeLines\}/);
+});
+
+test("entry-only zebra parity restarts at group headers and stays stable across virtual slices", async () => {
+  const { zebraRowIndices } = await import("../src/lib/utils/entry-list-layout.ts");
+  const entry = (id) => ({ kind: "entry", entry: { uuid: id } });
+  const rows = [
+    entry("root-a"),
+    entry("root-b"),
+    { kind: "group", id: "one" },
+    entry("one-a"),
+    entry("one-b"),
+    { kind: "group", id: "two" },
+    entry("two-a"),
+    entry("two-b"),
+    entry("two-c"),
+    { kind: "group", id: "empty" },
+  ];
+  const odd = zebraRowIndices(rows);
+  assert.deepEqual([...odd], [1, 4, 7]);
+  assert.deepEqual(
+    rows
+      .slice(3, 9)
+      .flatMap((row, offset) =>
+        row.kind === "entry" && odd.has(3 + offset) ? [row.entry.uuid] : [],
+      ),
+    ["one-b", "two-b"],
+  );
+  assert.deepEqual(
+    [...zebraRowIndices(Array.from({ length: 6 }, (_, i) => entry(`flat-${i}`)))],
+    [1, 3, 5],
+  );
+  assert.deepEqual(
+    [...zebraRowIndices([{ kind: "group", id: "a" }, { kind: "group", id: "b" }, entry("first")])],
+    [],
+  );
 });
 
 test("URL copy toggle and minimize-after-lock reach real behavior", async () => {

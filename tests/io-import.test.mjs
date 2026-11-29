@@ -9,6 +9,7 @@ register("./helpers/lib-alias-loader.mjs", import.meta.url);
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 globalThis.window = globalThis;
 const calls = [];
+let syntheticPicker = null;
 const state = {
   revision: 1,
   path: "synthetic.kdbx",
@@ -19,16 +20,28 @@ const state = {
 };
 globalThis.__TAURI_INTERNALS__ = {
   invoke: async (command, args) => {
+    if (syntheticPicker && command === "plugin:dialog|open") {
+      syntheticPicker.events.push(command);
+      syntheticPicker.text = await syntheticPicker.pick(args.options.filters);
+      return syntheticPicker.text === null ? null : "synthetic-picked-file";
+    }
+    if (syntheticPicker && command === "read_text_file") {
+      syntheticPicker.events.push(command);
+      return syntheticPicker.text;
+    }
     calls.push({ command, args });
     return state;
   },
 };
-const { importRowsToEntries, importEntries, csvToImportEntries } =
+const { importRowsToEntries, importEntries, importTextFile, csvToImportEntries } =
   await import("../src/lib/services/io.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
 const { vault } = await import("../src/lib/services/vault.ts");
+// A listed synthetic session; service publication epochs have their own tests.
+const syntheticEpoch = Symbol("synthetic-open-session");
+vault.getSessionEpoch = () => syntheticEpoch;
 
 test("structured import retains protected flags and OTP through the real bulk IPC pipeline", async () => {
   const customFields = [
@@ -201,6 +214,7 @@ function importPageFixture(pick, handlerName = "handleImportCsv", overrides = {}
   };
   const context = {
     currentVault: state,
+    busy: false,
     sessionView,
     selectedGroup: null,
     ioHost: host,
@@ -210,13 +224,23 @@ function importPageFixture(pick, handlerName = "handleImportCsv", overrides = {}
     Error,
     t,
     csvToImportEntries,
-    runImportEntries: importEntries,
-    pickImportFile: pick,
+    runImportTextFile: importTextFile,
     flash: (message) => notices.push(message),
     ...overrides,
   };
+  syntheticPicker = {
+    events: [],
+    text: null,
+    pick: (filters) => pick(host, sessionView.capture(), filters),
+  };
   runInNewContext(js, context);
-  return { context, sessionView, notices, run: () => context[handlerName]() };
+  return {
+    context,
+    sessionView,
+    notices,
+    picker: syntheticPicker,
+    run: () => context[handlerName](),
+  };
 }
 
 test("the actual CSV page handler reports malformed quoting and preserves valid multiline fields", async () => {
@@ -225,7 +249,7 @@ test("the actual CSV page handler reports malformed quoting and preserves valid 
     await f.run();
     assert.equal(calls.length, 0, "malformed input must never create groups or submit entries");
     assert.equal(f.notices.length, 1);
-    assert.ok(f.notices[0].includes(t("zh-CN", "error.invalidCsv")));
+    assert.equal(f.notices[0], t("zh-CN", "io.importFailedGeneric"));
     assert.ok(
       !f.notices[0].includes("Error:"),
       "localized feedback must not add an English Error prefix",
@@ -272,7 +296,7 @@ test("the actual XML page handler catches localized parser rejection before writ
     await f.run();
     assert.equal(calls.length, 0);
     assert.equal(f.notices.length, 1);
-    assert.ok(f.notices[0].includes(message));
+    assert.equal(f.notices[0], t("zh-CN", "io.importFailedGeneric"));
     assert.ok(!f.notices[0].includes("Error:"));
   }
 });
@@ -338,6 +362,28 @@ test("the actual XML page handler discards an old picker before parsing or feedb
   assert.equal(parses, 0);
   assert.equal(calls.length, 0);
   assert.equal(f.notices.length, 0);
+});
+
+test("actual text-import page guards refuse busy and closed views before selecting a file", async () => {
+  for (const handlerName of ["handleImportCsv", "handleImportXml"]) {
+    for (const blocked of ["busy", "closed"]) {
+      let picks = 0;
+      const f = importPageFixture(
+        async () => {
+          picks++;
+          return "synthetic input";
+        },
+        handlerName,
+        { xmlToImportEntries: () => [] },
+      );
+      if (blocked === "busy") f.context.busy = true;
+      else f.context.currentVault = null;
+      await f.run();
+      assert.equal(picks, 0);
+      assert.equal(calls.length, 0);
+      assert.equal(f.notices.length, 0);
+    }
+  }
 });
 
 test("CSV export and structured favorite flags survive the actual bulk import wire", async () => {

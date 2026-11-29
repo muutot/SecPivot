@@ -68,6 +68,8 @@ const surfaces = [
   "timelineOpen",
   "hibpOpen",
   "faviconDialog",
+  "maintenancePrompt",
+  "importStatus",
 ];
 function fixture(action = "lock") {
   const calls = [],
@@ -185,6 +187,21 @@ test("menus, modal and page surfaces, native close, reload, edits and busy opera
   f.fire();
   await f.settled();
   assert.deepEqual(f.calls, []);
+});
+test("maintenance confirmation and import status independently retain Escape until dismissed", async () => {
+  for (const key of ["maintenancePrompt", "importStatus"]) {
+    for (const action of ["lock", "minimize", "minimizeToTray", "exit"]) {
+      const f = fixture(action);
+      f.context[key] = { id: Symbol("synthetic-owner"), busy: false };
+      f.fire();
+      await f.settled();
+      assert.deepEqual(f.calls, [], `${key} owns ${action} even while idle`);
+      f.context[key] = null;
+      f.fire();
+      await f.settled();
+      assert.deepEqual(f.calls, action === "lock" ? ["lock"] : [["perform_window_action", action]]);
+    }
+  }
 });
 test("consumed control Escape, key repeat, IME and modifiers never start a workspace action", async () => {
   for (const extra of [

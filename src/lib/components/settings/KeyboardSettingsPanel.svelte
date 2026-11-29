@@ -5,6 +5,7 @@
   import { t } from "$lib/i18n";
   import type { KeyboardSettings } from "$lib/types/settings";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
 
   interface Props {
     onclose?: () => void;
@@ -140,6 +141,13 @@
 {/if}
 
 <div class="settings-scroll">
+  <SettingToggleCard
+    icon="keyboard"
+    label={t(lang, "keyboard.checkHotKeys")}
+    description={t(lang, "keyboard.checkHotKeysDesc")}
+    checked={s.integration.checkHotKeys}
+    onchange={(value) => appSettings.updateIntegration("checkHotKeys", value)}
+  />
   <section class="setting-card toggle-card">
     <div class="setting-heading">
       <span class="setting-icon"><AppIcon name="keyboard" size={17} /></span>

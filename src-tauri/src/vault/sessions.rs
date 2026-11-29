@@ -209,6 +209,9 @@ impl VaultSessions {
         self.closing.load(std::sync::atomic::Ordering::Acquire)
     }
 
+    pub(crate) fn quick_find_closing(&self) -> bool {
+        self.closing.load(std::sync::atomic::Ordering::Acquire)
+    }
     /// Background checks skip busy writers instead of delaying an explicit save.
     pub(crate) fn try_acquire_persistence(&self) -> Option<PersistencePermit> {
         let mut busy = self

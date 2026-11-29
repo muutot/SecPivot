@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { appSettings, isMobile } from "$lib/services/settings";
+  import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
+  import { invoke } from "@tauri-apps/api/core";
   import type { SecuritySettings, SecuritySettingsSection } from "$lib/types/settings";
   import MasterKeyChangeForm from "$lib/components/MasterKeyChangeForm.svelte";
   import MasterKeyExpiryRuleCard from "$lib/components/settings/MasterKeyExpiryRuleCard.svelte";
@@ -18,6 +19,20 @@
   let { onclose, showHeader = true, section = "all" }: Props = $props();
 
   let s = $state($appSettings);
+  let exitClipboardSupported = $state(false);
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("clipboard_exit_clear_supported")
+        .then((supported) => {
+          if (!disposed) exitClipboardSupported = supported;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
   $effect(() => {
     const unsubscribe = appSettings.subscribe((value) => {
       s = value;
@@ -115,6 +130,17 @@
       checked={security.clearOnLock}
       onchange={(checked) => change("clearOnLock", checked)}
     />
+
+    {#if !isMobile()}
+      <SettingToggleCard
+        icon="copy"
+        label={t(lang, "security.clipboardClearOnExit")}
+        description={t(lang, "security.clipboardClearOnExitDesc")}
+        checked={security.clipboardClearOnExit}
+        disabled={!exitClipboardSupported}
+        onchange={(checked) => change("clipboardClearOnExit", checked)}
+      />
+    {/if}
 
     <SettingToggleCard
       icon="eye-off"

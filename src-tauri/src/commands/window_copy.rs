@@ -12,6 +12,23 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CopyWindowAction {
+    DropToBack,
+    Minimize,
+}
+
+pub(crate) fn current_action(app: &tauri::AppHandle) -> Option<CopyWindowAction> {
+    let (drop_to_back, minimize) = app.state::<ConfigStore>().copy_window_preferences().ok()?;
+    if minimize {
+        Some(CopyWindowAction::Minimize)
+    } else if drop_to_back {
+        Some(CopyWindowAction::DropToBack)
+    } else {
+        None
+    }
+}
+
 pub(crate) struct Ticket {
     token: String,
     session_id: String,
@@ -45,6 +62,7 @@ impl Ticket {
 }
 
 pub(crate) struct CopyWindowPermit {
+    action: CopyWindowAction,
     generation: u64,
     deadline: Option<Instant>,
     valid: Arc<AtomicBool>,
@@ -62,8 +80,18 @@ impl CopyWindowPermit {
     /// window request. The guard never performs clipboard I/O.
     pub(crate) fn drop_window(self, window: &tauri::WebviewWindow) {
         let _ = super::clipboard::with_current_wipe_generation(self.generation, || {
-            crate::platform::focus::drop_main_to_back_if(window, || self.is_valid())
-                .unwrap_or(false)
+            if !self.is_valid() || current_action(window.app_handle()) != Some(self.action) {
+                return false;
+            }
+            match self.action {
+                CopyWindowAction::DropToBack => {
+                    crate::platform::focus::drop_main_to_back_if(window, || self.is_valid())
+                        .unwrap_or(false)
+                }
+                CopyWindowAction::Minimize => {
+                    window.label() == "main" && self.is_valid() && window.minimize().is_ok()
+                }
+            }
         });
     }
 }
@@ -121,6 +149,7 @@ impl CopyWindowActions {
         seconds: u64,
         vaults: &VaultSessions,
         active: &VaultSession,
+        action: CopyWindowAction,
     ) -> Option<String> {
         if origin.token.is_empty()
             || origin.token.len() > 128
@@ -146,6 +175,7 @@ impl CopyWindowActions {
             revision,
             signal: vaults.watch_active_end(|| {}),
             permit: CopyWindowPermit {
+                action,
                 generation,
                 deadline,
                 valid: Arc::clone(&valid),
@@ -216,10 +246,7 @@ pub(crate) fn record_copy(
         return None;
     }
     let origin = origin?;
-    let config = app.state::<ConfigStore>().get().ok()?;
-    if !config.general.drop_to_back_after_clipboard_copy {
-        return None;
-    }
+    let action = current_action(app)?;
     let vaults = app.state::<VaultSessions>();
     let session = app.state::<Mutex<VaultSession>>();
     let active = session.lock().ok()?;
@@ -228,7 +255,7 @@ pub(crate) fn record_copy(
     // ordinary workspace close because a ticket was not installed.
     let token = origin.token.clone();
     let _ = super::clipboard::with_current_wipe_generation(generation, || {
-        let _ = actions().record(origin, generation, seconds, &vaults, &active);
+        let _ = actions().record(origin, generation, seconds, &vaults, &active, action);
         true
     });
     Some(token)
@@ -246,10 +273,7 @@ pub(crate) fn finish_locked(window: &tauri::WebviewWindow, permit: CopyWindowPer
             .state::<VaultSessions>()
             .close_session_ids()
             .is_ok_and(|ids| ids.is_empty())
-        || !app
-            .state::<ConfigStore>()
-            .get()
-            .is_ok_and(|c| c.general.drop_to_back_after_clipboard_copy)
+        || current_action(app) != Some(permit.action)
     {
         return;
     }
@@ -270,19 +294,16 @@ pub(crate) fn finish_copy_window_action(
         return Err("WINDOW_ACTION_UNAVAILABLE".into());
     }
     let app = window.app_handle();
-    if !app
-        .state::<ConfigStore>()
-        .get()?
-        .general
-        .drop_to_back_after_clipboard_copy
-    {
+    let Some(action) = current_action(app) else {
         return Ok(());
-    }
+    };
     let vaults = app.state::<VaultSessions>();
     let session = app.state::<Mutex<VaultSession>>();
     let active = session.lock().map_err(|_| "WINDOW_ACTION_UNAVAILABLE")?;
     if let Some(ticket) = actions().take(&token, &vaults, &active) {
-        ticket.permit.drop_window(&window);
+        if ticket.permit.action == action {
+            ticket.permit.drop_window(&window);
+        }
     }
     Ok(())
 }

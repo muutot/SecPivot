@@ -3,6 +3,43 @@
 mod tauri {
     pub struct AppHandle;
     pub struct WebviewWindow;
+    pub trait Manager {
+        fn state<T: Default>(&self) -> T;
+    }
+    impl Manager for AppHandle {
+        fn state<T: Default>(&self) -> T {
+            T::default()
+        }
+    }
+}
+mod config {
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    static ENABLED: AtomicBool = AtomicBool::new(true);
+    static ERROR: AtomicBool = AtomicBool::new(false);
+    static READS: AtomicU32 = AtomicU32::new(0);
+    #[derive(Default)]
+    pub struct ConfigStore;
+    impl ConfigStore {
+        pub fn clipboard_exit_enabled(&self) -> Result<bool, String> {
+            READS.fetch_add(1, Ordering::SeqCst);
+            if ERROR.load(Ordering::SeqCst) {
+                Err("synthetic-config-refused".into())
+            } else {
+                Ok(ENABLED.load(Ordering::SeqCst))
+            }
+        }
+    }
+    pub fn reset() {
+        set(true, false);
+        READS.store(0, Ordering::SeqCst);
+    }
+    pub fn set(enabled: bool, error: bool) {
+        ENABLED.store(enabled, Ordering::SeqCst);
+        ERROR.store(error, Ordering::SeqCst);
+    }
+    pub fn reads() -> u32 {
+        READS.load(Ordering::SeqCst)
+    }
 }
 mod crypto {
     use sha2::{Digest, Sha256};
@@ -34,10 +71,14 @@ mod platform {
             Mutex,
         };
         static TEXT: Mutex<Option<String>> = Mutex::new(None);
+        static BINARY: Mutex<Option<Vec<u8>>> = Mutex::new(None);
         static SEQUENCE: AtomicU32 = AtomicU32::new(1);
         static OPEN: AtomicBool = AtomicBool::new(false);
         static FAIL_WRITE: AtomicBool = AtomicBool::new(false);
         static ZERO_SEQUENCE: AtomicBool = AtomicBool::new(false);
+        static FAIL_CLEAR: AtomicBool = AtomicBool::new(false);
+        static CLEAR_CALLS: AtomicU32 = AtomicU32::new(0);
+        static CLEARED: AtomicU32 = AtomicU32::new(0);
         struct Open;
         impl Open {
             fn acquire() -> Self {
@@ -56,9 +97,13 @@ mod platform {
         pub fn reset() {
             assert!(!OPEN.load(Ordering::SeqCst));
             *TEXT.lock().unwrap() = None;
+            *BINARY.lock().unwrap() = None;
             SEQUENCE.store(1, Ordering::SeqCst);
             FAIL_WRITE.store(false, Ordering::SeqCst);
             ZERO_SEQUENCE.store(false, Ordering::SeqCst);
+            FAIL_CLEAR.store(false, Ordering::SeqCst);
+            CLEAR_CALLS.store(0, Ordering::SeqCst);
+            CLEARED.store(0, Ordering::SeqCst);
         }
         pub fn sequence() -> u32 {
             SEQUENCE.load(Ordering::SeqCst)
@@ -69,7 +114,26 @@ mod platform {
         pub fn external_copy(text: &str) {
             assert!(!OPEN.load(Ordering::SeqCst));
             *TEXT.lock().unwrap() = Some(text.to_owned());
+            *BINARY.lock().unwrap() = None;
             SEQUENCE.fetch_add(1, Ordering::SeqCst);
+        }
+        pub fn external_copy_bytes(bytes: &[u8]) {
+            assert!(!OPEN.load(Ordering::SeqCst));
+            *TEXT.lock().unwrap() = None;
+            *BINARY.lock().unwrap() = Some(bytes.to_vec());
+            SEQUENCE.fetch_add(1, Ordering::SeqCst);
+        }
+        pub fn binary_contents() -> Option<Vec<u8>> {
+            BINARY.lock().unwrap().clone()
+        }
+        pub fn fail_next_clear() {
+            FAIL_CLEAR.store(true, Ordering::SeqCst);
+        }
+        pub fn clear_calls() -> u32 {
+            CLEAR_CALLS.load(Ordering::SeqCst)
+        }
+        pub fn cleared() -> u32 {
+            CLEARED.load(Ordering::SeqCst)
         }
         pub fn fail_next_write() {
             FAIL_WRITE.store(true, Ordering::SeqCst);
@@ -87,6 +151,7 @@ mod platform {
             let mut slot = TEXT.lock().unwrap();
             let _open = Open::acquire();
             *slot = Some(text.to_owned());
+            *BINARY.lock().unwrap() = None;
             if ZERO_SEQUENCE.swap(false, Ordering::SeqCst) {
                 SEQUENCE.store(0, Ordering::SeqCst);
             } else {
@@ -117,21 +182,40 @@ mod platform {
         ) -> Result<bool, String> {
             let mut slot = TEXT.lock().unwrap();
             let _open = Open::acquire();
+            CLEAR_CALLS.fetch_add(1, Ordering::SeqCst);
             if !predicate(slot.as_deref()) {
                 return Ok(false);
             }
+            if FAIL_CLEAR.swap(false, Ordering::SeqCst) {
+                return Err("synthetic-clear-refused".into());
+            }
             *slot = None;
+            CLEARED.fetch_add(1, Ordering::SeqCst);
             SEQUENCE.fetch_add(1, Ordering::SeqCst);
             Ok(true)
         }
-        pub fn read_clipboard_bytes(_: &str) -> Result<Option<Vec<u8>>, String> {
-            Ok(None)
+        pub fn read_clipboard_bytes(format: &str) -> Result<Option<Vec<u8>>, String> {
+            assert_eq!(format, crate::vault::exchange::CLIP_FORMAT_ENTRIES);
+            Ok(binary_contents())
         }
         pub fn clear_clipboard_bytes_if(
-            _: &str,
-            _: impl FnOnce(Option<&[u8]>) -> bool,
+            format: &str,
+            predicate: impl FnOnce(Option<&[u8]>) -> bool,
         ) -> Result<bool, String> {
-            Ok(false)
+            assert_eq!(format, crate::vault::exchange::CLIP_FORMAT_ENTRIES);
+            let mut slot = BINARY.lock().unwrap();
+            let _open = Open::acquire();
+            CLEAR_CALLS.fetch_add(1, Ordering::SeqCst);
+            if !predicate(slot.as_deref()) {
+                return Ok(false);
+            }
+            if FAIL_CLEAR.swap(false, Ordering::SeqCst) {
+                return Err("synthetic-clear-refused".into());
+            }
+            *slot = None;
+            CLEARED.fetch_add(1, Ordering::SeqCst);
+            SEQUENCE.fetch_add(1, Ordering::SeqCst);
+            Ok(true)
         }
     }
 }
@@ -177,9 +261,13 @@ mod commands {
             use super::*;
             use crate::platform::clipboard as api;
             fn reset() {
-                PUBLICATION.lock().unwrap().native = None;
+                let mut publication = PUBLICATION.lock().unwrap();
+                publication.native = None;
+                publication.owned = None;
+                drop(publication);
                 wipe_scheduler().reset_fixture();
                 api::reset();
+                crate::config::reset();
             }
             fn renderer(text: &str) -> Result<Option<String>, String> {
                 clipboard_schedule_wipe(
@@ -321,6 +409,165 @@ mod commands {
                 renderer("synthetic-renderer").unwrap();
                 assert!(fixture_publication_unlocked());
                 clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn approved_exit_respects_saved_flag_and_clears_owned_zero_delay_text() {
+                for enabled in [false, true] {
+                    reset();
+                    let generation = copy_native_text("synthetic-exit", 0).unwrap();
+                    crate::config::set(enabled, false);
+                    assert_eq!(
+                        clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap(),
+                        enabled
+                    );
+                    assert_eq!(crate::config::reads(), 1);
+                    assert_eq!(api::clear_calls(), u32::from(enabled));
+                    assert_eq!(api::cleared(), u32::from(enabled));
+                    assert_eq!(api::contents().is_none(), enabled);
+                    assert_eq!(is_current_native_copy(generation), !enabled);
+                    assert_eq!(PUBLICATION.lock().unwrap().owned.is_some(), !enabled);
+                    clipboard_cancel_scheduled_wipe().unwrap();
+                }
+            }
+
+            #[test]
+            fn approved_exit_preserves_changed_and_identical_foreign_native_text() {
+                for foreign in ["synthetic-exit", "synthetic-foreign"] {
+                    reset();
+                    copy_native_text("synthetic-exit", 0).unwrap();
+                    api::external_copy(foreign);
+                    let sequence = api::sequence();
+                    assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                    assert_eq!(api::contents().as_deref(), Some(foreign));
+                    assert_eq!(api::sequence(), sequence);
+                    assert_eq!(api::cleared(), 0);
+                    assert!(PUBLICATION.lock().unwrap().owned.is_none());
+                    clipboard_cancel_scheduled_wipe().unwrap();
+                }
+            }
+
+            #[test]
+            fn config_failure_uses_enabled_default_but_absent_and_stale_ownership_do_no_io() {
+                reset();
+                crate::config::set(false, true);
+                assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                assert_eq!(api::clear_calls(), 0);
+                let old = copy_native_text("synthetic-exit", 0).unwrap();
+                let newer = wipe_scheduler().reserve().unwrap();
+                assert_ne!(old, newer);
+                assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                assert_eq!(api::clear_calls(), 0);
+                assert_eq!(api::contents().as_deref(), Some("synthetic-exit"));
+                copy_native_text("synthetic-current", 0).unwrap();
+                assert!(clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                assert_eq!(api::cleared(), 1);
+                assert!(api::contents().is_none());
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn approved_exit_clear_failure_retains_ownership_for_explicit_or_timer_retry() {
+                for timer_retry in [false, true] {
+                    reset();
+                    let generation = copy_native_text("synthetic-exit", 1800).unwrap();
+                    let sequence = api::sequence();
+                    api::fail_next_clear();
+                    assert_eq!(
+                        clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap_err(),
+                        "synthetic-clear-refused"
+                    );
+                    assert_eq!(api::contents().as_deref(), Some("synthetic-exit"));
+                    assert_eq!(api::sequence(), sequence);
+                    assert_eq!(api::cleared(), 0);
+                    assert_eq!(
+                        PUBLICATION
+                            .lock()
+                            .unwrap()
+                            .owned
+                            .as_ref()
+                            .map(|(id, _)| *id),
+                        Some(generation)
+                    );
+                    assert!(is_current_native_copy(generation));
+                    if timer_retry {
+                        perform_wipe(
+                            wipe_scheduler(),
+                            generation,
+                            task("synthetic-exit", Some(sequence)),
+                        );
+                    } else {
+                        assert!(clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                    }
+                    assert!(api::contents().is_none());
+                    assert_eq!(api::cleared(), 1);
+                    assert!(PUBLICATION.lock().unwrap().owned.is_none());
+                    assert!(!is_current_native_copy(generation));
+                    clipboard_cancel_scheduled_wipe().unwrap();
+                }
+            }
+
+            #[test]
+            fn renderer_text_has_content_ownership_without_claiming_external_identical_copy_sequence(
+            ) {
+                for foreign in ["synthetic-renderer", "synthetic-foreign"] {
+                    reset();
+                    api::external_copy("synthetic-renderer");
+                    clipboard_schedule_wipe(
+                        crate::tauri::AppHandle,
+                        crate::tauri::WebviewWindow,
+                        "synthetic-renderer".into(),
+                        0,
+                        None,
+                    )
+                    .unwrap();
+                    api::external_copy(foreign);
+                    let expected = foreign == "synthetic-renderer";
+                    assert_eq!(
+                        clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap(),
+                        expected
+                    );
+                    assert_eq!(api::cleared(), u32::from(expected));
+                    assert_eq!(api::contents().is_none(), expected);
+                    clipboard_cancel_scheduled_wipe().unwrap();
+                }
+            }
+
+            #[test]
+            fn binary_exit_checks_flag_content_and_retry_using_only_synthetic_bytes() {
+                for scenario in 0..4 {
+                    reset();
+                    api::external_copy_bytes(&[0, 17, 255]);
+                    clipboard_schedule_exchange_wipe(0).unwrap();
+                    match scenario {
+                        0 => crate::config::set(false, false),
+                        1 => api::external_copy_bytes(&[0, 18, 255]),
+                        2 => api::fail_next_clear(),
+                        _ => {}
+                    }
+                    let result = clear_our_copy_on_exit(&crate::tauri::AppHandle);
+                    if scenario == 2 {
+                        assert_eq!(result.unwrap_err(), "synthetic-clear-refused");
+                        assert_eq!(api::binary_contents(), Some(vec![0, 17, 255]));
+                        assert!(PUBLICATION.lock().unwrap().owned.is_some());
+                        assert!(clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                    } else {
+                        assert_eq!(result.unwrap(), scenario == 3);
+                    }
+                    if scenario == 0 {
+                        assert_eq!(api::clear_calls(), 0);
+                    }
+                    assert_eq!(api::cleared(), u32::from(scenario >= 2));
+                    assert_eq!(
+                        api::binary_contents(),
+                        match scenario {
+                            0 => Some(vec![0, 17, 255]),
+                            1 => Some(vec![0, 18, 255]),
+                            _ => None,
+                        }
+                    );
+                    clipboard_cancel_scheduled_wipe().unwrap();
+                }
             }
         }
     }

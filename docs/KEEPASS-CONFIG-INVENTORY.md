@@ -1,5 +1,7 @@
 # KeePass 2.x 完整配置清单 ↔ SecPivot 对照（源码级穷举）
 
+第4–12批按固定输入整合验证：前端858项组合覆盖（原846项820通过/26失败，11受影响文件修正后109项通过，另增picker5项），原生1274项首次1272通过/2失败，URI100ms原样隔离重跑通过；零秒真实剪贴板旧测试已补显式LIVE门禁，未启用时返回skip，不计实际剪贴板覆盖。首次该测试调用Windows二进制剪贴板读取API并返回Err，未输出/保存其内容；该事实与红记录保留。Quick Find等价结构修正后相关3组通过；ACL2项、合同、Clippy与最终格式通过，类型/构建及字节一致专项复用。66组实际组件预览覆盖11表面×3主题×1280/320px，全部使用合成IPC/会话。Windows/WebView、真实启动/恢复/托盘/焦点、共享剪贴板互操作、Android/provider和官方完整语义不据此完成。
+
 > 之前的 [KEEPASS-OPTIONS-GAP.md](KEEPASS-OPTIONS-GAP.md) 只覆盖了 Options 对话框可见项（约 30 个）。KeePass 的完整配置面在 `KeePass.config.xml`，由 `AppConfigEx` 下十余个 `Ace*` 类构成，**字段总数过百**。本文按源码类逐项穷举并映射到 SecPivot。
 >
 > 证据来源（均为 KeePass 2.x 官方源码镜像 dlech/KeePass2.x `VS2022` 分支，`KeePass/App/Configuration/` 目录）：[AppConfigEx.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AppConfigEx.cs)、[AceApplication.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceApplication.cs)、[AceMainWindow.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceMainWindow.cs)、[AceUI.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceUI.cs)、[AceSecurity.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceSecurity.cs)、[AceIntegration.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceIntegration.cs)、[AceDefaults.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceDefaults.cs)、[AcePasswordGenerator.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AcePasswordGenerator.cs)、[AceSearch.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceSearch.cs)、[AceNative.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceNative.cs)、[AceLogging.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceLogging.cs)、[AceToolBar.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceToolBar.cs)、[AceTrayIcon.cs](https://raw.githubusercontent.com/dlech/KeePass2.x/VS2022/KeePass/App/Configuration/AceTrayIcon.cs)。官方 customization 文档：[keepass.info/help/v2_dev/customize.html](https://keepass.info/help/v2_dev/customize.html)、镜像 [2.61 La personnalisation](https://keepass.cool/2.x/2.61/Lapersonnalisation.html)。
@@ -101,29 +103,29 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
 | MinimizeToTray                           | false   | ✅ `security.minimizeToTray`                                                                                                   |
 | ShowFullPathInTitle                      | false   | ⚠️ `general.showFullPathInTitle`：配置/开关及原生 setTitle 已接入；平台运行待验                                                |
 | DropToBackAfterClipboardCopy             | false   | ⚠️ 默认关闭配置、Windows 能力门禁、条目/OTP 复制与保存锁定组合已接入；专项与设置页面检查通过，真实 Windows/WebView 待验        |
-| MinimizeAfterClipboardCopy               | false   | ❌                                                                                                                             |
+| MinimizeAfterClipboardCopy               | false   | ⚠️ `general.minimizeAfterClipboardCopy`：Windows来源票据/保存锁定组合与原生菜单复制已开发，优先于退后台；统一验证待做          |
 | MinimizeAfterAutoType                    | false   | ❌（当前无条件最小化）                                                                                                         |
 | MinimizeAfterLocking                     | true    | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                         |
 | MinimizeAfterOpeningDatabase             | false   | ⚠️ general.minimizeAfterOpeningDatabase，主密钥/KDF ready后来源票据控制；组合回归/预览已验，平台待验                           |
-| QuickFindSearchInPasswords               | false   | ❌（搜索不含密码）                                                                                                             |
+| QuickFindSearchInPasswords               | false   | ⚠️ `general.quickFindSearchInPasswords`：原生只返回 ID 的密码搜索已开发，整合/统一验证待做                                     |
 | QuickFindExcludeExpired                  | false   | ⚠️ `general.quickFindExcludeExpired`：配置/显示页/实际快速搜索与边界回归已接入；真实 WebView待验                               |
-| QuickFindDerefData                       | false   | ❌                                                                                                                             |
+| QuickFindDerefData                       | false   | ⚠️ `general.quickFindDerefData`：只读标准/自定义/URL/REF 展开已开发；间接密码匹配有说明，整合/统一验证待做                     |
 | FocusResultsAfterQuickFind               | false   | ⚠️ general.focusResultsAfterQuickFind，Enter 后当前结果焦点；实际虚拟/空列表预览已验，平台待验                                 |
 | FocusQuickFindOnRestore / OnUntray       | false   | ⚠️ general.focusQuickFindOnRestore / focusQuickFindOnUntray，原生转换/来源票据；票据/旧来源回归与预览已验，平台待验            |
 | CopyUrlsInsteadOfOpening                 | false   | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                      |
-| EntrySelGroupSel                         | true    | ✅ 选中关联分组行为                                                                                                            |
-| DisableSaveIfNotModified                 | false   | ➖ 语义细节                                                                                                                    |
-| HideCloseDatabaseButton                  | true    | ➖                                                                                                                             |
+| EntrySelGroupSel                         | true    | ⚠ 本批配置/完整page跟随与browse独立回归通过；官方完整oracle、真实树/WebView仍待验                                              |
+| DisableSaveIfNotModified                 | false   | ⚠ 本批配置/保存truth table通过；专门干净库KDBX/remote及WebView仍待验                                                           |
+| HideCloseDatabaseButton                  | true    | ⚠ 本批配置/按钮条件truth table通过；完整toolbar close交互/WebView仍待验                                                        |
 | ToolBar (AceToolBar: Show)               | true    | ✅ `toolbarItems`                                                                                                              |
 | EntryView (AceEntryView: Show)           | true    | ✅ 详情面板开关                                                                                                                |
 | TanView (UseSimpleView/ShowIndices)      | true    | ➖ TAN 视图不适用                                                                                                              |
 | EntryListColumns                         | —       | ✅ `entryColumns`                                                                                                              |
 | EntryListColumnDisplayOrder              | —       | ✅ `entryColumns` 顺序                                                                                                         |
-| EntryListAutoResizeColumns               | false   | ❌                                                                                                                             |
-| EntryListAlternatingBgColors / Color     | true/0  | ⚠️ `general.alternatingRowColors` 默认关，实际虚拟行斑马纹已接入；自定义颜色非独立设置                                         |
+| EntryListAutoResizeColumns               | false   | ⚠️ `general.entryListAutoResizeColumns`：官方默认等份规则与窗口/列表更新已开发；本端保留最小列宽，统一验证待做                 |
+| EntryListAlternatingBgColors / Color     | true/0  | ⚠️ 本端开关默认关；`general.alternatingRowColor` 默认空跟随主题，RGB/RGBA自定义与按组虚拟行奇偶已开发，统一验证待做            |
 | EntryListShowDerefData / Async / AndRefs | false   | ❌ 字段引用显示                                                                                                                |
 | ListSorting (ListSorter)                 | —       | ✅ `sortCol/sortDir`                                                                                                           |
-| ListGrouping (Auto/On/Off)               | Auto    | ✅ `showGroupSeparators` 近似                                                                                                  |
+| ListGrouping (Auto/On/Off)               | Auto    | ⚠ 本批迁移/分组truth table、page/list预览通过；真实树/菜单/官方完整oracle待验                                                  |
 | ShowEntriesOfSubGroups                   | false   | ⚠️ `general.showEntriesOfSubGroups`：More → View 复选菜单/外观显示开关、直属/子树浏览与配置重载已接入；真实 WebView/跨平台待验 |
 
 ### AceColumnType 枚举（22 种列类型）
@@ -136,34 +138,34 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 
 ## 4. AceUI（31 + 子对象 + 枚举）
 
-| 字段                                                               | 默认    | SecPivot                                                            |
-| ------------------------------------------------------------------ | ------- | ------------------------------------------------------------------- |
-| TrayIcon (AceTrayIcon)                                             | —       | 见下                                                                |
-| Hiding (AceHiding)                                                 | —       | 见下                                                                |
-| RepeatPasswordOnlyWhenHidden                                       | true    | ✅ `security.repeatPasswordOnlyWhenHidden`：本地/远程建库与改密钥   |
-| StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                           |
-| ForceSystemFontUnix                                                | true    | ➖                                                                  |
-| BannerStyle                                                        | Dark    | ➖                                                                  |
-| ShowImportStatusDialog                                             | false   | ❌                                                                  |
-| ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                       |
-| ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                          |
-| ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                          |
-| ShowRefPPlhConfirmDialog                                           | true    | ❌（{REF:P@...} 确认）                                              |
-| ShowDbMntncResultsDialog                                           | true    | ❌                                                                  |
-| ShowEmSheetDialog                                                  | true    | ❌                                                                  |
-| ShowDbOpenUnkVerDialog                                             | true    | ❌                                                                  |
-| ToolStripRenderer                                                  | ""      | ➖                                                                  |
-| TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验 |
-| OptimizeForScreenReader                                            | false   | ❌                                                                  |
-| DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                     |
-| DataEditorFont (AceFont)                                           | —       | ❌ 字体族                                                           |
-| DataEditorWordWrap                                                 | true    | ❌                                                                  |
-| AutoTypeCtxFlags                                                   | Default | ❌                                                                  |
-| AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                  |
-| UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                 |
-| KeyCreationFlags / KeyPromptFlags（16 位标志）                     | None    | ❌ 密钥 UI 强制状态                                                 |
-| ShowAdvAutoTypeCommands                                            | false   | ❌                                                                  |
-| SecureDesktopPlaySound                                             | true    | ➖ 安全桌面不适用                                                   |
+| 字段                                                               | 默认    | SecPivot                                                                                    |
+| ------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| TrayIcon (AceTrayIcon)                                             | —       | 见下                                                                                        |
+| Hiding (AceHiding)                                                 | —       | 见下                                                                                        |
+| RepeatPasswordOnlyWhenHidden                                       | true    | ✅ `security.repeatPasswordOnlyWhenHidden`：本地/远程建库与改密钥                           |
+| StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                                                   |
+| ForceSystemFontUnix                                                | true    | ➖                                                                                          |
+| BannerStyle                                                        | Dark    | ➖                                                                                          |
+| ShowImportStatusDialog                                             | false   | ⚠️ `general.showImportStatusDialog`：导入实际阶段状态已接入；统一验证待做，非导入后结果偏好 |
+| ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                                               |
+| ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                                                  |
+| ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                                                  |
+| ShowRefPPlhConfirmDialog                                           | true    | ❌（{REF:P@...} 确认）                                                                      |
+| ShowDbMntncResultsDialog                                           | true    | ⚠ 本批native域/KDBX/worker3与实际结果偏好预览通过；独立官方oracle/WebView待验               |
+| ShowEmSheetDialog                                                  | true    | ❌                                                                                          |
+| ShowDbOpenUnkVerDialog                                             | true    | ❌                                                                                          |
+| ToolStripRenderer                                                  | ""      | ➖                                                                                          |
+| TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验                         |
+| OptimizeForScreenReader                                            | false   | ❌                                                                                          |
+| DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                                             |
+| DataEditorFont (AceFont)                                           | —       | ⚠ 受限本机字体/字号/粗斜体通过配置/文本预览；完整AceFont/富文本未实现                       |
+| DataEditorWordWrap                                                 | true    | ⚠ 本批配置/双入口/长行/字节不变/主题窄屏预览通过；WebView/provider待验                      |
+| AutoTypeCtxFlags                                                   | Default | ❌                                                                                          |
+| AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                                          |
+| UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                                         |
+| KeyCreationFlags / KeyPromptFlags（16 位标志）                     | None    | ❌ 密钥 UI 强制状态                                                                         |
+| ShowAdvAutoTypeCommands                                            | false   | ❌                                                                                          |
+| SecureDesktopPlaySound                                             | true    | ➖ 安全桌面不适用                                                                           |
 
 ### AceTrayIcon（3）
 
@@ -190,7 +192,7 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— SecPivot 仅
 | MasterKeyOnSecureDesktop               | false | ➖ 安全桌面不适用                                                                                                 |
 | MasterKeyExpiryRec / Force             | ""    | ⚠️ 规则草稿校验/设置/打开提醒与强制更换已接入；真实 WebView/provider/官方客户端待验                               |
 | KeyTransformWeakWarning                | true  | ⚠️ `security.keyTransformWeakWarning`：改 KDF/主密钥及打开库升级提醒已接入；真实 WebView/provider 待验            |
-| ClipboardClearOnExit                   | true  | ✅ `clearOnLock` 近似（退出/锁定）                                                                                |
+| ClipboardClearOnExit                   | true  | ⚠️ 独立 `security.clipboardClearOnExit` 默认开；批准退出后Windows按本端当前指纹清理，零定时亦可；统一验证待做     |
 | ClipboardClearAfterSeconds             | 12    | ✅ `clipboardClearSeconds`（默认 20）⚠️ 默认值不同                                                                |
 | ClipboardNoPersist                     | true  | ➖ 剪贴板持久化，平台细节                                                                                         |
 | UseClipboardViewerIgnoreFormat         | true  | ➖                                                                                                                |
@@ -228,7 +230,7 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | HotKeySelectedAutoType                                      | None             | ⚠ `keyboard.autoTypeSelectedGlobal`：默认空，捕获外部窗口、主窗口单选守卫/保存序列与原生一次性请求已实现；真实热键/焦点/按键仍待验                                |
 | HotKeyShowWindow                                            | Ctrl+Alt+K       | ✅ `keyboard.showWindowGlobal`（A3 批次）：统一 `register_global_hotkeys` 注册集                                                                                  |
 | HotKeyEntryMenu                                             | None             | ⚠️ `keyboard.entryMenuGlobal` 默认空；所有已打开库的递归原生菜单及三项动作已接入，具名库/根直属条目增强；整批及三主题/320px合成回归通过，真实原生交互待验         |
-| CheckHotKeys                                                | true             | ➖ 热键冲突检查                                                                                                                                                   |
+| CheckHotKeys                                                | true             | ⚠ 本批配置/controller与warning三主题窄屏通过；Windows layout/WebView待验，非通用注册冲突检查                                                                      |
 | UrlOverrideEnabled                                          | true             | ✅ `integration.urlOverrideEnabled`：仅控制全局模板；条目覆盖和协议规则独立生效，默认 on                                                                          |
 | UrlOverride（全局 KeeUrlOverride 字符串）                   | ""               | ✅ `integration.urlOverride` 独立输入，精确保留命令空格；条目模板优先，展开后再匹配一次协议规则；桌面运行链                                                       |
 | UrlSchemeOverrides（27 内置 + 自定义）                      | 全禁用           | ✅ `integration.builtInOverridesEnabled`（位掩码）与 `customOverrides`；27 条官方内置表为代码常量，运行链 `open_entry_url` 按「条目级 → 内置 → 自定义」应用       |
@@ -244,7 +246,7 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | AutoTypeAlwaysShowSelDialog                                 | false            | ⚠️ `integration.autoTypeMatching.alwaysShowSelection`：默认关，零/单/多候选及确认时重新校验；原生/配置/官方对照已覆盖，真实平台待验                               |
 | AutoTypePrependInitSequenceForIE                            | true             | ➖ IE 不适用                                                                                                                                                      |
 | AutoTypeReleaseAltWithKeyPress                              | true             | ➖ 平台细节                                                                                                                                                       |
-| AutoTypeAdjustKeyboardLayout                                | true             | ❌                                                                                                                                                                |
+| AutoTypeAdjustKeyboardLayout                                | true             | ❌ 发送线程布局调整尚未实现；锁定 Enigo 已按前台目标布局映射特殊键、文字使用 Unicode。只激活 worker HKL 无法关闭其目标布局映射，不添加无效开关                    |
 | AutoTypeAllowInterleaved                                    | false            | ⚠️ integration.autoTypeSafety.allowInterleaved，原生准入/取消整批专项通过；真实输入待验                                                                           |
 | AutoTypeCancelOnWindowChange                                | false            | ⚠️ integration.autoTypeSafety.cancelOnWindowChange，逐字符窗口身份整批专项通过；真实焦点待验                                                                      |
 | AutoTypeCancelOnTitleChange                                 | false            | ⚠️ integration.autoTypeSafety.cancelOnTitleChange，逐字符标题整批专项通过；真实焦点待验                                                                           |
@@ -261,7 +263,7 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | NewEntryExpiresInDays                                                      | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                            |
 | OptionsTabIndex                                                            | 0               | ➖                                                                                                                        |
 | TanCharacters / TanExpiresOnUse                                            | —               | ➖ TAN 不适用                                                                                                             |
-| FileSaveAsDirectory                                                        | ""              | ❌ 另存为默认目录                                                                                                         |
+| FileSaveAsDirectory                                                        | ""              | ⚠️ `database.fileSaveAsDirectory`：桌面数据库新建/另存为目录提示；空值系统默认，导出/附件/SAF独立；统一验证待做           |
 | RememberKeySources                                                         | true            | ⚠️ `rememberPassword` 部分                                                                                                |
 | KeySources (AceKeyAssoc[])                                                 | —               | ➖ 密钥源关联                                                                                                             |
 | CustomColors                                                               | ""              | ➖                                                                                                                        |
@@ -319,7 +321,7 @@ NativeKeyTransformations ❌（原生 KDF 加速开关，SecPivot 固定用最�
 **A 层 — 小改动、真行为、可验证（建议优先）**
 
 - 斑马纹、分组树连线、完整路径与 `QuickFindExcludeExpired` 已接入配置/消费点，剩余运行验证见逐项表
-- `CopyUrlsInsteadOfOpening` 已接入；`QuickFindSearchInPasswords` 尚未实现，需保持默认不读取密码的搜索边界
+- `CopyUrlsInsteadOfOpening` 已接入；`QuickFindSearchInPasswords` / `QuickFindDerefData` 默认关的原生搜索已开发，统一验证待做。后者可间接匹配引用密码；不返回字段值，不执行命令或宏，Rust url/.NET Uri 与完整 SprEngine 兼容仍独立待验
 - `MinimizeAfterLocking` / `MinimizeAfterAutoType`：需谨慎，前者低风险，后者涉及焦点交接
 - `HotKeyEntryMenu`：全部打开库的递归原生菜单、三动作和独立设置已实现；整批合成回归通过，真实原生弹出/焦点/剪贴板/输入仍见逐项运行边界
 

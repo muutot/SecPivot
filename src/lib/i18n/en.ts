@@ -5,6 +5,27 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "database.saveDirectory": "Default database save folder",
+  "database.saveDirectoryDesc":
+    "Used for desktop database creation and Save As. Clear and apply to restore the system default; mobile uses its document picker.",
+  "database.saveDirectoryDefault": "System default folder",
+  "database.saveDirectoryBrowse": "Choose folder",
+  "database.saveDirectoryInvalid":
+    "Enter an absolute local folder, or clear it to use the system default.",
+  "database.saveDirectoryFailed": "Could not apply or choose the folder. Please try again.",
+  "database.showImportStatus": "Show import status",
+  "database.showImportStatusDesc":
+    "Show a status window while reading, parsing and importing. Off by default.",
+  "io.importStatusTitle": "Importing",
+  "io.importStatusDescription": "Please wait for the import to finish.",
+  "io.importPhase.reading": "Reading the file…",
+  "io.importPhase.parsing": "Parsing import data…",
+  "io.importPhase.groups": "Preparing groups…",
+  "io.importPhase.applying": "Adding entries…",
+  "io.importPhase.processing": "Reading and importing the file…",
+  "io.importFailedGeneric":
+    "Import failed. Check the file format and database state, then try again.",
+  "io.readFailedGeneric": "Could not read the import file. Please try again.",
   "pick.empty":
     "No entries match the target window. Close this dialog and adjust the window associations or matching options.",
   "autoType.cancelOnWindowChange": "Cancel when the target window changes",
@@ -181,6 +202,8 @@ export const en: Record<I18nKey, string> = {
   "toolbar.newEntryLabel": "Entry",
   "toolbar.save": "Save database (Ctrl+S)",
   "toolbar.saveLabel": "Save",
+  "toolbar.closeDatabase": "Close current database",
+  "toolbar.closeDatabaseLabel": "Close database",
   "toolbar.saveAs": "Save to a new file and use it for future saves",
   "toolbar.saveAsLabel": "Save as",
   "toolbar.lock": "Lock database",
@@ -209,6 +232,7 @@ export const en: Record<I18nKey, string> = {
   "table.resizeColumn": "Resize column",
   "table.listLabel": "Entry list",
   "table.noMatch": "No matching entries",
+  "table.searching": "Searching…",
   "table.emptyGroup": "This group has no entries yet",
   "table.adjustSearch": "Try adjusting search keywords",
   "table.createEntryHint": 'Click "Entry" at the top right to create one',
@@ -509,6 +533,44 @@ export const en: Record<I18nKey, string> = {
   "settings.focusSearchOnTypeDesc":
     "Typing a character in the main window focuses the search box and enters that character; shortcuts are unaffected",
   "settings.iconOnly": "Toolbar icons only",
+  "settings.disableSaveIfNotModified": "Disable Save when the database is unchanged",
+  "settings.disableSaveIfNotModifiedDesc":
+    "Applies to toolbar, menu and keyboard saves. Off by default: Save can write an unchanged database again using the usual conflict checks.",
+  "settings.hideCloseDatabaseButton": "Hide Close database for a single database",
+  "settings.hideCloseDatabaseButtonDesc":
+    "The toolbar button stays visible when several databases are open. Closing uses the usual save, discard or cancel choice; tab close buttons remain available.",
+  "settings.listGrouping": "Entry list grouping",
+  "settings.listGroupingDesc":
+    "Automatic groups search, All entries and subgroup views. On always groups by parent; Off uses a flat list and sorts all entries together.",
+  "settings.listGroupingAuto": "Automatic",
+  "settings.listGroupingOn": "On",
+  "settings.listGroupingOff": "Off",
+  "settings.entrySelGroupSel": "Select the parent group with an entry",
+  "settings.entrySelGroupSelDesc":
+    "Selects and reveals the first selected entry's parent in the tree while keeping the current list and search results. Selecting a group directly still changes the list.",
+  "settings.showMaintenanceResults": "Show database maintenance results",
+  "settings.showMaintenanceResultsDesc":
+    "Shows the number removed in a dialog. Turning this off keeps the completion message and all deletion confirmations.",
+  "maintenance.title": "Database maintenance",
+  "maintenance.duplicateEntries": "Delete duplicate entries…",
+  "maintenance.duplicateEntriesConfirm":
+    "Permanently delete entries with identical standard/custom field values and attachment names/bytes, ignoring protection flags. Keeps the newest copy, preferring entries outside the recycle bin; equal dates keep the later entry in database order. History, tags, icons and Auto-Type settings are not compared or merged, so distinct versions or settings can be lost. Changes remain unsaved until you save the database.",
+  "maintenance.emptyGroups": "Delete empty groups…",
+  "maintenance.unusedIcons": "Delete unused custom icons…",
+  "maintenance.emptyGroupsConfirm":
+    "Permanently delete every group that contains no entries or surviving child groups, including empty recycle bin and template groups. The root and nonempty content stay. Changes remain unsaved until you save the database.",
+  "maintenance.unusedIconsConfirm":
+    "Delete custom icons unused by any group, current entry or entry history. Built-in and referenced icons stay. Changes remain unsaved until you save the database.",
+  "maintenance.resultTitle": "Database maintenance results",
+  "maintenance.deleted": "Removed {count} objects.",
+  "maintenance.working": "Cleaning the database…",
+  "maintenance.preparing": "Checking the current database…",
+  "maintenance.failed":
+    "Maintenance could not finish. Close this dialog and confirm again if the database has changed.",
+  "maintenance.run": "Run maintenance",
+  "maintenance.hideNextResults": "Hide future result dialogs",
+  "maintenance.hideNextResultsDesc":
+    "Completion messages and deletion confirmations stay available. You can turn result dialogs back on in General settings.",
   "settings.iconOnlyDesc": "Buttons show icons only; names appear on hover",
   "settings.showGroupIcon": "Show group icons",
   "settings.showGroupIconDesc": "Show a folder icon before group names",
@@ -521,6 +583,12 @@ export const en: Record<I18nKey, string> = {
   "settings.showSeparatorsDesc":
     "Add a separator heading per subgroup; sorting stays within groups",
   "settings.alternatingRows": "Alternating row colors",
+  "settings.alternatingRowColor": "Alternate row background",
+  "settings.alternatingRowColorDesc":
+    "Leave empty to follow the current theme, or choose a custom color. Selected and hovered rows keep their usual colors.",
+  "settings.entryListAutoResizeColumns": "Automatically fit entry columns",
+  "settings.entryListAutoResizeColumnsDesc":
+    "Divide available width equally when the list or window changes. Manual resizing lasts until the next change; crowded columns keep their minimum width and scroll.",
   "settings.alternatingRowsDesc":
     "KeePass-compatible: shade alternate rows for easier horizontal reading",
   "settings.groupTreeLines": "Group tree connector lines",
@@ -537,6 +605,9 @@ export const en: Record<I18nKey, string> = {
   "settings.alwaysOnTop": "Always on top",
   "settings.escapeAction": "Escape key action",
   "settings.dropAfterCopy": "Drop to back after copying",
+  "settings.minimizeAfterCopy": "Minimize after copying",
+  "settings.minimizeAfterCopyDesc":
+    "Windows: minimize after an entry field or one-time code is copied successfully. Saving and locking finish first; cancellation or failure keeps the window open. This takes priority over dropping to the background.",
   "settings.dropAfterCopyDesc":
     "Windows: after copying an entry field or one-time code, hand focus to an eligible window behind this one. Lock after copying handles saving first; cancellation or failure stops handoff. Minimize after locking still follows its setting.",
   "settings.escapeActionDesc":
@@ -807,6 +878,17 @@ export const en: Record<I18nKey, string> = {
   "keyboard.title": "Shortcuts",
   "keyboard.desc": "Global auto-type hotkey and in-window shortcuts for common actions.",
   "keyboard.autoType": "Global auto-type hotkey",
+  "keyboard.checkHotKeys": "Warn about Polish Ctrl+Alt+A conflicts",
+  "keyboard.checkHotKeysDesc":
+    "On Windows, warn when the global auto-type hotkey takes the Polish AltGr+A character. Enabled by default; other shortcuts and layouts are unaffected.",
+  "keyboard.conflictTitle": "Ctrl+Alt+A keyboard conflict",
+  "keyboard.conflictDesc":
+    "Your Polish keyboard layout uses AltGr+A to type “{character}”. The global auto-type hotkey Ctrl+Alt+A can prevent that character from being typed.",
+  "keyboard.conflictHint":
+    "Choose another global auto-type hotkey in Keyboard settings if you need this character.",
+  "keyboard.conflictNoShow": "Do not show this warning again",
+  "keyboard.conflictSaveFailed":
+    "Could not save the warning preference. Checking remains enabled; retry or close this warning.",
   "keyboard.autoTypePassword": "Global password-only hotkey",
   "keyboard.autoTypePasswordDesc":
     "Match the target window using Auto-Type preferences and fill only the password. No Enter is sent. Disabled until you assign a binding.",
@@ -881,6 +963,9 @@ export const en: Record<I18nKey, string> = {
   "security.expirySoonDaysDesc":
     "KeePass-compatible (default 7): entries expiring within this window count into the reminder; 0 disables",
   "security.clearOnLock": "Clear clipboard on lock",
+  "security.clipboardClearOnExit": "Clear our copied content on exit",
+  "security.clipboardClearOnExitDesc":
+    "Windows: after saving and approving exit, clear text or entries only if they still match our latest copy. Enabled by default, including when timed clearing is off; changed content is preserved.",
   "security.clearOnLockDesc": "Clear passwords from the clipboard immediately on lock",
   "security.minimizeTray": "Minimize to tray on close",
   "security.minimizeTrayDesc": "Closing goes to the tray instead of quitting",
@@ -1140,6 +1225,13 @@ export const en: Record<I18nKey, string> = {
   "database.localBackup": "Back up local saves",
   "settings.autoReload": "Reload external database changes",
   "settings.quickFindExcludeExpired": "Exclude expired entries from quick search",
+  "settings.quickFindSearchInPasswords": "Search passwords in Quick Find",
+  "settings.quickFindSearchInPasswordsDesc":
+    "Include passwords in native Quick Find matching. Disabled by default; only matching entry IDs are returned, and passwords remain hidden.",
+  "settings.quickFindDerefData": "Search expanded field references in Quick Find",
+  "settings.quickFindDerefDataDesc":
+    "Search expanded fields and supported references; a reference can include a password even when direct password search is off. Disabled by default; no commands or macros run.",
+  "search.quickFindFailed": "Quick Find could not complete. Try a shorter query or retry.",
   "settings.quickFindExcludeExpiredDesc":
     "Off by default. Hide expired entries in toolbar text searches; ordinary browsing and advanced-search filters remain independent.",
   "settings.autoReloadDesc":
@@ -1277,6 +1369,22 @@ export const en: Record<I18nKey, string> = {
   "groupautotype.disable": "Disable",
   "groupautotype.saving": "Saving…",
   "attachment.sessionChanged": "Database session changed",
+  "attachment.textOptions": "Text view options…",
+  "settings.previewWordWrap": "Wrap text attachments",
+  "settings.previewWordWrapDesc":
+    "Wraps long lines inside the in-memory attachment preview. Turn off to scroll horizontally without changing the attachment bytes.",
+  "settings.previewFont": "Text attachment font",
+  "settings.previewFontDesc":
+    "Applies immediately to plain-text attachment previews. Uses local fonts only; attachment contents and external editor settings stay unchanged.",
+  "settings.previewFontFamily": "Font family",
+  "settings.previewFontSize": "Font size",
+  "settings.previewFontDefault": "UI default",
+  "settings.previewFontMono": "Monospace",
+  "settings.previewFontSans": "Sans serif",
+  "settings.previewFontSerif": "Serif",
+  "settings.previewFontBold": "Bold",
+  "settings.previewFontItalic": "Italic",
+  "settings.previewFontReset": "Use default font",
   "attachment.truncatedSuffix": " · preview truncated",
   "attachment.loading": "Loading preview…",
   "attachment.binary":

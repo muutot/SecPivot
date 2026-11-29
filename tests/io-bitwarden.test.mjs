@@ -231,7 +231,7 @@ test("current import failures are reported and browser mode never opens a native
   assert.equal(calls.length, 0);
   assert.equal(browser.notices[0].kind, "error");
   assert.ok(!browser.notices[0].message.includes("Error:"));
-  assert.deepEqual(browser.busy, [true, false]);
+  assert.deepEqual(browser.busy, [], "unsupported browser route refuses before an activity begins");
 });
 
 test("source choices are required and cancellation or invalid choices cannot send an import", async () => {

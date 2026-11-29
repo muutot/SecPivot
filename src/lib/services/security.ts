@@ -73,7 +73,16 @@ export async function copySensitive(value: string): Promise<void> {
  * stay on copyText and never move the main window. */
 export async function copyValue(value: string, sensitive: boolean): Promise<void> {
   const locking = sensitive && get(appSettings).security.lockAfterAction;
-  const handoff = isTauriRuntime() && get(appSettings).general.dropToBackAfterClipboardCopy;
+  const copyAction = () => {
+    const general = get(appSettings).general;
+    return general.minimizeAfterClipboardCopy
+      ? "minimize"
+      : general.dropToBackAfterClipboardCopy
+        ? "drop"
+        : null;
+  };
+  const capturedAction = copyAction();
+  const handoff = isTauriRuntime() && capturedAction !== null;
   if (!locking && !handoff) {
     await copyText(value);
     return;
@@ -96,9 +105,7 @@ export async function copyValue(value: string, sensitive: boolean): Promise<void
     vault.getActiveSessionId() === sessionId &&
     (sessionId ? vault.getSessionEpoch(sessionId) : undefined) === vaultEpoch &&
     vault.get()?.revision === revision &&
-    (locking
-      ? get(appSettings).security.lockAfterAction
-      : get(appSettings).general.dropToBackAfterClipboardCopy);
+    (locking ? get(appSettings).security.lockAfterAction : copyAction() === capturedAction);
   let origin: { token: string; sessionId: string; whenCurrent: () => boolean } | undefined;
   if (handoff && sessionId && typeof crypto.randomUUID === "function") {
     origin = { token: crypto.randomUUID(), sessionId, whenCurrent };
@@ -118,7 +125,7 @@ export async function copyValue(value: string, sensitive: boolean): Promise<void
               throw error;
           });
         }
-        if (windowToken && get(appSettings).general.dropToBackAfterClipboardCopy) {
+        if (windowToken && copyAction() === capturedAction) {
           await invoke("finish_copy_window_action", { token: windowToken }).catch(() => {});
         }
       },

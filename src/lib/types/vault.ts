@@ -3,6 +3,18 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
+export type DatabaseMaintenanceKind = "duplicateEntries" | "emptyGroups" | "unusedIcons";
+
+export interface DatabaseMaintenanceOffer {
+  token: string;
+  revision: number;
+}
+export interface DatabaseMaintenanceResult {
+  kind: DatabaseMaintenanceKind;
+  deleted: number;
+  state: VaultState;
+}
+
 export interface BitwardenCounts {
   folders: number;
   collections: number;
@@ -266,6 +278,17 @@ export interface VaultState {
   /** KDBX `Meta.EntryTemplatesGroup` uuid; the group whose direct entries
    *  act as new-entry templates. Absent when unset (browser demo fallback). */
   entryTemplatesGroup?: string;
+}
+
+/** Native Quick Find returns identifiers, never passwords or expanded fields. */
+export interface QuickFindResult {
+  revision: number;
+  options: {
+    searchInPasswords: boolean;
+    derefData: boolean;
+    excludeExpired: boolean;
+  };
+  entryIds: string[];
 }
 
 /** Result of an open/create command: the registry id of the newly active

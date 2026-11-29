@@ -13,6 +13,7 @@
   import BridgeApprovalPrompt from "$lib/components/BridgeApprovalPrompt.svelte";
   import RpcSideChannelPrompt from "$lib/components/RpcSideChannelPrompt.svelte";
   import TipsHost from "$lib/components/TipsHost.svelte";
+  import HotkeyConflictPrompt from "$lib/components/HotkeyConflictPrompt.svelte";
 
   let { children } = $props();
 
@@ -83,4 +84,5 @@
   <BridgeApprovalPrompt />
   <RpcSideChannelPrompt />
   <TipsHost />
+  <HotkeyConflictPrompt />
 {/if}

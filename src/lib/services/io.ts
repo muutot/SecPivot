@@ -39,6 +39,7 @@ import { createDocument, openDocument } from "$lib/services/saf";
 import { t } from "$lib/i18n";
 import type { TipKind } from "$lib/services/tips";
 import { vault } from "$lib/services/vault";
+import { tick } from "svelte";
 
 /** Current UI locale for toasts (read lazily: the language can change at
  *  runtime via settings). */
@@ -59,7 +60,56 @@ export type IoHost = {
   /** Current vault snapshot (or `null` when closed). */
   currentState: () => VaultState | null;
   requestBitwardenSettings?: (view: SessionViewToken) => Promise<BitwardenUriSettings | null>;
+  /** Generic status only. The page admits/clears it by the opaque owner's identity. */
+  setImportStatus?: (owner: ImportStatusOwner, phase: ImportStatusPhase | null) => void;
 };
+
+export type ImportStatusPhase = "reading" | "parsing" | "groups" | "applying" | "processing";
+export type ImportStatusOwner = {
+  id: symbol;
+  view: SessionViewToken;
+  operation: number;
+  epoch: unknown;
+};
+
+type ImportActivity = {
+  current: () => boolean;
+  show: (phase: ImportStatusPhase) => Promise<boolean>;
+  finish: () => void;
+};
+
+function beginImport(host: IoHost, view: SessionViewToken): ImportActivity {
+  const owner: ImportStatusOwner = {
+    id: Symbol("import"),
+    view,
+    operation: host.operations.begin(),
+    epoch: vault.getSessionEpoch(view.sessionId),
+  };
+  const enabled = get(appSettings).general.showImportStatusDialog;
+  const current = () =>
+    host.sessionView.isCurrent(view) &&
+    host.operations.isCurrent(owner.operation) &&
+    vault.getSessionEpoch(view.sessionId) === owner.epoch;
+  host.setBusy(true);
+  return {
+    current,
+    show: async (phase) => {
+      if (!current()) return false;
+      if (enabled && host.setImportStatus) {
+        host.setImportStatus(owner, phase);
+        await tick();
+        // Yield before synchronous parsing; never claim native fine-grained progress.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      }
+      return current();
+    },
+    finish: () => {
+      host.setImportStatus?.(owner, null);
+      if (host.sessionView.isCurrent(view) && host.operations.isCurrent(owner.operation))
+        host.setBusy(false);
+    },
+  };
+}
 
 /** Normalized import row shared by the CSV, KeePass-XML, Bitwarden and
  *  1Password importers. */
@@ -201,20 +251,34 @@ export async function pickSaveFile(
   return await save(options);
 }
 
-function readPickedFile(accept: string): Promise<string | null> {
+function readPickedFile(
+  accept: string,
+  onReading?: () => Promise<boolean>,
+): Promise<string | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = accept;
-    input.onchange = () => {
+    input.oncancel = () => resolve(null);
+    input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) {
+        resolve(null);
+        return;
+      }
+      try {
+        if (onReading && !(await onReading())) {
+          resolve(null);
+          return;
+        }
+      } catch {
         resolve(null);
         return;
       }
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result ?? ""));
       reader.onerror = () => resolve(null);
+      reader.onabort = () => resolve(null);
       reader.readAsText(file);
     };
     input.click();
@@ -227,6 +291,8 @@ export async function pickImportFile(
   host: IoHost,
   view: SessionViewToken,
   filters: { name: string; extensions: string[] }[],
+  onReading?: () => Promise<boolean>,
+  isCurrent?: () => boolean,
 ): Promise<string | null> {
   try {
     const result = await awaitCurrentView(host.sessionView, view, async () => {
@@ -255,6 +321,7 @@ export async function pickImportFile(
           ];
           const picked = await openDocument(mimeTypes);
           if (!picked?.uri || !host.sessionView.isCurrent(view)) return null;
+          if (onReading && !(await onReading())) return null;
           return await invoke<string>("read_text_file", {
             path: picked.uri,
             fileName: picked.name ?? null,
@@ -262,6 +329,7 @@ export async function pickImportFile(
         }
         const selected = await open({ multiple: false, filters });
         if (!host.sessionView.isCurrent(view)) return null;
+        if (!selected || (onReading && !(await onReading()))) return null;
         return selected ? await invoke<string>("read_text_file", { path: String(selected) }) : null;
       }
       // Mirror the native dialog's filters in the hidden input's accept list.
@@ -270,12 +338,12 @@ export async function pickImportFile(
         .map((ext) => (ext === "*" ? "" : `.${ext.replace(/^\./, "")}`))
         .filter(Boolean)
         .join(",");
-      return await readPickedFile(accept);
+      return await readPickedFile(accept, onReading);
     });
-    return result.current ? result.value : null;
-  } catch (e) {
-    if (host.sessionView.isCurrent(view))
-      host.notify(t(lang(), "io.readFailed", { e: String(e) }), "error");
+    return result.current && (isCurrent?.() ?? true) ? result.value : null;
+  } catch {
+    if (host.sessionView.isCurrent(view) && (isCurrent?.() ?? true))
+      host.notify(t(lang(), "io.readFailedGeneric"), "error");
     return null;
   }
 }
@@ -287,22 +355,22 @@ export async function importBitwarden(
   baseGroupUuid: string | null,
 ): Promise<void> {
   if (!host.sessionView.isCurrent(view)) return;
-  const epoch = vault.getSessionEpoch(view.sessionId);
-  const operation = host.operations.begin();
-  host.setBusy(true);
+  if (!isTauriRuntime()) {
+    host.notify(
+      t(lang(), "browser.unsupported", { feature: t(lang(), "browser.featBitwardenImport") }),
+      "error",
+    );
+    return;
+  }
+  const activity = beginImport(host, view);
   try {
-    if (!isTauriRuntime())
-      throw new Error(
-        t(lang(), "browser.unsupported", { feature: t(lang(), "browser.featBitwardenImport") }),
-      );
     const picked = isAndroid()
       ? await openDocument(["application/json", "text/plain", "application/octet-stream"])
       : await open({
           multiple: false,
           filters: [{ name: t(lang(), "page.filterJson"), extensions: ["json"] }],
         });
-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation) || !picked)
-      return;
+    if (!activity.current() || !picked) return;
     const selection =
       typeof picked === "string"
         ? { uri: picked, name: null }
@@ -310,26 +378,16 @@ export async function importBitwarden(
           ? null
           : picked;
     if (!selection?.uri) return;
-    if (vault.getSessionEpoch(view.sessionId) !== epoch) return;
+    if (!activity.current()) return;
     if (!host.requestBitwardenSettings) throw new Error(t(lang(), "io.bitwardenSettingsInvalid"));
     const chosen = await host.requestBitwardenSettings(view);
-    if (
-      !chosen ||
-      !host.sessionView.isCurrent(view) ||
-      !host.operations.isCurrent(operation) ||
-      vault.getSessionEpoch(view.sessionId) !== epoch
-    )
-      return;
+    if (!chosen || !activity.current()) return;
     const uriSettings = copyBitwardenUriSettings(chosen);
+    if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
       vault.importBitwarden(selection.uri, selection.name ?? null, baseGroupUuid, uriSettings),
     );
-    if (
-      !host.sessionView.isCurrent(view) ||
-      !host.operations.isCurrent(operation) ||
-      vault.getSessionEpoch(view.sessionId) !== epoch
-    )
-      return;
+    if (!activity.current()) return;
     host.notify(
       counts.unresolvedMemberships
         ? t(lang(), "io.bitwardenImported", {
@@ -338,19 +396,10 @@ export async function importBitwarden(
           })
         : t(lang(), "io.imported", { n: counts.items }),
     );
-  } catch (e) {
-    if (
-      host.sessionView.isCurrent(view) &&
-      host.operations.isCurrent(operation) &&
-      vault.getSessionEpoch(view.sessionId) === epoch
-    )
-      host.notify(
-        t(lang(), "io.importFailed", { e: e instanceof Error ? e.message : String(e) }),
-        "error",
-      );
+  } catch {
+    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
   } finally {
-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
-      host.setBusy(false);
+    activity.finish();
   }
 }
 
@@ -361,19 +410,22 @@ export async function importKeePassXml(
   baseGroupUuid: string | null,
 ): Promise<void> {
   if (!host.sessionView.isCurrent(view)) return;
-  const operation = host.operations.begin();
-  host.setBusy(true);
+  if (!isTauriRuntime()) {
+    host.notify(
+      t(lang(), "browser.unsupported", { feature: t(lang(), "page.filterXml") }),
+      "error",
+    );
+    return;
+  }
+  const activity = beginImport(host, view);
   try {
-    if (!isTauriRuntime())
-      throw new Error(t(lang(), "browser.unsupported", { feature: t(lang(), "page.filterXml") }));
     const picked = isAndroid()
       ? await openDocument(["application/xml", "text/xml", "application/octet-stream"])
       : await open({
           multiple: false,
           filters: [{ name: t(lang(), "page.filterXml"), extensions: ["xml"] }],
         });
-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation) || !picked)
-      return;
+    if (!activity.current() || !picked) return;
     const selection =
       typeof picked === "string"
         ? { uri: picked, name: null }
@@ -381,20 +433,16 @@ export async function importKeePassXml(
           ? null
           : picked;
     if (!selection?.uri) return;
+    if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
       vault.importKeePassXml(selection.uri, selection.name ?? null, baseGroupUuid),
     );
-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation)) return;
+    if (!activity.current()) return;
     host.notify(t(lang(), "io.imported", { n: counts.items }));
-  } catch (e) {
-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
-      host.notify(
-        t(lang(), "io.importFailed", { e: e instanceof Error ? e.message : String(e) }),
-        "error",
-      );
+  } catch {
+    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
   } finally {
-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
-      host.setBusy(false);
+    activity.finish();
   }
 }
 
@@ -405,21 +453,22 @@ export async function importOnePux(
   baseGroupUuid: string | null,
 ): Promise<void> {
   if (!host.sessionView.isCurrent(view)) return;
-  const operation = host.operations.begin();
-  host.setBusy(true);
+  if (!isTauriRuntime()) {
+    host.notify(
+      t(lang(), "browser.unsupported", { feature: t(lang(), "browser.feat1pImport") }),
+      "error",
+    );
+    return;
+  }
+  const activity = beginImport(host, view);
   try {
-    if (!isTauriRuntime())
-      throw new Error(
-        t(lang(), "browser.unsupported", { feature: t(lang(), "browser.feat1pImport") }),
-      );
     const picked = isAndroid()
       ? await openDocument(["application/zip", "application/octet-stream"])
       : await open({
           multiple: false,
           filters: [{ name: t(lang(), "page.filter1pux"), extensions: ["1pux"] }],
         });
-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation) || !picked)
-      return;
+    if (!activity.current() || !picked) return;
     const selection =
       typeof picked === "string"
         ? { uri: picked, name: null }
@@ -427,24 +476,20 @@ export async function importOnePux(
           ? null
           : picked;
     if (!selection?.uri) return;
+    if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
       vault.importOnePux(selection.uri, selection.name ?? null, baseGroupUuid),
     );
-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation)) return;
+    if (!activity.current()) return;
     host.notify(
       counts.unreferencedFiles
         ? t(lang(), "io.onepuxImported", { n: counts.items, files: counts.unreferencedFiles })
         : t(lang(), "io.imported", { n: counts.items }),
     );
-  } catch (e) {
-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
-      host.notify(
-        t(lang(), "io.importFailed", { e: e instanceof Error ? e.message : String(e) }),
-        "error",
-      );
+  } catch {
+    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
   } finally {
-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
-      host.setBusy(false);
+    activity.finish();
   }
 }
 
@@ -459,57 +504,108 @@ export async function importEntries(
   baseGroupUuid: string | null,
 ): Promise<void> {
   if (!host.sessionView.isCurrent(view)) return;
-  const startState = host.currentState();
-  if (!startState) return;
-  const { sessionId } = view;
-  const operation = host.operations.begin();
-  host.setBusy(true);
+  const activity = beginImport(host, view);
   try {
-    const groupCache = new Map<string, string>();
-    const resolver: ImportGroupResolver<VaultState> = {
-      state: startState,
-      baseUuid: baseGroupUuid ?? startState.root.uuid,
-      groups: buildGroupPathIndex(startState.root),
-    };
-    for (const entry of entries) {
-      if (!groupCache.has(entry.group)) {
-        const groupUuid = await resolveImportGroupPath({
-          path: entry.group,
-          sessionId,
-          lang: lang(),
-          resolver,
-          createGroup: (ownerId, parentUuid, name) =>
-            vault.callInSession(ownerId, () => vault.addGroup({ parentUuid, name })),
-          findCreatedUuid: (state, parentUuid, name) => {
-            const parent = findGroupIn(state.root, parentUuid);
-            return parent?.children.find((group) => group.name === name)?.uuid ?? null;
-          },
-        });
-        groupCache.set(entry.group, groupUuid);
-      }
-    }
-    const inputs: ImportEntryInput[] = entries.map((entry) => ({
-      qualityCheck: entry.qualityCheck,
-      favorite: entry.favorite,
-      groupUuid: groupCache.get(entry.group)!,
-      title: entry.title,
-      username: entry.username,
-      password: entry.password,
-      url: entry.url,
-      notes: entry.notes,
-      totp: entry.totp || undefined,
-      expires: entry.expires || undefined,
-      customFields: entry.customFields,
-      attachments: [],
-    }));
-    await vault.callInSession(sessionId, () => vault.addEntries(inputs));
-    if (!host.sessionView.isCurrent(view)) return;
-    host.notify(t(lang(), "io.imported", { n: entries.length }));
-  } catch (e) {
-    if (!host.sessionView.isCurrent(view)) return;
-    host.notify(t(lang(), "io.importFailed", { e: String(e) }), "error");
+    if (await applyImportEntries(host, entries, view, baseGroupUuid, activity))
+      host.notify(t(lang(), "io.imported", { n: entries.length }));
+  } catch {
+    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
   } finally {
-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
-      host.setBusy(false);
+    activity.finish();
   }
+}
+
+/** One activity spans the picker, read, parser and bulk import; the picker itself
+ * is never covered by a status modal. Parser data remains in this local flow. */
+export async function importTextFile(
+  host: IoHost,
+  view: SessionViewToken,
+  baseGroupUuid: string | null,
+  options: {
+    filters: { name: string; extensions: string[] }[];
+    parse: (text: string) => ImportEntry[] | Promise<ImportEntry[]>;
+    emptyMessage: string;
+  },
+): Promise<void> {
+  if (!host.sessionView.isCurrent(view)) return;
+  const activity = beginImport(host, view);
+  try {
+    const text = await pickImportFile(
+      host,
+      view,
+      options.filters,
+      () => activity.show("reading"),
+      activity.current,
+    );
+    if (text === null || !(await activity.show("parsing"))) return;
+    const entries = await options.parse(text);
+    if (!activity.current()) return;
+    if (entries.length === 0) {
+      host.notify(options.emptyMessage);
+      return;
+    }
+    if (await applyImportEntries(host, entries, view, baseGroupUuid, activity))
+      host.notify(t(lang(), "io.imported", { n: entries.length }));
+  } catch {
+    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
+  } finally {
+    activity.finish();
+  }
+}
+
+async function applyImportEntries(
+  host: IoHost,
+  entries: ImportEntry[],
+  view: SessionViewToken,
+  baseGroupUuid: string | null,
+  activity: ImportActivity,
+): Promise<boolean> {
+  if (!(await activity.show("groups"))) return false;
+  const startState = host.currentState();
+  if (!startState) return false;
+  const { sessionId } = view;
+  const groupCache = new Map<string, string>();
+  const resolver: ImportGroupResolver<VaultState> = {
+    state: startState,
+    baseUuid: baseGroupUuid ?? startState.root.uuid,
+    groups: buildGroupPathIndex(startState.root),
+  };
+  for (const entry of entries) {
+    if (!activity.current()) return false;
+    if (!groupCache.has(entry.group)) {
+      const groupUuid = await resolveImportGroupPath({
+        path: entry.group,
+        sessionId,
+        lang: lang(),
+        resolver,
+        createGroup: (ownerId, parentUuid, name) => {
+          if (!activity.current()) throw new Error("Import view changed");
+          return vault.callInSession(ownerId, () => vault.addGroup({ parentUuid, name }));
+        },
+        findCreatedUuid: (state, parentUuid, name) => {
+          const parent = findGroupIn(state.root, parentUuid);
+          return parent?.children.find((group) => group.name === name)?.uuid ?? null;
+        },
+      });
+      if (!activity.current()) return false;
+      groupCache.set(entry.group, groupUuid);
+    }
+  }
+  const inputs: ImportEntryInput[] = entries.map((entry) => ({
+    qualityCheck: entry.qualityCheck,
+    favorite: entry.favorite,
+    groupUuid: groupCache.get(entry.group)!,
+    title: entry.title,
+    username: entry.username,
+    password: entry.password,
+    url: entry.url,
+    notes: entry.notes,
+    totp: entry.totp || undefined,
+    expires: entry.expires || undefined,
+    customFields: entry.customFields,
+    attachments: [],
+  }));
+  if (!(await activity.show("applying"))) return false;
+  await vault.callInSession(sessionId, () => vault.addEntries(inputs));
+  return activity.current();
 }

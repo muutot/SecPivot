@@ -6,7 +6,7 @@
 
 import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
 import type { VaultEntry } from "$lib/types/vault";
-import type { Language } from "$lib/types/settings";
+import type { Language, ListGroupingMode } from "$lib/types/settings";
 import { t } from "$lib/i18n";
 
 /** Options for {@link buildEntryMenuItems}. */
@@ -130,7 +130,7 @@ export function buildEntryMenuItems({
 export type BlankMenuInput = {
   /** Whether any row is visible (select-all needs content). */
   hasVisibleEntries: boolean;
-  /** Current vault dirty/read-only flags gate the save action. */
+  /** Writable/current-operation state and the clean-save preference gate Save. */
   canSave: boolean;
   /** UI locale for labels. */
   locale: Language;
@@ -172,8 +172,11 @@ export type ToolbarMenuInput = {
   detailVisible: boolean;
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
+  listGrouping?: ListGroupingMode;
   /** Whether a long operation is running (disables the security report). */
   busy: boolean;
+  /** Native maintenance requires a writable current database. */
+  canMaintain?: boolean;
   /** UI locale for labels. */
   locale: Language;
   /** Per-item visibility: when an item is pinned to the toolbar, hide it from the overflow menu. */
@@ -220,7 +223,9 @@ function exportItems(locale: Language): ContextMenuItem[] {
 export function buildToolbarMenuItems({
   detailVisible,
   showEntriesOfSubGroups = false,
+  listGrouping = "auto",
   busy,
+  canMaintain = false,
   locale,
   toolbarItems,
   toolbarOrder,
@@ -236,6 +241,24 @@ export function buildToolbarMenuItems({
           label: t(locale, "menu.showSubgroupEntries"),
           checked: showEntriesOfSubGroups,
           icon: showEntriesOfSubGroups ? "check" : "folder",
+        },
+        {
+          id: "list-grouping",
+          label: t(locale, "settings.listGrouping"),
+          icon: "grid",
+          children: (["auto", "on", "off"] as const).map<ContextMenuItem>((mode) => ({
+            id: `list-grouping-${mode}`,
+            label: t(
+              locale,
+              mode === "auto"
+                ? "settings.listGroupingAuto"
+                : mode === "on"
+                  ? "settings.listGroupingOn"
+                  : "settings.listGroupingOff",
+            ),
+            checked: listGrouping === mode,
+            icon: listGrouping === mode ? "check" : "grid",
+          })),
         },
       ],
     },
@@ -268,6 +291,32 @@ export function buildToolbarMenuItems({
     { id: "expired-entries", label: t(locale, "menu.expired"), icon: "clock" },
     { id: "large-entries", label: t(locale, "menu.largeEntries"), icon: "database" },
     { id: "clear-history", label: t(locale, "menu.clearHistory"), icon: "trash" },
+    {
+      id: "database-maintenance",
+      label: t(locale, "maintenance.title"),
+      icon: "database",
+      disabled: busy || !canMaintain,
+      children: [
+        {
+          id: "maintenance-duplicate-entries",
+          label: t(locale, "maintenance.duplicateEntries"),
+          icon: "copy",
+          disabled: busy || !canMaintain,
+        },
+        {
+          id: "maintenance-empty-groups",
+          label: t(locale, "maintenance.emptyGroups"),
+          icon: "folder",
+          disabled: busy || !canMaintain,
+        },
+        {
+          id: "maintenance-unused-icons",
+          label: t(locale, "maintenance.unusedIcons"),
+          icon: "palette",
+          disabled: busy || !canMaintain,
+        },
+      ],
+    },
     { id: "lock", label: t(locale, "menu.lock"), icon: "lock" },
     { id: "db-settings", label: t(locale, "menu.dbSettings"), icon: "settings" },
     { id: "settings", label: t(locale, "menu.settings"), icon: "settings" },

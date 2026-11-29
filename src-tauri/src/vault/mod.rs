@@ -68,7 +68,11 @@ pub use self::kdf_upgrade::KdfUpgradeOffer;
 mod kdf_storage_tests;
 pub(crate) use self::kdf::benchmark_kdf;
 pub use self::kdf::{KdfBenchmarkResult, KdfParameters};
+mod maintenance;
 mod master_key_expiry;
+pub use maintenance::{
+    DatabaseMaintenanceKind, DatabaseMaintenanceOffer, DatabaseMaintenanceResult,
+};
 #[cfg(test)]
 mod master_key_force_once_tests;
 pub(crate) use self::master_key_expiry::validate_expiry_rule;
@@ -78,7 +82,11 @@ mod master_key_time_tests;
 mod merge;
 #[cfg(test)]
 mod metadata_history_tests;
+#[cfg(test)]
+mod options_integration_tests;
 mod persist;
+mod quick_find;
+pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};
 #[cfg(test)]
 mod save_as_snapshot_tests;
 #[cfg(test)]

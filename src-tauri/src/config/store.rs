@@ -202,6 +202,51 @@ impl ConfigStore {
         )))
     }
 
+    /// Hotkey warning queries never clone remote credentials or the full config.
+    #[cfg(desktop)]
+    pub(crate) fn hotkey_warning_settings(&self) -> Result<(bool, String), String> {
+        self.config
+            .lock()
+            .map(|guard| {
+                (
+                    guard.integration.check_hot_keys,
+                    guard.keyboard.auto_type_global.clone(),
+                )
+            })
+            .map_err(|_| "HOTKEY_CHECK_CONFIG_UNAVAILABLE".to_owned())
+    }
+
+    /// Quick Find only needs these nonsecret flags, never transport credentials.
+    pub(crate) fn quick_find_settings(&self) -> Result<crate::vault::QuickFindOptions, String> {
+        self.config
+            .lock()
+            .map(|guard| crate::vault::QuickFindOptions {
+                search_in_passwords: guard.general.quick_find_search_in_passwords,
+                deref_data: guard.general.quick_find_deref_data,
+                exclude_expired: guard.general.quick_find_exclude_expired,
+            })
+            .map_err(|_| "QUICK_FIND_CONFIG_UNAVAILABLE".to_owned())
+    }
+
+    pub(crate) fn copy_window_preferences(&self) -> Result<(bool, bool), String> {
+        self.config
+            .lock()
+            .map(|config| {
+                (
+                    config.general.drop_to_back_after_clipboard_copy,
+                    config.general.minimize_after_clipboard_copy,
+                )
+            })
+            .map_err(|_| "WINDOW_ACTION_UNAVAILABLE".to_owned())
+    }
+
+    pub(crate) fn clipboard_exit_enabled(&self) -> Result<bool, String> {
+        self.config
+            .lock()
+            .map(|config| config.security.clipboard_clear_on_exit)
+            .map_err(|_| "CLIPBOARD_CONFIG_UNAVAILABLE".to_owned())
+    }
+
     /// Renderer-facing snapshot: remote credentials are blanked so stored
     /// secrets never cross the IPC boundary (the Transports resolve them
     /// server-side by profile path; the UI edits through placeholder

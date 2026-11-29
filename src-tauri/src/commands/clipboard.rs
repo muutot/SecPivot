@@ -51,6 +51,7 @@ pub(crate) fn clipboard_clear() -> Result<bool, String> {
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     wipe_scheduler().cancel()?;
     publication.native = None;
+    publication.owned = None;
     #[cfg(desktop)]
     super::window_copy::actions().clear();
     if !cfg!(target_os = "windows") {
@@ -63,7 +64,7 @@ pub(crate) fn clipboard_clear() -> Result<bool, String> {
 /// platforms to use the renderer's clipboard API rather than claiming a clear.
 #[tauri::command]
 pub(crate) fn clipboard_clear_if_matches(fingerprint: [u8; 32]) -> Result<Option<bool>, String> {
-    let publication = PUBLICATION
+    let mut publication = PUBLICATION
         .lock()
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     // A renderer timer predating a native menu copy cannot wipe it, even when
@@ -82,17 +83,20 @@ pub(crate) fn clipboard_clear_if_matches(fingerprint: [u8; 32]) -> Result<Option
     });
     if matches!(result, Ok(true)) {
         wipe_scheduler().cancel()?;
+        publication.owned = None;
     }
     #[cfg(desktop)]
     super::window_copy::conditional_cleared(generation);
     result.map(Some)
 }
 
+#[derive(Clone, Copy)]
 enum ClipboardFormat {
     Text,
     Entries,
 }
 
+#[derive(Clone)]
 struct WipeTask {
     format: ClipboardFormat,
     fingerprint: WipeFingerprint,
@@ -110,6 +114,9 @@ struct NativePublication {
 }
 struct Publication {
     native: Option<NativePublication>,
+    // One zeroizing fingerprint survives a disabled timer for approved-exit
+    // clearing. It never contains the text or binary entry payload.
+    owned: Option<(u64, WipeTask)>,
 }
 impl Publication {
     fn native_is_current(&self) -> bool {
@@ -120,7 +127,10 @@ impl Publication {
         })
     }
 }
-static PUBLICATION: Mutex<Publication> = Mutex::new(Publication { native: None });
+static PUBLICATION: Mutex<Publication> = Mutex::new(Publication {
+    native: None,
+    owned: None,
+});
 
 fn clipboard_sequence() -> u32 {
     #[cfg(target_os = "windows")]
@@ -181,34 +191,96 @@ fn ensure_wipe_worker() -> Result<(), String> {
 }
 
 fn perform_wipe(scheduler: &LatestDeadline<WipeTask>, generation: u64, task: WipeTask) {
+    let Ok(mut publication) = PUBLICATION.lock() else {
+        return;
+    };
     if !scheduler.is_current(generation) {
         return;
     }
     #[cfg(desktop)]
     super::window_copy::clear_generation(generation);
+    let cleared = clear_task(scheduler, generation, &task).unwrap_or(false);
+    if cleared
+        && publication
+            .owned
+            .as_ref()
+            .is_some_and(|(current, _)| *current == generation)
+    {
+        publication.owned = None;
+        publication.native = None;
+    }
+}
+
+fn clear_task(
+    scheduler: &LatestDeadline<WipeTask>,
+    generation: u64,
+    task: &WipeTask,
+) -> Result<bool, String> {
     match task.format {
-        ClipboardFormat::Text => {
-            let _ = clipboard::clear_clipboard_text_if(|current| {
+        ClipboardFormat::Text => clipboard::clear_clipboard_text_if(|current| {
+            task.sequence
+                .is_none_or(|sequence| sequence == clipboard_sequence())
+                && should_wipe(
+                    scheduler.is_current(generation),
+                    &task.fingerprint,
+                    current.map(str::as_bytes),
+                )
+        }),
+        ClipboardFormat::Entries => clipboard::clear_clipboard_bytes_if(
+            crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+            |current| {
                 task.sequence
                     .is_none_or(|sequence| sequence == clipboard_sequence())
-                    && should_wipe(
-                        scheduler.is_current(generation),
-                        &task.fingerprint,
-                        current.map(str::as_bytes),
-                    )
-            });
-        }
-        ClipboardFormat::Entries => {
-            let _ = clipboard::clear_clipboard_bytes_if(
-                crate::vault::exchange::CLIP_FORMAT_ENTRIES,
-                |current| should_wipe(scheduler.is_current(generation), &task.fingerprint, current),
-            );
-        }
+                    && should_wipe(scheduler.is_current(generation), &task.fingerprint, current)
+            },
+        ),
     }
+}
+
+/// Called only after the native exit gate has approved an empty workspace.
+/// Foreign/changed content is preserved and unsupported platforms do no I/O.
+#[cfg(desktop)]
+pub(crate) fn clear_our_copy_on_exit(app: &tauri::AppHandle) -> Result<bool, String> {
+    use tauri::Manager;
+    if !cfg!(target_os = "windows")
+        || !app
+            .state::<crate::config::ConfigStore>()
+            .clipboard_exit_enabled()
+            .unwrap_or(true)
+    {
+        return Ok(false);
+    }
+    let mut publication = PUBLICATION
+        .lock()
+        .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE".to_owned())?;
+    let Some((generation, task)) = publication.owned.take() else {
+        return Ok(false);
+    };
+    let scheduler = wipe_scheduler();
+    if !scheduler.is_current(generation) {
+        return Ok(false);
+    }
+    let result = clear_task(scheduler, generation, &task);
+    if matches!(result, Ok(true)) {
+        scheduler.cancel()?;
+        publication.native = None;
+        super::window_copy::actions().clear();
+    } else if result.is_err() {
+        // Preserve the in-memory fingerprint while an existing timer may retry.
+        publication.owned = Some((generation, task));
+    }
+    result
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+pub(crate) fn clipboard_exit_clear_supported() -> bool {
+    cfg!(target_os = "windows")
 }
 
 /// A scheduled task must never retain the copied plaintext or entry payload.
 /// The short-lived source buffer is zeroized before the task is started.
+#[derive(Clone)]
 struct WipeFingerprint(Zeroizing<[u8; 32]>);
 
 impl WipeFingerprint {
@@ -265,6 +337,14 @@ pub(crate) fn copy_native_text(text: &str, seconds: u64) -> Result<u64, String> 
         })
     })?;
     let generation = native.generation;
+    publication.owned = Some((
+        generation,
+        WipeTask {
+            format: ClipboardFormat::Text,
+            fingerprint: WipeFingerprint::from_bytes(text.as_bytes()),
+            sequence: Some(native.sequence),
+        },
+    ));
     publication.native = Some(native);
     Ok(generation)
 }
@@ -276,6 +356,7 @@ pub(crate) fn clipboard_cancel_scheduled_wipe() -> Result<(), String> {
         .lock()
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     publication.native = None;
+    publication.owned = None;
     #[cfg(desktop)]
     super::window_copy::actions().clear();
     wipe_scheduler().cancel()
@@ -292,7 +373,7 @@ pub(crate) fn clipboard_schedule_wipe(
     window_origin: Option<CopyWindowOrigin>,
 ) -> Result<Option<String>, String> {
     let text = Zeroizing::new(text);
-    let publication = PUBLICATION
+    let mut publication = PUBLICATION
         .lock()
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     if publication.native_is_current() {
@@ -300,19 +381,16 @@ pub(crate) fn clipboard_schedule_wipe(
     }
     let scheduler = wipe_scheduler();
     let generation = scheduler.reserve()?;
-    let fingerprint = WipeFingerprint::from_bytes(text.as_bytes());
+    let task = WipeTask {
+        format: ClipboardFormat::Text,
+        fingerprint: WipeFingerprint::from_bytes(text.as_bytes()),
+        sequence: None,
+    };
+    publication.owned = Some((generation, task.clone()));
     drop(text);
     if seconds > 0 && cfg!(target_os = "windows") {
         ensure_wipe_worker()?;
-        scheduler.schedule_reserved(
-            generation,
-            WipeTask {
-                format: ClipboardFormat::Text,
-                fingerprint,
-                sequence: None,
-            },
-            Duration::from_secs(seconds),
-        )?;
+        scheduler.schedule_reserved(generation, task, Duration::from_secs(seconds))?;
     }
     // record_copy acquires the active-session mutex. Release publication first
     // to preserve native copy's active -> registry -> publication lock order.
@@ -331,7 +409,7 @@ pub(crate) fn clipboard_schedule_wipe(
 /// short-lived read is zeroized before retaining only a fingerprint.
 #[tauri::command]
 pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), String> {
-    let publication = PUBLICATION
+    let mut publication = PUBLICATION
         .lock()
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     if publication.native_is_current() {
@@ -341,7 +419,8 @@ pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), Strin
     super::window_copy::actions().clear();
     let scheduler = wipe_scheduler();
     let generation = scheduler.reserve()?;
-    if seconds == 0 || !cfg!(target_os = "windows") {
+    publication.owned = None;
+    if !cfg!(target_os = "windows") {
         return Ok(());
     }
     let Some(ours) = clipboard::read_clipboard_bytes(crate::vault::exchange::CLIP_FORMAT_ENTRIES)?
@@ -349,19 +428,19 @@ pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), Strin
         return Ok(());
     };
     let ours = Zeroizing::new(ours);
-    let fingerprint = WipeFingerprint::from_bytes(ours.as_slice());
+    let task = WipeTask {
+        format: ClipboardFormat::Entries,
+        fingerprint: WipeFingerprint::from_bytes(ours.as_slice()),
+        sequence: None,
+    };
+    publication.owned = Some((generation, task.clone()));
     drop(ours);
+    if seconds == 0 {
+        return Ok(());
+    }
     ensure_wipe_worker()?;
     scheduler
-        .schedule_reserved(
-            generation,
-            WipeTask {
-                format: ClipboardFormat::Entries,
-                fingerprint,
-                sequence: None,
-            },
-            Duration::from_secs(seconds),
-        )
+        .schedule_reserved(generation, task, Duration::from_secs(seconds))
         .map(|_installed| ())
 }
 
@@ -457,6 +536,11 @@ mod tests {
 
     #[test]
     fn zero_seconds_does_not_start_a_wipe() {
+        if std::env::var("SECPIVOT_CLIPBOARD_LIVE").as_deref() != Ok("1") {
+            eprintln!("skip: live clipboard requires SECPIVOT_CLIPBOARD_LIVE=1");
+            return;
+        }
+        let _guard = lock_clipboard();
         assert!(wipe_scheduler().cancel().is_ok());
         assert!(clipboard_schedule_exchange_wipe(0).is_ok());
     }

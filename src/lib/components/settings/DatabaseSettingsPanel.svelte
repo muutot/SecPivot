@@ -6,6 +6,7 @@
   import Select from "$lib/components/Select.svelte";
   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
   import LocalBackupSettingsCard from "$lib/components/settings/LocalBackupSettingsCard.svelte";
+  import DatabaseSaveDirectoryCard from "$lib/components/settings/DatabaseSaveDirectoryCard.svelte";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
   import EntryDuplicationOptions from "$lib/components/EntryDuplicationOptions.svelte";
 
@@ -112,6 +113,14 @@
 {/if}
 
 <div class="settings-scroll">
+  <DatabaseSaveDirectoryCard />
+  <SettingToggleCard
+    icon="file"
+    label={t(lang, "database.showImportStatus")}
+    description={t(lang, "database.showImportStatusDesc")}
+    checked={s.general.showImportStatusDialog}
+    onchange={(checked) => appSettings.updateGeneral("showImportStatusDialog", checked)}
+  />
   <LocalBackupSettingsCard />
   <section class="setting-card">
     <div class="setting-heading">

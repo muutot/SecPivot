@@ -83,6 +83,13 @@
     />
     <LoggingSettingsCard />
     <SettingToggleCard
+      icon="database"
+      label={t(lang, "settings.showMaintenanceResults")}
+      description={t(lang, "settings.showMaintenanceResultsDesc")}
+      checked={general.showDbMaintenanceResultsDialog}
+      onchange={(checked) => change("showDbMaintenanceResultsDialog", checked)}
+    />
+    <SettingToggleCard
       icon="refresh"
       label={t(lang, "settings.autoReload")}
       description={t(lang, "settings.autoReloadDesc")}

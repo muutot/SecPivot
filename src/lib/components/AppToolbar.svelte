@@ -5,6 +5,7 @@
   import WindowControls from "$lib/components/WindowControls.svelte";
   import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { t } from "$lib/i18n";
+  import { canSaveDatabase, showCloseDatabaseButton } from "$lib/utils/database-actions";
   import type { ToolbarItemVisibility, ToolbarRightId, ToolbarButtonId } from "$lib/types/settings";
 
   interface Props {
@@ -21,6 +22,7 @@
     busy: boolean;
     dirty: boolean;
     readOnly: boolean;
+    sessionCount?: number;
     mobileNavOpen: boolean;
     detailVisible: boolean;
     showDetailOnSelect?: boolean;
@@ -29,6 +31,7 @@
     ontogglenav: () => void;
     onsave: () => void;
     onsaveas: () => void;
+    onclosedatabase?: () => void;
     onlock: () => void;
     onnewentry: () => void;
     onclearsearch: () => void;
@@ -61,6 +64,7 @@
     busy,
     dirty,
     readOnly,
+    sessionCount = 1,
     mobileNavOpen,
     detailVisible,
     showDetailOnSelect = true,
@@ -69,6 +73,7 @@
     ontogglenav,
     onsave,
     onsaveas,
+    onclosedatabase,
     onlock,
     onnewentry,
     onclearsearch,
@@ -111,6 +116,12 @@
   });
 
   const lang = $derived(s.general.language);
+  const saveDisabled = $derived(
+    busy || !canSaveDatabase({ dirty, readOnly }, s.general.disableSaveIfNotModified),
+  );
+  const showCloseDatabase = $derived(
+    showCloseDatabaseButton(sessionCount, s.general.hideCloseDatabaseButton),
+  );
   onMount(() => {
     if (!appWindow || isMobile()) return;
     const sync = (): void => {
@@ -214,7 +225,7 @@
               class="tool-button"
               class:icon-only={iconOnlyButtons}
               onclick={onsave}
-              disabled={busy || !dirty || readOnly}
+              disabled={saveDisabled}
               title={t(lang, "toolbar.save")}
             >
               <AppIcon name="save" size={14} />
@@ -375,7 +386,7 @@
         class="tool-button"
         class:icon-only={iconOnlyButtons}
         onclick={onsave}
-        disabled={busy || !dirty || readOnly}
+        disabled={saveDisabled}
         title={t(lang, "toolbar.save")}
       >
         <AppIcon name="save" size={14} />
@@ -401,6 +412,21 @@
       >
         <AppIcon name="lock" size={14} />
         {#if !iconOnlyButtons}<span class="btn-label">{t(lang, "toolbar.lockLabel")}</span>{/if}
+      </button>
+    {/if}
+    {#if showCloseDatabase && onclosedatabase}
+      <button
+        type="button"
+        class="tool-button"
+        class:icon-only={iconOnlyButtons}
+        onclick={onclosedatabase}
+        disabled={busy}
+        title={t(lang, "toolbar.closeDatabase")}
+        aria-label={t(lang, "toolbar.closeDatabase")}
+      >
+        <AppIcon name="x" size={14} />
+        {#if !iconOnlyButtons}<span class="btn-label">{t(lang, "toolbar.closeDatabaseLabel")}</span
+          >{/if}
       </button>
     {/if}
   </div>
@@ -585,7 +611,7 @@
               class="tool-button"
               class:icon-only={iconOnlyButtons}
               onclick={onsave}
-              disabled={busy || !dirty || readOnly}
+              disabled={saveDisabled}
               title={t(lang, "toolbar.save")}
             >
               <AppIcon name="save" size={14} />

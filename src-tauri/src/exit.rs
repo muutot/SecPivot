@@ -59,6 +59,7 @@ pub(crate) fn handle_request(
                 .close_session_ids()
                 .is_ok_and(|ids| ids.is_empty())
             {
+                let _ = crate::commands::clipboard::clear_our_copy_on_exit(app);
                 return;
             }
         }

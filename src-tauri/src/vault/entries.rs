@@ -666,6 +666,14 @@ impl VaultSession {
         &mut self,
         candidate: Database,
     ) -> Result<VaultState, String> {
+        self.publish_entry_candidate_snapshot(candidate, false)
+    }
+
+    pub(super) fn publish_entry_candidate_snapshot(
+        &mut self,
+        candidate: Database,
+        include_icons: bool,
+    ) -> Result<VaultState, String> {
         let original = self.db.replace(candidate);
         let dirty = self.dirty;
         let revision = self.revision;
@@ -673,7 +681,12 @@ impl VaultSession {
         let cache = self.cached_snapshot.take();
         let pending_reload = self.pending_file_reload.take();
         self.mark_dirty();
-        match self.snapshot_without_icons() {
+        let published = if include_icons {
+            self.snapshot()
+        } else {
+            self.snapshot_without_icons()
+        };
+        match published {
             Ok(state) => Ok(state),
             Err(error) => {
                 self.db = original;

@@ -3,12 +3,16 @@ import { invoke } from "@tauri-apps/api/core";
 import { isAndroid, isTauriRuntime, appSettings, RECENT_FILES_MAX } from "$lib/services/settings";
 import type {
   VaultState,
+  QuickFindResult,
   VaultGroup,
   VaultEntry,
   EntryInput,
   EntrySaveRequest,
   EntrySaveResult,
   EntryDuplicationResult,
+  DatabaseMaintenanceKind,
+  DatabaseMaintenanceOffer,
+  DatabaseMaintenanceResult,
   ImportEntryInput,
   OnePuxImportResult,
   OnePuxCounts,
@@ -104,6 +108,14 @@ export interface VaultLabel {
 }
 
 interface VaultStore {
+  quickFind: (query: string, revision: number, requestId: string) => Promise<QuickFindResult>;
+  cancelQuickFind: (requestId: string) => Promise<void>;
+  databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
+  maintainDatabase: (
+    kind: DatabaseMaintenanceKind,
+    expectedRevision: number,
+    token: string,
+  ) => Promise<DatabaseMaintenanceResult>;
   prepareChangedFile: () => Promise<FileReloadResult>;
   applyChangedFile: (token: string) => Promise<FileReloadResult>;
   subscribe: typeof state.subscribe;
@@ -812,6 +824,56 @@ async function ensureBrowserLoaded(): Promise<VaultState> {
 }
 
 export const vault: VaultStore = {
+  async quickFind(query, revision, requestId): Promise<QuickFindResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featDbSettings");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const result = await backendInvoke<QuickFindResult>("quick_find_entries", {
+      sessionId,
+      query,
+      revision,
+      requestId,
+    });
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error("QUICK_FIND_STALE");
+    return result;
+  },
+  async cancelQuickFind(requestId): Promise<void> {
+    if (isTauriRuntime()) await backendInvoke("cancel_quick_find", { requestId });
+  },
+  async databaseMaintenanceOffer(expectedRevision) {
+    if (!isTauriRuntime()) throw browserUnsupported("maintenance.title");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const offer = await invokeSession<DatabaseMaintenanceOffer>(
+      "database_maintenance_offer",
+      {
+        expectedRevision,
+      },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    return offer;
+  },
+  async maintainDatabase(kind, expectedRevision, token) {
+    if (!isTauriRuntime()) throw browserUnsupported("maintenance.title");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    await appSettings.flush(true);
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    const result = await invokeSession<DatabaseMaintenanceResult>(
+      "maintain_database",
+      {
+        kind,
+        expectedRevision,
+        token,
+      },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    const committed = commitSessionStateAtEpoch(sessionId, epoch, result.state);
+    await refreshTabs();
+    return { ...result, state: committed };
+  },
   async prepareChangedFile(): Promise<FileReloadResult> {
     if (!isTauriRuntime()) return { status: "disabled", token: null, state: null };
     const sessionId = captureSessionId();
@@ -1200,7 +1262,8 @@ export const vault: VaultStore = {
     });
   },
 
-  /** Persist dirty changes; `force` overwrites a detected remote conflict.
+  /** Persist the captured database, including an explicit clean save;
+   *  `force` overwrites a detected remote conflict.
    *  Rejects with the `REMOTE_CHANGED\n` sentinel when remote bytes moved. */
   async save(force = false): Promise<VaultState> {
     if (isTauriRuntime()) {

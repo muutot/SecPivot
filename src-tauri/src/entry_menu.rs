@@ -752,6 +752,14 @@ async fn perform(
             .map_err(|_| "ENTRY_MENU_EXECUTION_FAILED".to_owned())?;
         }
         Prepared::Copied(generation) => {
+            use crate::commands::window_copy::CopyWindowAction;
+            let copy_action = if config.general.minimize_after_clipboard_copy {
+                Some(CopyWindowAction::Minimize)
+            } else if config.general.drop_to_back_after_clipboard_copy {
+                Some(CopyWindowAction::DropToBack)
+            } else {
+                None
+            };
             let deadline = if config.security.clipboard_clear_seconds > 0 {
                 Some(
                     Instant::now()
@@ -789,7 +797,7 @@ async fn perform(
                 crate::commands::vault::cleanup_closed_workspace(app);
                 let _ = app.emit("browser-vault-changed", ());
             }
-            finish_copy(app, &target, generation, deadline, locking);
+            finish_copy(app, &target, generation, deadline, locking, copy_action);
         }
     }
 
@@ -806,6 +814,7 @@ fn finish_copy(
     generation: u64,
     deadline: Option<Instant>,
     locked: bool,
+    copy_action: Option<crate::commands::window_copy::CopyWindowAction>,
 ) {
     let active = app.state::<Mutex<VaultSession>>();
     let Ok(active) = active.lock() else {
@@ -829,11 +838,14 @@ fn finish_copy(
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
             return false;
         }
-        if config.general.drop_to_back_after_clipboard_copy {
-            let _ = crate::platform::focus::drop_main_to_back(&window);
-        }
-        if locked && config.security.minimize_after_locking {
+        use crate::commands::window_copy::CopyWindowAction;
+        let current = crate::commands::window_copy::current_action(app);
+        if (copy_action == Some(CopyWindowAction::Minimize) && current == copy_action)
+            || (locked && config.security.minimize_after_locking)
+        {
             let _ = window.minimize();
+        } else if copy_action == Some(CopyWindowAction::DropToBack) && current == copy_action {
+            let _ = crate::platform::focus::drop_main_to_back(&window);
         }
         true
     });

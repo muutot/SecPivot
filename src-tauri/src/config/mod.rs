@@ -13,6 +13,8 @@ mod tests;
 mod autotype_safety_tests;
 
 #[cfg(test)]
+mod options_integration_tests;
+#[cfg(test)]
 mod window_search_tests;
 
 /// Recent-files cap; aligned with KeePass's `AceMru::DefaultMaxItemCount` (12).

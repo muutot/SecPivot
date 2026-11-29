@@ -23,6 +23,7 @@ globalThis.__TAURI_INTERNALS__ = {
   },
 };
 const { pickImportFile } = await import("../src/lib/services/io.ts");
+const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
 
@@ -128,5 +129,6 @@ test("a file-read error reports only in the current view", async () => {
     null,
   );
   assert.equal(host.notices.length, 1);
-  assert.match(host.notices[0], /synthetic provider error/);
+  assert.equal(host.notices[0], t("zh-CN", "io.readFailedGeneric"));
+  assert.ok(!host.notices[0].includes("synthetic provider error"));
 });

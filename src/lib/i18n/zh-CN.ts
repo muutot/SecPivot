@@ -3,6 +3,24 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "database.saveDirectory": "数据库默认保存目录",
+  "database.saveDirectoryDesc":
+    "用于桌面数据库新建和另存为。清空并应用可恢复系统默认；移动端使用文档选择器。",
+  "database.saveDirectoryDefault": "系统默认目录",
+  "database.saveDirectoryBrowse": "选择目录",
+  "database.saveDirectoryInvalid": "请输入绝对本地目录，或清空以使用系统默认。",
+  "database.saveDirectoryFailed": "无法应用或选择目录，请重试。",
+  "database.showImportStatus": "显示导入状态",
+  "database.showImportStatusDesc": "在读取、解析和导入期间显示状态窗口；默认关闭。",
+  "io.importStatusTitle": "正在导入",
+  "io.importStatusDescription": "请等待导入完成。",
+  "io.importPhase.reading": "正在读取文件…",
+  "io.importPhase.parsing": "正在解析导入内容…",
+  "io.importPhase.groups": "正在准备分组…",
+  "io.importPhase.applying": "正在添加条目…",
+  "io.importPhase.processing": "正在读取并导入文件…",
+  "io.importFailedGeneric": "导入失败，请检查文件格式与数据库状态后重试。",
+  "io.readFailedGeneric": "无法读取导入文件，请重试。",
   "pick.empty": "没有匹配目标窗口的条目。请关闭此窗口，调整窗口关联或匹配选项后重试。",
   "autoType.cancelOnWindowChange": "目标窗口变化时取消",
   "autoType.cancelOnWindowChangeDesc": "从回放开始后，前台窗口身份变化即停止余下输入。",
@@ -165,6 +183,8 @@ export const zhCN = {
   "toolbar.newEntryLabel": "条目",
   "toolbar.save": "保存数据库 (Ctrl+S)",
   "toolbar.saveLabel": "保存",
+  "toolbar.closeDatabase": "关闭当前数据库",
+  "toolbar.closeDatabaseLabel": "关闭数据库",
   "toolbar.saveAs": "保存到新文件，后续保存使用新文件",
   "toolbar.saveAsLabel": "另存为",
   "toolbar.lock": "锁定数据库",
@@ -193,6 +213,7 @@ export const zhCN = {
   "table.resizeColumn": "调整列宽",
   "table.listLabel": "条目列表",
   "table.noMatch": "没有匹配的条目",
+  "table.searching": "正在搜索…",
   "table.emptyGroup": "这个分组还没有条目",
   "table.adjustSearch": "尝试调整搜索关键词",
   "table.createEntryHint": "点击右上角「条目」新建一条",
@@ -486,6 +507,42 @@ export const zhCN = {
   "settings.focusSearchOnTypeDesc":
     "在主窗口直接输入字符时自动聚焦搜索框，并把该字符填入搜索内容；快捷键不受影响",
   "settings.iconOnly": "工具栏仅显示图标",
+  "settings.disableSaveIfNotModified": "数据库未修改时禁用保存",
+  "settings.disableSaveIfNotModifiedDesc":
+    "同时控制工具栏、菜单和快捷键保存。默认关闭，可再次写入未修改的数据库，仍执行原有冲突检查。",
+  "settings.hideCloseDatabaseButton": "单库时隐藏关闭数据库按钮",
+  "settings.hideCloseDatabaseButtonDesc":
+    "多个数据库打开时仍显示工具栏关闭按钮，关闭沿用保存、放弃或取消流程；标签页关闭按钮保持可用。",
+  "settings.listGrouping": "条目列表分组",
+  "settings.listGroupingDesc":
+    "自动模式在搜索、全部条目或包含子组的视图中分组；开启始终按所属分组显示，关闭使用平面列表并对所有条目统一排序。",
+  "settings.listGroupingAuto": "自动",
+  "settings.listGroupingOn": "开启",
+  "settings.listGroupingOff": "关闭",
+  "settings.entrySelGroupSel": "选中条目时选中所属分组",
+  "settings.entrySelGroupSelDesc":
+    "在分组树中选中并显示首个选中条目的所属分组，保留当前列表与搜索结果；直接选择分组仍会切换列表范围。",
+  "settings.showMaintenanceResults": "显示数据库维护结果",
+  "settings.showMaintenanceResultsDesc":
+    "使用弹窗显示清理数量，关闭后仍显示完成提示并保留所有删除确认。",
+  "maintenance.title": "数据库维护",
+  "maintenance.duplicateEntries": "删除重复条目…",
+  "maintenance.duplicateEntriesConfirm":
+    "永久删除标准/自定义字段值、附件名称和字节相同的条目，忽略保护标志。保留最近修改的副本，优先保留回收站外条目；日期相同保留数据库顺序靠后的条目。不比较或合并历史、标签、图标和自动填充设置，因此可能丢失不同的版本或设置。修改需正常保存数据库后才写入文件。",
+  "maintenance.emptyGroups": "删除空分组…",
+  "maintenance.unusedIcons": "删除未使用自定义图标…",
+  "maintenance.emptyGroupsConfirm":
+    "永久删除没有条目且没有保留子组的所有分组，包括空的回收站与模板分组。保留根组及非空内容，修改在保存数据库前不会写入文件。",
+  "maintenance.unusedIconsConfirm":
+    "删除分组、当前条目及条目历史均未使用的自定义图标，保留内置和被引用图标，修改在保存数据库前不会写入文件。",
+  "maintenance.resultTitle": "数据库维护结果",
+  "maintenance.deleted": "已清理 {count} 个对象。",
+  "maintenance.working": "正在清理数据库…",
+  "maintenance.preparing": "正在检查当前数据库…",
+  "maintenance.failed": "数据库维护未完成；如果数据库已改变，请关闭此弹窗后重新确认。",
+  "maintenance.run": "执行维护",
+  "maintenance.hideNextResults": "不再显示维护结果弹窗",
+  "maintenance.hideNextResultsDesc": "仍保留完成提示与删除确认，可在常规设置中重新开启结果弹窗。",
   "settings.iconOnlyDesc": "控制按钮只显示图标，按钮名称在鼠标悬浮时提示",
   "settings.showGroupIcon": "显示分组图标",
   "settings.showGroupIconDesc": "在分组名称前显示文件夹图标",
@@ -497,6 +554,12 @@ export const zhCN = {
   "settings.showSeparators": "显示子分组分隔线",
   "settings.showSeparatorsDesc": "在条目列表中为每个子分组添加分隔标题，排序仅在组内进行",
   "settings.alternatingRows": "条目行交替底色",
+  "settings.alternatingRowColor": "交替行背景颜色",
+  "settings.alternatingRowColorDesc":
+    "留空跟随当前主题，也可选择自定义颜色。选中和悬停行保留原有颜色。",
+  "settings.entryListAutoResizeColumns": "自动适配条目列宽",
+  "settings.entryListAutoResizeColumnsDesc":
+    "列表或窗口变化时等分可用宽度。手动调整保持到下一次变化；列较多时保留最小宽度并滚动。",
   "settings.alternatingRowsDesc": "KeePass 对齐：奇偶行使用不同底色，便于横向阅读",
   "settings.groupTreeLines": "分组树连接线",
   "settings.groupTreeLinesDesc": "KeePass 对齐：在嵌套分组前显示层级连接线",
@@ -509,6 +572,9 @@ export const zhCN = {
   "settings.alwaysOnTop": "窗口始终置顶",
   "settings.escapeAction": "Esc 按键操作",
   "settings.dropAfterCopy": "复制后退后台",
+  "settings.minimizeAfterCopy": "复制后最小化",
+  "settings.minimizeAfterCopyDesc":
+    "Windows：条目字段或验证码复制成功后最小化。先完成保存与锁定；取消或失败保持窗口。此项优先于复制后退后台。",
   "settings.dropAfterCopyDesc":
     "Windows：复制条目字段或验证码成功后，将焦点交给后方可用窗口。复制后锁定先处理保存提示；取消或失败不退后台，锁定后最小化仍按原设置执行。",
   "settings.escapeActionDesc": "对话框、菜单和内联编辑优先处理 Esc。锁定和退出沿用保存或取消提示。",
@@ -768,6 +834,15 @@ export const zhCN = {
   "keyboard.title": "快捷键",
   "keyboard.desc": "全局自动填充热键与常用操作的窗口内快捷键。",
   "keyboard.autoType": "全局自动填充热键",
+  "keyboard.checkHotKeys": "提醒波兰键盘 Ctrl+Alt+A 冲突",
+  "keyboard.checkHotKeysDesc":
+    "Windows 下，全局自动填充热键占用波兰键盘 AltGr+A 字符时提醒。默认开启；其他热键和键盘布局不受影响。",
+  "keyboard.conflictTitle": "Ctrl+Alt+A 键盘冲突",
+  "keyboard.conflictDesc":
+    "当前波兰键盘布局使用 AltGr+A 输入“{character}”。全局自动填充热键 Ctrl+Alt+A 可能导致无法输入这个字符。",
+  "keyboard.conflictHint": "如果需要输入这个字符，请在快捷键设置中更换全局自动填充热键。",
+  "keyboard.conflictNoShow": "不再显示此提醒",
+  "keyboard.conflictSaveFailed": "未能保存提醒偏好。检测仍然开启，可重试或关闭提醒。",
   "keyboard.autoTypePassword": "全局仅填密码热键",
   "keyboard.autoTypePasswordDesc":
     "按自动填充偏好匹配目标窗口，只填写密码，不发送回车。分配热键后启用。",
@@ -834,6 +909,9 @@ export const zhCN = {
   "security.expirySoonDays": "即将过期天数",
   "security.expirySoonDaysDesc": "KeePass 对齐（默认 7 天）：在此天数内到期的条目计入提醒，0 关闭",
   "security.clearOnLock": "锁定后清空剪贴板",
+  "security.clipboardClearOnExit": "退出时清理本端复制内容",
+  "security.clipboardClearOnExitDesc":
+    "Windows：保存并确认退出后，仅在文本或条目仍匹配本端最近一次复制时清理。默认开启，定时清理关闭时也有效；内容已改变则保留。",
   "security.clearOnLockDesc": "锁定数据库时立即清除剪贴板中的密码",
   "security.minimizeTray": "关闭窗口时最小化到托盘",
   "security.minimizeTrayDesc": "点击关闭按钮转入系统托盘而非退出",
@@ -994,6 +1072,22 @@ export const zhCN = {
   "welcome.nameConflict": "同一协议下的配置名不允许重复",
   "timeline.totp": "TOTP",
   "attachment.sessionChanged": "数据库会话已切换",
+  "attachment.textOptions": "文本显示选项…",
+  "settings.previewWordWrap": "文本附件自动换行",
+  "settings.previewWordWrapDesc":
+    "在内存附件预览中将长行折到下一行；关闭后可横向滚动，不修改附件字节。",
+  "settings.previewFont": "文本附件字体",
+  "settings.previewFontDesc":
+    "立即用于纯文本附件预览，仅使用本机字体；不改变附件内容或外部编辑器设置。",
+  "settings.previewFontFamily": "字体族",
+  "settings.previewFontSize": "字号",
+  "settings.previewFontDefault": "跟随界面",
+  "settings.previewFontMono": "等宽字体",
+  "settings.previewFontSans": "无衬线字体",
+  "settings.previewFontSerif": "衬线字体",
+  "settings.previewFontBold": "粗体",
+  "settings.previewFontItalic": "斜体",
+  "settings.previewFontReset": "使用默认字体",
   "attachment.truncatedSuffix": " · 预览已截断",
   "attachment.loading": "正在加载预览…",
   "attachment.binary": "该附件为二进制文件，无法在内存中预览；可保存到本地后用外部程序打开。",
@@ -1102,6 +1196,13 @@ export const zhCN = {
   "database.localBackup": "本地保存备份",
   "settings.autoReload": "自动加载外部数据库变化",
   "settings.quickFindExcludeExpired": "快速搜索排除过期条目",
+  "settings.quickFindSearchInPasswords": "快速搜索包含密码",
+  "settings.quickFindSearchInPasswordsDesc":
+    "在原生快速搜索中匹配密码。默认关闭；前端只收到匹配条目 ID，密码继续保持隐藏。",
+  "settings.quickFindDerefData": "快速搜索展开字段引用",
+  "settings.quickFindDerefDataDesc":
+    "搜索展开后的字段和支持的引用；即使直接密码搜索关闭，引用仍可能包含密码。默认关闭；不执行命令或宏。",
+  "search.quickFindFailed": "快速搜索未能完成，请缩短查询内容或重试。",
   "settings.quickFindExcludeExpiredDesc":
     "默认关闭。工具栏文字搜索隐藏已过期条目；普通浏览与高级搜索仍使用各自的筛选条件。",
   "settings.autoReloadDesc":

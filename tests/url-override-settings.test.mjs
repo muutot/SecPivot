@@ -57,6 +57,7 @@ test("legacy integration config loads an empty global template without changing 
     autoTypeMatching: DEFAULT_APP_SETTINGS.integration.autoTypeMatching,
     searchKeyFiles: true,
     searchKeyFilesOnRemovableMedia: false,
+    checkHotKeys: true,
     urlOverride: "",
   });
   assert.equal(
@@ -64,6 +65,27 @@ test("legacy integration config loads an empty global template without changing 
       .urlOverride,
     "",
   );
+});
+
+test("hotkey warnings default enabled, reject malformed values and persist independently of URL rules", async () => {
+  assert.equal(DEFAULT_APP_SETTINGS.integration.checkHotKeys, true);
+  for (const value of [undefined, null, 0, "false", {}]) {
+    assert.equal(
+      normalizeSettings({ integration: { checkHotKeys: value } }).integration.checkHotKeys,
+      true,
+    );
+  }
+  const rules = get(appSettings).integration.customOverrides;
+  const template = get(appSettings).integration.urlOverride;
+  for (const enabled of [false, true]) {
+    appSettings.updateIntegration("checkHotKeys", enabled);
+    await appSettings.flush();
+    await appSettings.initialize();
+    assert.equal(persisted.integration.checkHotKeys, enabled);
+    assert.equal(get(appSettings).integration.checkHotKeys, enabled);
+    assert.deepEqual(get(appSettings).integration.customOverrides, rules);
+    assert.equal(get(appSettings).integration.urlOverride, template);
+  }
 });
 
 test("global template publishes immediately and survives disabled persistence/reload exactly", async () => {

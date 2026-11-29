@@ -124,6 +124,27 @@ pub struct FontSizes {
     pub card_preview: i32,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DataEditorFont {
+    pub family: String,
+    /// Zero follows the shared secondary UI text size; explicit values are px.
+    pub size: i32,
+    pub bold: bool,
+    pub italic: bool,
+}
+
+impl Default for DataEditorFont {
+    fn default() -> Self {
+        Self {
+            family: "default".into(),
+            size: 0,
+            bold: false,
+            italic: false,
+        }
+    }
+}
+
 impl Default for FontSizes {
     fn default() -> Self {
         Self {
@@ -381,6 +402,15 @@ impl Default for ToolbarItemVisibility {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ListGroupingMode {
+    #[default]
+    Auto,
+    On,
+    Off,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GeneralSettings {
@@ -393,6 +423,8 @@ pub struct GeneralSettings {
     #[serde(default = "default_true")]
     pub show_descriptions: bool,
     pub font_sizes: FontSizes,
+    pub data_editor_word_wrap: bool,
+    pub data_editor_font: DataEditorFont,
     pub window_effect: String,
     pub window_opacity: i32,
     /// Keep the main window above other windows (KeePass Interface option).
@@ -402,9 +434,16 @@ pub struct GeneralSettings {
     pub escape_action: String,
     /// KeePass MainWindow.DropToBackAfterClipboardCopy, Windows only.
     pub drop_to_back_after_clipboard_copy: bool,
+    /// KeePass MainWindow.MinimizeAfterClipboardCopy; Windows, default off.
+    pub minimize_after_clipboard_copy: bool,
     #[serde(default = "default_true")]
     pub remember_last_database: bool,
     pub auto_reload_changed_files: bool,
+    /// KeePass UI.ShowDbMntncResultsDialog; status feedback is independent.
+    pub show_db_maintenance_results_dialog: bool,
+    /// KeePass UI.ShowImportStatusDialog; status during import, not a result preference.
+    #[serde(deserialize_with = "deserialize_import_status_preference")]
+    pub show_import_status_dialog: bool,
     pub recent_files: Vec<String>,
     /// Display names for recent entries whose path has no readable file name
     /// (Android `content://` document URIs). Keyed by the recent-file path.
@@ -417,6 +456,10 @@ pub struct GeneralSettings {
     pub panel_widths: PanelWidths,
     /// Toolbar control buttons show icons only (labels on hover tooltips).
     pub icon_only_buttons: bool,
+    /// KeePass DisableSaveIfNotModified: a clean manual save remains available by default.
+    pub disable_save_if_not_modified: bool,
+    /// KeePass HideCloseDatabaseButton: hides only the single-database toolbar action.
+    pub hide_close_database_button: bool,
     /// Collect lower-frequency toolbar actions in a shared More menu (legacy, kept for migration).
     pub toolbar_overflow_menu: bool,
     /// Per-item visibility for secondary actions (toolbar + window controls).
@@ -454,11 +497,18 @@ pub struct GeneralSettings {
     pub start_minimized_and_locked: bool,
     pub focus_quick_find_on_restore: bool,
     pub focus_quick_find_on_untray: bool,
+    pub quick_find_search_in_passwords: bool,
+    pub quick_find_deref_data: bool,
     /// KeePass MainWindow.ShowEntriesOfSubGroups; ordinary browsing, default off.
     pub show_entries_of_sub_groups: bool,
     /// KeepPass-style subgroup separator line above each group's entries (default on).
     #[serde(default = "default_true")]
     pub show_group_separators: bool,
+    /// Missing on old configs: migrate the previous separator flag once.
+    #[serde(default)]
+    pub list_grouping: Option<ListGroupingMode>,
+    /// Select an entry's parent in the tree without replacing the list view.
+    pub entry_sel_group_sel: bool,
     /// Font color for the subgroup separator line (hex, empty = --text-muted).
     #[serde(default)]
     pub group_separator_color: String,
@@ -466,6 +516,10 @@ pub struct GeneralSettings {
     /// `EntryListAlternatingBgColors`). Default off.
     #[serde(default)]
     pub alternating_row_colors: bool,
+    /// Empty uses the theme; optional #RRGGBB / #RRGGBBAA custom zebra color.
+    pub alternating_row_color: String,
+    /// KeePass MainWindow.EntryListAutoResizeColumns; default off.
+    pub entry_list_auto_resize_columns: bool,
     /// Draw connector lines in the group tree (KeePass `TreeViewShowLines`).
     #[serde(default)]
     pub group_tree_lines: bool,
@@ -523,19 +577,26 @@ impl Default for GeneralSettings {
             density: DensitySettings::default(),
             show_descriptions: true,
             font_sizes: FontSizes::default(),
+            data_editor_word_wrap: true,
+            data_editor_font: DataEditorFont::default(),
             window_effect: "off".into(),
             window_opacity: 100,
             always_on_top: false,
             escape_action: "lock".into(),
             drop_to_back_after_clipboard_copy: false,
+            minimize_after_clipboard_copy: false,
             remember_last_database: true,
             auto_reload_changed_files: false,
+            show_db_maintenance_results_dialog: true,
+            show_import_status_dialog: false,
             recent_files: Vec::new(),
             recent_file_names: std::collections::HashMap::new(),
             window_width: 1100,
             window_height: 720,
             panel_widths: PanelWidths::default(),
             icon_only_buttons: false,
+            disable_save_if_not_modified: false,
+            hide_close_database_button: true,
             mobile_columns: false,
             toolbar_overflow_menu: cfg!(any(target_os = "android", target_os = "ios")),
             toolbar_items: Some(ToolbarItemVisibility::default()),
@@ -552,10 +613,16 @@ impl Default for GeneralSettings {
             start_minimized_and_locked: false,
             focus_quick_find_on_restore: false,
             focus_quick_find_on_untray: false,
+            quick_find_search_in_passwords: false,
+            quick_find_deref_data: false,
             show_entries_of_sub_groups: false,
             show_group_separators: true,
+            list_grouping: Some(ListGroupingMode::Auto),
+            entry_sel_group_sel: true,
             group_separator_color: String::new(),
             alternating_row_colors: false,
+            alternating_row_color: String::new(),
+            entry_list_auto_resize_columns: false,
             group_tree_lines: false,
             show_full_path_in_title: false,
             copy_urls_instead_of_opening: false,
@@ -607,6 +674,8 @@ pub struct SecuritySettings {
     pub lock_on_minimize_to_tray: bool,
     #[serde(default = "default_true")]
     pub clear_on_lock: bool,
+    /// KeePass AceSecurity.ClipboardClearOnExit; independent of lock clearing.
+    pub clipboard_clear_on_exit: bool,
     pub lock_after_action: bool,
     pub lock_on_focus_loss: bool,
     /// Default expiry for newly created entries, in days (0 = never expire).
@@ -663,6 +732,7 @@ impl Default for SecuritySettings {
             minimize_to_tray: true,
             lock_on_minimize_to_tray: false,
             clear_on_lock: true,
+            clipboard_clear_on_exit: true,
             lock_after_action: false,
             lock_on_focus_loss: false,
             default_expire_days: 0,
@@ -742,6 +812,9 @@ pub struct DatabaseDefaults {
     /// File extension used as the default in "另存为" and as the fallback
     /// extension when a backup target has none. Stored without the leading dot.
     pub file_extension: String,
+    /// KeePass Defaults.FileSaveAsDirectory; database picker hint only.
+    #[serde(deserialize_with = "deserialize_database_save_directory")]
+    pub file_save_as_directory: String,
 }
 
 impl Default for DatabaseDefaults {
@@ -755,6 +828,7 @@ impl Default for DatabaseDefaults {
             generator: PasswordGeneratorSettings::default(),
             generator_profiles: Vec::new(),
             file_extension: "kdbx".into(),
+            file_save_as_directory: String::new(),
         }
     }
 }
@@ -1131,6 +1205,8 @@ pub const BUILT_IN_URL_OVERRIDES: &[BuiltInOverride] = &[
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct IntegrationSettings {
+    /// KeePass CheckCtrlAltA: the Polish AltGr+A warning, not registration probing.
+    pub check_hot_keys: bool,
     pub auto_type_matching: AutoTypeMatchingSettings,
     pub auto_type_safety: AutoTypeSafetySettings,
     /// KeePass drive-root keyfile suggestions, without reading key contents.
@@ -1154,6 +1230,7 @@ impl Default for IntegrationSettings {
         Self {
             auto_type_matching: AutoTypeMatchingSettings::default(),
             auto_type_safety: AutoTypeSafetySettings::default(),
+            check_hot_keys: true,
             search_key_files: true,
             search_key_files_on_removable_media: false,
             url_override_enabled: true,
@@ -1619,6 +1696,17 @@ fn normalize_generator_profiles(
 
 /// Apply the same range/default rules as the frontend normalizer.
 pub fn normalize_config(mut config: AppConfig) -> AppConfig {
+    let grouping =
+        config
+            .general
+            .list_grouping
+            .unwrap_or(if config.general.show_group_separators {
+                ListGroupingMode::Auto
+            } else {
+                ListGroupingMode::Off
+            });
+    config.general.list_grouping = Some(grouping);
+    config.general.show_group_separators = grouping != ListGroupingMode::Off;
     config.local_backup.count = config.local_backup.count.clamp(1, 50);
     config.local_backup.template = config.local_backup.template.trim().to_owned();
     if config.local_backup.template.is_empty() {
@@ -1647,6 +1735,15 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         *preset = normalize_colors(std::mem::take(preset));
     }
     config.general.font_sizes.base = clamp_i32(config.general.font_sizes.base, 11, 20, 14);
+    config.general.data_editor_font.family = match config.general.data_editor_font.family.as_str() {
+        "default" | "mono" | "sans" | "serif" => config.general.data_editor_font.family,
+        _ => "default".into(),
+    };
+    if config.general.data_editor_font.size != 0
+        && !(8..=32).contains(&config.general.data_editor_font.size)
+    {
+        config.general.data_editor_font.size = 0;
+    }
     config.general.font_sizes.secondary = clamp_i32(config.general.font_sizes.secondary, 9, 16, 11);
     config.general.font_sizes.card_title =
         clamp_i32(config.general.font_sizes.card_title, 11, 18, 13);
@@ -1671,6 +1768,7 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
     config.general.entry_columns = normalize_entry_columns(config.general.entry_columns);
     config.general.saved_searches = normalize_saved_searches(config.general.saved_searches);
     config.general.group_separator_color = valid_hex(&config.general.group_separator_color, "");
+    config.general.alternating_row_color = valid_hex(&config.general.alternating_row_color, "");
 
     let all_builtin_flags: u64 = BUILT_IN_URL_OVERRIDES.iter().map(|o| o.flag).sum();
     config.integration.built_in_overrides_enabled &= all_builtin_flags;
@@ -1727,6 +1825,8 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
     config.database.generator_profiles =
         normalize_generator_profiles(config.database.generator_profiles);
     config.database.file_extension = normalize_file_extension(&config.database.file_extension);
+    config.database.file_save_as_directory =
+        normalize_database_save_directory(&config.database.file_save_as_directory);
 
     // Mirror the frontend clamp (0..=30 days) so a hand-edited config.json
     // cannot apply an absurd SRP session lifetime until the next save.
@@ -1916,6 +2016,57 @@ fn normalize_remote_profile_path(path: &str) -> Option<String> {
 
 /// Sanitize a user-supplied file extension: drop the leading dot, keep only
 /// alphanumeric characters, fall back to `kdbx` when nothing remains.
+fn deserialize_import_status_preference<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_bool().unwrap_or(false))
+}
+
+fn deserialize_database_save_directory<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(normalize_database_save_directory(
+        value.as_str().unwrap_or(""),
+    ))
+}
+
+/// Portable absolute local paths; keep legitimate spaces and never probe the filesystem.
+pub(crate) fn normalize_database_save_directory(value: &str) -> String {
+    if value.encode_utf16().count() > 4096 || value.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
+    {
+        return String::new();
+    }
+    let bytes = value.as_bytes();
+    let invalid_windows = |part: &str| part.chars().any(|c| "<>:\"|?*".contains(c));
+    let valid = if bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/')
+    {
+        !invalid_windows(&value[2..])
+    } else if let Some(path) = value
+        .strip_prefix("\\\\")
+        .or_else(|| value.strip_prefix("//"))
+    {
+        let mut parts = path.splitn(3, ['\\', '/']);
+        let valid_component = |part: &str| !part.is_empty() && !matches!(part, "." | "..");
+        parts.next().is_some_and(valid_component)
+            && parts.next().is_some_and(valid_component)
+            && !invalid_windows(value)
+    } else {
+        value.starts_with('/')
+    };
+    if valid {
+        value.to_owned()
+    } else {
+        String::new()
+    }
+}
+
 pub(crate) fn normalize_file_extension(ext: &str) -> String {
     let cleaned: String = ext
         .trim()

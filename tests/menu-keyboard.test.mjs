@@ -239,6 +239,8 @@ test("page capture shortcuts respect menus owned by recursive group components",
         "timelineOpen",
         "hibpOpen",
         "faviconDialog",
+        "maintenancePrompt",
+        "importStatus",
       ].map((key) => [key, null]),
     ),
     effectiveShortcuts,
@@ -268,6 +270,15 @@ test("page capture shortcuts respect menus owned by recursive group components",
   context.$fileReloadApplying = true;
   context.handleShortcutKeydown(event);
   assert.equal(context.saves, 1, "native reload commit must block overlapping shortcut actions");
+  context.$fileReloadApplying = false;
+  for (const key of ["maintenancePrompt", "importStatus"]) {
+    context[key] = { id: Symbol("synthetic-owner"), busy: false };
+    context.handleShortcutKeydown(event);
+    assert.equal(context.saves, 1, `${key} blocks Save independently of busy and native menus`);
+    context[key] = null;
+  }
+  context.handleShortcutKeydown(event);
+  assert.equal(context.saves, 2, "dismissed command surfaces release Save ownership");
 });
 
 test("consumed menu keys refresh the actual idle deadline and cleanup removes the activity listener", () => {

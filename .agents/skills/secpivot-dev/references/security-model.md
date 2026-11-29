@@ -1,5 +1,31 @@
 # Security Model
 
+Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
+
+Quick Find private search keeps passwords and expanded references in native
+session memory. Its main-only command returns matched IDs plus nonsecret
+revision/preferences, never matched values or query text. Saved native config
+controls direct password search; renderer arguments cannot enable it. Both new
+options default off. Dereference is an independent opt-in and can match a
+password referenced from another searchable field even with direct password
+search off; the visible setting explains this.
+
+Query/field/term/lowercase/expansion buffers use Zeroizing; url::Url serialized
+storage is moved into Zeroizing at Drop. Third-party parser temporaries and
+framework IPC copies are not whole-process erasure evidence. Static errors,
+bounded work, request cancellation, revision/epoch/view guards and exclusion
+of recycle-bin reference targets prevent partial or stale result publication.
+Expansion is read-only: commands/macros/OTP/environment values never execute.
+No query/result cache persists. Native domain/config/controller and synthetic UI checks pass; complete AppHandle concurrency, resolver oracle and real IPC/interoperability remain partial.
+
+The text-preview settings carry only bounded font metadata and wrapping
+preferences in config. Family maps to a fixed local stack, never arbitrary CSS
+or a remote font URL. AttachmentPreviewDialog still displays escaped plain text
+from its existing in-memory preview; font/wrap/reset never rewrite attachment
+bytes, create temp files or invoke external editors. Resource replacement/close
+removes the nested display-options dialog. These changes do not expand native
+secret reads or claim whole-process buffer erasure. Config/control/runtime/text integrity synthetic checks pass; full rich-text/content editing and native WebView/provider behavior are separate.
+
 Auto-Type keyboard replay and TCATO share a replay admission coordinator.
 Default allowInterleaved=false refuses busy input instead of queuing it;
 allowInterleaved=true explicitly permits overlap. Every admitted operation holds
@@ -44,6 +70,72 @@ IDs cannot consume a newer ticket. Native event handling uses active.try_lock
 so optional focus does not block a busy database. Tickets contain no field text,
 password, key, window title or persistent focus state. Quick-search input,
 replacement requests, unmount and view changes revoke delayed focus callbacks.
+
+The Polish Ctrl+Alt+A warning is a read-only layout query, never a keyboard
+injection or actual key-state read. It uses a fabricated256-byte state, bounded
+8 UTF-16 output and the main HWND's thread layout. RtlGetVersion gates the
+ToUnicodeEx no-state-change flag to Windows10 1607+; earlier systems skip probing
+instead of changing dead-key state. No vault, credential, foreground title or
+user input is returned/logged. Control/bidi output is replaced with a safe label.
+Frontend focus/settings epochs and native re-query invalidate obsolete prompts;
+only confirmed successful persistence switches off future checking.
+
+ClipboardClearOnExit defaults on and is independent of clearOnLock and the
+timed clipboard delay. Only an approved native exit with an empty workspace
+attempts Windows clear of the currently owned generation/content. Native text
+also checks its committed sequence. Cancelled/failed close never clears here;
+clipboard errors preserve exit behavior. The additional owned record contains
+a zeroizing fingerprint/format/optional sequence only, never copied plaintext
+or binary payload, and zero delay still supports this exit policy. It is kept
+only in session memory and released on replacement/clear/cancel/successful wipe.
+Renderer text and binary ownership remain content-hash based; external identical
+copies and pending renderer/plugin writes at final teardown are not claimed
+as fully isolated. No user vault or provider was used. The initial old zero-second test attempted a Windows binary clipboard read and returned Err; no content was logged/persisted. All later live clipboard tests require explicit opt-in.
+
+MinimizeAfterClipboardCopy defaults off, is Windows-only, and takes priority
+over DropToBackAfterClipboardCopy. Captured action, clipboard generation,
+timeout and session lifetime/revision plus frontend view/epoch checks prevent
+stale action reuse. Sensitive copy completes native save/close first; cancellation
+or failure leaves the window action unapplied. Native menu copies share these
+rules. Synthetic captured-action/publication/config/UI checks pass; final AppHandle dispatch and real OS verification remain partial.
+
+Save/close batch: the clean-save preference does not force overwrite or
+bypass read-only/remote conflict/repair/close guards. Manual save keeps existing
+source-session/epoch and busy operation checks. Toolbar Close captures a view
+before dispatch and uses closeTab for that id, with config flush, existing native
+save/discard/cancel, credential cleanup and session promotion. Failure feedback
+and busy cleanup are view-bound. This adds no OS clipboard or credential access.
+Existing native close regressions/current page stale-callback checks pass; dedicated clean-save persistence and full toolbar-close interaction remain partial.
+
+Database maintenance passes native domain/KDBX and synthetic worker/UI checks; independent official and complete budget/collision evidence remains partial.
+Native offer/mutation carry only lifetime token, revision, kind, count and masked
+VaultState. Password/custom values and binary bytes are borrowed solely during
+native comparison; salted transient fingerprints are never logged, persisted,
+sent through IPC or treated as equality proof. Actual bytes decide collisions.
+Analysis refuses excessive objects/fields/binaries/steps/bytes or its five-second
+deadline before any candidate clone/removal. Deadline does not bound subsequent
+clone/vendor cleanup/snapshot work. A single blocking worker rechecks explicit
+session/lifetime/revision/writable admission and retains save serialization.
+The blocking closure owns both permits until completion; cancelling its caller
+cannot release save serialization while a prepared candidate can still publish.
+The original remains untouched until one prepared candidate publishes; failure
+restores database, dirty/revision/time/cache and pending reload. No-op is inert.
+Duplicate removal is permanent, ignores protection and does not merge historical
+or other metadata; the confirmation states potential loss. Empty special groups
+are included while root is preserved and native meta pointers are cleaned.
+Unused icons retain actual current/history/group and conservative reverse refs,
+then publish a complete icon snapshot. Renderer confirmation/replies are guarded
+by view/epoch and operation identity; prepared offers may be cancelled. The result
+preference never suppresses destructive confirmation. This batch uses neither
+user vaults nor shared clipboard/input; synthetic worker/domain/KDBX/runtime coverage passes, while independent official, complete budget/collision and real provider coverage remain partial; no whole-process memory-erasure or client claim is made.
+
+Import status contains an opaque identity and generic phase only, never source
+text, fields, passwords, paths or raw exceptions. io.ts binds each activity to
+view/latest operation/native epoch and rechecks stages/group mutations. Native
+status begins after picker/source approval; old updates/finally cannot clear a
+new activity. Page switch/epoch replacement clears the status. UI admission is
+not native atomicity/cancellation evidence. Save-folder preference is a local
+picker hint and never probes/creates a directory. Configuration/current picker and activity handlers plus synthetic theme/narrow checks pass; real dialog/provider execution remains partial.
 
 Auto-Type dispatch binds native mode and request kind to a one-use session
 UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong

@@ -1,5 +1,17 @@
 # Project Structure and Runtime Surfaces
 
+Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
+
+The text-preview batch adds utils/data-editor-settings.ts for font
+defaults, strict normalization and code-owned CSS family mapping. Typed general
+settings/native DataEditorFont/defaults/normalization own persistence.
+settings/DataEditorSettings.svelte composes shared controls for wrap/family/size/
+bold/italic/reset; Appearance Display and DataEditorSettingsDialog share it.
+AttachmentPreviewDialog's text-only header action opens the nested small modal,
+resets it on resource replacement/close and consumes preferences only on the
+escaped pre content. Its existing memory-read/external-temp/import workflow is
+unchanged. No new native attachment command is added. Configuration, runtime controls, text integrity and theme/width synthetic checks pass.
+
 `platform/autotype/replay.rs` owns UI-independent concurrent admission,
 cancellation epochs and cancellable startup waits. `autotype/safety.rs` owns
 bounded foreground snapshots, persisted policy revision caches and sticky
@@ -37,6 +49,83 @@ minimized state and requests untray focus after successful window show/focus.
 The page validates/consumes native requests against its current view/epoch and
 existing UI activity blockers. AppToolbar reports quick-search Enter/input;
 EntryTable exports guarded focusResults using its existing row virtualization.
+
+Desktop `hotkey_check.rs` owns the main-window-only Polish Ctrl+Alt+A warning
+probe and its Windows version/dead-key-state gate. `hotkey-conflict.ts` owns
+the nonsecret prompt generation, bounded modal deferral, session dismissal cache
+and re-query-before-confirm. `HotkeyConflictPrompt.svelte` mounts under the main
+layout, survives settings navigation and never mounts in the TCATO overlay.
+KeyboardSettingsPanel exposes its shared toggle; settings.ts owns staged
+suppression persistence. The probe reads no vault, actual keys or window title.
+
+vault/quick_find.rs owns private read-only search, bounded field expansion and
+its ID-only result/options DTOs. commands/quick_find.rs owns main-only async
+IPC and managed QuickFindState request permits/cancellation. lib.rs registers
+both commands and state; ConfigStore supplies a narrow saved-preference getter.
+services/quick-find.ts owns frontend debounce, cancellation, retry/readiness
+and stale-context rejection. +page.svelte owns strict preference flush and
+session/view/epoch integration; useEntryFilter accepts the native ID set.
+EntryTable exposes optional searchPending through existing empty-state and
+aria-busy primitives. Advanced and public browser demo search remain separate.
+Native domain/controller/configuration and synthetic UI checks pass; the complete AppHandle command concurrency seam remains unverified.
+
+utils/entry-list-layout.ts owns pure equal-width grid distribution and stable
+group-local zebra parity. EntryTable owns observed client width, transient
+manual grid overrides, pointer-cancel restoration and custom zebra styling.
+Appearance > Display owns normalized general.entryListAutoResizeColumns and
+alternatingRowColor controls; +page forwards them to EntryTable. Synthetic ResizeObserver/default narrow layout and stable zebra checks pass; actual pointer dragging and mobile full-columns remain unverified.
+
+commands/clipboard.rs owns the session-only fingerprint record for approved
+exit cleanup in addition to the existing wipe scheduler/native publication.
+exit.rs invokes its cleanup only after ExitGate approval and the final empty
+workspace check. commands/window_copy.rs adds captured DropToBack/Minimize
+precedence; entry_menu.rs and services/security.ts consume the choice without
+new secret DTOs. ConfigStore owns narrow window/exit preference getters.
+Appearance > Window and Security > Clipboard reuse existing shared toggle and
+native capability patterns. Synthetic publication/exit and captured permit checks pass; final AppHandle dispatch, actual OS clipboard and plugin-write order remain pending.
+
+Save/close batch: utils/database-actions.ts owns shared clean-save and
+single/multiple-database toolbar predicates. AppToolbar uses the predicate in
+all three save layouts and exposes one compact close action at the end of its
+left action group; its availability follows the page's vault.tabs subscription.
+The page routes Save/keyboard/blank-menu through the same preference and closes
+the captured session via closeTab, retaining close confirmation and promotion.
+Browser-only close uses existing demo close with dirty confirmation. No new IPC.
+Shared predicate/config and display preview checks pass; dedicated clean-save persistence and full toolbar-close interaction remain partial.
+
+Tree/list batch: page selectedGroup owns tree selection/action target;
+browseGroup independently owns subtree filtering, direct-view reconciliation
+and status filter. Automatic parent selection uses the first selected visible
+row, validates its current group and changes selectedGroup/reveal only. Explicit
+tree selection/Ctrl+G/group move update both; tab/close resets both and removed
+group validation drops invalid ids. Ctrl+G animation frames are view/target-bound.
+utils/list-grouping.ts owns strict migration and Auto's virtual/subgroup rule;
+sorting and display-row building share its predicate. buildDisplayRows accepts
+optional groupSingleGroup, preserving legacy three-argument behavior while the
+page requests explicit mode semantics. View menu owns three checked mode choices.
+Current page selection/browse/move guards and list virtualization/theme checks pass; actual tree pointer and complete official oracle remain partial.
+
+The database-maintenance batch adds `vault/maintenance.rs` for lifetime/
+revision admission, shared analysis budget, empty-group postorder and recursive
+unused-icon tracking. Its child `maintenance_duplicates.rs` owns bounded salted
+fingerprints plus actual borrowed value/binary equality and preorder winner
+selection. `commands/maintenance.rs` exposes offer/mutation IPC, the single
+blocking worker and persistence permit; lib.rs registers both commands.
+`entries.rs::publish_entry_candidate_snapshot` selects full or light authoritative
+publication with the existing whole-session rollback, and the prior helper remains
+a light-snapshot wrapper. `DatabaseMaintenanceDialog` composes shared templates;
+the page owns origin-bound offer/confirmation/result handling, while menu-items
+owns the three More-menu leaves. Types/services/native config and General panel
+own the default-on result preference. Native domain/KDBX reopen, worker persistence ownership and synthetic runtime appearance pass; independent official oracle and complete budget/collision coverage remain partial.
+
+DatabaseSaveDirectoryCard owns directory draft/apply and desktop folder picking;
+database-save-path.ts supplies local absolute hints to VaultWelcome creation
+and page handleSaveAs. Generic pickSaveFile remains independent.
+DatabaseSettingsPanel exposes ShowImportStatusDialog; io.ts owns ImportActivity
+and importTextFile across selection/read/parse/group resolution/bulk insertion.
+Native status begins after selection/Bitwarden source approval. The page admits
+ImportStatusOwner by id/view/operation/native epoch and renders ImportStatusDialog
+with ModalShell. Configuration, current picker/activity handlers and synthetic theme/narrow checks pass; real dialog/provider execution remains partial.
 
 vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
 PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares

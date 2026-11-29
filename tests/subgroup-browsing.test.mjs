@@ -49,9 +49,30 @@ const selectionCode = commonjs(
   readFileSync("src/lib/composables/useVaultSelection.svelte.ts", "utf8"),
 );
 const page = readFileSync("src/routes/+page.svelte", "utf8");
+const pageAst = ts.createSourceFile(
+  "page.ts",
+  page.match(/<script lang="ts">([\s\S]*?)<\/script>/)[1],
+  ts.ScriptTarget.Latest,
+  true,
+);
+const filterInitialization = pageAst.statements
+  .flatMap((node) => (ts.isVariableStatement(node) ? [...node.declarationList.declarations] : []))
+  .find((node) => node.name.getText(pageAst) === "entryFilter");
+assert.ok(
+  filterInitialization?.initializer,
+  "complete current page filter initialization is present",
+);
+const filterConsumerCode = commonjs(
+  `exports.filter = ${filterInitialization.initializer.getText(pageAst)};`,
+  false,
+);
+const followEffect = page.match(
+  /  \/\/ KeePass selects the first selected list item[\s\S]*?\n  \}\);/,
+);
+assert.ok(followEffect, "complete production tree-following effect is present");
 const effect = page.match(/  \/\/ A direct-group view[\s\S]*?\n  \}\);/);
 assert.ok(effect, "production direct-group selection effect is present");
-const effectCode = commonjs(effect[0]);
+const effectCode = commonjs(followEffect[0] + "\n" + effect[0]);
 const action = page.match(/  function handleToolbarMenuAction[\s\S]*?\n  \}\n<\/script>/);
 assert.ok(action, "production toolbar action dispatcher is present");
 const actionCode = commonjs(action[0].replace(/\n<\/script>$/, ""), false);
@@ -91,8 +112,11 @@ const tree = () => ({
 });
 function fixture(t) {
   appSettings.updateGeneral("showEntriesOfSubGroups", false);
+  appSettings.updateGeneral("entrySelGroupSel", true);
   const data = client.state(tree());
   const selected = client.state("branch");
+  const browsing = client.state("branch");
+  const revealed = client.state(null);
   const query = client.state("");
   const advanced = client.state(null);
   const settings = client.state(get(appSettings));
@@ -111,31 +135,41 @@ function fixture(t) {
   const selectionExports = {};
   runInNewContext(selectionCode, { ...env, exports: selectionExports });
   const dispose = client.effect_root(() => {
-    filter = filterExports.useEntryFilter({
-      currentVault: () => client.get(data),
-      selectedSubtree: () => {
+    const pageContext = {
+      ...env,
+      useEntryFilter: filterExports.useEntryFilter,
+      isTauriRuntime: () => false,
+      isTcatoOverlay: false,
+      get currentVault() {
+        return client.get(data);
+      },
+      get treeIndex() {
+        const vault = client.get(data);
+        return vault ? buildVaultTreeIndex(vault.root) : null;
+      },
+      get selectedSubtree() {
         const vault = client.get(data);
         if (!vault) return [];
         const index = buildVaultTreeIndex(vault.root);
-        const id = client.get(selected);
+        const id = client.get(browsing);
         if (id === null) return index.groups.filter((g) => !index.recycleBinUuids.has(g.uuid));
         const chosen = index.groupByUuid.get(id);
         return chosen ? collectGroups(chosen) : index.groups;
       },
-      selectedGroup: () => client.get(selected),
-      showEntriesOfSubGroups: () => client.get(settings).general.showEntriesOfSubGroups,
-      search: () => client.get(query),
-      advancedQuery: () => client.get(advanced),
-    });
-    selection = selectionExports.useVaultSelection({
-      visibleUuids: () => filter.filteredEntries.map((row) => row.entry.uuid),
-    });
-    runInNewContext(effectCode, {
-      ...env,
-      untrack: client.untrack,
-      selection,
+      get browseGroup() {
+        return client.get(browsing);
+      },
       get selectedGroup() {
         return client.get(selected);
+      },
+      set selectedGroup(value) {
+        client.set(selected, value);
+      },
+      get revealGroupUuid() {
+        return client.get(revealed);
+      },
+      set revealGroupUuid(value) {
+        client.set(revealed, value);
       },
       get settings() {
         return client.get(settings);
@@ -149,7 +183,15 @@ function fixture(t) {
       get sortedEntries() {
         return filter.filteredEntries;
       },
+      untrack: client.untrack,
+    };
+    runInNewContext(filterConsumerCode, pageContext);
+    filter = pageContext.exports.filter;
+    selection = selectionExports.useVaultSelection({
+      visibleUuids: () => filter.filteredEntries.map((row) => row.entry.uuid),
     });
+    pageContext.selection = selection;
+    runInNewContext(effectCode, pageContext);
   });
   client.flush();
   t.after(() => {
@@ -161,6 +203,7 @@ function fixture(t) {
     ids: () => Array.from(filter.filteredEntries, (row) => row.entry.uuid),
     group(value) {
       client.set(selected, value);
+      client.set(browsing, value);
       client.flush();
     },
     search(value) {
@@ -181,6 +224,18 @@ function fixture(t) {
     },
     choose(id) {
       selection.setSingleSelection(buildVaultTreeIndex(client.get(data).root).entryByUuid.get(id));
+      client.flush();
+    },
+    treeGroup: () => client.get(selected),
+    browseGroup: () => client.get(browsing),
+    revealed: () => client.get(revealed),
+    treeOnly(value) {
+      client.set(selected, value);
+      client.flush();
+    },
+    follow(enabled) {
+      appSettings.updateGeneral("entrySelGroupSel", enabled);
+      client.flush();
     },
     toggleFromMenu() {
       const context = {
@@ -262,6 +317,32 @@ test("actual page effect retains visible selections and clears hidden focus and 
   f.search("");
   assert.equal(f.selection.selectedEntry, null, "Ctrl-deselected hidden focus is also cleared");
 });
+test("complete page tree following changes highlighted group without narrowing the list browse scope", (t) => {
+  const f = fixture(t);
+  f.enabled(true);
+  f.choose("descendant");
+  assert.equal(f.treeGroup(), "child");
+  assert.equal(f.revealed(), "child");
+  assert.equal(f.browseGroup(), "branch");
+  assert.deepEqual(f.ids(), ["direct", "descendant", "deep-entry"]);
+  assert.equal(f.selection.selectedEntry.uuid, "descendant");
+  f.treeOnly("empty");
+  assert.equal(f.browseGroup(), "branch");
+  assert.deepEqual(f.ids(), ["direct", "descendant", "deep-entry"]);
+  f.follow(false);
+  f.choose("deep-entry");
+  assert.equal(f.treeGroup(), "empty", "disabled following preserves tree selection");
+  assert.equal(f.browseGroup(), "branch");
+  f.follow(true);
+  assert.equal(f.treeGroup(), "deep");
+  assert.equal(f.browseGroup(), "branch");
+  f.group(null);
+  f.choose("root-entry");
+  assert.equal(f.treeGroup(), null, "root entries project to the virtual root tree selection");
+  assert.equal(f.browseGroup(), null);
+  assert.equal(f.ids().length, 6);
+});
+
 test("snapshot replacement and close never retain hidden direct-group selections", (t) => {
   const f = fixture(t);
   f.choose("direct");

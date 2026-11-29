@@ -20,8 +20,10 @@ pub(crate) mod history_properties;
 pub(crate) mod import;
 pub(crate) mod import_bitwarden;
 pub(crate) mod import_xml;
+pub(crate) mod maintenance;
 #[cfg(desktop)]
 pub(crate) mod qrcode;
+pub(crate) mod quick_find;
 pub(crate) mod remote;
 #[cfg(desktop)]
 pub(crate) mod tcato;
@@ -51,8 +53,10 @@ pub(crate) use self::history_properties::*;
 pub(crate) use self::import::*;
 pub(crate) use self::import_bitwarden::*;
 pub(crate) use self::import_xml::*;
+pub(crate) use self::maintenance::*;
 #[cfg(desktop)]
 pub(crate) use self::qrcode::*;
+pub(crate) use self::quick_find::*;
 pub(crate) use self::remote::*;
 #[cfg(desktop)]
 pub(crate) use self::tcato::*;

@@ -7,6 +7,8 @@
   import { replaceDisposable, settleDisposable } from "$lib/utils/disposable";
   import { awaitCurrentView, KeyedViewGuard, sessionResourceKey } from "$lib/utils/session-state";
   import ModalShell from "$lib/components/ModalShell.svelte";
+  import DataEditorSettingsDialog from "$lib/components/DataEditorSettingsDialog.svelte";
+  import { dataEditorFontFamily } from "$lib/utils/data-editor-settings";
   import { formatBytes } from "$lib/utils/format";
 
   import Button from "$lib/components/templates/action/Button.svelte";
@@ -32,6 +34,8 @@
   const lang = $derived(s.general.language);
 
   let preview = $state<AttachmentPreview | null>(null);
+  let textOptionsOpen = $state(false);
+  const previewFont = $derived(s.general.dataEditorFont);
   let loading = $state(true);
   let error = $state("");
   let tempRef = $state<TempAttachmentRef | null>(null);
@@ -72,6 +76,7 @@
     dialogView.activate(key);
     replaceTempRef(null);
     preview = null;
+    textOptionsOpen = false;
     loading = key !== null;
     error = key === null ? t(lang, "attachment.sessionChanged") : "";
     confirmExternal = false;
@@ -184,6 +189,7 @@
   }
 
   function close(): void {
+    textOptionsOpen = false;
     dialogView.activate(null);
     replaceTempRef(null);
     onclose();
@@ -198,6 +204,13 @@
   closeOnEscape={!importing}
   onclose={close}
 >
+  {#snippet headerActions()}
+    {#if preview?.kind === "text"}
+      <Button variant="action" onclick={() => (textOptionsOpen = true)}
+        >{t(lang, "attachment.textOptions")}</Button
+      >
+    {/if}
+  {/snippet}
   {#snippet children()}
     {#if loading}
       <p class="preview-note">{t(lang, "attachment.loading")}</p>
@@ -206,7 +219,13 @@
     {:else if preview?.kind === "image"}
       <img class="preview-image" src={preview.data} alt={attachment.name} />
     {:else if preview?.kind === "text"}
-      <pre class="preview-text">{preview.data}</pre>
+      <pre
+        class="preview-text"
+        class:nowrap={!s.general.dataEditorWordWrap}
+        style:font-family={dataEditorFontFamily(previewFont.family)}
+        style:font-size={previewFont.size === 0 ? undefined : `${previewFont.size}px`}
+        style:font-weight={previewFont.bold ? "700" : "400"}
+        style:font-style={previewFont.italic ? "italic" : "normal"}>{preview.data}</pre>
     {:else}
       <p class="preview-note">
         {t(lang, "attachment.binary")}
@@ -250,6 +269,10 @@
   {/snippet}
 </ModalShell>
 
+{#if textOptionsOpen && preview?.kind === "text"}
+  <DataEditorSettingsDialog onclose={() => (textOptionsOpen = false)} />
+{/if}
+
 <style>
   .preview-image {
     display: block;
@@ -260,6 +283,8 @@
   }
 
   .preview-text {
+    min-width: 0;
+    max-width: 100%;
     max-height: 420px;
     overflow: auto;
     margin: 0;
@@ -272,6 +297,12 @@
     font-size: var(--font-size-secondary, 11px);
     white-space: pre-wrap;
     word-break: break-word;
+  }
+
+  .preview-text.nowrap {
+    white-space: pre;
+    word-break: normal;
+    overflow-wrap: normal;
   }
 
   .preview-note {

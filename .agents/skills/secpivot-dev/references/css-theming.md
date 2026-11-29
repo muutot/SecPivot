@@ -1,5 +1,16 @@
 # Project-wide UI Style and Theming
 
+Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
+
+Text-preview preferences reuse ModalShell/headerActions/Button/Select/
+Toggle/SettingToggleCard and canonical settings rows without control CSS or
+new theme tokens. AttachmentPreviewDialog owns only its pre's min-width0 and
+max-width100% containment and nowrap modifier (pre/normal/normal). Its existing
+semantic surface/border/font/scroll chrome remains. Font overrides use numeric
+8–32px/weight/style and code-owned local stacks; default0/family preserves the
+shared mono/secondary contract. Only plain text receives these presentation
+changes. Long-line horizontal scrolling, enlarged fonts, nested Escape and light/dark/custom/320px synthetic rendering pass; native WebView/provider behavior remains unverified.
+
 AutoTypeSettingsPanel's input controls and filter editor reuse SettingToggleCard,
 setting-card/setting-row/settings-label/settings-note, TextField, Button and
 Feedback. No new CSS, color values or theme token aliases are introduced.
@@ -15,6 +26,54 @@ and toolbar/table components at1280/320px retain contained cards and controls.
 Space changes the five switches; Enter focuses selected virtualized results,
 filtered first results or the empty list. Typing, modified/composing Enter and
 disabled focus preference retain the search caret. Windows/WebView is separate.
+
+HotkeyConflictPrompt and the checkHotKeys keyboard toggle compose existing
+ModalShell/Button/Toggle/Feedback/SettingToggleCard and shared settings note/card
+classes. No palette, dimensions, font, CSS declaration or theme token is added.
+Actual light/dark/custom and320px synthetic warning/settings checks pass.
+
+Quick Find's password-search and field-dereference options reuse Appearance
+Display's SettingToggleCard and semantic icons. EntryTable's searchPending
+uses the existing empty-state structure and aria-busy; localized searching
+text replaces the existing heading without adding CSS or theme tokens.
+Both options default off and dereference text explains indirect password
+matching. Light/dark/custom and320px synthetic settings previews pass.
+
+Entry-list auto-width reuses existing34px icon/70px action and30px minimum
+data widths. Custom alternatingRowColor uses the existing palette/color-control,
+TextField, Button, SettingToggleCard and Feedback primitives. Its empty value
+uses existing card-bg color-mix; local --entry-zebra-color is an optional user
+override, not a parallel theme token or palette. Hover uses hover-bg and selected
+rows keep their current theme colors. Group-local parity ignores headings and
+virtual slices. No font, palette or new setting CSS is added. Light/dark/custom desktop/default narrow and actual ResizeObserver/zebra selection checks pass; real pointer resizing and mobile full-columns remain unverified.
+
+Minimize-after-copy and exit-clear settings reuse SettingToggleCard, existing
+icons and the current Appearance Window/Security Clipboard containers. Native
+capability checks disable unsupported controls and mobile hides the exit card.
+No CSS, theme variable, font or palette is added. Rendered light/dark/custom and320px synthetic settings verification passes.
+
+Save/close batch theme gate: reuse SettingToggleCard in Appearance
+Display and existing AppToolbar tool-button/icon-only/btn-label/AppIcon patterns
+for Close database. The action remains in the left group's existing horizontal
+overflow and keyboard focus reveal. No new CSS, metrics, colors or theme tokens.
+Actual light/dark/custom and320px Display settings verification passes; complete toolbar close interaction remains partial.
+
+Tree/list batch theme gate: reuse the existing compact setting card,
+heading-inline/shared Select, SettingToggleCard and ContextMenu checked-child
+patterns. Explicit grouping modes reuse existing group separator header rows,
+including the single-group header; no new CSS/colors/metrics/tokens. Automatic
+parent tree selection reuses existing selected/reveal styles. Light/dark/custom and320px actual list/group-local zebra checks pass; real tree pointer and nested mode-menu behavior remain partial.
+
+Database maintenance's UI composes the existing small scrollable
+ModalShell, shared warning/action Button, inline Feedback, AppIcon and standard
+SettingToggleCard. General settings uses the established database icon card;
+More-menu children inherit ContextMenu. No CSS declarations, metrics, palette
+or theme tokens are added. Long duplicate-scope descriptions wrap inside the
+shared dialog; rendered dark/light/custom and320px synthetic cancellation/busy/result checks pass.
+
+DatabaseSaveDirectoryCard and ImportStatusDialog reuse existing setting-card,
+form/action/feedback primitives, settings-row and ModalShell. No new palette,
+metrics or font stacks. Actual drafts/live stages pass desktop/320px synthetic previews in three themes.
 
 Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
 setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled

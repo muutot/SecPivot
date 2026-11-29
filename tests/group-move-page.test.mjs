@@ -24,6 +24,7 @@ function fixture() {
     current: true,
     currentVault: { readOnly: false },
     selectedGroup: "old",
+    browseGroup: "old",
     revealGroupUuid: "old",
     selection: {
       selectedEntry: { uuid: "old-entry" },
@@ -51,13 +52,14 @@ function fixture() {
   runInNewContext(js, context);
   return { context, resolve, calls, tips };
 }
-test("successful drop selects/reveals moved group and clears the previous entry selection", async () => {
+test("successful drop selects/reveals and browses the moved group, clearing previous entry selection", async () => {
   const f = fixture();
   const operation = f.context.exports.move({ uuid: "a", parentUuid: "b", beforeUuid: null });
   assert.deepEqual(f.calls, [["a", "b", null]]);
   f.resolve();
   await operation;
   assert.equal(f.context.selectedGroup, "a");
+  assert.equal(f.context.browseGroup, "a");
   assert.equal(f.context.revealGroupUuid, "a");
   assert.equal(f.context.selection.selectedEntry, null);
   assert.equal(f.context.selection.selectedUuids.size, 0);
@@ -69,9 +71,43 @@ test("late or read-only drops cannot change a newer view", async () => {
   f.resolve();
   await operation;
   assert.equal(f.context.selectedGroup, "old");
+  assert.equal(f.context.browseGroup, "old");
   assert.equal(f.context.revealGroupUuid, "old");
   const r = fixture();
   r.context.currentVault.readOnly = true;
   await r.context.exports.move({ uuid: "a", parentUuid: "b", beforeUuid: null });
   assert.deepEqual(r.calls, []);
+  assert.equal(r.context.browseGroup, "old");
+});
+
+test("moving the already selected tree group adopts its browse scope without clearing entry selection", async () => {
+  const f = fixture();
+  f.context.selectedGroup = "a";
+  const operation = f.context.exports.move({ uuid: "a", parentUuid: "b", beforeUuid: null });
+  f.resolve();
+  await operation;
+  assert.equal(f.context.browseGroup, "a");
+  assert.equal(f.context.selectedGroup, "a");
+  assert.equal(f.context.selection.selectedEntry.uuid, "old-entry");
+  assert.deepEqual([...f.context.selection.selectedUuids], ["old-entry"]);
+});
+
+test("a view replacement during reveal tick cannot reveal the moved group in the new view", async () => {
+  const f = fixture();
+  let releaseTick;
+  f.context.tick = () =>
+    new Promise((resolve) => {
+      releaseTick = resolve;
+    });
+  const operation = f.context.exports.move({ uuid: "a", parentUuid: "b", beforeUuid: null });
+  f.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.context.browseGroup, "a");
+  assert.equal(f.context.revealGroupUuid, null);
+  f.context.current = false;
+  f.context.browseGroup = "replacement";
+  releaseTick();
+  await operation;
+  assert.equal(f.context.browseGroup, "replacement");
+  assert.equal(f.context.revealGroupUuid, null);
 });

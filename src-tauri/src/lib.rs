@@ -25,6 +25,8 @@ mod diagnostics;
 mod entry_menu;
 #[cfg(desktop)]
 mod exit;
+#[cfg(desktop)]
+mod hotkey_check;
 mod keyfile_search;
 #[cfg(desktop)]
 mod loopback;
@@ -505,6 +507,7 @@ pub fn run() {
             vault::sweep_stale_temp_attachments(std::time::Duration::from_secs(24 * 3600));
             app.manage(Mutex::new(VaultSession::default()));
             app.manage(VaultSessions::default());
+            app.manage(commands::QuickFindState::default());
             #[cfg(desktop)]
             app.manage(entry_menu::EntryMenuState::default());
             #[cfg(desktop)]
@@ -612,6 +615,10 @@ pub fn run() {
             window_search::prepare_open_window_minimize,
             #[cfg(desktop)]
             window_search::complete_open_window_minimize,
+            #[cfg(desktop)]
+            hotkey_check::check_auto_type_hotkey,
+            commands::quick_find_entries,
+            commands::cancel_quick_find,
             commands::remote_secret_present,
             commands::app_info,
             commands::set_config,
@@ -625,6 +632,8 @@ pub fn run() {
             commands::copy_window_action_supported,
             #[cfg(desktop)]
             commands::finish_copy_window_action,
+            #[cfg(desktop)]
+            commands::clipboard_exit_clear_supported,
             #[cfg(desktop)]
             entry_menu::entry_menu_focus_lease,
             commands::open_vault,
@@ -673,6 +682,8 @@ pub fn run() {
             commands::delete_group,
             commands::restore_group,
             commands::empty_recycle_bin,
+            commands::maintain_database,
+            commands::database_maintenance_offer,
             commands::save_attachment,
             commands::preview_attachment,
             commands::open_attachment_temp,

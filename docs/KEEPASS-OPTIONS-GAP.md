@@ -1,5 +1,81 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+第4–12批按固定输入整合验证：前端858项组合覆盖（原846项820通过/26失败，11受影响文件修正后109项通过，另增picker5项），原生1274项首次1272通过/2失败，URI100ms原样隔离重跑通过；零秒真实剪贴板旧测试已补显式LIVE门禁，未启用时返回skip，不计实际剪贴板覆盖。首次该测试调用Windows二进制剪贴板读取API并返回Err，未输出/保存其内容；该事实与红记录保留。Quick Find等价结构修正后相关3组通过；ACL2项、合同、Clippy与最终格式通过，类型/构建及字节一致专项复用。66组实际组件预览覆盖11表面×3主题×1280/320px，全部使用合成IPC/会话。Windows/WebView、真实启动/恢复/托盘/焦点、共享剪贴板互操作、Android/provider和官方完整语义不据此完成。
+
+条目列表两项已完成本批合成验证：`EntryListAutoResizeColumns` 对应
+`general.entryListAutoResizeColumns`（默认 false），按照官方
+UIUtil.ResizeColumns 的缺省等单位规则分配可见列。SecPivot 固定图标/操作列
+先预留，内容列保留既有30px最小宽度；拥挤时滚动为本端增强。窗口、列表、
+可见列次序/模式变化重新适配，手动拖动保持到下次变化；关闭保留保存列宽。
+`EntryListAlternatingBgColor` 对应 `general.alternatingRowColor`，空值跟随
+主题，#RRGGBB/#RRGGBBAA 为自定义颜色。交替开关仍按本端默认 false；
+条目奇偶按显示组重置，分隔行不计数，虚拟滚动保持稳定；悬停/选中优先。
+外观显示页使用现有共享控件和局部非法草稿，不保存部分颜色；本批配置重载/布局truth table与实际ResizeObserver/zebra/主题窄屏通过；实际pointer拖宽、mobile full-columns与真实WebView/跨平台待验。
+
+复制/退出两项已完成本批合成验证：`MainWindow.MinimizeAfterClipboardCopy`
+映射为 `general.minimizeAfterClipboardCopy` 默认 false，Windows 下优先于
+退后台。普通字段/密码/验证码与原生全库菜单复制沿用来源寿命/修订、剪贴板
+代次、超时、前端视图/epoch 与捕获动作校验；先完成保存和锁定，取消/失败
+不执行窗口动作。`AceSecurity.ClipboardClearOnExit` 映射为独立
+`security.clipboardClearOnExit` 默认 true，区别于 clearOnLock；原生 ExitGate
+批准且最终全工作区为空后才清理匹配的本端文本/条目，定时关闭也留一个
+零化指纹。原生文本还验证提交时 OS 序号；renderer文本/条目交换仍按内容
+哈希，外部相同内容再次复制与最终 plugin/renderer 写入顺序不据此关闭。
+新控件复用共享设置卡和 Windows 能力门禁，本批捕获permit7组/publication13组、配置重载和主题窄屏通过。首次旧零秒测试触发Windows读取API并返回Err，无内容输出/保存；修后live门禁skip不计行为覆盖。最终AppHandle动作、实际OS与其他平台待验。
+
+保存/关闭工具栏本批配置/共享predicate验证通过：官方 `MainForm_Functions.UpdateUIState` 对
+`DisableSaveIfNotModified` 的缺省 false 允许干净库再次保存，true 才禁用；
+`HideCloseDatabaseButton` 缺省 true 仅隐藏单库工具栏按钮，多库仍显示。
+本端分别映射 `general.disableSaveIfNotModified` 与
+`general.hideCloseDatabaseButton`，外观→显示使用共享开关。
+手动保存共用现有原生持久化、冲突与修订守卫，保持 force=false；
+自动保存仍只处理 dirty。工具栏关闭按钮固定在左侧既有动作组末尾，
+复用紧凑按钮；tab × 独立保留，捕获的会话走既有原生关闭事务。
+配置重载/保存关闭条件truth table、现有关闭/page旧回复回归及Display浅色/深色/自定义/320px通过；专门干净库临时KDBX/remote、完整toolbar close交互和真实WebView/平台仍待验。
+
+树选择/列表分组本批page/配置/列表验证通过：`AceMainWindow.EntrySelGroupSel` 默认 true，
+官方 `UpdateUIState` 选择首个选中条目的 parent，`SelectGroup(..., false)`
+阻止 tree 事件且不替换结果列表。本端此前只有显式 Ctrl+G/定位，旧完成
+结论缺少自动选择证据。本批增加 `general.entrySelGroupSel`，将 tree
+selection 与 browseGroup 分开，保留当前搜索/多选和浏览范围；root 条目
+使用现有 All entries 树行，显式选组/定位仍切换浏览范围。
+`AceListGrouping` 三值映射 `general.listGrouping=auto/on/off`；自动在
+virtual/search/all 或包含子组视图开启分组，on 包括单组标题，off 平面
+排序。旧 showGroupSeparators=false 迁移 off、true 迁移 auto；显式新字段
+优先，旧字段仅为同步别名。外观显示用共享 Select，More→View 的分组
+子菜单显示唯一选中模式。按每组 DFS 分块保持虚拟行 key 稳定。
+配置迁移/严格模式truth table、实际page选择/浏览独立/移动与旧回复回归及列表主题窄屏通过；完整独立官方控制流、真实树/菜单与WebView待验。
+
+数据库维护三项与 `UI.ShowDbMntncResultsDialog` 已完成本批域/worker/UI验证。
+默认 true 控制删除后的结果弹窗，不关闭永久删除确认或完成提示；结果弹窗
+的“不再显示”在关闭时才更新常规偏好，TS/Rust 默认及严格布尔规范化同步。
+依据官方 `PwDatabase.cs` 的 DeleteDuplicateEntries/DeleteEmptyGroups/
+DeleteUnusedCustomIcons 与 `MainForm_Functions.cs` 的 ShowDbMntncResults。
+重复比较标准/自定义字段与附件名称/字节，忽略保护，优先回收站外及最近修改；
+相同日期保留后序条目。历史/标签/图标/自动填充等不比较或合并，确认明确说明。
+本端一次清完相同内容的多份副本，官方单次删除有时需重复执行，此为增强。
+空组包含空回收站/模板组，根保留且清除原生悬空元数据引用；图标检查递归历史
+与库反向引用，完成后发布完整图标集。非秘密确认绑定原生寿命/修订；单 worker
+和保存串行化、有界分析及候选回滚保护会话。实际临时KDBX域5组、worker持有真实persistence permit3组、配置重载和主题窄屏通过；独立官方oracle、全部预算/碰撞/历史深度与真实平台仍待验。
+
+附件文本显示偏好通过本批配置与实际文本预览验证。官方 `AceUI.DataEditorWordWrap`
+默认 true、DataEditorForm 的 WordWrap/字体菜单作用于附件数据编辑器；本端
+映射到现有纯文本附件内存预览，关闭自动换行后保留显式换行并横向滚动。
+`general.dataEditorFont` 为受限实现：默认/等宽/无衬线/衬线四种本机字体，
+0 跟随界面或8–32px、粗体/斜体、独立字体重置。外观 Display 与预览内
+“文本显示选项”共享同一控件，即时修改显示但不写附件字节或外部编辑器。
+完整任意 AceFont、点单位/字体安装枚举、富文本样式与内置内容编辑均未实现，
+不能据字体开关关闭完整数据编辑器 TODO。配置重载、实际三主题/窄屏/嵌套Escape及长行字节不变通过；真实WebView/附件provider保持待验。
+
+`Defaults.FileSaveAsDirectory` 和 `UI.ShowImportStatusDialog` 生产实现通过本批配置/完整当前picker与activity/主题窄屏合成验证。
+官方本地 VS2022 源码 `UIUtil.CreateSaveFileDialog` 只对 Database context 应用目录；
+本端只接桌面数据库新建/Save As，不修改明文导出、附件或 Android SAF。
+官方 `ImportUtil` 在导入期间选择 OnDemandStatusDialog，默认 false；本端同样
+控制期间状态，不控制结果 toast。原生整段读取/解析/发布只显示 processing；
+文本入口显示 reading/parsing/groups/applying，不虚构内部进度。
+状态仅含不透明身份和通用阶段，来源设置确认结束后才显示；关闭/切库/epoch
+变化清理，旧 finally 不能清新窗口。合成picker5组/activity五阶段与陈旧来源/busy/close/来源确认门禁、配置与实际主题窄屏通过；真实原生dialog/WebView/provider待验。
+
 HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
 Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
@@ -38,6 +114,20 @@ KDF 提示完成后，以短期活跃来源票据控制最小化；`startMinimiz
 Space开关、已选虚拟行/过滤首行/空列表焦点、输入/修饰Enter/IME光标保留。
 真实 Windows/WebView/窗口恢复/托盘证据仍待补充。
 
+Quick Find 两项已开发，等待统一整合验证：
+`MainWindow.QuickFindSearchInPasswords` 与 `QuickFindDerefData` 映射为
+`general.quickFindSearchInPasswords` / `quickFindDerefData`，默认均 false。
+外观→显示页使用共享开关；原生读取保存的偏好，只返回匹配条目 ID。
+支持引号短语/负词/AND、有界正则、继承标签/组名/路径/UUID/自定义字段，
+以及只读标准字段、S:custom、URL 特殊字段与 REF 展开；不执行命令/宏。
+直接密码搜索关闭时，开启引用展开仍可能间接匹配密码，设置中已说明。
+REF 的 @O 搜索自定义字段值，且可引用禁止搜索的组；回收站来源排除为
+本端保护增强。自定义 REF 目标为本端增强；Rust url 与 .NET Uri、.NET
+专用正则/Unicode 及完整 SprEngine 的差异仍须独立对照，不标完整兼容。
+新 Quick Find resolver 不改变既有 Auto-Type REF helper 的不同搜索语义。
+请求具备取消、预算与来源/修订/偏好守卫；高级搜索和浏览器 demo 独立。
+目前尚无本批编译/行为/原生/UI验收证据，真实 WebView/客户端待验。
+
 > 本文只覆盖 Options 对话框可见项。KeePass `KeePass.config.xml` 的完整配置面（源码级穷举，字段过百）见 [KEEPASS-CONFIG-INVENTORY.md](KEEPASS-CONFIG-INVENTORY.md)。
 
 证据来源：KeePass 2.57 官方手册镜像 [keepass.cool 2.57](https://keepass.cool/2.x/2.57/Lapersonnalisation.html)、[keepass.info search 帮助](https://keepass.info/help/base/search.html#mode_se)、官方 changelog 转载（[2.39 Large Entries](https://www.neowin.net/news/keepass-password-safe-2391/#1)、[2.53 报告对话框筛选框](https://www.3dfxzone.it/files/?object=html&objid=21228)）、开源镜像 [dlech/KeePass2.x](https://github.com/dlech/KeePass2.x)。外部资料只作导航，最终以 SecPivot 本地源码为准。
@@ -45,6 +135,18 @@ Space开关、已选虚拟行/过滤首行/空列表焦点、输入/修饰Enter/
 已对齐 `UI.RepeatPasswordOnlyWhenHidden`（Interface → Advanced，默认开）：Security 页设置同时控制本地/远程建库和修改主密钥。显示密码时清空并禁用重复栏，切回隐藏时同步一次；关闭选项后无论显隐都需要重复校验。依据官方 [AceUI.cs](https://github.com/dlech/KeePass2.x/blob/VS2022/KeePass/App/Configuration/AceUI.cs)、[PwInputControlGroup.cs](https://github.com/dlech/KeePass2.x/blob/VS2022/KeePass/UI/PwInputControlGroup.cs) 与 [KeyCreationForm.cs](https://github.com/dlech/KeePass2.x/blob/VS2022/KeePass/Forms/KeyCreationForm.cs)。前端真实提交函数/设置重载、原生 ConfigStore 旧配置/双值重载和实际浅色/深色/320px 渲染覆盖此项；密码不进入配置，原有凭据 IPC 不变。
 
 ## KeePass Options 六个 tab 与 SecPivot 现状
+
+`Integration.CheckHotKeys` 默认 true，官方 `HotKeyManager.CheckCtrlAltA`
+只检查波兰主语言布局与精确 Ctrl+Alt+A，并用模拟 Ctrl/Alt/右Alt/NumLock
+状态查询 AltGr+A 字符，不是一般注册冲突检测。本端已接主窗口只读 IPC、
+Keyboard 页开关、可取消提示与确认后保存不再显示；保存失败保持开关开启。
+Windows10 1607+ 才调用 ToUnicodeEx 的无状态变更标志，旧系统与其他平台
+不查询；使用 main HWND 线程布局而非 IPC worker 默认布局，响应有界且不含
+窗口标题或实际按键状态。本批统一验证与真实布局/WebView待验。
+
+`AutoTypeAdjustKeyboardLayout` 仍未实现；锁定 Enigo0.6.1 本来按目标前台
+窗口布局映射特殊键，而文本发送 Unicode。简单 ActivateKeyboardLayout
+仅调整 worker，不能关闭该目标布局映射，因此不提供没有有效行为的开关。
 
 Auto-Type 匹配七项已映射为 `integration.autoTypeMatching` 并接入 Integrations
 页、配置重载、全局快捷键与 TCATO：标题默认开，完整网址/主机/继承标签默认关，

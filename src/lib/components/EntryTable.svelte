@@ -22,6 +22,7 @@
   } from "$lib/utils/entry-nav";
   import { formatEntryDescription } from "$lib/utils/format";
   import { createLongPressTracker } from "$lib/utils/long-press";
+  import { autoEntryGrid, zebraRowIndices } from "$lib/utils/entry-list-layout";
 
   export interface EntryTableColumn {
     id: string;
@@ -55,11 +56,14 @@
      *  sync (narrow rows floor at 36px). */
     entryRowHeight: number;
     searchActive: boolean;
+    searchPending?: boolean;
     /** Render the full column grid on narrow screens too (user opt-in). */
     mobileColumns?: boolean;
     /** Custom font color for group separator lines (hex, empty = theme default). */
     separatorColor?: string;
     zebra?: boolean;
+    zebraColor?: string;
+    autoResizeColumns?: boolean;
     customIconUrl: (entry: VaultEntry) => string | undefined;
     entryIconName: (entry: VaultEntry) => IconName;
     colText: (entry: VaultEntry, colId: string) => string;
@@ -93,9 +97,12 @@
     showDescriptions,
     entryRowHeight,
     searchActive,
+    searchPending = false,
     mobileColumns = false,
     separatorColor = "",
     zebra = false,
+    zebraColor = "",
+    autoResizeColumns = false,
     customIconUrl,
     entryIconName,
     colText,
@@ -230,8 +237,28 @@
   let suppressColumnSort = $state(false);
   let scrollTop = $state(0);
   let viewportHeight = $state(0);
+  let viewportWidth = $state(0);
   let narrow = $state(false);
+  let manualGridCols = $state<string | null>(null);
+  const columnOrder = $derived(visibleCols.map((column) => column.id).join("\0"));
+  const autoGridCols = $derived(
+    autoResizeColumns && (!narrow || mobileColumns)
+      ? autoEntryGrid(visibleCols.length, viewportWidth)
+      : null,
+  );
+  const renderedGridCols = $derived(manualGridCols ?? autoGridCols ?? entryGridCols);
+  const zebraOddIndices = $derived(zebraRowIndices(rows));
   let lastFocusedIndex = $state(0);
+
+  $effect(() => {
+    void rows;
+    void viewportWidth;
+    void columnOrder;
+    void autoResizeColumns;
+    void narrow;
+    void mobileColumns;
+    manualGridCols = null;
+  });
 
   let s = $state($appSettings);
   $effect(() => {
@@ -267,12 +294,14 @@
     };
     const resizeObserver = new ResizeObserver(([entry]) => {
       viewportHeight = entryTableEl?.clientHeight ?? entry.contentRect.height;
+      viewportWidth = entryTableEl?.clientWidth ?? entry.contentRect.width;
     });
 
     updateNarrow();
     media.addEventListener("change", updateNarrow);
     if (entryTableEl) {
       viewportHeight = entryTableEl.clientHeight;
+      viewportWidth = entryTableEl.clientWidth;
       resizeObserver.observe(entryTableEl);
     }
 
@@ -320,17 +349,24 @@
   function startColResize(event: PointerEvent, colId: string): void {
     event.preventDefault();
     event.stopPropagation();
+    endColumnGesture?.();
     const target = event.currentTarget as HTMLElement;
     target.setPointerCapture(event.pointerId);
     const startX = event.clientX;
     const cellEl = target.parentElement;
     const renderWidth = cellEl ? Math.round(cellEl.getBoundingClientRect().width) : 0;
     const storedWidth = visibleCols.find((column) => column.id === colId)?.width ?? 0;
-    const startWidth = storedWidth > 0 ? storedWidth : Math.max(renderWidth, COL_WIDTH_MIN);
+    const startWidth = autoGridCols
+      ? Math.max(renderWidth, COL_WIDTH_MIN)
+      : storedWidth > 0
+        ? storedWidth
+        : Math.max(renderWidth, COL_WIDTH_MIN);
     const container = entryTableEl;
+    const dragGridCols = renderedGridCols;
     const colIndex = visibleCols.findIndex((column) => column.id === colId);
     document.body.classList.add("resizing-column");
     const onMove = (moveEvent: PointerEvent): void => {
+      if (moveEvent.pointerId !== event.pointerId) return;
       const width = Math.min(
         COL_WIDTH_MAX,
         Math.max(COL_WIDTH_MIN, startWidth + (moveEvent.clientX - startX)),
@@ -339,7 +375,7 @@
       // the header and every row reflow via CSS without re-rendering the whole
       // table on each pointermove; the width is committed to state on pointerup.
       if (container && colIndex >= 0) {
-        const tokens = entryGridCols.split(" ");
+        const tokens = dragGridCols.split(" ");
         tokens[1 + colIndex] = `${width}px`;
         container.style.setProperty("--entry-cols", tokens.join(" "));
       }
@@ -347,12 +383,13 @@
     const detach = (): void => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointercancel", onCancel);
       document.body.classList.remove("resizing-column");
-      if (container) container.style.removeProperty("--entry-cols");
+      if (container) container.style.setProperty("--entry-cols", renderedGridCols);
       if (endColumnGesture === detach) endColumnGesture = null;
     };
     const onUp = (upEvent: PointerEvent): void => {
+      if (upEvent.pointerId !== event.pointerId) return;
       if (target.hasPointerCapture(upEvent.pointerId)) {
         target.releasePointerCapture(upEvent.pointerId);
       }
@@ -361,14 +398,24 @@
         COL_WIDTH_MAX,
         Math.max(COL_WIDTH_MIN, startWidth + (upEvent.clientX - startX)),
       );
+      if (autoGridCols && colIndex >= 0) {
+        const tokens = dragGridCols.split(" ");
+        tokens[1 + colIndex] = `${finalWidth}px`;
+        manualGridCols = tokens.join(" ");
+      }
       oncolumnresize(colId, finalWidth);
       onsavelayout();
     };
-    endColumnGesture?.();
+    const onCancel = (cancelEvent: PointerEvent): void => {
+      if (cancelEvent.pointerId !== event.pointerId) return;
+      if (target.hasPointerCapture(cancelEvent.pointerId))
+        target.releasePointerCapture(cancelEvent.pointerId);
+      detach();
+    };
     endColumnGesture = detach;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointercancel", onCancel);
   }
 
   function startColDrag(event: PointerEvent, colId: string, fromIndex: number): void {
@@ -576,7 +623,8 @@
   class="entry-table"
   class:show-cols={mobileColumns}
   class:zebra
-  style:--entry-cols={entryGridCols}
+  style:--entry-cols={renderedGridCols}
+  style:--entry-zebra-color={zebraColor || undefined}
   style:--entry-row-height={`${rowHeight}px`}
   style:--group-separator-height={`${separatorHeight}px`}
   bind:this={entryTableEl}
@@ -635,6 +683,7 @@
     role="listbox"
     aria-label={t(lang, "table.listLabel")}
     aria-multiselectable="true"
+    aria-busy={searchPending}
     tabindex="-1"
     bind:this={entryListEl}
     oncontextmenu={(event) => onblankcontextmenu(event, eventPoint(event))}
@@ -647,8 +696,16 @@
     {#if entryCount === 0}
       <div class="empty-state">
         <span class="empty-icon"><AppIcon name="key" size={20} /></span>
-        <strong>{searchActive ? t(lang, "table.noMatch") : t(lang, "table.emptyGroup")}</strong>
-        <p>{searchActive ? t(lang, "table.adjustSearch") : t(lang, "table.createEntryHint")}</p>
+        <strong
+          >{searchPending
+            ? t(lang, "table.searching")
+            : searchActive
+              ? t(lang, "table.noMatch")
+              : t(lang, "table.emptyGroup")}</strong
+        >
+        {#if !searchPending}<p>
+            {searchActive ? t(lang, "table.adjustSearch") : t(lang, "table.createEntryHint")}
+          </p>{/if}
       </div>
     {:else}
       <div
@@ -680,7 +737,7 @@
             class="entry-row"
             class:selected={selectedUuids.has(row.entry.uuid)}
             class:expired-row={row.entry.expired}
-            class:zebra-odd={rowIndex % 2 === 1}
+            class:zebra-odd={zebraOddIndices.has(rowIndex)}
             style:--row-color={row.entry.color ?? "transparent"}
             style:--row-fg={row.entry.foregroundColor}
             data-entry-index={rowIndex}
@@ -1057,10 +1114,14 @@
     background: var(--border-subtle);
   }
 
-  /* Zebra striping uses the stable virtual row index (not nth-child, which
-     shifts as the window scrolls). Existing card-bg token only — no new colors. */
+  /* Entry-only parity stays stable across virtual slices and resets by group.
+     The optional user color falls back to the existing semantic theme token. */
   .entry-table.zebra .entry-row.zebra-odd:not(.selected) {
-    background: color-mix(in srgb, var(--card-bg) 55%, transparent);
+    background: var(--entry-zebra-color, color-mix(in srgb, var(--card-bg) 55%, transparent));
+  }
+
+  .entry-table.zebra .entry-row.zebra-odd:not(.selected):hover {
+    background: var(--hover-bg);
   }
 
   .entry-row:hover {

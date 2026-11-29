@@ -14,7 +14,7 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-function harness({ invoke, flush, tick } = {}) {
+function harness({ invoke, flush, tick, ready } = {}) {
   const script = readFileSync("src/routes/+page.svelte", "utf8").match(
     /<script lang="ts">([\s\S]*?)<\/script>/,
   )[1];
@@ -53,7 +53,7 @@ function harness({ invoke, flush, tick } = {}) {
     mobile = false;
   const blocked = { commands: false, reload: false, close: false };
   const context = {
-    currentVault: {},
+    currentVault: { revision: 1 },
     currentVaultSessionId: view.sessionId,
     busy: false,
     escapeActionPending: false,
@@ -66,6 +66,10 @@ function harness({ invoke, flush, tick } = {}) {
       },
     },
     search: "synthetic query",
+    browseGroup: "synthetic-group",
+    advancedQuery: null,
+    isTcatoOverlay: false,
+    quickFind: { ready: () => (ready ? ready() : Promise.resolve(true)) },
     resultTable: { focusResults: (whenCurrent) => resultFocuses.push(whenCurrent) },
     pendingOpenMinimize: null,
     reviewedOpenWindows: new Map(),
@@ -144,6 +148,9 @@ test("quick-find submit focuses results only after tick and retains current quer
     "busy",
     "modal",
     "disabled",
+    "group",
+    "advanced",
+    "revision",
   ]) {
     const gate = deferred();
     const h = harness({ tick: () => gate.promise });
@@ -156,6 +163,9 @@ test("quick-find submit focuses results only after tick and retains current quer
     if (invalidation === "busy") h.context.busy = true;
     if (invalidation === "modal") h.blocked.commands = true;
     if (invalidation === "disabled") h.context.settings.general.focusResultsAfterQuickFind = false;
+    if (invalidation === "group") h.context.browseGroup = "another-group";
+    if (invalidation === "advanced") h.context.advancedQuery = {};
+    if (invalidation === "revision") h.context.currentVault.revision++;
     gate.resolve();
     await settle();
     assert.equal(h.resultFocuses.length, invalidation === "none" ? 1 : 0, invalidation);
@@ -172,6 +182,60 @@ test("quick-find submit focuses results only after tick and retains current quer
   h.context.settings.general.focusResultsAfterQuickFind = true;
   h.replaceView(null);
   assert.equal(h.context.handleQuickFindSubmit(), false);
+});
+
+test("submitted native quick-find waits for ready and a current rendered result before focus", async () => {
+  for (const invalidation of [
+    "none",
+    "false",
+    "view",
+    "epoch",
+    "query",
+    "group",
+    "advanced",
+    "revision",
+    "generation",
+    "busy",
+    "modal",
+    "disabled",
+  ]) {
+    const readyGate = deferred();
+    let readyCalls = 0;
+    const h = harness({
+      ready: () => {
+        readyCalls++;
+        return readyGate.promise;
+      },
+    });
+    assert.equal(h.context.handleQuickFindSubmit(), true);
+    await settle();
+    assert.equal(readyCalls, 1);
+    assert.equal(h.resultFocuses.length, 0, "pending native matches must retain input focus");
+    if (invalidation === "view") h.replaceView();
+    if (invalidation === "epoch") h.epochs.set("synthetic-a", Symbol("replacement"));
+    if (invalidation === "query") h.context.search = "replacement";
+    if (invalidation === "group") h.context.browseGroup = "replacement";
+    if (invalidation === "advanced") h.context.advancedQuery = {};
+    if (invalidation === "revision") h.context.currentVault.revision++;
+    if (invalidation === "generation") h.context.searchFocusGeneration++;
+    if (invalidation === "busy") h.context.busy = true;
+    if (invalidation === "modal") h.blocked.commands = true;
+    if (invalidation === "disabled") h.context.settings.general.focusResultsAfterQuickFind = false;
+    readyGate.resolve(invalidation !== "false");
+    await settle();
+    assert.equal(h.resultFocuses.length, invalidation === "none" ? 1 : 0, invalidation);
+  }
+  const render = deferred();
+  let ticks = 0;
+  const h = harness({ tick: () => (++ticks === 1 ? Promise.resolve() : render.promise) });
+  h.context.handleQuickFindSubmit();
+  await settle();
+  assert.equal(ticks, 2);
+  assert.equal(h.resultFocuses.length, 0);
+  h.context.currentVault.revision++;
+  render.resolve();
+  await settle();
+  assert.equal(h.resultFocuses.length, 0);
 });
 
 test("current page focus admission rejects busy, command, reload, close and absent-vault owners", () => {

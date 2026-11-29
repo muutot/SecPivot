@@ -16,16 +16,24 @@ assert(schedulerBoundary > 0);
 const scheduler =
   schedulerOriginal.slice(0, schedulerBoundary) +
   "\n#[cfg(test)]\nimpl<T: Send + 'static> LatestDeadline<T> { pub(super) fn reset_fixture(&self) { let mut state = self.state.lock().unwrap(); state.generation = state.generation.wrapping_add(1); state.pending = None; state.stopped = false; self.wake.notify_one(); } }\n";
-const source = original
-  .slice(0, boundary)
-  .replace("mod scheduler;", `mod scheduler {\n${scheduler}\n}`)
-  .replaceAll("#[tauri::command]", "")
-  .replaceAll("tauri::", "crate::tauri::")
-  .replaceAll("windows_sys::", "crate::windows_sys::")
-  .replaceAll('target_os = "windows"', 'feature = "windows-fixture"')
-  .replaceAll("#[cfg(desktop)]", '#[cfg(feature = "desktop-fixture")]')
-  .replaceAll("#[cfg(not(desktop))]", '#[cfg(not(feature = "desktop-fixture"))]')
-  .replaceAll("#[cfg(any(desktop, test))]", '#[cfg(any(feature = "desktop-fixture", test))]');
+const adapt = (body) =>
+  body
+    .replaceAll("#[tauri::command]", "")
+    .replaceAll("tauri::", "crate::tauri::")
+    .replaceAll("windows_sys::", "crate::windows_sys::")
+    .replaceAll('target_os = "windows"', 'feature = "windows-fixture"')
+    .replaceAll("#[cfg(desktop)]", '#[cfg(feature = "desktop-fixture")]')
+    .replaceAll("#[cfg(not(desktop))]", '#[cfg(not(feature = "desktop-fixture"))]')
+    .replaceAll("#[cfg(any(desktop, test))]", '#[cfg(any(feature = "desktop-fixture", test))]');
+const source = adapt(
+  original.slice(0, boundary).replace("mod scheduler;", `mod scheduler {\n${scheduler}\n}`),
+);
+const exitBody = original.match(/^pub\(crate\) fn clear_our_copy_on_exit[\s\S]*?^\}/m)?.[0];
+assert(exitBody, "Current complete exit cleanup body must be included");
+assert(
+  source.includes(adapt(exitBody)),
+  "Adapt only platform/import seams; preserve complete exit cleanup body",
+);
 const fixture = read("tests/fixtures/entry-menu-publication.rs");
 assert.equal(fixture.split("// PRODUCTION_CLIPBOARD_COMMANDS").length, 2);
 const lock = read("src-tauri/Cargo.lock");

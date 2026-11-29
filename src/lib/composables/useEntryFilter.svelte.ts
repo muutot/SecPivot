@@ -26,6 +26,8 @@ export type EntryFilterOptions = {
   advancedQuery: () => AdvancedSearchQuery | null;
   /** Applies only to nonempty quick search, never ordinary/advanced browsing. */
   quickFindExcludeExpired?: () => boolean;
+  /** Native Quick Find only supplies IDs; null selects the public demo filter. */
+  quickFindEntryIds?: () => ReadonlySet<string> | null;
 };
 
 export type EntryFilter = {
@@ -51,6 +53,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     if (!options.currentVault()) return [];
     const query = options.search().trim().toLowerCase();
     const advancedQuery = options.advancedQuery();
+    const nativeIds = query && !advancedQuery ? options.quickFindEntryIds?.() : null;
     const excludeExpired = Boolean(query && !advancedQuery && options.quickFindExcludeExpired?.());
     const now = excludeExpired ? Date.now() : 0;
     const searching = Boolean(query || advancedQuery);
@@ -70,7 +73,11 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
           const expires = entry.expires ? Date.parse(entry.expires) : NaN;
           if (Number.isFinite(expires) ? expires <= now : entry.expired === true) continue;
         }
-        if (query && !searchTextFor(entry).includes(query)) continue;
+        if (
+          query &&
+          (nativeIds ? !nativeIds.has(entry.uuid) : !searchTextFor(entry).includes(query))
+        )
+          continue;
         if (preparedAdvanced && !preparedAdvanced.test(entry)) continue;
         result.push({ entry });
       }

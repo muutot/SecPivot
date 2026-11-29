@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, onDestroy, tick, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { get } from "svelte/store";
   import { invoke } from "@tauri-apps/api/core";
@@ -10,6 +10,7 @@
   import { isFileReloadBlocked } from "$lib/services/file-reload";
   import { appSettings, isAndroid, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { createDocument } from "$lib/services/saf";
+  import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
   import type { EntryColumnState, Language, EntryDuplicationSettings } from "$lib/types/settings";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
@@ -17,11 +18,16 @@
   import { dispatchShortcut, effectiveShortcuts } from "$lib/services/keyboard";
   import { armIdleLock, beginTcatoOverlayOpen, lockVault, copyValue } from "$lib/services/security";
   import { reportCloseError } from "$lib/services/vault-close";
+  import { canSaveDatabase } from "$lib/utils/database-actions";
+  import DatabaseMaintenanceDialog from "$lib/components/DatabaseMaintenanceDialog.svelte";
+  import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
+  import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
   import { useEntryEditor } from "$lib/composables/useEntryEditor.svelte";
   import { buildDisplayRows, type DisplayRow } from "$lib/utils/display-rows";
+  import { shouldGroupEntries } from "$lib/utils/list-grouping";
   import { isAnyModalOpen } from "$lib/utils/escape-stack";
   import { collectTemplateEntries } from "$lib/utils/templates";
   import { t } from "$lib/i18n";
@@ -47,20 +53,21 @@
   import {
     csvToImportEntries,
     downloadTextFile,
-    importEntries as runImportEntries,
+    importTextFile as runImportTextFile,
     importOnePux as runImportOnePux,
     importKeePassXml as runImportKeePassXml,
     importBitwarden as runImportBitwarden,
     importRowsToEntries,
-    pickImportFile,
     toCsvExportRows,
     toXmlExportRows,
     xmlToImportEntries,
     type IoHost,
-    type ImportEntry,
+    type ImportStatusOwner,
+    type ImportStatusPhase,
     pickSaveFile,
   } from "$lib/services/io";
   import { showTip, type TipKind } from "$lib/services/tips";
+  import ImportStatusDialog from "$lib/components/ImportStatusDialog.svelte";
   import type {
     EntryInput,
     EntryPatch,
@@ -185,6 +192,8 @@
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
   let advancedSearchOpen = $state(false);
   let selectedGroup = $state<string | null>(null);
+  /** Tree selection can follow a result without changing the list's browse scope. */
+  let browseGroup = $state<string | null>(null);
   let revealGroupUuid = $state<string | null>(null);
   let groupModalOpen = $state(false);
   let groupModalParent = $state<string | null>(null);
@@ -197,6 +206,26 @@
   let groupIconPick = $state<number | null>(null);
   let groupIconSaving = $state(false);
   let confirmState = $state<{ message: string; onconfirm: () => void } | null>(null);
+  let maintenancePrompt = $state<{
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    revision: number;
+    token: string;
+    kind: DatabaseMaintenanceKind;
+    phase: "confirm" | "result";
+    deleted: number;
+    busy: boolean;
+    error: string;
+  } | null>(null);
+
+  $effect(() => {
+    const snapshot = currentVault;
+    const epoch = currentVaultEpoch;
+    const prompt = maintenancePrompt;
+    if (prompt && (!snapshot || epoch !== prompt.epoch || !sessionView.isCurrent(prompt.view))) {
+      maintenancePrompt = null;
+    }
+  });
   let duplicationDraft = $state<{ view: SessionViewToken; uuids: string[] } | null>(null);
   let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
@@ -255,6 +284,19 @@
     },
     notify: flash,
     currentState: () => currentVault,
+    setImportStatus: (owner, phase) => {
+      if (phase === null) {
+        if (importStatus?.owner.id === owner.id) importStatus = null;
+        return;
+      }
+      if (
+        !sessionView.isCurrent(owner.view) ||
+        !busyOperations.isCurrent(owner.operation) ||
+        vault.getSessionEpoch(owner.view.sessionId) !== owner.epoch
+      )
+        return;
+      importStatus = { owner, phase };
+    },
     requestBitwardenSettings: (view) => {
       finishBitwardenPrompt(null);
       if (!sessionView.isCurrent(view)) return Promise.resolve(null);
@@ -263,6 +305,21 @@
       });
     },
   };
+
+  let importStatus = $state<{ owner: ImportStatusOwner; phase: ImportStatusPhase } | null>(null);
+  $effect(() => {
+    // A native reload can replace a session lifetime without switching its tab.
+    void currentVault;
+    const status = importStatus;
+    if (
+      status &&
+      (currentVaultSessionId !== status.owner.view.sessionId ||
+        !sessionView.isCurrent(status.owner.view) ||
+        !busyOperations.isCurrent(status.owner.operation) ||
+        vault.getSessionEpoch(status.owner.view.sessionId) !== status.owner.epoch)
+    )
+      importStatus = null;
+  });
 
   /** Component hooks for the extracted favicon download flow. */
   const faviconHost: FaviconFlowHost = {
@@ -395,6 +452,7 @@
         search = "";
         advancedQuery = null;
         selectedGroup = null;
+        browseGroup = null;
         editor.reset();
       } else {
         selection.selectedEntry = findEntryByUuid(value, selection.selectedEntry?.uuid ?? null);
@@ -418,6 +476,7 @@
       // its `finally` write after switching. Reset shared activity flags here
       // so the newly visible tab cannot inherit a disabled toolbar/dialog.
       busyOperations.invalidate();
+      importStatus = null;
       groupCreateOperations.invalidate();
       groupIconOperations.invalidate();
       tcatoOperations.invalidate();
@@ -427,6 +486,7 @@
       search = "";
       advancedQuery = null;
       selectedGroup = null;
+      browseGroup = null;
       revealGroupUuid = null;
       selection.selectedEntry = null;
       selection.selectedUuids = new Set();
@@ -628,24 +688,119 @@
 
   const selectedSubtree = $derived.by((): VaultGroup[] => {
     if (!currentVault) return [];
-    if (selectedGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
-    const group = treeIndex?.groupByUuid.get(selectedGroup);
+    if (browseGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
+    const group = treeIndex?.groupByUuid.get(browseGroup);
     if (!group) return allGroups;
     return collectGroups(group);
   });
 
+  $effect(() => {
+    if (!currentVault || !treeIndex) return;
+    if (selectedGroup !== null && !treeIndex.groupByUuid.has(selectedGroup)) selectedGroup = null;
+    if (browseGroup !== null && !treeIndex.groupByUuid.has(browseGroup)) browseGroup = null;
+  });
+
   /** Search/filter pipeline lives in the extracted composable; see
    *  `useEntryFilter.svelte.ts`. */
+  let quickFindState = $state.raw<QuickFindState>({ entryIds: null, pending: false, error: false });
+  const emptyQuickFindIds = new Set<string>();
+  const quickFind = new QuickFindController({
+    query: async (context, requestId, whenCurrent) => {
+      await appSettings.flush(true);
+      if (!whenCurrent()) throw new Error("QUICK_FIND_STALE");
+      return vault.callInSession(context.sessionId, () =>
+        vault.quickFind(context.query, context.revision, requestId),
+      );
+    },
+    cancel: (requestId) => vault.cancelQuickFind(requestId),
+    publish: (state) => {
+      quickFindState = state;
+    },
+  });
+  $effect(() => {
+    const snapshot = currentVault;
+    const sessionId = currentVaultSessionId;
+    const epoch = currentVaultEpoch;
+    const query = search.trim();
+    const advanced = advancedQuery;
+    const options = {
+      searchInPasswords: settings.general.quickFindSearchInPasswords,
+      derefData: settings.general.quickFindDerefData,
+      excludeExpired: settings.general.quickFindExcludeExpired,
+    };
+    const view = sessionView.capture();
+    if (
+      !isTauriRuntime() ||
+      isTcatoOverlay ||
+      !snapshot ||
+      !sessionId ||
+      !epoch ||
+      !query ||
+      advanced ||
+      !view ||
+      view.sessionId !== sessionId
+    ) {
+      quickFind.update(null);
+      return;
+    }
+    quickFind.update({
+      sessionId,
+      epoch,
+      revision: snapshot.revision,
+      query,
+      options,
+      whenCurrent: () =>
+        sessionView.isCurrent(view) &&
+        vault.getSessionEpoch(sessionId) === epoch &&
+        currentVaultSessionId === sessionId &&
+        currentVault?.revision === snapshot.revision &&
+        search.trim() === query &&
+        !advancedQuery,
+    });
+  });
+  onDestroy(() => quickFind.dispose());
+  $effect(() => {
+    if (quickFindState.error)
+      flash(t(settings.general.language, "search.quickFindFailed"), "error");
+  });
   const entryFilter = useEntryFilter({
     currentVault: () => currentVault,
     selectedSubtree: () => selectedSubtree,
-    selectedGroup: () => selectedGroup,
+    selectedGroup: () => browseGroup,
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
     quickFindExcludeExpired: () => settings.general.quickFindExcludeExpired,
+    quickFindEntryIds: () => {
+      if (!isTauriRuntime() || isTcatoOverlay) return null;
+      const ids = quickFindState.entryIds;
+      const sessionId = currentVaultSessionId;
+      const epoch = currentVaultEpoch;
+      const snapshot = currentVault;
+      if (!sessionId || !epoch || !snapshot) return emptyQuickFindIds;
+      return quickFind.matches({
+        sessionId,
+        epoch,
+        revision: snapshot.revision,
+        query: search.trim(),
+        options: {
+          searchInPasswords: settings.general.quickFindSearchInPasswords,
+          derefData: settings.general.quickFindDerefData,
+          excludeExpired: settings.general.quickFindExcludeExpired,
+        },
+      })
+        ? (ids ?? emptyQuickFindIds)
+        : emptyQuickFindIds;
+    },
   });
   const filteredEntries = $derived(entryFilter.filteredEntries);
+  const entryListGrouped = $derived(
+    shouldGroupEntries(
+      settings.general.listGrouping,
+      browseGroup === null || Boolean(search.trim() || advancedQuery),
+      settings.general.showEntriesOfSubGroups,
+    ),
+  );
 
   type SortCol = string;
   let sortCol = $state<SortCol>("title");
@@ -658,7 +813,7 @@
     const col = sortCol;
     if (filteredEntries.length === 0) return [];
     // When group separators are disabled, fall back to global flat sorting.
-    const grouped = settings.general.showGroupSeparators ?? true;
+    const grouped = entryListGrouped;
     if (!grouped) {
       const keyed = filteredEntries.map((row) => ({
         row,
@@ -742,7 +897,7 @@
   });
 
   const displayRowsBuilt = $derived(
-    buildDisplayRows(sortedEntries, treeIndex, settings.general.showGroupSeparators ?? true),
+    buildDisplayRows(sortedEntries, treeIndex, entryListGrouped, true),
   );
   const displayRows = $derived(displayRowsBuilt.rows);
   /** Entry-only total counted inside the single display-rows build pass. */
@@ -754,11 +909,26 @@
     visibleUuids: () => sortedEntries.map((r) => r.entry.uuid),
   });
 
+  // KeePass selects the first selected list item in the tree with its group
+  // selection handler blocked, so this must never change browseGroup.
+  $effect(() => {
+    if (!settings.general.entrySelGroupSel || !currentVault) return;
+    const selected = selection.selectedUuids;
+    const entry = sortedEntries.find((row) => selected.has(row.entry.uuid))?.entry;
+    if (!entry || !treeIndex?.groupByUuid.has(entry.groupUuid)) return;
+    const target = entry.groupUuid === currentVault.root.uuid ? null : entry.groupUuid;
+    untrack(() => {
+      if (selectedGroup === target) return;
+      selectedGroup = target;
+      revealGroupUuid = target;
+    });
+  });
+
   // A direct-group view must not leave hidden descendants selected or editable
   // when a preference, snapshot or group change removes them from the list.
   $effect(() => {
     const directBrowse =
-      selectedGroup !== null &&
+      browseGroup !== null &&
       !settings.general.showEntriesOfSubGroups &&
       !search.trim() &&
       !advancedQuery;
@@ -855,8 +1025,11 @@
     }
   }
 
+  const databaseTabs = vault.tabs;
+
   async function handleSave(): Promise<void> {
-    if (!currentVault || !currentVault.dirty) {
+    if (busy || $fileReloadApplying || isVaultClosePending()) return;
+    if (!currentVault || (settings.general.disableSaveIfNotModified && !currentVault.dirty)) {
       flash(t(settings.general.language, "page.nothingToSave"));
       return;
     }
@@ -882,6 +1055,28 @@
       } else {
         flash(t(settings.general.language, "page.saveFailed", { e: message }), "error");
       }
+    } finally {
+      if (sessionView.isCurrent(view) && busyOperations.isCurrent(operation)) busy = false;
+    }
+  }
+
+  async function handleCloseDatabase(): Promise<void> {
+    if (busy || $fileReloadApplying || isVaultClosePending()) return;
+    const view = sessionView.capture();
+    if (!view) return;
+    if (
+      !isTauriRuntime() &&
+      currentVault?.dirty &&
+      !window.confirm(t(settings.general.language, "page.lockConfirm"))
+    )
+      return;
+    const operation = busyOperations.begin();
+    busy = true;
+    try {
+      if (isTauriRuntime()) await vault.closeTab(view.sessionId);
+      else await vault.close();
+    } catch (error) {
+      if (sessionView.isCurrent(view)) reportCloseError(error);
     } finally {
       if (sessionView.isCurrent(view) && busyOperations.isCurrent(operation)) busy = false;
     }
@@ -956,7 +1151,10 @@
             : null;
         }
         const selected = await save({
-          defaultPath: baseName,
+          defaultPath: databaseSaveDefaultPath(
+            get(appSettings).database.fileSaveAsDirectory,
+            baseName,
+          ),
           filters: [
             { name: t(settings.general.language, "welcome.filterKdbx"), extensions: [ext] },
           ],
@@ -1080,6 +1278,96 @@
           t(settings.general.language, "page.emergencyExportFailed", { e: String(e) }),
           "error",
         );
+    }
+  }
+
+  async function openDatabaseMaintenance(kind: DatabaseMaintenanceKind): Promise<void> {
+    if (
+      !isTauriRuntime() ||
+      !currentVault ||
+      currentVault.readOnly ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      isCommandSurfaceOpen()
+    )
+      return;
+    const view = sessionView.capture();
+    if (!view) return;
+    maintenancePrompt = {
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      revision: currentVault.revision,
+      token: "",
+      kind,
+      phase: "confirm" as const,
+      deleted: 0,
+      busy: true,
+      error: "",
+    };
+    const prompt = maintenancePrompt;
+    const isCurrent = () =>
+      maintenancePrompt === prompt &&
+      sessionView.isCurrent(view) &&
+      vault.getSessionEpoch(view.sessionId) === prompt.epoch;
+    try {
+      const offer = await vault.callInSession(view.sessionId, () =>
+        vault.databaseMaintenanceOffer(prompt.revision),
+      );
+      if (!isCurrent()) return;
+      prompt.token = offer.token;
+      prompt.revision = offer.revision;
+    } catch {
+      if (isCurrent()) prompt.error = t(settings.general.language, "maintenance.failed");
+    } finally {
+      if (maintenancePrompt === prompt) prompt.busy = false;
+    }
+  }
+
+  async function confirmDatabaseMaintenance(): Promise<void> {
+    const prompt = maintenancePrompt;
+    if (
+      !prompt ||
+      !prompt.token ||
+      prompt.phase !== "confirm" ||
+      prompt.busy ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      !sessionView.isCurrent(prompt.view) ||
+      vault.getSessionEpoch(prompt.view.sessionId) !== prompt.epoch
+    )
+      return;
+    const operation = busyOperations.begin();
+    busy = true;
+    prompt.busy = true;
+    prompt.error = "";
+    const isCurrent = () =>
+      maintenancePrompt === prompt &&
+      sessionView.isCurrent(prompt.view) &&
+      vault.getSessionEpoch(prompt.view.sessionId) === prompt.epoch &&
+      busyOperations.isCurrent(operation);
+    try {
+      const result = await vault.callInSession(prompt.view.sessionId, () =>
+        vault.maintainDatabase(prompt.kind, prompt.revision, prompt.token),
+      );
+      if (!isCurrent()) return;
+      await tick();
+      if (!isCurrent()) return;
+      pruneSelectionToVisible();
+      if (selectedGroup !== null && !treeIndex?.groupByUuid.has(selectedGroup))
+        selectedGroup = null;
+      if (browseGroup !== null && !treeIndex?.groupByUuid.has(browseGroup)) browseGroup = null;
+      flash(t(settings.general.language, "maintenance.deleted", { count: result.deleted }));
+      if (settings.general.showDbMaintenanceResultsDialog) {
+        prompt.phase = "result";
+        prompt.deleted = result.deleted;
+      } else maintenancePrompt = null;
+    } catch {
+      if (isCurrent()) prompt.error = t(settings.general.language, "maintenance.failed");
+    } finally {
+      if (sessionView.isCurrent(prompt.view) && busyOperations.isCurrent(operation)) busy = false;
+      if (maintenancePrompt === prompt) prompt.busy = false;
     }
   }
 
@@ -1285,36 +1573,19 @@
   }
 
   async function handleImportCsv(): Promise<void> {
-    if (!currentVault) return;
+    if (!currentVault || busy) return;
     const view = sessionView.capture();
     if (!view) return;
     const baseGroupUuid = selectedGroup;
-    const text = await pickImportFile(ioHost, view, [
-      { name: t(settings.general.language, "page.filterCsv"), extensions: ["csv"] },
-    ]);
-    if (text === null || !sessionView.isCurrent(view)) return;
-    let entries: ImportEntry[];
-    try {
-      entries = csvToImportEntries(text, settings.general.language);
-    } catch (e) {
-      if (sessionView.isCurrent(view))
-        flash(
-          t(settings.general.language, "io.importFailed", {
-            e: e instanceof Error ? e.message : String(e),
-          }),
-          "error",
-        );
-      return;
-    }
-    if (entries.length === 0) {
-      flash(t(settings.general.language, "page.noCsvEntries"));
-      return;
-    }
-    await runImportEntries(ioHost, entries, view, baseGroupUuid);
+    await runImportTextFile(ioHost, view, baseGroupUuid, {
+      filters: [{ name: t(settings.general.language, "page.filterCsv"), extensions: ["csv"] }],
+      parse: (text) => csvToImportEntries(text, settings.general.language),
+      emptyMessage: t(settings.general.language, "page.noCsvEntries"),
+    });
   }
 
   async function handleImportXml(): Promise<void> {
-    if (!currentVault) return;
+    if (!currentVault || busy) return;
     const view = sessionView.capture();
     if (!view) return;
     const baseGroupUuid = selectedGroup;
@@ -1323,28 +1594,11 @@
       return;
     }
     // Browser demo imports remain a partial flat preview; native XML uses the complete tree.
-    const text = await pickImportFile(ioHost, view, [
-      { name: t(settings.general.language, "page.filterXml"), extensions: ["xml"] },
-    ]);
-    if (text === null || !sessionView.isCurrent(view)) return;
-    let entries: ImportEntry[];
-    try {
-      entries = xmlToImportEntries(text, settings.general.language);
-    } catch (e) {
-      if (sessionView.isCurrent(view))
-        flash(
-          t(settings.general.language, "io.importFailed", {
-            e: e instanceof Error ? e.message : String(e),
-          }),
-          "error",
-        );
-      return;
-    }
-    if (entries.length === 0) {
-      flash(t(settings.general.language, "page.noXmlEntries"));
-      return;
-    }
-    await runImportEntries(ioHost, entries, view, baseGroupUuid);
+    await runImportTextFile(ioHost, view, baseGroupUuid, {
+      filters: [{ name: t(settings.general.language, "page.filterXml"), extensions: ["xml"] }],
+      parse: (text) => xmlToImportEntries(text, settings.general.language),
+      emptyMessage: t(settings.general.language, "page.noXmlEntries"),
+    });
   }
 
   async function handleImportBitwarden(): Promise<void> {
@@ -1356,38 +1610,24 @@
   }
 
   async function handleImportOnePassword(): Promise<void> {
-    if (!currentVault) return;
+    if (!currentVault || busy) return;
     const view = sessionView.capture();
     if (!view) return;
     const baseGroupUuid = selectedGroup;
-    const text = await pickImportFile(ioHost, view, [
-      { name: t(settings.general.language, "page.filter1pif"), extensions: ["1pif"] },
-    ]);
-    if (text === null) return;
-    let rows: ImportRow[];
-    try {
-      if (!isTauriRuntime())
-        throw new Error(
-          t(settings.general.language, "browser.unsupported", {
-            feature: t(settings.general.language, "browser.feat1pImport"),
-          }),
-        );
-      const parsed = await awaitCurrentView(sessionView, view, () =>
-        invoke<ImportRow[]>("parse_1pif", { text }),
+    if (!isTauriRuntime()) {
+      flash(
+        t(settings.general.language, "browser.unsupported", {
+          feature: t(settings.general.language, "browser.feat1pImport"),
+        }),
+        "error",
       );
-      if (!parsed.current) return;
-      rows = parsed.value;
-    } catch (e) {
-      if (sessionView.isCurrent(view))
-        flash(t(settings.general.language, "page.onePasswordFailed", { e: String(e) }), "error");
       return;
     }
-    const entries: ImportEntry[] = importRowsToEntries(rows);
-    if (entries.length === 0) {
-      flash(t(settings.general.language, "page.no1pEntries"));
-      return;
-    }
-    await runImportEntries(ioHost, entries, view, baseGroupUuid);
+    await runImportTextFile(ioHost, view, baseGroupUuid, {
+      filters: [{ name: t(settings.general.language, "page.filter1pif"), extensions: ["1pif"] }],
+      parse: async (text) => importRowsToEntries(await invoke<ImportRow[]>("parse_1pif", { text })),
+      emptyMessage: t(settings.general.language, "page.no1pEntries"),
+    });
   }
 
   async function handleImportOnePux(): Promise<void> {
@@ -1536,6 +1776,11 @@
     if (!view) return false;
     const epoch = vault.getSessionEpoch(view.sessionId);
     const query = search;
+    const group = browseGroup;
+    const advanced = advancedQuery;
+    const revision = currentVault?.revision;
+    const nativeQuickFind =
+      isTauriRuntime() && !isTcatoOverlay && Boolean(query.trim()) && !advanced;
     const generation = ++searchFocusGeneration;
     const current = (): boolean =>
       generation === searchFocusGeneration &&
@@ -1543,8 +1788,15 @@
       sessionView.isCurrent(view) &&
       vault.getSessionEpoch(view.sessionId) === epoch &&
       search === query &&
+      browseGroup === group &&
+      advancedQuery === advanced &&
+      (!nativeQuickFind || currentVault?.revision === revision) &&
       settings.general.focusResultsAfterQuickFind;
-    void tick().then(() => {
+    void tick().then(async () => {
+      if (!current()) return;
+      // A submitted native search may still be debouncing or matching.
+      if (nativeQuickFind && !(await quickFind.ready())) return;
+      await tick();
       if (current()) return resultTable?.focusResults(current);
     });
     return true;
@@ -1592,13 +1844,22 @@
    *  the group-tree locate button). No-op without a selected entry/vault. */
   function locateSelectedInTree(): void {
     if (!selection.selectedEntry || !currentVault) return;
+    const view = sessionView.capture();
+    if (!view) return;
     const targetGroup = selection.selectedEntry.groupUuid;
     selectedGroup = targetGroup;
+    browseGroup = targetGroup;
     // Reset so a repeat locate on the same group still re-expands the tree
     // even after a full collapse (setting the identical uuid again would not
     // re-run the reveal effect).
     revealGroupUuid = null;
     requestAnimationFrame(() => {
+      if (
+        !sessionView.isCurrent(view) ||
+        browseGroup !== targetGroup ||
+        selectedGroup !== targetGroup
+      )
+        return;
       revealGroupUuid = targetGroup;
     });
     flash(t(settings.general.language, "page.locatedGroup"));
@@ -1631,7 +1892,9 @@
       largeOpen ||
       timelineOpen ||
       hibpOpen ||
-      faviconDialog !== null,
+      faviconDialog !== null ||
+      maintenancePrompt !== null ||
+      importStatus !== null,
     );
   }
 
@@ -1963,6 +2226,7 @@
       permanent: forcePermanent || !recycleBinEnabled || containsBin,
       resetSelectedGroup: () => {
         if (selectedGroup === uuid) selectedGroup = null;
+        if (browseGroup === uuid) browseGroup = null;
         // The deleted group's entries left the visible tree; drop them from
         // the selection so a later batch action cannot hit invisible rows.
         pruneSelectionToVisible();
@@ -2126,6 +2390,7 @@
         selection.selectionAnchor = null;
       }
       selectedGroup = move.uuid;
+      browseGroup = move.uuid;
       // Force a fresh reveal even when the selected group was already revealed.
       revealGroupUuid = null;
       await tick();
@@ -2237,7 +2502,10 @@
   const blankMenuItems = $derived<ContextMenuItem[]>(
     buildBlankMenuItems({
       hasVisibleEntries: sortedEntries.length > 0,
-      canSave: Boolean(currentVault?.dirty) && !currentVault?.readOnly,
+      canSave:
+        !busy &&
+        !$fileReloadApplying &&
+        canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
       locale: settings.general.language,
     }),
   );
@@ -2246,8 +2514,15 @@
     buildToolbarMenuItems({
       detailVisible: layout.detailVisible,
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
+      listGrouping: settings.general.listGrouping,
       busy,
       locale: settings.general.language,
+      canMaintain:
+        isTauriRuntime() &&
+        Boolean(currentVault) &&
+        !currentVault?.readOnly &&
+        !$fileReloadApplying &&
+        !isVaultClosePending(),
       toolbarItems: {
         saveAs: toolbarItems.saveAs,
         toggleDetail: toolbarItems.toggleDetail,
@@ -2362,9 +2637,16 @@
 
   function handleToolbarMenuAction(id: string): void {
     if (id === "save-as") void handleSaveAs();
+    else if (id === "maintenance-duplicate-entries")
+      void openDatabaseMaintenance("duplicateEntries");
+    else if (id === "maintenance-empty-groups") void openDatabaseMaintenance("emptyGroups");
+    else if (id === "maintenance-unused-icons") void openDatabaseMaintenance("unusedIcons");
     else if (id === "toggle-detail") layout.detailVisible = !layout.detailVisible;
     else if (id === "toggle-subgroup-entries")
       appSettings.updateGeneral("showEntriesOfSubGroups", !settings.general.showEntriesOfSubGroups);
+    else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");
+    else if (id === "list-grouping-on") appSettings.updateGeneral("listGrouping", "on");
+    else if (id === "list-grouping-off") appSettings.updateGeneral("listGrouping", "off");
     else if (id === "security-report") void handleOpenReport();
     else if (id === "similar-passwords") similarOpen = true;
     else if (id === "hibp-check") hibpOpen = true;
@@ -2433,6 +2715,7 @@
         {busy}
         dirty={currentVault.dirty}
         readOnly={currentVault.readOnly}
+        sessionCount={$databaseTabs.length}
         mobileNavOpen={layout.mobileNavOpen}
         detailVisible={layout.detailVisible}
         showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
@@ -2441,6 +2724,7 @@
         ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
         onsave={handleSave}
         onsaveas={() => void handleSaveAs()}
+        onclosedatabase={() => void handleCloseDatabase()}
         onlock={handleLock}
         onnewentry={editor.openCreate}
         onclearsearch={() => (search = "")}
@@ -2491,6 +2775,7 @@
               treeLines={settings.general.groupTreeLines}
               onselect={(uuid: string | null) => {
                 selectedGroup = uuid;
+                browseGroup = uuid;
                 selection.selectedEntry = null;
                 selection.selectedUuids = new Set();
                 selection.selectionAnchor = null;
@@ -2538,9 +2823,12 @@
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
             searchActive={Boolean(search)}
+            searchPending={quickFindState.pending}
             mobileColumns={settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
             zebra={settings.general.alternatingRowColors}
+            zebraColor={settings.general.alternatingRowColor}
+            autoResizeColumns={settings.general.entryListAutoResizeColumns}
             {customIconUrl}
             {entryIconName}
             colText={columns.columnText}
@@ -2610,10 +2898,10 @@
               })}
             </span>
           {/if}
-          {#if selectedGroup !== null}
-            <span class="status-group-filter" title={pathOf(selectedGroup)}>
+          {#if browseGroup !== null}
+            <span class="status-group-filter" title={pathOf(browseGroup)}>
               {t(settings.general.language, "page.filteredByGroup", {
-                path: pathOf(selectedGroup),
+                path: pathOf(browseGroup),
               })}
             </span>
           {/if}
@@ -3076,11 +3364,30 @@
   />
 {/if}
 
+{#if importStatus}
+  <ImportStatusDialog phase={importStatus.phase} />
+{/if}
+
 {#if faviconDialog}
   <FaviconProgressDialog
     dialog={faviconDialog}
     onclose={() => (faviconDialog = null)}
     oncancel={() => void cancelFaviconDownload(faviconDialog?.progress.sessionId)}
+  />
+{/if}
+
+{#if maintenancePrompt}
+  <DatabaseMaintenanceDialog
+    kind={maintenancePrompt.kind}
+    phase={maintenancePrompt.phase}
+    deleted={maintenancePrompt.deleted}
+    busy={maintenancePrompt.busy}
+    ready={Boolean(maintenancePrompt.token)}
+    error={maintenancePrompt.error}
+    onconfirm={() => void confirmDatabaseMaintenance()}
+    onclose={() => {
+      if (!maintenancePrompt?.busy || !maintenancePrompt.token) maintenancePrompt = null;
+    }}
   />
 {/if}
 

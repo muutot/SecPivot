@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
   import { onDestroy } from "svelte";
   import { get } from "svelte/store";
   import { open, save } from "@tauri-apps/plugin-dialog";
@@ -436,7 +437,10 @@
       return;
     }
     const selected = await save({
-      defaultPath: "new-vault.kdbx",
+      defaultPath: databaseSaveDefaultPath(
+        get(appSettings).database.fileSaveAsDirectory,
+        "new-vault.kdbx",
+      ),
       filters: [
         { name: t(lang, "welcome.filterKdbx"), extensions: ["kdbx"] },
         { name: t(lang, "welcome.filterAll"), extensions: ["*"] },
@@ -475,7 +479,10 @@
             pendingPersistable = picked.persisted !== false;
           } else {
             const selected = await save({
-              defaultPath: "new-vault.kdbx",
+              defaultPath: databaseSaveDefaultPath(
+                get(appSettings).database.fileSaveAsDirectory,
+                "new-vault.kdbx",
+              ),
               filters: [
                 { name: t(lang, "welcome.filterKdbx"), extensions: ["kdbx"] },
                 { name: t(lang, "welcome.filterAll"), extensions: ["*"] },

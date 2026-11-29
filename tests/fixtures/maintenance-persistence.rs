@@ -1,0 +1,236 @@
+//! Synthetic command-lifetime fixture. The entire current maintenance command,
+//! actual process-local PersistenceGate/Permit and async acquisition are injected
+//! unchanged. Only Tauri API roots/command attributes are adapted. Vault mutation
+//! is a bounded synthetic worker seam; no user vault/provider/clipboard is used.
+use std::sync::{
+    atomic::{AtomicUsize, Ordering},
+    mpsc, Arc, Mutex,
+};
+use std::time::Duration;
+
+struct Observation {
+    started: tokio::sync::Notify,
+    receiver: Mutex<Option<mpsc::Receiver<()>>>,
+    publications: AtomicUsize,
+    outcome: Outcome,
+}
+#[derive(Clone, Copy)]
+enum Outcome {
+    Success,
+    Refused,
+    Panic,
+}
+impl Observation {
+    fn new(outcome: Outcome) -> (Arc<Self>, mpsc::Sender<()>) {
+        let (release, receiver) = mpsc::channel();
+        (
+            Arc::new(Self {
+                started: tokio::sync::Notify::new(),
+                receiver: Mutex::new(Some(receiver)),
+                publications: AtomicUsize::new(0),
+                outcome,
+            }),
+            release,
+        )
+    }
+}
+
+mod vault {
+    use super::*;
+    use std::sync::Condvar;
+    use std::time::Instant;
+    // PRODUCTION_PERSISTENCE_GATE
+    pub(crate) struct VaultSessions {
+        persistence: Arc<PersistenceGate>,
+    }
+    impl Default for VaultSessions {
+        fn default() -> Self {
+            Self {
+                persistence: Arc::default(),
+            }
+        }
+    }
+    impl VaultSessions {
+        // PRODUCTION_ASYNC_ACQUISITION
+        pub(crate) fn busy(&self) -> bool {
+            *self.persistence.busy.lock().unwrap()
+        }
+    }
+    pub(crate) struct VaultSession {
+        observation: Arc<Observation>,
+    }
+    impl VaultSession {
+        pub(crate) fn new(observation: Arc<Observation>) -> Self {
+            Self { observation }
+        }
+        pub(crate) fn check_database_maintenance(
+            &self,
+            revision: u64,
+            lifetime: uuid::Uuid,
+        ) -> Result<(), String> {
+            if revision != 7 || lifetime != uuid::Uuid::nil() {
+                return Err("synthetic source mismatch".into());
+            }
+            Ok(())
+        }
+        pub(crate) fn maintain_database(
+            &mut self,
+            _: DatabaseMaintenanceKind,
+            revision: u64,
+            lifetime: uuid::Uuid,
+        ) -> Result<DatabaseMaintenanceResult, String> {
+            self.check_database_maintenance(revision, lifetime)?;
+            let receiver = self.observation.receiver.lock().unwrap().take().unwrap();
+            self.observation.started.notify_one();
+            receiver
+                .recv_timeout(Duration::from_secs(2))
+                .expect("bounded fixture release");
+            match self.observation.outcome {
+                Outcome::Refused => Err("synthetic refusal".into()),
+                Outcome::Panic => panic!("synthetic worker panic"),
+                Outcome::Success => {
+                    self.observation.publications.fetch_add(1, Ordering::SeqCst);
+                    Ok(DatabaseMaintenanceResult)
+                }
+            }
+        }
+    }
+    pub(crate) enum DatabaseMaintenanceKind {
+        Synthetic,
+    }
+    #[derive(Debug)]
+    pub(crate) struct DatabaseMaintenanceResult;
+}
+mod tauri {
+    use super::*;
+    #[derive(Clone)]
+    pub(crate) struct AppHandle {
+        pub(crate) vaults: Arc<vault::VaultSessions>,
+        pub(crate) session: Arc<Mutex<vault::VaultSession>>,
+    }
+    pub(crate) struct State<'a, T>(&'a T);
+    impl<'a, T> State<'a, T> {
+        pub(crate) fn inner(&self) -> &'a T {
+            self.0
+        }
+    }
+    impl<T> std::ops::Deref for State<'_, T> {
+        type Target = T;
+        fn deref(&self) -> &T {
+            self.0
+        }
+    }
+    pub(crate) trait Resource {
+        fn from_app(app: &AppHandle) -> &Self;
+    }
+    impl Resource for vault::VaultSessions {
+        fn from_app(app: &AppHandle) -> &Self {
+            &app.vaults
+        }
+    }
+    impl Resource for Mutex<vault::VaultSession> {
+        fn from_app(app: &AppHandle) -> &Self {
+            &app.session
+        }
+    }
+    pub(crate) trait Manager {
+        fn state<T: Resource>(&self) -> State<'_, T>;
+    }
+    impl Manager for AppHandle {
+        fn state<T: Resource>(&self) -> State<'_, T> {
+            State(T::from_app(self))
+        }
+    }
+    pub(crate) mod async_runtime {
+        pub(crate) use tokio::task::spawn_blocking;
+    }
+}
+mod commands {
+    use super::*;
+    fn with_vault_session<T>(
+        _: &vault::VaultSessions,
+        session: &Mutex<vault::VaultSession>,
+        id: Option<&str>,
+        operation: impl FnOnce(&mut vault::VaultSession) -> Result<T, String>,
+    ) -> Result<T, String> {
+        if id != Some("synthetic-session") {
+            return Err("synthetic owner mismatch".into());
+        }
+        let mut target = session.lock().map_err(|_| "synthetic poison".to_owned())?;
+        operation(&mut target)
+    }
+    pub(crate) mod maintenance {
+        use super::with_vault_session;
+        use crate::tauri::Manager;
+        use crate::vault::{
+            DatabaseMaintenanceKind, DatabaseMaintenanceResult, VaultSession, VaultSessions,
+        };
+        use std::sync::{Arc, Mutex, OnceLock};
+        use uuid::Uuid;
+        // PRODUCTION_MAINTENANCE_COMMAND
+    }
+}
+fn fixture(outcome: Outcome) -> (tauri::AppHandle, Arc<Observation>, mpsc::Sender<()>) {
+    let (observation, release) = Observation::new(outcome);
+    let app = tauri::AppHandle {
+        vaults: Arc::default(),
+        session: Arc::new(Mutex::new(vault::VaultSession::new(observation.clone()))),
+    };
+    (app, observation, release)
+}
+async fn run(app: tauri::AppHandle) -> Result<vault::DatabaseMaintenanceResult, String> {
+    use tauri::Manager;
+    commands::maintenance::maintain_database(
+        app.clone(),
+        app.state(),
+        app.state(),
+        "synthetic-session".into(),
+        vault::DatabaseMaintenanceKind::Synthetic,
+        7,
+        uuid::Uuid::nil().to_string(),
+    )
+    .await
+}
+async fn until_idle(app: &tauri::AppHandle) {
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while app.vaults.busy() || Arc::strong_count(&app.vaults) > 1 {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+async fn caller_abort_keeps_actual_persistence_permit_until_worker_publication() {
+    let (app, observation, release) = fixture(Outcome::Success);
+    let caller = tokio::spawn(run(app.clone()));
+    tokio::time::timeout(Duration::from_secs(2), observation.started.notified())
+        .await
+        .unwrap();
+    assert!(app.vaults.busy());
+    caller.abort();
+    assert!(caller.await.unwrap_err().is_cancelled());
+    assert_eq!(observation.publications.load(Ordering::SeqCst), 0);
+    assert!(
+        app.vaults.busy(),
+        "caller cancellation released persistence while worker still owns publication"
+    );
+    release.send(()).unwrap();
+    until_idle(&app).await;
+    assert_eq!(observation.publications.load(Ordering::SeqCst), 1);
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+async fn refused_and_panicking_workers_release_the_actual_permit_without_publication() {
+    for outcome in [Outcome::Refused, Outcome::Panic] {
+        let (app, observation, release) = fixture(outcome);
+        let caller = tokio::spawn(run(app.clone()));
+        tokio::time::timeout(Duration::from_secs(2), observation.started.notified())
+            .await
+            .unwrap();
+        assert!(app.vaults.busy());
+        release.send(()).unwrap();
+        assert!(caller.await.unwrap().is_err());
+        until_idle(&app).await;
+        assert_eq!(observation.publications.load(Ordering::SeqCst), 0);
+    }
+}

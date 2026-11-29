@@ -55,6 +55,8 @@ export interface DatabaseDefaults {
   generatorProfiles: PasswordGeneratorSettings[];
   /** Default file extension (no leading dot) for "另存为" and as the backup fallback. */
   fileExtension: string;
+  /** KeePass Defaults.FileSaveAsDirectory; desktop database picker hints only. */
+  fileSaveAsDirectory: string;
 }
 
 export interface LocalBackupSettings {
@@ -113,6 +115,8 @@ export interface SecuritySettings {
    *  meaningful while `minimizeToTray` is enabled. */
   lockOnMinimizeToTray: boolean;
   clearOnLock: boolean;
+  /** Clear only our copied content after an approved desktop exit; default on. */
+  clipboardClearOnExit: boolean;
   lockAfterAction: boolean;
   lockOnFocusLoss: boolean;
   /** Default expiry for newly created entries, in days. `0` = never expire,
@@ -247,6 +251,15 @@ export interface CustomTheme {
 
 /** KeePass MainWindow.EscAction; desktop window actions are explicit. */
 export type EscapeAction = "none" | "lock" | "minimize" | "minimizeToTray" | "exit";
+export type ListGroupingMode = "auto" | "on" | "off";
+
+/** Local text-attachment presentation; zero size inherits the UI text size. */
+export interface DataEditorFont {
+  family: "default" | "mono" | "sans" | "serif";
+  size: number;
+  bold: boolean;
+  italic: boolean;
+}
 
 export interface GeneralSettings {
   language: Language;
@@ -256,6 +269,8 @@ export interface GeneralSettings {
   customThemes: CustomTheme[];
   density: DensitySettings;
   showDescriptions: boolean;
+  dataEditorWordWrap: boolean;
+  dataEditorFont: DataEditorFont;
   fontSizes: {
     base: number;
     secondary: number;
@@ -271,9 +286,15 @@ export interface GeneralSettings {
   escapeAction: EscapeAction;
   /** KeePass MainWindow.DropToBackAfterClipboardCopy; Windows, default off. */
   dropToBackAfterClipboardCopy: boolean;
+  /** Windows copy follow-up, preferred over dropping behind other windows. */
+  minimizeAfterClipboardCopy: boolean;
   rememberLastDatabase: boolean;
   /** Automatically reload external changes, merging unsaved edits in memory. */
   autoReloadChangedFiles: boolean;
+  /** KeePass UI.ShowDbMntncResultsDialog; status feedback remains enabled. */
+  showDbMaintenanceResultsDialog: boolean;
+  /** KeePass UI.ShowImportStatusDialog; indeterminate status during import. */
+  showImportStatusDialog: boolean;
   recentFiles: string[];
   /** Readable display names for recent-file paths without a usable file name (Android content URIs). */
   recentFileNames: Record<string, string>;
@@ -283,6 +304,10 @@ export interface GeneralSettings {
   panelWidths: PanelWidths;
   /** Toolbar control buttons show icons only; button names appear in hover tooltips. */
   iconOnlyButtons: boolean;
+  /** KeePass DisableSaveIfNotModified; clean manual saves are allowed by default. */
+  disableSaveIfNotModified: boolean;
+  /** KeePass HideCloseDatabaseButton; multiple databases always expose the toolbar action. */
+  hideCloseDatabaseButton: boolean;
   /** Collect lower-frequency toolbar actions in a shared More menu (legacy, kept for migration). */
   toolbarOverflowMenu: boolean;
   /** Per-item visibility for secondary actions (toolbar + window controls). */
@@ -311,6 +336,10 @@ export interface GeneralSettings {
   startMinimizedAndLocked: boolean;
   focusQuickFindOnRestore: boolean;
   focusQuickFindOnUntray: boolean;
+  /** KeePass QuickFindSearchInPasswords; passwords stay backend-owned. */
+  quickFindSearchInPasswords: boolean;
+  /** KeePass QuickFindDerefData; expand supported read-only field references. */
+  quickFindDerefData: boolean;
   /** KeePass ShowEntriesOfSubGroups; ordinary group browsing, default off. */
   showEntriesOfSubGroups: boolean;
   /** Render the full entry-table column grid on narrow screens too. */
@@ -319,13 +348,21 @@ export interface GeneralSettings {
   entryColumns: EntryColumnState[];
   /** Named advanced-search queries. */
   savedSearches: SavedSearch[];
-  /** KeepPass-style subgroup separator line above each group's entries (default on). */
+  /** Legacy separator flag; normalized from listGrouping for old consumers. */
   showGroupSeparators: boolean;
+  /** KeePass ListGrouping; Auto groups virtual and subgroup views. */
+  listGrouping: ListGroupingMode;
+  /** KeePass EntrySelGroupSel; changes tree selection without replacing list scope. */
+  entrySelGroupSel: boolean;
   /** Font color for the subgroup separator line (hex, empty = --text-muted). */
   groupSeparatorColor: string;
   /** Alternating row background in the entry table (KeePass
    * `EntryListAlternatingBgColors`). */
   alternatingRowColors: boolean;
+  /** Empty uses the theme; custom #RRGGBB / #RRGGBBAA maps the official color. */
+  alternatingRowColor: string;
+  /** Fit visible columns equally on list/window changes (default off). */
+  entryListAutoResizeColumns: boolean;
   /** Draw connector lines in the group tree (KeePass `TreeViewShowLines`). */
   groupTreeLines: boolean;
   /** Show the full vault file path in the window title (KeePass
@@ -423,6 +460,8 @@ export interface AutoTypeSafetySettings {
 }
 
 export interface IntegrationSettings {
+  /** KeePass CheckCtrlAltA: warn about Polish AltGr+A; default enabled. */
+  checkHotKeys: boolean;
   /** KeePass AceIntegration window matching, shared with the TCATO summon flow. */
   autoTypeMatching: AutoTypeMatchingSettings;
   autoTypeSafety: AutoTypeSafetySettings;

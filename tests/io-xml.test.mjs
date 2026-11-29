@@ -22,6 +22,9 @@ const native = {
 };
 globalThis.__TAURI_INTERNALS__ = native;
 const { importKeePassXml } = await import("../src/lib/services/io.ts");
+const { vault } = await import("../src/lib/services/vault.ts");
+const syntheticEpoch = Symbol("synthetic-open-session");
+vault.getSessionEpoch = () => syntheticEpoch;
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
 
@@ -78,6 +81,7 @@ test("the production page and Android service pass only stable selection identit
   assert.ok(handler);
   const context = {
     currentVault: state,
+    busy: false,
     sessionView: f.sessionView,
     selectedGroup: "target-group",
     ioHost: f.host,
@@ -205,5 +209,5 @@ test("current import failures are reported and browser mode never opens a native
   assert.equal(calls.length, 0);
   assert.equal(browser.notices[0].kind, "error");
   assert.ok(!browser.notices[0].message.includes("Error:"));
-  assert.deepEqual(browser.busy, [true, false]);
+  assert.deepEqual(browser.busy, [], "unsupported browser route refuses before an activity begins");
 });
