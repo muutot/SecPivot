@@ -620,6 +620,9 @@ pub struct HistoryTimes {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryVersion {
+    /// Presence only; literal sequences and overrides require explicit viewing.
+    pub has_auto_type: bool,
+    pub has_override_url: bool,
     pub times: HistoryTimes,
     pub current_times: HistoryTimes,
     /// Native foreground colors from this same historical/current read.
@@ -683,6 +686,8 @@ pub struct HistoryItemChange {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryDiff {
+    pub auto_type: bool,
+    pub override_url: bool,
     pub created: bool,
     pub title: bool,
     pub username: bool,
@@ -706,6 +711,37 @@ pub struct HistoryDiff {
     pub custom_fields: Vec<HistoryItemChange>,
     pub custom_data: Vec<HistoryItemChange>,
     pub attachments: Vec<HistoryItemChange>,
+}
+
+/// Exact native properties, disclosed only by an explicit selected-history read.
+/// Keep optional/empty values and association order; never resolve or execute.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryEntryProperties {
+    pub auto_type: Option<HistoryAutoType>,
+    pub override_url: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryAutoType {
+    pub enabled: bool,
+    pub default_sequence: Option<String>,
+    /// The supported native values: 0 = none, 1 = clipboard obfuscation.
+    pub data_transfer_obfuscation: u8,
+    pub associations: Vec<HistoryAutoTypeAssociation>,
+}
+
+#[derive(Serialize)]
+pub struct HistoryAutoTypeAssociation {
+    pub window: String,
+    pub sequence: String,
+}
+
+#[derive(Serialize)]
+pub struct HistoryEntryPropertyPair {
+    pub version: HistoryEntryProperties,
+    pub current: HistoryEntryProperties,
 }
 
 /// One vault-wide change event on the change timeline: a transition between

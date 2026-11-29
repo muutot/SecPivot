@@ -552,6 +552,7 @@ pub fn run() {
             commands::delete_entries,
             commands::move_entry,
             commands::get_entry_history,
+            commands::get_history_entry_properties,
             commands::restore_entry_version,
             commands::delete_entry_history,
             commands::restore_entry,

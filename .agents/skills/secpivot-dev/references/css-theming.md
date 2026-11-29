@@ -1,5 +1,7 @@
 # Project-wide UI Style and Theming
 
+HistoryVersionDialog's Properties tab reuses the horizontal editor tabs, field/read-value/read-pre/diff/swap chrome and Button/Feedback primitives. Semantic property selectors compose the existing 230px auto-fit grid,10px gaps,6px padding and bounded240px/30vh keyboard-scrollable list. Strings pre-wrap and wrap anywhere; stored URL overrides are plain text. Colors, fonts, borders, radii and scrollbars use existing theme tokens. No theme variable, palette or setting is added. Isolated synthetic light/dark/custom/liquid and320px previews exercise full contents and keyboard switches; they do not prove native WebView behavior.
+
 HistoryVersionDialog's foreground/background comparison reuses the time group's
 full-width auto-fit grid, field labels, zero field margins,10px gaps and6px wrapped
 row padding. The history-colors/history-color-value selectors share the existing

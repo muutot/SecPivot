@@ -588,6 +588,8 @@ export interface HistoryItemChange {
  * protected custom-field values (never serialized to the renderer) still
  * take part; only change flags cross the wire. */
 export interface HistoryDiff {
+  autoType: boolean;
+  overrideUrl: boolean;
   created: boolean;
   title: boolean;
   username: boolean;
@@ -632,6 +634,8 @@ export interface HistoryTimes {
 }
 
 export interface HistoryVersion extends HistorySelection {
+  hasAutoType: boolean;
+  hasOverrideUrl: boolean;
   times: HistoryTimes;
   /** Current counterpart captured by the same native history read. */
   currentTimes: HistoryTimes;
@@ -663,6 +667,23 @@ export interface HistoryVersion extends HistorySelection {
   customFields: CustomField[];
   attachments: AttachmentInfo[];
   diff: HistoryDiff;
+}
+
+/** Exact native properties: null, empty strings and association order survive.
+ * Literal values are read only after an explicit view action. */
+export interface HistoryEntryProperties {
+  autoType: {
+    enabled: boolean;
+    defaultSequence: string | null;
+    dataTransferObfuscation: 0 | 1;
+    associations: { window: string; sequence: string }[];
+  } | null;
+  overrideUrl: string | null;
+}
+
+export interface HistoryEntryPropertyPair {
+  version: HistoryEntryProperties;
+  current: HistoryEntryProperties;
 }
 
 /** One vault-wide change event on the change timeline: a transition between

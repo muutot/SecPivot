@@ -3,6 +3,7 @@
   import type {
     VaultEntry,
     HistoryVersion,
+    HistoryEntryPropertyPair,
     HistoryItemChange,
     CustomField,
     AttachmentInfo,
@@ -47,8 +48,24 @@
   const secretView = new KeyedViewGuard();
   const pendingFields = new Map<string, symbol>();
   let alive = true;
+  let propertyPair = $state<HistoryEntryPropertyPair | null>(null);
+  let propertiesVisible = $state(false);
+  let propertiesLoading = $state(false);
+  let propertiesError = $state(false);
+  let pendingProperties: symbol | null = null;
+
+  function clearProperties(): void {
+    pendingProperties = null;
+    propertyPair = null;
+    propertiesVisible = false;
+    propertiesLoading = false;
+    propertiesError = false;
+    showCurrent.autoType = false;
+    showCurrent.overrideUrl = false;
+  }
 
   function clearSecrets(): void {
+    clearProperties();
     secretView.activate(null);
     pendingFields.clear();
     revealedFields = Object.create(null);
@@ -81,7 +98,72 @@
   /** Per-field toggle: true shows the current-entry value instead of the
    * historical version value. */
   let showCurrent = $state<Record<string, boolean>>({});
-  let activeTab = $state<"fields" | "meta" | "custom" | "data" | "attachments">("fields");
+  type HistoryTab = "fields" | "meta" | "properties" | "custom" | "data" | "attachments";
+  let activeTab = $state<HistoryTab>("fields");
+  function switchTab(tab: HistoryTab): void {
+    if (tab !== activeTab) clearProperties();
+    activeTab = tab;
+  }
+  const viewedAutoType = $derived(
+    (showCurrent.autoType ? propertyPair?.current : propertyPair?.version)?.autoType,
+  );
+  const viewedOverrideUrl = $derived(
+    (showCurrent.overrideUrl ? propertyPair?.current : propertyPair?.version)?.overrideUrl,
+  );
+
+  async function loadProperties(): Promise<void> {
+    if (!alive || activeTab !== "properties" || pendingProperties) return;
+    const origin = sessionId;
+    const view = secretView.capture();
+    const epoch = vault.getSessionEpoch(origin);
+    if (!view || !epoch || vault.getActiveSessionId() !== origin) return;
+    const snapshot = entry;
+    const selected = version;
+    const uuid = snapshot.uuid;
+    const selection = { index: selected.index, selectionToken: selected.selectionToken };
+    const operation = Symbol();
+    pendingProperties = operation;
+    propertyPair = null;
+    propertiesVisible = true;
+    propertiesLoading = true;
+    propertiesError = false;
+    const isCurrent = () =>
+      alive &&
+      activeTab === "properties" &&
+      secretView.isCurrent(view) &&
+      pendingProperties === operation &&
+      sessionId === origin &&
+      vault.getActiveSessionId() === origin &&
+      vault.getSessionEpoch(origin) === epoch &&
+      entry === snapshot &&
+      entry.uuid === uuid &&
+      version === selected &&
+      version.index === selection.index &&
+      version.selectionToken === selection.selectionToken;
+    try {
+      const pair = await vault.callInSession(origin, () =>
+        vault.getHistoryEntryProperties(uuid, selection),
+      );
+      if (isCurrent()) propertyPair = pair;
+    } catch {
+      if (isCurrent()) propertiesError = true;
+    } finally {
+      if (pendingProperties === operation) {
+        pendingProperties = null;
+        propertiesLoading = false;
+      }
+    }
+  }
+
+  function viewProperties(): void {
+    if (propertiesVisible) clearProperties();
+    else void loadProperties();
+  }
+
+  function propertyText(value: string | null): string {
+    if (value === null) return t(lang, "history.notRecorded");
+    return value === "" ? t(lang, "history.emptyValue") : value;
+  }
   let ruleView = $state(initialHistoryRuleView());
   let ruleController: HistoryRuleView | null = null;
 
@@ -143,6 +225,8 @@
   // Change flags come from the backend diff, which sees the password and
   // protected custom-field values that never reach the renderer.
   const diff = $derived(version.diff);
+  const autoTypeDiff = $derived(diff.autoType === true);
+  const overrideUrlDiff = $derived(diff.overrideUrl === true);
 
   const titleDiff = $derived(diff.title);
   const usernameDiff = $derived(diff.username);
@@ -335,6 +419,8 @@
       (favoriteDiff ? 1 : 0) +
       (websiteRulesDiff ? 1 : 0) +
       (linkedFieldsDiff ? 1 : 0) +
+      (autoTypeDiff ? 1 : 0) +
+      (overrideUrlDiff ? 1 : 0) +
       customFieldChangedCount +
       customDataChangedCount +
       attachmentChangedCount,
@@ -450,7 +536,7 @@
         class="editor-tab"
         class:active={activeTab === "fields"}
         aria-selected={activeTab === "fields"}
-        onclick={() => (activeTab = "fields")}
+        onclick={() => switchTab("fields")}
       >
         {t(lang, "detail.tabFields")}{#if fieldsGroupDiff}<span
             class="tab-dot"
@@ -463,7 +549,7 @@
         class="editor-tab"
         class:active={activeTab === "meta"}
         aria-selected={activeTab === "meta"}
-        onclick={() => (activeTab = "meta")}
+        onclick={() => switchTab("meta")}
       >
         {t(lang, "detail.tabMeta")}{#if metaGroupDiff}<span
             class="tab-dot"
@@ -476,7 +562,7 @@
         class="editor-tab"
         class:active={activeTab === "custom"}
         aria-selected={activeTab === "custom"}
-        onclick={() => (activeTab = "custom")}
+        onclick={() => switchTab("custom")}
       >
         {t(
           lang,
@@ -492,7 +578,7 @@
         class="editor-tab"
         class:active={activeTab === "data"}
         aria-selected={activeTab === "data"}
-        onclick={() => (activeTab = "data")}
+        onclick={() => switchTab("data")}
       >
         {t(
           lang,
@@ -508,7 +594,7 @@
         class="editor-tab"
         class:active={activeTab === "attachments"}
         aria-selected={activeTab === "attachments"}
-        onclick={() => (activeTab = "attachments")}
+        onclick={() => switchTab("attachments")}
       >
         {t(
           lang,
@@ -518,9 +604,146 @@
             title={t(lang, "history.hasChanges")}
           ></span>{/if}
       </button>
+      <button
+        type="button"
+        role="tab"
+        class="editor-tab"
+        class:active={activeTab === "properties"}
+        aria-selected={activeTab === "properties"}
+        onclick={() => switchTab("properties")}
+      >
+        {t(lang, "history.tabProperties")}{#if autoTypeDiff || overrideUrlDiff}<span
+            class="tab-dot"
+            title={t(lang, "history.hasChanges")}
+          ></span>{/if}
+      </button>
     </div>
 
-    {#if activeTab === "fields"}
+    {#if activeTab === "properties"}
+      <div role="tabpanel">
+        <p class="property-source">{t(lang, "history.propertiesHint")}</p>
+        <div class="property-actions">
+          <Button variant="action" onclick={viewProperties}>
+            {t(lang, propertiesVisible ? "history.hide" : "history.show")}
+          </Button>
+          {#if autoTypeDiff}<span class="diff-badge">{t(lang, "menu.autotype")}</span>{/if}
+          {#if overrideUrlDiff}<span class="diff-badge">{t(lang, "editor.overrideUrl")}</span>{/if}
+        </div>
+        {#if propertiesVisible}
+          <div aria-busy={propertiesLoading}>
+            {#if propertiesLoading}
+              <p class="property-source" role="status">{t(lang, "editor.loading")}</p>
+            {:else if propertiesError}
+              <Feedback inline message={t(lang, "history.propertiesReadFailed")} />
+              <Button variant="action" onclick={() => void loadProperties()}>
+                {t(lang, "editor.websiteRetry")}
+              </Button>
+            {:else if propertyPair}
+              <div class="field" role="group" aria-label={t(lang, "menu.autotype")}>
+                <span class="field-label">{t(lang, "menu.autotype")}</span>
+                <div class="read-value property-actions" class:changed={autoTypeDiff}>
+                  <span class="read-text">
+                    {t(
+                      lang,
+                      showCurrent.autoType ? "history.currentValue" : "history.historyValue",
+                    )}
+                  </span>
+                  {#if autoTypeDiff}{@render swapBtn("autoType")}{/if}
+                </div>
+                {#if viewedAutoType}
+                  <div class="property-grid">
+                    <div class="field">
+                      <span class="field-label">{t(lang, "editor.autotypeEnabled")}</span>
+                      <div class="read-value">
+                        <span class="read-text">
+                          {t(lang, viewedAutoType.enabled ? "history.enabled" : "history.disabled")}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <span class="field-label">{t(lang, "history.obfuscation")}</span>
+                      <div class="read-value">
+                        <span class="read-text read-pre">
+                          {t(
+                            lang,
+                            viewedAutoType.dataTransferObfuscation === 1
+                              ? "history.obfuscationClipboard"
+                              : "history.obfuscationNone",
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="field property-wide">
+                      <span class="field-label">{t(lang, "editor.defaultSequence")}</span>
+                      <div class="read-value property-value">
+                        <span class="read-text mono read-pre">
+                          {propertyText(viewedAutoType.defaultSequence)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="field-label">
+                    {t(lang, "editor.windowAssoc")} ({viewedAutoType.associations.length})
+                  </span>
+                  {#if viewedAutoType.associations.length}
+                    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users must focus this bounded list to scroll the complete associations.) -->
+                    <ol
+                      class="property-associations"
+                      tabindex="0"
+                      aria-label={t(lang, "editor.windowAssoc")}
+                    >
+                      {#each viewedAutoType.associations as row, index (index)}
+                        <li class="property-association">
+                          <div class="field">
+                            <span class="field-label">
+                              {index + 1}. {t(lang, "history.windowTitle")}
+                            </span>
+                            <div class="read-value property-value">
+                              <span class="read-text mono read-pre">
+                                {propertyText(row.window)}
+                              </span>
+                            </div>
+                          </div>
+                          <div class="field">
+                            <span class="field-label">{t(lang, "history.sequence")}</span>
+                            <div class="read-value property-value">
+                              <span class="read-text mono read-pre">
+                                {propertyText(row.sequence)}
+                              </span>
+                            </div>
+                          </div>
+                        </li>
+                      {/each}
+                    </ol>
+                  {:else}
+                    <p class="property-source">{t(lang, "history.none")}</p>
+                  {/if}
+                {:else}
+                  <p class="property-source">{t(lang, "history.notRecorded")}</p>
+                {/if}
+              </div>
+              <div class="field" role="group" aria-label={t(lang, "editor.overrideUrl")}>
+                <span class="field-label">{t(lang, "editor.overrideUrl")}</span>
+                <div class="read-value property-actions" class:changed={overrideUrlDiff}>
+                  <span class="read-text">
+                    {t(
+                      lang,
+                      showCurrent.overrideUrl ? "history.currentValue" : "history.historyValue",
+                    )}
+                  </span>
+                  {#if overrideUrlDiff}{@render swapBtn("overrideUrl")}{/if}
+                </div>
+                <div class="read-value property-value">
+                  <span class="read-text mono read-pre">
+                    {propertyText(viewedOverrideUrl ?? null)}
+                  </span>
+                </div>
+              </div>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    {:else if activeTab === "fields"}
       <div role="tabpanel">
         <div class="field">
           <span class="field-label">{t(lang, "editor.title")}</span>
@@ -918,6 +1141,61 @@
 {/snippet}
 
 <style>
+  .property-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding-block: 6px;
+    margin-bottom: 6px;
+  }
+
+  .property-source {
+    margin: 6px 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-secondary, 11px);
+  }
+
+  .property-grid,
+  .property-association {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 10px;
+    margin-block: 6px;
+  }
+
+  .property-grid .field,
+  .property-association .field {
+    margin-bottom: 0;
+  }
+
+  .property-wide {
+    grid-column: 1 / -1;
+  }
+
+  .property-value {
+    align-items: flex-start;
+    padding-block: 6px;
+  }
+
+  .property-value .read-text {
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .property-associations {
+    display: grid;
+    gap: 6px;
+    max-height: min(240px, 30vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-color) transparent;
+    margin: 6px 0;
+    padding: 0;
+    list-style: none;
+  }
   .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -1,5 +1,7 @@
 # Data Contracts
 
+HistoryDiff includes independent autoType/overrideUrl flags using complete borrowed native equality, shared by history and consecutive timeline transitions. HistoryVersion adds hasAutoType/hasOverrideUrl presence only. get_history_entry_properties requires explicit sessionId plus deny-unknown-fields request {uuid,index,selectionToken}, validates the selected historical record, and returns {version,current} under one session lock. Each side has nullable autoType/overrideUrl. Auto-Type preserves enabled, nullable defaultSequence, supported dataTransferObfuscation 0/1 and ordered exact {window,sequence} associations, including empty strings. No raw values enter ordinary history/timeline payloads. The service validates selection and rejects changed session epochs; browser reads explicitly reject. Restore already copies these native attributes. Native fixtures cover independent changes, raw bytes, nonmutation, read-only reads, stale/closed sessions, KDBX reopen and restore/undo. Official KeePassLib equality confirms ordered associations and all supported fields; native null versus empty preservation is an extension, not an official absent-property distinction. Unknown foreign obfuscation values remain limited by the existing native parser.
+
 HistoryVersion now retains nullable foregroundColor/currentForegroundColor and
 currentColor alongside its existing historical background color projection.
 All color values come from the same native get_entry_history read; explicit

@@ -21,6 +21,7 @@ mod group_move_tests;
 #[cfg(test)]
 mod group_search_tests;
 pub(crate) mod helpers;
+mod history_properties;
 #[cfg(test)]
 mod history_selection_tests;
 #[cfg(desktop)]
@@ -209,9 +210,10 @@ pub use self::dto::{
     ChangeTimelineEvent, CustomDataEntry, CustomField, DatabaseSettings, DatabaseSettingsPatch,
     DuplicatePasswords, EntryAutoTypeConfig, EntryAutoTypeInput, EntryInput, EntryPatch,
     EntryStorage, ExpiredEntry, FaviconFetch, FaviconJob, FaviconProgress, FaviconReport,
-    GroupAutoTypeConfig, GroupAutoTypeInput, GroupInput, HibpProgress, HistoryCleanResult,
-    HistoryDiff, HistoryItemChange, HistoryTimes, HistoryVersion, ImportEntryInput, MutationDelta,
-    MutationStatus, SecurityReport, SessionInfo, SimilarEntry, SimilarPasswordGroup,
+    GroupAutoTypeConfig, GroupAutoTypeInput, GroupInput, HibpProgress, HistoryAutoType,
+    HistoryAutoTypeAssociation, HistoryCleanResult, HistoryDiff, HistoryEntryProperties,
+    HistoryEntryPropertyPair, HistoryItemChange, HistoryTimes, HistoryVersion, ImportEntryInput,
+    MutationDelta, MutationStatus, SecurityReport, SessionInfo, SimilarEntry, SimilarPasswordGroup,
     TempAttachmentRef, TotpCode, VaultEntry, VaultGroup, VaultOpenResult, VaultState, WeakEntry,
     WritableDatabaseCipher,
 };

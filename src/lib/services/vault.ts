@@ -26,6 +26,7 @@ import type {
   CreateVaultRequest,
   TotpCode,
   HistoryVersion,
+  HistoryEntryPropertyPair,
   HistorySelection,
   HistoryRuleSource,
   EntryStorage,
@@ -185,6 +186,10 @@ interface VaultStore {
   moveEntry: (uuid: string, groupUuid: string) => Promise<VaultState>;
   restoreEntry: (uuid: string) => Promise<VaultState>;
   getEntryHistory: (uuid: string) => Promise<HistoryVersion[]>;
+  getHistoryEntryProperties: (
+    uuid: string,
+    selection: HistorySelection,
+  ) => Promise<HistoryEntryPropertyPair>;
   getHistoryWebsiteRules: (
     uuid: string,
     selection: HistorySelection,
@@ -2201,6 +2206,23 @@ export const vault: VaultStore = {
       {
         request: { uuid, index: selection.index, selectionToken: selection.selectionToken, source },
       },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.historyStale"));
+    return result;
+  },
+
+  async getHistoryEntryProperties(
+    uuid: string,
+    selection: HistorySelection,
+  ): Promise<HistoryEntryPropertyPair> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featHistoryProperties");
+    requireHistorySelection(selection);
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const result = await invokeSession<HistoryEntryPropertyPair>(
+      "get_history_entry_properties",
+      { request: { uuid, index: selection.index, selectionToken: selection.selectionToken } },
       sessionId,
     );
     if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.historyStale"));

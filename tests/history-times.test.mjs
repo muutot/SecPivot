@@ -41,6 +41,8 @@ const diff = () => ({
   icon: false,
   color: false,
   foregroundColor: false,
+  autoType: false,
+  overrideUrl: false,
   qualityCheck: false,
   websiteRules: false,
   linkedFields: false,
@@ -117,7 +119,7 @@ script = script
   )
   .replaceAll("$appSettings", "globalThis.fixtureSettings");
 script += `\nexport const secrets = () => ({revealedFields: Object.assign(Object.create(null), revealedFields), fetchedValues: Object.assign(Object.create(null), fetchedValues)});
-export const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, backgroundColor, foregroundColor, attachmentRows, attachmentChangedCount, customFieldRows, ...secrets()});
+export const read = () => ({timeRows, timeDiffCount, totalDiffs, metaGroupDiff, backgroundColor, foregroundColor, attachmentRows, attachmentChangedCount, customFieldRows, ...secrets(), ...properties()});
 export const reveal = toggleReveal;
 export const replaceEntry = (next) => {entry = next;};
 export const replaceSession = (next) => {sessionId = next;};
@@ -125,7 +127,11 @@ export const changeSelection = (next) => {version.selectionToken = next;};
 export const value = timeValue;
 export const toggle = toggleValue;
 export const current = () => ({...showCurrent});
-export const replace = (next) => {version = next;};`;
+export const replace = (next) => {version = next;};
+export const properties = () => ({propertyPair, propertiesVisible, propertiesLoading, propertiesError, viewedAutoType: alive ? viewedAutoType : undefined, viewedOverrideUrl: alive ? viewedOverrideUrl : undefined});
+export const loadPropertiesFixture = loadProperties;
+export const viewPropertiesFixture = viewProperties;
+export const switchTabFixture = switchTab;`;
 const js = ts.transpile(script, { target: ts.ScriptTarget.ESNext });
 const compiled = compileModule(js, { generate: "client" }).js.code;
 const commonjs = ts.transpile(compiled, {
@@ -165,6 +171,11 @@ function fixture(ctx, initialVersion, entryOverrides = {}) {
     getCustomFieldValue(uuid, name) {
       return new Promise((resolve, reject) =>
         pending.push({ resolve, reject, uuid, name, sessionId: route }),
+      );
+    },
+    getHistoryEntryProperties(uuid, selection) {
+      return new Promise((resolve, reject) =>
+        pending.push({ resolve, reject, uuid, selection, sessionId: route }),
       );
     },
   };
@@ -246,6 +257,137 @@ function fixture(ctx, initialVersion, entryOverrides = {}) {
   };
   return exports;
 }
+
+const propertyPair = () => ({
+  version: {
+    autoType: {
+      enabled: false,
+      defaultSequence: "  literal{PASSWORD}\r\n  ",
+      dataTransferObfuscation: 1,
+      associations: [
+        { window: "Synthetic *", sequence: "" },
+        { window: "", sequence: "{TAB}" },
+      ],
+    },
+    overrideUrl: "cmd://synthetic/{PASSWORD}",
+  },
+  current: { autoType: null, overrideUrl: "" },
+});
+function hiddenProperties(f) {
+  assert.equal(f.properties().propertyPair, null);
+  assert.equal(f.properties().propertiesVisible, false);
+  assert.equal(f.properties().propertiesError, false);
+}
+
+test("production history properties read explicitly, retain exact pair and switch without IPC", async (ctx) => {
+  const f = fixture(ctx, version({ diff: { ...diff(), autoType: true, overrideUrl: true } }));
+  assert.equal(f.fixture.pending.length, 0);
+  f.switchTabFixture("properties");
+  assert.equal(f.fixture.pending.length, 0);
+  const task = f.loadPropertiesFixture();
+  const duplicate = f.loadPropertiesFixture();
+  assert.equal(f.fixture.pending.length, 1);
+  assert.equal(f.properties().propertiesLoading, true);
+  assert.deepEqual(f.fixture.pending[0].selection, { index: 0, selectionToken: "synthetic:0" });
+  assert.equal(f.fixture.pending[0].sessionId, "synthetic-session");
+  const pair = propertyPair();
+  f.fixture.pending[0].resolve(pair);
+  await Promise.all([task, duplicate]);
+  client.flush();
+  assert.equal(f.fixture.rendered().totalDiffs, 2);
+  assert.deepEqual(f.fixture.rendered().propertyPair, pair);
+  assert.equal(
+    f.properties().viewedAutoType.defaultSequence,
+    pair.version.autoType.defaultSequence,
+  );
+  f.toggle("autoType");
+  f.toggle("overrideUrl");
+  client.flush();
+  assert.equal(f.fixture.rendered().viewedAutoType, null);
+  assert.equal(f.fixture.rendered().viewedOverrideUrl, "");
+  assert.equal(f.fixture.pending.length, 1);
+  f.viewPropertiesFixture();
+  client.flush();
+  hiddenProperties(f);
+  assert.equal(f.current().autoType, false);
+});
+
+test("production property reads reject replaced owners, batched transitions and stale errors", async (ctx) => {
+  const replacements = [
+    (f) => {
+      f.fixture.active("other");
+      f.fixture.active("synthetic-session");
+    },
+    (f) => f.fixture.publish(),
+    (f) => f.replaceEntry({ uuid: "synthetic-entry", customFields: [], attachments: [] }),
+    (f) => f.replace(version()),
+    (f) => f.changeSelection("replacement"),
+    (f) => f.replaceSession("replacement"),
+    (f) => f.fixture.replaceEpoch(),
+    (f) => {
+      f.switchTabFixture("meta");
+      f.switchTabFixture("properties");
+    },
+    (f) => f.viewPropertiesFixture(),
+    (f) => f.fixture.destroy(),
+  ];
+  for (const replace of replacements)
+    for (const fail of [false, true]) {
+      const f = fixture(ctx, version());
+      f.switchTabFixture("properties");
+      const task = f.loadPropertiesFixture();
+      replace(f);
+      if (fail) f.fixture.pending[0].reject(new Error("synthetic-secret-error"));
+      else f.fixture.pending[0].resolve(propertyPair());
+      await task;
+      client.flush();
+      assert.equal(f.properties().propertyPair, null);
+      assert.equal(f.properties().propertiesError, false);
+      assert.equal(f.fixture.tips.length, 0);
+    }
+});
+
+test("production properties hide cancels ownership and permits a fresh retry", async (ctx) => {
+  const f = fixture(ctx, version());
+  f.switchTabFixture("properties");
+  const old = f.loadPropertiesFixture();
+  f.viewPropertiesFixture();
+  const fresh = f.loadPropertiesFixture();
+  f.fixture.pending[0].reject("synthetic-private-failure");
+  await old;
+  assert.equal(f.properties().propertiesLoading, true);
+  f.fixture.pending[1].reject("synthetic-private-failure");
+  await fresh;
+  assert.equal(f.properties().propertiesError, true);
+  assert.equal(f.properties().propertyPair, null);
+  const retry = f.loadPropertiesFixture();
+  f.fixture.pending[2].resolve(propertyPair());
+  await retry;
+  client.flush();
+  assert.equal(f.fixture.rendered().propertiesError, false);
+  assert.equal(f.fixture.rendered().viewedOverrideUrl, "cmd://synthetic/{PASSWORD}");
+  f.fixture.publish();
+  client.flush();
+  hiddenProperties(f);
+});
+
+test("production properties discard cached values when leaving the tab or replacing selection", async (ctx) => {
+  for (const replace of [
+    (f) => f.switchTabFixture("fields"),
+    (f) => f.replace(version()),
+    (f) => f.fixture.destroy(),
+  ]) {
+    const f = fixture(ctx, version());
+    f.switchTabFixture("properties");
+    const task = f.loadPropertiesFixture();
+    f.fixture.pending[0].resolve(propertyPair());
+    await task;
+    assert.notEqual(f.properties().propertyPair, null);
+    replace(f);
+    client.flush();
+    hiddenProperties(f);
+  }
+});
 
 test("production history summary counts raw metadata once and uses the native current pair", (ctx) => {
   const f = fixture(
@@ -416,6 +558,10 @@ test("production timeline labels foreground and background independently in both
     assert.deepEqual(
       Array.from(exports.chips({ diff: { ...diff(), color: true, foregroundColor: true } })),
       [t(language, "history.color"), t(language, "history.foregroundColor")],
+    );
+    assert.deepEqual(
+      Array.from(exports.chips({ diff: { ...diff(), autoType: true, overrideUrl: true } })),
+      [t(language, "menu.autotype"), t(language, "editor.overrideUrl")],
     );
   }
 });

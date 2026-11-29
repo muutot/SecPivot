@@ -1,5 +1,7 @@
 # Project Structure and Runtime Surfaces
 
+commands/history_properties.rs owns the explicit-session read-only history property command and its request/routing tests; vault/history_properties.rs projects the exact selected historical/current native pair, with history_properties_tests.rs covering equality, nonmutation, KDBX reopen and restore/undo. HistoryVersionDialog's sixth Properties tab owns explicit viewing/hiding and side switches. HistoryDiff and ChangeTimelineDialog include Auto-Type/OverrideURL change flags. tests/history-times.test.mjs executes the complete compiled production dialog and timeline scripts; history-selection-service.test.mjs exercises the production service with synthetic IPC.
+
 vault/entries.rs projects both current colors with each HistoryVersion and
 compares foreground/background optional native colors in history_diff.
 HistoryVersionDialog composes a labeled two-field color group using the existing

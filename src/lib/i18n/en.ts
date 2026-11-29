@@ -1412,6 +1412,18 @@ export const en: Record<I18nKey, string> = {
   "error.websiteRulesStale": "The database session was closed or replaced; reload website rules",
   "error.historyStale": "The database changed. Refresh history and select the version again.",
   "history.websiteView": "View rules",
+  "browser.featHistoryProperties": "history properties",
+  "history.tabProperties": "Properties",
+  "history.propertiesHint":
+    "View the stored auto-type settings and URL override. Sequences and overrides are displayed literally and may contain sensitive text.",
+  "history.propertiesReadFailed":
+    "Unable to read these properties. If the database changed, close this view and select the history version again.",
+  "history.emptyValue": "Empty value",
+  "history.windowTitle": "Window title",
+  "history.sequence": "Sequence",
+  "history.obfuscation": "Two-channel auto-type obfuscation",
+  "history.obfuscationNone": "None",
+  "history.obfuscationClipboard": "Use clipboard",
   "history.websiteLoading": "Loading rules…",
   "history.websiteUnset": "No website rules are stored. Existing URL matching applies.",
   "history.websiteHide": "Hide rules",

@@ -63,6 +63,8 @@
     icon: "editor.iconSection",
     color: "history.color",
     foregroundColor: "history.foregroundColor",
+    autoType: "menu.autotype",
+    overrideUrl: "editor.overrideUrl",
     tags: "detail.tags",
     favorite: "history.favorite",
     qualityCheck: "editor.qualityCheck",

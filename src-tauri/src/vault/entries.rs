@@ -239,6 +239,8 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
     let current_fields = visible_custom_fields(current);
 
     HistoryDiff {
+        auto_type: historical.autotype != current.autotype,
+        override_url: historical.override_url != current.override_url,
         created: historical.times.creation != current.times.creation,
         title: field_of(historical, FIELD_TITLE) != field_of(current, FIELD_TITLE),
         username: field_of(historical, FIELD_USERNAME) != field_of(current, FIELD_USERNAME),
@@ -734,6 +736,8 @@ impl VaultSession {
         Ok((0..count)
             .filter_map(|index| entry.historical(index).map(|h| (index, h)))
             .map(|(index, historical)| HistoryVersion {
+                has_auto_type: historical.autotype.is_some(),
+                has_override_url: historical.override_url.is_some(),
                 times: history_times(&historical.times),
                 current_times: history_times(&entry.times),
                 current_color: entry.background_color.as_ref().map(ToString::to_string),

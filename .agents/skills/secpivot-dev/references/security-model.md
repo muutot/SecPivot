@@ -1,5 +1,7 @@
 # Security Model
 
+Historical Auto-Type sequences and URL overrides may contain literal sensitive text. HistoryVersion carries presence/diff flags; only explicit Properties Show reads both sides. The pair stays in the open dialog, without logging, persistence, resolution, links, typing or clipboard access. The existing keyed view/session epoch and synchronous active-id/state subscriptions also clear this pair. Entry/version identity, UUID/index/token, active tab and per-operation Symbol own publication; tab transitions, hide, store publication, selection/resource replacement and destroy discard retained values and invalidate pending reads. Stale failures remain quiet and current failures use generic inline feedback with retry. A cancelled completion cannot clear a newer loading operation. These are renderer reference-lifetime guarantees, not whole-process memory-erasure proof.
+
 History color comparisons serialize ordinary nullable color metadata only.
 Both sides remain bound to the same native history read, and selection/resource
 replacement clears both color switches. Reads preserve database/dirty/revision

@@ -64,6 +64,7 @@ const backend = {
       }
       case "get_entry_history":
       case "get_history_website_rules":
+      case "get_history_entry_properties":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -93,6 +94,55 @@ test("history read retains the exact token and originating session", async () =>
   const history = [{ ...selection, title: "Synthetic selected" }];
   pending[0].resolve(history);
   assert.equal(await request, history);
+});
+
+test("history properties bind exact selection and origin without state publication", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const task = vault.callInSession(owner, () =>
+    vault.getHistoryEntryProperties("synthetic-entry", selection),
+  );
+  assert.deepEqual(pending[0].args, {
+    sessionId: owner,
+    request: { uuid: "synthetic-entry", ...selection },
+  });
+  const pair = {
+    version: { autoType: null, overrideUrl: null },
+    current: {
+      autoType: {
+        enabled: false,
+        defaultSequence: "",
+        dataTransferObfuscation: 1,
+        associations: [],
+      },
+      overrideUrl: "cmd://synthetic/{PASSWORD}",
+    },
+  };
+  pending[0].resolve(pair);
+  assert.equal(await task, pair);
+  assert.equal(vault.get().revision, 1);
+});
+
+test("history properties reject closed/replaced responses and browser reads", async () => {
+  for (const replace of [false, true]) {
+    await fixture();
+    const task = Promise.allSettled([
+      vault.getHistoryEntryProperties("synthetic-entry", selection),
+    ]);
+    if (replace) await vault.refreshRemote();
+    else await vault.closeAll();
+    pending[0].resolve({
+      version: { autoType: null, overrideUrl: null },
+      current: { autoType: null, overrideUrl: null },
+    });
+    assert.equal((await task)[0].status, "rejected");
+  }
+  delete globalThis.__TAURI_INTERNALS__;
+  try {
+    await assert.rejects(vault.getHistoryEntryProperties("synthetic-entry", selection));
+  } finally {
+    globalThis.__TAURI_INTERNALS__ = backend;
+  }
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {
@@ -182,7 +232,7 @@ test("both history mutations require the selected token and publish the result",
 
 test("bare indexes, omitted tokens and invalid selections never reach IPC", async () => {
   await fixture();
-  for (const method of ["restoreEntryVersion", "deleteEntryHistory"]) {
+  for (const method of ["restoreEntryVersion", "deleteEntryHistory", "getHistoryEntryProperties"]) {
     for (const bad of [
       undefined,
       1,

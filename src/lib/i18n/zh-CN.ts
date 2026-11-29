@@ -1345,6 +1345,18 @@ export const zhCN = {
   "error.websiteRulesStale": "数据库会话已关闭或内容已替换，请重新读取网址规则",
   "error.historyStale": "数据库已变化，请刷新历史后重新选择版本",
   "history.websiteView": "查看规则",
+  "browser.featHistoryProperties": "历史版本属性",
+  "history.tabProperties": "属性",
+  "history.propertiesHint":
+    "查看存储的自动填充设置和 URL 覆盖。序列与覆盖值按原文显示，可能包含敏感文本。",
+  "history.propertiesReadFailed":
+    "无法读取这些属性。若数据库已变化，请关闭此视图并重新选择历史版本。",
+  "history.emptyValue": "空值",
+  "history.windowTitle": "窗口标题",
+  "history.sequence": "序列",
+  "history.obfuscation": "双通道自动填充混淆",
+  "history.obfuscationNone": "无",
+  "history.obfuscationClipboard": "使用剪贴板",
   "history.websiteLoading": "正在读取规则…",
   "history.websiteUnset": "未存储网址规则，沿用原有网址匹配方式。",
   "history.websiteHide": "隐藏规则",

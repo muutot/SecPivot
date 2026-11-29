@@ -1,5 +1,7 @@
 # Settings Shell and Panel Patterns
 
+HistoryVersionDialog includes a sixth read-only Properties tab for stored Auto-Type/OverrideURL values. Show/Hide and generic failure/retry use existing Button/Feedback primitives. Both historical/current sides come from one revision-bound native read; independent existing swap controls switch the retained pair locally. Enabled, default sequence, supported obfuscation and ordered window associations are labeled; null and empty strings are distinct. Leaving the tab clears the pair and pending ownership. These values are viewed literally and are not executed or written as application settings.
+
 Security secondary navigation has five sections: Lock & window, Clipboard,
 Master key, Saving and Expiry. SettingsDialog owns the current securityTab,
 resets it to Lock when selecting the category, and passes section to the panel.
