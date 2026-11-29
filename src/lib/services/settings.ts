@@ -341,6 +341,8 @@ export const DEFAULT_RPC_SETTINGS: RpcSettings = {
  *  accelerator until the user records a binding. */
 export const DEFAULT_KEYBOARD_SETTINGS: KeyboardSettings = {
   autoTypeGlobal: "",
+  autoTypePasswordGlobal: "",
+  autoTypeSelectedGlobal: "",
   tcatoSummonGlobal: "",
   showWindowGlobal: "",
   shortcuts: {},
@@ -1206,6 +1208,14 @@ export function normalizeSettings(
         : typeof legacyGlobal === "string" && legacyGlobal.trim()
           ? legacyGlobal.trim()
           : (fallback.keyboard?.autoTypeGlobal ?? ""),
+    autoTypePasswordGlobal:
+      typeof k?.autoTypePasswordGlobal === "string"
+        ? k.autoTypePasswordGlobal.trim()
+        : (fallback.keyboard?.autoTypePasswordGlobal ?? ""),
+    autoTypeSelectedGlobal:
+      typeof k?.autoTypeSelectedGlobal === "string"
+        ? k.autoTypeSelectedGlobal.trim()
+        : (fallback.keyboard?.autoTypeSelectedGlobal ?? ""),
     tcatoSummonGlobal:
       typeof k?.tcatoSummonGlobal === "string" && k.tcatoSummonGlobal.trim()
         ? k.tcatoSummonGlobal.trim()

@@ -1,5 +1,14 @@
 # Project-wide UI Style and Theming
 
+Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
+setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
+primitives. Both global rows and app actions inherit the shared wrapping and
+scrolling behavior. No CSS declaration, color, dimension or theme token is added.
+Chinese light1280/320px and English dark320px previews retain contained cards;
+long descriptions wrap within the existing narrow layout. The English custom
+empty picker remains contained at1280/320px and Escape closes it. Images were
+observed through the browser tool; no saved screenshot files are claimed.
+
 AutoTypeSettingsPanel composes existing SettingToggleCard, settings-scroll/note
 and auto-save-note primitives. SettingsDialog reuses its single-line scrolling
 secondary tabs for Auto-Type. The picker empty state uses existing empty-note.

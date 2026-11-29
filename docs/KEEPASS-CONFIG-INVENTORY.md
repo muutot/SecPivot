@@ -224,8 +224,8 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | 字段                                                        | 默认             | SecPivot                                                                                                                                                          |
 | ----------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | HotKeyGlobalAutoType                                        | Ctrl+Alt+A       | ✅ `keyboard.autoTypeGlobal`                                                                                                                                      |
-| HotKeyGlobalAutoTypePassword                                | Ctrl+Alt+Shift+A | ❌ 第二个全局热键（仅密码）                                                                                                                                       |
-| HotKeySelectedAutoType                                      | None             | ❌ 选中条目自动填充热键                                                                                                                                           |
+| HotKeyGlobalAutoTypePassword                                | Ctrl+Alt+Shift+A | ⚠ `keyboard.autoTypePasswordGlobal`：默认空，注册/匹配/密码字段隔离与原生一次性选择已实现；真实全局热键/按键仍待验                                                |
+| HotKeySelectedAutoType                                      | None             | ⚠ `keyboard.autoTypeSelectedGlobal`：默认空，捕获外部窗口、主窗口单选守卫/保存序列与原生一次性请求已实现；真实热键/焦点/按键仍待验                                |
 | HotKeyShowWindow                                            | Ctrl+Alt+K       | ✅ `keyboard.showWindowGlobal`（A3 批次）：统一 `register_global_hotkeys` 注册集                                                                                  |
 | HotKeyEntryMenu                                             | None             | ❌ 条目菜单热键                                                                                                                                                   |
 | CheckHotKeys                                                | true             | ➖ 热键冲突检查                                                                                                                                                   |
@@ -321,7 +321,7 @@ NativeKeyTransformations ❌（原生 KDF 加速开关，SecPivot 固定用最�
 - 斑马纹、分组树连线、完整路径与 `QuickFindExcludeExpired` 已接入配置/消费点，剩余运行验证见逐项表
 - `CopyUrlsInsteadOfOpening` 已接入；`QuickFindSearchInPasswords` 尚未实现，需保持默认不读取密码的搜索边界
 - `MinimizeAfterLocking` / `MinimizeAfterAutoType`：需谨慎，前者低风险，后者涉及焦点交接
-- `HotKeyGlobalAutoTypePassword` / `HotKeyShowWindow` / `HotKeyEntryMenu`：复用现有全局热键注册机制
+- `HotKeyEntryMenu`：官方为全部打开库的层次化条目菜单，需独立实现；仅密码/选中条目/显示窗口热键见逐项运行边界
 
 **B 层 — 中等改动**
 

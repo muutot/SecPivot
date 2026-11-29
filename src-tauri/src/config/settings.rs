@@ -564,6 +564,11 @@ pub struct KeyboardSettings {
     /// Global auto-type hotkey (accelerator syntax, e.g. "Ctrl+Shift+A").
     /// Empty means the hotkey is disabled.
     pub auto_type_global: String,
+    /// Global password-only matching hotkey. Empty disables it.
+    pub auto_type_password_global: String,
+    /// Global hotkey for the entry currently selected in the main window.
+    /// Empty disables it; it does not select by window-title heuristics.
+    pub auto_type_selected_global: String,
     /// Global TCATO summon hotkey: opens the overlay for the entry uniquely
     /// matching the foreground window. Empty means the hotkey is disabled.
     pub tcato_summon_global: String,

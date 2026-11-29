@@ -17,7 +17,9 @@ mod custom_field_history_tests;
 pub mod dto;
 mod ecma_regex;
 mod entries;
-pub(crate) use autotype_matching::AutoTypeAction;
+pub(crate) use autotype_matching::{AutoTypeAction, AutoTypeMode};
+#[cfg(test)]
+mod autotype_dispatch_tests;
 #[cfg(test)]
 mod autotype_matching_tests;
 #[derive(serde::Serialize)]
@@ -346,9 +348,9 @@ pub struct VaultSession {
     pub(crate) rpc_session_timeout_secs: u64,
     /// When the SRP session keys expire (`None` = never). Reset on unlock.
     pub(crate) rpc_keys_expiry: Option<std::time::Instant>,
-    /// Window title captured by a global-hotkey multi-match request; consumed
-    /// by `autotype_pick` when the user chooses an entry from the picker.
-    pub(crate) pending_autotype_window: Option<String>,
+    /// Owner-local one-time matching/selected request; mode and title never
+    /// come from the renderer. Cleared on replacement, consumption and close.
+    pub(crate) pending_autotype: Option<autotype_matching::PendingAutoTypeRequest>,
     /// Last foreground window each entry was TCATO-injected into
     /// (entry uuid → window title). In-memory only, wiped on close with the
     /// session; shown in the overlay so repeat fills need no guessing.

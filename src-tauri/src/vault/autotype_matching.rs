@@ -9,6 +9,52 @@ use chrono::NaiveDateTime;
 use keepass::db::{EntryRef, GroupId, GroupRef};
 
 pub(crate) const DEFAULT_SEQUENCE: &str = "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+pub(crate) const MANUAL_DEFAULT_SEQUENCE: &str = "{USERNAME}{TAB}{PASSWORD}";
+pub(crate) const PASSWORD_SEQUENCE: &str = "{PASSWORD}";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AutoTypeMode {
+    Default,
+    Password,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AutoTypeRequestKind {
+    Match,
+    Selected,
+}
+
+pub(crate) struct PendingAutoTypeRequest {
+    pub id: String,
+    pub window: String,
+    pub mode: AutoTypeMode,
+    pub kind: AutoTypeRequestKind,
+    pub expires: std::time::Instant,
+}
+
+impl PendingAutoTypeRequest {
+    pub fn new(window: &str, mode: AutoTypeMode, kind: AutoTypeRequestKind) -> Self {
+        let seconds = if kind == AutoTypeRequestKind::Match {
+            120
+        } else {
+            10
+        };
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            window: window.to_owned(),
+            mode,
+            kind,
+            expires: std::time::Instant::now() + std::time::Duration::from_secs(seconds),
+        }
+    }
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SelectedAutoTypeRequest {
+    pub session_id: String,
+    pub request_id: String,
+}
 
 pub(crate) enum AutoTypeAction {
     Pick(AutoTypePickRequest),
@@ -19,6 +65,7 @@ pub(crate) enum AutoTypeAction {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AutoTypePickRequest {
     pub session_id: String,
+    pub request_id: String,
     pub candidates: Vec<super::AutotypeCandidate>,
 }
 

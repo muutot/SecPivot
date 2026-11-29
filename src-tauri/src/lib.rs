@@ -72,6 +72,8 @@ const TRAY_LOCK_EVENT: &str = "tray-lock";
 #[derive(Clone, Copy)]
 pub(crate) enum HotkeyKind {
     AutoType,
+    AutoTypePassword,
+    AutoTypeSelected,
     Tcato,
     ShowWindow,
 }
@@ -95,11 +97,15 @@ pub(crate) fn register_global_hotkeys(app: &tauri::AppHandle, hotkeys: &[(&str, 
         let kind = *kind;
         let label = match kind {
             HotkeyKind::AutoType => "auto-type",
+            HotkeyKind::AutoTypePassword => "auto-type-password",
+            HotkeyKind::AutoTypeSelected => "auto-type-selected",
             HotkeyKind::Tcato => "tcato-summon",
             HotkeyKind::ShowWindow => "show-window",
         };
         let handler: fn(&tauri::AppHandle) = match kind {
             HotkeyKind::AutoType => handle_global_hotkey,
+            HotkeyKind::AutoTypePassword => handle_password_hotkey,
+            HotkeyKind::AutoTypeSelected => handle_selected_autotype_hotkey,
             HotkeyKind::Tcato => handle_tcato_summon_hotkey,
             HotkeyKind::ShowWindow => handle_show_window_hotkey,
         };
@@ -129,10 +135,20 @@ fn handle_show_window_hotkey(app: &tauri::AppHandle) {
 /// Runs on a background thread; failures are logged only.
 #[cfg(desktop)]
 fn handle_global_hotkey(app: &tauri::AppHandle) {
+    handle_matching_autotype_hotkey(app, vault::AutoTypeMode::Default);
+}
+
+#[cfg(desktop)]
+fn handle_password_hotkey(app: &tauri::AppHandle) {
+    handle_matching_autotype_hotkey(app, vault::AutoTypeMode::Password);
+}
+
+#[cfg(desktop)]
+fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoTypeMode) {
     let Some(options) = configured_autotype_matching(app) else {
         return;
     };
-    let Some(window_title) = platform::focus::foreground_window_title() else {
+    let Some(window_title) = platform::focus::foreground_external_window_title() else {
         return;
     };
     let Some(session) = app.try_state::<Mutex<VaultSession>>() else {
@@ -149,7 +165,18 @@ fn handle_global_hotkey(app: &tauri::AppHandle) {
         let Some(session_id) = vaults.active_id() else {
             return;
         };
-        match session.prepare_global_autotype(&window_title, &options, &session_id) {
+        let prepared = match mode {
+            vault::AutoTypeMode::Default => {
+                session.prepare_global_autotype(&window_title, &options, &session_id)
+            }
+            vault::AutoTypeMode::Password => session.prepare_global_autotype_with_mode(
+                &window_title,
+                &options,
+                &session_id,
+                mode,
+            ),
+        };
+        match prepared {
             Ok(action) => action,
             Err(error) => {
                 eprintln!("global auto-type: {error}");
@@ -177,6 +204,37 @@ fn handle_global_hotkey(app: &tauri::AppHandle) {
     }
 }
 
+/// Ask the main renderer for its current single selection without activating
+/// the main window. Native mode/window/token remain owned by the session.
+#[cfg(desktop)]
+fn handle_selected_autotype_hotkey(app: &tauri::AppHandle) {
+    let Some(window_title) = platform::focus::foreground_external_window_title() else {
+        return;
+    };
+    let Some(session) = app.try_state::<Mutex<VaultSession>>() else {
+        return;
+    };
+    let Some(vaults) = app.try_state::<VaultSessions>() else {
+        return;
+    };
+    let request = {
+        let Ok(mut session) = session.lock() else {
+            return;
+        };
+        let Some(session_id) = vaults.active_id() else {
+            return;
+        };
+        let Ok(request) = session.prepare_selected_autotype_request(&window_title, &session_id)
+        else {
+            return;
+        };
+        request
+    };
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.emit("autotype-selected-request", &request);
+    }
+}
+
 /// Open the TCATO overlay for the entry uniquely matching the focused
 /// window; several matches open the overlay in pick mode instead.
 /// Runs on the hotkey thread; failures are logged only.
@@ -185,7 +243,7 @@ fn handle_tcato_summon_hotkey(app: &tauri::AppHandle) {
     let Some(options) = configured_autotype_matching(app) else {
         return;
     };
-    let Some(window_title) = platform::focus::foreground_window_title() else {
+    let Some(window_title) = platform::focus::foreground_external_window_title() else {
         return;
     };
     let Some(session) = app.try_state::<Mutex<VaultSession>>() else {
@@ -408,6 +466,14 @@ pub fn run() {
                 app.handle(),
                 &[
                     (&config.keyboard.auto_type_global, HotkeyKind::AutoType),
+                    (
+                        &config.keyboard.auto_type_password_global,
+                        HotkeyKind::AutoTypePassword,
+                    ),
+                    (
+                        &config.keyboard.auto_type_selected_global,
+                        HotkeyKind::AutoTypeSelected,
+                    ),
                     (&config.keyboard.tcato_summon_global, HotkeyKind::Tcato),
                     (&config.keyboard.show_window_global, HotkeyKind::ShowWindow),
                 ],

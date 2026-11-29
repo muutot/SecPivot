@@ -2,6 +2,9 @@
 //! report and CSV export helpers on the open `VaultSession` (extracted from
 //! mod.rs).
 
+use super::autotype_matching::{
+    AutoTypeRequestKind, PendingAutoTypeRequest, SelectedAutoTypeRequest,
+};
 use super::entries::history_diff;
 use super::helpers::{
     entry_autotype_enabled, otp_kind_name, parse_entry_id, parse_entry_otp_spec, parse_group_id,
@@ -550,29 +553,45 @@ impl VaultSession {
         options: &AutoTypeMatchingSettings,
         session_id: &str,
     ) -> Result<super::AutoTypeAction, String> {
-        self.set_pending_autotype_window(None);
+        self.prepare_global_autotype_with_mode(
+            window_title,
+            options,
+            session_id,
+            AutoTypeMode::Default,
+        )
+    }
+
+    pub(crate) fn prepare_global_autotype_with_mode(
+        &mut self,
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+        session_id: &str,
+        mode: AutoTypeMode,
+    ) -> Result<super::AutoTypeAction, String> {
+        self.pending_autotype = None;
         let mut candidates = self.autotype_match_candidates_with_options(window_title, options)?;
         for candidate in &mut candidates {
             candidate.session_id = session_id.to_owned();
         }
         if candidates.len() > 1 || options.always_show_selection {
-            self.set_pending_autotype_window(Some(window_title.to_owned()));
+            let pending =
+                PendingAutoTypeRequest::new(window_title, mode, AutoTypeRequestKind::Match);
+            let request_id = pending.id.clone();
+            self.pending_autotype = Some(pending);
             return Ok(super::AutoTypeAction::Pick(
                 super::autotype_matching::AutoTypePickRequest {
                     session_id: session_id.to_owned(),
+                    request_id,
                     candidates,
                 },
             ));
         }
-        self.set_pending_autotype_window(None);
         let uuid = &candidates
             .first()
             .ok_or_else(|| "没有找到匹配的条目".to_owned())?
             .uuid;
-        let sequence = self
-            .resolve_autotype_sequence_for_window_with_options(uuid, window_title, options)?
-            .ok_or_else(|| "条目自动填充已禁用".to_owned())?;
-        let (expanded, context) = self.prepare_autotype(uuid, &sequence)?;
+        let (expanded, context) =
+            self.prepare_window_autotype(uuid, window_title, options, mode)?;
         Ok(super::AutoTypeAction::Run(expanded, context))
     }
 
@@ -580,29 +599,128 @@ impl VaultSession {
         &mut self,
         uuid: &str,
         options: &AutoTypeMatchingSettings,
+        request_id: &str,
     ) -> Result<(String, AutotypeContext), String> {
-        let window_title = self
-            .take_pending_autotype_window()
-            .ok_or_else(|| "没有待处理的自动填充请求".to_owned())?;
+        let pending = self.take_autotype_request(request_id, AutoTypeRequestKind::Match)?;
         if !self
-            .autotype_match_candidates_with_options(&window_title, options)?
+            .autotype_match_candidates_with_options(&pending.window, options)?
             .iter()
             .any(|candidate| candidate.uuid == uuid)
         {
             return Err("条目不再匹配自动填充目标".to_owned());
         }
+        self.prepare_window_autotype(uuid, &pending.window, options, pending.mode)
+    }
+
+    fn prepare_window_autotype(
+        &self,
+        uuid: &str,
+        window: &str,
+        options: &AutoTypeMatchingSettings,
+        mode: AutoTypeMode,
+    ) -> Result<(String, AutotypeContext), String> {
+        if mode == AutoTypeMode::Password {
+            return self.prepare_password_autotype(uuid);
+        }
         let sequence = self
-            .resolve_autotype_sequence_for_window_with_options(uuid, &window_title, options)?
+            .resolve_autotype_sequence_for_window_with_options(uuid, window, options)?
             .ok_or_else(|| "条目自动填充已禁用".to_owned())?;
         self.prepare_autotype(uuid, &sequence)
     }
 
-    pub fn set_pending_autotype_window(&mut self, window_title: Option<String>) {
-        self.pending_autotype_window = window_title;
+    pub(crate) fn prepare_password_autotype(
+        &self,
+        uuid: &str,
+    ) -> Result<(String, AutotypeContext), String> {
+        let db = self.require_db()?;
+        let entry = db
+            .entry(parse_entry_id(uuid)?)
+            .ok_or_else(|| "条目不存在".to_owned())?;
+        if !entry_autotype_enabled(&entry) {
+            return Err("条目自动填充已禁用".to_owned());
+        }
+        // A password-only request never resolves the username or copies other
+        // fields. The password resolver's terminal text remains literal.
+        let context = AutotypeContext {
+            password: self.resolve_credential(uuid, FIELD_PASSWORD)?,
+            ..Default::default()
+        };
+        Ok((
+            super::autotype_matching::PASSWORD_SEQUENCE.to_owned(),
+            context,
+        ))
     }
 
-    pub fn take_pending_autotype_window(&mut self) -> Option<String> {
-        self.pending_autotype_window.take()
+    pub(crate) fn prepare_manual_autotype(
+        &mut self,
+        uuid: &str,
+        sequence: Option<&str>,
+    ) -> Result<(String, AutotypeContext), String> {
+        self.pending_autotype = None;
+        if sequence == Some(super::autotype_matching::PASSWORD_SEQUENCE) {
+            return self.prepare_password_autotype(uuid);
+        }
+        let effective = match sequence {
+            Some(value) => value.to_owned(),
+            None => self
+                .resolve_autotype_sequence(uuid)?
+                .unwrap_or_else(|| super::autotype_matching::MANUAL_DEFAULT_SEQUENCE.to_owned()),
+        };
+        self.prepare_autotype(uuid, &effective)
+    }
+
+    pub(crate) fn prepare_selected_autotype_request(
+        &mut self,
+        window: &str,
+        session_id: &str,
+    ) -> Result<SelectedAutoTypeRequest, String> {
+        self.pending_autotype = None;
+        self.require_db()?;
+        if window.trim().is_empty() || window.len() > 4096 {
+            return Err("自动填充目标窗口无效".to_owned());
+        }
+        let pending = PendingAutoTypeRequest::new(
+            window,
+            AutoTypeMode::Default,
+            AutoTypeRequestKind::Selected,
+        );
+        let request = SelectedAutoTypeRequest {
+            session_id: session_id.to_owned(),
+            request_id: pending.id.clone(),
+        };
+        self.pending_autotype = Some(pending);
+        Ok(request)
+    }
+
+    pub(crate) fn prepare_selected_autotype(
+        &mut self,
+        uuid: &str,
+        request_id: &str,
+        options: &AutoTypeMatchingSettings,
+    ) -> Result<(String, AutotypeContext), String> {
+        let pending = self.take_autotype_request(request_id, AutoTypeRequestKind::Selected)?;
+        self.prepare_window_autotype(uuid, &pending.window, options, pending.mode)
+    }
+
+    fn take_autotype_request(
+        &mut self,
+        request_id: &str,
+        kind: AutoTypeRequestKind,
+    ) -> Result<PendingAutoTypeRequest, String> {
+        let pending = self
+            .pending_autotype
+            .as_ref()
+            .ok_or_else(|| "没有待处理的自动填充请求".to_owned())?;
+        if pending.id != request_id || pending.kind != kind {
+            return Err("自动填充请求已替换".to_owned());
+        }
+        if pending.expires <= std::time::Instant::now() {
+            self.pending_autotype = None;
+            return Err("自动填充请求已过期".to_owned());
+        }
+        self.pending_autotype
+            .take()
+            .ok_or_else(|| "没有待处理的自动填充请求".to_owned())
     }
 }
 

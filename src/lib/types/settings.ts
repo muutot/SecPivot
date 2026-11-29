@@ -334,6 +334,10 @@ export interface GeneralSettings {
 export interface KeyboardSettings {
   /** Global auto-type hotkey (accelerator syntax, e.g. "Ctrl+Shift+A"); empty disables it. */
   autoTypeGlobal: string;
+  /** Global password-only matching hotkey; empty disables it. */
+  autoTypePasswordGlobal: string;
+  /** Global auto-type for the current main-window selection; empty disables it. */
+  autoTypeSelectedGlobal: string;
   /** Global TCATO summon hotkey: opens the overlay for the entry uniquely matching the foreground window; empty disables it. */
   tcatoSummonGlobal: string;
   /** Global show-window hotkey: brings the main window to front (KeePass

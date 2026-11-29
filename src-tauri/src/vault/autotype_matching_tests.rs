@@ -2,7 +2,7 @@ use super::*;
 use crate::config::AutoTypeMatchingSettings;
 use keepass::db::{AutoType, AutoTypeAssociation, EntryId, Times};
 
-fn fixture() -> (tempfile::TempDir, VaultSession, EntryId) {
+pub(super) fn fixture() -> (tempfile::TempDir, VaultSession, EntryId) {
     let dir = tempfile::tempdir().unwrap();
     let mut session = VaultSession::default();
     session
@@ -40,6 +40,19 @@ fn ids(session: &VaultSession, window: &str, options: &AutoTypeMatchingSettings)
         .into_iter()
         .map(|candidate| candidate.uuid)
         .collect()
+}
+
+fn pick(
+    session: &mut VaultSession,
+    uuid: &str,
+    options: &AutoTypeMatchingSettings,
+) -> Result<(String, crate::platform::autotype::AutotypeContext), String> {
+    let request_id = session
+        .pending_autotype
+        .as_ref()
+        .map(|pending| pending.id.clone())
+        .unwrap_or_default();
+    session.prepare_autotype_pick(uuid, options, &request_id)
 }
 
 #[test]
@@ -346,12 +359,9 @@ fn autotype_matching_picker_rechecks_current_policy_before_credentials_and_consu
     session
         .prepare_global_autotype("Synthetic-login", &force, "synthetic-owner")
         .unwrap();
-    let (sequence, _) = session
-        .prepare_autotype_pick(&id.to_string(), &force)
-        .unwrap();
+    let (sequence, _) = pick(&mut session, &id.to_string(), &force).unwrap();
     assert_eq!(sequence, autotype_matching::DEFAULT_SEQUENCE);
-    assert!(session
-        .prepare_autotype_pick(&id.to_string(), &force)
+    assert!(pick(&mut session, &id.to_string(), &force)
         .unwrap_err()
         .contains("没有待处理"));
     session
@@ -371,9 +381,7 @@ fn autotype_matching_picker_rechecks_current_policy_before_credentials_and_consu
         ..force.clone()
     };
     assert_eq!(
-        session
-            .prepare_autotype_pick(&id.to_string(), &disabled)
-            .unwrap_err(),
+        pick(&mut session, &id.to_string(), &disabled).unwrap_err(),
         "条目不再匹配自动填充目标"
     );
     session
@@ -386,9 +394,7 @@ fn autotype_matching_picker_rechecks_current_policy_before_credentials_and_consu
         entry.times.expiry = Some(Times::epoch());
     }
     assert_eq!(
-        session
-            .prepare_autotype_pick(&id.to_string(), &force)
-            .unwrap_err(),
+        pick(&mut session, &id.to_string(), &force).unwrap_err(),
         "条目不再匹配自动填充目标"
     );
 }

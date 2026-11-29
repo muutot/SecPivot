@@ -236,7 +236,7 @@ interface VaultStore {
   downloadFavicons: (uuids?: string[]) => Promise<FaviconReport>;
   cancelFavicons: (sessionId?: string | null) => Promise<void>;
   toggleFavorite: (uuid: string) => Promise<VaultState>;
-  autoType: (uuid: string, sequence: string) => Promise<void>;
+  autoType: (uuid: string, sequence?: string, requestId?: string) => Promise<void>;
   saveAttachment: (uuid: string, name: string, dest: string) => Promise<void>;
   previewAttachment: (uuid: string, name: string) => Promise<AttachmentPreview>;
   openAttachmentTemp: (uuid: string, name: string) => Promise<TempAttachmentRef>;
@@ -1851,9 +1851,9 @@ export const vault: VaultStore = {
     return result;
   },
 
-  async autoType(uuid: string, sequence: string): Promise<void> {
+  async autoType(uuid: string, sequence?: string, requestId?: string): Promise<void> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featAutotype");
-    await invokeSession<void>("auto_type", { uuid, sequence });
+    await invokeSession<void>("auto_type", { uuid, sequence, requestId });
   },
 
   async saveAttachment(uuid: string, name: string, dest: string): Promise<void> {

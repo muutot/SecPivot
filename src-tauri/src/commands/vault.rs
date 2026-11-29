@@ -1154,25 +1154,38 @@ pub(crate) fn update_entry_autotype(
 }
 
 /// Resolve and replay a KeePass-style auto-type sequence for an entry.
-/// Executes on a background thread; returns once parsing succeeds.
+/// Runs synchronously and returns preparation, parsing or replay errors.
 ///
 /// The main window is minimized first so keystrokes land in the window the
-/// user switches to during the replay delay, never in SecPivot itself.
+/// user switches to during the existing replay delay.
 #[tauri::command]
 #[cfg(desktop)]
+// Four injected Tauri dependencies accompany four IPC arguments.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn auto_type(
     app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     uuid: String,
-    sequence: String,
+    sequence: Option<String>,
+    request_id: Option<String>,
 ) -> Result<(), String> {
+    let options = config.get()?.integration.auto_type_matching;
     let (expanded, ctx) = with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.prepare_autotype(&uuid, &sequence),
+        |target| match request_id.as_deref() {
+            Some(id) => {
+                if sequence.is_some() {
+                    return Err("选中条目请求不接受覆盖序列".to_owned());
+                }
+                target.prepare_selected_autotype(&uuid, id, &options)
+            }
+            None => target.prepare_manual_autotype(&uuid, sequence.as_deref()),
+        },
     )?;
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.minimize();
@@ -1192,13 +1205,14 @@ pub(crate) fn autotype_pick(
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: String,
     uuid: String,
+    request_id: String,
 ) -> Result<(), String> {
     let options = config.get()?.integration.auto_type_matching;
     let (expanded, ctx) = with_vault_session(
         vaults.inner(),
         session.inner(),
         Some(&session_id),
-        |target| target.prepare_autotype_pick(&uuid, &options),
+        |target| target.prepare_autotype_pick(&uuid, &options, &request_id),
     )?;
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.minimize();

@@ -168,6 +168,14 @@ pub(crate) fn set_config(
         &app,
         &[
             (&saved.keyboard.auto_type_global, HotkeyKind::AutoType),
+            (
+                &saved.keyboard.auto_type_password_global,
+                HotkeyKind::AutoTypePassword,
+            ),
+            (
+                &saved.keyboard.auto_type_selected_global,
+                HotkeyKind::AutoTypeSelected,
+            ),
             (&saved.keyboard.tcato_summon_global, HotkeyKind::Tcato),
             (&saved.keyboard.show_window_global, HotkeyKind::ShowWindow),
         ],

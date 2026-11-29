@@ -1249,6 +1249,55 @@ fn show_window_hotkey_defaults_empty_and_survives_round_trip() {
 }
 
 #[test]
+fn autotype_dispatch_hotkeys_load_old_partial_configs_and_persist_binding_removal() {
+    for keyboard in [
+        serde_json::json!({}),
+        serde_json::json!({"autoTypePasswordGlobal": "Ctrl+Alt+Shift+A"}),
+        serde_json::json!({"autoTypeSelectedGlobal": "Ctrl+Alt+S"}),
+    ] {
+        let dir = TempDir::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("conf")).unwrap();
+        std::fs::write(
+            dir.path().join("conf/config.json"),
+            serde_json::to_vec(&serde_json::json!({"keyboard": keyboard})).unwrap(),
+        )
+        .unwrap();
+        let store = ConfigStore::load(dir.path().to_path_buf()).unwrap();
+        let config = store.get().unwrap();
+        assert_eq!(
+            config.keyboard.auto_type_password_global,
+            keyboard["autoTypePasswordGlobal"]
+                .as_str()
+                .unwrap_or_default()
+        );
+        assert_eq!(
+            config.keyboard.auto_type_selected_global,
+            keyboard["autoTypeSelectedGlobal"]
+                .as_str()
+                .unwrap_or_default()
+        );
+        for (password, selected) in [("Ctrl+Alt+Shift+A", "Ctrl+Alt+S"), ("", "")] {
+            let mut config = store.get().unwrap();
+            config.keyboard.auto_type_password_global = password.into();
+            config.keyboard.auto_type_selected_global = selected.into();
+            store.set(config).unwrap();
+            let reloaded = ConfigStore::load(dir.path().to_path_buf())
+                .unwrap()
+                .get()
+                .unwrap();
+            assert_eq!(reloaded.keyboard.auto_type_password_global, password);
+            assert_eq!(reloaded.keyboard.auto_type_selected_global, selected);
+            let wire: serde_json::Value = serde_json::from_slice(
+                &std::fs::read(dir.path().join("conf/config.json")).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(wire["keyboard"]["autoTypePasswordGlobal"], password);
+            assert_eq!(wire["keyboard"]["autoTypeSelectedGlobal"], selected);
+        }
+    }
+}
+
+#[test]
 fn url_copy_and_minimize_after_locking_defaults_survive_round_trip() {
     let dir = TempDir::new().unwrap();
     let store = ConfigStore::load(dir.path().to_path_buf()).unwrap();

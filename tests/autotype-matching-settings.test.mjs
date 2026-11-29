@@ -51,8 +51,9 @@ test("actual page picker consumer admits empty current requests and rejects fore
         .outputText,
       context,
     );
-    context.handleAutotypePickRequest({ sessionId, candidates: rows });
-    assert.equal(context.autotypePick, accepted ? rows : sentinel);
+    const request = { sessionId, requestId: "synthetic-request", candidates: rows };
+    context.handleAutotypePickRequest(request);
+    assert.equal(context.autotypePick, accepted ? request : sentinel);
   }
 });
 test("official Auto-Type matching defaults and independent strict normalization cover old and malformed configuration", () => {
@@ -96,6 +97,6 @@ test("settings and desktop dispatch are wired to the shared native preference-aw
   assert.match(native, /candidates\.len\(\) == 1 && !options\.always_show_selection/);
   assert.match(
     readFileSync("src-tauri/src/commands/vault.rs", "utf8"),
-    /target\.prepare_autotype_pick\(&uuid, &options\)/,
+    /target\.prepare_autotype_pick\(&uuid, &options, &request_id\)/,
   );
 });

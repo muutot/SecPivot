@@ -24,6 +24,21 @@
   const keyboard: KeyboardSettings = $derived(s.keyboard);
   const lang = $derived(s.general.language);
 
+  const extraGlobals = [
+    {
+      target: "autoTypePassword",
+      key: "autoTypePasswordGlobal",
+      label: "keyboard.autoTypePassword",
+      description: "keyboard.autoTypePasswordDesc",
+    },
+    {
+      target: "autoTypeSelected",
+      key: "autoTypeSelectedGlobal",
+      label: "keyboard.autoTypeSelected",
+      description: "keyboard.autoTypeSelectedDesc",
+    },
+  ] as const;
+
   function change<K extends keyof KeyboardSettings>(key: K, value: KeyboardSettings[K]): void {
     appSettings.updateKeyboard(key, value);
   }
@@ -93,6 +108,8 @@
     if (!target) return;
     const shortcut = pressed.join("+");
     if (target === "autoType") change("autoTypeGlobal", shortcut);
+    else if (target === "autoTypePassword") change("autoTypePasswordGlobal", shortcut);
+    else if (target === "autoTypeSelected") change("autoTypeSelectedGlobal", shortcut);
     else if (target === "tcato") change("tcatoSummonGlobal", shortcut);
     else if (target === "showWindow") change("showWindowGlobal", shortcut);
     else setBinding(target, shortcut);
@@ -164,6 +181,55 @@
       {/if}
     </div>
   </section>
+
+  {#each extraGlobals as binding (binding.key)}
+    <section class="setting-card toggle-card">
+      <div class="setting-heading">
+        <span class="setting-icon"><AppIcon name="keyboard" size={17} /></span>
+        <div>
+          <strong>{t(lang, binding.label)}</strong>
+          <p>{t(lang, binding.description)}</p>
+        </div>
+      </div>
+      <div class="shortcut-bindings">
+        {#if recordingTarget === binding.target}
+          <div class="binding-chip recording">
+            <kbd>{t(lang, "keyboard.recording")}</kbd>
+            <button
+              type="button"
+              class="binding-chip-close"
+              onclick={stopRecording}
+              aria-label={t(lang, "keyboard.cancelRecording")}>&times;</button
+            >
+          </div>
+        {:else if keyboard[binding.key]}
+          <div class="binding-chip">
+            <kbd>{keyboard[binding.key]}</kbd>
+            <button
+              type="button"
+              class="binding-chip-close"
+              onclick={() => change(binding.key, "")}
+              aria-label={t(lang, "keyboard.removeBinding")}>&minus;</button
+            >
+          </div>
+          <button
+            type="button"
+            class="binding-add"
+            onclick={() => startRecording(binding.target)}
+            aria-label={t(lang, "keyboard.rerecord")}>+</button
+          >
+        {:else}
+          <span class="binding-disabled">{t(lang, "keyboard.unbound")}</span>
+          <button
+            type="button"
+            class="binding-add"
+            onclick={() => startRecording(binding.target)}
+            aria-label={t(lang, "keyboard.record")}>+</button
+          >
+        {/if}
+      </div>
+    </section>
+  {/each}
 
   <section class="setting-card toggle-card">
     <div class="setting-heading">
@@ -299,10 +365,18 @@
             onclick={() => startRecording(action.id)}
             aria-label={t(lang, "keyboard.rerecord")}>+</button
           >
-        {:else}
+        {:else if action.default}
           <div class="binding-chip default">
             <kbd>{action.default}</kbd>
           </div>
+          <button
+            type="button"
+            class="binding-add"
+            onclick={() => startRecording(action.id)}
+            aria-label={t(lang, "keyboard.record")}>+</button
+          >
+        {:else}
+          <span class="binding-disabled">{t(lang, "keyboard.unbound")}</span>
           <button
             type="button"
             class="binding-add"

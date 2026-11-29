@@ -67,8 +67,8 @@
     EntryFlags,
     EntryAutoTypeConfig,
     ImportRow,
-    AutotypeCandidate,
     AutoTypePickRequest,
+    SelectedAutoTypeRequest,
     VaultEntry,
     VaultGroup,
     VaultState,
@@ -197,7 +197,7 @@
   let groupIconSaving = $state(false);
   let confirmState = $state<{ message: string; onconfirm: () => void } | null>(null);
   let duplicationDraft = $state<{ view: SessionViewToken; uuids: string[] } | null>(null);
-  let autotypePick = $state<AutotypeCandidate[] | null>(null);
+  let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
   let bitwardenPrompt = $state<{
     view: SessionViewToken;
@@ -473,11 +473,18 @@
     // then-callback still unregisters, closing the unmount race.
     let unlistenVaultChanged: Promise<UnlistenFn> | undefined;
     let unlistenAutotypePick: Promise<UnlistenFn> | undefined;
+    let unlistenSelectedAutotype: Promise<UnlistenFn> | undefined;
     if (isTauriRuntime()) {
       unlistenVaultChanged = listen("browser-vault-changed", () => void vault.refresh());
       unlistenAutotypePick = listen<AutoTypePickRequest>("autotype-pick-request", (event) => {
         handleAutotypePickRequest(event.payload);
       });
+      unlistenSelectedAutotype = listen<SelectedAutoTypeRequest>(
+        "autotype-selected-request",
+        (event) => {
+          handleSelectedAutotypeRequest(event.payload);
+        },
+      );
     }
     void vault.refresh();
     return () => {
@@ -486,6 +493,7 @@
       unsubActive();
       void unlistenVaultChanged?.then((stop) => stop());
       void unlistenAutotypePick?.then((stop) => stop());
+      void unlistenSelectedAutotype?.then((stop) => stop());
       if (windowResizeTimer) clearTimeout(windowResizeTimer);
       sessionView.activate(null);
       finishBitwardenPrompt(null);
@@ -1145,7 +1153,25 @@
       request.candidates.some((candidate) => candidate.sessionId !== owner)
     )
       return;
-    autotypePick = request.candidates;
+    autotypePick = request;
+  }
+
+  function handleSelectedAutotypeRequest(request: SelectedAutoTypeRequest): void {
+    if (
+      request.sessionId !== vault.getActiveSessionId() ||
+      !isTauriRuntime() ||
+      isTcatoOverlay ||
+      !currentVault ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      $activeContextMenu !== null ||
+      isCommandSurfaceOpen() ||
+      !selection.selectedEntry ||
+      selection.selectedUuids.size !== 1
+    )
+      return;
+    void runAutoType(selection.selectedEntry, undefined, request.requestId);
   }
 
   async function copyEntryUsername(entry: VaultEntry): Promise<void> {
@@ -1575,6 +1601,14 @@
         },
         "copy-password": () => {
           if (selection.selectedEntry) void copyEntryPassword(selection.selectedEntry);
+        },
+        autotype: () => {
+          if (selection.selectedEntry && selection.selectedUuids.size === 1)
+            void runAutoType(selection.selectedEntry);
+        },
+        "autotype-password": () => {
+          if (selection.selectedEntry && selection.selectedUuids.size === 1)
+            void runAutoType(selection.selectedEntry, AUTOTYPE_PASSWORD_SEQUENCE);
         },
         "new-entry": () => editor.openCreate(),
         "focus-search": () => toolbarEl?.focusSearch(),
@@ -2112,18 +2146,19 @@
     else if (id === "delete-selected-permanently") askDeleteEntries(true);
   }
 
-  /** KeePass-standard default auto-type sequence; no trailing enter, so the
-   * user confirms the form (captcha, 2FA, etc.) before submitting. */
-  const AUTOTYPE_SEQUENCE = "{USERNAME}{TAB}{PASSWORD}";
   /** Password-only variant: fills just the password, no submit. */
   const AUTOTYPE_PASSWORD_SEQUENCE = "{PASSWORD}";
 
-  async function runAutoType(entry: VaultEntry, sequence = AUTOTYPE_SEQUENCE): Promise<void> {
+  async function runAutoType(
+    entry: VaultEntry,
+    sequence?: string,
+    requestId?: string,
+  ): Promise<void> {
     const view = sessionView.capture();
     if (!view) return;
     const { sessionId } = view;
     try {
-      await vault.callInSession(sessionId, () => vault.autoType(entry.uuid, sequence));
+      await vault.callInSession(sessionId, () => vault.autoType(entry.uuid, sequence, requestId));
       if (!sessionView.isCurrent(view)) return;
       flash(t(settings.general.language, "page.minimizedHint"));
     } catch (e) {
@@ -2886,7 +2921,8 @@
 
 {#if autotypePick}
   <AutotypePickDialog
-    candidates={autotypePick}
+    candidates={autotypePick.candidates}
+    requestId={autotypePick.requestId}
     onclose={() => (autotypePick = null)}
     onerror={(message) => flash(message, "error")}
   />

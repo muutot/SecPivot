@@ -15,6 +15,20 @@ export interface KeyboardAction {
 
 export const KEYBOARD_ACTIONS: KeyboardAction[] = [
   {
+    id: "autotype",
+    label: "shortcuts.autotype.label",
+    description: "shortcuts.autotype.description",
+    icon: "keyboard",
+    default: "Ctrl+V",
+  },
+  {
+    id: "autotype-password",
+    label: "shortcuts.autotype-password.label",
+    description: "shortcuts.autotype-password.description",
+    icon: "keyboard",
+    default: "",
+  },
+  {
     id: "duplicate",
     label: "shortcuts.duplicate.label",
     description: "shortcuts.duplicate.description",

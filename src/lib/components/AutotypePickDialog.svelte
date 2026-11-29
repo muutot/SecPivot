@@ -7,12 +7,13 @@
 
   interface Props {
     candidates: AutotypeCandidate[];
+    requestId: string;
     onclose: () => void;
     /** Failure feedback for a picked candidate (page toast). */
     onerror: (message: string) => void;
   }
 
-  let { candidates, onclose, onerror }: Props = $props();
+  let { candidates, requestId, onclose, onerror }: Props = $props();
 
   let s = $state($appSettings);
   $effect(() => {
@@ -30,6 +31,7 @@
     void invoke("autotype_pick", {
       sessionId: candidate.sessionId,
       uuid: candidate.uuid,
+      requestId,
     }).catch((e) => onerror(t(lang, "pick.failed", { error: String(e) })));
     onclose();
   }

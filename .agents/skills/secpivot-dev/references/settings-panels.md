@@ -1,5 +1,18 @@
 # Settings Shell and Panel Patterns
 
+KeyboardSettingsPanel adds two global binding cards for password-only matching
+and main-window selected entry, both initially unbound, plus app Ctrl+V and an
+unbound password-only action. Record/remove/cancel use existing binding chips,
+keyboard capture and updateKeyboard persistence, with localized descriptions.
+An empty app-action default now renders the existing unbound label rather than
+an empty kbd. These cards reuse the current compact layout and semantic tokens;
+no new CSS metrics or palette are introduced. Actual shortcut cards were observed
+in Chinese light at1280/320px and English dark at320px, including Ctrl+V and
+unbound password app actions. The password global binding was recorded/removed
+and the selected global binding recorded in isolated synthetic IPC previews.
+The updated empty picker was inspected in English custom at1280/320px and
+closed with Escape. These checks do not execute native hotkeys or keystrokes.
+
 Integrations has an Auto-Type secondary tab alongside KeePassHttp, KeePassRPC
 and URL Overrides.
 AutoTypeSettingsPanel exposes seven shared SettingToggleCards: title, full URL,

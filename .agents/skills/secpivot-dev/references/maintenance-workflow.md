@@ -3,7 +3,9 @@
 Credential fixtures follow the local-open triple `(Database, PreparedKeyfile,
 [u8;32])` and complete_save_as's PersistOutcome argument. Their observed owned
 credential payloads and production bodies stay intact; baseline hashes/pending
-reload fields are nonsecret stubs. Reload controller/service and mounted activity
+reload and Auto-Type request fields are nonsecret stubs. The keyfile replacement
+fixture keeps the current pending_autotype field name so the complete extracted
+close body executes unchanged; it does not inspect request contents. Reload controller/service and mounted activity
 tests use synthetic IPC/flags only. Native reload tests use disposable KDBX,
 MemoryStorage and a real abandoned Tokio worker permit, without user files,
 provider or shared clipboard access. Browser draft checks are isolated previews,

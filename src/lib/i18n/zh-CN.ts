@@ -741,6 +741,16 @@ export const zhCN = {
   "keyboard.title": "快捷键",
   "keyboard.desc": "全局自动填充热键与常用操作的窗口内快捷键。",
   "keyboard.autoType": "全局自动填充热键",
+  "keyboard.autoTypePassword": "全局仅填密码热键",
+  "keyboard.autoTypePasswordDesc":
+    "按自动填充偏好匹配目标窗口，只填写密码，不发送回车。分配热键后启用。",
+  "keyboard.autoTypeSelected": "全局填充选中条目热键",
+  "keyboard.autoTypeSelectedDesc":
+    "把主窗口当前单选条目填入目标窗口，遵循窗口关联及条目/分组序列。分配热键后启用。",
+  "shortcuts.autotype.label": "填充选中条目",
+  "shortcuts.autotype.description": "遵循条目/分组序列，默认序列不提交；输入框与弹窗中不触发。",
+  "shortcuts.autotype-password.label": "仅填选中条目密码",
+  "shortcuts.autotype-password.description": "只填写选中条目的密码，不提交；默认未绑定。",
   "keyboard.showWindow": "全局显示窗口热键",
   "keyboard.showWindowDesc": "KeePass 对齐（默认 Ctrl+Alt+K）：任意界面按热键把主窗口调到前台",
   "keyboard.autoTypeDesc":

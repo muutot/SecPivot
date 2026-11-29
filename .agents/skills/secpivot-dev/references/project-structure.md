@@ -1,5 +1,18 @@
 # Project Structure and Runtime Surfaces
 
+vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
+PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
+manual/saved, password-only, selected-window and matcher dispatch and consumes
+native tokens. commands/vault.rs exposes optional-sequence/request-id auto_type
+and required-id autotype_pick. lib.rs registers the two additional global kinds
+and emits selected requests to main without activating it. platform/focus.rs
+provides the external-process foreground-title guard. KeyboardSettingsPanel
+records both new global bindings and app actions; page listeners/shortcuts use
+the same runAutoType service. autotype_dispatch_tests.rs and
+tests/autotype-hotkeys.test.mjs cover dispatch/config/owner controls; the shared
+autotype-dispatch-oracle.json records180 official library inheritance/sequence
+results. Real OS injection/other platform focus remains unverified.
+
 `settings/AutoTypeSettingsPanel.svelte` is the Integrations > Auto-Type panel;
 settings types/services/native config own its seven matching preferences.
 `vault/autotype_matching.rs` owns shared candidate traversal, exact/wildcard/

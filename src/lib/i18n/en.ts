@@ -776,6 +776,18 @@ export const en: Record<I18nKey, string> = {
   "keyboard.title": "Shortcuts",
   "keyboard.desc": "Global auto-type hotkey and in-window shortcuts for common actions.",
   "keyboard.autoType": "Global auto-type hotkey",
+  "keyboard.autoTypePassword": "Global password-only hotkey",
+  "keyboard.autoTypePasswordDesc":
+    "Match the target window using Auto-Type preferences and fill only the password. No Enter is sent. Disabled until you assign a binding.",
+  "keyboard.autoTypeSelected": "Global selected-entry hotkey",
+  "keyboard.autoTypeSelectedDesc":
+    "Fill the single entry selected in the main window into the current target. Honor window associations and entry/group sequences. Disabled until assigned.",
+  "shortcuts.autotype.label": "Auto-type selected entry",
+  "shortcuts.autotype.description":
+    "Honor entry/group sequences; the fallback does not submit. Available outside inputs and dialogs.",
+  "shortcuts.autotype-password.label": "Auto-type selected password",
+  "shortcuts.autotype-password.description":
+    "Fill only the selected entry's password without submitting. Unbound by default.",
   "keyboard.showWindow": "Global show-window hotkey",
   "keyboard.showWindowDesc":
     "KeePass-compatible (default Ctrl+Alt+K): bring the main window to front from anywhere",

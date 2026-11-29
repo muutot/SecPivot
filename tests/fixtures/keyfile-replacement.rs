@@ -172,7 +172,9 @@ pub(crate) struct VaultSession {
     bridge_keys: HashMap<String, Vec<u8>>,
     rpc_keys: HashMap<String, Vec<u8>>,
     rpc_keys_expiry: Option<std::time::Instant>,
-    pending_autotype_window: Option<String>,
+    // Nonsecret state stub for the extracted close body; credential assertions
+    // do not inspect Auto-Type request contents.
+    pending_autotype: Option<String>,
     tcato_last_window: HashMap<String, String>,
 }
 impl VaultSession {

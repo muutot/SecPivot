@@ -316,7 +316,13 @@ export interface AutotypeCandidate {
 /** Origin remains explicit when the forced picker has no candidates. */
 export interface AutoTypePickRequest {
   sessionId: string;
+  requestId: string;
   candidates: AutotypeCandidate[];
+}
+
+export interface SelectedAutoTypeRequest {
+  sessionId: string;
+  requestId: string;
 }
 
 /** Cipher value reported for an open database. */

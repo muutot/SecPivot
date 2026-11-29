@@ -287,7 +287,7 @@ impl VaultSession {
         self.remote = None;
         self.mirror_warning = None;
         self.cached_snapshot = None;
-        self.pending_autotype_window = None;
+        self.pending_autotype = None;
         self.tcato_last_window.clear();
     }
 

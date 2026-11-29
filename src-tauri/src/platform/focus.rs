@@ -11,10 +11,20 @@ pub(crate) use drop_to_back::drop_main_to_back_if;
 
 /// Title of the foreground window, if one can be read.
 pub fn foreground_window_title() -> Option<String> {
+    foreground_window_title_for(false)
+}
+
+/// Global hotkeys must not type into any window in SecPivot's own process,
+/// including settings/recording and overlay windows.
+pub(crate) fn foreground_external_window_title() -> Option<String> {
+    foreground_window_title_for(true)
+}
+
+fn foreground_window_title_for(external_only: bool) -> Option<String> {
     #[cfg(target_os = "windows")]
     {
         use windows_sys::Win32::UI::WindowsAndMessaging::{
-            GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW,
+            GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
         };
         // SAFETY: pure Win32 queries on the current thread.
         unsafe {
@@ -22,8 +32,16 @@ pub fn foreground_window_title() -> Option<String> {
             if hwnd.is_null() {
                 return None;
             }
+            let mut process_id = 0;
+            if external_only
+                && (GetWindowThreadProcessId(hwnd, &mut process_id) == 0
+                    || process_id == 0
+                    || process_id == std::process::id())
+            {
+                return None;
+            }
             let len = GetWindowTextLengthW(hwnd);
-            if len == 0 {
+            if !(1..=4096).contains(&len) {
                 return None;
             }
             let mut buffer = vec![0u16; (len + 1) as usize];
@@ -31,11 +49,15 @@ pub fn foreground_window_title() -> Option<String> {
             if read == 0 {
                 return None;
             }
+            if external_only && GetForegroundWindow() != hwnd {
+                return None;
+            }
             Some(String::from_utf16_lossy(&buffer[..read as usize]))
         }
     }
     #[cfg(not(target_os = "windows"))]
     {
+        let _ = external_only;
         None
     }
 }
