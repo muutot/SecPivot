@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::empty_recycle_bin` validates a non-root bin, returns inert for empty
+contents and clears one candidate through shared publication. Native fixture
+groups in `full_editor_history_tests.rs` cover recursive tombstones, survivor/bin
+settings and history/binary ownership, KDBX reopen, clean/dirty no-op and refused
+publication/reload retry. `history-selection-service.test.mjs` executes the real
+service and `confirmEmptyRecycleBinFlow` approval/origin/feedback paths; IPC and
+page markup are unchanged.
+
 `entries.rs::restore_group` admits recycled subtrees, selects a valid outside-bin
 native previous parent or root and publishes one moved candidate through the shared
 helper. `full_editor_history_tests.rs` covers direct/nested restored subtrees,

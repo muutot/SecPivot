@@ -1239,9 +1239,12 @@ impl VaultSession {
     /// Permanently delete every entry and group inside the recycle bin,
     /// keeping the empty recycle bin group itself.
     pub fn empty_recycle_bin(&mut self) -> Result<VaultState, String> {
-        {
-            let db = self.require_db_mut()?;
+        let (mut candidate, entries, children) = {
+            let db = self.require_db()?;
             let bin_id = recycle_bin_id(db).ok_or_else(|| "回收站不存在".to_owned())?;
+            if bin_id == db.root().id() {
+                return Err("回收站配置无效".to_owned());
+            }
             let (entries, children) = {
                 let bin = db.group(bin_id).ok_or_else(|| "回收站不存在".to_owned())?;
                 (
@@ -1249,22 +1252,25 @@ impl VaultSession {
                     bin.groups().map(|g| g.id()).collect::<Vec<GroupId>>(),
                 )
             };
-            for entry_id in entries {
-                if let Some(mut entry) = db.entry_mut(entry_id) {
-                    entry.track_changes().remove();
-                }
+            if entries.is_empty() && children.is_empty() {
+                return self.snapshot_without_icons();
             }
-            for child_id in children {
-                if let Some(mut group) = db.group_mut(child_id) {
-                    group
-                        .track_changes()
-                        .remove()
-                        .map_err(|e| format!("删除分组失败: {e}"))?;
-                }
+            (db.clone(), entries, children)
+        };
+        for entry_id in entries {
+            if let Some(mut entry) = candidate.entry_mut(entry_id) {
+                entry.track_changes().remove();
             }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        for child_id in children {
+            if let Some(mut group) = candidate.group_mut(child_id) {
+                group
+                    .track_changes()
+                    .remove()
+                    .map_err(|e| format!("删除分组失败: {e}"))?;
+            }
+        }
+        self.publish_entry_candidate(candidate)
     }
 }
 

@@ -2290,3 +2290,269 @@ fn group_restore_save_degradation_and_closed_sessions_keep_existing_policy() {
     assert!(session.restore_group(&id.to_string()).is_err());
     assert!(session.state().unwrap().is_none());
 }
+
+fn empty_bin_fixture(nested: bool) -> (tempfile::TempDir, VaultSession, GroupId, EntryId) {
+    let (dir, mut session, _, _, _, _, _) = group_restore_fixture(nested, true);
+    let db = session.require_db_mut().unwrap();
+    let bin = helpers::recycle_bin_id(db).unwrap();
+    let survivor = db.root_mut().add_entry().id();
+    {
+        let mut entry = db.entry_mut(survivor).unwrap();
+        entry.set(FIELD_TITLE, Value::unprotected("Synthetic survivor"));
+        entry.set(
+            FIELD_PASSWORD,
+            Value::protected("synthetic-survivor-password"),
+        );
+        entry.set("Source", Value::protected("synthetic-survivor-source"));
+        entry.add_attachment("survivor.bin", Value::protected(vec![9, 8, 7]));
+        entry.times.last_modification = Some(old_time());
+    }
+    let direct = db.group_mut(bin).unwrap().add_entry().id();
+    {
+        let mut entry = db.entry_mut(direct).unwrap();
+        entry.set(
+            FIELD_PASSWORD,
+            Value::protected("synthetic-direct-password"),
+        );
+        entry.add_attachment("direct.bin", Value::protected(vec![5, 4, 3]));
+    }
+    {
+        let mut group = db.group_mut(bin).unwrap();
+        group.notes = Some("Synthetic bin notes".into());
+        group.tags = vec!["synthetic-bin-tag".into()];
+        group.is_expanded = false;
+        group.times.location_changed = Some(old_time());
+    }
+    db.deleted_objects
+        .insert(uuid::Uuid::from_u128(42), Some(old_time()));
+    session.mark_dirty();
+    for value in ["synthetic-survivor-history", "synthetic-survivor-final"] {
+        session
+            .update_custom_field(&survivor.to_string(), "Source", value, true)
+            .unwrap();
+    }
+    reopen(&dir, &mut session);
+    (dir, session, bin, survivor)
+}
+
+fn empty_bin_objects(db: &Database, bin: GroupId) -> std::collections::HashSet<uuid::Uuid> {
+    let mut ids = std::collections::HashSet::new();
+    let mut groups = vec![bin];
+    while let Some(id) = groups.pop() {
+        let group = db.group(id).unwrap();
+        for entry in group.entries() {
+            ids.insert(entry.id().uuid());
+        }
+        for child in group.groups() {
+            ids.insert(child.id().uuid());
+            groups.push(child.id());
+        }
+    }
+    ids
+}
+
+#[test]
+fn empty_bin_complete_recursive_deletion_preserves_survivors_bin_and_unique_tombstones_after_reopen(
+) {
+    for nested in [false, true] {
+        let (dir, mut session, bin, survivor) = empty_bin_fixture(nested);
+        let before = session.require_db().unwrap().clone();
+        let targets = empty_bin_objects(&before, bin);
+        let mut expected_bin = group_restore_content(&before, bin);
+        expected_bin.children.clear();
+        expected_bin.entries.clear();
+        let expected_survivor = logical(&session, survivor);
+        let revision = session.revision;
+        let result = session.empty_recycle_bin().unwrap();
+        assert!(result.dirty && result.revision == revision + 1);
+        let db = session.require_db().unwrap();
+        let expected_deleted: std::collections::HashSet<_> = before
+            .deleted_objects
+            .keys()
+            .copied()
+            .chain(targets.iter().copied())
+            .collect();
+        assert!(
+            db.deleted_objects
+                .keys()
+                .copied()
+                .collect::<std::collections::HashSet<_>>()
+                == expected_deleted
+        );
+        assert!(targets.iter().all(|id| db
+            .deleted_objects
+            .get(id)
+            .is_some_and(|time| time.is_some())));
+        assert!(!db.deleted_objects.contains_key(&bin.uuid()));
+        assert_eq!(
+            db.deleted_objects.get(&uuid::Uuid::from_u128(42)),
+            before.deleted_objects.get(&uuid::Uuid::from_u128(42))
+        );
+        assert!(*db.entry(survivor).unwrap() == *before.entry(survivor).unwrap());
+        assert!(group_restore_content(db, bin) == expected_bin);
+        assert!(db.group(bin).unwrap().times == before.group(bin).unwrap().times);
+        assert_eq!(db.num_attachments(), 1);
+        assert!(empty_bin_objects(db, bin).is_empty());
+        reopen(&dir, &mut session);
+        assert!(logical(&session, survivor) == expected_survivor);
+        assert_eq!(
+            session
+                .get_entry_history(&survivor.to_string())
+                .unwrap()
+                .len(),
+            2
+        );
+        let db = session.require_db().unwrap();
+        assert!(group_restore_content(db, bin) == expected_bin);
+        assert!(
+            db.deleted_objects
+                .keys()
+                .copied()
+                .collect::<std::collections::HashSet<_>>()
+                == expected_deleted
+        );
+        let before = db.clone();
+        let published = state(&session);
+        session.empty_recycle_bin().unwrap();
+        assert!(session.require_db().unwrap() == &before);
+        assert_eq!(state(&session), published);
+    }
+}
+
+#[test]
+fn empty_bin_clean_and_dirty_noops_preserve_native_state_and_history_selection() {
+    for dirty in [false, true] {
+        let (_dir, mut session, bin, survivor) = empty_bin_fixture(false);
+        session.empty_recycle_bin().unwrap();
+        session.save().unwrap();
+        if dirty {
+            session
+                .update_custom_field(&survivor.to_string(), "Source", "synthetic-dirty", true)
+                .unwrap();
+        }
+        session.snapshot().unwrap();
+        let selected = session.get_entry_history(&survivor.to_string()).unwrap()[0].clone();
+        let before = session.require_db().unwrap().clone();
+        let published = state(&session);
+        let result = session.empty_recycle_bin().unwrap();
+        assert_eq!(result.dirty, dirty);
+        assert!(session.require_db().unwrap() == &before);
+        assert_eq!(state(&session), published);
+        assert!(empty_bin_objects(session.require_db().unwrap(), bin).is_empty());
+        assert!(session
+            .get_history_entry_properties(
+                &survivor.to_string(),
+                selected.index,
+                &selected.selection_token
+            )
+            .is_ok());
+    }
+}
+
+#[test]
+fn empty_bin_noop_and_failed_publication_preserve_complete_state_selection_and_reload_retry() {
+    let mut outcomes = Vec::new();
+    for noop in [false, true] {
+        let (dir, mut session, _, survivor) = empty_bin_fixture(true);
+        if noop {
+            session.empty_recycle_bin().unwrap();
+            reopen(&dir, &mut session);
+        }
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name =
+            Some("Synthetic bin external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let selected = session.get_entry_history(&survivor.to_string()).unwrap()[0].clone();
+        let before = session.require_db().unwrap().clone();
+        let published = state(&session);
+        let path = if noop { None } else { session.path.take() };
+        let correct_result = session.empty_recycle_bin().is_ok() == noop;
+        if !noop {
+            session.path = path;
+        }
+        let native = session.require_db().unwrap() == &before;
+        let publication = state(&session) == published;
+        let selection = session
+            .get_history_entry_properties(
+                &survivor.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+            .is_ok();
+        let reload = session.pending_file_reload.is_some();
+        let retry = reload
+            && session
+                .apply_file_reload(&token)
+                .map(|r| {
+                    r.state.unwrap().database_name.as_deref() == Some("Synthetic bin external")
+                })
+                .unwrap_or(false);
+        outcomes.push((
+            noop,
+            correct_result,
+            native,
+            publication,
+            selection,
+            reload,
+            retry,
+        ));
+    }
+    assert!(
+        outcomes
+            .iter()
+            .all(|r| r.1 && r.2 && r.3 && r.4 && r.5 && r.6),
+        "empty bin (noop,result,native,publication,selection,reload,retry): {outcomes:?}"
+    );
+}
+
+#[test]
+fn empty_bin_missing_and_root_bin_configuration_refuse_before_any_mutation() {
+    for mode in ["absent", "missing", "root"] {
+        let (_dir, mut session, _, _) = empty_bin_fixture(false);
+        let db = session.require_db_mut().unwrap();
+        db.meta.recyclebin_uuid = match mode {
+            "absent" => None,
+            "missing" => Some(uuid::Uuid::nil()),
+            _ => Some(db.root().id().uuid()),
+        };
+        session.mark_dirty();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let published = state(&session);
+        assert!(session.empty_recycle_bin().is_err(), "{mode}");
+        assert!(session.require_db().unwrap() == &before, "{mode}");
+        assert_eq!(state(&session), published, "{mode}");
+    }
+}
+
+#[test]
+fn empty_bin_save_degradation_and_closed_sessions_keep_existing_policy() {
+    let (_dir, mut session, _, _) = empty_bin_fixture(false);
+    session.save_failures = 3;
+    let result = session.empty_recycle_bin().unwrap();
+    assert!(result.dirty && result.read_only);
+    assert!(session.save().is_err());
+    session.close();
+    assert!(session.empty_recycle_bin().is_err());
+    assert!(session.state().unwrap().is_none());
+}

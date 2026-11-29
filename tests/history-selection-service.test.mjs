@@ -78,6 +78,7 @@ const backend = {
       case "delete_entries":
       case "restore_entry":
       case "restore_group":
+      case "empty_recycle_bin":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -92,7 +93,8 @@ const backend = {
 };
 globalThis.__TAURI_INTERNALS__ = backend;
 const { vault } = await import("../src/lib/services/vault.ts");
-const { restoreGroupFlow } = await import("../src/lib/services/group-flows.ts");
+const { restoreGroupFlow, confirmEmptyRecycleBinFlow } =
+  await import("../src/lib/services/group-flows.ts");
 async function fixture() {
   await vault.closeAll();
   await vault.open("C:/synthetic/open.kdbx", "synthetic-master");
@@ -657,6 +659,98 @@ test("actual group restore flow retains origin and suppresses stale success or f
       assert.equal(vault.getActiveSessionId(), other);
       assert.equal(vault.get().revision, 1);
     }
+  }
+});
+
+test("empty recycle bin sends no targets and publishes only its parked origin", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const task = vault.callInSession(owner, () => vault.emptyRecycleBin());
+  assert.equal(pending[0].command, "empty_recycle_bin");
+  assert.deepEqual(pending[0].args, { sessionId: owner });
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await task).revision, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+  await vault.setActiveSession(owner);
+  assert.equal(vault.get().revision, 2);
+});
+
+test("empty recycle bin no-op, refusal and obsolete replies preserve renderer state", async () => {
+  for (const replace of [false, true]) {
+    const owner = await fixture();
+    const noop = vault.emptyRecycleBin();
+    pending[0].resolve(snapshot(owner));
+    assert.equal((await noop).dirty, false);
+    const before = vault.get();
+    const refused = Promise.allSettled([vault.emptyRecycleBin()]);
+    pending[1].reject(new Error("Synthetic empty-bin refusal"));
+    assert.equal((await refused)[0].status, "rejected");
+    assert.equal(vault.get(), before);
+    const late = Promise.allSettled([vault.emptyRecycleBin()]);
+    if (replace) await vault.refreshRemote();
+    else await vault.closeAll();
+    pending[2].resolve(snapshot(owner, 99));
+    const [outcome] = await late;
+    if (replace) {
+      assert.equal(outcome.status, "fulfilled");
+      assert.equal(outcome.value, vault.get());
+      assert.equal(vault.get().databaseName, "Synthetic replacement");
+    } else {
+      assert.equal(outcome.status, "rejected");
+      assert.equal(vault.get(), null);
+    }
+  }
+  await vault.closeAll();
+  calls.length = 0;
+  await assert.rejects(vault.emptyRecycleBin());
+  assert.equal(calls.length, 0);
+});
+
+test("actual empty-bin confirmation flow retains approval, origin and current-view feedback", async () => {
+  for (const mode of [
+    "cancel",
+    "stale-before",
+    "success",
+    "stale-after",
+    "failure",
+    "late-failure",
+  ]) {
+    const owner = await fixture();
+    await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    const other = vault.getActiveSessionId();
+    const view = { sessionId: owner };
+    let current = true,
+      confirm;
+    const notifications = [];
+    const host = {
+      sessionView: { isCurrent: (token) => current && token === view },
+      ask: (_message, action) => (confirm = action),
+      notify: (_message, kind) => notifications.push(kind),
+    };
+    confirmEmptyRecycleBinFlow(host, { view, sessionId: owner });
+    assert.equal(pending.length, 0);
+    if (mode === "cancel") continue;
+    if (mode === "stale-before") current = false;
+    const task = confirm();
+    if (mode === "stale-before") {
+      await task;
+      assert.equal(pending.length, 0);
+      assert.equal(notifications.length, 0);
+      continue;
+    }
+    assert.equal(pending[0].command, "empty_recycle_bin");
+    assert.deepEqual(pending[0].args, { sessionId: owner });
+    if (mode === "stale-after" || mode === "late-failure") current = false;
+    if (mode === "failure" || mode === "late-failure")
+      pending[0].reject(new Error("Synthetic confirmation refusal"));
+    else pending[0].resolve(snapshot(owner, 2));
+    await task;
+    assert.equal(notifications.length, mode === "success" || mode === "failure" ? 1 : 0);
+    if (mode === "failure") assert.equal(notifications[0], "error");
+    assert.equal(vault.getActiveSessionId(), other);
+    assert.equal(vault.get().revision, 1);
   }
 });
 

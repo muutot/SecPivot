@@ -1,5 +1,13 @@
 # Security Model
 
+Recycle-bin clearing rejects a root-configured or missing bin before deletion;
+empty bins preserve all native/publication/selection/reload state. Effective
+recursive clearing runs on one candidate and releases only removed entries'
+history/binary ownership, retaining the bin and complete survivors. Refused
+publication restores the full database and session. Synthetic KDBX/reload and
+production service/confirmation-flow checks cover no-op, rollback, exact origin,
+cancel and obsolete approval/feedback without user vault/provider/clipboard access.
+
 Group restoration now validates the bin/target and rejects root, bin, active and
 missing groups before mutation. It restores to an existing outside-bin previous
 parent or root, never its own subtree. Candidate publication leaves descendants'

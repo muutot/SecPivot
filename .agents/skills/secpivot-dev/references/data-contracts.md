@@ -1,5 +1,14 @@
 # Data Contracts
 
+`empty_recycle_bin` validates an existing non-root bin before mutation. An empty
+bin returns inert without changing native data, dirty/revision/time/cache,
+retained history selection or pending reload. Effective clearing removes direct
+entries and recursive child groups in one candidate, retaining the bin and all
+survivors while recording native tombstones and releasing deleted history/binary
+references. Shared publication restores the entire database/session/reload on
+refusal. IPC and save-degradation memory edits remain. Root-bin refusal prevents
+misconfigured clearing from deleting the whole vault.
+
 `restore_group` validates an existing recycled subtree and a real, non-root bin,
 rejecting root/bin/active/missing targets before mutation. It restores to native
 PreviousParentGroup only when outside the bin and outside its own subtree;
