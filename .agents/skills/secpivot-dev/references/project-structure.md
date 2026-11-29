@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::restore_group` admits recycled subtrees, selects a valid outside-bin
+native previous parent or root and publishes one moved candidate through the shared
+helper. `full_editor_history_tests.rs` covers direct/nested restored subtrees,
+complete group/entry/history/binary retention, missing/recycled parent fallback,
+invalid targets, save/reopen and refused publication/reload retry.
+`history-selection-service.test.mjs` executes the unchanged service and actual
+`group-flows.ts::restoreGroupFlow` origin and feedback paths; no UI markup changes.
+
 `entries.rs::restore_entry` validates recursive recycled containment and selects
 an existing outside-bin destination from original marker/native previous parent/
 root, then moves one candidate through `publish_entry_candidate`. Its native

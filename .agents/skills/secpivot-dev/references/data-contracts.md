@@ -1,5 +1,15 @@
 # Data Contracts
 
+`restore_group` validates an existing recycled subtree and a real, non-root bin,
+rejecting root/bin/active/missing targets before mutation. It restores to native
+PreviousParentGroup only when outside the bin and outside its own subtree;
+otherwise it falls back to root. One candidate move changes only the restored
+group's parent/previous parent/LocationChanged. Group settings, child order,
+descendant metadata, full entry records/history and binary IDs are preserved.
+Shared publication restores database/session/cache/pending reload on refusal.
+IPC and save-degradation memory-edit policy remain; official previous-parent
+movement shares the valid destination path, while root fallback is an enhancement.
+
 `restore_entry` validates an existing entry anywhere inside a real, non-root
 recycle bin before mutation. Its destination must exist outside that bin: prefer
 the retained SecPivot original-group field, then native PreviousParentGroup,

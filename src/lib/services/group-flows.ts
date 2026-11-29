@@ -204,7 +204,7 @@ export function confirmEmptyRecycleBinFlow(
   });
 }
 
-/** Restore a group from the recycle bin back to the root. */
+/** Restore a recycled subtree to its valid previous group, or the root fallback. */
 export async function restoreGroupFlow(
   host: GroupFlowHost,
   params: { view: SessionViewToken; sessionId: string; uuid: string },

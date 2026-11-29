@@ -3,7 +3,7 @@ use super::*;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use keepass::db::{
     AutoType, AutoTypeAssociation, CustomDataItem, CustomDataValue, DataTransferObfuscation,
-    EntryId, Value,
+    EntryId, GroupId, Times, Value,
 };
 use serde_json::json;
 
@@ -1988,5 +1988,305 @@ fn recycle_restore_save_degradation_and_closed_sessions_keep_existing_policy() {
     assert!(session.save().is_err());
     session.close();
     assert!(session.restore_entry(&id.to_string()).is_err());
+    assert!(session.state().unwrap().is_none());
+}
+
+fn group_restore_fixture(
+    nested: bool,
+    previous: bool,
+) -> (
+    tempfile::TempDir,
+    VaultSession,
+    GroupId,
+    GroupId,
+    EntryId,
+    GroupId,
+    EntryId,
+) {
+    let (dir, mut session, entry_id, destination) = history_mutation_fixture();
+    let db = session.require_db_mut().unwrap();
+    let origin = db.root_mut().add_group().id();
+    let bin = helpers::ensure_recycle_bin(db).unwrap();
+    let parent = if nested {
+        let child = db.group_mut(bin).unwrap().add_group().id();
+        db.group_mut(child).unwrap().add_group().id()
+    } else {
+        bin
+    };
+    let group_id = if previous {
+        let id = helpers::parse_group_id(&destination).unwrap();
+        db.group_mut(id).unwrap().move_to(origin).unwrap();
+        db.group_mut(id).unwrap().move_to(parent).unwrap();
+        id
+    } else {
+        let id = db.group_mut(parent).unwrap().add_group().id();
+        db.entry_mut(entry_id).unwrap().move_to(id).unwrap();
+        id
+    };
+    {
+        let mut group = db.group_mut(group_id).unwrap();
+        group.name = "Synthetic recycled group".into();
+        group.notes = Some("Synthetic notes".into());
+        group.tags = vec!["synthetic-tag".into()];
+        group.default_autotype_sequence = Some("{USERNAME}{TAB}{PASSWORD}".into());
+        group.enable_autotype = Some(false);
+        group.enable_searching = Some(false);
+        group.is_expanded = false;
+        group.times.location_changed = Some(old_time());
+        group.custom_data.insert(
+            "Synthetic group data".into(),
+            CustomDataItem {
+                value: Some(CustomDataValue::Binary(vec![8, 9])),
+                last_modification_time: Some(old_time()),
+            },
+        );
+    }
+    let child = db.group_mut(group_id).unwrap().add_group().id();
+    db.group_mut(child).unwrap().times.location_changed = Some(old_time());
+    let child_entry = db.group_mut(child).unwrap().add_entry().id();
+    {
+        let mut entry = db.entry_mut(child_entry).unwrap();
+        entry.set(FIELD_TITLE, Value::unprotected("Synthetic child entry"));
+        entry.set(FIELD_PASSWORD, Value::protected("synthetic-child-password"));
+        entry.add_attachment("child.bin", Value::protected(vec![8, 7, 6]));
+    }
+    session.mark_dirty();
+    reopen(&dir, &mut session);
+    (dir, session, group_id, origin, entry_id, child, child_entry)
+}
+
+#[derive(PartialEq)]
+struct GroupRestoreContent {
+    id: GroupId,
+    name: String,
+    notes: Option<String>,
+    tags: Vec<String>,
+    icon: Option<keepass::db::Icon>,
+    children: Vec<GroupId>,
+    entries: Vec<EntryId>,
+    times: Times,
+    custom_data: std::collections::HashMap<String, CustomDataItem>,
+    expanded: bool,
+    auto_type: Option<String>,
+    enable_auto_type: Option<bool>,
+    enable_searching: Option<bool>,
+}
+
+fn group_restore_content(db: &Database, id: GroupId) -> GroupRestoreContent {
+    let group = db.group(id).unwrap();
+    let mut times = group.times.clone();
+    times.location_changed = None;
+    GroupRestoreContent {
+        id,
+        name: group.name.clone(),
+        notes: group.notes.clone(),
+        tags: group.tags.clone(),
+        icon: group.icon().cloned(),
+        children: group.groups().map(|g| g.id()).collect(),
+        entries: group.entries().map(|e| e.id()).collect(),
+        times,
+        custom_data: group.custom_data.clone(),
+        expanded: group.is_expanded,
+        auto_type: group.default_autotype_sequence.clone(),
+        enable_auto_type: group.enable_autotype,
+        enable_searching: group.enable_searching,
+    }
+}
+
+#[test]
+fn group_restore_direct_and_nested_previous_parent_preserve_complete_subtrees_after_reopen() {
+    let mut outcomes = Vec::new();
+    for nested in [false, true] {
+        let (dir, mut session, id, origin, entry_id, child, child_entry) =
+            group_restore_fixture(nested, true);
+        let before = session.require_db().unwrap().clone();
+        let content = group_restore_content(&before, id);
+        let revision = session.revision;
+        let result = session.restore_group(&id.to_string());
+        let db = session.require_db().unwrap();
+        let group = db.group(id).unwrap();
+        let success = result
+            .as_ref()
+            .map(|state| state.dirty && state.revision == revision + 1)
+            .unwrap_or(false);
+        let target = group.parent().unwrap().id() == origin;
+        let previous = group.previous_parent().map(|g| g.id())
+            == before.group(id).unwrap().parent().map(|g| g.id());
+        let changed =
+            group.times.location_changed != before.group(id).unwrap().times.location_changed;
+        let complete = group_restore_content(db, id) == content
+            && *db.group(child).unwrap() == *before.group(child).unwrap()
+            && *db.entry(entry_id).unwrap() == *before.entry(entry_id).unwrap()
+            && *db.entry(child_entry).unwrap() == *before.entry(child_entry).unwrap()
+            && db.num_attachments() == before.num_attachments();
+        outcomes.push((nested, success, target, previous, changed, complete));
+        if success && target {
+            reopen(&dir, &mut session);
+            let db = session.require_db().unwrap();
+            assert!(group_restore_content(db, id) == content);
+            assert_eq!(db.group(id).unwrap().parent().unwrap().id(), origin);
+            assert_eq!(
+                session
+                    .get_entry_history(&entry_id.to_string())
+                    .unwrap()
+                    .len(),
+                2
+            );
+            assert!(logical(&session, entry_id) == logical_ref(&before.entry(entry_id).unwrap()));
+            assert!(
+                logical(&session, child_entry) == logical_ref(&before.entry(child_entry).unwrap())
+            );
+        }
+    }
+    assert!(
+        outcomes.iter().all(|r| r.1 && r.2 && r.3 && r.4 && r.5),
+        "group restore (nested,success,target,previous,location,complete): {outcomes:?}"
+    );
+}
+
+#[test]
+fn group_restore_absent_missing_and_recycled_previous_groups_fall_back_outside_bin() {
+    for mode in ["absent", "missing", "recycled"] {
+        let (_dir, mut session, id, origin, _, _, _) =
+            group_restore_fixture(true, mode != "absent");
+        let db = session.require_db_mut().unwrap();
+        let bin = helpers::recycle_bin_id(db).unwrap();
+        if mode == "missing" {
+            db.group_mut(origin).unwrap().remove();
+        }
+        if mode == "recycled" {
+            db.group_mut(origin).unwrap().move_to(bin).unwrap();
+        }
+        let root = db.root().id();
+        session.mark_dirty();
+        session.restore_group(&id.to_string()).unwrap();
+        let db = session.require_db().unwrap();
+        assert_eq!(db.group(id).unwrap().parent().unwrap().id(), root, "{mode}");
+        assert!(!helpers::group_contains(db, bin, id));
+    }
+}
+
+#[test]
+fn group_restore_publication_refusal_preserves_subtrees_selection_and_external_reload_retry() {
+    let mut outcomes = Vec::new();
+    for nested in [false, true] {
+        let (dir, mut session, id, _, entry_id, _, _) = group_restore_fixture(nested, true);
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name =
+            Some("Synthetic group external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        session.snapshot().unwrap();
+        let selected = session.get_entry_history(&entry_id.to_string()).unwrap()[0].clone();
+        let before = session.require_db().unwrap().clone();
+        let published = state(&session);
+        let path = session.path.take();
+        let refused = session.restore_group(&id.to_string()).is_err();
+        session.path = path;
+        let native = session.require_db().unwrap() == &before;
+        let publication = state(&session) == published;
+        let selection = session
+            .get_history_entry_properties(
+                &entry_id.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+            .is_ok();
+        let reload = session.pending_file_reload.is_some();
+        let retry = reload
+            && session
+                .apply_file_reload(&token)
+                .map(|r| {
+                    r.state.unwrap().database_name.as_deref() == Some("Synthetic group external")
+                })
+                .unwrap_or(false);
+        outcomes.push((
+            nested,
+            refused,
+            native,
+            publication,
+            selection,
+            reload,
+            retry,
+        ));
+    }
+    assert!(
+        outcomes
+            .iter()
+            .all(|r| r.1 && r.2 && r.3 && r.4 && r.5 && r.6),
+        "group refusal (nested,error,native,publication,selection,reload,retry): {outcomes:?}"
+    );
+}
+
+#[test]
+fn group_restore_invalid_roots_bins_and_targets_preserve_native_and_publication_state() {
+    let mut outcomes = Vec::new();
+    for mode in [
+        "active",
+        "missing",
+        "invalid",
+        "bin",
+        "root",
+        "root-bin",
+        "missing-bin",
+    ] {
+        let (_dir, mut session, id, origin, _, _, _) = group_restore_fixture(false, true);
+        let db = session.require_db_mut().unwrap();
+        let bin = helpers::recycle_bin_id(db).unwrap();
+        let mut target = id.to_string();
+        match mode {
+            "active" => db.group_mut(id).unwrap().move_to(origin).unwrap(),
+            "missing" => target = uuid::Uuid::nil().to_string(),
+            "invalid" => target = "invalid".into(),
+            "bin" => target = bin.to_string(),
+            "root" => target = db.root().id().to_string(),
+            "root-bin" => db.meta.recyclebin_uuid = Some(db.root().id().uuid()),
+            "missing-bin" => db.meta.recyclebin_uuid = Some(uuid::Uuid::nil()),
+            _ => unreachable!(),
+        }
+        session.mark_dirty();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let published = state(&session);
+        outcomes.push((
+            mode,
+            session.restore_group(&target).is_err(),
+            session.require_db().unwrap() == &before,
+            state(&session) == published,
+        ));
+    }
+    assert!(
+        outcomes.iter().all(|r| r.1 && r.2 && r.3),
+        "group validation (mode,refused,native,publication): {outcomes:?}"
+    );
+}
+
+#[test]
+fn group_restore_save_degradation_and_closed_sessions_keep_existing_policy() {
+    let (_dir, mut session, id, _, _, _, _) = group_restore_fixture(false, true);
+    session.save_failures = 3;
+    let result = session.restore_group(&id.to_string()).unwrap();
+    assert!(result.dirty && result.read_only);
+    assert!(session.save().is_err());
+    session.close();
+    assert!(session.restore_group(&id.to_string()).is_err());
     assert!(session.state().unwrap().is_none());
 }

@@ -1198,27 +1198,42 @@ impl VaultSession {
         self.snapshot_without_icons()
     }
 
-    /// Restore a recycled group back to the root.
+    /// Restore a recycled subtree to its valid previous group outside the bin,
+    /// falling back to the root when that destination is no longer usable.
     pub fn restore_group(&mut self, uuid: &str) -> Result<VaultState, String> {
-        {
-            let db = self.require_db_mut()?;
-            let id = parse_group_id(uuid)?;
+        let id = parse_group_id(uuid)?;
+        let (mut candidate, target) = {
+            let db = self.require_db()?;
             let bin_id = recycle_bin_id(db).ok_or_else(|| "回收站不存在".to_owned())?;
-            if !group_contains(db, bin_id, id) {
-                return Err("只有回收站中的分组可以恢复".to_owned());
+            if db.group(bin_id).is_none() {
+                return Err("回收站不存在".to_owned());
             }
+            let group = db.group(id).ok_or_else(|| "分组不存在".to_owned())?;
             if id == bin_id {
                 return Err("回收站本身不能恢复".to_owned());
             }
-            let root_id = db.root().id();
-            let mut group = db.group_mut(id).ok_or_else(|| "分组不存在".to_owned())?;
+            if bin_id == db.root().id() || id == db.root().id() || !group_contains(db, bin_id, id) {
+                return Err("只有回收站中的分组可以恢复".to_owned());
+            }
+            let target = group
+                .previous_parent()
+                .map(|previous| previous.id())
+                .filter(|previous| {
+                    !group_contains(db, bin_id, *previous) && !group_contains(db, id, *previous)
+                })
+                .unwrap_or_else(|| db.root().id());
+            (db.clone(), target)
+        };
+        {
+            let mut group = candidate
+                .group_mut(id)
+                .ok_or_else(|| "分组不存在".to_owned())?;
             group
-                .move_to(root_id)
+                .move_to(target)
                 .map_err(|e| format!("恢复分组失败: {e}"))?;
             group.times.location_changed = Some(Times::now());
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Permanently delete every entry and group inside the recycle bin,

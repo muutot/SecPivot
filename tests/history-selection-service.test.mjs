@@ -77,6 +77,7 @@ const backend = {
       case "delete_entry":
       case "delete_entries":
       case "restore_entry":
+      case "restore_group":
       case "restore_entry_version":
       case "delete_entry_history":
         return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
@@ -91,6 +92,7 @@ const backend = {
 };
 globalThis.__TAURI_INTERNALS__ = backend;
 const { vault } = await import("../src/lib/services/vault.ts");
+const { restoreGroupFlow } = await import("../src/lib/services/group-flows.ts");
 async function fixture() {
   await vault.closeAll();
   await vault.open("C:/synthetic/open.kdbx", "synthetic-master");
@@ -582,6 +584,80 @@ test("recycle restoration refusal preserves state; obsolete replies cannot repla
   calls.length = 0;
   await assert.rejects(vault.restoreEntry("synthetic-recycled-entry"));
   assert.equal(calls.length, 0);
+});
+
+test("group restoration forwards the exact group and publishes only its parked origin", async () => {
+  const owner = await fixture();
+  await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+  const other = vault.getActiveSessionId();
+  const task = vault.callInSession(owner, () => vault.restoreGroup("synthetic-recycled-group"));
+  assert.equal(pending[0].command, "restore_group");
+  assert.deepEqual(pending[0].args, { uuid: "synthetic-recycled-group", sessionId: owner });
+  pending[0].resolve(snapshot(owner, 2));
+  assert.equal((await task).revision, 2);
+  assert.equal(vault.getActiveSessionId(), other);
+  assert.equal(vault.get().revision, 1);
+  await vault.setActiveSession(owner);
+  assert.equal(vault.get().revision, 2);
+});
+
+test("group restoration preserves refused state and cannot refill closed or replaced origins", async () => {
+  for (const replace of [false, true]) {
+    const owner = await fixture();
+    const before = vault.get();
+    const refused = Promise.allSettled([vault.restoreGroup("synthetic-recycled-group")]);
+    pending[0].reject(new Error("Synthetic group refusal"));
+    assert.equal((await refused)[0].status, "rejected");
+    assert.equal(vault.get(), before);
+    const late = Promise.allSettled([vault.restoreGroup("synthetic-recycled-group")]);
+    if (replace) await vault.refreshRemote();
+    else await vault.closeAll();
+    pending[1].resolve(snapshot(owner, 99));
+    const [outcome] = await late;
+    if (replace) {
+      assert.equal(outcome.status, "fulfilled");
+      assert.equal(outcome.value, vault.get());
+      assert.equal(vault.get().databaseName, "Synthetic replacement");
+    } else {
+      assert.equal(outcome.status, "rejected");
+      assert.equal(vault.get(), null);
+    }
+  }
+  await vault.closeAll();
+  calls.length = 0;
+  await assert.rejects(vault.restoreGroup("synthetic-recycled-group"));
+  assert.equal(calls.length, 0);
+});
+
+test("actual group restore flow retains origin and suppresses stale success or failure feedback", async () => {
+  for (const mode of ["success", "stale", "failure", "late-failure", "closed"]) {
+    const owner = await fixture();
+    await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    const other = vault.getActiveSessionId();
+    const view = { sessionId: owner, revision: 1 };
+    let current = true;
+    const notifications = [];
+    const host = {
+      sessionView: { isCurrent: (token) => current && token === view },
+      notify: (message, kind) => notifications.push({ message, kind }),
+    };
+    const task = restoreGroupFlow(host, { view, sessionId: owner, uuid: "synthetic-group" });
+    assert.equal(pending[0].args.sessionId, owner);
+    assert.equal(pending[0].args.uuid, "synthetic-group");
+    if (mode === "stale" || mode === "late-failure" || mode === "closed") current = false;
+    if (mode === "closed") await vault.closeAll();
+    if (mode === "failure" || mode === "late-failure")
+      pending[0].reject(new Error("Synthetic flow refusal"));
+    else pending[0].resolve(snapshot(owner, 2));
+    await task;
+    assert.equal(notifications.length, mode === "success" || mode === "failure" ? 1 : 0);
+    if (mode === "failure") assert.equal(notifications[0].kind, "error");
+    if (mode === "closed") assert.equal(vault.get(), null);
+    else {
+      assert.equal(vault.getActiveSessionId(), other);
+      assert.equal(vault.get().revision, 1);
+    }
+  }
 });
 
 test("historical rule read binds both sources to the exact selected token", async () => {

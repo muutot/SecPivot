@@ -1,5 +1,13 @@
 # Security Model
 
+Group restoration now validates the bin/target and rejects root, bin, active and
+missing groups before mutation. It restores to an existing outside-bin previous
+parent or root, never its own subtree. Candidate publication leaves descendants'
+complete settings/content/history/binaries unchanged and restores database/session/
+selection/pending reload on refusal. Native synthetic subtree/KDBX/reload checks
+and real service/group-flow checks cover exact origin and obsolete feedback;
+no user vault, provider or shared clipboard is used.
+
 Recycle restoration validates recursive bin membership and rejects a missing or
 root-configured bin before mutation. Only existing destinations outside the bin
 are accepted, with retained original marker/native previous parent/root priority.
