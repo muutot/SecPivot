@@ -1161,9 +1161,32 @@ impl VaultSession {
         if uuid == ROOT_GROUP_UUID {
             return Err("不能删除根分组".to_owned());
         }
+        let id = parse_group_id(uuid)?;
+        let mut candidate = {
+            let db = self.require_db()?;
+            db.group(id).ok_or_else(|| "分组不存在".to_owned())?;
+            if id == db.root().id() {
+                return Err("不能删除根分组".to_owned());
+            }
+            if db.meta.recyclebin_enabled != Some(false) {
+                if let Some(bin_id) = recycle_bin_id(db) {
+                    if bin_id == db.root().id() {
+                        return Err("回收站配置无效".to_owned());
+                    }
+                    if db.group(bin_id).is_some() {
+                        if id == bin_id {
+                            return Err("请先清空或移动回收站内容,再删除回收站".to_owned());
+                        }
+                        if group_contains(db, id, bin_id) {
+                            return Err("不能将包含回收站的分组移入回收站".to_owned());
+                        }
+                    }
+                }
+            }
+            db.clone()
+        };
         {
-            let db = self.require_db_mut()?;
-            let id = parse_group_id(uuid)?;
+            let db = &mut candidate;
             let recycle_disabled = db.meta.recyclebin_enabled == Some(false);
             let bin_id = if recycle_disabled {
                 None
@@ -1194,8 +1217,7 @@ impl VaultSession {
                 group.times.location_changed = Some(Times::now());
             }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Restore a recycled subtree to its valid previous group outside the bin,

@@ -1,5 +1,16 @@
 # Security Model
 
+Group deletion validates targets/root aliases before materializing a bin and
+rejects root-bin configuration or bin/ancestor recycling requests before mutation.
+This prevents refused requests from changing metadata and avoids silently making
+an active-group request permanent. Effective subtree recycling/removal uses one
+candidate; publication failure restores complete database/history/binary ownership,
+session, retained selection and pending reload. Disabled recycling still removes
+permanently. Synthetic KDBX/reload and actual service/confirmation-flow controls
+use no user vault/provider/clipboard and retain cancel/current-view selection guards.
+Native recycle accounting remains unchanged; official recycle Touch(false) also
+updates the group and ancestor access/use, with that difference recorded separately.
+
 Recycle-bin clearing rejects a root-configured or missing bin before deletion;
 empty bins preserve all native/publication/selection/reload state. Effective
 recursive clearing runs on one candidate and releases only removed entries'

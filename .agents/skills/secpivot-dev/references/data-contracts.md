@@ -1,5 +1,17 @@
 # Data Contracts
 
+`delete_group` parses and validates the existing target before bin creation,
+rejecting virtual/real/case-varied root identities. With recycling enabled it
+rejects a root-configured bin, the bin itself and any ancestor containing it;
+the frontend does not promise permanent deletion for those requests. Effective
+recycling or recursive permanent removal runs on one candidate and shared
+publication rolls back all tree/bin metadata, entries/history/binary ownership
+and session/cache/pending reload on refusal. Existing previous-parent/location,
+disabled-recycling permanent deletion and tombstone rules remain. IPC is unchanged.
+Native recycling retains existing content accounting; official group recycling
+Touch(false) updates access/use for the group and its ancestors.
+Official Shift/bin/bin-ancestor permanent confirmation routes remain separate.
+
 `empty_recycle_bin` validates an existing non-root bin before mutation. An empty
 bin returns inert without changing native data, dirty/revision/time/cache,
 retained history selection or pending reload. Effective clearing removes direct

@@ -1,5 +1,13 @@
 # Project Structure and Runtime Surfaces
 
+`entries.rs::delete_group` validates the target/root and safe bin relationship
+before cloning and publishes recycling/permanent subtree removal through the
+shared candidate helper. `full_editor_history_tests.rs` covers existing/new/stale
+bins, complete recycling/restore/reopen, recursive tombstones/binary cleanup,
+invalid roots/ancestry and failed publication/reload retry. Production service and
+`confirmDeleteGroupFlow` approval/origin/selection/feedback controls live in
+`history-selection-service.test.mjs`; IPC and UI markup are unchanged.
+
 `entries.rs::empty_recycle_bin` validates a non-root bin, returns inert for empty
 contents and clears one candidate through shared publication. Native fixture
 groups in `full_editor_history_tests.rs` cover recursive tombstones, survivor/bin

@@ -2556,3 +2556,307 @@ fn empty_bin_save_degradation_and_closed_sessions_keep_existing_policy() {
     assert!(session.empty_recycle_bin().is_err());
     assert!(session.state().unwrap().is_none());
 }
+
+struct GroupDeleteFixture {
+    dir: tempfile::TempDir,
+    session: VaultSession,
+    id: GroupId,
+    origin: GroupId,
+    entry: EntryId,
+    child: GroupId,
+    child_entry: EntryId,
+    old_bin: GroupId,
+    survivor: EntryId,
+}
+
+fn group_delete_fixture(route: &str) -> GroupDeleteFixture {
+    let nested = route == "recycled-nested";
+    let (dir, mut session, id, origin, entry, child, child_entry) =
+        group_restore_fixture(nested, true);
+    let db = session.require_db_mut().unwrap();
+    let old_bin = helpers::recycle_bin_id(db).unwrap();
+    if !route.starts_with("recycled") {
+        db.group_mut(id).unwrap().move_to(origin).unwrap();
+        db.group_mut(id).unwrap().times.location_changed = Some(old_time());
+    }
+    if matches!(route, "new-bin" | "stale-bin" | "disabled") {
+        db.group_mut(old_bin).unwrap().remove();
+        db.meta.recyclebin_uuid = if route == "stale-bin" {
+            Some(uuid::Uuid::nil())
+        } else {
+            None
+        };
+    }
+    if route == "disabled" {
+        db.meta.recyclebin_enabled = Some(false);
+    }
+    let survivor = db.root_mut().add_entry().id();
+    {
+        let mut item = db.entry_mut(survivor).unwrap();
+        item.set(FIELD_TITLE, Value::unprotected("Synthetic group survivor"));
+        item.set(
+            FIELD_PASSWORD,
+            Value::protected("synthetic-survivor-password"),
+        );
+        item.add_attachment("survivor.bin", Value::protected(vec![8, 9, 0]));
+    }
+    session.mark_dirty();
+    reopen(&dir, &mut session);
+    GroupDeleteFixture {
+        dir,
+        session,
+        id,
+        origin,
+        entry,
+        child,
+        child_entry,
+        old_bin,
+        survivor,
+    }
+}
+
+#[test]
+fn group_delete_recycling_preserves_complete_subtree_and_previous_parent_through_restore_and_reopen(
+) {
+    for route in ["existing-bin", "new-bin", "stale-bin"] {
+        let mut f = group_delete_fixture(route);
+        let before = f.session.require_db().unwrap().clone();
+        let content = group_restore_content(&before, f.id);
+        let revision = f.session.revision;
+        let result = f.session.delete_group(&f.id.to_string()).unwrap();
+        assert!(result.dirty && result.revision == revision + 1);
+        let db = f.session.require_db().unwrap();
+        let bin = helpers::recycle_bin_id(db).unwrap();
+        assert!(bin != db.root().id());
+        let group = db.group(f.id).unwrap();
+        assert_eq!(group.parent().unwrap().id(), bin);
+        assert_eq!(group.previous_parent().unwrap().id(), f.origin);
+        assert!(group.times.location_changed != before.group(f.id).unwrap().times.location_changed);
+        assert!(group_restore_content(db, f.id) == content);
+        assert!(*db.group(f.child).unwrap() == *before.group(f.child).unwrap());
+        assert!(*db.entry(f.entry).unwrap() == *before.entry(f.entry).unwrap());
+        assert!(*db.entry(f.child_entry).unwrap() == *before.entry(f.child_entry).unwrap());
+        assert!(*db.entry(f.survivor).unwrap() == *before.entry(f.survivor).unwrap());
+        assert_eq!(db.num_attachments(), before.num_attachments());
+        assert!(db.deleted_objects == before.deleted_objects);
+        reopen(&f.dir, &mut f.session);
+        assert!(group_restore_content(f.session.require_db().unwrap(), f.id) == content);
+        assert_eq!(
+            f.session
+                .get_entry_history(&f.entry.to_string())
+                .unwrap()
+                .len(),
+            2
+        );
+        f.session.restore_group(&f.id.to_string()).unwrap();
+        assert_eq!(
+            f.session
+                .require_db()
+                .unwrap()
+                .group(f.id)
+                .unwrap()
+                .parent()
+                .unwrap()
+                .id(),
+            f.origin
+        );
+        reopen(&f.dir, &mut f.session);
+        assert!(group_restore_content(f.session.require_db().unwrap(), f.id) == content);
+        assert!(logical(&f.session, f.entry) == logical_ref(&before.entry(f.entry).unwrap()));
+        assert!(
+            logical(&f.session, f.child_entry)
+                == logical_ref(&before.entry(f.child_entry).unwrap())
+        );
+    }
+}
+
+#[test]
+fn group_delete_recursive_permanent_paths_preserve_survivors_and_record_unique_tombstones() {
+    for route in ["recycled-direct", "recycled-nested", "disabled"] {
+        let mut f = group_delete_fixture(route);
+        let before = f.session.require_db().unwrap().clone();
+        let mut targets = empty_bin_objects(&before, f.id);
+        targets.insert(f.id.uuid());
+        let expected_survivor = logical(&f.session, f.survivor);
+        let revision = f.session.revision;
+        let result = f.session.delete_group(&f.id.to_string()).unwrap();
+        assert!(result.dirty && result.revision == revision + 1);
+        let db = f.session.require_db().unwrap();
+        assert!(db.group(f.id).is_none() && db.group(f.child).is_none());
+        assert!(db.entry(f.entry).is_none() && db.entry(f.child_entry).is_none());
+        assert!(*db.entry(f.survivor).unwrap() == *before.entry(f.survivor).unwrap());
+        assert_eq!(db.num_attachments(), 1);
+        let expected: std::collections::HashSet<_> = before
+            .deleted_objects
+            .keys()
+            .copied()
+            .chain(targets.iter().copied())
+            .collect();
+        assert!(
+            db.deleted_objects
+                .keys()
+                .copied()
+                .collect::<std::collections::HashSet<_>>()
+                == expected
+        );
+        assert!(targets.iter().all(|id| db
+            .deleted_objects
+            .get(id)
+            .is_some_and(|time| time.is_some())));
+        if route == "disabled" {
+            assert!(helpers::recycle_bin_id(db).is_none());
+            assert!(db.group(f.old_bin).is_none());
+        } else {
+            assert!(db.group(f.old_bin).is_some());
+        }
+        reopen(&f.dir, &mut f.session);
+        assert!(logical(&f.session, f.survivor) == expected_survivor);
+        assert!(
+            f.session
+                .require_db()
+                .unwrap()
+                .deleted_objects
+                .keys()
+                .copied()
+                .collect::<std::collections::HashSet<_>>()
+                == expected
+        );
+    }
+}
+
+#[test]
+fn group_delete_invalid_targets_root_aliases_and_unsafe_bin_ancestry_preserve_all_state() {
+    let mut outcomes = Vec::new();
+    for mode in [
+        "invalid",
+        "missing",
+        "virtual-root",
+        "root-id",
+        "uppercase-root",
+        "bin",
+        "bin-parent",
+        "root-bin",
+    ] {
+        let mut f = group_delete_fixture(if matches!(mode, "bin" | "bin-parent" | "root-bin") {
+            "existing-bin"
+        } else {
+            "new-bin"
+        });
+        let db = f.session.require_db_mut().unwrap();
+        let target = match mode {
+            "invalid" => "invalid".into(),
+            "missing" => uuid::Uuid::nil().to_string(),
+            "virtual-root" => ROOT_GROUP_UUID.into(),
+            "root-id" => db.root().id().to_string(),
+            "uppercase-root" => db.root().id().to_string().to_uppercase(),
+            "bin" => f.old_bin.to_string(),
+            "bin-parent" => {
+                db.group_mut(f.old_bin).unwrap().move_to(f.id).unwrap();
+                f.id.to_string()
+            }
+            _ => {
+                db.meta.recyclebin_uuid = Some(db.root().id().uuid());
+                f.id.to_string()
+            }
+        };
+        f.session.mark_dirty();
+        f.session.snapshot().unwrap();
+        let before = f.session.require_db().unwrap().clone();
+        let published = state(&f.session);
+        outcomes.push((
+            mode,
+            f.session.delete_group(&target).is_err(),
+            f.session.require_db().unwrap() == &before,
+            state(&f.session) == published,
+        ));
+    }
+    assert!(
+        outcomes.iter().all(|r| r.1 && r.2 && r.3),
+        "group delete validation (mode,refused,native,publication): {outcomes:?}"
+    );
+}
+
+#[test]
+fn group_delete_refused_publication_preserves_all_routes_selection_and_pending_reload_retry() {
+    let mut outcomes = Vec::new();
+    for route in [
+        "existing-bin",
+        "new-bin",
+        "stale-bin",
+        "recycled-nested",
+        "disabled",
+    ] {
+        let mut f = group_delete_fixture(route);
+        let mut external = VaultSession::default();
+        external
+            .open(
+                &f.dir.path().join("synthetic-full-editor.kdbx"),
+                "synthetic-master",
+                None,
+            )
+            .unwrap();
+        external.require_db_mut().unwrap().meta.database_name =
+            Some("Synthetic delete external".into());
+        external.mark_dirty();
+        external.save().unwrap();
+        external.close();
+        let ticket = f.session.prepare_file_check().unwrap();
+        let changed = file_reload::check_file(&ticket).unwrap().unwrap();
+        let loaded =
+            file_reload::reload_file(f.session.prepare_file_reload(&ticket, changed).unwrap())
+                .unwrap();
+        let token = f
+            .session
+            .stage_file_reload(ticket, loaded)
+            .unwrap()
+            .token
+            .unwrap();
+        f.session.snapshot().unwrap();
+        let selected = f.session.get_entry_history(&f.entry.to_string()).unwrap()[0].clone();
+        let before = f.session.require_db().unwrap().clone();
+        let published = state(&f.session);
+        let path = f.session.path.take();
+        let refused = f.session.delete_group(&f.id.to_string()).is_err();
+        f.session.path = path;
+        let native = f.session.require_db().unwrap() == &before;
+        let publication = state(&f.session) == published;
+        let selection = f
+            .session
+            .get_history_entry_properties(
+                &f.entry.to_string(),
+                selected.index,
+                &selected.selection_token,
+            )
+            .is_ok();
+        let reload = f.session.pending_file_reload.is_some();
+        let retry = reload
+            && f.session
+                .apply_file_reload(&token)
+                .map(|r| {
+                    r.state.unwrap().database_name.as_deref() == Some("Synthetic delete external")
+                })
+                .unwrap_or(false);
+        outcomes.push((
+            route,
+            refused,
+            native,
+            publication,
+            selection,
+            reload,
+            retry,
+        ));
+    }
+    assert!(outcomes.iter().all(|r| r.1 && r.2 && r.3 && r.4 && r.5 && r.6), "group delete refusal (route,error,native,publication,selection,reload,retry): {outcomes:?}");
+}
+
+#[test]
+fn group_delete_save_degradation_and_closed_sessions_keep_existing_policy() {
+    let mut f = group_delete_fixture("existing-bin");
+    f.session.save_failures = 3;
+    let result = f.session.delete_group(&f.id.to_string()).unwrap();
+    assert!(result.dirty && result.read_only);
+    assert!(f.session.save().is_err());
+    f.session.close();
+    assert!(f.session.delete_group(&f.id.to_string()).is_err());
+    assert!(f.session.state().unwrap().is_none());
+}
