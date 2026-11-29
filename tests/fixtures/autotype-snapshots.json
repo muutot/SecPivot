@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "title": "full",
+      "autoType": {
+        "enabled": false,
+        "defaultSequence": "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+        "associations": [
+          { "window": "Synthetic first *", "sequence": "{TITLE}{ENTER}" },
+          { "window": "Synthetic second *", "sequence": "{USERNAME}{TAB}" }
+        ]
+      }
+    },
+    { "title": "default", "autoType": { "enabled": true } },
+    { "title": "empty", "autoType": { "enabled": false, "defaultSequence": "" } },
+    { "title": "absent" }
+  ],
+  "groups": [
+    { "name": "root", "autoType": { "enabled": false, "defaultSequence": "{TITLE}" } },
+    { "name": "enabled", "autoType": { "enabled": true } },
+    { "name": "disabled", "autoType": { "enabled": false } },
+    { "name": "inherit-sequence", "autoType": { "defaultSequence": "{USERNAME}" } },
+    { "name": "empty-sequence", "autoType": { "defaultSequence": "" } },
+    { "name": "absent" }
+  ]
+}

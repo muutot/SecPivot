@@ -2,6 +2,8 @@
 //! the IPC-facing commands as testable methods. Serialized shapes mirror
 //! `src/lib/types/vault.ts`.
 
+#[cfg(test)]
+mod autotype_snapshot_tests;
 mod bitwarden_uri;
 mod breach;
 pub(crate) mod close;

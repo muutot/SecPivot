@@ -694,6 +694,12 @@ create/edit and the existing batch mutation for edit-multi; page selection remai
 injected, without newest-created timestamp lookup. `entries.rs` owns the shared
 Auto-Type normalization used by standalone and editor writes.
 
+vault/autotype_snapshot_tests.rs checks the explicit `autoType` DTO wire name
+against tests/fixtures/autotype-snapshots.json, full/cached/light native state
+and temporary KDBX edit/group/template round trips. tests/autotype-snapshot.test.mjs
+feeds the shared wire projections through the actual service and complete
+compiled entry/group editor scripts; no markup, CSS or replay path changes.
+
 `EntryEditorDialog.svelte` owns `utils/website-rule-draft.ts` for editor-local
 policy reads and draft changes across tabs; `WebsiteRulesPanel.svelte` composes
 shared Toggle/TextField/Select/Button/Feedback controls. The dialog sends the

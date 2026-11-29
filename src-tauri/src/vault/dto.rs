@@ -127,7 +127,7 @@ pub struct VaultEntry {
     /// Number of historical snapshots (KeePass `HistoryCount` column).
     pub history_count: u32,
     /// Entry-level Auto-Type config; absent when the entry has none stored.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "autoType", skip_serializing_if = "Option::is_none")]
     pub autotype: Option<EntryAutoTypeConfig>,
 }
 
@@ -213,7 +213,7 @@ pub struct VaultGroup {
     pub custom_data: Vec<CustomDataEntry>,
     /// Group-level Auto-Type config; absent when the group stores none
     /// (inherits from ancestors / global default).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "autoType", skip_serializing_if = "Option::is_none")]
     pub autotype: Option<GroupAutoTypeConfig>,
     pub children: Vec<VaultGroup>,
     pub entries: Vec<VaultEntry>,
