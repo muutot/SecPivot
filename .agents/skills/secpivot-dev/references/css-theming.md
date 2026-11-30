@@ -11,6 +11,17 @@ semantic surface/border/font/scroll chrome remains. Font overrides use numeric
 shared mono/secondary contract. Only plain text receives these presentation
 changes. Long-line horizontal scrolling, enlarged fonts, nested Escape and light/dark/custom/320px synthetic rendering pass; native WebView/provider behavior remains unverified.
 
+Picker sequence comments reuse autotype-pick-meta/label single-line ellipsis
+and existing text tokens. Their setting reuses the shared row/Toggle loop.
+No CSS/token/color/font/dimension is introduced. Settings/picker synthetic renders pass across light/dark/custom themes and1280/320px, including long Unicode/raw text containment.
+
+Advanced Auto-Type uses the existing ContextMenu cascade and settings toggle
+card. Picker column controls add no CSS. Candidate metadata stays inside the
+existing button surface using min-width0, single-line ellipsis, secondary/muted
+text tokens and --font-mono for raw sequence preview. The existing4px list gap
+also separates stacked details; no parallel palette or font stack. Three themes
+and320px/desktop actual settings/picker renders pass; real native menu/WebView remains unverified.
+
 AutoTypeSettingsPanel's input controls and filter editor reuse SettingToggleCard,
 setting-card/setting-row/settings-label/settings-note, TextField, Button and
 Feedback. No new CSS, color values or theme token aliases are introduced.

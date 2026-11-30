@@ -26,6 +26,52 @@ bytes, create temp files or invoke external editors. Resource replacement/close
 removes the nested display-options dialog. These changes do not expand native
 secret reads or claim whole-process buffer erasure. Config/control/runtime/text integrity synthetic checks pass; full rich-text/content editing and native WebView/provider behavior are separate.
 
+Advanced OTP input is prepared in vault/autotype_otp.rs and replayed by
+commands/autotype_otp.rs. Admission precedes seed access; explicit kind prevents
+HOTP/TOTP substitution. Only the selected seed is parsed, and parsed secret Vecs
+are cleared on drop. The OTP is owned by the existing zeroizing AutotypeContext
+and substituted literally through {PASSWORD}. No renderer code/seed, clipboard,
+logging, or configuration payload is involved. HOTP requires writability, rejects
+malformed numeric segments/overflow, preserves seed protection, stamps the entry
+and publishes one dirty revision without history. Candidate snapshot failure
+restores database/dirty/revision/time/cache/pending reload. Counter consumption
+is retained after later replay cancellation/failure, and its masked snapshot is
+always returned. Replay binds the post-consumption lifetime/revision; no missing
+or unsuccessfully minimized main window receives input. Native seed parser/crypto
+internals and whole-process erasure are not proven by these ownership measures.
+Supported fields include HmacOtp/TimeOtp/otp and official separate-field
+encodings/parameters. Generic OTP placeholders remain pending. Extracted command/native KDBX/rollback/source publication checks pass; actual OS input and complete SprEngine semantics remain unverified.
+
+otp_fields.rs owns first-nonempty secret selection and guarded native UTF8/hex/
+Base32/Base64 decoding. Invalid higher-priority secrets never fall through to
+another credential. Selected numeric/algorithm errors and HOTP overflow reject.
+Native HOTP writes only HmacOtp-Counter, preserving that field's protection;
+legacy HOTP retains its seed format. Both require writability. Known OTP seed
+custom fields are masked in ordinary/history snapshots regardless of stored
+protection, while explicit reveal/edit access remains available. Code reads do
+not change seed protection. otp_code.rs wraps ordinary HOTP display requests in
+snapshot/metadata rollback; its response includes masked state before the service
+returns the explicit code. All parsed spec guards wipe their owned secret Vecs.
+Crypto/library intermediates and complete process erasure remain outside this claim.
+
+Balanced {C:...} sequence comments are removed before REF expansion and parsing.
+Nested credential references/commands inside comments are never evaluated.
+Doubled opening braces preserve literal text, including escaped REF terminal
+values; context username/password values remain literal parser substitutions.
+Malformed comments refuse replay. Picker comments remain raw, bounded display
+metadata; they can contain user-written sensitive text, so no logging/persistence
+or credential expansion is added. Native and compatible official raw-comment tests pass; official doubled-brace/unclosed/REF behavior differs.
+
+Fixed advanced username/password recipes reuse existing auto_type admission,
+enable inheritance and guarded replay; explicit single-field recipes resolve
+only that field. Terminal credentials remain literal even with an Enter action.
+Entry context menus capture source view/native epoch before dispatch and recheck
+platform/busy/close/reload gates. Picker metadata never reads password fields
+or expands REF; only selected raw fields are projected, bounded to4096 UTF-8
+bytes. Raw user sequences/other raw fields can contain literal sensitive text;
+do not log/persist/display them elsewhere. Column hiding never authorizes a
+different sequence or consumes a native request. Native128-mask/config/recipe tests and synthetic settings/picker previews pass. Real menu/WebView/input remains unverified.
+
 Auto-Type keyboard replay and TCATO share a replay admission coordinator.
 Default allowInterleaved=false refuses busy input instead of queuing it;
 allowInterleaved=true explicitly permits overlap. Every admitted operation holds
@@ -1324,7 +1370,7 @@ The `keepass` crate handles KDF (Argon2id/Argon2/AES-KDF), cipher (AES-256/Twofi
 
 - Keyfile unlock is supported as a second factor: the keyfile path is user-picked, its bytes are read and kept in the session for save, and cleared on close. Keyfile contents never enter config, logs, or the frontend.
 - Windows Hello quick unlock: when `rememberPassword` is enabled, the master password is stored in the OS credential store (Windows Credential Manager via `keyring`, DPAPI-protected per user) keyed by vault path. The lock screen probes `get_saved_credential` and offers a one-click unlock; the credential is removed on lock whenever the setting is disabled. This is the standard KeePass trade-off: the credential manager protects the password at rest, but anyone who can read the logged-in user's credential store can also unlock the vault. Hardware challenge-response (e.g. YubiKey) remains on the roadmap.
-- **One-time passwords (opt-in per entry)**: seeds live only inside the vault session; `totp_code` returns codes, never seeds. TOTP (`otp`/`TimeOtp`), HOTP (`HmacOtp`) and Steam Guard (`SteamOtp`/`steam`) seeds are recognized; HOTP advances its counter on every code request and rewrites the `HmacOtp` field server-side _without_ a history snapshot (showing a code must not pollute history), leaving the vault dirty so the next explicit save persists the counter 鈥?a code request therefore mutates the entry. The browser fallback computes TOTP only (UI surface, not desktop evidence).
+- **One-time passwords (opt-in per entry)**: native separated HmacOtp-/TimeOtp- seeds/parameters plus legacy HmacOtp/TimeOtp/otp and Steam fields remain inside the vault session. Ordinary totp_code returns {code,state}; HOTP advances only its counter, preserves protection/history and publishes masked dirty state atomically, restoring database/session metadata on snapshot failure. TOTP/Steam do not mutate. Advanced auto_type_otp returns only state/status after native preparation/replay; no code/seed crosses that IPC. Synthetic KDBX/service/extracted-command checks pass, while full process erasure and native client/input interoperability remain unverified.
 - **Multi-session isolation**: every renderer-originated secret read, mutation, export, maintenance command, attachment action and explicit auto-type call carries the tab's captured `sessionId`; the backend resolves that id through `VaultSessions`. Async results update only the originating session cache, and TOTP caches are keyed by `sessionId + uuid`, so identical copies of the same KDBX cannot leak/cross-write through shared UUIDs. Page-level completion UI (selection, dialog state, success/error notices) additionally requires the exact originating visible-view epoch, so A鈫払鈫扐 cannot let the first A callback overwrite the second A view merely because the session id matches again. Bridge/RPC/global-hotkey behavior is intentionally scoped to the backend-active session.
 - CSV export writes plaintext credentials (including passwords and TOTP seeds) to a user-chosen file via the save dialog and the `export_csv` command; the user must keep that file as secure as the vault itself. The security report analyzes empty/weak/duplicate passwords entirely server-side 鈥?only counts, uuids, and entropy bits cross the IPC.
 - Auto-type replays entry fields as keystrokes via `enigo`; fields are resolved server-side from the vault session (the frontend never sends the password in the `auto_type` payload), a 300 ms grace period lets the user focus the target window, and manual execution returns replay errors synchronously (global/picker replay uses a worker). The sequence itself may still be observed by other applications on the same machine 閳?an accepted trade-off of the feature.
@@ -1403,7 +1449,7 @@ harness success does not prove actual clipboard interoperability. The clipboard
 mutex coordinates crate tests only, and text restoration cannot restore every
 foreign clipboard format. Live tests belong in an explicit disposable environment.
 
-HOTP counter advancement preserves the existing `HmacOtp` protected flag.
+HOTP counter advancement preserves the existing legacy `HmacOtp` or native `HmacOtp-Counter` protected flag; it never rewrites a native seed.
 A code request must not turn a protected seed into a plaintext custom-field
 snapshot. The regression verifies masking and the next counter after save/reopen.
 

@@ -355,6 +355,40 @@ pub struct AutotypeCandidate {
     pub uuid: String,
     pub title: String,
     pub username: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sequence: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comments: Option<String>,
+}
+
+#[cfg(desktop)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AutoTypeOtpKind {
+    Hotp,
+    Totp,
+}
+
+#[cfg(desktop)]
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AutoTypeOtpStatus {
+    Completed,
+    Cancelled,
+    Failed,
+}
+
+/// The state is masked, and present only when an HOTP counter was consumed.
+#[cfg(desktop)]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoTypeOtpResult {
+    pub state: Option<VaultState>,
+    pub status: AutoTypeOtpStatus,
 }
 
 /// Read-only view of the open database's storage settings.
@@ -599,6 +633,15 @@ pub struct TotpCode {
     /// The moving factor that produced this code (HOTP only).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub counter: Option<u64>,
+}
+
+/// Explicit OTP display/copy still returns its code; HOTP also publishes the
+/// consumed counter through an ordinary masked snapshot in the same reply.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OtpCodeResult {
+    pub code: TotpCode,
+    pub state: Option<VaultState>,
 }
 
 /// Exact optional time metadata; no defaults or lossy JavaScript numbers.

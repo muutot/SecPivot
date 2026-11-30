@@ -78,6 +78,14 @@ export interface WebsiteRuleSet {
   bitwarden?: BitwardenUriSettings;
 }
 
+export type AutoTypeOtpKind = "hotp" | "totp";
+
+/** Native-only codes; the renderer receives a masked state and completion status. */
+export interface AutoTypeOtpResult {
+  state: VaultState | null;
+  status: "completed" | "cancelled" | "failed";
+}
+
 export interface VaultEntry {
   uuid: string;
   groupUuid: string;
@@ -334,6 +342,11 @@ export interface AutotypeCandidate {
   uuid: string;
   title: string;
   username: string;
+  /** Bounded raw display text supplied only for enabled picker columns. */
+  url?: string;
+  notes?: string;
+  sequence?: string;
+  comments?: string;
 }
 
 /** Origin remains explicit when the forced picker has no candidates. */
@@ -614,6 +627,11 @@ export interface TotpCode {
   period: number;
   /** The moving factor that produced this code (HOTP only). */
   counter?: number;
+}
+
+export interface OtpCodeResult {
+  code: TotpCode;
+  state: VaultState | null;
 }
 
 /** One changed item (custom field / custom data key / attachment) in a

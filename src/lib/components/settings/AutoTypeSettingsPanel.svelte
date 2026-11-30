@@ -5,6 +5,7 @@
   import type { AutoTypeMatchingSettings, AutoTypeSafetySettings } from "$lib/types/settings";
   import { t } from "$lib/i18n";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
+  import AutoTypePickerColumns from "$lib/components/settings/AutoTypePickerColumns.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
   import Feedback from "$lib/components/templates/form/Feedback.svelte";
@@ -98,6 +99,14 @@
 {/if}
 
 <div class="settings-scroll">
+  <AutoTypePickerColumns />
+  <SettingToggleCard
+    icon="keyboard"
+    label={t(lang, "autoType.showAdvancedCommands")}
+    description={t(lang, "autoType.showAdvancedCommandsDesc")}
+    checked={$appSettings.general.showAdvAutoTypeCommands}
+    onchange={(checked) => appSettings.updateGeneral("showAdvAutoTypeCommands", checked)}
+  />
   {#each keys as key}
     <SettingToggleCard
       icon="keyboard"

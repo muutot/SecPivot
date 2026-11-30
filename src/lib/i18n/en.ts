@@ -26,6 +26,32 @@ export const en: Record<I18nKey, string> = {
   "io.importFailedGeneric":
     "Import failed. Check the file format and database state, then try again.",
   "io.readFailedGeneric": "Could not read the import file. Please try again.",
+  "autoType.pickerColumns": "Auto-Type picker details",
+  "autoType.pickerColumnsDesc":
+    "Title is always shown. Options apply to the next picker; hiding takes effect immediately. Text stays raw and no password field is read. When comments are enabled, ! comments take priority and are removed from the sequence preview.",
+  "autoType.pickerUsername": "Username",
+  "autoType.pickerUrl": "URL",
+  "autoType.pickerNotes": "Notes",
+  "autoType.pickerSequence": "Sequence",
+  "autoType.pickerComments": "Sequence comments",
+  "autoType.showAdvancedCommands": "Show advanced Auto-Type menu",
+  "autoType.showAdvancedCommandsDesc":
+    "Show credential recipes and HOTP/TOTP input in the entry menu. Enter submits the form. HOTP consumes a counter even if later input stops; save the database to retain it. Off by default.",
+  "autoType.advancedMenu": "Advanced Auto-Type",
+  "autoType.commandUsername": "Username",
+  "autoType.commandUsernameEnter": "Username → Enter",
+  "autoType.commandPassword": "Password",
+  "autoType.commandPasswordEnter": "Password → Enter",
+  "autoType.commandLogin": "Username → Tab → Password",
+  "autoType.commandLoginEnter": "Username → Tab → Password → Enter",
+  "autoType.commandLoginTwoTabs": "Username → Two Tabs → Password",
+  "autoType.commandLoginTwoTabsEnter": "Username → Two Tabs → Password → Enter",
+  "autoType.commandHotp": "HOTP code",
+  "autoType.commandTotp": "TOTP code",
+  "autoType.otpFailed":
+    "Could not input the OTP. Check its configuration and target window. A consumed HOTP counter remains unsaved until you save the database.",
+  "autoType.otpCancelled":
+    "OTP input was cancelled. A consumed HOTP counter remains unsaved until you save the database.",
   "pick.empty":
     "No entries match the target window. Close this dialog and adjust the window associations or matching options.",
   "autoType.cancelOnWindowChange": "Cancel when the target window changes",

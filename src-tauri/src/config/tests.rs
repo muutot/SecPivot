@@ -5,6 +5,60 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn advanced_autotype_columns_defaults_strict_masks_and_persistence() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [r#"{}"#, r#"{"general":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let config = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert!(!config.general.show_adv_auto_type_commands);
+        assert_eq!(config.general.auto_type_ctx_flags, 0x2b);
+    }
+    for mask in 0..128u32 {
+        let settings: GeneralSettings =
+            serde_json::from_value(serde_json::json!({"autoTypeCtxFlags":mask})).unwrap();
+        let expected = 1 | [2, 8, 16, 32, 64]
+            .into_iter()
+            .filter(|bit| mask & bit != 0)
+            .sum::<u32>();
+        assert_eq!(settings.auto_type_ctx_flags, expected);
+    }
+    for value in [
+        serde_json::Value::Null,
+        serde_json::json!(true),
+        serde_json::json!("43"),
+        serde_json::json!(-1),
+        serde_json::json!(128),
+        serde_json::json!(1.5),
+        serde_json::json!({}),
+        serde_json::json!([]),
+    ] {
+        let settings: GeneralSettings =
+            serde_json::from_value(serde_json::json!({"autoTypeCtxFlags":value})).unwrap();
+        assert_eq!(settings.auto_type_ctx_flags, 0x2b);
+    }
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    for (enabled, mask) in [(true, 127), (false, 0), (true, 43)] {
+        let mut config = store.get().unwrap();
+        config.general.show_adv_auto_type_commands = enabled;
+        config.general.auto_type_ctx_flags = mask;
+        store.set(config).unwrap();
+        let loaded = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert_eq!(loaded.general.show_adv_auto_type_commands, enabled);
+        assert_eq!(
+            loaded.general.auto_type_ctx_flags,
+            super::settings::normalize_autotype_ctx_flags(mask)
+        );
+    }
+}
+
+#[test]
 fn autotype_matching_defaults_partial_config_and_all_options_survive_reload() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

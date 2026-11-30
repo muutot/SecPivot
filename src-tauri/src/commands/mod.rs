@@ -6,6 +6,8 @@ use crate::vault::{VaultSession, VaultSessions};
 use std::sync::Mutex;
 
 #[cfg(desktop)]
+mod autotype_otp;
+#[cfg(desktop)]
 pub(crate) mod bridge;
 pub(crate) mod clipboard;
 pub(crate) mod config;
@@ -39,6 +41,8 @@ pub(crate) mod window;
 #[cfg(desktop)]
 pub(crate) mod window_copy;
 
+#[cfg(desktop)]
+pub(crate) use self::autotype_otp::*;
 #[cfg(desktop)]
 pub(crate) use self::bridge::*;
 pub(crate) use self::clipboard::*;

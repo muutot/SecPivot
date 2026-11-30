@@ -13,12 +13,14 @@
 //!   `{DOWN}` `{LEFT}` `{RIGHT}` `{HOME}` `{END}` `{PAGEUP}` `{PAGEDOWN}` —
 //!   special keys
 //! - `{{` and `}}` escape literal braces
+//! - `{C:...}` balanced comments are ignored, without expanding inner fields
 //! - any other text is typed as-is
 //!
 //! Parsing is pure logic and unit-tested; execution runs on a background
 //! thread so the UI never blocks while keystrokes are being sent.
 
 use std::fmt;
+pub(crate) mod comments;
 #[cfg(desktop)]
 use std::time::Duration;
 #[cfg(desktop)]
@@ -323,6 +325,8 @@ pub fn parse_sequence(
     sequence: &str,
     ctx: &AutotypeContext,
 ) -> Result<Vec<AutotypeToken>, AutotypeError> {
+    let filtered = zeroize::Zeroizing::new(comments::split_sequence_comments(sequence, false)?.0);
+    let sequence = filtered.as_str();
     let mut tokens: Vec<AutotypeToken> = Vec::new();
     let mut literal = zeroize::Zeroizing::new(String::new());
 

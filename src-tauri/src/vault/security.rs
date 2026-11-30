@@ -23,6 +23,27 @@ use keepass::db::{EntryId, GroupId, Icon, Times, Value};
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Display copies only: single-line, <=4096 UTF-8 bytes, no placeholder expansion.
+fn picker_display_text(value: &str) -> String {
+    let mut text = String::with_capacity(value.len().min(4096));
+    for ch in value.chars() {
+        let ch = if matches!(ch, '\r' | '\n' | '\t') {
+            ' '
+        } else {
+            ch
+        };
+        if text.len() + ch.len_utf8() > 4096 {
+            while text.len() > 4093 {
+                text.pop();
+            }
+            text.push('…');
+            break;
+        }
+        text.push(ch);
+    }
+    text
+}
+
 impl VaultSession {
     pub(crate) fn attachment_data(&self, uuid: &str, name: &str) -> Result<Vec<u8>, String> {
         let db = self.require_db()?;
@@ -145,13 +166,17 @@ impl VaultSession {
             let spec = parse_entry_otp_spec(&entry)?;
             (spec.kind == otp::OtpKind::Hotp, spec)
         };
-        let code = otp::compute(&spec, now)?;
+        let spec = super::otp_fields::SensitiveOtpSpec(spec);
         if is_hotp {
-            self.advance_hotp_counter(id, &spec)?;
+            self.ensure_writable()?;
+        }
+        let code = otp::compute(&spec.0, now)?;
+        if is_hotp {
+            self.advance_hotp_counter(id, &spec.0)?;
         }
         Ok(TotpCode {
             code: code.code,
-            kind: otp_kind_name(spec.kind).to_owned(),
+            kind: otp_kind_name(spec.0.kind).to_owned(),
             valid_for: code.valid_for,
             period: code.period,
             counter: code.counter,
@@ -165,27 +190,38 @@ impl VaultSession {
     /// like any other edit so timestamp-based merge keeps ordering the counter
     /// forward instead of tripping the same-timestamp divergence guard.
     fn advance_hotp_counter(&mut self, id: EntryId, spec: &otp::OtpSpec) -> Result<(), String> {
-        let next = {
-            let mut next = spec.clone();
-            next.counter = spec
+        self.ensure_writable()?;
+        let official = {
+            let entry = self.require_db()?.entry(id).ok_or("条目不存在")?;
+            super::otp_fields::has_official_otp(&entry, otp::OtpKind::Hotp)
+        };
+        let field = if official {
+            super::otp_fields::HOTP_COUNTER
+        } else {
+            FIELD_HMAC_OTP
+        };
+        let mut next = zeroize::Zeroizing::new({
+            let mut next = super::otp_fields::SensitiveOtpSpec(spec.clone());
+            next.0.counter = spec
                 .counter
                 .checked_add(1)
                 .ok_or_else(|| "HOTP 计数器已达上限".to_owned())?;
-            otp::render_hotp_seed(&next)
-        };
+            if official {
+                next.0.counter.to_string()
+            } else {
+                otp::render_hotp_seed(&next.0)
+            }
+        });
         {
             let db = self.require_db_mut()?;
             let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
-            let protected = entry
-                .fields
-                .get(FIELD_HMAC_OTP)
-                .is_some_and(Value::is_protected);
+            let protected = entry.fields.get(field).is_some_and(Value::is_protected);
             entry.set(
-                FIELD_HMAC_OTP,
+                field,
                 if protected {
-                    Value::protected(next)
+                    Value::protected(std::mem::take(&mut *next))
                 } else {
-                    Value::unprotected(next)
+                    Value::unprotected(std::mem::take(&mut *next))
                 },
             );
             entry.times.last_modification = Some(Times::now());
@@ -362,7 +398,12 @@ impl VaultSession {
     pub fn expand_autotype_sequence(&self, sequence: &str) -> Result<String, String> {
         let db = self.require_db()?;
         let bin_id = recycle_bin_id(db);
-        autotype::expand_refs(sequence, |spec| {
+        let filtered = zeroize::Zeroizing::new(
+            autotype::comments::split_sequence_comments(sequence, false)
+                .map_err(|error| error.to_string())?
+                .0,
+        );
+        autotype::expand_refs(&filtered, |spec| {
             let mut found: Option<String> = None;
             walk_ref_match(db.root(), bin_id, spec, &mut found, true);
             found
@@ -538,6 +579,10 @@ impl VaultSession {
                 session_id: String::new(),
                 title: entry.get_title().unwrap_or_default().to_owned(),
                 username: entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
+                url: None,
+                notes: None,
+                sequence: None,
+                comments: None,
                 uuid,
             });
         }
@@ -593,6 +638,91 @@ impl VaultSession {
         let (expanded, context) =
             self.prepare_window_autotype(uuid, window_title, options, mode)?;
         Ok(super::AutoTypeAction::Run(expanded, context))
+    }
+
+    pub(crate) fn prepare_global_autotype_with_columns(
+        &mut self,
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+        session_id: &str,
+        mode: AutoTypeMode,
+        flags: u32,
+    ) -> Result<super::AutoTypeAction, String> {
+        let mut action = match mode {
+            AutoTypeMode::Default => {
+                self.prepare_global_autotype(window_title, options, session_id)?
+            }
+            AutoTypeMode::Password => {
+                self.prepare_global_autotype_with_mode(window_title, options, session_id, mode)?
+            }
+        };
+        if let super::AutoTypeAction::Pick(request) = &mut action {
+            if let Err(error) = self.project_autotype_picker_metadata(
+                &mut request.candidates,
+                window_title,
+                options,
+                mode,
+                flags,
+            ) {
+                self.pending_autotype = None;
+                return Err(error);
+            }
+        }
+        Ok(action)
+    }
+
+    fn project_autotype_picker_metadata(
+        &self,
+        candidates: &mut [AutotypeCandidate],
+        window_title: &str,
+        options: &AutoTypeMatchingSettings,
+        mode: AutoTypeMode,
+        flags: u32,
+    ) -> Result<(), String> {
+        let flags = crate::config::settings::normalize_autotype_ctx_flags(flags);
+        let db = self.require_db()?;
+        for candidate in candidates {
+            let entry = db
+                .entry(parse_entry_id(&candidate.uuid)?)
+                .ok_or_else(|| "条目不存在".to_owned())?;
+            candidate.title = picker_display_text(&candidate.title);
+            candidate.username = if flags & 0x2 != 0 {
+                picker_display_text(&candidate.username)
+            } else {
+                String::new()
+            };
+            candidate.url = (flags & 0x8 != 0)
+                .then(|| picker_display_text(entry.get(FIELD_URL).unwrap_or_default()));
+            candidate.notes = (flags & 0x10 != 0)
+                .then(|| picker_display_text(entry.get(FIELD_NOTES).unwrap_or_default()));
+            candidate.comments = None;
+            candidate.sequence = if flags & (0x20 | 0x40) != 0 {
+                let sequence = if mode == AutoTypeMode::Password {
+                    super::autotype_matching::PASSWORD_SEQUENCE.to_owned()
+                } else {
+                    self.resolve_autotype_sequence_for_window_with_options(
+                        &candidate.uuid,
+                        window_title,
+                        options,
+                    )?
+                    .ok_or_else(|| "条目自动填充已禁用".to_owned())?
+                };
+                if flags & 0x40 != 0 {
+                    let (filtered, comments) =
+                        autotype::comments::split_sequence_comments(&sequence, true)
+                            .unwrap_or_else(|_| (sequence.clone(), Vec::new()));
+                    candidate.comments = Some(picker_display_text(
+                        &autotype::comments::preferred_comments(&comments),
+                    ));
+                    (flags & 0x20 != 0).then(|| picker_display_text(&filtered))
+                } else {
+                    Some(picker_display_text(&sequence))
+                }
+            } else {
+                None
+            };
+        }
+        Ok(())
     }
 
     pub(crate) fn prepare_autotype_pick(
@@ -669,6 +799,13 @@ impl VaultSession {
         if sequence == Some(super::autotype_matching::PASSWORD_SEQUENCE) {
             return self.prepare_password_autotype(uuid);
         }
+        if let Some(value @ ("{USERNAME}" | "{USERNAME}{ENTER}")) = sequence {
+            return self.prepare_username_autotype(uuid, value);
+        }
+        if sequence == Some("{PASSWORD}{ENTER}") {
+            let (_, context) = self.prepare_password_autotype(uuid)?;
+            return Ok(("{PASSWORD}{ENTER}".to_owned(), context));
+        }
         let effective = match sequence {
             Some(value) => value.to_owned(),
             None => self
@@ -676,6 +813,29 @@ impl VaultSession {
                 .unwrap_or_else(|| super::autotype_matching::MANUAL_DEFAULT_SEQUENCE.to_owned()),
         };
         self.prepare_autotype(uuid, &effective)
+    }
+
+    /// A username recipe never resolves an unrelated password or entry context.
+    fn prepare_username_autotype(
+        &self,
+        uuid: &str,
+        sequence: &str,
+    ) -> Result<(String, AutotypeContext), String> {
+        let db = self.require_db()?;
+        let entry = db
+            .entry(parse_entry_id(uuid)?)
+            .ok_or_else(|| "条目不存在".to_owned())?;
+        if !entry_autotype_enabled(&entry) {
+            return Err("条目自动填充已禁用".to_owned());
+        }
+        let context = AutotypeContext {
+            username: self.resolve_credential(uuid, FIELD_USERNAME)?,
+            password: String::new(),
+            title: String::new(),
+            url: String::new(),
+            notes: String::new(),
+        };
+        Ok((sequence.to_owned(), context))
     }
 
     pub(crate) fn prepare_selected_autotype_request(

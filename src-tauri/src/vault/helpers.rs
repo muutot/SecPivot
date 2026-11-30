@@ -555,17 +555,81 @@ fn entry_otp_field(entry: &Entry) -> Option<(&'static str, &str)> {
 /// snapshot builder in `vault_serialize`.
 pub(crate) fn entry_has_otp(entry: &Entry) -> bool {
     entry_otp_field(entry).is_some()
+        || super::otp_fields::has_official_otp(entry, otp::OtpKind::Hotp)
+        || super::otp_fields::has_official_otp(entry, otp::OtpKind::Totp)
 }
 
 /// Resolve an entry's OTP seed into a computation spec, picking the parser by
 /// the field that actually holds the seed.
 pub(crate) fn parse_entry_otp_spec(entry: &Entry) -> Result<otp::OtpSpec, String> {
+    if let Some(spec) = super::otp_fields::parse_official_otp(entry, otp::OtpKind::Hotp) {
+        return spec;
+    }
+    if let Some((field, value)) = entry_otp_field(entry) {
+        match field {
+            FIELD_HMAC_OTP => return parse_entry_otp_spec_for_kind(entry, otp::OtpKind::Hotp),
+            FIELD_STEAM_OTP | FIELD_STEAM_OTP_ALT => return otp::parse_steam_seed(value),
+            _ => {}
+        }
+    }
+    if let Some(spec) = super::otp_fields::parse_official_otp(entry, otp::OtpKind::Totp) {
+        return spec;
+    }
     let (field, value) = entry_otp_field(entry).ok_or_else(|| "该条目没有 OTP 种子".to_owned())?;
     match field {
         FIELD_HMAC_OTP => otp::parse_hotp_seed(value),
         FIELD_STEAM_OTP | FIELD_STEAM_OTP_ALT => otp::parse_steam_seed(value),
         _ => otp::parse_totp_seed(value),
     }
+}
+
+pub(crate) fn parse_entry_otp_spec_for_kind(
+    entry: &Entry,
+    kind: otp::OtpKind,
+) -> Result<otp::OtpSpec, String> {
+    if let Some(spec) = super::otp_fields::parse_official_otp(entry, kind) {
+        return spec;
+    }
+    let spec = match kind {
+        otp::OtpKind::Hotp => {
+            let seed = entry
+                .get(FIELD_HMAC_OTP)
+                .filter(|seed| !seed.is_empty())
+                .ok_or("OTP_SEED_MISSING")?;
+            let parts: Vec<_> = seed.split(':').collect();
+            if parts.len() > 3
+                || parts
+                    .get(1)
+                    .is_some_and(|s| !s.is_empty() && s.parse::<u32>().is_err())
+                || parts
+                    .get(2)
+                    .is_some_and(|s| !s.is_empty() && s.parse::<u64>().is_err())
+            {
+                return Err("OTP_SEED_INVALID".into());
+            }
+            otp::parse_hotp_seed(seed)
+        }
+        otp::OtpKind::Totp => {
+            let seed = [FIELD_TIME_OTP, FIELD_OTP]
+                .iter()
+                .find_map(|name| entry.get(name).filter(|seed| !seed.is_empty()))
+                .ok_or("OTP_SEED_MISSING")?;
+            otp::parse_totp_seed(seed)
+        }
+        otp::OtpKind::Steam => {
+            let seed = [FIELD_STEAM_OTP, FIELD_STEAM_OTP_ALT]
+                .iter()
+                .find_map(|name| entry.get(name).filter(|seed| !seed.is_empty()))
+                .ok_or("OTP_SEED_MISSING")?;
+            otp::parse_steam_seed(seed)
+        }
+    }
+    .map_err(|_| "OTP_SEED_INVALID")?;
+    if spec.kind != kind {
+        let _spec = super::otp_fields::SensitiveOtpSpec(spec);
+        return Err("OTP_KIND_MISMATCH".into());
+    }
+    Ok(spec)
 }
 
 pub(crate) fn otp_kind_name(kind: otp::OtpKind) -> &'static str {

@@ -12,6 +12,37 @@ resets it on resource replacement/close and consumes preferences only on the
 escaped pre content. Its existing memory-read/external-temp/import workflow is
 unchanged. No new native attachment command is added. Configuration, runtime controls, text integrity and theme/width synthetic checks pass.
 
+vault/otp_fields.rs owns official split OTP secret/parameter parsing and sensitive
+spec guards; helpers.rs supplies generic/explicit-kind selection. security.rs
+consumes native HmacOtp-Counter or legacy HmacOtp without changing history/seeds.
+vault/otp_code.rs wraps ordinary code IPC in atomic HOTP state/snapshot rollback;
+commands/vault.rs and vault.ts exchange OtpCodeResult while callers still receive
+TotpCode. serialize.rs/entries.rs mask known OTP seed custom fields in snapshots.
+platform/autotype/comments.rs owns balanced raw comment filtering and important
+comment selection. REF expansion and parse_sequence remove executable comments,
+and candidate projection supplies optional comments/filtered sequence for0x40.
+AutoTypePickerColumns/AutotypePickDialog reuse existing rows/metadata. These
+sources inherit the immutable13–15 formatted baseline and passed the fixed13–18 composite gate.
+
+vault/autotype_otp.rs owns explicit OTP kind/seed selection and atomic HOTP
+counter/snapshot preparation. commands/autotype_otp.rs owns native admission,
+source binding, minimizing/replay and nonsecret completion status; lib.rs registers
+it only on desktop. autotype-commands.ts keeps the two native OTP actions separate
+from eight credential sequence recipes. vault.ts publishes a consumed HOTP's masked
+state to its origin before page feedback; menu/page recheck platform/activity and
+read-only HOTP gates. Native KDBX/rollback and extracted command/source publication checks pass; actual OS input remains unverified.
+
+autotype-commands.ts owns the eight fixed advanced credential recipes;
+menu-items.ts adds the optional cascade, page binds its source view/native epoch
+and dispatches only enabled desktop actions. security.rs specializes explicit
+username/password recipes without resolving unrelated context.
+autotype-picker-columns.ts normalizes the supported AceAutoTypeCtxFlags mask;
+AutoTypePickerColumns composes shared rows/Toggle in AutoTypeSettingsPanel.
+lib.rs reads matching/columns from one ConfigStore snapshot, calls
+prepare_global_autotype_with_columns and emits bounded optional URL/notes/sequence
+metadata in AutotypeCandidate. AutotypePickDialog renders enabled raw details
+and handles Up/Down/Home/End. Actual components pass12 synthetic previews across three themes and1280/320px; native128-mask DTO/config checks pass. Real WebView remains unverified.
+
 `platform/autotype/replay.rs` owns UI-independent concurrent admission,
 cancellation epochs and cancellable startup waits. `autotype/safety.rs` owns
 bounded foreground snapshots, persisted policy revision caches and sticky

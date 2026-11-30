@@ -29,6 +29,10 @@ import { LatestPersistQueue } from "$lib/utils/latest-persist-queue";
 import { normalizeMasterKeyTries } from "$lib/utils/master-key-attempts";
 import { DEFAULT_DATA_EDITOR_FONT, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
 import { normalizeDatabaseSaveDirectory } from "$lib/utils/database-save-path";
+import {
+  DEFAULT_AUTOTYPE_CTX_FLAGS,
+  normalizeAutoTypeCtxFlags,
+} from "$lib/utils/autotype-picker-columns";
 import { showTip } from "$lib/services/tips";
 import { t } from "$lib/i18n";
 
@@ -237,6 +241,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   autoReloadChangedFiles: false,
   showDbMaintenanceResultsDialog: true,
   showImportStatusDialog: false,
+  showAdvAutoTypeCommands: false,
+  autoTypeCtxFlags: DEFAULT_AUTOTYPE_CTX_FLAGS,
   recentFiles: [],
   recentFileNames: {},
   windowWidth: 1100,
@@ -949,6 +955,9 @@ export function normalizeSettings(
     dataEditorFont: normalizeDataEditorFont(g.dataEditorFont, fallback.general.dataEditorFont),
     showImportStatusDialog:
       typeof g.showImportStatusDialog === "boolean" ? g.showImportStatusDialog : false,
+    showAdvAutoTypeCommands:
+      typeof g.showAdvAutoTypeCommands === "boolean" ? g.showAdvAutoTypeCommands : false,
+    autoTypeCtxFlags: normalizeAutoTypeCtxFlags(g.autoTypeCtxFlags),
     theme:
       g.theme === "light" ||
       g.theme === "liquid-dark" ||

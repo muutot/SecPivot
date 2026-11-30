@@ -168,7 +168,7 @@ fn handle_password_hotkey(app: &tauri::AppHandle) {
 
 #[cfg(desktop)]
 fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoTypeMode) {
-    let Some(options) = configured_autotype_matching(app) else {
+    let Some((options, flags)) = configured_autotype_picker(app) else {
         return;
     };
     let Some(window_title) = platform::focus::foreground_external_window_title() else {
@@ -191,17 +191,13 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
         let Some(session_id) = vaults.active_id() else {
             return;
         };
-        let prepared = match mode {
-            vault::AutoTypeMode::Default => {
-                session.prepare_global_autotype(&window_title, &options, &session_id)
-            }
-            vault::AutoTypeMode::Password => session.prepare_global_autotype_with_mode(
-                &window_title,
-                &options,
-                &session_id,
-                mode,
-            ),
-        };
+        let prepared = session.prepare_global_autotype_with_columns(
+            &window_title,
+            &options,
+            &session_id,
+            mode,
+            flags,
+        );
         match prepared {
             Ok(action) => {
                 replay.bind_source(session.autotype_origin());
@@ -334,6 +330,18 @@ fn handle_tcato_summon_hotkey(app: &tauri::AppHandle) {
     if let Err(e) = result {
         eprintln!("tcato summon: {e}");
     }
+}
+
+#[cfg(desktop)]
+fn configured_autotype_picker(
+    app: &tauri::AppHandle,
+) -> Option<(config::AutoTypeMatchingSettings, u32)> {
+    app.try_state::<ConfigStore>()?.get().ok().map(|settings| {
+        (
+            settings.integration.auto_type_matching,
+            settings.general.auto_type_ctx_flags,
+        )
+    })
 }
 
 #[cfg(desktop)]
@@ -695,6 +703,8 @@ pub fn run() {
             commands::update_entry_autotype,
             #[cfg(desktop)]
             commands::auto_type,
+            #[cfg(desktop)]
+            commands::auto_type_otp,
             #[cfg(desktop)]
             commands::autotype_pick,
             #[cfg(desktop)]

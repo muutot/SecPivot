@@ -31,6 +31,7 @@
   import { isAnyModalOpen } from "$lib/utils/escape-stack";
   import { collectTemplateEntries } from "$lib/utils/templates";
   import { t } from "$lib/i18n";
+  import { advancedAutoTypeSequence, advancedAutoTypeOtpKind } from "$lib/utils/autotype-commands";
   import { BUILTIN_COLUMNS, columnLabel, useEntryColumns } from "$lib/services/columns.svelte";
   import {
     cancelFaviconDownload,
@@ -2441,13 +2442,21 @@
     }
   }
 
-  let entryMenu = $state<{ x: number; y: number; entry: VaultEntry } | null>(null);
+  let entryMenu = $state<{
+    x: number;
+    y: number;
+    entry: VaultEntry;
+    view: SessionViewToken;
+    epoch: unknown;
+  } | null>(null);
   let blankMenu = $state<{ x: number; y: number } | null>(null);
   let toolbarMenu = $state<{ x: number; y: number } | null>(null);
 
   function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint): void {
     event.preventDefault();
     event.stopPropagation();
+    const view = sessionView.capture();
+    if (!view) return;
     blankMenu = null;
     toolbarMenu = null;
     columnMenu = null;
@@ -2456,7 +2465,13 @@
     if (selection.selectedEntry !== entry) layout.suppressNextAutoOpen();
     if (!selection.selectedUuids.has(entry.uuid)) setSingleSelection(entry);
     selection.selectedEntry = entry;
-    entryMenu = { x: point?.x ?? event.clientX, y: point?.y ?? event.clientY, entry };
+    entryMenu = {
+      x: point?.x ?? event.clientX,
+      y: point?.y ?? event.clientY,
+      entry,
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+    };
     openContextMenu("page");
   }
 
@@ -2494,6 +2509,14 @@
       entry,
       selectedCount: selection.selectedUuids.size,
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
+      canAutoType:
+        isTauriRuntime() &&
+        !isMobile() &&
+        !busy &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending(),
+      showAdvAutoTypeCommands: settings.general.showAdvAutoTypeCommands,
+      canAutoTypeHotp: !currentVault?.readOnly,
       isDesktop: isTauriRuntime(),
       locale: settings.general.language,
     });
@@ -2543,6 +2566,34 @@
   );
 
   function handleEntryMenuAction(id: string, entry: VaultEntry): void {
+    const otpKind = advancedAutoTypeOtpKind(id);
+    if (otpKind !== undefined) {
+      if (
+        settings.general.showAdvAutoTypeCommands &&
+        isTauriRuntime() &&
+        !isMobile() &&
+        !busy &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending() &&
+        entry.hasTotp &&
+        (otpKind !== "hotp" || !currentVault?.readOnly)
+      )
+        void runAutoTypeOtp(entry, otpKind);
+      return;
+    }
+    const advancedSequence = advancedAutoTypeSequence(id);
+    if (advancedSequence !== undefined) {
+      if (
+        settings.general.showAdvAutoTypeCommands &&
+        isTauriRuntime() &&
+        !isMobile() &&
+        !busy &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending()
+      )
+        void runAutoType(entry, advancedSequence);
+      return;
+    }
     if (id === "duplicate") {
       openEntryDuplication(entry);
       return;
@@ -2568,6 +2619,30 @@
 
   /** Password-only variant: fills just the password, no submit. */
   const AUTOTYPE_PASSWORD_SEQUENCE = "{PASSWORD}";
+
+  async function runAutoTypeOtp(entry: VaultEntry, kind: "hotp" | "totp"): Promise<void> {
+    const view = sessionView.capture();
+    if (!view) return;
+    const epoch = vault.getSessionEpoch(view.sessionId);
+    try {
+      const status = await vault.callInSession(view.sessionId, () =>
+        vault.autoTypeOtp(entry.uuid, kind),
+      );
+      if (!sessionView.isCurrent(view) || vault.getSessionEpoch(view.sessionId) !== epoch) return;
+      if (status === "completed") flash(t(settings.general.language, "page.minimizedHint"));
+      else
+        flash(
+          t(
+            settings.general.language,
+            status === "cancelled" ? "autoType.otpCancelled" : "autoType.otpFailed",
+          ),
+          "error",
+        );
+    } catch {
+      if (sessionView.isCurrent(view) && vault.getSessionEpoch(view.sessionId) === epoch)
+        flash(t(settings.general.language, "autoType.otpFailed"), "error");
+    }
+  }
 
   async function runAutoType(
     entry: VaultEntry,
@@ -3313,10 +3388,16 @@
       closeContextMenu("page");
     }}
     onaction={(id) => {
-      const menuEntry = entryMenu!.entry;
+      const menu = entryMenu;
       entryMenu = null;
       closeContextMenu("page");
-      handleEntryMenuAction(id, menuEntry);
+      if (
+        !menu ||
+        !sessionView.isCurrent(menu.view) ||
+        vault.getSessionEpoch(menu.view.sessionId) !== menu.epoch
+      )
+        return;
+      handleEntryMenuAction(id, menu.entry);
     }}
   />
 {/if}

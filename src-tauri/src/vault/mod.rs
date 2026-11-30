@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod attachment_edit_history_tests;
 pub(crate) mod autotype_matching;
+#[cfg(desktop)]
+mod autotype_otp;
 #[cfg(test)]
 mod autotype_snapshot_tests;
 #[cfg(test)]
@@ -17,6 +19,10 @@ mod custom_field_history_tests;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+mod otp_code;
+mod otp_fields;
+#[cfg(all(test, desktop))]
+mod otp_integration_tests;
 pub(crate) use autotype_matching::{AutoTypeAction, AutoTypeMode};
 #[cfg(test)]
 mod autotype_dispatch_tests;
@@ -252,10 +258,12 @@ pub use self::dto::{
     GroupAutoTypeConfig, GroupAutoTypeInput, GroupInput, HibpProgress, HistoryAutoType,
     HistoryAutoTypeAssociation, HistoryCleanResult, HistoryDiff, HistoryEntryProperties,
     HistoryEntryPropertyPair, HistoryItemChange, HistoryTimes, HistoryVersion, ImportEntryInput,
-    MutationDelta, MutationStatus, SecurityReport, SessionInfo, SimilarEntry, SimilarPasswordGroup,
-    TempAttachmentRef, TotpCode, VaultEntry, VaultGroup, VaultOpenResult, VaultState, WeakEntry,
-    WritableDatabaseCipher,
+    MutationDelta, MutationStatus, OtpCodeResult, SecurityReport, SessionInfo, SimilarEntry,
+    SimilarPasswordGroup, TempAttachmentRef, TotpCode, VaultEntry, VaultGroup, VaultOpenResult,
+    VaultState, WeakEntry, WritableDatabaseCipher,
 };
+#[cfg(desktop)]
+pub use self::dto::{AutoTypeOtpKind, AutoTypeOtpResult, AutoTypeOtpStatus};
 
 pub use self::breach::BreachFinding;
 pub(crate) use self::breach::HIBP_RANGE_URL;

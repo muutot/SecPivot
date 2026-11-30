@@ -4,6 +4,7 @@
   import type { AutotypeCandidate } from "$lib/types/vault";
   import { appSettings } from "$lib/services/settings";
   import { t } from "$lib/i18n";
+  import { normalizeAutoTypeCtxFlags } from "$lib/utils/autotype-picker-columns";
 
   interface Props {
     candidates: AutotypeCandidate[];
@@ -24,6 +25,40 @@
   });
 
   const lang = $derived(s.general.language);
+  const flags = $derived(normalizeAutoTypeCtxFlags(s.general.autoTypeCtxFlags));
+  let list = $state<HTMLDivElement>();
+  let focused = $state(-1);
+
+  function navigate(event: KeyboardEvent): void {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !list
+    )
+      return;
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const items = Array.from(list.querySelectorAll<HTMLButtonElement>('button[role="option"]'));
+    if (items.length === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : index < 0
+            ? event.key === "ArrowUp"
+              ? items.length - 1
+              : 0
+            : (index + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+    items[next].focus();
+    items[next].scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 
   function pick(candidate: AutotypeCandidate): void {
     // Close the picker immediately (responsive UX) but surface a failed pick
@@ -45,18 +80,49 @@
   {onclose}
 >
   {#snippet children()}
-    <div class="autotype-pick-list" role="listbox" aria-label={t(lang, "pick.list")}>
-      {#each candidates as candidate (candidate.uuid)}
+    <div
+      bind:this={list}
+      class="autotype-pick-list"
+      role="listbox"
+      tabindex="-1"
+      aria-label={t(lang, "pick.list")}
+      onkeydown={navigate}
+    >
+      {#each candidates as candidate, index (`${candidate.sessionId}:${candidate.uuid}`)}
         <button
           type="button"
           class="autotype-pick-item"
           role="option"
-          aria-selected="false"
+          aria-selected={focused === index}
+          onfocus={() => (focused = index)}
           onclick={() => pick(candidate)}
         >
           <span class="autotype-pick-title">{candidate.title || t(lang, "common.untitled")}</span>
-          {#if candidate.username}
+          {#if (flags & 0x2) !== 0 && candidate.username}
             <span class="autotype-pick-username">{candidate.username}</span>
+          {/if}
+          {#if (flags & 0x8) !== 0 && candidate.url}
+            <span class="autotype-pick-meta" title={candidate.url}>
+              <span class="autotype-pick-label">{t(lang, "autoType.pickerUrl")}:</span>
+              {candidate.url}
+            </span>
+          {/if}
+          {#if (flags & 0x10) !== 0 && candidate.notes}
+            <span class="autotype-pick-meta" title={candidate.notes}>
+              <span class="autotype-pick-label">{t(lang, "autoType.pickerNotes")}:</span>
+              {candidate.notes}
+            </span>
+          {/if}
+          {#if (flags & 0x20) !== 0 && candidate.sequence}
+            <span class="autotype-pick-meta autotype-pick-sequence" title={candidate.sequence}>
+              {candidate.sequence}
+            </span>
+          {/if}
+          {#if (flags & 0x40) !== 0 && candidate.comments}
+            <span class="autotype-pick-meta" title={candidate.comments}>
+              <span class="autotype-pick-label">{t(lang, "autoType.pickerComments")}:</span>
+              {candidate.comments}
+            </span>
           {/if}
         </button>
       {/each}
@@ -80,8 +146,9 @@
 
   .autotype-pick-item {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
     min-width: 0;
     padding: 8px 10px;
     border: 1px solid var(--border-subtle);
@@ -110,5 +177,20 @@
     font-size: var(--font-size-tiny, 10px);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .autotype-pick-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: var(--font-size-secondary, 11px);
+  }
+  .autotype-pick-label {
+    color: var(--text-muted);
+  }
+  .autotype-pick-sequence {
+    font-family: var(--font-mono);
   }
 </style>

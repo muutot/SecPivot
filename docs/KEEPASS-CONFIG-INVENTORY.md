@@ -138,34 +138,34 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 
 ## 4. AceUI（31 + 子对象 + 枚举）
 
-| 字段                                                               | 默认    | SecPivot                                                                                    |
-| ------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
-| TrayIcon (AceTrayIcon)                                             | —       | 见下                                                                                        |
-| Hiding (AceHiding)                                                 | —       | 见下                                                                                        |
-| RepeatPasswordOnlyWhenHidden                                       | true    | ✅ `security.repeatPasswordOnlyWhenHidden`：本地/远程建库与改密钥                           |
-| StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                                                   |
-| ForceSystemFontUnix                                                | true    | ➖                                                                                          |
-| BannerStyle                                                        | Dark    | ➖                                                                                          |
-| ShowImportStatusDialog                                             | false   | ⚠️ `general.showImportStatusDialog`：导入实际阶段状态已接入；统一验证待做，非导入后结果偏好 |
-| ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                                               |
-| ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                                                  |
-| ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                                                  |
-| ShowRefPPlhConfirmDialog                                           | true    | ❌（{REF:P@...} 确认）                                                                      |
-| ShowDbMntncResultsDialog                                           | true    | ⚠ 本批native域/KDBX/worker3与实际结果偏好预览通过；独立官方oracle/WebView待验               |
-| ShowEmSheetDialog                                                  | true    | ❌                                                                                          |
-| ShowDbOpenUnkVerDialog                                             | true    | ❌                                                                                          |
-| ToolStripRenderer                                                  | ""      | ➖                                                                                          |
-| TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验                         |
-| OptimizeForScreenReader                                            | false   | ❌                                                                                          |
-| DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                                             |
-| DataEditorFont (AceFont)                                           | —       | ⚠ 受限本机字体/字号/粗斜体通过配置/文本预览；完整AceFont/富文本未实现                       |
-| DataEditorWordWrap                                                 | true    | ⚠ 本批配置/双入口/长行/字节不变/主题窄屏预览通过；WebView/provider待验                      |
-| AutoTypeCtxFlags                                                   | Default | ❌                                                                                          |
-| AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                                          |
-| UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                                         |
-| KeyCreationFlags / KeyPromptFlags（16 位标志）                     | None    | ❌ 密钥 UI 强制状态                                                                         |
-| ShowAdvAutoTypeCommands                                            | false   | ❌                                                                                          |
-| SecureDesktopPlaySound                                             | true    | ➖ 安全桌面不适用                                                                           |
+| 字段                                                               | 默认    | SecPivot                                                                                                                              |
+| ------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| TrayIcon (AceTrayIcon)                                             | —       | 见下                                                                                                                                  |
+| Hiding (AceHiding)                                                 | —       | 见下                                                                                                                                  |
+| RepeatPasswordOnlyWhenHidden                                       | true    | ✅ `security.repeatPasswordOnlyWhenHidden`：本地/远程建库与改密钥                                                                     |
+| StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                                                                                             |
+| ForceSystemFontUnix                                                | true    | ➖                                                                                                                                    |
+| BannerStyle                                                        | Dark    | ➖                                                                                                                                    |
+| ShowImportStatusDialog                                             | false   | ⚠️ `general.showImportStatusDialog`：导入实际阶段状态已接入；统一验证待做，非导入后结果偏好                                           |
+| ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                                                                                         |
+| ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                                                                                            |
+| ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                                                                                            |
+| ShowRefPPlhConfirmDialog                                           | true    | ❌（{REF:P@...} 确认）                                                                                                                |
+| ShowDbMntncResultsDialog                                           | true    | ⚠ 本批native域/KDBX/worker3与实际结果偏好预览通过；独立官方oracle/WebView待验                                                         |
+| ShowEmSheetDialog                                                  | true    | ❌                                                                                                                                    |
+| ShowDbOpenUnkVerDialog                                             | true    | ❌                                                                                                                                    |
+| ToolStripRenderer                                                  | ""      | ➖                                                                                                                                    |
+| TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验                                                                   |
+| OptimizeForScreenReader                                            | false   | ❌                                                                                                                                    |
+| DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                                                                                       |
+| DataEditorFont (AceFont)                                           | —       | ⚠ 受限本机字体/字号/粗斜体通过配置/文本预览；完整AceFont/富文本未实现                                                                 |
+| DataEditorWordWrap                                                 | true    | ⚠ 本批配置/双入口/长行/字节不变/主题窄屏预览通过；WebView/provider待验                                                                |
+| AutoTypeCtxFlags                                                   | Default | ⚠ `general.autoTypeCtxFlags`：默认0x2b；128mask重载、raw有界元数据/重要注释及三主题窄屏键盘预览通过；密码位、官方REF编译和WebView待验 |
+| AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                                                                                    |
+| UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                                                                                   |
+| KeyCreationFlags / KeyPromptFlags（16 位标志）                     | None    | ❌ 密钥 UI 强制状态                                                                                                                   |
+| ShowAdvAutoTypeCommands                                            | false   | ⚠ `general.showAdvAutoTypeCommands`：8配方/2种类官方顺序、原生OTP/回滚/遮蔽/KDBX和来源发布通过；完整SprEngine/真实菜单与OS输入待验    |
+| SecureDesktopPlaySound                                             | true    | ➖ 安全桌面不适用                                                                                                                     |
 
 ### AceTrayIcon（3）
 

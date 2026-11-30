@@ -8,16 +8,25 @@ import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
 import type { VaultEntry } from "$lib/types/vault";
 import type { Language, ListGroupingMode } from "$lib/types/settings";
 import { t } from "$lib/i18n";
+import {
+  ADVANCED_AUTOTYPE_COMMANDS,
+  ADVANCED_AUTOTYPE_OTP_COMMANDS,
+  advancedAutoTypeOtpKind,
+} from "$lib/utils/autotype-commands";
 
 /** Options for {@link buildEntryMenuItems}. */
 export type EntryMenuInput = {
-  entry: Pick<VaultEntry, "username" | "password" | "url" | "favorite">;
+  entry: Pick<VaultEntry, "username" | "password" | "url" | "favorite"> &
+    Partial<Pick<VaultEntry, "hasTotp">>;
   /** Number of currently selected rows (>1 switches to multi-select items). */
   selectedCount: number;
   /** Whether the real desktop backend is available (Tauri runtime). */
   isDesktop: boolean;
   /** Refuse duplication for readonly or busy sessions. */
   canDuplicate?: boolean;
+  canAutoType?: boolean;
+  canAutoTypeHotp?: boolean;
+  showAdvAutoTypeCommands?: boolean;
   /** UI locale for labels. */
   locale: Language;
 };
@@ -29,6 +38,9 @@ export function buildEntryMenuItems({
   selectedCount,
   isDesktop,
   canDuplicate = true,
+  canAutoType = isDesktop,
+  canAutoTypeHotp = canAutoType,
+  showAdvAutoTypeCommands = false,
   locale,
 }: EntryMenuInput): ContextMenuItem[] {
   const multi = selectedCount > 1;
@@ -68,8 +80,35 @@ export function buildEntryMenuItems({
       disabled: !isDesktop && !entry.password,
     },
     { id: "copy-url", label: t(locale, "menu.copyUrl"), icon: "link", disabled: !entry.url },
-    { id: "autotype", label: t(locale, "menu.autotype"), icon: "keyboard" },
-    { id: "autotype-password", label: t(locale, "menu.autotypePassword"), icon: "key" },
+    { id: "autotype", label: t(locale, "menu.autotype"), icon: "keyboard", disabled: !canAutoType },
+    {
+      id: "autotype-password",
+      label: t(locale, "menu.autotypePassword"),
+      icon: "key",
+      disabled: !canAutoType,
+    },
+    ...(showAdvAutoTypeCommands
+      ? [
+          {
+            id: "autotype-advanced",
+            label: t(locale, "autoType.advancedMenu"),
+            icon: "keyboard" as const,
+            disabled: !canAutoType,
+            children: [...ADVANCED_AUTOTYPE_COMMANDS, ...ADVANCED_AUTOTYPE_OTP_COMMANDS].map(
+              (command) => ({
+                id: command.id,
+                label: t(locale, command.label),
+                icon: "keyboard" as const,
+                disabled:
+                  !canAutoType ||
+                  (!!advancedAutoTypeOtpKind(command.id) &&
+                    (!entry.hasTotp ||
+                      (advancedAutoTypeOtpKind(command.id) === "hotp" && !canAutoTypeHotp))),
+              }),
+            ),
+          },
+        ]
+      : []),
     {
       id: "download-favicon",
       label: multi

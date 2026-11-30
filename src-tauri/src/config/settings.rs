@@ -444,6 +444,12 @@ pub struct GeneralSettings {
     /// KeePass UI.ShowImportStatusDialog; status during import, not a result preference.
     #[serde(deserialize_with = "deserialize_import_status_preference")]
     pub show_import_status_dialog: bool,
+    /// KeePass UI.ShowAdvAutoTypeCommands; fixed credential recipe menu.
+    #[serde(deserialize_with = "deserialize_advanced_autotype_preference")]
+    pub show_adv_auto_type_commands: bool,
+    /// Supported AceAutoTypeCtxFlags; the password column is excluded.
+    #[serde(deserialize_with = "deserialize_autotype_ctx_flags")]
+    pub auto_type_ctx_flags: u32,
     pub recent_files: Vec<String>,
     /// Display names for recent entries whose path has no readable file name
     /// (Android `content://` document URIs). Keyed by the recent-file path.
@@ -589,6 +595,8 @@ impl Default for GeneralSettings {
             auto_reload_changed_files: false,
             show_db_maintenance_results_dialog: true,
             show_import_status_dialog: false,
+            show_adv_auto_type_commands: false,
+            auto_type_ctx_flags: DEFAULT_AUTOTYPE_CTX_FLAGS,
             recent_files: Vec::new(),
             recent_file_names: std::collections::HashMap::new(),
             window_width: 1100,
@@ -1707,6 +1715,8 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
             });
     config.general.list_grouping = Some(grouping);
     config.general.show_group_separators = grouping != ListGroupingMode::Off;
+    config.general.auto_type_ctx_flags =
+        normalize_autotype_ctx_flags(config.general.auto_type_ctx_flags);
     config.local_backup.count = config.local_backup.count.clamp(1, 50);
     config.local_backup.template = config.local_backup.template.trim().to_owned();
     if config.local_backup.template.is_empty() {
@@ -2014,8 +2024,6 @@ fn normalize_remote_profile_path(path: &str) -> Option<String> {
     }
 }
 
-/// Sanitize a user-supplied file extension: drop the leading dot, keep only
-/// alphanumeric characters, fall back to `kdbx` when nothing remains.
 fn deserialize_import_status_preference<'de, D>(deserializer: D) -> Result<bool, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -2067,6 +2075,38 @@ pub(crate) fn normalize_database_save_directory(value: &str) -> String {
     }
 }
 
+/// Official title/username/URL/sequence defaults; optional comments are supported.
+pub(crate) const DEFAULT_AUTOTYPE_CTX_FLAGS: u32 = 0x2b;
+
+pub(crate) fn normalize_autotype_ctx_flags(value: u32) -> u32 {
+    if value <= 0x7f {
+        (value & 0x7b) | 0x1
+    } else {
+        DEFAULT_AUTOTYPE_CTX_FLAGS
+    }
+}
+
+fn deserialize_autotype_ctx_flags<'de, D>(deserializer: D) -> Result<u32, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value
+        .as_u64()
+        .filter(|value| *value <= 0x7f)
+        .map(|value| normalize_autotype_ctx_flags(value as u32))
+        .unwrap_or(DEFAULT_AUTOTYPE_CTX_FLAGS))
+}
+
+fn deserialize_advanced_autotype_preference<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_bool().unwrap_or(false))
+}
+
+/// Drop the leading dot, keep alphanumeric characters, default to `kdbx`.
 pub(crate) fn normalize_file_extension(ext: &str) -> String {
     let cleaned: String = ext
         .trim()

@@ -1,0 +1,507 @@
+{
+  "assembly": "xml-official-library, Version=2.59.0.0, Culture=neutral, PublicKeyToken=null",
+  "secrets": [
+    {
+      "id": "utf8",
+      "fields": {
+        "HmacOtp-Secret": "12345678901234567890"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "hex",
+      "fields": {
+        "HmacOtp-Secret-Hex": "3132333435363738393031323334353637383930"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "base32",
+      "fields": {
+        "HmacOtp-Secret-Base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "base64",
+      "fields": {
+        "HmacOtp-Secret-Base64": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA="
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "unicode",
+      "fields": {
+        "HmacOtp-Secret": "中文😀"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "E4B8ADE69687F09F9880",
+      "compatible": true
+    },
+    {
+      "id": "precedence",
+      "fields": {
+        "HmacOtp-Secret": "first",
+        "HmacOtp-Secret-Hex": "7365636F6E64",
+        "HmacOtp-Secret-Base32": "MZXW6",
+        "HmacOtp-Secret-Base64": "bGFzdA=="
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "6669727374",
+      "compatible": true
+    },
+    {
+      "id": "empty-priority",
+      "fields": {
+        "HmacOtp-Secret": "",
+        "HmacOtp-Secret-Hex": "7365636F6E64"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "7365636F6E64",
+      "compatible": true
+    },
+    {
+      "id": "hex-invalid-nibble",
+      "fields": {
+        "HmacOtp-Secret-Hex": "gg",
+        "HmacOtp-Secret-Base32": "MZXW6"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "00",
+      "compatible": false
+    },
+    {
+      "id": "hex-odd",
+      "fields": {
+        "HmacOtp-Secret-Hex": "0",
+        "HmacOtp-Secret-Base32": "MZXW6"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": null,
+      "compatible": false
+    },
+    {
+      "id": "base32-no-padding",
+      "fields": {
+        "HmacOtp-Secret-Base32": "MZXW6"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "666F6F",
+      "compatible": true
+    },
+    {
+      "id": "base32-internal-padding",
+      "fields": {
+        "HmacOtp-Secret-Base32": "MY======MZXW6==="
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "66666F6F",
+      "compatible": false
+    },
+    {
+      "id": "base32-whitespace",
+      "fields": {
+        "HmacOtp-Secret-Base32": "MZ XW6"
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": null,
+      "compatible": false
+    },
+    {
+      "id": "base64-whitespace",
+      "fields": {
+        "HmacOtp-Secret-Base64": "MTIz\r\nNDU2Nzg5MDEyMzQ1Njc4OTA="
+      },
+      "prefix": "HmacOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "utf8",
+      "fields": {
+        "TimeOtp-Secret": "12345678901234567890"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "hex",
+      "fields": {
+        "TimeOtp-Secret-Hex": "3132333435363738393031323334353637383930"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "base32",
+      "fields": {
+        "TimeOtp-Secret-Base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "base64",
+      "fields": {
+        "TimeOtp-Secret-Base64": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA="
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    },
+    {
+      "id": "unicode",
+      "fields": {
+        "TimeOtp-Secret": "中文😀"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "E4B8ADE69687F09F9880",
+      "compatible": true
+    },
+    {
+      "id": "precedence",
+      "fields": {
+        "TimeOtp-Secret": "first",
+        "TimeOtp-Secret-Hex": "7365636F6E64",
+        "TimeOtp-Secret-Base32": "MZXW6",
+        "TimeOtp-Secret-Base64": "bGFzdA=="
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "6669727374",
+      "compatible": true
+    },
+    {
+      "id": "empty-priority",
+      "fields": {
+        "TimeOtp-Secret": "",
+        "TimeOtp-Secret-Hex": "7365636F6E64"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "7365636F6E64",
+      "compatible": true
+    },
+    {
+      "id": "hex-invalid-nibble",
+      "fields": {
+        "TimeOtp-Secret-Hex": "gg",
+        "TimeOtp-Secret-Base32": "MZXW6"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "00",
+      "compatible": false
+    },
+    {
+      "id": "hex-odd",
+      "fields": {
+        "TimeOtp-Secret-Hex": "0",
+        "TimeOtp-Secret-Base32": "MZXW6"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": null,
+      "compatible": false
+    },
+    {
+      "id": "base32-no-padding",
+      "fields": {
+        "TimeOtp-Secret-Base32": "MZXW6"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "666F6F",
+      "compatible": true
+    },
+    {
+      "id": "base32-internal-padding",
+      "fields": {
+        "TimeOtp-Secret-Base32": "MY======MZXW6==="
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "66666F6F",
+      "compatible": false
+    },
+    {
+      "id": "base32-whitespace",
+      "fields": {
+        "TimeOtp-Secret-Base32": "MZ XW6"
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": null,
+      "compatible": false
+    },
+    {
+      "id": "base64-whitespace",
+      "fields": {
+        "TimeOtp-Secret-Base64": "MTIz\r\nNDU2Nzg5MDEyMzQ1Njc4OTA="
+      },
+      "prefix": "TimeOtp-",
+      "expectedHex": "3132333435363738393031323334353637383930",
+      "compatible": true
+    }
+  ],
+  "comments": [
+    {
+      "input": "{USERNAME}{C:plain}{TAB}{PASSWORD}",
+      "stripped": "{USERNAME}{TAB}{PASSWORD}",
+      "comments": ["plain"],
+      "display": "plain",
+      "compatible": true
+    },
+    {
+      "input": "a{c:nested {REF:P@I:invalid} {ENTER}}b",
+      "stripped": "ab",
+      "comments": ["nested {REF:P@I:invalid} {ENTER}"],
+      "display": "nested {REF:P@I:invalid} {ENTER}",
+      "compatible": true
+    },
+    {
+      "input": "{C:}{C:!important}{C:other}",
+      "stripped": "",
+      "comments": ["", "!important", "other"],
+      "display": "important",
+      "compatible": true
+    },
+    {
+      "input": "界{C:中😀文}終",
+      "stripped": "界終",
+      "comments": ["中😀文"],
+      "display": "中😀文",
+      "compatible": true
+    },
+    {
+      "input": "a{C:outer {C:inner}}b",
+      "stripped": "ab",
+      "comments": ["outer {C:inner}"],
+      "display": "outer {C:inner}",
+      "compatible": true
+    },
+    {
+      "input": "{C:one}{C:two}",
+      "stripped": "",
+      "comments": ["one", "two"],
+      "display": "one - two",
+      "compatible": true
+    },
+    {
+      "input": "{C:ordinary}{C:!first}{C:!!second}{C:!}",
+      "stripped": "",
+      "comments": ["ordinary", "!first", "!!second", "!"],
+      "display": "first - !second - ",
+      "compatible": true
+    },
+    {
+      "input": "{C: !ordinary}{C:{REF:P@I:invalid}}",
+      "stripped": "",
+      "comments": [" !ordinary", "{REF:P@I:invalid}"],
+      "display": " !ordinary - {REF:P@I:invalid}",
+      "compatible": true
+    },
+    {
+      "input": "plain",
+      "stripped": "plain",
+      "comments": [],
+      "display": "",
+      "compatible": true
+    },
+    {
+      "input": "{USERNAME}",
+      "stripped": "{USERNAME}",
+      "comments": [],
+      "display": "",
+      "compatible": true
+    },
+    {
+      "input": "{C:one}a{c:two}b",
+      "stripped": "ab",
+      "comments": ["one", "two"],
+      "display": "one - two",
+      "compatible": true
+    },
+    {
+      "input": "{{C:literal}}",
+      "stripped": "{}",
+      "comments": ["literal"],
+      "display": "literal",
+      "compatible": false
+    },
+    {
+      "input": "text{{C:literal}}rest",
+      "stripped": "text{}rest",
+      "comments": ["literal"],
+      "display": "literal",
+      "compatible": false
+    },
+    {
+      "input": "{C:",
+      "stripped": "{C:",
+      "comments": [],
+      "display": "",
+      "compatible": false
+    },
+    {
+      "input": "a{C:unfinished",
+      "stripped": "a{C:unfinished",
+      "comments": [],
+      "display": "",
+      "compatible": false
+    },
+    {
+      "input": "{C:outer {nested}",
+      "stripped": "{C:outer {nested}",
+      "comments": [],
+      "display": "",
+      "compatible": false
+    },
+    {
+      "input": "{C:ok}{C:bad",
+      "stripped": "{C:bad",
+      "comments": ["ok"],
+      "display": "ok",
+      "compatible": false
+    }
+  ],
+  "hotp": [
+    {
+      "counter": 0,
+      "code": "755224"
+    },
+    {
+      "counter": 1,
+      "code": "287082"
+    },
+    {
+      "counter": 2,
+      "code": "359152"
+    },
+    {
+      "counter": 3,
+      "code": "969429"
+    },
+    {
+      "counter": 4,
+      "code": "338314"
+    },
+    {
+      "counter": 5,
+      "code": "254676"
+    },
+    {
+      "counter": 6,
+      "code": "287922"
+    },
+    {
+      "counter": 7,
+      "code": "162583"
+    },
+    {
+      "counter": 8,
+      "code": "399871"
+    },
+    {
+      "counter": 9,
+      "code": "520489"
+    }
+  ],
+  "totp": [
+    {
+      "algorithm": "HMAC-SHA-1",
+      "time": 59,
+      "code": "94287082"
+    },
+    {
+      "algorithm": "HMAC-SHA-1",
+      "time": 1111111109,
+      "code": "07081804"
+    },
+    {
+      "algorithm": "HMAC-SHA-1",
+      "time": 1111111111,
+      "code": "14050471"
+    },
+    {
+      "algorithm": "HMAC-SHA-1",
+      "time": 1234567890,
+      "code": "89005924"
+    },
+    {
+      "algorithm": "HMAC-SHA-1",
+      "time": 2000000000,
+      "code": "69279037"
+    },
+    {
+      "algorithm": "HMAC-SHA-1",
+      "time": 20000000000,
+      "code": "65353130"
+    },
+    {
+      "algorithm": "HMAC-SHA-256",
+      "time": 59,
+      "code": "46119246"
+    },
+    {
+      "algorithm": "HMAC-SHA-256",
+      "time": 1111111109,
+      "code": "68084774"
+    },
+    {
+      "algorithm": "HMAC-SHA-256",
+      "time": 1111111111,
+      "code": "67062674"
+    },
+    {
+      "algorithm": "HMAC-SHA-256",
+      "time": 1234567890,
+      "code": "91819424"
+    },
+    {
+      "algorithm": "HMAC-SHA-256",
+      "time": 2000000000,
+      "code": "90698825"
+    },
+    {
+      "algorithm": "HMAC-SHA-256",
+      "time": 20000000000,
+      "code": "77737706"
+    },
+    {
+      "algorithm": "HMAC-SHA-512",
+      "time": 59,
+      "code": "90693936"
+    },
+    {
+      "algorithm": "HMAC-SHA-512",
+      "time": 1111111109,
+      "code": "25091201"
+    },
+    {
+      "algorithm": "HMAC-SHA-512",
+      "time": 1111111111,
+      "code": "99943326"
+    },
+    {
+      "algorithm": "HMAC-SHA-512",
+      "time": 1234567890,
+      "code": "93441116"
+    },
+    {
+      "algorithm": "HMAC-SHA-512",
+      "time": 2000000000,
+      "code": "38618901"
+    },
+    {
+      "algorithm": "HMAC-SHA-512",
+      "time": 20000000000,
+      "code": "47863826"
+    }
+  ],
+  "contextCompilation": false
+}

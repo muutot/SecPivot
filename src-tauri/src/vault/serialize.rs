@@ -246,6 +246,7 @@ pub(crate) fn build_entry(entry: &EntryRef<'_>, group_uuid: &str) -> VaultEntry 
                 .filter(|(name, _)| !name.is_empty() && !RESERVED_FIELDS.contains(&name.as_str()))
                 .map(|(name, value)| {
                     let protected = value.is_protected()
+                        || super::otp_fields::is_otp_secret_field(name)
                         || invalid_links
                         || linked_fields
                             .as_ref()

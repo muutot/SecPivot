@@ -76,6 +76,29 @@ DeleteUnusedCustomIcons 与 `MainForm_Functions.cs` 的 ShowDbMntncResults。
 状态仅含不透明身份和通用阶段，来源设置确认结束后才显示；关闭/切库/epoch
 变化清理，旧 finally 不能清新窗口。合成picker5组/activity五阶段与陈旧来源/busy/close/来源确认门禁、配置与实际主题窄屏通过；真实原生dialog/WebView/provider待验。
 
+`UI.ShowAdvAutoTypeCommands` 与 `UI.AutoTypeCtxFlags` 已通过13–18固定批次组合验证。
+本地官方 `MainForm.cs::vAdvSeq` 的前8个配方用于高级条目菜单；用户名/密码
+可单填、带Enter或隔一/两次Tab，默认菜单关闭。另两HOTP/TOTP动作走独立
+原生命令，不把验证码或种子传入renderer序列。HOTP快照失败回滚；成功消耗后
+即使回放取消/失败也回复未保存状态。现有HmacOtp、TimeOtp/otp字段以及
+官方EntryUtil的HmacOtp-/TimeOtp-四种Secret编码/分离参数已开发，按显式种类
+选择，HOTP只推进对应计数器。非法参数/溢出拒绝属于安全增强；完整SprEngine
+OTP占位符仍待实现；8个配方和2种类顺序已直接核对官方菜单数组。普通totp_code也已改为同时
+回复HOTP未保存快照，快照失败回滚，前端按原库/epoch发布。
+`AceUI.cs` 默认mask为标题/用户名/网址/序列(0x2b)；本端支持这些和备注，
+剔除密码位，序列评论位已接入。重要!注释优先，启用时从序列预览移除注释。
+picker原生只投影所选raw metadata，不展开REF/密码，
+每项<=4096 UTF-8 bytes；序列原文可能含用户自行写入的文字，应按其原文处理。
+显示裁剪不影响实际原生序列/token/模式或replay。菜单view/native epoch与
+平台/忙碌/关闭/重载复验已接入；128mask配置/native DTO、实际service的来源/乱序发布、长文本和12组设置/选择框主题窄屏键盘预览通过。真实菜单/WebView/OS输入仍待验。
+
+{C:...}原文/嵌套括号注释也已接入回放：REF扩展前移除，不执行注释内命令；
+双开括号保留字面量，未闭合拒绝。注释显示不展开引用，用户原文仍需按其内容处理。
+
+官方oracle执行真实GetOtpSecret/RemoveComments body与KeePassLib OTP函数；26种子和17注释包含保留的差异样本，兼容子集18种子/11注释、10HOTP和18TOTP通过。官方双开括号仍移除注释、未闭合保留原文、picker可Compile REF；本端保留双开字面量、未闭合拒绝、只显示raw。官方Hex非法nibble变0、Base32拒绝空白/连字符且内部padding语义不同；本端严格Hex、宽容Base32分隔。官方非法数字默认/计数溢出wrap/计数保护改普通值，本端拒绝/checked_add/保留保护。这些差异不能称为完整SprEngine一致。
+
+统一前端872项组合通过；原生1293项首轮1292通过/1失败，既有URI100ms原样隔离通过，ACL2项通过。Clippy一处等价修复后仅OTP14项/Clippy续跑；类型/合同与B盘867文件同字节archive构建通过。失败及复用证据封存在`.workbuddy/todo-verification/batches-13-18-*`；官方/原生KDBX/合成UI证据不等于真实Windows/WebView、焦点/输入、共享剪贴板或Android/provider互操作。
+
 HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
 Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；

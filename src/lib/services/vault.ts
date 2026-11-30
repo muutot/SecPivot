@@ -4,6 +4,8 @@ import { isAndroid, isTauriRuntime, appSettings, RECENT_FILES_MAX } from "$lib/s
 import type {
   VaultState,
   QuickFindResult,
+  AutoTypeOtpKind,
+  AutoTypeOtpResult,
   VaultGroup,
   VaultEntry,
   EntryInput,
@@ -30,6 +32,7 @@ import type {
   GroupMeta,
   CreateVaultRequest,
   TotpCode,
+  OtpCodeResult,
   HistoryVersion,
   HistoryEntryPropertyPair,
   HistorySelection,
@@ -249,6 +252,7 @@ interface VaultStore {
   cancelFavicons: (sessionId?: string | null) => Promise<void>;
   toggleFavorite: (uuid: string) => Promise<VaultState>;
   autoType: (uuid: string, sequence?: string, requestId?: string) => Promise<void>;
+  autoTypeOtp: (uuid: string, kind: AutoTypeOtpKind) => Promise<AutoTypeOtpResult["status"]>;
   saveAttachment: (uuid: string, name: string, dest: string) => Promise<void>;
   previewAttachment: (uuid: string, name: string) => Promise<AttachmentPreview>;
   openAttachmentTemp: (uuid: string, name: string) => Promise<TempAttachmentRef>;
@@ -1691,7 +1695,12 @@ export const vault: VaultStore = {
   /** Compute the entry's current TOTP/HOTP/Steam code with its validity window. */
   async totpCode(uuid: string): Promise<TotpCode> {
     if (isTauriRuntime()) {
-      return invokeSession<TotpCode>("totp_code", { uuid });
+      const sessionId = captureSessionId();
+      const epoch = captureSessionEpoch(sessionId);
+      const result = await invokeSession<OtpCodeResult>("totp_code", { uuid }, sessionId);
+      if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+      if (result.state) commitSessionStateAtEpoch(sessionId, epoch, result.state);
+      return result.code;
     }
     const current = browserState ?? (await ensureBrowserLoaded());
     const entry = findEntry(current.root, uuid);
@@ -1917,6 +1926,23 @@ export const vault: VaultStore = {
   async autoType(uuid: string, sequence?: string, requestId?: string): Promise<void> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featAutotype");
     await invokeSession<void>("auto_type", { uuid, sequence, requestId });
+  },
+
+  async autoTypeOtp(uuid: string, kind: AutoTypeOtpKind): Promise<AutoTypeOtpResult["status"]> {
+    if (!isTauriRuntime() || isAndroid()) throw browserUnsupported("browser.featAutotype");
+    if (kind !== "hotp" && kind !== "totp") throw new Error(t(lang(), "autoType.otpFailed"));
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const result = await invokeSession<AutoTypeOtpResult>(
+      "auto_type_otp",
+      { uuid, kind },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    // Consume publication before reporting replay failure: HOTP remains dirty
+    // even when a target disappeared or input was refused after preparation.
+    if (result.state) commitSessionStateAtEpoch(sessionId, epoch, result.state);
+    return result.status;
   },
 
   async saveAttachment(uuid: string, name: string, dest: string): Promise<void> {

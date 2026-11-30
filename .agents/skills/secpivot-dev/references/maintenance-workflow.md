@@ -212,6 +212,20 @@ including unwind; it does not inspect released memory or prove process erasure.
 Both disposable offline Cargo fixtures use the shared target serially, enforce
 resolved cleanup roots, and run in the unified gate before ordinary Rust tests.
 
+`npm run test:autotype-otp-command` adds five serial synthetic groups against
+the complete current auto_type_otp command body. Only command attributes/Tauri
+import roots adapt; window/vault/replay are seams. Admission/pre-cancel refuse
+preparation, and consumed HOTP state survives later cancel/window/minimize/replay
+refusal. Binding/minimize/replay order and nonmutating TOTP status paths execute
+in a disposable std-only offline Cargo project with validated cleanup roots.
+It sends no OS input, accesses no shared clipboard, and does not prove native
+IPC or complete SprEngine semantics. Native OTP tests separately use synthetic
+KDBX save/reopen, actual snapshot/pending-reload rollback and official/RFC oracles.
+On this workstation frontend builds use a byte-identical B: archive alongside
+locked dependencies; cross-volume C: node_modules junctions produce invalid
+Rolldown output paths. Keep failed build evidence and verify archive/source
+bytes rather than changing dependencies or production paths to bypass the gate.
+
 - Audit evidence paths become immutable once their hashes are recorded. Use
   separate red/green artifact names and archive or remove temporary emitters
   before running ordinary tests again. Verify earlier hashes before sealing the

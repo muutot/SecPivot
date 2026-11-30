@@ -295,6 +295,10 @@ export interface GeneralSettings {
   showDbMaintenanceResultsDialog: boolean;
   /** KeePass UI.ShowImportStatusDialog; indeterminate status during import. */
   showImportStatusDialog: boolean;
+  /** KeePass UI.ShowAdvAutoTypeCommands; fixed advanced credential recipes. */
+  showAdvAutoTypeCommands: boolean;
+  /** Supported AceAutoTypeCtxFlags; title mandatory, password column excluded. */
+  autoTypeCtxFlags: number;
   recentFiles: string[];
   /** Readable display names for recent-file paths without a usable file name (Android content URIs). */
   recentFileNames: Record<string, string>;

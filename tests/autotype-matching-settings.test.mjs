@@ -92,7 +92,26 @@ test("settings and desktop dispatch are wired to the shared native preference-aw
   assert.match(panel, /updateIntegration\("autoTypeMatching"/);
   assert.match(panel, /<SettingToggleCard/);
   const native = readFileSync("src-tauri/src/lib.rs", "utf8");
-  assert.match(native, /session\.prepare_global_autotype\(&window_title, &options, &session_id\)/);
+  assert.match(
+    native,
+    /fn handle_global_hotkey\(app: &tauri::AppHandle\) \{\s*handle_matching_autotype_hotkey\(app, vault::AutoTypeMode::Default\);\s*\}/,
+  );
+  assert.match(
+    native,
+    /fn handle_password_hotkey\(app: &tauri::AppHandle\) \{\s*handle_matching_autotype_hotkey\(app, vault::AutoTypeMode::Password\);\s*\}/,
+  );
+  assert.match(
+    native,
+    /fn handle_matching_autotype_hotkey\(app: &tauri::AppHandle, mode: vault::AutoTypeMode\) \{\s*let Some\(\(options, flags\)\) = configured_autotype_picker\(app\) else \{\s*return;\s*\};/,
+  );
+  assert.match(
+    native,
+    /session\.prepare_global_autotype_with_columns\(\s*&window_title,\s*&options,\s*&session_id,\s*mode,\s*flags,\s*\)/,
+  );
+  assert.match(
+    native,
+    /fn configured_autotype_picker\(\s*app: &tauri::AppHandle,\s*\) -> Option<\(config::AutoTypeMatchingSettings, u32\)> \{\s*app\.try_state::<ConfigStore>\(\)\?\.get\(\)\.ok\(\)\.map\(\|settings\| \{\s*\(\s*settings\.integration\.auto_type_matching,\s*settings\.general\.auto_type_ctx_flags,\s*\)\s*\}\)\s*\}/,
+  );
   assert.match(native, /guard\.autotype_match_candidates_with_options\(&window_title, &options\)/);
   assert.match(native, /candidates\.len\(\) == 1 && !options\.always_show_selection/);
   assert.match(

@@ -13,12 +13,12 @@ const stripTests = (source) => {
   return source.slice(0, end);
 };
 let autotype = stripTests(read("src-tauri/src/platform/autotype.rs"));
-for (const name of ["replay", "safety"]) {
-  const marker = `mod ${name};`;
+for (const name of ["comments", "replay", "safety"]) {
+  const marker = name === "comments" ? `pub(crate) mod ${name};` : `mod ${name};`;
   assert.equal(autotype.split(marker).length, 2);
   autotype = autotype.replace(
     marker,
-    `mod ${name} {\n${stripTests(read(`src-tauri/src/platform/autotype/${name}.rs`))}\n}`,
+    `mod ${name} {\n${stripTests(read(`src-tauri/src/platform/autotype/${name}.rs`)).replace(/^\/\/!.*\n/gm, "")}\n}`,
   );
 }
 const focus = read("src-tauri/src/platform/focus.rs");

@@ -80,6 +80,7 @@ npm run test:clipboard-write
 npm run test:entry-menu-focus
 npm run test:autotype-safety-window
 npm run test:autotype-replay
+npm run test:autotype-otp-command
 npm run test:window-search
 npm run test:maintenance-persistence
 npm run test:entry-menu-publication

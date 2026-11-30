@@ -10,7 +10,7 @@ use crate::platform::shield;
 use crate::vault;
 use crate::vault::{
     AttachmentInput, EntryAutoTypeInput, EntryInput, EntryPatch, HistoryVersion, ImportEntryInput,
-    TotpCode, VaultOpenResult, VaultSession, VaultSessions, VaultState,
+    OtpCodeResult, VaultOpenResult, VaultSession, VaultSessions, VaultState,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -1113,12 +1113,12 @@ pub(crate) fn totp_code(
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     uuid: String,
-) -> Result<TotpCode, String> {
+) -> Result<OtpCodeResult, String> {
     with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.totp_code(&uuid),
+        |target| target.totp_code_with_state(&uuid),
     )
 }
 

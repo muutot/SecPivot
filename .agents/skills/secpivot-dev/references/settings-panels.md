@@ -10,6 +10,27 @@ apply immediately via updateGeneral; there is no content draft or save action.
 Defaults retain the current preview typography and wrapped lines. The font
 reset changes only font settings, leaving wrap independent. Nested Escape and both-locale dark/light/custom/320px synthetic checks pass; actual WebView attachment/provider behavior remains unverified.
 
+ShowAdvAutoTypeCommands also exposes HOTP/TOTP entry-menu actions. Existing
+SettingToggleCard text explains Enter submission and HOTP consumption even when
+later input stops; saving retains the counter. No new control/CSS is added.
+OTP absence and read-only HOTP disable their respective actions; native kind
+selection and fixed failure messages avoid displaying seed/parser details.
+Availability/source publication and native kind/consumption checks pass. Real menu/WebView/input remains unverified.
+
+AutoTypeSettingsPanel reuses SettingToggleCard for ShowAdvAutoTypeCommands and
+AutoTypePickerColumns for five compact shared setting-row/Toggle preferences.
+Title remains fixed; enable changes apply to next native request, hiding to the
+current picker too. Advanced submenu recipes label Enter explicitly as submit.
+AutotypePickDialog reuses its existing small ModalShell/list/button chrome,
+adds one-line metadata with existing font/color tokens, and list-local direction/
+Home/End focus scrolling. Shared updateGeneral takes(key,value), never an object patch; the listbox has tabindex=-1 while options retain their Tab order. Three-theme1280/320px synthetic keyboard/long-text previews pass.
+
+The fifth optional row controls ColSequenceComments(0x40). Picker comments use
+the existing autotype-pick-meta/label classes; ! comments take display priority,
+and enabled comments are removed from sequence preview. Text stays raw and no
+password/REF is read. Shared cards/rows/Toggle and current theme metrics stay in
+use; raw-comment/native-mask tests and synthetic theme/narrow/keyboard inspection pass. Official picker REF compilation and real WebView remain unverified.
+
 AutoTypeSettingsPanel includes matching preferences plus three AutoTypeSafety
 toggles and an independent abort-window list draft. All use existing settings
 cards/TextField/Button/Feedback; there is no new CSS or semantic token.

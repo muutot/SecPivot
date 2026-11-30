@@ -979,6 +979,7 @@ impl VaultSession {
                         })
                         .map(|(name, value)| {
                             let protected = value.is_protected()
+                                || super::otp_fields::is_otp_secret_field(name)
                                 || links.is_err()
                                 || links
                                     .as_ref()
