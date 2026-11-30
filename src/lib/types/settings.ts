@@ -108,6 +108,10 @@ export interface RemoteProfile {
 
 export interface SecuritySettings {
   autoLockMinutes: number;
+  /** Session-wide input inactivity; Windows only, seconds, 0 disables. */
+  lockAfterGlobalSeconds: number;
+  exitInsteadOfLockingAfterTime: boolean;
+  alwaysExitInsteadOfLocking: boolean;
   clipboardClearSeconds: number;
   minimizeToTray: boolean;
   /** Lock the vault when the main window is hidden to the system tray

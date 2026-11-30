@@ -1,0 +1,21 @@
+{
+  "assembly": "xml-official-library, Version=2.59.0.0, Culture=neutral, PublicKeyToken=null",
+  "origin": "Exact complete KeePass 2.59 parameter parser and PerformTextTransforms bodies, literal identity seams",
+  "cases": 54,
+  "compatibleLiteralCases": 49,
+  "differences": 5,
+  "officialSource": "xml-official-source/KeePass2.x-VS2022/KeePass/Util/Spr/SprEngine.cs",
+  "officialSourceSha256": "56d233d10b58b63761418adb15f874be920b8fbe77733b7a55ab5d2deeec5902",
+  "helperSourceSha256": "13fb31f74dad4836bdd2b36900a0a8a54025f5e06bc328ece2b7ecda03052f2e",
+  "helperExecutableSha256": "bc2aed304a86fcf2e70be2b3201816e0874c07807a529ae6e6b5466a1aeec6aa",
+  "librarySha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0",
+  "rawOutputSha256": "ce41f1ed64de3bd46638d657f5f62159dea93583987b7e53dc6a09c96d01de5f",
+  "receiptSha256": "c9741ed33e3e4bc91ee8c36e40be3e35bcc89631e75fe7f034107923e6c91193",
+  "fixtureSha256": "695f8845f13ad0bf9632c4cb2dd166df87cbfeb51a8af87d252e573d6449befe",
+  "boundaries": [
+    "Exact complete official parameter parser and text-transform bodies with real KeePassLib UTF-8/Hex and .NET Uri; only literal inputs",
+    "CompileInternal and TransformContent are explicit identity seams, not recursive SprEngine or Auto-Type escaping",
+    "No real credentials, vaults, provider, GUI, native clipboard or OS input",
+    "Strict invalid-percent/UTF-8 refusals and URI punctuation dialect remain explicit differences"
+  ]
+}

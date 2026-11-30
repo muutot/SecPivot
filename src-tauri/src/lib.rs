@@ -27,6 +27,7 @@ mod entry_menu;
 mod exit;
 #[cfg(desktop)]
 mod hotkey_check;
+mod idle_lock;
 mod keyfile_search;
 #[cfg(desktop)]
 mod loopback;
@@ -532,6 +533,7 @@ pub fn run() {
             app.manage(Mutex::new(VaultSession::default()));
             app.manage(VaultSessions::default());
             app.manage(system_lock::SystemLockState::default());
+            app.manage(idle_lock::IdleLockState::default());
             system_lock::install(app.handle());
             app.manage(commands::QuickFindState::default());
             app.manage(commands::EntryListValuesState::default());
@@ -645,6 +647,8 @@ pub fn run() {
             #[cfg(desktop)]
             window_search::prepare_open_window_minimize,
             system_lock::system_lock_capabilities,
+            idle_lock::global_idle_lock_supported,
+            idle_lock::global_idle_lock_request,
             #[cfg(desktop)]
             window_search::complete_open_window_minimize,
             #[cfg(desktop)]

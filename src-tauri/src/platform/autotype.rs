@@ -10,6 +10,9 @@
 //!   native terminal projections too. DB_PATH/DIR/NAME/BASENAME/EXT, legacy
 //!   DOCDIR, APPDIR, ENV_DIRSEP and Windows ENV_PROGRAMFILES_X86 use lexical
 //!   native paths; no general environment/clipboard/run commands.
+//!   `{T-CONV:/Text/base64/}`, `hex`, `uri` and strict UTF-8 `uri-dec`
+//!   compile read-only field parameters and insert terminal literal text.
+//!   Nested transforms, Raw/key tokens and deferred HOTP parameters are rejected.
 //!   Stateful HOTP finalization is required before replay; the pure key parser
 //!   does not read the vault or consume counters.
 //!   (`{REF:U@I:46C9...}` inserts the user name of the entry whose UUID
@@ -594,6 +597,9 @@ pub(crate) fn run_sequence_admitted(
         .map_err(|_| AutotypeError::Input("AUTOTYPE_THREAD_UNAVAILABLE".into()))?;
     Ok(())
 }
+
+#[cfg(test)]
+mod text_transform_tests;
 
 #[cfg(test)]
 mod tests {

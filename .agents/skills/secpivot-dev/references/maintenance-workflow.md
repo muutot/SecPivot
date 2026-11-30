@@ -127,6 +127,17 @@ The fixture uses one queued blocker and tiny values; it never reads released mem
 user vaults, native providers or the shared clipboard. Source-ref remains an
 explicit audit comparison; ordinary verification always extracts current sources.
 
+The idle/exit fixture extracts complete idle_lock, exit, close_all_vaults and
+close_workspace_for_idle bodies. Only native/API/cfg roots adapt; synthetic
+timestamps, config/registry, dialog and clipboard seams exercise21 groups under
+two selectors. Legacy list/system and values-command fixtures use disabled idle/
+exit refusal seams solely to compile their original tests; those seams are not
+exit evidence. Replay copies values/transforms.rs and selects the production
+locked base64 0.22.1 when multiple versions exist. Strict lock flush requires
+synthetic set_config acknowledgement too. Official literal T-CONV fixtures
+retain full source-body/executable/library/output hashes and explicit URI
+differences; identity compilation/content seams do not prove full SprEngine.
+
 ## Browser vs desktop truth
 
 `npm run test:maintenance-persistence` extracts the complete current maintenance

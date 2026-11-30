@@ -19,10 +19,18 @@ for (const name of ["comments", "metadata", "paths", "values", "replay", "safety
     ? `pub(crate) mod ${name};`
     : `mod ${name};`;
   assert.equal(autotype.split(marker).length, 2);
-  autotype = autotype.replace(
-    marker,
-    `mod ${name} {\n${stripTests(read(`src-tauri/src/platform/autotype/${name}.rs`)).replace(/^\/\/!.*\n/gm, "")}\n}`,
+  let production = stripTests(read(`src-tauri/src/platform/autotype/${name}.rs`)).replace(
+    /^\/\/!.*\n/gm,
+    "",
   );
+  if (name === "values") {
+    const transforms = stripTests(
+      read("src-tauri/src/platform/autotype/values/transforms.rs"),
+    ).replace(/^\/\/!.*\n/gm, "");
+    assert.equal(production.split("mod transforms;").length, 2);
+    production = production.replace("mod transforms;", `mod transforms {\n${transforms}\n}`);
+  }
+  autotype = autotype.replace(marker, `mod ${name} {\n${production}\n}`);
 }
 const focus = read("src-tauri/src/platform/focus.rs");
 const focusStart = focus.indexOf("pub(crate) fn send_text_to_foreground_admitted(");
@@ -71,6 +79,9 @@ const version = (name) => {
   assert(match, name);
   return match[1];
 };
+// The lock contains several base64 releases; use the production 0.22 series.
+const base64Version = lock.match(/^name = "base64"\nversion = "(0\.22\.[^"]+)"$/m)?.[1];
+assert(base64Version, "Missing locked production base64 0.22");
 const temporaryRoot = realpathSync(tmpdir());
 const workspace = mkdtempSync(join(temporaryRoot, "secpivot-autotype-replay-"));
 try {
@@ -80,7 +91,7 @@ try {
   writeFileSync(join(workspace, "Cargo.lock"), lockBytes);
   writeFileSync(
     join(workspace, "Cargo.toml"),
-    `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = "=${version("uuid")}"\nchrono = "=${version("chrono")}"\nurl = "=${version("url")}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
+    `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = "=${version("uuid")}"\nchrono = "=${version("chrono")}"\nurl = "=${version("url")}"\nbase64 = "=${base64Version}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
   const result = spawnSync(
     "cargo",

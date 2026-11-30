@@ -14,6 +14,28 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 #[derive(Default)]
 pub(crate) struct ExitGate(AtomicU8);
 impl ExitGate {
+    fn approve_lock(&self, timed: bool) -> bool {
+        self.0
+            .compare_exchange(
+                0,
+                if timed { 4 } else { 3 },
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            )
+            .is_ok()
+    }
+    fn consume_lock_approval(&self) -> Option<bool> {
+        for (state, timed) in [(3, false), (4, true)] {
+            if self
+                .0
+                .compare_exchange(state, 0, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
+                return Some(timed);
+            }
+        }
+        None
+    }
     fn begin(&self) -> bool {
         self.0
             .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
@@ -30,6 +52,37 @@ impl ExitGate {
     fn reset(&self) {
         self.0.store(0, Ordering::Release);
     }
+}
+
+/// A completed lock may exit only its now-empty workspace. This approval never
+/// falls back to closing sessions that opened after that lock transaction.
+pub(crate) fn request_after_lock(app: &tauri::AppHandle, timed: bool) -> bool {
+    let Ok((_, exit_after_time, always_exit)) = app.state::<ConfigStore>().idle_lock_preferences()
+    else {
+        return false;
+    };
+    if !(always_exit || timed && exit_after_time) {
+        return false;
+    }
+    {
+        let active = app.state::<Mutex<VaultSession>>();
+        let Ok(active) = active.try_lock() else {
+            return false;
+        };
+        if active.is_open()
+            || !app
+                .state::<VaultSessions>()
+                .close_session_ids()
+                .is_ok_and(|ids| ids.is_empty())
+        {
+            return false;
+        }
+    }
+    if !app.state::<ExitGate>().approve_lock(timed) {
+        return false;
+    }
+    app.exit(0);
+    true
 }
 
 struct Attempt {
@@ -50,6 +103,27 @@ pub(crate) fn handle_request(
     code: Option<i32>,
 ) {
     let gate = app.state::<ExitGate>();
+    if let Some(timed) = gate.consume_lock_approval() {
+        let approved = app
+            .state::<ConfigStore>()
+            .idle_lock_preferences()
+            .is_ok_and(|(_, after_time, always)| always || timed && after_time);
+        if approved {
+            if let Ok(active) = app.state::<Mutex<VaultSession>>().lock() {
+                if !active.is_open()
+                    && app
+                        .state::<VaultSessions>()
+                        .close_session_ids()
+                        .is_ok_and(|ids| ids.is_empty())
+                {
+                    let _ = crate::commands::clipboard::clear_our_copy_on_exit(app);
+                    return;
+                }
+            }
+        }
+        api.prevent_exit();
+        return;
+    }
     if gate.consume_approval() {
         // An open may finish after the close transaction. Such a new session
         // must pass the same close gate instead of exiting under its feet.

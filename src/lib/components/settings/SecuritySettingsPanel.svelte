@@ -20,6 +20,20 @@
 
   let s = $state($appSettings);
   let exitClipboardSupported = $state(false);
+  let globalIdleSupported = $state(false);
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("global_idle_lock_supported")
+        .then((supported) => {
+          if (!disposed) globalIdleSupported = supported === true;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
   let systemLockCapabilities = $state({
     sessionSwitch: false,
     suspend: false,
@@ -107,6 +121,54 @@
       onchange={(value) => change("autoLockMinutes", value)}
     />
 
+    {#if !isMobile()}
+      <section class="setting-card">
+        <div class="setting-heading">
+          <span class="setting-icon"><AppIcon name="clock" size={17} /></span>
+          <div class="heading-inline">
+            <div>
+              <strong>{t(lang, "security.globalIdleLock")}</strong>
+              <p>{t(lang, "security.globalIdleLockDesc")}</p>
+            </div>
+            <div class="master-key-tries-control">
+              <TextField
+                type="number"
+                numeric
+                size="control"
+                min={0}
+                max={86_400}
+                step={1}
+                value={String(security.lockAfterGlobalSeconds)}
+                ariaLabel={t(lang, "security.globalIdleLock")}
+                disabled={!globalIdleSupported}
+                oninput={(event) => {
+                  const value = Number(event.currentTarget.value);
+                  if (Number.isInteger(value) && value >= 0 && value <= 86_400)
+                    change("lockAfterGlobalSeconds", value);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+      <SettingToggleCard
+        icon="lock"
+        label={t(lang, "security.exitInsteadOfLockingAfterTime")}
+        description={t(lang, "security.exitInsteadOfLockingAfterTimeDesc")}
+        checked={security.exitInsteadOfLockingAfterTime}
+        disabled={!isTauriRuntime()}
+        onchange={(checked) => change("exitInsteadOfLockingAfterTime", checked)}
+      />
+      <SettingToggleCard
+        icon="lock"
+        label={t(lang, "security.alwaysExitInsteadOfLocking")}
+        description={t(lang, "security.alwaysExitInsteadOfLockingDesc")}
+        checked={security.alwaysExitInsteadOfLocking}
+        disabled={!isTauriRuntime()}
+        onchange={(checked) => change("alwaysExitInsteadOfLocking", checked)}
+      />
+    {/if}
+
     <SettingToggleCard
       icon="shield"
       label={t(lang, "security.minimizeTray")}
@@ -129,6 +191,7 @@
       label={t(lang, "security.minimizeAfterLocking")}
       description={t(lang, "security.minimizeAfterLockingDesc")}
       checked={security.minimizeAfterLocking}
+      disabled={security.alwaysExitInsteadOfLocking && isTauriRuntime() && !isMobile()}
       onchange={(checked) => change("minimizeAfterLocking", checked)}
     />
 

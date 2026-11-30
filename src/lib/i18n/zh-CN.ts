@@ -365,6 +365,8 @@ export const zhCN = {
   "editor.customForeground": "自定义前景色",
   "editor.clearForeground": "清除前景色",
   "editor.autotypeEnabled": "启用自动填充",
+  "editor.autotypeConversionHint":
+    "文本转换：{T-CONV:/{USERNAME}/base64/}，也支持 hex、uri、uri-dec。转换结果为普通文本；参数内不支持按键、嵌套转换或 HOTP。",
   "editor.defaultSequence": "默认序列",
   "editor.windowAssoc": "窗口关联",
   "editor.assocWindowPh": "窗口标题（* 通配）",
@@ -955,6 +957,15 @@ export const zhCN = {
   "security.clearOnLockDesc": "锁定数据库时立即清除剪贴板中的密码",
   "security.minimizeTray": "关闭窗口时最小化到托盘",
   "security.minimizeTrayDesc": "点击关闭按钮转入系统托盘而非退出",
+  "security.globalIdleLock": "系统空闲后锁定",
+  "security.globalIdleLockDesc":
+    "Windows 当前会话的输入空闲时间，单位秒，0 为关闭。启用或工作区变化时重新计时，界面挂起可能延迟保存与锁定请求。",
+  "security.exitInsteadOfLockingAfterTime": "空闲超时后退出",
+  "security.exitInsteadOfLockingAfterTimeDesc":
+    "应用或系统空闲超时后，按保存／放弃／取消流程关闭全部数据库，再退出。取消或保存失败时保留工作区。",
+  "security.alwaysExitInsteadOfLocking": "锁定时退出应用",
+  "security.alwaysExitInsteadOfLockingDesc":
+    "手动、失焦、托盘、系统及复制后锁定均按现有确认流程关闭全部数据库，再退出。取消或保存失败时保留工作区。",
   "security.lockOnMinimizeTray": "最小化到托盘时锁定",
   "security.lockOnMinimizeTrayDesc": "窗口转入托盘时立即锁定数据库（需先启用最小化到托盘）",
   "security.lockAfterAction": "复制后自动锁定",

@@ -712,6 +712,18 @@ pub struct KeyboardSettings {
     pub shortcuts: HashMap<String, String>,
 }
 
+fn deserialize_idle_seconds<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<u32, D::Error> {
+    // JSON has one numeric domain in the renderer. Treat integral decimal /
+    // exponent forms like Number.isInteger, including values beyond u64.
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_f64()
+        .filter(|value| value.is_finite() && value.fract() == 0.0 && *value >= 0.0)
+        .map(|value| value.min(86_400.0) as u32)
+        .unwrap_or(0))
+}
+
 fn deserialize_system_lock_bool<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<bool, D::Error> {
@@ -724,6 +736,12 @@ fn deserialize_system_lock_bool<'de, D: serde::Deserializer<'de>>(
 #[serde(rename_all = "camelCase", default)]
 pub struct SecuritySettings {
     pub auto_lock_minutes: i32,
+    #[serde(deserialize_with = "deserialize_idle_seconds")]
+    pub lock_after_global_seconds: u32,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub exit_instead_of_locking_after_time: bool,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub always_exit_instead_of_locking: bool,
     pub clipboard_clear_seconds: i32,
     #[serde(default = "default_true")]
     pub minimize_to_tray: bool,
@@ -793,6 +811,9 @@ impl Default for SecuritySettings {
     fn default() -> Self {
         Self {
             auto_lock_minutes: 5,
+            lock_after_global_seconds: 0,
+            exit_instead_of_locking_after_time: false,
+            always_exit_instead_of_locking: false,
             clipboard_clear_seconds: 20,
             minimize_to_tray: true,
             lock_on_minimize_to_tray: false,
@@ -1868,6 +1889,8 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         .collect();
 
     config.security.auto_lock_minutes = clamp_i32(config.security.auto_lock_minutes, 0, 240, 5);
+    config.security.lock_after_global_seconds =
+        config.security.lock_after_global_seconds.min(86_400);
     config.security.clipboard_clear_seconds =
         clamp_i32(config.security.clipboard_clear_seconds, 0, 600, 20);
     // Boundary-clamp (not clamp_i32's fallback) to match the frontend's

@@ -1,5 +1,40 @@
 # Project Structure and Runtime Surfaces
 
+The fixed37–42 composite gate covers911 source files and915 frontend tests
+(906 retained unchanged successes plus9 affected checks). Native1340 tests combine
+1331 retained successes,8 affected transform checks and1 isolated unchanged URI
+check; ACL2/bins/docs also pass. Ten new native groups cover config reload and
+terminal conversions;21 complete-production synthetic groups exercise idle
+timestamps, tickets, close admission and guarded exit. Repaired replay14, values
+command15 and list/system29 groups pass. Eighteen mounted Security/Editor previews
+cover light/dark/custom at1280/320px, support/refusal, numeric writes and exit masks.
+Official complete parameter-parser/text-transform bodies execute54 literal cases:
+49 agree,4 invalid percent/UTF-8 cases deliberately refuse and legacy .NET URI
+punctuation differs. CompileInternal/TransformContent remain identity seams.
+Original failures and exact supporting-source reuse remain recorded; this is not
+one green verify. Real Windows/WebView/exit/input/clipboard, other-platform idle,
+complete SprEngine/.NET Uri/client compatibility and process erasure remain partial.
+
+Batch40–42 (bounded composite checks passed): platform/autotype/values.rs recognizes
+T-CONV before ordinary inner-brace scanning; values/transforms.rs parses the
+two source parameters, resolves only known read-only fields and encodes terminal
+UTF-8 text. Existing vault/autotype_values.rs ordinary/picker/global/native-menu
+compilation routes apply it without new commands/DTO/settings. EntryEditorDialog
+uses its existing field-hint for a bilingual sequence example. Integration
+retains earlier autotype/finalization code and committed13–18 modules alongside
+cumulative37–39 docs/i18n; native/fixture and mounted preview checks pass.
+
+Batch37–39 (bounded composite checks passed): `idle_lock.rs` owns session input-stamp
+observations and one complete-workspace UUID ticket. Native commands
+global_idle_lock_supported/global_idle_lock_request are main-only; a blocking
+worker polls only scalar GetLastInputInfo/GetTickCount64. The main layout's
+services/global-idle-lock.ts keeps one poll in flight across settings routes;
+TCATO/mobile do not install it. `exit.rs` adds guarded lock approvals distinct
+from ordinary exit approvals, refusing later-opened sessions rather than closing
+them. `commands/vault.rs` and native entry_menu.rs choose exit only after the
+existing close transaction succeeds. Integration retains31's vaultClosePending
+and all earlier Auto-Type/entry-menu changes; composite checks pass.
+
 vault/entry_list.rs owns bounded public-field projections and destination-field
 cycle frames; commands/entry_list.rs owns one cancellable main-window blocking
 read. services/entry-list-values.ts owns viewport state and bounded retries.

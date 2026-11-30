@@ -130,6 +130,12 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
 
 ### AceColumnType 枚举（22 种列类型）
 
+Auto-Type 纯文本编译扩展（非新增 Ace 配置字段）：第40–42批已完成有界组合验证
+T-CONV 的 UTF-8 Base64/Hex、URI编码和严格URI解码，标准/S:/REF等只读
+参数与所有 native 编译入口共用；Raw/动态格式/嵌套转换/HOTP参数拒绝，
+49项官方literal一致，5项严格错误/旧.NET URI标点差异保留；
+完整 SprEngine/.NET Uri 不等价，真实平台仍待验。
+
 Title · UserName · Password · Url · Notes · CreationTime · LastModificationTime · LastAccessTime · ExpiryTime · Uuid · Attachment · CustomString · PluginExt · OverrideUrl · Tags · ExpiryTimeDateOnly · Size · HistoryCount · AttachmentCount · LastPasswordModTime · AutoTypeEnabled · AutoTypeSequences
 
 SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/modified/expires/size + historyCount/attachmentCount/autoTypeEnabled/overrideUrl/uuid（B1 批次五种，默认隐藏 + custom:*），外加 lastAccessTime / attachment / lastPasswordModTime / autoTypeSequences（本次补齐）。`lastAccessTime` 直接取 `Times.LastAccess`；`lastPasswordModTime` 按官方 `EntryUtil.GetLastPasswordModTime` 从历史快照反推（当前密码与历史一致则继续向前，取最旧一致快照的时间；无历史时回退到条目修改时间），仅时间值入快照、密码不外泄。KeePass 的 CustomString（用自定义列 `custom:*` 覆盖）、PluginExt（通用插件元数据只读，不单独列展示）与 ExpiryTimeDateOnly（沿用 `expires` 的日期展示）不再列为缺失。
@@ -218,9 +224,9 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— SecPivot 仅
 | LockOnSuspend                 | false | ⚠️ security.lockOnSuspend：Windows挂起通知/异步保存锁定已开发；不保证挂起前完成，34–36待统一验证                                             |
 | LockOnRemoteControlChange     | false | ⚠️ security.lockOnRemoteControlChange：远程连接/断开/控制通知的票据/适配器合成/组件验证通过；真实WTS/WebView待验                             |
 | LockAfterTime                 | 0     | ✅ `autoLockMinutes`（秒 vs 分，单位不同）                                                                                                   |
-| LockAfterGlobalTime           | 0     | ❌ 全局空闲锁                                                                                                                                |
-| ExitInsteadOfLockingAfterTime | false | ❌                                                                                                                                           |
-| AlwaysExitInsteadOfLocking    | false | ❌                                                                                                                                           |
+| LockAfterGlobalTime           | 0     | ⚠️ security.lockAfterGlobalSeconds：Windows会话输入时间戳/一次性完整工作区票据，37–42配置/完整生产合成/组件组合验证通过；真实平台待验        |
+| ExitInsteadOfLockingAfterTime | false | ⚠️ security.exitInsteadOfLockingAfterTime：应用/系统空闲关闭后受守卫退出，合成控制通过；真实退出待验                                         |
+| AlwaysExitInsteadOfLocking    | false | ⚠️ security.alwaysExitInsteadOfLocking：共享锁定与原生条目菜单关闭后退出，取消保留工作区，合成控制通过；真实退出待验                         |
 
 ### AceMasterPassword（3）
 

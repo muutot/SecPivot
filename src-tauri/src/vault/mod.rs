@@ -9,6 +9,8 @@ pub(crate) mod autotype_matching;
 mod autotype_otp;
 #[cfg(test)]
 mod autotype_snapshot_tests;
+#[cfg(test)]
+mod autotype_transform_tests;
 mod autotype_values;
 #[cfg(all(test, desktop))]
 mod autotype_values_tests;

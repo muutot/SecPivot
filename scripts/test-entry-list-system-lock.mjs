@@ -20,6 +20,7 @@ const adapt = (text) =>
     .replaceAll("tauri::", "crate::tauri::")
     .replaceAll("#[cfg(desktop)]", '#[cfg(feature = "fixture-desktop")]')
     .replaceAll("#[cfg(not(desktop))]", '#[cfg(not(feature = "fixture-desktop"))]')
+    .replaceAll("cfg!(desktop)", 'cfg!(feature = "fixture-desktop")')
     .replaceAll('target_os = "windows"', 'feature = "fixture-windows"');
 const core = readFileSync(join(root, "src-tauri/src/system_lock.rs"), "utf8");
 let windows = readFileSync(join(root, "src-tauri/src/system_lock/windows.rs"), "utf8").replaceAll(

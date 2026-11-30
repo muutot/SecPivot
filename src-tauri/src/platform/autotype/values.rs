@@ -3,6 +3,8 @@
 use super::{escape_value, AutotypeError};
 use zeroize::Zeroizing;
 
+mod transforms;
+
 const MAX_EXPANDED_BYTES: usize = 256 * 1024;
 const MAX_PLACEHOLDERS: usize = 1024;
 
@@ -30,18 +32,32 @@ pub(crate) fn expand_values(
                     return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
                 }
                 let mut name = Zeroizing::new(String::new());
+                let mut transformed = None;
                 let mut closed = false;
-                for inner in chars.by_ref() {
+                while let Some(inner) = chars.next() {
                     if inner == '}' {
                         closed = true;
                         break;
                     }
                     name.push(inner);
+                    if name.eq_ignore_ascii_case("T-CONV:") {
+                        transformed = Some(transforms::read_value(
+                            &mut chars,
+                            &mut resolve,
+                            &mut count,
+                        )?);
+                        closed = true;
+                        break;
+                    }
                 }
                 if !closed {
                     return Err(AutotypeError::UnclosedPlaceholder);
                 }
-                if let Some(value) = resolve(&name)? {
+                let resolved = match transformed {
+                    Some(value) => Some(value),
+                    None => resolve(&name)?,
+                };
+                if let Some(value) = resolved {
                     let value = Zeroizing::new(value);
                     // Check before allocating the escaped copy.
                     let extra = value.chars().filter(|ch| matches!(ch, '{' | '}')).count();

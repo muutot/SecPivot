@@ -1,5 +1,49 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+第37–42批固定输入组合验证：911源文件，前端915项覆盖（保留906项相同支持源码成功，受影响9项通过）；原生1340项覆盖（保留1331项、受影响转换8项、原样URI100ms隔离1项），另ACL2/剩余目标通过。10项新原生配置/转换组、21项完整空闲/退出生产body合成控制、旧replay14/values-command15/list-system29组及18项真实组件三主题1280/320px预览通过。官方完整参数解析/文本转换方法执行54项literal对照，49项相同、4项百分号/UTF-8严格拒绝及1项旧.NET URI标点方言差异；CompileInternal/TransformContent仍为identity seams。原失败与按相同支持源码复用保留，不声称一次全套通过；真实Windows/WebView/退出/输入/剪贴板、其他平台空闲、完整SprEngine/.NET Uri/跨客户端及进程抹除仍待验。
+
+第40–42批 Auto-Type 纯文本转换已整合并完成有界组合验证。官方 SprEngine
+PerformTextTransforms 支持 T-CONV 的 Base64/Hex（UTF-8）、Uri.EscapeDataString/
+UnescapeDataString，也支持动态模式、Raw、大小写和额外参数。本端仅支持
+`{T-CONV:/Text/base64/}` / hex / uri / uri-dec 四种只读转换，模式原文固定，
+只接受恰好两个参数、非空白/ASCII字母数字/花括号的分隔符。先按来源解析
+参数，再解析标准/S:/REF/TIMEOTP/日期/URL/路径等已有字段；解析后的值不
+再扫描，不能通过分隔符或 `{ENTER}` 插入按键。所有结果经过一次括号转义。
+UTF-8 Base64 标准填充、Hex 大写；URI编码保留 RFC3986 的非保留 ASCII，
+解码保留 `+` 且拒绝坏百分号/非UTF-8，此严格拒绝不同于 .NET 宽容保留。
+参数中键、HMACOTP、嵌套转换、Raw、大小写及未知格式拒绝；因此不会为
+转换参数提前消费HOTP，普通顶层HMACOTP仍走原预检/终值一次消费路径。
+256KiB/1024占位符预算共用，编码在分配前计算尺寸，临时文本/解码字节
+Zeroizing，错误只返回静态类别。入口共用原生编译，条目编辑的现有field-hint
+给出双语可输入例子，不新增CSS/设置。完整官方方法54项literal对照及
+原生边界/终值/不消费、完整生产命令与18项主题窄屏预览通过；49项一致，
+4项严格错误拒绝与1项旧.NET URI标点差异保留，完整SprEngine仍待验。
+
+第37–39批已整合并完成有界组合验证。官方 AceWorkspaceLocking 三项默认
+LockAfterGlobalTime=0、ExitInsteadOfLockingAfterTime=false、
+AlwaysExitInsteadOfLocking=false。MainForm.OnTimerMainTick 先更新全局
+输入时间戳，再判断应用/系统空闲期限；超时退出优先，否则调用
+LockAllDocuments，其中 AlwaysExitInsteadOfLocking 也转入 OnFileExit。
+本端映射 security.lockAfterGlobalSeconds（秒，0–86400）和同名两 bool。
+Windows GetLastInputInfo 只报告当前会话输入时间戳，可能倒退，因此只比较
+变化，期限用 GetTickCount64；不订阅按键、鼠标位置或窗口内容。每秒最多
+一个 renderer 发起的阻塞 worker，设置/首次打开/工作区变化开始完整周期。
+一次性 UUID 票据仅存全部会话 ID/寿命，初次准入时检查2.5秒有效期、输入
+时间戳及偏好；保存/确认期间只续验工作区与偏好，用户点击保存不会使锁定
+失效。取消/失败后重新等待完整周期，旧请求不能消费新票据。
+超时动作给 close_all_vaults 可选 timedIdle 或 globalIdleToken，系统/复制/
+空闲令牌不能混用；所有锁定严格 flush(true)。命令返回 bool，只表示本次
+成功关闭后原生受守卫退出已排队；frontend 据此跳过最小化。所有锁定退出
+覆盖原生条目菜单，关闭时不保留 RPC 会话。原生 ExitGate 独立锁定批准
+再次检查设置/完整空工作区；新开库拒绝迟到退出，不再关闭新库。显式退出
+仍保留原保存/放弃/取消事务和剪贴板退出清理。
+与官方不同：本端完整工作区原子关闭、空工作区重新计时、86400秒上限及
+renderer异步轮询，挂起/界面停滞可延迟请求；官方阻塞交互时重置应用计时的
+规则未改变本端既有空闲策略。不能声称所有平台/同步停止前密钥清理等价。
+配置重载、完整生产body合成时钟/时间戳/票据/关闭退出控制21项及
+三主题1280/320px数字输入/开关通过；真实关闭/退出仍待验，未访问真实库/
+provider/共享剪贴板/按键。
+
 第31–36批固定输入组合验证：899个源文件，前端906项修复后全部通过；原生1330项组合覆盖，保留两轮整轮失败，受影响列表8项及原样URI100ms隔离1项通过，另ACL2项。新增14项原生配置/列表/工作区身份测试、29组完整系统锁/列表命令/关闭适配器合成控制及36组真实组件三主题1280/320px预览通过。修复六项TS非法布尔回退、系统票据共同原因交集、已知OTP种子遮蔽和自引用尾部重复；新增测试的投影单元格/保留字段断言按真实公开DTO政策纠正，原失败记录保留。类型/契约/同字节B盘构建、专项、Clippy及最终格式按相同支持源码覆盖，不声称一次全套通过或确定旧URI失败原因。真实Windows/WTS/挂起/远控/WebView/剪贴板/输入、非Windows系统监听、完整SprEngine/.NET Uri和进程抹除仍待验。
 
 第25–30批固定输入组合验证：前端885项覆盖（首次883通过/2失败，修复后受影响89文件673项通过，其余35文件按相同依赖源码复用）；原生1316项首次1315通过/1失败，既有URI100ms官方对照原样隔离1项通过，另ACL2项。新增20组完整托盘/路径生产body合成控制、4项原生配置/终值边界、132个真实KeePassLib词法路径投影及6组真实组件三主题/1280/320px预览通过。契约运行时类型归属、TS回退与旧窗口夹具/新只读测试的失败和修复保留；类型/同字节B盘构建、专项、Clippy及最终格式覆盖。成功检查只按相同支持源码复用，不声称一次全套通过或已确定URI失败原因。真实Windows/WebView/托盘/系统目录/输入、Android/provider、完整SprEngine与进程抹除仍待验。

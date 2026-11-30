@@ -294,6 +294,9 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
 
 export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   autoLockMinutes: 5,
+  lockAfterGlobalSeconds: 0,
+  exitInsteadOfLockingAfterTime: false,
+  alwaysExitInsteadOfLocking: false,
   clipboardClearSeconds: 20,
   minimizeToTray: true,
   lockOnMinimizeToTray: false,
@@ -1306,6 +1309,18 @@ export function normalizeSettings(
     rememberPassword: asBool(s.rememberPassword, fallback.security.rememberPassword),
     screenCaptureGuard: asBool(s.screenCaptureGuard, fallback.security.screenCaptureGuard),
     autoLockMinutes: clampInt(s.autoLockMinutes ?? fallback.security.autoLockMinutes, 0, 240, 5),
+    lockAfterGlobalSeconds:
+      typeof s.lockAfterGlobalSeconds === "number" &&
+      Number.isInteger(s.lockAfterGlobalSeconds) &&
+      s.lockAfterGlobalSeconds >= 0
+        ? Math.min(s.lockAfterGlobalSeconds, 86_400)
+        : 0,
+    exitInsteadOfLockingAfterTime:
+      typeof s.exitInsteadOfLockingAfterTime === "boolean"
+        ? s.exitInsteadOfLockingAfterTime
+        : false,
+    alwaysExitInsteadOfLocking:
+      typeof s.alwaysExitInsteadOfLocking === "boolean" ? s.alwaysExitInsteadOfLocking : false,
     clipboardClearSeconds: clampInt(
       s.clipboardClearSeconds ?? fallback.security.clipboardClearSeconds,
       0,

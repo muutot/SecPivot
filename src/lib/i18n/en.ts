@@ -390,6 +390,8 @@ export const en: Record<I18nKey, string> = {
   "editor.customForeground": "Custom foreground",
   "editor.clearForeground": "Clear foreground",
   "editor.autotypeEnabled": "Enable auto-type",
+  "editor.autotypeConversionHint":
+    "Text conversion: {T-CONV:/{USERNAME}/base64/}; use hex, uri or uri-dec too. Results are literal text. Key tokens, nested conversions and HOTP inside parameters are unsupported.",
   "editor.defaultSequence": "Default sequence",
   "editor.windowAssoc": "Window associations",
   "editor.assocWindowPh": "Window title (* wildcard)",
@@ -1013,6 +1015,15 @@ export const en: Record<I18nKey, string> = {
   "security.clearOnLockDesc": "Clear passwords from the clipboard immediately on lock",
   "security.minimizeTray": "Minimize to tray on close",
   "security.minimizeTrayDesc": "Closing goes to the tray instead of quitting",
+  "security.globalIdleLock": "Lock after system inactivity",
+  "security.globalIdleLockDesc":
+    "Windows session input timeout in seconds (0 disables). Starts a fresh period when enabled or the workspace changes. A suspended interface can delay the save/lock request.",
+  "security.exitInsteadOfLockingAfterTime": "Exit after inactivity timeout",
+  "security.exitInsteadOfLockingAfterTimeDesc":
+    "Application or system inactivity closes all databases with Save, Discard or Cancel, then exits. Cancel or save failure keeps the workspace open.",
+  "security.alwaysExitInsteadOfLocking": "Exit when locking",
+  "security.alwaysExitInsteadOfLockingDesc":
+    "Manual, focus, tray, system and copy-triggered locks close all databases with the existing confirmation, then exit. Cancel or save failure keeps the workspace open.",
   "security.lockOnMinimizeTray": "Lock when minimized to tray",
   "security.lockOnMinimizeTrayDesc":
     "Lock the vault as soon as the window hides to the tray (requires minimize-to-tray)",

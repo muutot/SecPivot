@@ -29,6 +29,12 @@ mod config {
                 })
             }
         }
+        // Existing system-lock cases use the disabled idle/exit defaults and
+        // retain the same injected configuration refusal.
+        pub fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
+            self.get()?;
+            Ok((0, false, false))
+        }
         pub fn system_lock_preferences(&self) -> Result<u8, String> {
             if self.fail.load(Ordering::SeqCst) {
                 Err("synthetic-config-refusal".into())
@@ -699,6 +705,15 @@ mod commands {
             },
         };
         use std::sync::{atomic::Ordering, Mutex};
+        // No existing case selects global idle. Refuse synthetically instead
+        // of accessing the native idle adapter; it has its own fixture.
+        pub async fn close_workspace_for_idle(
+            _: &crate::tauri::AppHandle,
+            _: &str,
+            _: bool,
+        ) -> Result<(), String> {
+            Err(crate::vault::close::CANCELLED.into())
+        }
         // PRODUCTION_CLOSE_SYSTEM_ADAPTER
         pub async fn prompt(
             app: crate::tauri::AppHandle,
@@ -752,6 +767,7 @@ mod commands {
         pub change: std::sync::atomic::AtomicU8,
     }
     pub mod vault {
+        use crate::config::ConfigStore;
         fn keep_rpc_session(_: &crate::tauri::AppHandle) -> bool {
             false
         }
@@ -773,6 +789,8 @@ mod commands {
                     app.clone(),
                     app.get_webview_window("main").unwrap(),
                     Some("synthetic-copy".into()),
+                    None,
+                    None,
                     None
                 )
                 .await
@@ -791,7 +809,9 @@ mod commands {
                     app.clone(),
                     main.clone(),
                     Some("synthetic-copy".into()),
-                    Some(id.clone())
+                    Some(id.clone()),
+                    None,
+                    None
                 )
                 .await
                 .is_err());
@@ -802,15 +822,22 @@ mod commands {
                         label: "settings".into()
                     },
                     None,
-                    Some(id.clone())
+                    Some(id.clone()),
+                    None,
+                    None
                 )
                 .await
                 .is_err());
-                assert!(
-                    close_all_vaults(app.clone(), main, None, Some("foreign-ticket".into()))
-                        .await
-                        .is_err()
-                );
+                assert!(close_all_vaults(
+                    app.clone(),
+                    main,
+                    None,
+                    Some("foreign-ticket".into()),
+                    None,
+                    None
+                )
+                .await
+                .is_err());
                 assert!(crate::system_lock::take(&app, &id).is_some());
                 assert_eq!(
                     app.state::<super::super::CloseControl>()
@@ -824,14 +851,21 @@ mod commands {
                 let app = crate::new_app();
                 let id = crate::system_lock::fixture_ticket(&app);
                 let main = app.get_webview_window("main").unwrap();
+                assert!(close_all_vaults(
+                    app.clone(),
+                    main.clone(),
+                    None,
+                    Some(id.clone()),
+                    None,
+                    None
+                )
+                .await
+                .is_ok());
                 assert!(
-                    close_all_vaults(app.clone(), main.clone(), None, Some(id.clone()))
+                    close_all_vaults(app.clone(), main, None, Some(id), None, None)
                         .await
-                        .is_ok()
+                        .is_err()
                 );
-                assert!(close_all_vaults(app.clone(), main, None, Some(id))
-                    .await
-                    .is_err());
                 let control = app.state::<super::super::CloseControl>();
                 assert_eq!(control.prompts.load(Ordering::SeqCst), 1);
                 assert_eq!(control.cleaned.load(Ordering::SeqCst), 1);
@@ -849,7 +883,9 @@ mod commands {
                         app.clone(),
                         app.get_webview_window("main").unwrap(),
                         None,
-                        Some(id.clone())
+                        Some(id.clone()),
+                        None,
+                        None
                     )
                     .await
                     .is_err());
@@ -877,7 +913,9 @@ mod commands {
                     app.clone(),
                     app.get_webview_window("main").unwrap(),
                     None,
-                    Some(id)
+                    Some(id),
+                    None,
+                    None
                 )
                 .await
                 .is_err());
@@ -888,6 +926,8 @@ mod commands {
                     app.clone(),
                     app.get_webview_window("main").unwrap(),
                     None,
+                    None,
+                    None,
                     None
                 )
                 .await
@@ -895,6 +935,13 @@ mod commands {
                 assert_eq!(control.ordinary.load(Ordering::SeqCst), 1);
             }
         }
+    }
+}
+// Synthetic refusal only; no old case enables an exit preference. This seam
+// does not execute or claim coverage of the native exit approval.
+mod exit {
+    pub fn request_after_lock(_: &crate::tauri::AppHandle, _: bool) -> bool {
+        false
     }
 }
 mod platform {

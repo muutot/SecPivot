@@ -1,0 +1,331 @@
+[
+  {
+    "id": "base64-0",
+    "sequence": "{T-CONV:||base64|}",
+    "compatible": true,
+    "expected": ""
+  },
+  {
+    "id": "base64-1",
+    "sequence": "{T-CONV:|f|base64|}",
+    "compatible": true,
+    "expected": "Zg=="
+  },
+  {
+    "id": "base64-2",
+    "sequence": "{T-CONV:|fo|base64|}",
+    "compatible": true,
+    "expected": "Zm8="
+  },
+  {
+    "id": "base64-3",
+    "sequence": "{T-CONV:|foo|base64|}",
+    "compatible": true,
+    "expected": "Zm9v"
+  },
+  {
+    "id": "base64-4",
+    "sequence": "{T-CONV:|foobar|base64|}",
+    "compatible": true,
+    "expected": "Zm9vYmFy"
+  },
+  {
+    "id": "base64-5",
+    "sequence": "{T-CONV:|ASCII09|base64|}",
+    "compatible": true,
+    "expected": "QVNDSUkwOQ=="
+  },
+  {
+    "id": "base64-6",
+    "sequence": "{T-CONV:|a b|base64|}",
+    "compatible": true,
+    "expected": "YSBi"
+  },
+  {
+    "id": "base64-7",
+    "sequence": "{T-CONV:|a+b|base64|}",
+    "compatible": true,
+    "expected": "YSti"
+  },
+  {
+    "id": "base64-8",
+    "sequence": "{T-CONV:|/?:#[]@|base64|}",
+    "compatible": true,
+    "expected": "Lz86I1tdQA=="
+  },
+  {
+    "id": "base64-9",
+    "sequence": "{T-CONV:|中|base64|}",
+    "compatible": true,
+    "expected": "5Lit"
+  },
+  {
+    "id": "base64-10",
+    "sequence": "{T-CONV:|é|base64|}",
+    "compatible": true,
+    "expected": "w6k="
+  },
+  {
+    "id": "base64-11",
+    "sequence": "{T-CONV:|😀|base64|}",
+    "compatible": true,
+    "expected": "8J+YgA=="
+  },
+  {
+    "id": "base64-12",
+    "sequence": "{T-CONV:|%7BENTER%7D|base64|}",
+    "compatible": true,
+    "expected": "JTdCRU5URVIlN0Q="
+  },
+  {
+    "id": "hex-13",
+    "sequence": "{T-CONV:||hex|}",
+    "compatible": true,
+    "expected": ""
+  },
+  {
+    "id": "hex-14",
+    "sequence": "{T-CONV:|f|hex|}",
+    "compatible": true,
+    "expected": "66"
+  },
+  {
+    "id": "hex-15",
+    "sequence": "{T-CONV:|fo|hex|}",
+    "compatible": true,
+    "expected": "666F"
+  },
+  {
+    "id": "hex-16",
+    "sequence": "{T-CONV:|foo|hex|}",
+    "compatible": true,
+    "expected": "666F6F"
+  },
+  {
+    "id": "hex-17",
+    "sequence": "{T-CONV:|foobar|hex|}",
+    "compatible": true,
+    "expected": "666F6F626172"
+  },
+  {
+    "id": "hex-18",
+    "sequence": "{T-CONV:|ASCII09|hex|}",
+    "compatible": true,
+    "expected": "41534349493039"
+  },
+  {
+    "id": "hex-19",
+    "sequence": "{T-CONV:|a b|hex|}",
+    "compatible": true,
+    "expected": "612062"
+  },
+  {
+    "id": "hex-20",
+    "sequence": "{T-CONV:|a+b|hex|}",
+    "compatible": true,
+    "expected": "612B62"
+  },
+  {
+    "id": "hex-21",
+    "sequence": "{T-CONV:|/?:#[]@|hex|}",
+    "compatible": true,
+    "expected": "2F3F3A235B5D40"
+  },
+  {
+    "id": "hex-22",
+    "sequence": "{T-CONV:|中|hex|}",
+    "compatible": true,
+    "expected": "E4B8AD"
+  },
+  {
+    "id": "hex-23",
+    "sequence": "{T-CONV:|é|hex|}",
+    "compatible": true,
+    "expected": "C3A9"
+  },
+  {
+    "id": "hex-24",
+    "sequence": "{T-CONV:|😀|hex|}",
+    "compatible": true,
+    "expected": "F09F9880"
+  },
+  {
+    "id": "hex-25",
+    "sequence": "{T-CONV:|%7BENTER%7D|hex|}",
+    "compatible": true,
+    "expected": "253742454E544552253744"
+  },
+  {
+    "id": "uri-26",
+    "sequence": "{T-CONV:||uri|}",
+    "compatible": true,
+    "expected": ""
+  },
+  {
+    "id": "uri-27",
+    "sequence": "{T-CONV:|f|uri|}",
+    "compatible": true,
+    "expected": "f"
+  },
+  {
+    "id": "uri-28",
+    "sequence": "{T-CONV:|fo|uri|}",
+    "compatible": true,
+    "expected": "fo"
+  },
+  {
+    "id": "uri-29",
+    "sequence": "{T-CONV:|foo|uri|}",
+    "compatible": true,
+    "expected": "foo"
+  },
+  {
+    "id": "uri-30",
+    "sequence": "{T-CONV:|foobar|uri|}",
+    "compatible": true,
+    "expected": "foobar"
+  },
+  {
+    "id": "uri-31",
+    "sequence": "{T-CONV:|ASCII09|uri|}",
+    "compatible": true,
+    "expected": "ASCII09"
+  },
+  {
+    "id": "uri-32",
+    "sequence": "{T-CONV:|a b|uri|}",
+    "compatible": true,
+    "expected": "a%20b"
+  },
+  {
+    "id": "uri-33",
+    "sequence": "{T-CONV:|a+b|uri|}",
+    "compatible": true,
+    "expected": "a%2Bb"
+  },
+  {
+    "id": "uri-34",
+    "sequence": "{T-CONV:|/?:#[]@|uri|}",
+    "compatible": true,
+    "expected": "%2F%3F%3A%23%5B%5D%40"
+  },
+  {
+    "id": "uri-35",
+    "sequence": "{T-CONV:|中|uri|}",
+    "compatible": true,
+    "expected": "%E4%B8%AD"
+  },
+  {
+    "id": "uri-36",
+    "sequence": "{T-CONV:|é|uri|}",
+    "compatible": true,
+    "expected": "%C3%A9"
+  },
+  {
+    "id": "uri-37",
+    "sequence": "{T-CONV:|😀|uri|}",
+    "compatible": true,
+    "expected": "%F0%9F%98%80"
+  },
+  {
+    "id": "uri-38",
+    "sequence": "{T-CONV:|%7BENTER%7D|uri|}",
+    "compatible": true,
+    "expected": "%257BENTER%257D"
+  },
+  {
+    "id": "decode-39",
+    "sequence": "{T-CONV:||uri-dec|}",
+    "compatible": true,
+    "expected": ""
+  },
+  {
+    "id": "decode-40",
+    "sequence": "{T-CONV:|a%20b|uri-dec|}",
+    "compatible": true,
+    "expected": "a b"
+  },
+  {
+    "id": "decode-41",
+    "sequence": "{T-CONV:|a+b|uri-dec|}",
+    "compatible": true,
+    "expected": "a+b"
+  },
+  {
+    "id": "decode-42",
+    "sequence": "{T-CONV:|%2F%3F%3A%23%5B%5D%40|uri-dec|}",
+    "compatible": true,
+    "expected": "/?:#[]@"
+  },
+  {
+    "id": "decode-43",
+    "sequence": "{T-CONV:|%E4%B8%AD|uri-dec|}",
+    "compatible": true,
+    "expected": "中"
+  },
+  {
+    "id": "decode-44",
+    "sequence": "{T-CONV:|%C3%A9|uri-dec|}",
+    "compatible": true,
+    "expected": "é"
+  },
+  {
+    "id": "decode-45",
+    "sequence": "{T-CONV:|%F0%9F%98%80|uri-dec|}",
+    "compatible": true,
+    "expected": "😀"
+  },
+  {
+    "id": "decode-46",
+    "sequence": "{T-CONV:|%7BENTER%7D|uri-dec|}",
+    "compatible": true,
+    "expected": "{ENTER}"
+  },
+  {
+    "id": "decode-47",
+    "sequence": "{T-CONV:|%25|uri-dec|}",
+    "compatible": true,
+    "expected": "%"
+  },
+  {
+    "id": "decode-48",
+    "sequence": "{T-CONV:|AZaz09-._~|uri-dec|}",
+    "compatible": true,
+    "expected": "AZaz09-._~"
+  },
+  {
+    "id": "strict-difference-49",
+    "sequence": "{T-CONV:|%|uri-dec|}",
+    "compatible": false,
+    "expectedNativeRefusal": true,
+    "expected": "%"
+  },
+  {
+    "id": "strict-difference-50",
+    "sequence": "{T-CONV:|%GG|uri-dec|}",
+    "compatible": false,
+    "expectedNativeRefusal": true,
+    "expected": "%GG"
+  },
+  {
+    "id": "strict-difference-51",
+    "sequence": "{T-CONV:|%C0%AF|uri-dec|}",
+    "compatible": false,
+    "expectedNativeRefusal": true,
+    "expected": "%C0%AF"
+  },
+  {
+    "id": "strict-difference-52",
+    "sequence": "{T-CONV:|%ED%A0%80|uri-dec|}",
+    "compatible": false,
+    "expectedNativeRefusal": true,
+    "expected": "%ED%A0%80"
+  },
+  {
+    "id": "uri-punctuation-dialect",
+    "sequence": "{T-CONV:|!'()*|uri|}",
+    "compatible": false,
+    "expectedNativeRefusal": false,
+    "expected": "!'()*"
+  }
+]

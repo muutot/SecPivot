@@ -6,6 +6,8 @@
 mod entry_list_system_lock_tests;
 #[cfg(test)]
 mod entry_menu_tests;
+#[cfg(test)]
+mod idle_exit_tests;
 pub mod settings;
 pub mod store;
 #[cfg(test)]

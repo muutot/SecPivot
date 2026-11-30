@@ -1,5 +1,35 @@
 # Settings Shell and Panel Patterns
 
+The fixed37–42 composite gate covers911 source files and915 frontend tests
+(906 retained unchanged successes plus9 affected checks). Native1340 tests combine
+1331 retained successes,8 affected transform checks and1 isolated unchanged URI
+check; ACL2/bins/docs also pass. Ten new native groups cover config reload and
+terminal conversions;21 complete-production synthetic groups exercise idle
+timestamps, tickets, close admission and guarded exit. Repaired replay14, values
+command15 and list/system29 groups pass. Eighteen mounted Security/Editor previews
+cover light/dark/custom at1280/320px, support/refusal, numeric writes and exit masks.
+Official complete parameter-parser/text-transform bodies execute54 literal cases:
+49 agree,4 invalid percent/UTF-8 cases deliberately refuse and legacy .NET URI
+punctuation differs. CompileInternal/TransformContent remain identity seams.
+Original failures and exact supporting-source reuse remain recorded; this is not
+one green verify. Real Windows/WebView/exit/input/clipboard, other-platform idle,
+complete SprEngine/.NET Uri/client compatibility and process erasure remain partial.
+
+Batch40–42 requires no new settings or toggle. Saved Auto-Type sequences accept
+T-CONV's base64/hex/uri/uri-dec subset through shared native compilation; the
+entry editor's existing field-hint documents syntax. All settings/config defaults
+remain unchanged. Future fixture integration includes values/transforms.rs;
+actual editor previews and complete production command fixtures pass; real native input remains pending.
+
+Batch37–39 adds lockAfterGlobalSeconds=0, exitInsteadOfLockingAfterTime=false
+and alwaysExitInsteadOfLocking=false to Security > Lock. Seconds use the
+existing setting-card and numeric TextField, integer0–86400; Windows capability
+disables unavailable input. Exit toggles are desktop-only and disabled in the
+browser preview. Both TS/Rust accept strict false-default bool; invalid seconds
+become0 and valid oversized integers clamp86400. All shared locks require
+flush(true) before native policy selection. Config roundtrip and18 mounted
+Security/Editor cases pass, including support/refusal and all four exit masks.
+
 Appearance Display's three list reference SettingToggleCards default
 false/false/true. Dependents disable until enabled; browser mode disables all
 three. Descriptions explain public masking, background original text, pending

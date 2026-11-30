@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import test from "node:test";
+import test, { after } from "node:test";
 register("./lib-alias-loader.mjs", new URL("./helpers/", import.meta.url));
 globalThis.window = globalThis;
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
@@ -19,6 +19,7 @@ let pending, finish;
 window.__TAURI_INTERNALS__ = {
   invoke: async (command, args) => {
     calls.push({ command, args });
+    if (command === "set_config") return args.config;
     if (command === "open_vault") return { sessionId: "origin", state: state(1) };
     if (command === "list_sessions")
       return [
@@ -30,6 +31,8 @@ window.__TAURI_INTERNALS__ = {
   },
 };
 const { vault } = await import("../src/lib/services/vault.ts");
+const { appSettings } = await import("../src/lib/services/settings.ts");
+after(() => appSettings.destroy());
 test("move_group forwards exact optional anchor and originating session", async () => {
   await vault.open("synthetic.kdbx", "");
   calls.length = 0;

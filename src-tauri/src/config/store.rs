@@ -213,6 +213,16 @@ impl ConfigStore {
         })
     }
 
+    /// Idle/exit observers copy only three nonsecret policy scalars.
+    pub(crate) fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
+        let settings = self.config.lock().map_err(|_| "IDLE_LOCK_UNAVAILABLE")?;
+        Ok((
+            settings.security.lock_after_global_seconds,
+            settings.security.exit_instead_of_locking_after_time,
+            settings.security.always_exit_instead_of_locking,
+        ))
+    }
+
     /// System observers copy only three nonsecret policy flags.
     pub(crate) fn system_lock_preferences(&self) -> Result<u8, String> {
         let settings = self.config.lock().map_err(|_| "SYSTEM_LOCK_UNAVAILABLE")?;

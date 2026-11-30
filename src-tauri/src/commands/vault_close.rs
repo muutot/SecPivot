@@ -106,6 +106,39 @@ pub(crate) async fn close_workspace(app: &tauri::AppHandle, keep_rpc: bool) -> R
 }
 
 /// Validate complete workspace lifetimes before snapshots and before wipe.
+pub(crate) async fn close_workspace_for_idle(
+    app: &tauri::AppHandle,
+    token: &str,
+    keep_rpc: bool,
+) -> Result<(), String> {
+    let ticket = crate::idle_lock::take(app, token).ok_or(crate::vault::close::CANCELLED)?;
+    let mut admitted = false;
+    #[cfg(desktop)]
+    crate::platform::autotype::cancel_replay();
+    let config = app.state::<ConfigStore>().get()?;
+    let vaults = app.state::<VaultSessions>();
+    crate::vault::close::close_with_save_admitted(
+        &vaults,
+        &app.state::<Mutex<VaultSession>>(),
+        CloseTarget::All { keep_rpc },
+        config.security.auto_save_on_close,
+        |request| prompt(app.clone(), request),
+        |active| {
+            if (!admitted && !ticket.ready()) || !ticket.current(app, &vaults, active) {
+                return Err(crate::vault::close::CANCELLED.into());
+            }
+            // Prompting/saving may take time and is itself system activity.
+            // Once admitted, only policy and workspace lifetimes guard wipe.
+            admitted = true;
+            Ok(())
+        },
+    )
+    .await?;
+    super::vault::cleanup_closed_workspace(app);
+    Ok(())
+}
+
+/// Validate complete workspace lifetimes before snapshots and before wipe.
 /// Saves may change revisions; the existing close transaction checks edits.
 pub(crate) async fn close_workspace_for_system(
     app: &tauri::AppHandle,
@@ -183,7 +216,9 @@ pub(crate) async fn close_workspace_after_copy(
     .await?;
     super::vault::cleanup_closed_workspace(app);
     if let Some(ticket) = ticket {
-        super::window_copy::finish_locked(window, ticket.permit);
+        if !config.security.always_exit_instead_of_locking {
+            super::window_copy::finish_locked(window, ticket.permit);
+        }
     }
     Ok(())
 }

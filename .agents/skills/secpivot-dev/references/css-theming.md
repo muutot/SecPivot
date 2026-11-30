@@ -1,5 +1,33 @@
 # Project-wide UI Style and Theming
 
+The fixed37–42 composite gate covers911 source files and915 frontend tests
+(906 retained unchanged successes plus9 affected checks). Native1340 tests combine
+1331 retained successes,8 affected transform checks and1 isolated unchanged URI
+check; ACL2/bins/docs also pass. Ten new native groups cover config reload and
+terminal conversions;21 complete-production synthetic groups exercise idle
+timestamps, tickets, close admission and guarded exit. Repaired replay14, values
+command15 and list/system29 groups pass. Eighteen mounted Security/Editor previews
+cover light/dark/custom at1280/320px, support/refusal, numeric writes and exit masks.
+Official complete parameter-parser/text-transform bodies execute54 literal cases:
+49 agree,4 invalid percent/UTF-8 cases deliberately refuse and legacy .NET URI
+punctuation differs. CompileInternal/TransformContent remain identity seams.
+Original failures and exact supporting-source reuse remain recorded; this is not
+one green verify. Real Windows/WebView/exit/input/clipboard, other-platform idle,
+complete SprEngine/.NET Uri/client compatibility and process erasure remain partial.
+
+Batch40–42 adds one existing .field-hint span after EntryEditorDialog's default
+sequence TextField, with a bilingual T-CONV example and concise supported-scope
+text. No CSS or token is added; long hint text uses the existing wrapping and
+compact editor hierarchy. Actual mounted dark/light/custom1280/320px previews pass.
+
+Batch37–39 reuses the existing Security setting-card/setting-heading/heading-inline,
+clock icon and numeric TextField(size=control), including the existing96px
+numeric wrapper; no CSS or token is added. Two existing SettingToggleCards
+use lock icons and native/mobile capability rules. Always-exit disables the
+cosmetic minimize-after-lock control while preserving its stored value. Numeric
+seconds allow exact0–86400 input, with0 disabling. Actual dark/light/custom
+and1280/320px mounted rendering passes in18 synthetic cases; WebView remains separate.
+
 Entry-list reference Display controls compose existing SettingToggleCard/link
 icons and canonical disabled primitives. Resolved/pending title, description and
 cell text stays in the existing row nodes/styles. System-lock Security cards

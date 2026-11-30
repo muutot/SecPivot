@@ -1421,6 +1421,7 @@
             bind:value={autoTypeDefaultSeq}
             placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"}
           />
+          <span class="field-hint">{t(lang, "editor.autotypeConversionHint")}</span>
         </label>
         <span class="autotype-label">{t(lang, "editor.windowAssoc")}</span>
         {#each autoTypeAssociations as association, index (index)}

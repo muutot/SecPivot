@@ -1,5 +1,52 @@
 # Data Contracts
 
+The fixed37–42 composite gate covers911 source files and915 frontend tests
+(906 retained unchanged successes plus9 affected checks). Native1340 tests combine
+1331 retained successes,8 affected transform checks and1 isolated unchanged URI
+check; ACL2/bins/docs also pass. Ten new native groups cover config reload and
+terminal conversions;21 complete-production synthetic groups exercise idle
+timestamps, tickets, close admission and guarded exit. Repaired replay14, values
+command15 and list/system29 groups pass. Eighteen mounted Security/Editor previews
+cover light/dark/custom at1280/320px, support/refusal, numeric writes and exit masks.
+Official complete parameter-parser/text-transform bodies execute54 literal cases:
+49 agree,4 invalid percent/UTF-8 cases deliberately refuse and legacy .NET URI
+punctuation differs. CompileInternal/TransformContent remain identity seams.
+Original failures and exact supporting-source reuse remain recorded; this is not
+one green verify. Real Windows/WebView/exit/input/clipboard, other-platform idle,
+complete SprEngine/.NET Uri/client compatibility and process erasure remain partial.
+
+Batch40–42 adds no IPC, schema or default. expand_values keeps its String and
+FnMut(&str)->Result<Option<String>,AutotypeError> contract; T-CONV parsing calls
+the same resolver for known parameter fields, then returns escaped terminal
+text. Default/preflight/finalization stages therefore retain the same reply
+and HOTP lifetime contracts. Transforms share256KiB/1024 limits with the outer
+sequence; malformed/syntax/unsupported and budget errors use static categories.
+The mode is fixed source text (base64/hex/uri/uri-dec), exactly two source
+parameters; embedded fields cannot alter delimiters or mode. HOTP/keys/nested
+transforms in parameters are rejected before stateful finalization. New child
+values/transforms.rs must be copied with values.rs into future native fixtures.
+Native/fixture checks and49 official literal cases agree; strict errors and legacy
+URI punctuation differences are explicit. Complete recursive parity remains pending.
+
+Batch37–39 verified bounded contract (supersedes34–36 close return):
+security.lockAfterGlobalSeconds is strict integer0–86400/default0; strict bool
+exitInsteadOfLockingAfterTime/alwaysExitInsteadOfLocking defaultfalse. The native
+ConfigStore::idle_lock_preferences returns only(u32,bool,bool), no credentials.
+global_idle_lock_supported()->bool and global_idle_lock_request()->Option<String>
+are main-only. close_all_vaults gains optional globalIdleToken/timedIdle and
+returns bool indicating a guarded native exit was scheduled after successful
+closure. Copy/system/global tokens are mutually exclusive; copy/system cannot
+be relabelled timedIdle. VaultStore.closeAll(whenCurrent?,copyWindowToken?,
+systemLockToken?,globalIdleToken?,timedIdle?)->Promise<boolean> always flushes
+strictly and preserves normal cleanup. invokeClose<T=void> forwards its result
+without changing pending/failure refresh semantics and retains31's
+vaultClosePending. lockVault retains Promise<void>, forwards token/timed options
+and minimizes only a successfully empty workspace without a scheduled exit.
+Only initial global ticket admission checks input/expiry; final wipe checks
+all workspace lifetimes and enabled unchanged seconds, permitting save dialogs.
+Config reload, complete production adapters and actual lock-function controls
+pass the composite gate; real native IPC/exit behavior remains unverified.
+
 Entry-list GeneralSettings fields are strict bool with defaults false/false/true.
 Native wrong types use these defaults; TS malformed partial input retains the
 caller's explicit fallback. ConfigStore copies only the three flags. Main-only

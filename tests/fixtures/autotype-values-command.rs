@@ -168,6 +168,14 @@ mod tauri {
     }
 }
 
+// Synthetic refusal only: old command cases retain the default disabled exit
+// policy. This fixture never requests an OS exit or verifies the native gate.
+mod exit {
+    pub fn request_after_lock(_: &crate::tauri::AppHandle, _: bool) -> bool {
+        false
+    }
+}
+
 mod config {
     use super::*;
     #[derive(Clone, Default)]
@@ -190,6 +198,7 @@ mod config {
         pub lock_after_action: bool,
         pub auto_save_on_close: bool,
         pub minimize_after_locking: bool,
+        pub always_exit_instead_of_locking: bool,
     }
     #[derive(Clone, Default)]
     pub struct Rpc {

@@ -1,5 +1,48 @@
 # Security Model
 
+The fixed37–42 composite gate covers911 source files and915 frontend tests
+(906 retained unchanged successes plus9 affected checks). Native1340 tests combine
+1331 retained successes,8 affected transform checks and1 isolated unchanged URI
+check; ACL2/bins/docs also pass. Ten new native groups cover config reload and
+terminal conversions;21 complete-production synthetic groups exercise idle
+timestamps, tickets, close admission and guarded exit. Repaired replay14, values
+command15 and list/system29 groups pass. Eighteen mounted Security/Editor previews
+cover light/dark/custom at1280/320px, support/refusal, numeric writes and exit masks.
+Official complete parameter-parser/text-transform bodies execute54 literal cases:
+49 agree,4 invalid percent/UTF-8 cases deliberately refuse and legacy .NET URI
+punctuation differs. CompileInternal/TransformContent remain identity seams.
+Original failures and exact supporting-source reuse remain recorded; this is not
+one green verify. Real Windows/WebView/exit/input/clipboard, other-platform idle,
+complete SprEngine/.NET Uri/client compatibility and process erasure remain partial.
+
+Batch40–42 bounded checks passed: T-CONV is read-only terminal text, not Raw execution.
+Parse source delimiters and fixed mode first, then resolve fields once; field
+values containing slash/braces/commands cannot change parsing. Returned braces
+are escaped once even after URI decoding. Unknown formats/keys/nested transforms
+and HMACOTP parameters fail before finalization, preserving the ordinary
+top-level one-consumption HOTP transaction. UTF-8 encoders precheck output size;
+parameters/temporary strings and decoding bytes are zeroizing on error too.
+No raw payload enters diagnostics. Invalid percent/UTF-8 decoding fails with
+static categories; .NET's tolerance/dynamic mode/Raw/case rules are unsupported.
+Native/complete-production synthetic checks and54 literal official cases pass
+with5 explicit differences; complete SprEngine and actual input remain pending.
+
+Batch37–39 bounded verified security path: system inactivity observes only Windows
+session input timestamps, not event contents. Stamp changes reset a64-bit
+uptime deadline; startup/config/workspace changes also reset. One nonsecret
+UUID ticket binds all current ID/lifetimes and expires after2.5seconds before
+first close admission. Saving/confirmation keep policy/lifetime guards but do
+not expire an admitted request from their own user input. Cancellation/failure
+receives another complete period. Renderer generation/active epoch and native
+workspace guards refuse stale requests. No system-idle support on non-Windows.
+Desktop timed/always-exit retains save/discard/cancel, zeroization and cleanup;
+failure never exits. Exit disables RPC session retention. Guarded lock approval
+rechecks enabled policy and empty workspace at actual ExitRequested, refuses
+late opens without a second close and clears only owned clipboard content via
+the existing approved-exit gate. Explicit ordinary exit remains separate.
+Polling or stalled renderers/suspend can delay locking; no before-suspend wipe
+or real Windows/WebView/clipboard/exit guarantee follows from these synthetic checks.
+
 The list projection duplicates the existing build_entry public-field policy
 without attachment/history/metadata work. Standard public fields retain that
 policy; password presence produces its mask. Protected/linked custom values,

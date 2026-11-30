@@ -176,7 +176,9 @@ interface VaultStore {
     whenCurrent?: () => boolean,
     copyWindowToken?: string,
     systemLockToken?: string,
-  ) => Promise<void>;
+    globalIdleToken?: string,
+    timedIdle?: boolean,
+  ) => Promise<boolean>;
   save: (force?: boolean) => Promise<VaultState>;
   /** Download the remote vault's latest bytes and replace the session. */
   refreshRemote: () => Promise<VaultState>;
@@ -799,11 +801,11 @@ export function isVaultClosePending(): boolean {
   return closePending;
 }
 
-async function invokeClose(command: string, args?: Record<string, unknown>): Promise<void> {
+async function invokeClose<T = void>(command: string, args?: Record<string, unknown>): Promise<T> {
   closePending = true;
   vaultClosePending.set(true);
   try {
-    await backendInvoke(command, args);
+    return await backendInvoke<T>(command, args);
   } catch (error) {
     await refreshTabs().catch(() => undefined);
     if (activeSessionId) await refreshInternal(activeSessionId).catch(() => undefined);
@@ -1194,13 +1196,15 @@ export const vault: VaultStore = {
     whenCurrent?: () => boolean,
     copyWindowToken?: string,
     systemLockToken?: string,
-  ): Promise<void> {
+    globalIdleToken?: string,
+    timedIdle?: boolean,
+  ): Promise<boolean> {
     if (isTauriRuntime()) {
       return topologyQueue.enqueue(async () => {
         // A copy follow-up may have queued behind open/switch. Admit it only
         // while its original visible lifetime remains current. Manual lock
         // omits the predicate and always closes every session.
-        if (whenCurrent && !whenCurrent()) return;
+        if (whenCurrent && !whenCurrent()) return false;
         // Capture every open vault path before the backend wipes the
         // sessions: when `rememberPassword` is disabled the OS-stored master
         // passwords must be dropped on lock, mirroring `close`/`closeTab`.
@@ -1211,11 +1215,13 @@ export const vault: VaultStore = {
         const activePath = get(state)?.path;
         if (activePath) openPaths.add(activePath);
         const dropSaved = !get(appSettings).security.rememberPassword;
-        await appSettings.flush(systemLockToken !== undefined);
-        if (whenCurrent && !whenCurrent()) return;
-        await invokeClose("close_all_vaults", {
+        await appSettings.flush(true);
+        if (whenCurrent && !whenCurrent()) return false;
+        const exiting = await invokeClose<boolean>("close_all_vaults", {
           ...(copyWindowToken ? { copyWindowToken } : {}),
           ...(systemLockToken ? { systemLockToken } : {}),
+          ...(globalIdleToken ? { globalIdleToken } : {}),
+          ...(timedIdle ? { timedIdle: true } : {}),
         });
         topologyRevision++;
         activeSessionId = null;
@@ -1232,11 +1238,12 @@ export const vault: VaultStore = {
           }
         }
         await discardTempAttachments();
+        return exiting === true;
       });
     }
-    if (whenCurrent && !whenCurrent()) return;
+    if (whenCurrent && !whenCurrent()) return false;
     await discardTempAttachments();
-    if (whenCurrent && !whenCurrent()) return;
+    if (whenCurrent && !whenCurrent()) return false;
     browserState = null;
     sessionStates.clear();
     iconCaches.clear();
@@ -1245,6 +1252,7 @@ export const vault: VaultStore = {
     state.set(null);
     tabs.set([]);
     activeId.set(null);
+    return false;
   },
 
   /** List remote vault objects under the active profile's prefix (`.kdbx`

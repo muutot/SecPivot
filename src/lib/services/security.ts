@@ -20,6 +20,8 @@ export async function lockVault(options?: {
   whenCurrent?: () => boolean;
   copyWindowToken?: string;
   systemLockToken?: string;
+  globalIdleToken?: string;
+  timedIdle?: boolean;
 }): Promise<void> {
   // `lockAfterAction` copies first and then locks: clearing here would wipe the
   // value that was just copied (the timed `clipboardClearSeconds` wipe stays
@@ -28,11 +30,23 @@ export async function lockVault(options?: {
     !options?.preserveClipboard && get(appSettings).security.clearOnLock
       ? clearClipboard()
       : Promise.resolve();
-  await Promise.all([
+  const [, exiting] = await Promise.all([
     clearing,
-    vault.closeAll(options?.whenCurrent, options?.copyWindowToken, options?.systemLockToken),
+    vault.closeAll(
+      options?.whenCurrent,
+      options?.copyWindowToken,
+      options?.systemLockToken,
+      options?.globalIdleToken,
+      options?.timedIdle,
+    ),
   ]);
-  if (isTauriRuntime() && get(appSettings).security.minimizeAfterLocking) {
+  if (
+    !exiting &&
+    !vault.get() &&
+    !vault.getActiveSessionId() &&
+    isTauriRuntime() &&
+    get(appSettings).security.minimizeAfterLocking
+  ) {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
       void getCurrentWindow().minimize();
@@ -44,9 +58,9 @@ export async function lockVault(options?: {
 
 /** Event handlers own their failures; cancelling a native prompt keeps the
  * workspace open, and a concurrent close never opens a second prompt. */
-export async function lockVaultAutomatically(): Promise<void> {
+export async function lockVaultAutomatically(timedIdle = false): Promise<void> {
   try {
-    await lockVault();
+    await lockVault({ timedIdle });
   } catch (error) {
     reportCloseError(error, true);
   }
@@ -155,7 +169,7 @@ function lockIdleVault(): void {
   if (idleLockAttempt) return;
   const attempt = {};
   idleLockAttempt = attempt;
-  void lockVaultAutomatically().finally(() => {
+  void lockVaultAutomatically(true).finally(() => {
     // A completed close can publish null and start a new idle lifetime before
     // this promise settles (clipboard clearing runs independently).
     if (idleLockAttempt === attempt) {

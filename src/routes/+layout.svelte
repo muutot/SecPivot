@@ -15,6 +15,7 @@
   import TipsHost from "$lib/components/TipsHost.svelte";
   import HotkeyConflictPrompt from "$lib/components/HotkeyConflictPrompt.svelte";
   import { installSystemLock } from "$lib/services/system-lock";
+  import { installGlobalIdleLock } from "$lib/services/global-idle-lock";
 
   let { children } = $props();
 
@@ -44,6 +45,7 @@
     const stopFocusLock = isTcatoOverlay ? () => {} : installFocusLock();
     const stopAutoLock = isTcatoOverlay ? () => {} : installAutoLock();
     const stopSystemLock = isTcatoOverlay ? () => {} : installSystemLock();
+    const stopGlobalIdleLock = isTcatoOverlay ? () => {} : installGlobalIdleLock();
     // System tray "锁定数据库" action. Keep the promise: if cleanup runs
     // before listen() resolves, the then-callback still unregisters.
     let stopTrayLock: Promise<UnlistenFn> | undefined;
@@ -76,6 +78,7 @@
       stopFocusLock();
       stopAutoLock();
       stopSystemLock();
+      stopGlobalIdleLock();
       void stopTrayLock?.then((fn) => fn());
     };
   });

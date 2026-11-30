@@ -815,7 +815,8 @@ async fn perform(
                     &vaults,
                     &app.state::<Mutex<VaultSession>>(),
                     vault::close::CloseTarget::All {
-                        keep_rpc: config.rpc.keep_session_after_lock,
+                        keep_rpc: !config.security.always_exit_instead_of_locking
+                            && config.rpc.keep_session_after_lock,
                     },
                     config.security.auto_save_on_close,
                     |request| crate::commands::vault_close::prompt(app.clone(), request),
@@ -836,6 +837,11 @@ async fn perform(
                 .await?;
                 crate::commands::vault::cleanup_closed_workspace(app);
                 let _ = app.emit("browser-vault-changed", ());
+                if config.security.always_exit_instead_of_locking
+                    && crate::exit::request_after_lock(app, false)
+                {
+                    return Ok(());
+                }
             }
             finish_copy(app, &target, generation, deadline, locking, copy_action);
         }
