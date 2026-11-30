@@ -221,6 +221,23 @@ in a disposable std-only offline Cargo project with validated cleanup roots.
 It sends no OS input, accesses no shared clipboard, and does not prove native
 IPC or complete SprEngine semantics. Native OTP tests separately use synthetic
 KDBX save/reopen, actual snapshot/pending-reload rollback and official/RFC oracles.
+`npm run test:autotype-values-command` runs fifteen serial synthetic groups
+against complete current ordinary/selected/picker/global commands, configured
+picker and with_vault_session, plus native menu perform/finish_copy/release/
+action_current bodies and actual result/request/lease/context shapes. Only Tauri
+attributes/import roots and desktop/Windows cfg are adapted; config, vault
+mutation, replay, focus, OS APIs and publication boundaries remain synthetic
+seams. Actual admission, origin binding, failure/consumed-state replies, existing
+lease ID/deadline/phase and ActivityPermit ownership execute unchanged. It copies
+the committed Cargo lock privately, pins used dependencies, runs offline with
+the shared target serially and validates its created cleanup root. No real vault,
+provider, shared clipboard or OS input is accessed. Native value/KDBX tests
+separately prove terminal compilation and transactional HOTP rollback; actual
+service/picker tests prove origin/epoch publication before failure handling.
+The ordinary auto_type/autotype_pick wire reply is {state,status}; neither seed
+nor code is returned. These controls do not prove native IPC/input or complete
+SprEngine/whole-process erasure.
+
 On this workstation frontend builds use a byte-identical B: archive alongside
 locked dependencies; cross-volume C: node_modules junctions produce invalid
 Rolldown output paths. Keep failed build evidence and verify archive/source

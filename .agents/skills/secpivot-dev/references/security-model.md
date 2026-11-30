@@ -26,6 +26,42 @@ bytes, create temp files or invoke external editors. Resource replacement/close
 removes the nested display-options dialog. These changes do not expand native
 secret reads or claim whole-process buffer erasure. Config/control/runtime/text integrity synthetic checks pass; full rich-text/content editing and native WebView/provider behavior are separate.
 
+Native date placeholders use one captured instant/local offset, with no
+credential/environment-variable/clipboard reads. URL components resolve only
+the selected entry's literal HTTP(S) URL through bounded validation; USERINFO/
+USERNAME/PASSWORD may contain URL credentials and stay inside native escaped
+sequence/token ownership. They never enter renderer candidates/state/config or
+diagnostics. No URL request, launch, decode or nested placeholder execution is
+performed. Parsed URL library buffers/whole-process erasure remain outside the
+zeroizing sequence/value ownership claim. Official literal/date/ordinary URL
+projections and native capture/terminal/boundary checks passed19–24 validation;
+IPv6/IDNA and full .NET Uri compatibility remain explicitly partial.
+
+vault/autotype_values.rs and platform/autotype/values.rs compile requested
+entry/custom/REF/group values in one native pass. Replacement braces are escaped
+and never recursively evaluated; comments are removed before any credential
+access. Only requested standard fields are read, so OTP/custom/title-only
+sequences do not resolve unrelated credentials. Input64KiB/output256KiB/1024
+placeholder bounds refuse expansion; unresolved keys fail before input.
+Custom fields retain existing native dynamic linked-field semantics. No value
+is added to candidate/config/IPC snapshots. Temporary sequence/value/token/code
+buffers use zeroizing ownership; crypto/library/all-process wiping is not proven.
+TIMEOTP resolves explicit TOTP and caches one code per compilation. HMACOTP
+finalization validates the complete sequence before consuming a single counter
+via the shared candidate/snapshot rollback path. All native input callers must
+finalize while holding the original session lock, then bind replay to the new
+revision. Admission occurs before secret reads. Ordinary command replies retain
+consumed HOTP masked state even after later refusal; origin/epoch service writes
+reject closed/replaced replies. Global/menu notifications carry no state/value.
+Menu HOTP updates only its admitted source within the existing bounded lease,
+without extending deadlines or allowing a stale action to renew its lease.
+Missing/minimize-failed main windows refuse ordinary input.19–24 native
+KDBX/complete-validation/transactional rollback, actual service/picker origin/
+epoch/ordering and fifteen complete command/menu synthetic groups pass.
+ActivityPermit remains owned throughout the admitted menu action; counter
+consumption changes only its previously admitted origin, retaining lease
+ID/deadline/phase. These checks do not prove OS focus/input delivery.
+
 Advanced OTP input is prepared in vault/autotype_otp.rs and replayed by
 commands/autotype_otp.rs. Admission precedes seed access; explicit kind prevents
 HOTP/TOTP substitution. Only the selected seed is parsed, and parsed secret Vecs
@@ -40,7 +76,7 @@ always returned. Replay binds the post-consumption lifetime/revision; no missing
 or unsuccessfully minimized main window receives input. Native seed parser/crypto
 internals and whole-process erasure are not proven by these ownership measures.
 Supported fields include HmacOtp/TimeOtp/otp and official separate-field
-encodings/parameters. Generic OTP placeholders remain pending. Extracted command/native KDBX/rollback/source publication checks pass; actual OS input and complete SprEngine semantics remain unverified.
+encodings/parameters. Native saved-sequence OTP placeholders passed the19–24 composite gate described above. Extracted command/native KDBX/rollback/source publication checks pass; actual OS input and complete SprEngine semantics remain unverified.
 
 otp_fields.rs owns first-nonempty secret selection and guarded native UTF8/hex/
 Base32/Base64 decoding. Invalid higher-priority secrets never fall through to

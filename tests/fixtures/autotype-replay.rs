@@ -244,6 +244,9 @@ mod windows_sys {
 
 mod platform {
     pub mod autotype {
+        // The generator embeds the current parser/REF, comments, values,
+        // metadata, replay and safety bodies here. Only external OS/Tauri/vault
+        // seams above are synthetic; no shared clipboard or native input runs.
         // PRODUCTION_AUTOTYPE
     }
     pub mod focus {

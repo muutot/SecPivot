@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
+  import { vault } from "$lib/services/vault";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import type { AutotypeCandidate } from "$lib/types/vault";
   import { appSettings } from "$lib/services/settings";
@@ -63,11 +63,9 @@
   function pick(candidate: AutotypeCandidate): void {
     // Close the picker immediately (responsive UX) but surface a failed pick
     // instead of leaving the user with nothing typed and no feedback.
-    void invoke("autotype_pick", {
-      sessionId: candidate.sessionId,
-      uuid: candidate.uuid,
-      requestId,
-    }).catch((e) => onerror(t(lang, "pick.failed", { error: String(e) })));
+    void vault
+      .autoTypePick(candidate.sessionId, candidate.uuid, requestId)
+      .catch((e) => onerror(t(lang, "pick.failed", { error: String(e) })));
     onclose();
   }
 </script>

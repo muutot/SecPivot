@@ -12,6 +12,32 @@ resets it on resource replacement/close and consumes preferences only on the
 escaped pre content. Its existing memory-read/external-temp/import workflow is
 unchanged. No new native attachment command is added. Configuration, runtime controls, text integrity and theme/width synthetic checks pass.
 
+platform/autotype/metadata.rs owns native date-time snapshots/14 projections
+and9 URL component projections. vault/autotype_values.rs requests them during
+the existing one-pass native compilation; no command/type/settings or visual
+surface is added. metadata_tests.rs supplies five projection/boundary groups,
+values_tests.rs three terminal/limit groups and vault/autotype_values_tests.rs
+eleven entry-aware KDBX/OTP/transaction/capture groups. All19 new native groups
+pass the fixed19–24 composite gate; official literal/date/ordinary URL subsets
+and stated parser differences are recorded in autotype-values-official.json
+and autotype-values-provenance.json.
+
+vault/autotype_values.rs owns entry-aware standard/custom/REF/UUID/group/TOTP
+compilation and deferred HOTP finalization. platform/autotype/values.rs owns
+bounded one-pass escaped substitution. security.rs retains pure tuple-based
+preparation; commands/vault.rs, native global dispatch and entry_menu.rs finalize
+HOTP before binding replay origin. AutoTypeAction::RunOtp carries the boxed masked
+consumed state for native notification, without returning code to renderer.
+vault.ts owns autoTypePick's explicit-session/epoch state publication alongside
+autoType; AutotypePickDialog delegates through that service. The existing result
+shape AutoTypeOtpResult is also used by ordinary input commands. Native menu
+admission now precedes compilation, with its original foreground/activity guards.
+These sources passed the fixed19–24 composite gate.
+scripts/test-autotype-values-command.mjs extracts complete command/menu bodies
+and actual shapes into its fifteen-group synthetic fixture;
+tests/autotype-values-publication.test.mjs executes actual service/picker code
+with synthetic IPC. Native input/WebView and full SprEngine remain partial.
+
 vault/otp_fields.rs owns official split OTP secret/parameter parsing and sensitive
 spec guards; helpers.rs supplies generic/explicit-kind selection. security.rs
 consumes native HmacOtp-Counter or legacy HmacOtp without changing history/seeds.

@@ -8,11 +8,17 @@
 
 > 第13–18批固定输入统一验证：前端872项组合通过（首次871/872，旧断言修复后仅4项重跑）；原生1293项首次1292通过/1失败，既有URI oracle按原100ms隔离重跑通过，另ACL2项通过。Clippy奇偶表达式等价修复后仅OTP受影响14项与Clippy续跑通过。类型/合同、B盘同字节archive构建、专项与12组设置/选择框实际组件预览覆盖；所有失败/输入复用记录保留。原URI失败原因未确定，不声称一次全套通过或负载可用性；Windows/WebView/真实输入/剪贴板、Android/provider和完整官方SprEngine互操作仍待验。
 
+> 第19–24批固定输入统一验证：前端882项组合通过（首次880/882，修复两旧夹具后仅9项重跑）；原生1312项首次1305通过/7失败，空query修复及五旧断言适配后仅Auto-Type103项、原样URI100ms隔离1项与剩余目标续跑通过，另ACL2项。19组新增原生值/OTP/事务边界、10项实际service/picker状态发布及15组完整command/menu控制通过；官方140日期/63普通HTTP(S)分量对照，IPv6/IDNA与缺失custom差异明确保留。类型/合同、878文件B盘同字节archive构建、字节一致专项、受影响replay、Clippy通过。失败与复用证据保留；原URI首失败原因未确定，不声称一次全套通过或负载可用性。真实Windows/WebView/输入/剪贴板、Android/provider与完整SprEngine/.NET Uri及进程内存抹除仍待验。
+
 > 本文件只记录**尚未完成**或**尚未决策**的工作。已交付项不在此列。
 > 状态：`[ ]` 待做 · `[~]` 部分完成，剩余部分明确 · `[?]` 待 Muu 决策。
 > KeePass 官方设置全量对照见 `docs/KEEPASS-CONFIG-INVENTORY.md` 与 `docs/KEEPASS-OPTIONS-GAP.md`；本文件只收尚未关闭的条目。
 
 ## 一、明确待实现
+
+- [~] 自动填充日期与网址分量（23–24批）：14项DT_/DT_UTC_年/月/日/时/分/秒/SIMPLE使用同一瞬间与本地偏移；URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD接入原生终值编译。仅绝对HTTP(S)网址，非法/非HTTP(S)/空白控制字符/反斜杠/空authority/超64KiB拒绝，查询保留显式空?及非空?前缀、端口含默认值；不执行嵌套命令或网络请求。网址凭据不回传renderer。官方真实库literal投影140日期/63普通HTTP(S)分量、原生边界/重复/注释终值与同次capture验证通过；空query首失败已修复并受影响续跑。IPv6规范形式和IDNA编码存在明确官方差异；非HTTP(S)、完整.NET Uri方言和真实输入仍待补齐或验证。
+
+- [~] 保存/关联/分组自动填充序列（19–22批）：原生一次编译标准字段、{S:Field}、REF、UUID、GROUP/GROUP_PATH/GROUP_NOTES、TIMEOTP/HMACOTP；只读取请求的字段，终值字面量不执行嵌套命令，注释优先移除。输入64KiB/输出256KiB/1024占位符门禁已接入，TOTP重复复用且只读可用；HOTP全部token通过后按次消费一个计数器，快照失败回滚。手动/候选/全局/条目菜单均接入，回复或无负载通知保留取消/失败后的未保存状态；原库/epoch和消费后回放/菜单租约守卫保留。19–24合批原生标准/custom/REF/UUID/group终值、真实临时KDBX及HOTP defer/consume/只读/完整验证/快照与pending reload回滚/保存重开验证通过；10项实际service/picker来源与乱序发布、15组完整ordinary/selected/picker/global/menu命令控制通过。日期/HTTP(S)分量同批官方literal对照；缺失custom拒绝与官方保留占位符差异明确。完整SprEngine递归编译、路径字段及真实Windows/WebView/输入仍待补齐或验证。
 
 - [~] 高级自动填充菜单（`UI.ShowAdvAutoTypeCommands`）：默认关、TS/Rust 安全默认与共享设置卡已接入；8 种用户名/密码、一次/两次 Tab、可选 Enter 组合及 HOTP/TOTP 两动作已开发。菜单按桌面/忙碌/关闭/重载门禁，来源绑定 view/epoch；单凭据配方不解析无关字段，终值字面量保留。OTP 使用独立原生命令，验证码/种子不回传，按显式种类选择官方分离/既有字段。HOTP 拒绝只读/非法计数器/溢出，候选发布及快照失败回滚，不创建历史；消费后修订绑定回放，后续失败/取消仍回复未保存状态，服务向原库按 epoch 发布。本批官方8配方/2种类顺序、配置重载、原生准备/OTP/回滚和renderer来源发布通过；设置/选择框三主题与1280/320px共12组实际组件预览通过。真实菜单/WebView/焦点/输入和完整 SprEngine OTP 占位符仍待验。
 - [~] 自动填充选择框显示列（`UI.AutoTypeCtxFlags`）：官方默认 0x2b、标题固定；用户名/网址/备注/序列/序列注释可选，密码位剔除。原生只为 picker 投影所选元数据，每项最多 4096 UTF-8 bytes，不展开字段引用。0x40 开启后重要 ! 注释优先、去标记并按官方分隔符合并，同时从序列预览移除平衡注释；注释关闭时显示原始序列。界面即时隐藏，新启用列用于下一请求，方向/Home/End 导航已接入。本批128 mask/invalid配置重载、原生DTO、原文注释/REF字面量及三主题/窄屏长文本与键盘导航通过；密码列、完整 AceAutoTypeCtxFlags、官方注释REF编译与真实WebView仍待验。

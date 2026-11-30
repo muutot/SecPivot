@@ -4,6 +4,12 @@
 //! Sequence syntax (KeePass subset):
 //! - `{USERNAME}` `{PASSWORD}` `{TITLE}` `{URL}` `{NOTES}` — entry placeholders
 //! - `{REF:<Field>@<SearchIn>:<Text>}` — field references to other entries
+//! - Entry-aware native preparation additionally resolves `{S:Field}`, `{UUID}`,
+//!   `{GROUP}`, `{GROUP_PATH}`, `{GROUP_NOTES}`, `{TIMEOTP}` and `{HMACOTP}`.
+//!   Date components (`DT_`/`DT_UTC_`) and HTTP(S) `URL:` components are
+//!   native terminal projections too; no clipboard/environment/run commands.
+//!   Stateful HOTP finalization is required before replay; the pure key parser
+//!   does not read the vault or consume counters.
 //!   (`{REF:U@I:46C9...}` inserts the user name of the entry whose UUID
 //!   matches). `Field` is `T`/`U`/`P`/`A`/`N`/`I` or a custom string field
 //!   name (`{REF:PIN@T:Bank}`); `SearchIn` is `T`/`U`/`P`/`A`/`N`/`I`/`O`
@@ -21,6 +27,8 @@
 
 use std::fmt;
 pub(crate) mod comments;
+pub(crate) mod metadata;
+pub(crate) mod values;
 #[cfg(desktop)]
 use std::time::Duration;
 #[cfg(desktop)]
@@ -247,7 +255,7 @@ fn escape_value(value: &str) -> String {
 /// or any non-empty custom string field name, mirroring KeePass. Names
 /// containing `@` or `:` cannot be expressed in this syntax (same as the
 /// official client).
-fn parse_ref(rest: &str) -> Result<RefSpec<'_>, AutotypeError> {
+pub(crate) fn parse_ref(rest: &str) -> Result<RefSpec<'_>, AutotypeError> {
     let invalid = || AutotypeError::InvalidRef(rest.to_owned());
     let (field, after_at) = rest.split_once('@').ok_or_else(invalid)?;
     let (search, text) = after_at.split_once(':').ok_or_else(invalid)?;

@@ -68,6 +68,56 @@ contract changes. DataEditorSettings is shared between Appearance Display and th
 preview's nested DataEditorSettingsDialog. Full AceFont/RichText/content editing
 is not implemented. Old-config/native write/reload and actual controls/text preview/theme-width synthetic verification pass; native WebView/provider and complete AceFont remain partial.
 
+The verified23–24 subset adds {DT_YEAR/MONTH/DAY/HOUR/MINUTE/SECOND/SIMPLE}
+and their DT_UTC_ variants. One UTC instant and its local offset are captured
+on the first date token and shared by all14 components; SIMPLE is yyyyMMddHHmmss.
+No value is loaded from entry/config/renderer fields. platform/autotype/metadata.rs
+also supplies URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD
+for absolute HTTP(S) entry URLs only. Scheme/removal retain original text;
+host/path/userinfo use the pinned URL parser, port includes HTTP(S) defaults,
+query retains its leading question mark whenever an explicit query exists,
+including an empty query represented by a lone ?. Components remain encoded
+where supplied by the parser; they are not decoded or recursively compiled.
+Invalid/whitespace/control/backslash/empty-authority/over64KiB/non-HTTP(S) component URLs reject the sequence,
+instead of official invalid-URI empty substitution. Plain {URL} retains literal
+text and other native command-launch behavior is unchanged. These stricter
+component bounds are explicit product behavior, not complete .NET Uri parity.
+Values flow through the same native literal escaping and expansion bounds.
+Official literal projections cover140 date and63 ordinary HTTP(S) components;
+empty-query and capture/terminal-value boundaries pass native checks. Official
+IPv6 long-zero and Unicode IDNA outputs differ from this parser's compressed
+IPv6 and punycode. Full .NET Uri/SprEngine semantics remain partial.
+
+Saved/associated/group Auto-Type sequence preparation now resolves requested
+standard fields only, plus case-insensitive {S:Field}, {UUID} (uppercase32hex),
+{GROUP}, {GROUP_PATH}/{GROUPPATH} and {GROUP_NOTES}. Group paths use official
+dot separators and exclude the topmost ancestor except for root entries.
+Custom values use native linked-field getters; ambiguous case-only field names
+or missing fields reject. Every resolved value, including REF, is terminal
+literal text; nested field/command execution is deliberately not supported.
+Entry sequence input is at most64KiB, expanded text256KiB,1024 placeholders.
+Comments are removed first. Native compile validation precedes minimizing/input.
+
+{TIMEOTP} selects TOTP independently of a coexisting HOTP, shares one computed
+code across occurrences and permits read-only sessions. {HMACOTP} is deferred
+by pure preparation and finalized by desktop input callers under the same
+originating lock. All occurrences consume once through the existing atomic
+OTP candidate/snapshot path, after full token/size validation; malformed seeds,
+read-only or exhausted counters refuse. Cancel/failure after consumption retains
+dirty state. auto_type and autotype_pick now return the existing AutoTypeOtpResult
+shape {state,status}, with no code/seed in the wire reply. vault.autoType and
+vault.autoTypePick publish masked state at their captured origin/epoch before
+handling replay failure; their public result stays Promise<void>.
+Native global/menu HOTP emits browser-vault-changed with no payload; refresh
+reads current masked state/tab summaries. Entry-menu lease retains ID/deadline
+and advances only its previously admitted consumed origin. Replay admission
+precedes field/seed resolution and binds the post-consumption source.
+Completed describes helper return, not native delivery.19–24 native value/OTP
+transaction tests, actual service/picker publication and15 complete command/menu
+controls pass. The menu keeps lease ID/deadline/phase and advances only the
+admitted origin while its ActivityPermit remains held. Complete SprEngine and
+real native IPC/input remain partial.
+
 Desktop auto_type_otp requires {sessionId:string,uuid:string,kind:"hotp"|"totp"}.
 It returns AutoTypeOtpResult {state:VaultState|null,status:"completed"|"cancelled"|
 "failed"}; state is masked and present only after HOTP counter consumption.
@@ -77,7 +127,7 @@ vault.autoTypeOtp captures origin/epoch and commits it before reporting status.
 The page suppresses stale feedback. Completed means the replay helper returned,
 not proof of OS input delivery. Browser/Android reject this desktop command.
 Supported fields include legacy HmacOtp/TimeOtp/otp and official separated
-HmacOtp-/TimeOtp- secrets/parameters. Generic OTP placeholder compilation remains pending.
+HmacOtp-/TimeOtp- secrets/parameters. Native saved-sequence OTP compilation passed the19–24 composite gate described above; full SprEngine remains incomplete.
 Extracted command5 groups, native KDBX/rollback and actual service/source publication tests pass. Real IPC/input and complete SprEngine remain unverified.
 
 totp_code now returns OtpCodeResult {code:TotpCode,state:VaultState|null}; the

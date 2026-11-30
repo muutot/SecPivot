@@ -1172,10 +1172,16 @@ pub(crate) fn auto_type(
     uuid: String,
     sequence: Option<String>,
     request_id: Option<String>,
-) -> Result<(), String> {
+) -> Result<vault::AutoTypeOtpResult, String> {
     let options = config.get()?.integration.auto_type_matching;
     let mut replay = autotype::ReplaySession::new(&app).map_err(|error| error.to_string())?;
-    let (expanded, ctx) = with_vault_session(
+    if !replay.is_current() {
+        return Ok(vault::AutoTypeOtpResult {
+            state: None,
+            status: vault::AutoTypeOtpStatus::Cancelled,
+        });
+    }
+    let ((expanded, ctx), state) = with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
@@ -1189,18 +1195,26 @@ pub(crate) fn auto_type(
                 }
                 None => target.prepare_manual_autotype(&uuid, sequence.as_deref()),
             }?;
+            let finalized = target.finalize_autotype_sequence(&uuid, prepared)?;
             replay.bind_source(target.autotype_origin());
-            Ok(prepared)
+            Ok(finalized)
         },
     )?;
     let expanded = zeroize::Zeroizing::new(expanded);
-    if !replay.is_current() {
-        return Ok(());
-    }
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.minimize();
-    }
-    autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).map_err(|e| e.to_string())
+    let status = if !replay.is_current() {
+        vault::AutoTypeOtpStatus::Cancelled
+    } else if let Some(window) = app.get_webview_window("main") {
+        if window.minimize().is_err()
+            || autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).is_err()
+        {
+            vault::AutoTypeOtpStatus::Failed
+        } else {
+            vault::AutoTypeOtpStatus::Completed
+        }
+    } else {
+        vault::AutoTypeOtpStatus::Failed
+    };
+    Ok(vault::AutoTypeOtpResult { state, status })
 }
 
 /// Run auto-type for the entry the user picked from the global-hotkey
@@ -1216,25 +1230,39 @@ pub(crate) fn autotype_pick(
     session_id: String,
     uuid: String,
     request_id: String,
-) -> Result<(), String> {
+) -> Result<vault::AutoTypeOtpResult, String> {
     let options = config.get()?.integration.auto_type_matching;
     let mut replay = autotype::ReplaySession::new(&app).map_err(|error| error.to_string())?;
-    let (expanded, ctx) = with_vault_session(
+    if !replay.is_current() {
+        return Ok(vault::AutoTypeOtpResult {
+            state: None,
+            status: vault::AutoTypeOtpStatus::Cancelled,
+        });
+    }
+    let ((expanded, ctx), state) = with_vault_session(
         vaults.inner(),
         session.inner(),
         Some(&session_id),
         |target| {
             let prepared = target.prepare_autotype_pick(&uuid, &options, &request_id)?;
+            let finalized = target.finalize_autotype_sequence(&uuid, prepared)?;
             replay.bind_source(target.autotype_origin());
-            Ok(prepared)
+            Ok(finalized)
         },
     )?;
     let expanded = zeroize::Zeroizing::new(expanded);
-    if !replay.is_current() {
-        return Ok(());
-    }
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.minimize();
-    }
-    autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).map_err(|e| e.to_string())
+    let status = if !replay.is_current() {
+        vault::AutoTypeOtpStatus::Cancelled
+    } else if let Some(window) = app.get_webview_window("main") {
+        if window.minimize().is_err()
+            || autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).is_err()
+        {
+            vault::AutoTypeOtpStatus::Failed
+        } else {
+            vault::AutoTypeOtpStatus::Completed
+        }
+    } else {
+        vault::AutoTypeOtpStatus::Failed
+    };
+    Ok(vault::AutoTypeOtpResult { state, status })
 }

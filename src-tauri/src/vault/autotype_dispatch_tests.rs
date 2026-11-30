@@ -5,8 +5,34 @@ use super::autotype_matching::{
 use super::autotype_matching_tests::fixture;
 use super::*;
 use crate::config::AutoTypeMatchingSettings;
-use crate::platform::autotype::{parse_sequence, AutotypeToken};
+use crate::platform::autotype::{parse_sequence, AutotypeContext, AutotypeToken, SpecialKey};
 use keepass::db::{AutoType, AutoTypeAssociation, Times};
+
+fn literal_context() -> AutotypeContext {
+    AutotypeContext {
+        username: "synthetic-user".into(),
+        password: "synthetic-secret".into(),
+        title: "Synthetic-login".into(),
+        url: "https://www.login.example/path".into(),
+        notes: String::new(),
+    }
+}
+
+fn assert_prepared_output(
+    prepared: (String, AutotypeContext),
+    raw: &str,
+    fields: &AutotypeContext,
+    expected: Vec<AutotypeToken>,
+) {
+    // An empty raw field produces no terminal text after native compilation.
+    let raw_output: Vec<_> = parse_sequence(raw, fields)
+        .unwrap()
+        .into_iter()
+        .filter(|token| !matches!(token, AutotypeToken::Text(text) if text.is_empty()))
+        .collect();
+    assert_eq!(raw_output, expected);
+    assert_eq!(parse_sequence(&prepared.0, &prepared.1).unwrap(), expected);
+}
 
 fn forced() -> AutoTypeMatchingSettings {
     AutoTypeMatchingSettings {
@@ -217,6 +243,7 @@ fn autotype_dispatch_expiry_close_and_manual_dispatch_invalidate_pending_request
 #[test]
 fn autotype_dispatch_manual_honors_saved_entry_and_ancestor_sequences_with_no_submit_fallback() {
     let (dir, mut session, id) = fixture();
+    let fields = literal_context();
     let parent = session
         .require_db()
         .unwrap()
@@ -224,24 +251,30 @@ fn autotype_dispatch_manual_honors_saved_entry_and_ancestor_sequences_with_no_su
         .unwrap()
         .parent()
         .id();
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_manual_autotype(&id.to_string(), None)
-            .unwrap()
-            .0,
-        MANUAL_DEFAULT_SEQUENCE
+            .unwrap(),
+        MANUAL_DEFAULT_SEQUENCE,
+        &fields,
+        vec![
+            AutotypeToken::Text("synthetic-user".into()),
+            AutotypeToken::Key(SpecialKey::Tab),
+            AutotypeToken::Text("synthetic-secret".into()),
+        ],
     );
     session
         .require_db_mut()
         .unwrap()
         .root_mut()
         .default_autotype_sequence = Some("{TITLE}".into());
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_manual_autotype(&id.to_string(), None)
-            .unwrap()
-            .0,
-        "{TITLE}"
+            .unwrap(),
+        "{TITLE}",
+        &fields,
+        vec![AutotypeToken::Text("Synthetic-login".into())],
     );
     session
         .require_db_mut()
@@ -249,12 +282,13 @@ fn autotype_dispatch_manual_honors_saved_entry_and_ancestor_sequences_with_no_su
         .group_mut(parent)
         .unwrap()
         .default_autotype_sequence = Some("{URL}".into());
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_manual_autotype(&id.to_string(), None)
-            .unwrap()
-            .0,
-        "{URL}"
+            .unwrap(),
+        "{URL}",
+        &fields,
+        vec![AutotypeToken::Text("https://www.login.example/path".into())],
     );
     session
         .require_db_mut()
@@ -266,19 +300,24 @@ fn autotype_dispatch_manual_honors_saved_entry_and_ancestor_sequences_with_no_su
         default_sequence: Some("{USERNAME}{ENTER}".into()),
         ..Default::default()
     });
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_manual_autotype(&id.to_string(), None)
-            .unwrap()
-            .0,
-        "{USERNAME}{ENTER}"
+            .unwrap(),
+        "{USERNAME}{ENTER}",
+        &fields,
+        vec![
+            AutotypeToken::Text("synthetic-user".into()),
+            AutotypeToken::Key(SpecialKey::Enter),
+        ],
     );
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_manual_autotype(&id.to_string(), Some("{NOTES}"))
-            .unwrap()
-            .0,
-        "{NOTES}"
+            .unwrap(),
+        "{NOTES}",
+        &fields,
+        Vec::new(),
     );
     session.mark_dirty();
     session.save().unwrap();
@@ -290,18 +329,23 @@ fn autotype_dispatch_manual_honors_saved_entry_and_ancestor_sequences_with_no_su
             None,
         )
         .unwrap();
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_manual_autotype(&id.to_string(), None)
-            .unwrap()
-            .0,
-        "{USERNAME}{ENTER}"
+            .unwrap(),
+        "{USERNAME}{ENTER}",
+        &fields,
+        vec![
+            AutotypeToken::Text("synthetic-user".into()),
+            AutotypeToken::Key(SpecialKey::Enter),
+        ],
     );
 }
 
 #[test]
 fn autotype_dispatch_selected_uses_captured_association_without_heuristic_or_expiry_filtering() {
     let (_dir, mut session, id) = fixture();
+    let fields = literal_context();
     {
         let db = session.require_db_mut().unwrap();
         let mut entry = db.entry_mut(id).unwrap();
@@ -317,22 +361,30 @@ fn autotype_dispatch_selected_uses_captured_association_without_heuristic_or_exp
             ..Default::default()
         });
     }
-    for (window, expected) in [("External browser", "{URL}"), ("unrelated", "{TITLE}")] {
+    for (window, raw, text) in [
+        (
+            "External browser",
+            "{URL}",
+            "https://www.login.example/path",
+        ),
+        ("unrelated", "{TITLE}", "Synthetic-login"),
+    ] {
         let request = session
             .prepare_selected_autotype_request(window, "owner")
             .unwrap();
         let wire = serde_json::to_value(&request).unwrap();
         assert_eq!(wire.as_object().unwrap().len(), 2);
-        assert_eq!(
+        assert_prepared_output(
             session
                 .prepare_selected_autotype(
                     &id.to_string(),
                     &request.request_id,
-                    &Default::default()
+                    &Default::default(),
                 )
-                .unwrap()
-                .0,
-            expected
+                .unwrap(),
+            raw,
+            &fields,
+            vec![AutotypeToken::Text(text.into())],
         );
     }
     session
@@ -344,12 +396,18 @@ fn autotype_dispatch_selected_uses_captured_association_without_heuristic_or_exp
     let request = session
         .prepare_selected_autotype_request("unrelated", "owner")
         .unwrap();
-    assert_eq!(
+    assert_prepared_output(
         session
             .prepare_selected_autotype(&id.to_string(), &request.request_id, &Default::default())
-            .unwrap()
-            .0,
-        DEFAULT_SEQUENCE
+            .unwrap(),
+        DEFAULT_SEQUENCE,
+        &fields,
+        vec![
+            AutotypeToken::Text("synthetic-user".into()),
+            AutotypeToken::Key(SpecialKey::Tab),
+            AutotypeToken::Text("synthetic-secret".into()),
+            AutotypeToken::Key(SpecialKey::Enter),
+        ],
     );
     for invalid in [" ".to_owned(), "x".repeat(4097)] {
         assert!(session
@@ -466,14 +524,34 @@ fn autotype_dispatch_official_library_oracle_confirms_enabled_inheritance_and_sa
         );
         let manual = session.prepare_manual_autotype(&id.to_string(), None);
         if enabled {
-            assert_eq!(
-                manual.unwrap().0,
-                if expected == DEFAULT_SEQUENCE {
-                    MANUAL_DEFAULT_SEQUENCE
-                } else {
-                    expected
+            let raw = if expected == DEFAULT_SEQUENCE {
+                MANUAL_DEFAULT_SEQUENCE
+            } else {
+                expected
+            };
+            let mut fields = literal_context();
+            fields.username = case["username"].as_str().unwrap().into();
+            let output = match raw {
+                MANUAL_DEFAULT_SEQUENCE => {
+                    let mut output = Vec::new();
+                    if !fields.username.is_empty() {
+                        output.push(AutotypeToken::Text(fields.username.clone()));
+                    }
+                    output.push(AutotypeToken::Key(SpecialKey::Tab));
+                    output.push(AutotypeToken::Text("synthetic-secret".into()));
+                    output
                 }
-            );
+                "{TITLE}" => vec![AutotypeToken::Text("Synthetic-login".into())],
+                "{URL}" => vec![AutotypeToken::Text("https://www.login.example/path".into())],
+                "{PASSWORD}{ENTER}" => vec![
+                    AutotypeToken::Text("synthetic-secret".into()),
+                    AutotypeToken::Key(SpecialKey::Enter),
+                ],
+                "{USERNAME}" if fields.username.is_empty() => Vec::new(),
+                "{USERNAME}" => vec![AutotypeToken::Text(fields.username.clone())],
+                _ => panic!("unexpected official oracle sequence"),
+            };
+            assert_prepared_output(manual.unwrap(), raw, &fields, output);
         } else {
             assert_eq!(manual.unwrap_err(), "条目自动填充已禁用");
         }

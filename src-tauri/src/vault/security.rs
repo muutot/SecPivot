@@ -354,9 +354,7 @@ impl VaultSession {
         if !entry_autotype_enabled(&entry) {
             return Err("条目自动填充已禁用".to_owned());
         }
-        let expanded = self.expand_autotype_sequence(sequence)?;
-        let context = self.autotype_context(uuid)?;
-        Ok((expanded, context))
+        self.compile_entry_autotype(uuid, sequence)
     }
 
     /// Whether the entry carries an OTP seed (for the TCATO TOTP channel).
@@ -637,6 +635,19 @@ impl VaultSession {
             .uuid;
         let (expanded, context) =
             self.prepare_window_autotype(uuid, window_title, options, mode)?;
+        #[cfg(desktop)]
+        let (expanded, context) = {
+            let ((expanded, context), state) =
+                self.finalize_autotype_sequence(uuid, (expanded, context))?;
+            if let Some(state) = state {
+                return Ok(super::AutoTypeAction::RunOtp(
+                    expanded,
+                    context,
+                    Box::new(state),
+                ));
+            }
+            (expanded, context)
+        };
         Ok(super::AutoTypeAction::Run(expanded, context))
     }
 

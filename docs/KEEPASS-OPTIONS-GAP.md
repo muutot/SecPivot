@@ -83,7 +83,7 @@ DeleteUnusedCustomIcons 与 `MainForm_Functions.cs` 的 ShowDbMntncResults。
 即使回放取消/失败也回复未保存状态。现有HmacOtp、TimeOtp/otp字段以及
 官方EntryUtil的HmacOtp-/TimeOtp-四种Secret编码/分离参数已开发，按显式种类
 选择，HOTP只推进对应计数器。非法参数/溢出拒绝属于安全增强；完整SprEngine
-OTP占位符仍待实现；8个配方和2种类顺序已直接核对官方菜单数组。普通totp_code也已改为同时
+OTP占位符与14项日期/9项HTTP(S)网址分量已在19–24固定合批通过组合验证，完整SprEngine未完成；8个配方和2种类顺序已直接核对官方菜单数组。普通totp_code也已改为同时
 回复HOTP未保存快照，快照失败回滚，前端按原库/epoch发布。
 `AceUI.cs` 默认mask为标题/用户名/网址/序列(0x2b)；本端支持这些和备注，
 剔除密码位，序列评论位已接入。重要!注释优先，启用时从序列预览移除注释。
@@ -97,7 +97,11 @@ picker原生只投影所选raw metadata，不展开REF/密码，
 
 官方oracle执行真实GetOtpSecret/RemoveComments body与KeePassLib OTP函数；26种子和17注释包含保留的差异样本，兼容子集18种子/11注释、10HOTP和18TOTP通过。官方双开括号仍移除注释、未闭合保留原文、picker可Compile REF；本端保留双开字面量、未闭合拒绝、只显示raw。官方Hex非法nibble变0、Base32拒绝空白/连字符且内部padding语义不同；本端严格Hex、宽容Base32分隔。官方非法数字默认/计数溢出wrap/计数保护改普通值，本端拒绝/checked_add/保留保护。这些差异不能称为完整SprEngine一致。
 
-统一前端872项组合通过；原生1293项首轮1292通过/1失败，既有URI100ms原样隔离通过，ACL2项通过。Clippy一处等价修复后仅OTP14项/Clippy续跑；类型/合同与B盘867文件同字节archive构建通过。失败及复用证据封存在`.workbuddy/todo-verification/batches-13-18-*`；官方/原生KDBX/合成UI证据不等于真实Windows/WebView、焦点/输入、共享剪贴板或Android/provider互操作。
+19–24序列编译直接证据包含19组原生值/事务检查、10项实际service/picker发布和15组完整command/menu控制。标准/custom/REF/UUID/group终值不再次执行宏，注释先移除；TIMEOTP重复复用，HMACOTP准备只读、完整token通过后同锁一次消费，快照/cache/metadata/pending reload失败回滚，后续输入取消仍发布遮蔽dirty状态。菜单仅推进已准入origin，保留lease ID/deadline/phase并持有ActivityPermit。官方真实库literal projection覆盖140日期/63普通HTTP(S)分量；空query ?已修复，IPv6官方长零/本端压缩、IDNA官方Unicode/本端punycode、缺失custom官方保留/本端拒绝差异保留。CompileInternal/TransformContent是identity seams，只对照literal输入；不证明完整SprEngine。
+
+19–24前端882组合通过（首次880/882，两旧夹具修后仅9重跑）；原生1312首次1305/7，修后三文件仅Auto-Type103/原样URI100ms隔离1及剩余targets通过，ACL2通过，受影响replay/Clippy通过。878来源冻结/B盘同字节build、类型/合同及专项按supporting字节复用；失败与红绿关系封存在`.workbuddy/todo-verification/batches-19-24-*`。URI首失败原因未确定，不证明负载可用性，真实平台与完整互操作保持partial。
+
+13–18统一前端872项组合通过；原生1293项首轮1292通过/1失败，既有URI100ms原样隔离通过，ACL2项通过。Clippy一处等价修复后仅OTP14项/Clippy续跑；类型/合同与B盘867文件同字节archive构建通过。失败及复用证据封存在`.workbuddy/todo-verification/batches-13-18-*`；官方/原生KDBX/合成UI证据不等于真实Windows/WebView、焦点/输入、共享剪贴板或Android/provider互操作。
 
 HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、

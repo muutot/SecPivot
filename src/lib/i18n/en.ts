@@ -1470,6 +1470,8 @@ export const en: Record<I18nKey, string> = {
   "report.entriesCount": "{count} entries",
   "report.entriesCount_one": "{count} entry",
   "pick.failed": "Auto-type failed: {error}",
+  "autoType.sequenceFailed":
+    "The Auto-Type sequence could not complete. Check the target and try again.",
   "pick.title": "Choose an entry to auto-type",
   "pick.desc": "Choose an entry for the current window. Press Esc to close.",
   "pick.list": "Auto-type candidates",

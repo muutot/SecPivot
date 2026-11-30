@@ -1,0 +1,647 @@
+//! Synthetic entries and disposable KDBX only; no native replay or clipboard.
+use super::autotype_matching_tests::fixture;
+use super::*;
+use crate::config::AutoTypeMatchingSettings;
+use crate::platform::autotype::{parse_sequence, AutotypeContext, AutotypeToken};
+use keepass::db::{AutoType, AutoTypeAssociation, EntryId};
+
+fn text(prepared: &(String, AutotypeContext)) -> String {
+    let tokens = parse_sequence(&prepared.0, &prepared.1).unwrap();
+    tokens
+        .iter()
+        .map(|token| match token {
+            AutotypeToken::Text(value) => value.as_str(),
+            _ => panic!("literal projection expected"),
+        })
+        .collect()
+}
+
+fn seeds(session: &mut VaultSession, id: EntryId) {
+    let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+    entry.set_unprotected("HmacOtp-Secret", "12345678901234567890");
+    entry.set_protected("HmacOtp-Counter", "0");
+    entry.set_protected("TimeOtp-Secret", "12345678901234567890");
+    entry.set_unprotected("TimeOtp-Length", "8");
+    entry.history = Some(keepass::db::History::from_entries(vec![(*entry).clone()]));
+    session.mark_dirty();
+}
+
+fn counter(session: &VaultSession, id: EntryId) -> String {
+    session
+        .require_db()
+        .unwrap()
+        .entry(id)
+        .unwrap()
+        .get("HmacOtp-Counter")
+        .unwrap()
+        .into()
+}
+
+#[test]
+fn entry_values_official_fields_uuid_and_all_group_paths_are_native_literal_projections() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/autotype-values-official.json"
+    ))
+    .unwrap();
+    let (_dir, mut session, id) = fixture();
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_unprotected(FIELD_TITLE, "Synthetic title");
+        entry.set_unprotected(FIELD_USERNAME, "synthetic-user");
+        entry.set_protected(FIELD_PASSWORD, "synthetic-pass");
+        entry.set_unprotected(FIELD_URL, "");
+        entry.set_unprotected(FIELD_NOTES, "");
+        entry.set_protected("Custom Field", "synthetic-custom");
+    }
+    for (name, expected) in oracle["fields"].as_object().unwrap() {
+        if name == "S:missing" {
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), "{S:missing}")
+                .is_err());
+            assert_eq!(expected, "{S:missing}"); // deliberate strict difference
+            continue;
+        }
+        assert_eq!(
+            text(
+                &session
+                    .compile_entry_autotype(&id.to_string(), &format!("{{{name}}}"))
+                    .unwrap()
+            ),
+            expected.as_str().unwrap()
+        );
+    }
+    let expected = id.uuid().simple().to_string().to_uppercase();
+    assert_eq!(
+        text(
+            &session
+                .compile_entry_autotype(&id.to_string(), "{UUID}")
+                .unwrap()
+        ),
+        expected
+    );
+    assert_eq!(
+        uuid::Uuid::from_bytes(core::array::from_fn(|i| i as u8))
+            .simple()
+            .to_string()
+            .to_uppercase(),
+        oracle["uuid"]
+    );
+    let root = session.require_db().unwrap().root().id();
+    session.require_db_mut().unwrap().root_mut().name = "Root".into();
+    session.require_db_mut().unwrap().root_mut().notes = Some("root note".into());
+    let first = session
+        .require_db_mut()
+        .unwrap()
+        .root_mut()
+        .add_group()
+        .id();
+    session
+        .require_db_mut()
+        .unwrap()
+        .group_mut(first)
+        .unwrap()
+        .name = "First".into();
+    session
+        .require_db_mut()
+        .unwrap()
+        .group_mut(first)
+        .unwrap()
+        .notes = Some("first note".into());
+    let second = session
+        .require_db_mut()
+        .unwrap()
+        .group_mut(first)
+        .unwrap()
+        .add_group()
+        .id();
+    session
+        .require_db_mut()
+        .unwrap()
+        .group_mut(second)
+        .unwrap()
+        .name = "Second.with.dot".into();
+    session
+        .require_db_mut()
+        .unwrap()
+        .group_mut(second)
+        .unwrap()
+        .notes = Some("second note".into());
+    for row in oracle["groups"].as_array().unwrap() {
+        let parent = [root, first, second][row["depth"].as_u64().unwrap() as usize];
+        let entry = session
+            .require_db_mut()
+            .unwrap()
+            .group_mut(parent)
+            .unwrap()
+            .add_entry()
+            .id();
+        for (name, expected) in row["values"].as_object().unwrap() {
+            assert_eq!(
+                text(
+                    &session
+                        .compile_entry_autotype(&entry.to_string(), &format!("{{{name}}}"))
+                        .unwrap()
+                ),
+                expected.as_str().unwrap()
+            );
+        }
+    }
+    session.close();
+}
+
+#[test]
+fn entry_values_requested_fields_comments_refs_and_linked_values_never_reexecute_macros() {
+    let (_dir, mut session, id) = fixture();
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_unprotected(FIELD_USERNAME, "{REF:U@I:invalid}");
+        entry.set_protected(FIELD_PASSWORD, "{ENTER}{HMACOTP}{S:missing}");
+        entry.set_protected("Literal", "{TIMEOTP}{REF:P@I:invalid}");
+    }
+    let prepared = session
+        .compile_entry_autotype(
+            &id.to_string(),
+            "{PASSWORD}|{s:literal}|{C:{S:missing}}{C:!{HMACOTP}}|{{HMACOTP}}",
+        )
+        .unwrap();
+    assert_eq!(
+        text(&prepared),
+        "{ENTER}{HMACOTP}{S:missing}|{TIMEOTP}{REF:P@I:invalid}||{HMACOTP}"
+    );
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert!(state.is_none());
+    assert_eq!(
+        text(&finalized),
+        "{ENTER}{HMACOTP}{S:missing}|{TIMEOTP}{REF:P@I:invalid}||{HMACOTP}"
+    );
+    let reference = format!("{{REF:P@I:{}}}", id.uuid().simple());
+    assert_eq!(
+        text(
+            &session
+                .compile_entry_autotype(&id.to_string(), &reference)
+                .unwrap()
+        ),
+        "{ENTER}{HMACOTP}{S:missing}"
+    );
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), "{USERNAME}")
+        .is_err());
+    for invalid in [
+        "{S:missing}",
+        "{REF:P@I:invalid}",
+        "{UNKNOWN}",
+        "{S:Literal",
+        "{C:unclosed",
+    ] {
+        assert!(session
+            .compile_entry_autotype(&id.to_string(), invalid)
+            .is_err());
+    }
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_unprotected("literal", "ambiguous");
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), "{S:Literal}")
+        .is_err());
+    session.close();
+}
+
+#[test]
+fn entry_values_timeotp_is_explicit_reused_and_readonly_without_consuming_or_snapshot_mutation() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save().unwrap();
+    session.save_failures = 3;
+    let before = session.require_db().unwrap().clone();
+    let metadata = (session.dirty, session.revision, session.modified_at.clone());
+    let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{TIMEOTP}|{timeotp}")
+        .unwrap();
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    let actual = text(&finalized);
+    let parts: Vec<_> = actual.split('|').collect();
+    assert_eq!(parts[0], parts[1]);
+    assert_eq!(parts[0].len(), 8); // HOTP coexists with 6 digits; selected TOTP is 8
+    assert!(parts[0].bytes().all(|b| b.is_ascii_digit()));
+    assert!(state.is_none());
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!(
+        (session.dirty, session.revision, session.modified_at.clone()),
+        metadata
+    );
+    assert_eq!(
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+        cache
+    );
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_unprotected("TimeOtp-Secret-Hex", "broken");
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .fields
+        .remove("TimeOtp-Secret");
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), "{TIMEOTP}")
+        .is_err());
+    assert_eq!(counter(&session, id), "0");
+    session.close();
+}
+
+#[test]
+fn entry_values_linked_custom_reads_live_native_target_and_keeps_the_result_terminal() {
+    let (_dir, mut session, id) = fixture();
+    let bindings = LinkedFieldSet {
+        version: 1,
+        links: vec![LinkedField {
+            name: "Alias".into(),
+            target: LinkedFieldTarget::Field {
+                name: FIELD_PASSWORD.into(),
+            },
+        }],
+    };
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_protected("Alias", "stale stored alias");
+        entry.set_protected(FIELD_LINKED_FIELDS, bindings.as_json().unwrap().as_str());
+        entry.set_protected(FIELD_PASSWORD, "live{ENTER}{HMACOTP}");
+    }
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{s:alias}")
+        .unwrap();
+    let (prepared, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert_eq!(text(&prepared), "live{ENTER}{HMACOTP}");
+    assert!(state.is_none());
+    session.close();
+}
+
+#[test]
+fn entry_values_native_input_and_terminal_output_bounds_accept_exact_limit_and_refuse_overflow() {
+    let (_dir, mut session, id) = fixture();
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &"x".repeat(65536))
+        .is_ok());
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &"x".repeat(65537))
+        .is_err());
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_protected("Large", "{".repeat(128 * 1024));
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{S:Large}")
+        .unwrap();
+    assert_eq!(prepared.0.len(), 256 * 1024);
+    assert_eq!(text(&prepared).len(), 128 * 1024);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_protected("Large", "{".repeat(128 * 1024 + 1));
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), "{S:Large}")
+        .is_err());
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &"{TAB}".repeat(1024))
+        .is_ok());
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &"{TAB}".repeat(1025))
+        .is_err());
+    session.close();
+}
+
+#[test]
+fn entry_values_hmacotp_is_deferred_consumed_once_and_saved_with_history_and_protection() {
+    let (dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save().unwrap();
+    let history = session
+        .require_db()
+        .unwrap()
+        .entry(id)
+        .unwrap()
+        .history
+        .clone();
+    let revision = session.revision;
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{HMACOTP}|{hmacotp}|{{HMACOTP}}")
+        .unwrap();
+    assert!(prepared.0.contains("{HMACOTP}"));
+    assert_eq!(counter(&session, id), "0");
+    assert_eq!(session.revision, revision);
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert_eq!(text(&finalized), "755224|755224|{HMACOTP}");
+    let state = state.unwrap();
+    assert_eq!(state.revision, revision + 1);
+    assert!(state.dirty);
+    assert!(!serde_json::to_string(&state)
+        .unwrap()
+        .contains("12345678901234567890"));
+    assert_eq!(counter(&session, id), "1");
+    let entry = session.require_db().unwrap().entry(id).unwrap();
+    assert!(entry.fields["HmacOtp-Counter"].is_protected());
+    assert_eq!(entry.history, history);
+    session.save().unwrap();
+    session.close();
+    session
+        .open(
+            &dir.path().join("synthetic-match.kdbx"),
+            "synthetic-master",
+            None,
+        )
+        .unwrap();
+    assert_eq!(counter(&session, id), "1");
+    assert_eq!(
+        session.require_db().unwrap().entry(id).unwrap().history,
+        history
+    );
+    session.close();
+}
+
+#[test]
+fn entry_values_hmacotp_validates_complete_tokens_and_bounds_before_any_consumption() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save().unwrap();
+    let before = session.require_db().unwrap().clone();
+    for invalid in [
+        "{HMACOTP}{UNKNOWN}".into(),
+        "{HMACOTP}{DELAY invalid}".into(),
+        "{HMACOTP}{".into(),
+        format!("{{HMACOTP}}{}", "x".repeat(256 * 1024)),
+    ] {
+        assert!(session
+            .finalize_autotype_sequence(&id.to_string(), (invalid, AutotypeContext::default()))
+            .is_err());
+        assert_eq!(session.require_db().unwrap(), &before);
+    }
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &"x".repeat(65537))
+        .is_err());
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &"{TAB}".repeat(1025))
+        .is_err());
+    assert_eq!(counter(&session, id), "0");
+    session.close();
+}
+
+#[test]
+fn entry_values_hmacotp_refusal_rolls_back_database_cache_metadata_and_external_reload_offer() {
+    use super::file_reload::{check_file, reload_file};
+    let (dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save().unwrap();
+    let path = dir.path().join("synthetic-match.kdbx");
+    let mut external = VaultSession::default();
+    external.open(&path, "synthetic-master", None).unwrap();
+    external.require_db_mut().unwrap().root_mut().name = "Synthetic external".into();
+    external.mark_dirty();
+    external.save().unwrap();
+    external.close();
+    let ticket = session.prepare_file_check().unwrap();
+    let changed = check_file(&ticket).unwrap().unwrap();
+    let job = session.prepare_file_reload(&ticket, changed).unwrap();
+    let result = reload_file(job).unwrap();
+    let token = session
+        .stage_file_reload(ticket, result)
+        .unwrap()
+        .token
+        .unwrap();
+    let before = session.require_db().unwrap().clone();
+    let meta = (session.dirty, session.revision, session.modified_at.clone());
+    let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{HMACOTP}")
+        .unwrap();
+    let saved_path = session.path.take();
+    assert!(session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .is_err());
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!(
+        (session.dirty, session.revision, session.modified_at.clone()),
+        meta
+    );
+    assert_eq!(
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+        cache
+    );
+    assert!(session.pending_file_reload.is_some());
+    session.path = saved_path;
+    session.apply_file_reload(&token).unwrap();
+    assert_eq!(
+        session.require_db().unwrap().root().name,
+        "Synthetic external"
+    );
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{HMACOTP}")
+        .unwrap();
+    assert_eq!(
+        text(
+            &session
+                .finalize_autotype_sequence(&id.to_string(), prepared)
+                .unwrap()
+                .0
+        ),
+        "755224"
+    );
+    session.close();
+}
+
+#[test]
+fn entry_values_hmacotp_readonly_overflow_invalid_seed_and_disabled_refuse_without_consumption() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save().unwrap();
+    for mode in ["readonly", "overflow", "invalid", "disabled"] {
+        session.save_failures = if mode == "readonly" { 3 } else { 0 };
+        {
+            let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+            entry.set_protected(
+                "HmacOtp-Counter",
+                if mode == "overflow" {
+                    u64::MAX.to_string()
+                } else {
+                    "0".into()
+                },
+            );
+            entry.set_unprotected(
+                "HmacOtp-Secret",
+                if mode == "invalid" {
+                    ""
+                } else {
+                    "12345678901234567890"
+                },
+            );
+            entry.autotype = Some(AutoType {
+                enabled: mode != "disabled",
+                ..Default::default()
+            });
+        }
+        let before = session.require_db().unwrap().clone();
+        let result = session
+            .compile_entry_autotype(&id.to_string(), "{HMACOTP}")
+            .and_then(|prepared| session.finalize_autotype_sequence(&id.to_string(), prepared));
+        assert!(result.is_err(), "{mode}");
+        assert_eq!(session.require_db().unwrap(), &before);
+    }
+    session.close();
+}
+
+#[test]
+fn entry_values_manual_selected_picker_and_global_compile_saved_values_and_consume_at_finalization()
+{
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .autotype = Some(AutoType {
+        enabled: true,
+        default_sequence: Some("{HMACOTP}|{TITLE}".into()),
+        associations: vec![AutoTypeAssociation {
+            window: "Synthetic*".into(),
+            sequence: "{HMACOTP}|{URL:HOST}".into(),
+        }],
+        ..Default::default()
+    });
+    let manual = session
+        .prepare_manual_autotype(&id.to_string(), None)
+        .unwrap();
+    assert_eq!(counter(&session, id), "0");
+    assert_eq!(
+        text(
+            &session
+                .finalize_autotype_sequence(&id.to_string(), manual)
+                .unwrap()
+                .0
+        ),
+        "755224|Synthetic-login"
+    );
+    let request = session
+        .prepare_selected_autotype_request("Synthetic-login", "owner")
+        .unwrap();
+    let selected = session
+        .prepare_selected_autotype(&id.to_string(), &request.request_id, &Default::default())
+        .unwrap();
+    assert_eq!(counter(&session, id), "1");
+    assert_eq!(
+        text(
+            &session
+                .finalize_autotype_sequence(&id.to_string(), selected)
+                .unwrap()
+                .0
+        ),
+        "287082|www.login.example"
+    );
+    let forced = AutoTypeMatchingSettings {
+        always_show_selection: true,
+        ..Default::default()
+    };
+    let AutoTypeAction::Pick(request) = session
+        .prepare_global_autotype_with_columns(
+            "Synthetic-login",
+            &forced,
+            "owner",
+            AutoTypeMode::Default,
+            43,
+        )
+        .unwrap()
+    else {
+        panic!("picker")
+    };
+    assert_eq!(counter(&session, id), "2");
+    let picked = session
+        .prepare_autotype_pick(&id.to_string(), &forced, &request.request_id)
+        .unwrap();
+    assert_eq!(counter(&session, id), "2");
+    assert_eq!(
+        text(
+            &session
+                .finalize_autotype_sequence(&id.to_string(), picked)
+                .unwrap()
+                .0
+        ),
+        "359152|www.login.example"
+    );
+    let AutoTypeAction::RunOtp(sequence, context, state) = session
+        .prepare_global_autotype_with_columns(
+            "Synthetic-login",
+            &Default::default(),
+            "owner",
+            AutoTypeMode::Default,
+            43,
+        )
+        .unwrap()
+    else {
+        panic!("global consumed result")
+    };
+    assert_eq!(text(&(sequence, context)), "969429|www.login.example");
+    assert_eq!(counter(&session, id), "4");
+    assert_eq!(state.revision, session.revision);
+    session.close();
+}
+
+#[test]
+fn entry_values_date_and_url_components_are_terminal_and_share_a_capture() {
+    let (_dir, mut session, id) = fixture();
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_unprotected(FIELD_URL, "https://example.com/a?q=%7BENTER%7D");
+    let prepared = session.compile_entry_autotype(&id.to_string(), "{DT_SIMPLE}|{DT_YEAR}{DT_MONTH}{DT_DAY}{DT_HOUR}{DT_MINUTE}{DT_SECOND}|{DT_UTC_SIMPLE}|{DT_UTC_YEAR}{DT_UTC_MONTH}{DT_UTC_DAY}{DT_UTC_HOUR}{DT_UTC_MINUTE}{DT_UTC_SECOND}|{URL:QUERY}").unwrap();
+    let actual = text(&prepared);
+    let parts: Vec<_> = actual.split('|').collect();
+    assert_eq!(parts[0], parts[1]);
+    assert_eq!(parts[2], parts[3]);
+    assert_eq!(parts[0].len(), 14);
+    assert_eq!(parts[4], "?q=%7BENTER%7D");
+    for invalid in [
+        "https:///a",
+        "ftp://example.com/",
+        "https://example.com/a b",
+    ] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_unprotected(FIELD_URL, invalid);
+        assert!(session
+            .compile_entry_autotype(&id.to_string(), "{URL:HOST}")
+            .is_err());
+        assert_eq!(
+            text(
+                &session
+                    .compile_entry_autotype(&id.to_string(), "{URL}")
+                    .unwrap()
+            ),
+            invalid
+        );
+    }
+    session.close();
+}

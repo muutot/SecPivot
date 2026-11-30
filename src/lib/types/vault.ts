@@ -80,7 +80,8 @@ export interface WebsiteRuleSet {
 
 export type AutoTypeOtpKind = "hotp" | "totp";
 
-/** Native-only codes; the renderer receives a masked state and completion status. */
+/** All native Auto-Type replies use this shape. Codes remain native; HOTP
+ * consumption returns masked state even after input failure/cancellation. */
 export interface AutoTypeOtpResult {
   state: VaultState | null;
   status: "completed" | "cancelled" | "failed";

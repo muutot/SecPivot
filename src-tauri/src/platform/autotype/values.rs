@@ -1,0 +1,76 @@
+//! One-pass native value substitution. Returned values are always literal.
+
+use super::{escape_value, AutotypeError};
+use zeroize::Zeroizing;
+
+const MAX_EXPANDED_BYTES: usize = 256 * 1024;
+const MAX_PLACEHOLDERS: usize = 1024;
+
+/// Keep unsupported tokens for the key parser. Escaped braces never invoke
+/// the resolver, and replacement text is never scanned a second time.
+pub(crate) fn expand_values(
+    sequence: &str,
+    mut resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+) -> Result<String, AutotypeError> {
+    if sequence.len() > MAX_EXPANDED_BYTES {
+        return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+    }
+    let mut out = Zeroizing::new(String::with_capacity(sequence.len()));
+    let mut chars = sequence.chars().peekable();
+    let mut count = 0;
+    while let Some(ch) = chars.next() {
+        match ch {
+            '{' if chars.peek() == Some(&'{') => {
+                chars.next();
+                out.push_str("{{");
+            }
+            '{' => {
+                count += 1;
+                if count > MAX_PLACEHOLDERS {
+                    return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+                }
+                let mut name = Zeroizing::new(String::new());
+                let mut closed = false;
+                for inner in chars.by_ref() {
+                    if inner == '}' {
+                        closed = true;
+                        break;
+                    }
+                    name.push(inner);
+                }
+                if !closed {
+                    return Err(AutotypeError::UnclosedPlaceholder);
+                }
+                if let Some(value) = resolve(&name)? {
+                    let value = Zeroizing::new(value);
+                    // Check before allocating the escaped copy.
+                    let extra = value.chars().filter(|ch| matches!(ch, '{' | '}')).count();
+                    if out.len().saturating_add(value.len()).saturating_add(extra)
+                        > MAX_EXPANDED_BYTES
+                    {
+                        return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+                    }
+                    let escaped = Zeroizing::new(escape_value(&value));
+                    out.push_str(&escaped);
+                } else {
+                    out.push('{');
+                    out.push_str(&name);
+                    out.push('}');
+                }
+            }
+            '}' if chars.peek() == Some(&'}') => {
+                chars.next();
+                out.push_str("}}");
+            }
+            _ => out.push(ch),
+        }
+        if out.len() > MAX_EXPANDED_BYTES {
+            return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+        }
+    }
+    Ok(std::mem::take(&mut *out))
+}
+
+#[cfg(test)]
+#[path = "values_tests.rs"]
+mod tests;

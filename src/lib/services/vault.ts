@@ -252,6 +252,7 @@ interface VaultStore {
   cancelFavicons: (sessionId?: string | null) => Promise<void>;
   toggleFavorite: (uuid: string) => Promise<VaultState>;
   autoType: (uuid: string, sequence?: string, requestId?: string) => Promise<void>;
+  autoTypePick: (sessionId: string, uuid: string, requestId: string) => Promise<void>;
   autoTypeOtp: (uuid: string, kind: AutoTypeOtpKind) => Promise<AutoTypeOtpResult["status"]>;
   saveAttachment: (uuid: string, name: string, dest: string) => Promise<void>;
   previewAttachment: (uuid: string, name: string) => Promise<AttachmentPreview>;
@@ -1925,7 +1926,29 @@ export const vault: VaultStore = {
 
   async autoType(uuid: string, sequence?: string, requestId?: string): Promise<void> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featAutotype");
-    await invokeSession<void>("auto_type", { uuid, sequence, requestId });
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const result = await invokeSession<AutoTypeOtpResult>(
+      "auto_type",
+      { uuid, sequence, requestId },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    if (result.state) commitSessionStateAtEpoch(sessionId, epoch, result.state);
+    if (result.status === "failed") throw new Error(t(lang(), "autoType.sequenceFailed"));
+  },
+
+  async autoTypePick(sessionId: string, uuid: string, requestId: string): Promise<void> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featAutotype");
+    const epoch = captureSessionEpoch(sessionId);
+    const result = await invokeSession<AutoTypeOtpResult>(
+      "autotype_pick",
+      { uuid, requestId },
+      sessionId,
+    );
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
+    if (result.state) commitSessionStateAtEpoch(sessionId, epoch, result.state);
+    if (result.status === "failed") throw new Error(t(lang(), "autoType.sequenceFailed"));
   },
 
   async autoTypeOtp(uuid: string, kind: AutoTypeOtpKind): Promise<AutoTypeOtpResult["status"]> {

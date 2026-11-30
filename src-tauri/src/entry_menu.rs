@@ -661,7 +661,7 @@ pub(crate) fn report_error(app: &tauri::AppHandle, error: &str) {
 
 async fn perform(
     app: &tauri::AppHandle,
-    target: Target,
+    mut target: Target,
     focus: Option<crate::platform::focus::EntryMenuFocus>,
     activity: ActivityPermit,
 ) -> Result<(), String> {
@@ -670,6 +670,17 @@ async fn perform(
     }
     let config = app.state::<ConfigStore>().get()?;
     let vaults = app.state::<VaultSessions>();
+    let mut replay = if matches!(target.action, Action::AutoType) {
+        Some(
+            crate::platform::autotype::ReplaySession::new(app)
+                .map_err(|_| "ENTRY_MENU_EXECUTION_FAILED")?,
+        )
+    } else {
+        None
+    };
+    if replay.as_mut().is_some_and(|replay| !replay.is_current()) {
+        return Err("ENTRY_MENU_STALE".into());
+    }
     if matches!(target.action, Action::AutoType) {
         let main = app
             .get_webview_window("main")
@@ -702,11 +713,40 @@ async fn perform(
                             &config.integration.auto_type_matching,
                         )?
                         .ok_or("条目自动填充已禁用")?;
-                    let (sequence, context) = session.prepare_autotype(&target.uuid, &sequence)?;
-                    Ok(Prepared::Type(
-                        Zeroizing::new(sequence),
-                        SecretContext(context),
-                    ))
+                    let prepared = session.prepare_autotype(&target.uuid, &sequence)?;
+                    let ((sequence, context), consumed) =
+                        session.finalize_autotype_sequence(&target.uuid, prepared)?;
+                    let sequence = Zeroizing::new(sequence);
+                    let next_origin = session.autotype_origin();
+                    if consumed.is_some() {
+                        let _ = app.emit("browser-vault-changed", ());
+                        // Keep the existing lease ID/deadline; update only the
+                        // consumed entry's already admitted origin.
+                        let state = app.state::<EntryMenuState>();
+                        let mut current = state.activity.lock().map_err(|_| "ENTRY_MENU_STALE")?;
+                        let current = current
+                            .as_mut()
+                            .filter(|current| {
+                                current.id == activity.id
+                                    && current.phase == FocusPhase::Action
+                                    && current.expires > Instant::now()
+                            })
+                            .ok_or("ENTRY_MENU_STALE")?;
+                        let owner = current
+                            .origins
+                            .iter_mut()
+                            .find(|(owner, origin)| {
+                                owner == &target.session_id && *origin == target.origin
+                            })
+                            .ok_or("ENTRY_MENU_STALE")?;
+                        owner.1 = next_origin;
+                    }
+                    target.origin = next_origin;
+                    replay
+                        .as_mut()
+                        .ok_or("ENTRY_MENU_EXECUTION_FAILED")?
+                        .bind_source(next_origin);
+                    Ok(Prepared::Type(sequence, SecretContext(context)))
                 }
                 Action::Username | Action::Password => {
                     let value = Zeroizing::new(match target.action {
@@ -726,10 +766,10 @@ async fn perform(
         Prepared::Type(sequence, context) => {
             let focus = focus.ok_or("ENTRY_MENU_TARGET_UNAVAILABLE")?;
             let guarded_app = app.clone();
-            crate::platform::autotype::run_sequence_guarded(
-                app,
+            crate::platform::autotype::run_sequence_admitted(
                 &sequence,
                 &context.0,
+                replay.take().ok_or("ENTRY_MENU_EXECUTION_FAILED")?,
                 move || {
                     // Own the action permit until the replay thread drops this guard.
                     let _activity = &activity;

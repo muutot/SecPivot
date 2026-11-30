@@ -1,0 +1,490 @@
+{
+  "assembly": "xml-official-library, Version=2.59.0.0, Culture=neutral, PublicKeyToken=null",
+  "timeZone": "China Standard Time",
+  "urls": [
+    {
+      "id": "ordinary",
+      "value": "https://example.com/path?q=1#fragment",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "example.com/path?q=1#fragment",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/path",
+        "URL:QUERY": "?q=1",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "credentials",
+      "value": "https://synthetic-user:synthetic-pass@example.com:8443/a/b?x=1\u0026y=2#f",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "synthetic-user:synthetic-pass@example.com:8443/a/b?x=1\u0026y=2#f",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "8443",
+        "URL:PATH": "/a/b",
+        "URL:QUERY": "?x=1\u0026y=2",
+        "URL:USERINFO": "synthetic-user:synthetic-pass",
+        "URL:USERNAME": "synthetic-user",
+        "URL:PASSWORD": "synthetic-pass"
+      }
+    },
+    {
+      "id": "default-http",
+      "value": "http://example.com:80",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "example.com:80",
+        "URL:SCM": "http",
+        "URL:HOST": "example.com",
+        "URL:PORT": "80",
+        "URL:PATH": "/",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "default-https",
+      "value": "https://example.com:443/",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "example.com:443/",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "uppercase",
+      "value": "HTTPS://EXAMPLE.COM/a",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "EXAMPLE.COM/a",
+        "URL:SCM": "HTTPS",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/a",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "empty-query",
+      "value": "https://example.com/path?",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "example.com/path?",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/path",
+        "URL:QUERY": "?",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "ipv6",
+      "value": "http://[::1]:8080/a",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "[::1]:8080/a",
+        "URL:SCM": "http",
+        "URL:HOST": "[0000:0000:0000:0000:0000:0000:0000:0001]",
+        "URL:PORT": "8080",
+        "URL:PATH": "/a",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "percent",
+      "value": "https://u%40name:p%3Ass@example.com/a%20b?x=%7BENTER%7D",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "u%40name:p%3Ass@example.com/a%20b?x=%7BENTER%7D",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/a%20b",
+        "URL:QUERY": "?x=%7BENTER%7D",
+        "URL:USERINFO": "u%40name:p%3Ass",
+        "URL:USERNAME": "u%40name",
+        "URL:PASSWORD": "p%3Ass"
+      }
+    },
+    {
+      "id": "idna",
+      "value": "https://食狮.com.cn/中文?值=中",
+      "compatibleCandidate": false,
+      "components": {
+        "URL:RMVSCM": "食狮.com.cn/中文?值=中",
+        "URL:SCM": "https",
+        "URL:HOST": "食狮.com.cn",
+        "URL:PORT": "443",
+        "URL:PATH": "/%E4%B8%AD%E6%96%87",
+        "URL:QUERY": "?%E5%80%BC=%E4%B8%AD",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "dot-segments",
+      "value": "https://example.com/a/../b",
+      "compatibleCandidate": true,
+      "components": {
+        "URL:RMVSCM": "example.com/a/../b",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/b",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "backslash",
+      "value": "https://example.com\\a",
+      "compatibleCandidate": false,
+      "components": {
+        "URL:RMVSCM": "example.com\\a",
+        "URL:SCM": "https",
+        "URL:HOST": "",
+        "URL:PORT": "",
+        "URL:PATH": "",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "relative",
+      "value": "example.com/path",
+      "compatibleCandidate": false,
+      "components": {
+        "URL:RMVSCM": "example.com/path",
+        "URL:SCM": "",
+        "URL:HOST": "",
+        "URL:PORT": "",
+        "URL:PATH": "",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "ftp",
+      "value": "ftp://example.com/a",
+      "compatibleCandidate": false,
+      "components": {
+        "URL:RMVSCM": "example.com/a",
+        "URL:SCM": "ftp",
+        "URL:HOST": "example.com",
+        "URL:PORT": "21",
+        "URL:PATH": "/a",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "empty",
+      "value": "",
+      "compatibleCandidate": false,
+      "components": {
+        "URL:RMVSCM": "",
+        "URL:SCM": "",
+        "URL:HOST": "",
+        "URL:PORT": "",
+        "URL:PATH": "",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    },
+    {
+      "id": "space",
+      "value": "https://example.com/a b",
+      "compatibleCandidate": false,
+      "components": {
+        "URL:RMVSCM": "example.com/a b",
+        "URL:SCM": "https",
+        "URL:HOST": "example.com",
+        "URL:PORT": "443",
+        "URL:PATH": "/a%20b",
+        "URL:QUERY": "",
+        "URL:USERINFO": "",
+        "URL:USERNAME": "",
+        "URL:PASSWORD": ""
+      }
+    }
+  ],
+  "dates": [
+    {
+      "unix": 0,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "1970",
+        "DT_YEAR": "1970",
+        "DT_UTC_MONTH": "01",
+        "DT_MONTH": "01",
+        "DT_UTC_DAY": "01",
+        "DT_DAY": "01",
+        "DT_UTC_HOUR": "00",
+        "DT_HOUR": "08",
+        "DT_UTC_MINUTE": "00",
+        "DT_MINUTE": "00",
+        "DT_UTC_SECOND": "00",
+        "DT_SECOND": "00",
+        "DT_UTC_SIMPLE": "19700101000000",
+        "DT_SIMPLE": "19700101080000"
+      }
+    },
+    {
+      "unix": 59,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "1970",
+        "DT_YEAR": "1970",
+        "DT_UTC_MONTH": "01",
+        "DT_MONTH": "01",
+        "DT_UTC_DAY": "01",
+        "DT_DAY": "01",
+        "DT_UTC_HOUR": "00",
+        "DT_HOUR": "08",
+        "DT_UTC_MINUTE": "00",
+        "DT_MINUTE": "00",
+        "DT_UTC_SECOND": "59",
+        "DT_SECOND": "59",
+        "DT_UTC_SIMPLE": "19700101000059",
+        "DT_SIMPLE": "19700101080059"
+      }
+    },
+    {
+      "unix": 951782399,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2000",
+        "DT_YEAR": "2000",
+        "DT_UTC_MONTH": "02",
+        "DT_MONTH": "02",
+        "DT_UTC_DAY": "28",
+        "DT_DAY": "29",
+        "DT_UTC_HOUR": "23",
+        "DT_HOUR": "07",
+        "DT_UTC_MINUTE": "59",
+        "DT_MINUTE": "59",
+        "DT_UTC_SECOND": "59",
+        "DT_SECOND": "59",
+        "DT_UTC_SIMPLE": "20000228235959",
+        "DT_SIMPLE": "20000229075959"
+      }
+    },
+    {
+      "unix": 951782400,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2000",
+        "DT_YEAR": "2000",
+        "DT_UTC_MONTH": "02",
+        "DT_MONTH": "02",
+        "DT_UTC_DAY": "29",
+        "DT_DAY": "29",
+        "DT_UTC_HOUR": "00",
+        "DT_HOUR": "08",
+        "DT_UTC_MINUTE": "00",
+        "DT_MINUTE": "00",
+        "DT_UTC_SECOND": "00",
+        "DT_SECOND": "00",
+        "DT_UTC_SIMPLE": "20000229000000",
+        "DT_SIMPLE": "20000229080000"
+      }
+    },
+    {
+      "unix": 1609459199,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2020",
+        "DT_YEAR": "2021",
+        "DT_UTC_MONTH": "12",
+        "DT_MONTH": "01",
+        "DT_UTC_DAY": "31",
+        "DT_DAY": "01",
+        "DT_UTC_HOUR": "23",
+        "DT_HOUR": "07",
+        "DT_UTC_MINUTE": "59",
+        "DT_MINUTE": "59",
+        "DT_UTC_SECOND": "59",
+        "DT_SECOND": "59",
+        "DT_UTC_SIMPLE": "20201231235959",
+        "DT_SIMPLE": "20210101075959"
+      }
+    },
+    {
+      "unix": 1609459200,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2021",
+        "DT_YEAR": "2021",
+        "DT_UTC_MONTH": "01",
+        "DT_MONTH": "01",
+        "DT_UTC_DAY": "01",
+        "DT_DAY": "01",
+        "DT_UTC_HOUR": "00",
+        "DT_HOUR": "08",
+        "DT_UTC_MINUTE": "00",
+        "DT_MINUTE": "00",
+        "DT_UTC_SECOND": "00",
+        "DT_SECOND": "00",
+        "DT_UTC_SIMPLE": "20210101000000",
+        "DT_SIMPLE": "20210101080000"
+      }
+    },
+    {
+      "unix": 1709251199,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2024",
+        "DT_YEAR": "2024",
+        "DT_UTC_MONTH": "02",
+        "DT_MONTH": "03",
+        "DT_UTC_DAY": "29",
+        "DT_DAY": "01",
+        "DT_UTC_HOUR": "23",
+        "DT_HOUR": "07",
+        "DT_UTC_MINUTE": "59",
+        "DT_MINUTE": "59",
+        "DT_UTC_SECOND": "59",
+        "DT_SECOND": "59",
+        "DT_UTC_SIMPLE": "20240229235959",
+        "DT_SIMPLE": "20240301075959"
+      }
+    },
+    {
+      "unix": 1709251200,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2024",
+        "DT_YEAR": "2024",
+        "DT_UTC_MONTH": "03",
+        "DT_MONTH": "03",
+        "DT_UTC_DAY": "01",
+        "DT_DAY": "01",
+        "DT_UTC_HOUR": "00",
+        "DT_HOUR": "08",
+        "DT_UTC_MINUTE": "00",
+        "DT_MINUTE": "00",
+        "DT_UTC_SECOND": "00",
+        "DT_SECOND": "00",
+        "DT_UTC_SIMPLE": "20240301000000",
+        "DT_SIMPLE": "20240301080000"
+      }
+    },
+    {
+      "unix": 2147483647,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "2038",
+        "DT_YEAR": "2038",
+        "DT_UTC_MONTH": "01",
+        "DT_MONTH": "01",
+        "DT_UTC_DAY": "19",
+        "DT_DAY": "19",
+        "DT_UTC_HOUR": "03",
+        "DT_HOUR": "11",
+        "DT_UTC_MINUTE": "14",
+        "DT_MINUTE": "14",
+        "DT_UTC_SECOND": "07",
+        "DT_SECOND": "07",
+        "DT_UTC_SIMPLE": "20380119031407",
+        "DT_SIMPLE": "20380119111407"
+      }
+    },
+    {
+      "unix": 253402214399,
+      "localOffsetSeconds": 28800,
+      "values": {
+        "DT_UTC_YEAR": "9999",
+        "DT_YEAR": "9999",
+        "DT_UTC_MONTH": "12",
+        "DT_MONTH": "12",
+        "DT_UTC_DAY": "30",
+        "DT_DAY": "31",
+        "DT_UTC_HOUR": "23",
+        "DT_HOUR": "07",
+        "DT_UTC_MINUTE": "59",
+        "DT_MINUTE": "59",
+        "DT_UTC_SECOND": "59",
+        "DT_SECOND": "59",
+        "DT_UTC_SIMPLE": "99991230235959",
+        "DT_SIMPLE": "99991231075959"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "depth": 0,
+      "values": {
+        "GROUP": "Root",
+        "GROUP_PATH": "Root",
+        "GROUPPATH": "Root",
+        "GROUP_NOTES": "root note"
+      }
+    },
+    {
+      "depth": 1,
+      "values": {
+        "GROUP": "First",
+        "GROUP_PATH": "First",
+        "GROUPPATH": "First",
+        "GROUP_NOTES": "first note"
+      }
+    },
+    {
+      "depth": 2,
+      "values": {
+        "GROUP": "Second.with.dot",
+        "GROUP_PATH": "First.Second.with.dot",
+        "GROUPPATH": "First.Second.with.dot",
+        "GROUP_NOTES": "second note"
+      }
+    }
+  ],
+  "fields": {
+    "TITLE": "Synthetic title",
+    "USERNAME": "synthetic-user",
+    "PASSWORD": "synthetic-pass",
+    "URL": "",
+    "NOTES": "",
+    "S:Custom Field": "synthetic-custom",
+    "s:custom field": "synthetic-custom",
+    "S:missing": "{S:missing}"
+  },
+  "uuid": "000102030405060708090A0B0C0D0E0F",
+  "literalRecursiveSeam": true,
+  "contentTransformSeam": true
+}

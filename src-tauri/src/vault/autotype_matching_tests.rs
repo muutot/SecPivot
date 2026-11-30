@@ -1,6 +1,29 @@
 use super::*;
 use crate::config::AutoTypeMatchingSettings;
+use crate::platform::autotype::{parse_sequence, AutotypeContext, AutotypeToken, SpecialKey};
 use keepass::db::{AutoType, AutoTypeAssociation, EntryId, Times};
+
+fn assert_default_output(sequence: &str, context: &AutotypeContext) {
+    let fields = AutotypeContext {
+        username: "synthetic-user".into(),
+        password: "synthetic-secret".into(),
+        title: String::new(),
+        url: String::new(),
+        notes: String::new(),
+    };
+    let expected = vec![
+        AutotypeToken::Text("synthetic-user".into()),
+        AutotypeToken::Key(SpecialKey::Tab),
+        AutotypeToken::Text("synthetic-secret".into()),
+        AutotypeToken::Key(SpecialKey::Enter),
+    ];
+    assert_eq!(
+        parse_sequence(autotype_matching::DEFAULT_SEQUENCE, &fields).unwrap(),
+        expected
+    );
+    assert_eq!(parse_sequence(sequence, context).unwrap(), expected);
+    assert!(context.username.is_empty() && context.password.is_empty());
+}
 
 pub(super) fn fixture() -> (tempfile::TempDir, VaultSession, EntryId) {
     let dir = tempfile::tempdir().unwrap();
@@ -293,8 +316,7 @@ fn autotype_matching_global_run_default_sequence_and_forced_one_zero_many_select
         .unwrap()
     {
         AutoTypeAction::Run(sequence, context) => {
-            assert_eq!(sequence, autotype_matching::DEFAULT_SEQUENCE);
-            assert!(context.username == "synthetic-user" && context.password == "synthetic-secret");
+            assert_default_output(&sequence, &context);
         }
         _ => panic!("single unforced match should run"),
     }
@@ -359,8 +381,8 @@ fn autotype_matching_picker_rechecks_current_policy_before_credentials_and_consu
     session
         .prepare_global_autotype("Synthetic-login", &force, "synthetic-owner")
         .unwrap();
-    let (sequence, _) = pick(&mut session, &id.to_string(), &force).unwrap();
-    assert_eq!(sequence, autotype_matching::DEFAULT_SEQUENCE);
+    let (sequence, context) = pick(&mut session, &id.to_string(), &force).unwrap();
+    assert_default_output(&sequence, &context);
     assert!(pick(&mut session, &id.to_string(), &force)
         .unwrap_err()
         .contains("没有待处理"));

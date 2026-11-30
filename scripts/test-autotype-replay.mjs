@@ -9,12 +9,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const stripTests = (source) => {
   const end = source.indexOf("\n#[cfg(test)]");
-  assert(end > 0);
-  return source.slice(0, end);
+  return end < 0 ? source : source.slice(0, end);
 };
 let autotype = stripTests(read("src-tauri/src/platform/autotype.rs"));
-for (const name of ["comments", "replay", "safety"]) {
-  const marker = name === "comments" ? `pub(crate) mod ${name};` : `mod ${name};`;
+// Include each complete production module; only tests and inner documentation
+// are removed. Value substitution, metadata and REF parsing are never stubbed.
+for (const name of ["comments", "metadata", "values", "replay", "safety"]) {
+  const marker = ["comments", "metadata", "values"].includes(name)
+    ? `pub(crate) mod ${name};`
+    : `mod ${name};`;
   assert.equal(autotype.split(marker).length, 2);
   autotype = autotype.replace(
     marker,
@@ -61,9 +64,10 @@ for (const [marker, source] of [
   assert.equal(fixture.split(marker).length, 2);
   fixture = fixture.replace(marker, adapt(source));
 }
-const lock = read("src-tauri/Cargo.lock");
+const lockBytes = readFileSync(join(root, "src-tauri/Cargo.lock"));
+const lock = lockBytes.toString("utf8").replaceAll("\r\n", "\n");
 const version = (name) => {
-  const match = lock.match(new RegExp(`name = "${name}"\\nversion = "([^"]+)"`));
+  const match = lock.match(new RegExp(`^name = "${name}"\\nversion = "([^"]+)"$`, "m"));
   assert(match, name);
   return match[1];
 };
@@ -71,9 +75,12 @@ const temporaryRoot = realpathSync(tmpdir());
 const workspace = mkdtempSync(join(temporaryRoot, "secpivot-autotype-replay-"));
 try {
   writeFileSync(join(workspace, "fixture.rs"), fixture);
+  // Cargo may update its disposable copy for the fixture package; the complete
+  // repository lock and installed dependencies remain untouched.
+  writeFileSync(join(workspace, "Cargo.lock"), lockBytes);
   writeFileSync(
     join(workspace, "Cargo.toml"),
-    `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = "=${version("uuid")}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
+    `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = "=${version("uuid")}"\nchrono = "=${version("chrono")}"\nurl = "=${version("url")}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
   const result = spawnSync(
     "cargo",

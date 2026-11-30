@@ -59,6 +59,12 @@ pub(crate) struct SelectedAutoTypeRequest {
 pub(crate) enum AutoTypeAction {
     Pick(AutoTypePickRequest),
     Run(String, crate::platform::autotype::AutotypeContext),
+    #[cfg(desktop)]
+    RunOtp(
+        String,
+        crate::platform::autotype::AutotypeContext,
+        Box<super::VaultState>,
+    ),
 }
 
 #[derive(serde::Serialize)]

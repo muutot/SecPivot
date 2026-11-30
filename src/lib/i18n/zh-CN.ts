@@ -1170,6 +1170,7 @@ export const zhCN = {
   "report.entriesCount": "{count} 个条目",
   "report.entriesCount_one": "{count} 个条目",
   "pick.failed": "自动键入失败：{error}",
+  "autoType.sequenceFailed": "自动填充序列未能完成。请检查目标后重试。",
   "pick.title": "选择要自动填充的条目",
   "pick.desc": "为当前窗口选择条目；按 Esc 可关闭。",
   "pick.list": "自动填充候选",

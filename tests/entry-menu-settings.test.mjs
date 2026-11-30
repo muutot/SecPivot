@@ -134,5 +134,17 @@ test("native menu registration, workspace ownership and guarded dispatch remain 
     menu,
     /matches!\(target\.action, Action::Password\) && config\.security\.lock_after_action/,
   );
-  assert.match(menu, /run_sequence_guarded/);
+  const perform = menu.match(/^async fn perform\([^]*?^}/m)?.[0];
+  assert(perform, "the complete native action body remains integrated");
+  assert.match(perform, /ReplaySession::new\(app\)/);
+  assert.match(perform, /run_sequence_admitted\(/);
+  assert.match(perform, /let _activity = &activity/);
+  assert.match(
+    perform,
+    /!action_activity_current\(&guarded_app, activity\.id\) \|\| !focus\.is_current\(\)/,
+  );
+  assert.match(
+    perform,
+    /entry_menu_origin_current\(\s*&active,\s*&target\.session_id,\s*target\.origin,\s*\)/,
+  );
 });

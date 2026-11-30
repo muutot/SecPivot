@@ -226,6 +226,16 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
                 eprintln!("global auto-type admission failed");
             }
         }
+        vault::AutoTypeAction::RunOtp(sequence, ctx, _state) => {
+            // A notification carries no secret or stale state payload. Refresh
+            // reads current snapshots/tab summaries through guarded service IPC.
+            let _ = app.emit("browser-vault-changed", ());
+            let sequence = zeroize::Zeroizing::new(sequence);
+            if platform::autotype::run_sequence_admitted(&sequence, &ctx, replay, || true).is_err()
+            {
+                eprintln!("global auto-type admission failed");
+            }
+        }
     }
 }
 

@@ -1,0 +1,53 @@
+{
+  "assembly": "xml-official-library, Version=2.59.0.0, Culture=neutral, PublicKeyToken=null",
+  "origin": "Exact literal projection bodies from KeePass 2.59 SprEngine.cs with the real KeePassLib and .NET Uri",
+  "officialSource": "xml-official-source/KeePass2.x-VS2022/KeePass/Util/Spr/SprEngine.cs",
+  "helperSourceSha256": "0a6f65d1e80c9d52adf791ec5c95fe48216d26fcc739710eddedc588ab6757f0",
+  "helperExecutableSha256": "cd6b326d9312e1f3b2ddf23d0fd67bb84c7184bc4c681b6c718d8acf82674047",
+  "librarySha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0",
+  "rawOutputSha256": "3c0cac2d95e900faf19232ae01abd144a6fc1f90d185ee46148facfb347ed426",
+  "receiptSha256": "aaa019b8025249c8df4c3af7380f2dfef0be65469ce7e363e52a3ec5f924f4bb",
+  "dateCases": 10,
+  "dateComponents": 14,
+  "urlCases": 15,
+  "urlComponents": 9,
+  "groupCases": 3,
+  "adapters": [
+    "Private GetScheme accessibility only uses reflection",
+    "UtcNow date read is replaced by an injected UTC instant; actual ToLocalTime and format blocks execute",
+    "CompileInternal and TransformContent are identity seams for literal inputs only",
+    "ForcePlainTextPasswords is true; inactive hidden/configuration branches are stubs"
+  ],
+  "boundaries": [
+    "No complete recursive SprEngine or transforms parity",
+    "IPv6 host spelling and IDNA host canonicalization differ",
+    "Missing custom fields and invalid/non-HTTP(S) URLs are deliberately refused by SecPivot",
+    "Windows focus/input/WebView, provider, Android and process memory erasure remain unverified"
+  ],
+  "retainedFailures": [
+    {
+      "name": "official-projections-compile-v1.log",
+      "sha256": "23192b6c33cac81469293077481269f4372604be6ba9ab8298569de85f92c124"
+    },
+    {
+      "name": "official-projections-compile-v2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "official-projections-run-v2.log",
+      "sha256": "3d9f5c9ec297847fa5af26f1c39ace8ad4cdcb6ba1f910fe37c723f949f33911"
+    },
+    {
+      "name": "official-projections-v1.cs",
+      "sha256": "4579fd547eebedd2f76d4ba33c8ee90fc51281d571d5db4a736317e1e6da1b97"
+    },
+    {
+      "name": "official-projections-v2.cs",
+      "sha256": "0a6f65d1e80c9d52adf791ec5c95fe48216d26fcc739710eddedc588ab6757f0"
+    },
+    {
+      "name": "official-projections-v2.exe",
+      "sha256": "cd6b326d9312e1f3b2ddf23d0fd67bb84c7184bc4c681b6c718d8acf82674047"
+    }
+  ]
+}

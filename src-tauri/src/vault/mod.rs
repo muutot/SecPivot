@@ -9,6 +9,9 @@ pub(crate) mod autotype_matching;
 mod autotype_otp;
 #[cfg(test)]
 mod autotype_snapshot_tests;
+mod autotype_values;
+#[cfg(all(test, desktop))]
+mod autotype_values_tests;
 #[cfg(test)]
 mod batch_history_tests;
 mod bitwarden_uri;

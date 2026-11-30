@@ -26,7 +26,7 @@ globalThis.__TAURI_INTERNALS__ = {
     if (command === "open_vault") return { sessionId: "owner", state };
     if (command === "list_sessions")
       return [{ sessionId: "owner", path: state.path, fileName: state.fileName, dirty: false }];
-    if (command === "auto_type") return;
+    if (command === "auto_type") return { state: null, status: "completed" };
     throw new Error("Unexpected synthetic command " + command);
   },
 };
