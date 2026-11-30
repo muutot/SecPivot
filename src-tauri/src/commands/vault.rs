@@ -207,8 +207,16 @@ pub(crate) async fn close_all_vaults(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     copy_window_token: Option<String>,
+    system_lock_token: Option<String>,
 ) -> Result<(), String> {
     let keep_rpc = keep_rpc_session(&app);
+    if copy_window_token.is_some() && system_lock_token.is_some() {
+        return Err(crate::vault::close::CANCELLED.into());
+    }
+    if let Some(token) = system_lock_token {
+        return super::vault_close::close_workspace_for_system(&app, &window, &token, keep_rpc)
+            .await;
+    }
     #[cfg(desktop)]
     if let Some(token) = copy_window_token {
         return super::vault_close::close_workspace_after_copy(&app, &window, &token, keep_rpc)

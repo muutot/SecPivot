@@ -138,6 +138,28 @@ pub struct VaultSessions {
 }
 
 impl VaultSessions {
+    /// Nonsecret complete workspace identity. Caller holds the active mutex;
+    /// closing admission may already be set while checking the same identity.
+    pub(crate) fn workspace_lock_origins(
+        &self,
+        active: &VaultSession,
+    ) -> Result<Vec<(String, uuid::Uuid)>, String> {
+        let inner = self.inner.lock().map_err(|_| "SYSTEM_LOCK_UNAVAILABLE")?;
+        let mut origins = Vec::new();
+        if let Some(id) = inner.active_id.as_ref().filter(|_| active.is_open()) {
+            origins.push((id.clone(), active.history_lifetime));
+        }
+        for (id, session) in &inner.parked {
+            if session.is_open() {
+                origins.push((id.clone(), session.history_lifetime));
+            }
+        }
+        if origins.len() > 1024 {
+            return Err("SYSTEM_LOCK_LIMIT".into());
+        }
+        origins.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        Ok(origins)
+    }
     /// Input origins remain valid in either the active or parked slot. The
     /// caller holds the active mutex, and any close admission stops input.
     #[cfg(desktop)]

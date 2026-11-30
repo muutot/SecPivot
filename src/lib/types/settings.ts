@@ -119,6 +119,9 @@ export interface SecuritySettings {
   clipboardClearOnExit: boolean;
   lockAfterAction: boolean;
   lockOnFocusLoss: boolean;
+  lockOnSessionSwitch: boolean;
+  lockOnSuspend: boolean;
+  lockOnRemoteControlChange: boolean;
   /** Default expiry for newly created entries, in days. `0` = never expire,
    *  matching KeePass "By default, new entries expire in the following number
    *  of days". Applied by the editor when opening create mode. */
@@ -269,6 +272,10 @@ export interface GeneralSettings {
   customThemes: CustomTheme[];
   density: DensitySettings;
   showDescriptions: boolean;
+  /** Native list-only public-field projection; password values remain masked. */
+  entryListShowDerefData: boolean;
+  entryListShowDerefDataAsync: boolean;
+  entryListShowDerefDataAndRefs: boolean;
   dataEditorWordWrap: boolean;
   dataEditorFont: DataEditorFont;
   fontSizes: {

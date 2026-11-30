@@ -1,3 +1,15 @@
+export interface EntryListDerefOptions {
+  enabled: boolean;
+  asynchronous: boolean;
+  andRefs: boolean;
+}
+
+export interface EntryListValuesResult {
+  revision: number;
+  options: EntryListDerefOptions;
+  cells: { entryId: string; columnId: string; value: string }[];
+}
+
 export interface EntryDuplicationResult {
   uuids: string[];
   state: VaultState;

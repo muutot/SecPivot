@@ -20,6 +20,29 @@
 
   let s = $state($appSettings);
   let exitClipboardSupported = $state(false);
+  let systemLockCapabilities = $state({
+    sessionSwitch: false,
+    suspend: false,
+    remoteControlChange: false,
+  });
+  const systemLockKeys = [
+    { key: "lockOnSessionSwitch", capability: "sessionSwitch" },
+    { key: "lockOnSuspend", capability: "suspend" },
+    { key: "lockOnRemoteControlChange", capability: "remoteControlChange" },
+  ] as const;
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<typeof systemLockCapabilities>("system_lock_capabilities")
+        .then((supported) => {
+          if (!disposed) systemLockCapabilities = supported;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
   $effect(() => {
     let disposed = false;
     if (isTauriRuntime() && !isMobile()) {
@@ -61,6 +84,16 @@
 
 <div class="settings-scroll">
   {#if section === "all" || section === "lock"}
+    {#each systemLockKeys as option}
+      <SettingToggleCard
+        icon="lock"
+        label={t(lang, `security.${option.key}`)}
+        description={t(lang, `security.${option.key}Desc`)}
+        checked={security[option.key]}
+        disabled={!systemLockCapabilities[option.capability]}
+        onchange={(checked) => change(option.key, checked)}
+      />
+    {/each}
     <SettingRangeCard
       icon="lock"
       label={t(lang, "security.autoLock")}

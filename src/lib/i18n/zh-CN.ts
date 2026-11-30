@@ -512,6 +512,13 @@ export const zhCN = {
   "settings.clearCustomColor": "清除自定义颜色",
   "settings.invalidHexColor": "颜色格式应为 #RRGGBB 或 #RRGGBBAA（未保存）。",
   "settings.showDescriptions": "显示条目描述",
+  "settings.entryListShowDerefData": "在条目列表中解析引用",
+  "settings.entryListShowDerefDataDesc": "展开可见行的公开字段，密码和受保护自定义字段保持遮蔽。",
+  "settings.entryListShowDerefDataAsync": "后台解析列表引用",
+  "settings.entryListShowDerefDataAsyncDesc":
+    "解析期间显示原始文本；关闭后，待解析单元格显示省略号，完成后更新。",
+  "settings.entryListShowDerefDataAndRefs": "同时显示原始引用",
+  "settings.entryListShowDerefDataAndRefsDesc": "解析后文本发生变化时，在结果后追加字段原文。",
   "settings.showDescriptionsDesc": "在列表中展示去除协议后的网址信息",
   "settings.showDescriptionsAria": "显示描述",
   "settings.focusResultsAfterQuickFind": "快速搜索后聚焦结果",
@@ -953,6 +960,15 @@ export const zhCN = {
   "security.lockAfterAction": "复制后自动锁定",
   "security.lockAfterActionDesc": "复制密码后立即锁定数据库",
   "security.lockOnFocusLoss": "失去焦点时锁定",
+  "security.lockOnSessionSwitch": "Windows 会话变化时锁定",
+  "security.lockOnSessionSwitchDesc":
+    "Windows 锁屏、注销或切换用户时请求锁定全部数据库；保存或确认可能延迟锁定。",
+  "security.lockOnSuspend": "Windows 挂起时锁定",
+  "security.lockOnSuspendDesc":
+    "Windows 挂起时请求锁定全部数据库；未完成的保存或确认可能在恢复后完成。",
+  "security.lockOnRemoteControlChange": "远程控制变化时锁定",
+  "security.lockOnRemoteControlChangeDesc":
+    "远程控制连接、断开或控制状态变化时请求锁定，沿用现有保存与关闭策略。",
   "security.lockOnFocusLossDesc": "切换窗口或最小化时立即锁定数据库",
   "security.rememberPassword": "记住密码(Windows Hello)",
   "security.rememberPasswordDesc": "将主密码保存到系统凭据管理器,锁定后可用 Windows Hello 快速解锁",

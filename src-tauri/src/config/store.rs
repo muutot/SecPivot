@@ -202,6 +202,25 @@ impl ConfigStore {
         })
     }
 
+    pub(crate) fn entry_list_deref_settings(
+        &self,
+    ) -> Result<crate::vault::EntryListDerefOptions, String> {
+        let guard = self.config.lock().map_err(|_| "ENTRY_LIST_UNAVAILABLE")?;
+        Ok(crate::vault::EntryListDerefOptions {
+            enabled: guard.general.entry_list_show_deref_data,
+            asynchronous: guard.general.entry_list_show_deref_data_async,
+            and_refs: guard.general.entry_list_show_deref_data_and_refs,
+        })
+    }
+
+    /// System observers copy only three nonsecret policy flags.
+    pub(crate) fn system_lock_preferences(&self) -> Result<u8, String> {
+        let settings = self.config.lock().map_err(|_| "SYSTEM_LOCK_UNAVAILABLE")?;
+        Ok(u8::from(settings.security.lock_on_session_switch)
+            | (u8::from(settings.security.lock_on_suspend) << 1)
+            | (u8::from(settings.security.lock_on_remote_control_change) << 2))
+    }
+
     /// Replay checks borrow no remote credential settings. Unchanged policies
     /// need no configuration lock or full AppConfig clone per character.
     pub(crate) fn autotype_policy_after(

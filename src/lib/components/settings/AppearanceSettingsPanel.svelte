@@ -28,6 +28,11 @@
     "focusQuickFindOnRestore",
     "focusQuickFindOnUntray",
   ] as const;
+  const entryListDerefKeys = [
+    "entryListShowDerefData",
+    "entryListShowDerefDataAsync",
+    "entryListShowDerefDataAndRefs",
+  ] as const;
   interface Props {
     onclose: () => void;
     showHeader?: boolean;
@@ -796,6 +801,17 @@
 
   {#if section === "display"}
     <DataEditorSettings />
+    {#each entryListDerefKeys as key}
+      <SettingToggleCard
+        icon="link"
+        label={t(lang, `settings.${key}`)}
+        description={t(lang, `settings.${key}Desc`)}
+        checked={general[key]}
+        disabled={!isTauriRuntime() ||
+          (key !== "entryListShowDerefData" && !general.entryListShowDerefData)}
+        onchange={(checked) => change(key, checked)}
+      />
+    {/each}
     <SettingToggleCard
       icon="save"
       label={t(lang, "settings.disableSaveIfNotModified")}

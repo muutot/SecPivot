@@ -86,6 +86,9 @@ pub use maintenance::{
 mod master_key_force_once_tests;
 pub(crate) use self::master_key_expiry::validate_expiry_rule;
 pub use self::master_key_expiry::MasterKeyExpiryOffer;
+mod entry_list;
+#[cfg(test)]
+mod entry_list_tests;
 #[cfg(test)]
 mod master_key_time_tests;
 mod merge;
@@ -95,6 +98,7 @@ mod metadata_history_tests;
 mod options_integration_tests;
 mod persist;
 mod quick_find;
+pub(crate) use entry_list::{EntryListDerefOptions, EntryListValuesResult};
 pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};
 #[cfg(test)]
 mod save_as_snapshot_tests;
@@ -106,6 +110,8 @@ mod session;
 #[cfg(desktop)]
 mod session_end;
 mod sessions;
+#[cfg(test)]
+mod system_lock_origin_tests;
 mod temp_attachments;
 #[cfg(test)]
 mod tests;

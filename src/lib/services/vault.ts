@@ -6,6 +6,7 @@ import type {
   QuickFindResult,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
+  EntryListValuesResult,
   VaultGroup,
   VaultEntry,
   EntryInput,
@@ -111,6 +112,15 @@ export interface VaultLabel {
 }
 
 interface VaultStore {
+  entryListValues: (
+    sessionId: string,
+    revision: number,
+    entryIds: string[],
+    columnIds: string[],
+    requestId: string,
+    whenCurrent: () => boolean,
+  ) => Promise<EntryListValuesResult>;
+  cancelEntryListValues: (requestId: string) => Promise<void>;
   quickFind: (query: string, revision: number, requestId: string) => Promise<QuickFindResult>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -162,7 +172,11 @@ interface VaultStore {
   ) => Promise<VaultState>;
   close: () => Promise<void>;
   /** Close every open session (lock path); `remembered` stays for quick-reopen. */
-  closeAll: (whenCurrent?: () => boolean, copyWindowToken?: string) => Promise<void>;
+  closeAll: (
+    whenCurrent?: () => boolean,
+    copyWindowToken?: string,
+    systemLockToken?: string,
+  ) => Promise<void>;
   save: (force?: boolean) => Promise<VaultState>;
   /** Download the remote vault's latest bytes and replace the session. */
   refreshRemote: () => Promise<VaultState>;
@@ -777,6 +791,8 @@ async function refreshTabs(): Promise<void> {
  * Earlier saves in a multi-vault attempt may have succeeded; publish their
  * status and any read-only transition without treating the failure as close. */
 let closePending = false;
+/** Read-only consumers can invalidate visible projections as close begins. */
+export const vaultClosePending = writable(false);
 
 /** Native dialogs can blur before their focus-lease event arrives. */
 export function isVaultClosePending(): boolean {
@@ -785,6 +801,7 @@ export function isVaultClosePending(): boolean {
 
 async function invokeClose(command: string, args?: Record<string, unknown>): Promise<void> {
   closePending = true;
+  vaultClosePending.set(true);
   try {
     await backendInvoke(command, args);
   } catch (error) {
@@ -793,6 +810,7 @@ async function invokeClose(command: string, args?: Record<string, unknown>): Pro
     throw error;
   } finally {
     closePending = false;
+    vaultClosePending.set(false);
   }
 }
 
@@ -829,6 +847,28 @@ async function ensureBrowserLoaded(): Promise<VaultState> {
 }
 
 export const vault: VaultStore = {
+  async entryListValues(sessionId, revision, entryIds, columnIds, requestId, whenCurrent) {
+    if (!isTauriRuntime()) throw browserUnsupported("settings.entryListShowDerefData");
+    const epoch = captureSessionEpoch(sessionId);
+    const current = () => currentSessionEpoch(sessionId) === epoch && whenCurrent();
+    if (!current()) throw new Error("ENTRY_LIST_STALE");
+    // Flush the renderer's actual preference before the native policy is read.
+    // Cancellation while a save is pending must not start a superseded query.
+    await appSettings.flush(true);
+    if (!current()) throw new Error("ENTRY_LIST_STALE");
+    const result = await backendInvoke<EntryListValuesResult>("entry_list_values", {
+      sessionId,
+      revision,
+      entryIds,
+      columnIds,
+      requestId,
+    });
+    if (!current() || result.revision !== revision) throw new Error("ENTRY_LIST_STALE");
+    return result;
+  },
+  async cancelEntryListValues(requestId) {
+    if (isTauriRuntime()) await backendInvoke("cancel_entry_list_values", { requestId });
+  },
   async quickFind(query, revision, requestId): Promise<QuickFindResult> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featDbSettings");
     const sessionId = captureSessionId();
@@ -1150,7 +1190,11 @@ export const vault: VaultStore = {
   /** Lock-everything path shared by lock/idle/focus-loss: closes all backend
    *  sessions (zeroizing keys server-side) and discards every temp
    *  attachment directory. */
-  async closeAll(whenCurrent?: () => boolean, copyWindowToken?: string): Promise<void> {
+  async closeAll(
+    whenCurrent?: () => boolean,
+    copyWindowToken?: string,
+    systemLockToken?: string,
+  ): Promise<void> {
     if (isTauriRuntime()) {
       return topologyQueue.enqueue(async () => {
         // A copy follow-up may have queued behind open/switch. Admit it only
@@ -1167,9 +1211,12 @@ export const vault: VaultStore = {
         const activePath = get(state)?.path;
         if (activePath) openPaths.add(activePath);
         const dropSaved = !get(appSettings).security.rememberPassword;
-        await appSettings.flush();
+        await appSettings.flush(systemLockToken !== undefined);
         if (whenCurrent && !whenCurrent()) return;
-        await invokeClose("close_all_vaults", copyWindowToken ? { copyWindowToken } : undefined);
+        await invokeClose("close_all_vaults", {
+          ...(copyWindowToken ? { copyWindowToken } : {}),
+          ...(systemLockToken ? { systemLockToken } : {}),
+        });
         topologyRevision++;
         activeSessionId = null;
         browserState = null;

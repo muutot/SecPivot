@@ -228,6 +228,9 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
     showGroupChevron: true,
   },
   showDescriptions: true,
+  entryListShowDerefData: false,
+  entryListShowDerefDataAsync: false,
+  entryListShowDerefDataAndRefs: true,
   dataEditorWordWrap: true,
   dataEditorFont: { ...DEFAULT_DATA_EDITOR_FONT },
   fontSizes: { base: 14, secondary: 11, cardTitle: 13, cardPreview: 11 },
@@ -298,6 +301,9 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   clipboardClearOnExit: true,
   lockAfterAction: false,
   lockOnFocusLoss: false,
+  lockOnSessionSwitch: false,
+  lockOnSuspend: false,
+  lockOnRemoteControlChange: false,
   defaultExpireDays: 0,
   autoSaveAfterEdit: false,
   autoSaveOnClose: false,
@@ -947,6 +953,18 @@ export function normalizeSettings(
   const general: GeneralSettings = {
     ...fallback.general,
     ...(typeof g === "object" ? g : {}),
+    entryListShowDerefData:
+      typeof g.entryListShowDerefData === "boolean"
+        ? g.entryListShowDerefData
+        : fallback.general.entryListShowDerefData,
+    entryListShowDerefDataAsync:
+      typeof g.entryListShowDerefDataAsync === "boolean"
+        ? g.entryListShowDerefDataAsync
+        : fallback.general.entryListShowDerefDataAsync,
+    entryListShowDerefDataAndRefs:
+      typeof g.entryListShowDerefDataAndRefs === "boolean"
+        ? g.entryListShowDerefDataAndRefs
+        : fallback.general.entryListShowDerefDataAndRefs,
     showDbMaintenanceResultsDialog:
       typeof g.showDbMaintenanceResultsDialog === "boolean"
         ? g.showDbMaintenanceResultsDialog
@@ -1247,6 +1265,16 @@ export function normalizeSettings(
     ),
     lockAfterAction: asBool(s.lockAfterAction, fallback.security.lockAfterAction),
     lockOnFocusLoss: asBool(s.lockOnFocusLoss, fallback.security.lockOnFocusLoss),
+    lockOnSessionSwitch:
+      typeof s.lockOnSessionSwitch === "boolean"
+        ? s.lockOnSessionSwitch
+        : fallback.security.lockOnSessionSwitch,
+    lockOnSuspend:
+      typeof s.lockOnSuspend === "boolean" ? s.lockOnSuspend : fallback.security.lockOnSuspend,
+    lockOnRemoteControlChange:
+      typeof s.lockOnRemoteControlChange === "boolean"
+        ? s.lockOnRemoteControlChange
+        : fallback.security.lockOnRemoteControlChange,
     defaultExpireDays: clampInt(
       s.defaultExpireDays ?? fallback.security.defaultExpireDays,
       0,

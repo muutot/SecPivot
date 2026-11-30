@@ -14,6 +14,7 @@
   import RpcSideChannelPrompt from "$lib/components/RpcSideChannelPrompt.svelte";
   import TipsHost from "$lib/components/TipsHost.svelte";
   import HotkeyConflictPrompt from "$lib/components/HotkeyConflictPrompt.svelte";
+  import { installSystemLock } from "$lib/services/system-lock";
 
   let { children } = $props();
 
@@ -42,6 +43,7 @@
     // /settings; focus-lock already lived here.
     const stopFocusLock = isTcatoOverlay ? () => {} : installFocusLock();
     const stopAutoLock = isTcatoOverlay ? () => {} : installAutoLock();
+    const stopSystemLock = isTcatoOverlay ? () => {} : installSystemLock();
     // System tray "锁定数据库" action. Keep the promise: if cleanup runs
     // before listen() resolves, the then-callback still unregisters.
     let stopTrayLock: Promise<UnlistenFn> | undefined;
@@ -73,6 +75,7 @@
       if (resizeTimer) clearTimeout(resizeTimer);
       stopFocusLock();
       stopAutoLock();
+      stopSystemLock();
       void stopTrayLock?.then((fn) => fn());
     };
   });

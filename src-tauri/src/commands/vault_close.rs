@@ -105,6 +105,41 @@ pub(crate) async fn close_workspace(app: &tauri::AppHandle, keep_rpc: bool) -> R
     Ok(())
 }
 
+/// Validate complete workspace lifetimes before snapshots and before wipe.
+/// Saves may change revisions; the existing close transaction checks edits.
+pub(crate) async fn close_workspace_for_system(
+    app: &tauri::AppHandle,
+    window: &tauri::WebviewWindow,
+    token: &str,
+    keep_rpc: bool,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err(crate::vault::close::CANCELLED.into());
+    }
+    let ticket = crate::system_lock::take(app, token).ok_or(crate::vault::close::CANCELLED)?;
+    #[cfg(desktop)]
+    crate::platform::autotype::cancel_replay();
+    let config = app.state::<ConfigStore>().get()?;
+    let vaults = app.state::<VaultSessions>();
+    crate::vault::close::close_with_save_admitted(
+        &vaults,
+        &app.state::<Mutex<VaultSession>>(),
+        CloseTarget::All { keep_rpc },
+        config.security.auto_save_on_close,
+        |request| prompt(app.clone(), request),
+        |active| {
+            if ticket.current(app, &vaults, active) {
+                Ok(())
+            } else {
+                Err(crate::vault::close::CANCELLED.into())
+            }
+        },
+    )
+    .await?;
+    super::vault::cleanup_closed_workspace(app);
+    Ok(())
+}
+
 #[cfg(desktop)]
 pub(crate) async fn close_workspace_after_copy(
     app: &tauri::AppHandle,

@@ -1,8 +1,50 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+第31–36批固定输入组合验证：899个源文件，前端906项修复后全部通过；原生1330项组合覆盖，保留两轮整轮失败，受影响列表8项及原样URI100ms隔离1项通过，另ACL2项。新增14项原生配置/列表/工作区身份测试、29组完整系统锁/列表命令/关闭适配器合成控制及36组真实组件三主题1280/320px预览通过。修复六项TS非法布尔回退、系统票据共同原因交集、已知OTP种子遮蔽和自引用尾部重复；新增测试的投影单元格/保留字段断言按真实公开DTO政策纠正，原失败记录保留。类型/契约/同字节B盘构建、专项、Clippy及最终格式按相同支持源码覆盖，不声称一次全套通过或确定旧URI失败原因。真实Windows/WTS/挂起/远控/WebView/剪贴板/输入、非Windows系统监听、完整SprEngine/.NET Uri和进程抹除仍待验。
+
 第25–30批固定输入组合验证：前端885项覆盖（首次883通过/2失败，修复后受影响89文件673项通过，其余35文件按相同依赖源码复用）；原生1316项首次1315通过/1失败，既有URI100ms官方对照原样隔离1项通过，另ACL2项。新增20组完整托盘/路径生产body合成控制、4项原生配置/终值边界、132个真实KeePassLib词法路径投影及6组真实组件三主题/1280/320px预览通过。契约运行时类型归属、TS回退与旧窗口夹具/新只读测试的失败和修复保留；类型/同字节B盘构建、专项、Clippy及最终格式覆盖。成功检查只按相同支持源码复用，不声称一次全套通过或已确定URI失败原因。真实Windows/WebView/托盘/系统目录/输入、Android/provider、完整SprEngine与进程抹除仍待验。
 
 原生路径终值编译已有132个真实官方词法投影、原生只读/不消费/边界与完整生产body缓存/环境/Shell合成验证；数据库仅来源字符串投影，不读取镜像/库/凭据。真实系统目录及完整SprEngine继续待验。
+
+第31–33批列表引用显示完成本批配置/原生/合成及实际组件组合验证。依据官方 AceMainWindow
+的 EntryListShowDerefData=false、EntryListShowDerefDataAsync=false、
+EntryListShowDerefDataAndRefs=true，映射为 general 下同名 lowerCamelCase
+三项。外观 Display 使用既有 SettingToggleCard，无新增 CSS/token。
+官方 MainForm_Functions 列表路径使用 SprCompileFlags.Deref，AsyncPwListUpdate
+在变化且 AndRefs 开启时追加 `compiled + " - " + original` 并折叠换行。
+本端可见虚拟行的标题/普通公开列/网址描述共用投影；后台先显示原文，关闭
+时显示待解析省略号，由原生阻塞 worker 处理，UI 线程仍可用。排序继续使用
+现有原字段，非完整官方列表排序兼容。设置先严格保存，查询/取消 UUIDv4
+绑定指定会话/修订；结果核验来源快照/epoch/偏好及请求单元格，视图替换、
+忙碌/关闭/锁库/重载/销毁清投影并取消。每请求256 ID/32列，可见窗分块。
+原生只按现有 build_entry 公开字段政策选择轻量源，不遍历附件/历史。
+标准/S:/URL分量/REF递归有界，不解释命令/OTP/日期/环境；密码、已知OTP种子与受保护
+自定义值/动态别名返回遮蔽；保留字段otp不公开，REF @P 搜索不解析，@O 仅检索公开自定义值。
+回收站来源排除及分组禁搜继承、敏感遮蔽、循环保留字面量与资源拒绝为
+本端保护差异。完整 SprEngine/Deref/.NET Uri、真实 WebView/平台与独立
+官方对照仍待验证，不能从三个设置存在推定官方全部语义已经对齐。
+
+第34–36批 Windows 系统锁定三项完成本批配置/票据/适配器合成及实际组件组合验证。官方
+AceWorkspaceLocking 默认 LockOnSessionSwitch/LockOnSuspend/
+LockOnRemoteControlChange 全 false。SessionLockNotifier 将 SessionLock、
+SessionLogoff、ConsoleDisconnect 映射到会话锁定/结束/切换；RemoteConnect、
+RemoteDisconnect、SessionRemoteControl 映射远控变化，PowerModes.Suspend
+映射挂起；MainForm.OnSessionLock 根据三个偏好调用 LockAllDocuments，
+WndProc 也处理挂起查询/挂起消息。本端映射为 security 下同名字段，主窗口
+所属线程安装 subclass，并以 WTS this-session 注册通知；不读取消息指针、
+用户名、远程地址或凭据。挂起能力来自实际 hook，WTS 注册失败禁用会话/
+远控开关。窗口销毁卸载 hook/注册并清票据，其他平台能力 false。
+WndProc 只累积三个原因位并排一个后台 worker，不等待数据库或 WebView。
+后台捕获当前完整工作区非秘密 ID/寿命，发主窗口一次性 UUID 请求；同一
+原因突发合并，不因旧 worker 的结束清掉新 worker 所有权。系统令牌只进入
+现有 close_all_vaults 的可选 systemLockToken 参数，不能和复制动作令牌并用。
+关闭快照及最终 wipe 同锁以共同原因交集重读偏好/能力并比较所有会话寿命；正常保存造成
+修订变化由既有事务处理，替换/新开库拒绝旧锁定请求。主 layout 监听跨设置
+导航保留，TCATO overlay 不安装。保留自动保存或保存/放弃/取消、冲突与
+失败回滚/刷新、附件及填充清理、锁后最小化；只有成功关闭才按 clearOnLock
+清理仍由本端拥有的剪贴板。挂起/注销不等待异步 renderer/save/prompt，因此
+不能声称系统停止前已经清除密钥。此异步时序与官方同步窗口路径有差异；
+真实 WTS/挂起/远控/Windows/WebView 和其他平台未由源码存在证明。
 
 第4–12批按固定输入整合验证：前端858项组合覆盖（原846项820通过/26失败，11受影响文件修正后109项通过，另增picker5项），原生1274项首次1272通过/2失败，URI100ms原样隔离重跑通过；零秒真实剪贴板旧测试已补显式LIVE门禁，未启用时返回skip，不计实际剪贴板覆盖。首次该测试调用Windows二进制剪贴板读取API并返回Err，未输出/保存其内容；该事实与红记录保留。Quick Find等价结构修正后相关3组通过；ACL2项、合同、Clippy与最终格式通过，类型/构建及字节一致专项复用。66组实际组件预览覆盖11表面×3主题×1280/320px，全部使用合成IPC/会话。Windows/WebView、真实启动/恢复/托盘/焦点、共享剪贴板互操作、Android/provider和官方完整语义不据此完成。
 

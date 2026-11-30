@@ -35,6 +35,7 @@ pub mod platform;
 pub mod remote;
 #[cfg(desktop)]
 pub mod rpc;
+mod system_lock;
 #[cfg(desktop)]
 mod tray_preferences;
 pub mod util;
@@ -530,7 +531,10 @@ pub fn run() {
             vault::sweep_stale_temp_attachments(std::time::Duration::from_secs(24 * 3600));
             app.manage(Mutex::new(VaultSession::default()));
             app.manage(VaultSessions::default());
+            app.manage(system_lock::SystemLockState::default());
+            system_lock::install(app.handle());
             app.manage(commands::QuickFindState::default());
+            app.manage(commands::EntryListValuesState::default());
             #[cfg(desktop)]
             app.manage(entry_menu::EntryMenuState::default());
             #[cfg(desktop)]
@@ -640,11 +644,14 @@ pub fn run() {
             window_search::consume_window_search_focus,
             #[cfg(desktop)]
             window_search::prepare_open_window_minimize,
+            system_lock::system_lock_capabilities,
             #[cfg(desktop)]
             window_search::complete_open_window_minimize,
             #[cfg(desktop)]
             hotkey_check::check_auto_type_hotkey,
             commands::quick_find_entries,
+            commands::entry_list_values,
+            commands::cancel_entry_list_values,
             commands::cancel_quick_find,
             commands::remote_secret_present,
             commands::app_info,

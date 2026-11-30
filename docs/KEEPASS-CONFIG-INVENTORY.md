@@ -91,42 +91,42 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
 
 ### 窗口/行为（本类主体）
 
-| 字段                                     | 默认    | SecPivot                                                                                                                       |
-| ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| X / Y / Width / Height / Maximized       | —       | ✅ `windowWidth/Height` + 位置由 Tauri 管                                                                                      |
-| SplitterHorizontalFrac / VerticalFrac    | —       | ✅ `panelWidths`                                                                                                               |
-| Layout (Default/SideBySide)              | Default | ➖ 两种布局，SecPivot 单一布局                                                                                                 |
-| AlwaysOnTop                              | false   | ✅ `general.alwaysOnTop`（批次2）                                                                                              |
-| CloseButtonMinimizesWindow               | false   | ✅ `security.minimizeToTray`                                                                                                   |
-| EscMinimizesToTray（旧兼容）             | false   | ➖                                                                                                                             |
-| EscAction (None/Lock/Min/MinTray/Exit)   | Lock    | ⚠️ `general.escapeAction` 五种操作、默认锁定；弹窗/编辑优先与原生退出保存门禁已接入，真实 WebView/平台待验                     |
-| MinimizeToTray                           | false   | ✅ `security.minimizeToTray`                                                                                                   |
-| ShowFullPathInTitle                      | false   | ⚠️ `general.showFullPathInTitle`：配置/开关及原生 setTitle 已接入；平台运行待验                                                |
-| DropToBackAfterClipboardCopy             | false   | ⚠️ 默认关闭配置、Windows 能力门禁、条目/OTP 复制与保存锁定组合已接入；专项与设置页面检查通过，真实 Windows/WebView 待验        |
-| MinimizeAfterClipboardCopy               | false   | ⚠️ `general.minimizeAfterClipboardCopy`：Windows来源票据/保存锁定组合与原生菜单复制已开发，优先于退后台；统一验证待做          |
-| MinimizeAfterAutoType                    | false   | ❌（当前无条件最小化）                                                                                                         |
-| MinimizeAfterLocking                     | true    | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                         |
-| MinimizeAfterOpeningDatabase             | false   | ⚠️ general.minimizeAfterOpeningDatabase，主密钥/KDF ready后来源票据控制；组合回归/预览已验，平台待验                           |
-| QuickFindSearchInPasswords               | false   | ⚠️ `general.quickFindSearchInPasswords`：原生只返回 ID 的密码搜索已开发，整合/统一验证待做                                     |
-| QuickFindExcludeExpired                  | false   | ⚠️ `general.quickFindExcludeExpired`：配置/显示页/实际快速搜索与边界回归已接入；真实 WebView待验                               |
-| QuickFindDerefData                       | false   | ⚠️ `general.quickFindDerefData`：只读标准/自定义/URL/REF 展开已开发；间接密码匹配有说明，整合/统一验证待做                     |
-| FocusResultsAfterQuickFind               | false   | ⚠️ general.focusResultsAfterQuickFind，Enter 后当前结果焦点；实际虚拟/空列表预览已验，平台待验                                 |
-| FocusQuickFindOnRestore / OnUntray       | false   | ⚠️ general.focusQuickFindOnRestore / focusQuickFindOnUntray，原生转换/来源票据；票据/旧来源回归与预览已验，平台待验            |
-| CopyUrlsInsteadOfOpening                 | false   | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                      |
-| EntrySelGroupSel                         | true    | ⚠ 本批配置/完整page跟随与browse独立回归通过；官方完整oracle、真实树/WebView仍待验                                              |
-| DisableSaveIfNotModified                 | false   | ⚠ 本批配置/保存truth table通过；专门干净库KDBX/remote及WebView仍待验                                                           |
-| HideCloseDatabaseButton                  | true    | ⚠ 本批配置/按钮条件truth table通过；完整toolbar close交互/WebView仍待验                                                        |
-| ToolBar (AceToolBar: Show)               | true    | ✅ `toolbarItems`                                                                                                              |
-| EntryView (AceEntryView: Show)           | true    | ✅ 详情面板开关                                                                                                                |
-| TanView (UseSimpleView/ShowIndices)      | true    | ➖ TAN 视图不适用                                                                                                              |
-| EntryListColumns                         | —       | ✅ `entryColumns`                                                                                                              |
-| EntryListColumnDisplayOrder              | —       | ✅ `entryColumns` 顺序                                                                                                         |
-| EntryListAutoResizeColumns               | false   | ⚠️ `general.entryListAutoResizeColumns`：官方默认等份规则与窗口/列表更新已开发；本端保留最小列宽，统一验证待做                 |
-| EntryListAlternatingBgColors / Color     | true/0  | ⚠️ 本端开关默认关；`general.alternatingRowColor` 默认空跟随主题，RGB/RGBA自定义与按组虚拟行奇偶已开发，统一验证待做            |
-| EntryListShowDerefData / Async / AndRefs | false   | ❌ 字段引用显示                                                                                                                |
-| ListSorting (ListSorter)                 | —       | ✅ `sortCol/sortDir`                                                                                                           |
-| ListGrouping (Auto/On/Off)               | Auto    | ⚠ 本批迁移/分组truth table、page/list预览通过；真实树/菜单/官方完整oracle待验                                                  |
-| ShowEntriesOfSubGroups                   | false   | ⚠️ `general.showEntriesOfSubGroups`：More → View 复选菜单/外观显示开关、直属/子树浏览与配置重载已接入；真实 WebView/跨平台待验 |
+| 字段                                     | 默认             | SecPivot                                                                                                                                                                                |
+| ---------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| X / Y / Width / Height / Maximized       | —                | ✅ `windowWidth/Height` + 位置由 Tauri 管                                                                                                                                               |
+| SplitterHorizontalFrac / VerticalFrac    | —                | ✅ `panelWidths`                                                                                                                                                                        |
+| Layout (Default/SideBySide)              | Default          | ➖ 两种布局，SecPivot 单一布局                                                                                                                                                          |
+| AlwaysOnTop                              | false            | ✅ `general.alwaysOnTop`（批次2）                                                                                                                                                       |
+| CloseButtonMinimizesWindow               | false            | ✅ `security.minimizeToTray`                                                                                                                                                            |
+| EscMinimizesToTray（旧兼容）             | false            | ➖                                                                                                                                                                                      |
+| EscAction (None/Lock/Min/MinTray/Exit)   | Lock             | ⚠️ `general.escapeAction` 五种操作、默认锁定；弹窗/编辑优先与原生退出保存门禁已接入，真实 WebView/平台待验                                                                              |
+| MinimizeToTray                           | false            | ✅ `security.minimizeToTray`                                                                                                                                                            |
+| ShowFullPathInTitle                      | false            | ⚠️ `general.showFullPathInTitle`：配置/开关及原生 setTitle 已接入；平台运行待验                                                                                                         |
+| DropToBackAfterClipboardCopy             | false            | ⚠️ 默认关闭配置、Windows 能力门禁、条目/OTP 复制与保存锁定组合已接入；专项与设置页面检查通过，真实 Windows/WebView 待验                                                                 |
+| MinimizeAfterClipboardCopy               | false            | ⚠️ `general.minimizeAfterClipboardCopy`：Windows来源票据/保存锁定组合与原生菜单复制已开发，优先于退后台；统一验证待做                                                                   |
+| MinimizeAfterAutoType                    | false            | ❌（当前无条件最小化）                                                                                                                                                                  |
+| MinimizeAfterLocking                     | true             | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                                                                                  |
+| MinimizeAfterOpeningDatabase             | false            | ⚠️ general.minimizeAfterOpeningDatabase，主密钥/KDF ready后来源票据控制；组合回归/预览已验，平台待验                                                                                    |
+| QuickFindSearchInPasswords               | false            | ⚠️ `general.quickFindSearchInPasswords`：原生只返回 ID 的密码搜索已开发，整合/统一验证待做                                                                                              |
+| QuickFindExcludeExpired                  | false            | ⚠️ `general.quickFindExcludeExpired`：配置/显示页/实际快速搜索与边界回归已接入；真实 WebView待验                                                                                        |
+| QuickFindDerefData                       | false            | ⚠️ `general.quickFindDerefData`：只读标准/自定义/URL/REF 展开已开发；间接密码匹配有说明，整合/统一验证待做                                                                              |
+| FocusResultsAfterQuickFind               | false            | ⚠️ general.focusResultsAfterQuickFind，Enter 后当前结果焦点；实际虚拟/空列表预览已验，平台待验                                                                                          |
+| FocusQuickFindOnRestore / OnUntray       | false            | ⚠️ general.focusQuickFindOnRestore / focusQuickFindOnUntray，原生转换/来源票据；票据/旧来源回归与预览已验，平台待验                                                                     |
+| CopyUrlsInsteadOfOpening                 | false            | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                                                                               |
+| EntrySelGroupSel                         | true             | ⚠ 本批配置/完整page跟随与browse独立回归通过；官方完整oracle、真实树/WebView仍待验                                                                                                       |
+| DisableSaveIfNotModified                 | false            | ⚠ 本批配置/保存truth table通过；专门干净库KDBX/remote及WebView仍待验                                                                                                                    |
+| HideCloseDatabaseButton                  | true             | ⚠ 本批配置/按钮条件truth table通过；完整toolbar close交互/WebView仍待验                                                                                                                 |
+| ToolBar (AceToolBar: Show)               | true             | ✅ `toolbarItems`                                                                                                                                                                       |
+| EntryView (AceEntryView: Show)           | true             | ✅ 详情面板开关                                                                                                                                                                         |
+| TanView (UseSimpleView/ShowIndices)      | true             | ➖ TAN 视图不适用                                                                                                                                                                       |
+| EntryListColumns                         | —                | ✅ `entryColumns`                                                                                                                                                                       |
+| EntryListColumnDisplayOrder              | —                | ✅ `entryColumns` 顺序                                                                                                                                                                  |
+| EntryListAutoResizeColumns               | false            | ⚠️ `general.entryListAutoResizeColumns`：官方默认等份规则与窗口/列表更新已开发；本端保留最小列宽，统一验证待做                                                                          |
+| EntryListAlternatingBgColors / Color     | true/0           | ⚠️ 本端开关默认关；`general.alternatingRowColor` 默认空跟随主题，RGB/RGBA自定义与按组虚拟行奇偶已开发，统一验证待做                                                                     |
+| EntryListShowDerefData / Async / AndRefs | false/false/true | ⚠️ general.entryListShowDerefData / Async / AndRefs：公开字段/遮蔽引用显示与原生取消、可见行策略已开发；31–36配置/原生/合成/组件组合验证通过；种子/敏感遮蔽，完整SprEngine/真实平台待验 |
+| ListSorting (ListSorter)                 | —                | ✅ `sortCol/sortDir`                                                                                                                                                                    |
+| ListGrouping (Auto/On/Off)               | Auto             | ⚠ 本批迁移/分组truth table、page/list预览通过；真实树/菜单/官方完整oracle待验                                                                                                           |
+| ShowEntriesOfSubGroups                   | false            | ⚠️ `general.showEntriesOfSubGroups`：More → View 复选菜单/外观显示开关、直属/子树浏览与配置重载已接入；真实 WebView/跨平台待验                                                          |
 
 ### AceColumnType 枚举（22 种列类型）
 
@@ -210,17 +210,17 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— SecPivot 仅
 
 ### AceWorkspaceLocking（9）
 
-| 字段                          | 默认  | SecPivot                                    |
-| ----------------------------- | ----- | ------------------------------------------- |
-| LockOnWindowMinimize          | false | ⚠️ `lockOnFocusLoss` 近似                   |
-| LockOnWindowMinimizeToTray    | false | ✅ `security.lockOnMinimizeToTray`（批次4） |
-| LockOnSessionSwitch           | false | ❌ 需系统事件                               |
-| LockOnSuspend                 | false | ❌ 需系统事件                               |
-| LockOnRemoteControlChange     | false | ❌ 需系统事件                               |
-| LockAfterTime                 | 0     | ✅ `autoLockMinutes`（秒 vs 分，单位不同）  |
-| LockAfterGlobalTime           | 0     | ❌ 全局空闲锁                               |
-| ExitInsteadOfLockingAfterTime | false | ❌                                          |
-| AlwaysExitInsteadOfLocking    | false | ❌                                          |
+| 字段                          | 默认  | SecPivot                                                                                                                                     |
+| ----------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| LockOnWindowMinimize          | false | ⚠️ `lockOnFocusLoss` 近似                                                                                                                    |
+| LockOnWindowMinimizeToTray    | false | ✅ `security.lockOnMinimizeToTray`（批次4）                                                                                                  |
+| LockOnSessionSwitch           | false | ⚠️ security.lockOnSessionSwitch：Windows当前会话通知/完整工作区票据/普通关闭事务已开发；31–36配置/票据/适配器合成/组件验证通过，真实平台待验 |
+| LockOnSuspend                 | false | ⚠️ security.lockOnSuspend：Windows挂起通知/异步保存锁定已开发；不保证挂起前完成，34–36待统一验证                                             |
+| LockOnRemoteControlChange     | false | ⚠️ security.lockOnRemoteControlChange：远程连接/断开/控制通知的票据/适配器合成/组件验证通过；真实WTS/WebView待验                             |
+| LockAfterTime                 | 0     | ✅ `autoLockMinutes`（秒 vs 分，单位不同）                                                                                                   |
+| LockAfterGlobalTime           | 0     | ❌ 全局空闲锁                                                                                                                                |
+| ExitInsteadOfLockingAfterTime | false | ❌                                                                                                                                           |
+| AlwaysExitInsteadOfLocking    | false | ❌                                                                                                                                           |
 
 ### AceMasterPassword（3）
 

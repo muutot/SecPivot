@@ -1,5 +1,31 @@
 # Project Structure and Runtime Surfaces
 
+vault/entry_list.rs owns bounded public-field projections and destination-field
+cycle frames; commands/entry_list.rs owns one cancellable main-window blocking
+read. services/entry-list-values.ts owns viewport state and bounded retries.
+EntryTable requests only reference-bearing public cells, renders titles/columns/
+URL descriptions and retains ordinary sorting. +page supplies source/session/
+epoch and close/reload/busy guards.
+
+system_lock.rs owns supported bits, one coalescing worker and a workspace ticket.
+system_lock/windows.rs installs this-session WTS notification/subclass.
+commands/vault_close.rs::close_workspace_for_system supplies actual ticket
+admission to the ordinary close engine; close_all_vaults routes the optional
+token independently. services/system-lock.ts lives in the main layout across
+navigation and skips TCATO overlays. Security Lock renders capability gates.
+
+config/entry_list_system_lock_tests.rs adds3 actual native load/write/reload
+groups; vault/entry_list_tests.rs adds8 temporary-KDBX groups, including13 known
+seed names and alias/cross-entry cycles. vault/system_lock_origin_tests.rs adds3
+registry identity groups. Three frontend files add21 controller/settings groups.
+scripts/test-entry-list-system-lock.mjs extracts full system_lock/windows and
+entry_list command modules plus complete close_workspace_for_system and
+close_all_vaults bodies. Its29 groups use synthetic native/window/config/registry
+and close-scheduling boundaries. Existing native close/tests separately execute
+the real two-admission save transaction; the adapter seam is not KDBX proof.
+
+The fixed31–36 composite gate covers899 source files,906 passing frontend tests,1330 native tests through retained whole-suite results and affected8/unchanged isolated URI1 continuation, plus ACL2. Fourteen new native groups cover config/list/workspace identities.29 complete-production synthetic groups cover list commands, system tickets/hooks and close adapters;36 actual-component previews cover three themes at1280/320px. Failed runs and corrected test-oracle assumptions remain recorded; this is not one green verify. Real Windows/WTS/WebView/clipboard/input, other-platform listeners, full SprEngine/.NET Uri and process erasure remain unverified.
+
 Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
 
 The text-preview batch adds utils/data-editor-settings.ts for font

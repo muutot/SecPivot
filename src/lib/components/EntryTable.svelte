@@ -21,6 +21,15 @@
     pageUpTargetIndex,
   } from "$lib/utils/entry-nav";
   import { formatEntryDescription } from "$lib/utils/format";
+  import {
+    EntryListValuesController,
+    entryListCellKey,
+    isEntryListProjectionColumn,
+    type EntryListProjectionContext,
+    type EntryListProjectionRequest,
+    type EntryListProjectionState,
+  } from "$lib/services/entry-list-values";
+  import type { EntryListValuesResult } from "$lib/types/vault";
   import { createLongPressTracker } from "$lib/utils/long-press";
   import { autoEntryGrid, zebraRowIndices } from "$lib/utils/entry-list-layout";
 
@@ -67,6 +76,15 @@
     customIconUrl: (entry: VaultEntry) => string | undefined;
     entryIconName: (entry: VaultEntry) => IconName;
     colText: (entry: VaultEntry, colId: string) => string;
+    listValuesContext?: EntryListProjectionContext | null;
+    onlistvalues?: (
+      context: EntryListProjectionContext,
+      entryIds: string[],
+      columnIds: string[],
+      requestId: string,
+      whenCurrent: () => boolean,
+    ) => Promise<EntryListValuesResult>;
+    oncancellistvalues?: (requestId: string) => Promise<void>;
     /** Resolve the entry's password for in-place reveal (explicit user
      * action); returns `null` when the secret cannot be fetched (stale
      * session, locked vault, no password) and the cell stays masked. */
@@ -106,6 +124,9 @@
     customIconUrl,
     entryIconName,
     colText,
+    listValuesContext = null,
+    onlistvalues,
+    oncancellistvalues,
     onrevealpassword,
     oncyclesort,
     oncolumnresize,
@@ -286,6 +307,74 @@
     entryPositions(rows, (row) => (row.kind === "entry" ? row.entry.uuid : null)),
   );
   const bottomSpacerHeight = $derived(totalRowHeight - rowOffsets[virtualRange.end]);
+
+  let projectionState = $state<EntryListProjectionState>({ values: new Map(), pending: new Set() });
+  const projection = new EntryListValuesController({
+    read: (context, ids, cols, requestId, whenCurrent) => {
+      if (!onlistvalues) return Promise.reject(new Error("ENTRY_LIST_UNAVAILABLE"));
+      return onlistvalues(context, ids, cols, requestId, whenCurrent);
+    },
+    cancel: (requestId) => oncancellistvalues?.(requestId) ?? Promise.resolve(),
+    publish: (state) => {
+      projectionState = state;
+    },
+  });
+  const projectionRequest = $derived.by((): EntryListProjectionRequest | null => {
+    const context = listValuesContext;
+    if (!context || !onlistvalues || !s.general.entryListShowDerefData) return null;
+    const columnIds = [
+      ...new Set([
+        "title",
+        ...(showDescriptions ? ["url"] : []),
+        ...visibleCols.map((column) => column.id).filter(isEntryListProjectionColumn),
+      ]),
+    ];
+    const entryIds: string[] = [];
+    const cells: string[] = [];
+    for (const row of virtualRows) {
+      if (row.kind !== "entry") continue;
+      let needsQuery = false;
+      for (const column of columnIds) {
+        if (!colText(row.entry, column).includes("{")) continue;
+        needsQuery = true;
+        cells.push(entryListCellKey(row.entry.uuid, column));
+      }
+      if (needsQuery) entryIds.push(row.entry.uuid);
+    }
+    return {
+      context,
+      options: {
+        enabled: s.general.entryListShowDerefData,
+        asynchronous: s.general.entryListShowDerefDataAsync,
+        andRefs: s.general.entryListShowDerefDataAndRefs,
+      },
+      entryIds,
+      columnIds,
+      cells,
+    };
+  });
+  $effect(() => {
+    projection.update(projectionRequest);
+  });
+  const projectionMatches = $derived.by(() => {
+    void projectionState;
+    return projection.matches(projectionRequest);
+  });
+  onDestroy(() => projection.dispose());
+
+  function projectedText(entry: VaultEntry, columnId: string): string {
+    const original = colText(entry, columnId);
+    if (!projectionMatches || !isEntryListProjectionColumn(columnId)) return original;
+    const key = entryListCellKey(entry.uuid, columnId);
+    const value = projectionState.values.get(key);
+    if (value !== undefined) return value;
+    if (!s.general.entryListShowDerefDataAsync && projectionState.pending.has(key)) return "…";
+    return original;
+  }
+
+  function projectedDescription(entry: VaultEntry): string {
+    return formatEntryDescription({ url: projectedText(entry, "url") });
+  }
 
   onMount(() => {
     const media = window.matchMedia("(max-width: 720px)");
@@ -785,12 +874,13 @@
                 <span
                   class="entry-row-title"
                   title={row.entry.expired ? t(lang, "table.expired") : undefined}
-                  >{row.entry.title || t(lang, "common.untitled")}{#if row.entry.expired}
+                  >{projectedText(row.entry, "title") ||
+                    t(lang, "common.untitled")}{#if row.entry.expired}
                     <span class="expired-flag">{t(lang, "table.expired")}</span>
                   {/if}</span
                 >
                 {#if showDescriptions}
-                  {@const description = formatEntryDescription(row.entry)}
+                  {@const description = projectedDescription(row.entry)}
                   {#if description}
                     <span class="entry-row-sub">{description}</span>
                   {/if}
@@ -804,12 +894,13 @@
                     <span
                       class="entry-row-title"
                       title={row.entry.expired ? t(lang, "table.expired") : undefined}
-                      >{row.entry.title || t(lang, "common.untitled")}{#if row.entry.expired}
+                      >{projectedText(row.entry, "title") ||
+                        t(lang, "common.untitled")}{#if row.entry.expired}
                         <span class="expired-flag">{t(lang, "table.expired")}</span>
                       {/if}</span
                     >
                     {#if showDescriptions}
-                      {@const description = formatEntryDescription(row.entry)}
+                      {@const description = projectedDescription(row.entry)}
                       {#if description}
                         <span class="entry-row-sub">{description}</span>
                       {/if}
@@ -854,7 +945,7 @@
                   </span>
                 </span>
               {:else}
-                {@const text = colText(row.entry, col.id)}
+                {@const text = projectedText(row.entry, col.id)}
                 <span class="entry-row-col" title={text || undefined}>
                   <span class="entry-row-col-text">{text}</span>
                 </span>

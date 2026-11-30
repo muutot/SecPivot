@@ -6,7 +6,12 @@
   import { listen, type UnlistenFn } from "@tauri-apps/api/event";
   import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
   import { open, save } from "@tauri-apps/plugin-dialog";
-  import { vault, fileReloadApplying, isVaultClosePending } from "$lib/services/vault";
+  import {
+    vault,
+    fileReloadApplying,
+    isVaultClosePending,
+    vaultClosePending,
+  } from "$lib/services/vault";
   import { isFileReloadBlocked } from "$lib/services/file-reload";
   import { appSettings, isAndroid, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { createDocument } from "$lib/services/saf";
@@ -25,6 +30,7 @@
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
   import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
+  import type { EntryListProjectionContext } from "$lib/services/entry-list-values";
   import { useEntryEditor } from "$lib/composables/useEntryEditor.svelte";
   import { buildDisplayRows, type DisplayRow } from "$lib/utils/display-rows";
   import { shouldGroupEntries } from "$lib/utils/list-grouping";
@@ -760,6 +766,39 @@
     });
   });
   onDestroy(() => quickFind.dispose());
+  const listValuesContext = $derived.by((): EntryListProjectionContext | null => {
+    const source = currentVault;
+    const sessionId = currentVaultSessionId;
+    const epoch = currentVaultEpoch;
+    const view = sessionView.capture();
+    if (
+      !isTauriRuntime() ||
+      isTcatoOverlay ||
+      !source ||
+      !sessionId ||
+      !epoch ||
+      !view ||
+      view.sessionId !== sessionId ||
+      busy ||
+      $fileReloadApplying ||
+      $vaultClosePending
+    )
+      return null;
+    return {
+      source,
+      sessionId,
+      epoch,
+      revision: source.revision,
+      whenCurrent: () =>
+        sessionView.isCurrent(view) &&
+        currentVault === source &&
+        currentVaultSessionId === sessionId &&
+        vault.getSessionEpoch(sessionId) === epoch &&
+        !busy &&
+        !get(fileReloadApplying) &&
+        !isVaultClosePending(),
+    };
+  });
   $effect(() => {
     if (quickFindState.error)
       flash(t(settings.general.language, "search.quickFindFailed"), "error");
@@ -2907,6 +2946,17 @@
             {customIconUrl}
             {entryIconName}
             colText={columns.columnText}
+            {listValuesContext}
+            onlistvalues={(context, ids, cols, requestId, whenCurrent) =>
+              vault.entryListValues(
+                context.sessionId,
+                context.revision,
+                ids,
+                cols,
+                requestId,
+                whenCurrent,
+              )}
+            oncancellistvalues={(requestId) => vault.cancelEntryListValues(requestId)}
             onrevealpassword={revealEntryPassword}
             oncyclesort={cycleSort}
             oncolumnresize={columns.resizeEntryColumn}

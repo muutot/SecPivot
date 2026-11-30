@@ -419,9 +419,31 @@ fn deserialize_tray_bool<'de, D: serde::Deserializer<'de>>(
         .unwrap_or(false))
 }
 
+fn deserialize_entry_list_deref_false<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_bool()
+        .unwrap_or(false))
+}
+fn deserialize_entry_list_deref_true<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_bool()
+        .unwrap_or(true))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GeneralSettings {
+    /// KeePass MainWindow.EntryListShowDerefData/Async/AndRefs.
+    #[serde(deserialize_with = "deserialize_entry_list_deref_false")]
+    pub entry_list_show_deref_data: bool,
+    #[serde(deserialize_with = "deserialize_entry_list_deref_false")]
+    pub entry_list_show_deref_data_async: bool,
+    #[serde(deserialize_with = "deserialize_entry_list_deref_true")]
+    pub entry_list_show_deref_data_and_refs: bool,
     pub language: String,
     pub theme: String,
     pub theme_colors: ThemeColors,
@@ -590,6 +612,9 @@ impl Default for PanelWidths {
 impl Default for GeneralSettings {
     fn default() -> Self {
         Self {
+            entry_list_show_deref_data: false,
+            entry_list_show_deref_data_async: false,
+            entry_list_show_deref_data_and_refs: true,
             language: "zh-CN".into(),
             theme: "dark".into(),
             theme_colors: ThemeColors::dark(),
@@ -687,6 +712,14 @@ pub struct KeyboardSettings {
     pub shortcuts: HashMap<String, String>,
 }
 
+fn deserialize_system_lock_bool<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_bool()
+        .unwrap_or(false))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SecuritySettings {
@@ -704,6 +737,12 @@ pub struct SecuritySettings {
     pub clipboard_clear_on_exit: bool,
     pub lock_after_action: bool,
     pub lock_on_focus_loss: bool,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub lock_on_session_switch: bool,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub lock_on_suspend: bool,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub lock_on_remote_control_change: bool,
     /// Default expiry for newly created entries, in days (0 = never expire).
     /// Mirrors the frontend `SecuritySettings.defaultExpireDays` and KeePass's
     /// "By default, new entries expire in the following number of days".
@@ -761,6 +800,9 @@ impl Default for SecuritySettings {
             clipboard_clear_on_exit: true,
             lock_after_action: false,
             lock_on_focus_loss: false,
+            lock_on_session_switch: false,
+            lock_on_suspend: false,
+            lock_on_remote_control_change: false,
             default_expire_days: 0,
             auto_save_after_edit: false,
             auto_save_on_close: false,

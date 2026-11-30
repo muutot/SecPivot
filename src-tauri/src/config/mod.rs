@@ -3,6 +3,8 @@
 //! to `<project_dir>/conf/config.json`.
 
 #[cfg(test)]
+mod entry_list_system_lock_tests;
+#[cfg(test)]
 mod entry_menu_tests;
 pub mod settings;
 pub mod store;

@@ -83,6 +83,8 @@ npm run test:autotype-replay
 npm run test:autotype-otp-command
 npm run test:autotype-values-command
 npm run test:window-search
+npm run test:tray-paths
+npm run test:entry-list-system-lock
 npm run test:maintenance-persistence
 npm run test:entry-menu-publication
 npm run test:android-tls

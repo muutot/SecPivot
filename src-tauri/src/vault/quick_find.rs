@@ -23,7 +23,7 @@ impl Drop for TransientUrl {
     }
 }
 
-fn url_special(value: &str, part: &str) -> Zeroizing<String> {
+pub(super) fn url_special(value: &str, part: &str) -> Zeroizing<String> {
     if part == "RMVSCM" {
         let tail = value
             .split_once(':')

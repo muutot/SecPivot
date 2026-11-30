@@ -1,5 +1,30 @@
 # Security Model
 
+The list projection duplicates the existing build_entry public-field policy
+without attachment/history/metadata work. Standard public fields retain that
+policy; password presence produces its mask. Protected/linked custom values,
+invalid-link fields and13 known OTP seed names remain hidden. Reserved otp is
+absent from the public custom DTO and recognized S:otp expands to empty; other
+known seeds return masks. REF @P remains literal and @O searches public custom
+values only. Recycle/searching restrictions are intentional product boundaries.
+No command/OTP/time/environment macro executes or metadata changes. Public
+sources/text use Zeroizing;250ms/200k steps/8MiB/512 cache entries/4096 fields/
+64KiB source/32 levels/1MiB result/4096-byte displayed cells bound work.
+Native cancellation/revision and renderer source/epoch/view/policy guard replies.
+Root/alias/REF cycles use destination-field frames without repeating suffixes.
+
+System notifications request asynchronous locking; key removal before suspend/
+logoff is not guaranteed. WndProc reads no credentials or foreign payload and
+waits on neither config/vault nor WebView. One worker coalesces supported reasons
+and captures at most1024 nonsecret workspace identities. Single-use main
+admission requires the same enabled/supported ticket reason plus exact current
+IDs/lifetimes before snapshots and wipe. Policy read failure, replacement or a
+new session refuses. Save/discard/cancel remains authoritative. Clipboard is
+preserved during admission and cleared only after success by existing ownership.
+Hook teardown drops tickets/support; actual WTS/OS behavior is still unverified.
+
+The fixed31–36 composite gate covers899 source files,906 passing frontend tests,1330 native tests through retained whole-suite results and affected8/unchanged isolated URI1 continuation, plus ACL2. Fourteen new native groups cover config/list/workspace identities.29 complete-production synthetic groups cover list commands, system tickets/hooks and close adapters;36 actual-component previews cover three themes at1280/320px. Failed runs and corrected test-oracle assumptions remain recorded; this is not one green verify. Real Windows/WTS/WebView/clipboard/input, other-platform listeners, full SprEngine/.NET Uri and process erasure remain unverified.
+
 Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
 
 Quick Find private search keeps passwords and expanded references in native

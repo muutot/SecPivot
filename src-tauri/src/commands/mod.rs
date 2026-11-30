@@ -15,6 +15,7 @@ pub(crate) mod config;
 pub(crate) mod credential;
 mod credentials;
 pub(crate) mod entries;
+pub(crate) mod entry_list;
 pub(crate) mod entry_save;
 pub(crate) mod favicon;
 pub(crate) mod groups;
@@ -50,6 +51,7 @@ pub(crate) use self::config::*;
 #[cfg(desktop)]
 pub(crate) use self::credential::*;
 pub(crate) use self::entries::*;
+pub(crate) use self::entry_list::*;
 pub(crate) use self::entry_save::*;
 pub(crate) use self::favicon::*;
 pub(crate) use self::groups::*;

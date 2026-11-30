@@ -313,3 +313,16 @@ source dependency closures. Native archive checks can continue independently
 while a separate frontend repair runs, with full archive hashes and final
 supporting-source comparison. Retained red records are never called one green
 verify.
+
+`npm run test:entry-list-system-lock` executes complete current system_lock
+and Windows-hook modules, entry_list commands and two complete close adapters
+in a disposable offline private-lock fixture. Only platform cfg, native API/
+Tauri roots and external config/vault/close-scheduling boundaries adapt.18
+Windows-desktop-selector and11 other-selector groups cover actual ticket
+intersection/coalescing, request permits, worker abort and adapter admission.
+No real WTS, provider, OS clipboard/input or vault is accessed. Native config,
+registry/list and existing close tests separately use temporary KDBX. Cleanup
+validates its created root and Cargo remains serial. Keep failed test-oracle
+assumptions with their correction: masked fields generate no projection cell;
+reserved otp is absent from generic public custom fields. Successful checks
+are reused only with matching supporting implementation/test bytes.

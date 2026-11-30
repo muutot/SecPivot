@@ -538,6 +538,15 @@ export const en: Record<I18nKey, string> = {
   "settings.clearCustomColor": "Clear custom color",
   "settings.invalidHexColor": "Must be #RRGGBB or #RRGGBBAA (not saved).",
   "settings.showDescriptions": "Show entry descriptions",
+  "settings.entryListShowDerefData": "Resolve references in entry lists",
+  "settings.entryListShowDerefDataDesc":
+    "Expand public fields in visible rows. Passwords and protected custom fields stay masked.",
+  "settings.entryListShowDerefDataAsync": "Resolve list references in the background",
+  "settings.entryListShowDerefDataAsyncDesc":
+    "Show the original text while resolving. When disabled, unresolved cells show an ellipsis until ready.",
+  "settings.entryListShowDerefDataAndRefs": "Also show the original references",
+  "settings.entryListShowDerefDataAndRefsDesc":
+    "Append the original field after its resolved value when the text changes.",
   "settings.showDescriptionsDesc": "Show scheme-stripped URLs in the list",
   "settings.showDescriptionsAria": "Show descriptions",
   "settings.focusResultsAfterQuickFind": "Focus results after quick search",
@@ -1010,6 +1019,15 @@ export const en: Record<I18nKey, string> = {
   "security.lockAfterAction": "Lock after copy",
   "security.lockAfterActionDesc": "Lock immediately after copying a password",
   "security.lockOnFocusLoss": "Lock on focus loss",
+  "security.lockOnSessionSwitch": "Lock on Windows session changes",
+  "security.lockOnSessionSwitchDesc":
+    "Request a workspace lock when Windows locks, logs off or switches users. Saving or confirmation may delay locking.",
+  "security.lockOnSuspend": "Lock when Windows suspends",
+  "security.lockOnSuspendDesc":
+    "Request a workspace lock when Windows suspends. Pending saves or confirmation may finish after resume.",
+  "security.lockOnRemoteControlChange": "Lock on remote control changes",
+  "security.lockOnRemoteControlChangeDesc":
+    "Request a workspace lock when remote control connects, disconnects or changes. Uses the existing save and close policy.",
   "security.lockOnFocusLossDesc": "Lock immediately on window switch or minimize",
   "security.rememberPassword": "Remember password (Windows Hello)",
   "security.rememberPasswordDesc":

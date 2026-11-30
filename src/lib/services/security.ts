@@ -19,6 +19,7 @@ export async function lockVault(options?: {
   preserveClipboard?: boolean;
   whenCurrent?: () => boolean;
   copyWindowToken?: string;
+  systemLockToken?: string;
 }): Promise<void> {
   // `lockAfterAction` copies first and then locks: clearing here would wipe the
   // value that was just copied (the timed `clipboardClearSeconds` wipe stays
@@ -27,7 +28,10 @@ export async function lockVault(options?: {
     !options?.preserveClipboard && get(appSettings).security.clearOnLock
       ? clearClipboard()
       : Promise.resolve();
-  await Promise.all([clearing, vault.closeAll(options?.whenCurrent, options?.copyWindowToken)]);
+  await Promise.all([
+    clearing,
+    vault.closeAll(options?.whenCurrent, options?.copyWindowToken, options?.systemLockToken),
+  ]);
   if (isTauriRuntime() && get(appSettings).security.minimizeAfterLocking) {
     try {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
