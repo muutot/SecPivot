@@ -288,6 +288,10 @@ export interface GeneralSettings {
   dropToBackAfterClipboardCopy: boolean;
   /** Windows copy follow-up, preferred over dropping behind other windows. */
   minimizeAfterClipboardCopy: boolean;
+  /** KeePass AceTrayIcon; Windows live tray, all default off. */
+  traySingleClickDefault: boolean;
+  trayGrayIcon: boolean;
+  trayShowOnlyIfTrayed: boolean;
   rememberLastDatabase: boolean;
   /** Automatically reload external changes, merging unsaved edits in memory. */
   autoReloadChangedFiles: boolean;

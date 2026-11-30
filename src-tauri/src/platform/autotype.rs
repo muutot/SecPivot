@@ -7,7 +7,9 @@
 //! - Entry-aware native preparation additionally resolves `{S:Field}`, `{UUID}`,
 //!   `{GROUP}`, `{GROUP_PATH}`, `{GROUP_NOTES}`, `{TIMEOTP}` and `{HMACOTP}`.
 //!   Date components (`DT_`/`DT_UTC_`) and HTTP(S) `URL:` components are
-//!   native terminal projections too; no clipboard/environment/run commands.
+//!   native terminal projections too. DB_PATH/DIR/NAME/BASENAME/EXT, legacy
+//!   DOCDIR, APPDIR, ENV_DIRSEP and Windows ENV_PROGRAMFILES_X86 use lexical
+//!   native paths; no general environment/clipboard/run commands.
 //!   Stateful HOTP finalization is required before replay; the pure key parser
 //!   does not read the vault or consume counters.
 //!   (`{REF:U@I:46C9...}` inserts the user name of the entry whose UUID
@@ -28,6 +30,7 @@
 use std::fmt;
 pub(crate) mod comments;
 pub(crate) mod metadata;
+pub(crate) mod paths;
 pub(crate) mod values;
 #[cfg(desktop)]
 use std::time::Duration;

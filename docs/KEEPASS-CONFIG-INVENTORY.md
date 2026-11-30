@@ -169,7 +169,14 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 
 ### AceTrayIcon（3）
 
-ShowOnlyIfTrayedEx ❌ · GrayIcon ❌ · SingleClickDefault ❌（托盘交互）
+ShowOnlyIfTrayedEx ⚠️ · GrayIcon ⚠️ · SingleClickDefault ⚠️（第25–30批配置/合成/组件验证通过，真实平台仍待验）
+
+映射 `general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault`，三项官方默认 false。
+Windows 实际托盘能力门禁、严格布尔配置与外观窗口页已接入；默认双击/可选单击，
+图标灰度保留 alpha，主窗口 visible 决定托盘显示（任务栏最小化仍可见）。隐藏前
+显示托盘，失败拒绝隐藏；配置保存与500ms有界主线程观察同步，无凭据快照克隆。
+ShowOnlyIfTrayedEx 官方仅配置文件可用，本端设置卡片是增强。配置重载、合成行为及共享卡主题/宽度验证通过；
+启动隐藏已接入同一准备/完成守卫，成功或失败均释放。真实Windows/WebView/托盘与其他平台验证仍待补。
 
 ### AceHiding（5）
 

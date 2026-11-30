@@ -1855,3 +1855,22 @@ never destroys the window or bypasses ExitRequested. Tray hide requires a live
 icon and reads the existing lock preference before hiding; event failure
 restores visibility. Tests use synthetic native APIs and no OS clipboard or
 user vaults; real WebView/tray/exit lifecycle remains a separate runtime gate.
+
+# Tray and path boundaries (verified25–30 subset)
+
+Tray refresh reads only three nonsecret config flags and this app's visibility.
+It never clones provider credentials or queries clipboard/foreground/input.
+prepare_hide reserves a reachable tray before hiding; failure refuses hide.
+finish_hide clears reservation after success/refusal, including startup. Existing
+lock-emit failure restores/shows/focuses the window then resynchronizes the tray.
+One queued main-thread callback and success-only icon/visibility caches remain.
+
+Database paths borrow only the originating noncredential locator. APPDIR and
+ProgramFiles(x86)/known-folder fallback are captured lazily once per compilation.
+No file/provider/mirror, generic environment, shell command or clipboard access
+is added. Returned text is bounded and terminal; Unicode/control/size refusal
+precedes replay. Lazy caches use Zeroizing<String>; this proves no whole-process
+erasure. The20 extracted-body checks use fake window/tray/current-exe/named-env/
+Shell APIs; native config/entry tests use synthetic values and disposable KDBX.
+
+Fixed25–30 composite evidence covers885 frontend tests (883/885 initially;673 affected checks pass with35 unchanged dependency-closure files retained),1316 native tests (1315/1316 initially; the original100ms URI oracle passes alone),ACL2,20 complete-production synthetic tray/path controls,132 real KeePassLib lexical projections and6 actual-component theme/width previews. Type/build/contracts, relevant fixtures and Clippy pass. Retained failures are not represented as a single green verify. Real Windows/WebView/tray/system-folder/input, Android/provider, full SprEngine and process erasure remain unverified.

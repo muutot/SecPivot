@@ -1,0 +1,246 @@
+{
+  "windows": [
+    {
+      "path": "",
+      "values": {
+        "DB_PATH": "",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "",
+        "DB_BASENAME": "",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "vault.kdbx",
+      "values": {
+        "DB_PATH": "vault.kdbx",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "vault.kdbx",
+        "DB_BASENAME": "vault",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "vault",
+      "values": {
+        "DB_PATH": "vault",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "vault",
+        "DB_BASENAME": "vault",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": ".hidden",
+      "values": {
+        "DB_PATH": ".hidden",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": ".hidden",
+        "DB_BASENAME": "",
+        "DB_EXT": "hidden"
+      }
+    },
+    {
+      "path": "archive.tar.gz",
+      "values": {
+        "DB_PATH": "archive.tar.gz",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "archive.tar.gz",
+        "DB_BASENAME": "archive.tar",
+        "DB_EXT": "gz"
+      }
+    },
+    {
+      "path": "file.",
+      "values": {
+        "DB_PATH": "file.",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "file.",
+        "DB_BASENAME": "file",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "C:",
+      "values": {
+        "DB_PATH": "C:",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "C:",
+        "DB_BASENAME": "C:",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "C:\\",
+      "values": {
+        "DB_PATH": "C:\\",
+        "DB_DIR": "C:",
+        "DOCDIR": "C:",
+        "DB_NAME": "",
+        "DB_BASENAME": "",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "C:\\vault.kdbx",
+      "values": {
+        "DB_PATH": "C:\\vault.kdbx",
+        "DB_DIR": "C:",
+        "DOCDIR": "C:",
+        "DB_NAME": "vault.kdbx",
+        "DB_BASENAME": "vault",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "C:\\folder.name\\vault.kdbx",
+      "values": {
+        "DB_PATH": "C:\\folder.name\\vault.kdbx",
+        "DB_DIR": "C:\\folder.name",
+        "DOCDIR": "C:\\folder.name",
+        "DB_NAME": "vault.kdbx",
+        "DB_BASENAME": "vault",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "C:\\folder.name\\",
+      "values": {
+        "DB_PATH": "C:\\folder.name\\",
+        "DB_DIR": "C:\\folder.name",
+        "DOCDIR": "C:\\folder.name",
+        "DB_NAME": "",
+        "DB_BASENAME": "",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "C:\\folder\\.hidden",
+      "values": {
+        "DB_PATH": "C:\\folder\\.hidden",
+        "DB_DIR": "C:\\folder",
+        "DOCDIR": "C:\\folder",
+        "DB_NAME": ".hidden",
+        "DB_BASENAME": "",
+        "DB_EXT": "hidden"
+      }
+    },
+    {
+      "path": "C:\\folder\\file.",
+      "values": {
+        "DB_PATH": "C:\\folder\\file.",
+        "DB_DIR": "C:\\folder",
+        "DOCDIR": "C:\\folder",
+        "DB_NAME": "file.",
+        "DB_BASENAME": "file",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "C:\\Synthetic\\{PASSWORD}\\名字.kdbx",
+      "values": {
+        "DB_PATH": "C:\\Synthetic\\{PASSWORD}\\名字.kdbx",
+        "DB_DIR": "C:\\Synthetic\\{PASSWORD}",
+        "DOCDIR": "C:\\Synthetic\\{PASSWORD}",
+        "DB_NAME": "名字.kdbx",
+        "DB_BASENAME": "名字",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "/",
+      "values": {
+        "DB_PATH": "/",
+        "DB_DIR": "",
+        "DOCDIR": "",
+        "DB_NAME": "",
+        "DB_BASENAME": "",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "/tmp/vault.kdbx",
+      "values": {
+        "DB_PATH": "/tmp/vault.kdbx",
+        "DB_DIR": "/tmp",
+        "DOCDIR": "/tmp",
+        "DB_NAME": "vault.kdbx",
+        "DB_BASENAME": "vault",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "/tmp/a.b/filename",
+      "values": {
+        "DB_PATH": "/tmp/a.b/filename",
+        "DB_DIR": "/tmp/a.b",
+        "DOCDIR": "/tmp/a.b",
+        "DB_NAME": "filename",
+        "DB_BASENAME": "filename",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "/tmp/a.b/",
+      "values": {
+        "DB_PATH": "/tmp/a.b/",
+        "DB_DIR": "/tmp/a.b",
+        "DOCDIR": "/tmp/a.b",
+        "DB_NAME": "",
+        "DB_BASENAME": "",
+        "DB_EXT": ""
+      }
+    },
+    {
+      "path": "//synthetic-host/share/vault.kdbx",
+      "values": {
+        "DB_PATH": "//synthetic-host/share/vault.kdbx",
+        "DB_DIR": "//synthetic-host/share",
+        "DOCDIR": "//synthetic-host/share",
+        "DB_NAME": "vault.kdbx",
+        "DB_BASENAME": "vault",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "\\synthetic-host\\share\\vault.kdbx",
+      "values": {
+        "DB_PATH": "\\synthetic-host\\share\\vault.kdbx",
+        "DB_DIR": "\\synthetic-host\\share",
+        "DOCDIR": "\\synthetic-host\\share",
+        "DB_NAME": "vault.kdbx",
+        "DB_BASENAME": "vault",
+        "DB_EXT": "kdbx"
+      }
+    },
+    {
+      "path": "s3://synthetic-bucket/key.kdbx?version=1",
+      "values": {
+        "DB_PATH": "s3://synthetic-bucket/key.kdbx?version=1",
+        "DB_DIR": "s3://synthetic-bucket",
+        "DOCDIR": "s3://synthetic-bucket",
+        "DB_NAME": "key.kdbx?version=1",
+        "DB_BASENAME": "key",
+        "DB_EXT": "kdbx?version=1"
+      }
+    },
+    {
+      "path": "C:\\混合\\folder/vault.test.kdbx",
+      "values": {
+        "DB_PATH": "C:\\混合\\folder/vault.test.kdbx",
+        "DB_DIR": "C:\\混合\\folder",
+        "DOCDIR": "C:\\混合\\folder",
+        "DB_NAME": "vault.test.kdbx",
+        "DB_BASENAME": "vault.test",
+        "DB_EXT": "kdbx"
+      }
+    }
+  ]
+}

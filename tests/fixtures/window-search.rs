@@ -90,6 +90,10 @@ mod tauri {
         pub query_failed: AtomicBool,
         pub hide_failed: AtomicBool,
         pub tray_available: AtomicBool,
+        pub prepare_hide_failed: AtomicBool,
+        pub hide_guard: AtomicBool,
+        pub prepares: AtomicUsize,
+        pub finishes: AtomicUsize,
         pub active_held_during_minimize: AtomicBool,
         pub active_released_during_emit: AtomicBool,
         pub minimizes: AtomicUsize,
@@ -106,6 +110,10 @@ mod tauri {
                 query_failed: AtomicBool::new(false),
                 hide_failed: AtomicBool::new(false),
                 tray_available: AtomicBool::new(true),
+                prepare_hide_failed: AtomicBool::new(false),
+                hide_guard: AtomicBool::new(false),
+                prepares: AtomicUsize::new(0),
+                finishes: AtomicUsize::new(0),
                 active_held_during_minimize: AtomicBool::new(false),
                 active_released_during_emit: AtomicBool::new(false),
                 minimizes: AtomicUsize::new(0),
@@ -122,6 +130,9 @@ mod tauri {
     #[derive(Clone)]
     pub struct AppHandle(Arc<App>);
     impl AppHandle {
+        pub fn handle(&self) -> &Self {
+            self
+        }
         pub fn new() -> Self {
             Self(Arc::new(App {
                 states: Mutex::new(HashMap::new()),
@@ -196,6 +207,7 @@ mod tauri {
     }
     impl WebviewWindow {
         pub fn hide(&self) -> Result<(), ()> {
+            assert!(self.state.hide_guard.load(Ordering::SeqCst));
             self.state.hides.fetch_add(1, Ordering::SeqCst);
             if self.state.hide_failed.load(Ordering::SeqCst) {
                 return Err(());
@@ -262,6 +274,24 @@ mod tauri {
 
 mod current {
     // PRODUCTION_WINDOW_SEARCH
+
+    mod tray_preferences {
+        use std::sync::atomic::Ordering;
+        pub fn prepare_hide(app: &crate::tauri::AppHandle) -> Result<(), ()> {
+            let state = app.native_state();
+            state.prepares.fetch_add(1, Ordering::SeqCst);
+            if state.prepare_hide_failed.load(Ordering::SeqCst) {
+                return Err(());
+            }
+            state.hide_guard.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+        pub fn finish_hide(app: &crate::tauri::AppHandle) {
+            let state = app.native_state();
+            state.finishes.fetch_add(1, Ordering::SeqCst);
+            state.hide_guard.store(false, Ordering::SeqCst);
+        }
+    }
 
     const TRAY_ID: &str = "synthetic-tray";
     fn startup(app: &crate::tauri::AppHandle, config: &crate::config::AppConfig) {
@@ -339,6 +369,7 @@ mod current {
                 "missing-tray",
                 "minimize-error",
                 "hide-error",
+                "prepare-error",
                 "missing-window",
             ] {
                 let f = fixture();
@@ -355,6 +386,9 @@ mod current {
                 }
                 if case == "hide-error" {
                     f.native.hide_failed.store(true, Ordering::SeqCst);
+                }
+                if case == "prepare-error" {
+                    f.native.prepare_hide_failed.store(true, Ordering::SeqCst);
                 }
                 if case == "missing-window" {
                     f.app.set_window_available(false);
@@ -377,6 +411,10 @@ mod current {
                 );
                 assert!(!f.active.lock().unwrap().open);
                 assert!(f.vaults.active_id().is_none());
+                let guarded = usize::from(matches!(case, "tray" | "hide-error" | "prepare-error"));
+                assert_eq!(f.native.prepares.load(Ordering::SeqCst), guarded);
+                assert_eq!(f.native.finishes.load(Ordering::SeqCst), guarded);
+                assert!(!f.native.hide_guard.load(Ordering::SeqCst));
             }
         }
 

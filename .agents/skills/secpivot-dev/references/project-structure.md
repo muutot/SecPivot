@@ -1693,3 +1693,28 @@ general.escapeAction values; the desktop-only card is hidden on mobile.
 tests/escape-action.test.mjs executes actual production page/manual-lock
 bodies and native command/tray bodies with synthetic boundary APIs, plus the
 real settings store. It does not operate native windows or the OS clipboard.
+
+# Tray and path ownership (verified25–30 subset)
+
+tray_preferences.rs owns click kind, RGBA grayscale, bounded visibility refresh
+and hide reservation. lib.rs keeps startup/Show/Lock/Quit/exit/lock-on-hide flows
+and uses prepare/finish on existing startup hiding. config/store.rs owns the
+non-wire TrayPreferences declaration and narrow getter; settings.rs retains only
+persisted tray fields. commands/config.rs publishes capability/config sync.
+AppearanceSettingsPanel Window composes shared cards/store and bilingual labels.
+
+platform/autotype/paths.rs owns lexical locator projections and lazy process/
+known-folder captures; vault/autotype_values.rs passes the originating locator
+and preserves terminal escaping. autotype.rs declares paths.rs; fixture copies
+include it alongside values/metadata/comments. Cargo adds only the existing
+Shell feature, preserving both repository locks and verified19–24 behavior.
+
+scripts/test-tray-paths.mjs extracts both full production modules, the actual
+three-field shape/getter and complete capability body. Its private-lock offline
+fixture tests15 Windows-selector and5 other-platform-selector groups without
+OS UI/environment/Shell effects. Actual native config/entry tests add4 groups;
+autotype-paths-official/provenance JSON record the132 real lexical projections.
+The existing replay/window-search and Escape fixtures keep complete bodies and
+adapt only new synthetic API boundaries.
+
+Fixed25–30 composite evidence covers885 frontend tests (883/885 initially;673 affected checks pass with35 unchanged dependency-closure files retained),1316 native tests (1315/1316 initially; the original100ms URI oracle passes alone),ACL2,20 complete-production synthetic tray/path controls,132 real KeePassLib lexical projections and6 actual-component theme/width previews. Type/build/contracts, relevant fixtures and Clippy pass. Retained failures are not represented as a single green verify. Real Windows/WebView/tray/system-folder/input, Android/provider, full SprEngine and process erasure remain unverified.

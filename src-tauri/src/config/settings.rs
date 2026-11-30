@@ -411,6 +411,14 @@ pub enum ListGroupingMode {
     Off,
 }
 
+fn deserialize_tray_bool<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_bool()
+        .unwrap_or(false))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GeneralSettings {
@@ -436,6 +444,13 @@ pub struct GeneralSettings {
     pub drop_to_back_after_clipboard_copy: bool,
     /// KeePass MainWindow.MinimizeAfterClipboardCopy; Windows, default off.
     pub minimize_after_clipboard_copy: bool,
+    /// KeePass AceTrayIcon preferences; Windows runtime capability required.
+    #[serde(deserialize_with = "deserialize_tray_bool")]
+    pub tray_single_click_default: bool,
+    #[serde(deserialize_with = "deserialize_tray_bool")]
+    pub tray_gray_icon: bool,
+    #[serde(deserialize_with = "deserialize_tray_bool")]
+    pub tray_show_only_if_trayed: bool,
     #[serde(default = "default_true")]
     pub remember_last_database: bool,
     pub auto_reload_changed_files: bool,
@@ -591,6 +606,9 @@ impl Default for GeneralSettings {
             escape_action: "lock".into(),
             drop_to_back_after_clipboard_copy: false,
             minimize_after_clipboard_copy: false,
+            tray_single_click_default: false,
+            tray_gray_icon: false,
+            tray_show_only_if_trayed: false,
             remember_last_database: true,
             auto_reload_changed_files: false,
             show_db_maintenance_results_dialog: true,

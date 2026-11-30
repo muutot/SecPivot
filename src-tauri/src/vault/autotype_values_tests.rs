@@ -645,3 +645,152 @@ fn entry_values_date_and_url_components_are_terminal_and_share_a_capture() {
     }
     session.close();
 }
+
+#[test]
+fn entry_paths_real_official_windows_lexical_components_and_unix_separator_boundary() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/autotype-paths-official.json"
+    ))
+    .unwrap();
+    for row in oracle["windows"].as_array().unwrap() {
+        for (name, value) in row["values"].as_object().unwrap() {
+            assert_eq!(
+                crate::platform::autotype::paths::database_path_value(
+                    row["path"].as_str().unwrap(),
+                    name,
+                    true
+                )
+                .unwrap()
+                .as_deref(),
+                value.as_str(),
+                "{name}"
+            );
+        }
+    }
+    assert_eq!(
+        crate::platform::autotype::paths::database_path_value(
+            r"C:\folder\vault.kdbx",
+            "DB_NAME",
+            false
+        )
+        .unwrap()
+        .as_deref(),
+        Some(r"C:\folder\vault.kdbx")
+    );
+    assert_eq!(
+        crate::platform::autotype::paths::database_path_value(
+            "/tmp/folder.name/vault.kdbx",
+            "DB_EXT",
+            false
+        )
+        .unwrap()
+        .as_deref(),
+        Some("kdbx")
+    );
+}
+#[test]
+fn entry_paths_exact_native_bounds_control_rejection_and_unknown_nonresolution() {
+    use crate::platform::autotype::paths::database_path_value;
+    let exact = "a".repeat(64 * 1024);
+    assert_eq!(
+        database_path_value(&exact, "DB_PATH", true)
+            .unwrap()
+            .unwrap()
+            .len(),
+        64 * 1024
+    );
+    assert!(database_path_value(&(exact.clone() + "x"), "DB_PATH", true).is_err());
+    for path in ["synthetic\npath", "synthetic\0path", "synthetic\u{7f}path"] {
+        assert!(database_path_value(path, "DB_DIR", true).is_err());
+    }
+    assert!(database_path_value(&(exact + "x"), "TITLE", true)
+        .unwrap()
+        .is_none());
+}
+#[test]
+fn entry_paths_native_compile_keeps_paths_terminal_and_readonly_without_consumption() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    let path = if cfg!(target_os = "windows") {
+        r"C:\Synthetic\{PASSWORD}\名字.kdbx"
+    } else {
+        "/synthetic/{PASSWORD}/名字.kdbx"
+    };
+    session.path = Some(path.into());
+    let revision = session.revision;
+    let dirty = session.dirty;
+    let names = [
+        "DB_PATH",
+        "DB_DIR",
+        "DOCDIR",
+        "DB_NAME",
+        "DB_BASENAME",
+        "DB_EXT",
+    ];
+    let sequence = names
+        .iter()
+        .map(|x| format!("{{{x}}}"))
+        .collect::<Vec<_>>()
+        .join("|");
+    let expected = names
+        .iter()
+        .map(|x| {
+            crate::platform::autotype::paths::database_path_value(
+                path,
+                x,
+                cfg!(target_os = "windows"),
+            )
+            .unwrap()
+            .unwrap()
+        })
+        .collect::<Vec<_>>()
+        .join("|");
+    assert_eq!(
+        text(
+            &session
+                .compile_entry_autotype(&id.to_string(), &sequence)
+                .unwrap()
+        ),
+        expected
+    );
+    assert_eq!(counter(&session, id), "0");
+    assert_eq!(session.revision, revision);
+    assert_eq!(session.dirty, dirty);
+    assert!(session
+        .compile_entry_autotype(
+            &id.to_string(),
+            "{C:{APPDIR}{ENV_PROGRAMFILES_X86}}{DB_PATH}{DB_UNKNOWN}"
+        )
+        .is_err());
+    assert_eq!(counter(&session, id), "0");
+    session.path = None;
+    assert_eq!(
+        text(
+            &session
+                .compile_entry_autotype(
+                    &id.to_string(),
+                    "{DB_PATH}{DB_DIR}{DOCDIR}{DB_NAME}{DB_BASENAME}{DB_EXT}"
+                )
+                .unwrap()
+        ),
+        ""
+    );
+    let app = std::env::current_exe().unwrap();
+    let expected = crate::platform::autotype::paths::database_path_value(
+        app.to_str().unwrap(),
+        "DB_DIR",
+        cfg!(target_os = "windows"),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        text(
+            &session
+                .compile_entry_autotype(&id.to_string(), "{APPDIR}|{APPDIR}")
+                .unwrap()
+        ),
+        format!("{expected}|{expected}")
+    );
+}

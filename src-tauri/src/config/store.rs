@@ -8,6 +8,15 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
+/// Nonserialized tray flags copied without remote credentials.
+#[cfg(all(desktop, target_os = "windows"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TrayPreferences {
+    pub single_click_default: bool,
+    pub gray_icon: bool,
+    pub show_only_if_trayed: bool,
+}
+
 const CONFIG_SUBDIR: &str = "conf";
 
 const CONFIG_FILE: &str = "config.json";
@@ -176,6 +185,21 @@ impl ConfigStore {
             .lock()
             .map(|guard| guard.clone())
             .map_err(|_| "配置锁已损坏".to_owned())
+    }
+
+    /// Copy only the three nonsecret tray flags; never clone remote credentials
+    /// from the main-window visibility observer or a tray click.
+    #[cfg(all(desktop, target_os = "windows"))]
+    pub(crate) fn tray_preferences(&self) -> Result<TrayPreferences, String> {
+        let guard = self
+            .config
+            .lock()
+            .map_err(|_| "TRAY_PREFERENCES_UNAVAILABLE")?;
+        Ok(TrayPreferences {
+            single_click_default: guard.general.tray_single_click_default,
+            gray_icon: guard.general.tray_gray_icon,
+            show_only_if_trayed: guard.general.tray_show_only_if_trayed,
+        })
     }
 
     /// Replay checks borrow no remote credential settings. Unchanged policies

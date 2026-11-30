@@ -629,6 +629,15 @@ export const en: Record<I18nKey, string> = {
   "settings.windowOpacity": "Window opacity",
   "settings.windowOpacityDesc": "Adjust overall main-window opacity",
   "settings.alwaysOnTop": "Always on top",
+  "settings.traySingleClick": "Activate tray icon with one click",
+  "settings.traySingleClickDesc":
+    "Windows: one left click shows or hides the main window. Off uses a double click, matching KeePass.",
+  "settings.trayGrayIcon": "Use a gray tray icon",
+  "settings.trayGrayIconDesc":
+    "Windows: display the existing tray icon in grayscale. The main-window icon stays in color.",
+  "settings.trayOnlyIfHidden": "Show tray icon only while the window is hidden",
+  "settings.trayOnlyIfHiddenDesc":
+    "Windows: hide the tray icon while the main window is visible. Hiding the window restores the tray icon first; minimizing to the taskbar keeps it hidden.",
   "settings.escapeAction": "Escape key action",
   "settings.dropAfterCopy": "Drop to back after copying",
   "settings.minimizeAfterCopy": "Minimize after copying",

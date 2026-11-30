@@ -1,5 +1,9 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+第25–30批固定输入组合验证：前端885项覆盖（首次883通过/2失败，修复后受影响89文件673项通过，其余35文件按相同依赖源码复用）；原生1316项首次1315通过/1失败，既有URI100ms官方对照原样隔离1项通过，另ACL2项。新增20组完整托盘/路径生产body合成控制、4项原生配置/终值边界、132个真实KeePassLib词法路径投影及6组真实组件三主题/1280/320px预览通过。契约运行时类型归属、TS回退与旧窗口夹具/新只读测试的失败和修复保留；类型/同字节B盘构建、专项、Clippy及最终格式覆盖。成功检查只按相同支持源码复用，不声称一次全套通过或已确定URI失败原因。真实Windows/WebView/托盘/系统目录/输入、Android/provider、完整SprEngine与进程抹除仍待验。
+
+原生路径终值编译已有132个真实官方词法投影、原生只读/不消费/边界与完整生产body缓存/环境/Shell合成验证；数据库仅来源字符串投影，不读取镜像/库/凭据。真实系统目录及完整SprEngine继续待验。
+
 第4–12批按固定输入整合验证：前端858项组合覆盖（原846项820通过/26失败，11受影响文件修正后109项通过，另增picker5项），原生1274项首次1272通过/2失败，URI100ms原样隔离重跑通过；零秒真实剪贴板旧测试已补显式LIVE门禁，未启用时返回skip，不计实际剪贴板覆盖。首次该测试调用Windows二进制剪贴板读取API并返回Err，未输出/保存其内容；该事实与红记录保留。Quick Find等价结构修正后相关3组通过；ACL2项、合同、Clippy与最终格式通过，类型/构建及字节一致专项复用。66组实际组件预览覆盖11表面×3主题×1280/320px，全部使用合成IPC/会话。Windows/WebView、真实启动/恢复/托盘/焦点、共享剪贴板互操作、Android/provider和官方完整语义不据此完成。
 
 条目列表两项已完成本批合成验证：`EntryListAutoResizeColumns` 对应
@@ -102,6 +106,8 @@ picker原生只投影所选raw metadata，不展开REF/密码，
 19–24前端882组合通过（首次880/882，两旧夹具修后仅9重跑）；原生1312首次1305/7，修后三文件仅Auto-Type103/原样URI100ms隔离1及剩余targets通过，ACL2通过，受影响replay/Clippy通过。878来源冻结/B盘同字节build、类型/合同及专项按supporting字节复用；失败与红绿关系封存在`.workbuddy/todo-verification/batches-19-24-*`。URI首失败原因未确定，不证明负载可用性，真实平台与完整互操作保持partial。
 
 13–18统一前端872项组合通过；原生1293项首轮1292通过/1失败，既有URI100ms原样隔离通过，ACL2项通过。Clippy一处等价修复后仅OTP14项/Clippy续跑；类型/合同与B盘867文件同字节archive构建通过。失败及复用证据封存在`.workbuddy/todo-verification/batches-13-18-*`；官方/原生KDBX/合成UI证据不等于真实Windows/WebView、焦点/输入、共享剪贴板或Android/provider互操作。
+
+第25–27批托盘三项默认false、严格配置/8组合重载、点击/灰度透明度/单队列/准备隐藏与失败恢复合成控制和6组共享卡主题/宽度预览通过；启动隐藏采用相同守卫，成功或拒绝均释放。ShowOnlyIfTrayedEx官方只在配置文件，本端设置卡是增强；真实Windows/WebView/托盘与其他平台仍未完成。
 
 HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、

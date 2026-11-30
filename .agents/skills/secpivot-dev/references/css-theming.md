@@ -742,3 +742,14 @@ baseline theme/size cases reproduce ResizeObserver notifications; the width
 fix removes them in those five cases. Seven checks on the integrated source,
 including liquid-light/liquid-dark, also pass without notifications. Native
 WebView remains a separate check.
+
+# Tray controls (verified25–30 synthetic subset)
+
+Appearance Window's three toggles compose canonical SettingToggleCard and
+widgets/sliders/eye-off icons with updateGeneral and bilingual labels. No CSS,
+font, metric, color, primitive or token is added. All three are gated by the
+live-Windows-tray capability; unsupported desktop controls are disabled.
+Six actual-component previews cover light/dark/custom at1280/320px, all eight
+flag combinations, real Space toggles, synthetic persistence and containment.
+Native grayscale derives only from the existing RGBA asset with alpha retained.
+Real Windows/WebView/tray lifecycle remains unverified.

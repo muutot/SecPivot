@@ -27,6 +27,7 @@ impl VaultSession {
         let bin = helpers::recycle_bin_id(db);
         let mut time_code: Option<Zeroizing<String>> = None;
         let mut date_time: Option<autotype::metadata::SequenceTime> = None;
+        let mut paths = autotype::paths::SequencePaths::default();
         let expanded = autotype::values::expand_values(&filtered, |name| {
             let upper = Zeroizing::new(name.to_ascii_uppercase());
             let field = match upper.as_str() {
@@ -84,6 +85,14 @@ impl VaultSession {
                 let Some(value) = time.resolve(&upper) else {
                     return Ok(None);
                 };
+                value
+            } else if let Some(value) = autotype::paths::database_path_value(
+                self.path.as_deref().unwrap_or_default(),
+                &upper,
+                cfg!(target_os = "windows"),
+            )? {
+                value
+            } else if let Some(value) = paths.resolve(&upper)? {
                 value
             } else if upper.as_str() == "UUID" {
                 id.uuid().simple().to_string().to_ascii_uppercase()

@@ -1,0 +1,11 @@
+{
+  "kind": "actual real KeePassLib UrlUtil Windows lexical path oracle",
+  "rows": 22,
+  "projections": 132,
+  "librarySha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0",
+  "urlUtilSourceSha256": "90bd1370ba10efdb806f2a3fa60fbf78b82e3324bf4138aecdd1317d62caf878",
+  "sprSourceSha256": "56d233d10b58b63761418adb15f874be920b8fbe77733b7a55ab5d2deeec5902",
+  "outputSha256": "935fb5f5e6ec78cb05537f17067b374d1637eca10532d4ca803e45a759c3b608",
+  "seams": "None in called real UrlUtil methods. Windows host separators; environment/Shell and complete SprEngine compilation are separate synthetic controls or gaps.",
+  "security": "Only synthetic path strings, no real vault/provider/clipboard/input."
+}

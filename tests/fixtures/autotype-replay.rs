@@ -171,6 +171,18 @@ mod enigo {
 mod windows_sys {
     pub mod Win32 {
         pub mod UI {
+            pub mod Shell {
+                pub const CSIDL_PROGRAM_FILES: u32 = 0x26;
+                pub unsafe fn SHGetFolderPathW(
+                    _: *mut std::ffi::c_void,
+                    _: i32,
+                    _: *mut std::ffi::c_void,
+                    _: u32,
+                    _: *mut u16,
+                ) -> i32 {
+                    panic!("path capture is covered by the separate synthetic path fixture")
+                }
+            }
             pub mod WindowsAndMessaging {
                 use crate::{input, run_hook};
                 use std::ffi::c_void;

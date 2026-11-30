@@ -299,3 +299,17 @@ dependencies. `tauri build --no-bundle` proves native compilation/linking only;
 it does not prove WebView execution, NSIS packaging or the extreme CI profile.
 
 `npm run tauri -- build` produces the NSIS installer (`src-tauri/target/release/bundle/nsis/SecPivot_<version>_x64-setup.exe`) and exercises the custom `src-tauri/windows/installer.nsi` template. GitHub Actions workflows (`.github/workflows/*`) cannot execute locally; inspect the real run/job conclusions plus draft-release assets before changing TODO status. A locally valid YAML diff or a partially successful job is not release evidence: CI remains partial until the current HEAD passes, and release remains partial until every required Windows/portable/Android artifact exists and its job succeeded.
+
+`npm run test:tray-paths` executes complete current tray_preferences/paths bodies,
+actual three-flag declaration/getter and capability command in a disposable
+offline private-lock fixture. Only platform selectors and Tauri/current-exe/
+named-environment/Shell API roots adapt.15 Windows-selector and5 other-selector
+checks cover click/alpha/callback/retry/hide recovery and lazy/bounded captures.
+No OS UI, shared clipboard, provider or user vault is accessed. Cleanup validates
+the resolved created root; Cargo stays serial with the repository target.
+After shared settings normalization changes, rerun literal transitive settings
+readers plus conservative dynamic/component/page readers; retain only unchanged
+source dependency closures. Native archive checks can continue independently
+while a separate frontend repair runs, with full archive hashes and final
+supporting-source comparison. Retained red records are never called one green
+verify.

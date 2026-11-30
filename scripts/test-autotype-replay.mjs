@@ -14,8 +14,8 @@ const stripTests = (source) => {
 let autotype = stripTests(read("src-tauri/src/platform/autotype.rs"));
 // Include each complete production module; only tests and inner documentation
 // are removed. Value substitution, metadata and REF parsing are never stubbed.
-for (const name of ["comments", "metadata", "values", "replay", "safety"]) {
-  const marker = ["comments", "metadata", "values"].includes(name)
+for (const name of ["comments", "metadata", "paths", "values", "replay", "safety"]) {
+  const marker = ["comments", "metadata", "paths", "values"].includes(name)
     ? `pub(crate) mod ${name};`
     : `mod ${name};`;
   assert.equal(autotype.split(marker).length, 2);

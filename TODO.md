@@ -10,15 +10,19 @@
 
 > 第19–24批固定输入统一验证：前端882项组合通过（首次880/882，修复两旧夹具后仅9项重跑）；原生1312项首次1305通过/7失败，空query修复及五旧断言适配后仅Auto-Type103项、原样URI100ms隔离1项与剩余目标续跑通过，另ACL2项。19组新增原生值/OTP/事务边界、10项实际service/picker状态发布及15组完整command/menu控制通过；官方140日期/63普通HTTP(S)分量对照，IPv6/IDNA与缺失custom差异明确保留。类型/合同、878文件B盘同字节archive构建、字节一致专项、受影响replay、Clippy通过。失败与复用证据保留；原URI首失败原因未确定，不声称一次全套通过或负载可用性。真实Windows/WebView/输入/剪贴板、Android/provider与完整SprEngine/.NET Uri及进程内存抹除仍待验。
 
+> 第25–30批固定输入组合验证：前端885项覆盖（首次883通过/2失败，修复后受影响89文件673项通过，其余35文件按相同依赖源码复用）；原生1316项首次1315通过/1失败，既有URI100ms官方对照原样隔离1项通过，另ACL2项。新增20组完整托盘/路径生产body合成控制、4项原生配置/终值边界、132个真实KeePassLib词法路径投影及6组真实组件三主题/1280/320px预览通过。契约运行时类型归属、TS回退与旧窗口夹具/新只读测试的失败和修复保留；类型/同字节B盘构建、专项、Clippy及最终格式覆盖。成功检查只按相同支持源码复用，不声称一次全套通过或已确定URI失败原因。真实Windows/WebView/托盘/系统目录/输入、Android/provider、完整SprEngine与进程抹除仍待验。
+
 > 本文件只记录**尚未完成**或**尚未决策**的工作。已交付项不在此列。
 > 状态：`[ ]` 待做 · `[~]` 部分完成，剩余部分明确 · `[?]` 待 Muu 决策。
 > KeePass 官方设置全量对照见 `docs/KEEPASS-CONFIG-INVENTORY.md` 与 `docs/KEEPASS-OPTIONS-GAP.md`；本文件只收尚未关闭的条目。
 
 ## 一、明确待实现
 
+- [~] 自动填充原生路径（28–30批）：DB_PATH/DB_DIR/DB_NAME/DB_BASENAME/DB_EXT、旧DOCDIR、APPDIR/ENV_DIRSEP与Windows ENV_PROGRAMFILES_X86已接入来源会话的原生终值编译。数据库定位仅词法投影；每次编译按需捕获一次进程目录和命名ProgramFiles(x86)/系统ProgramFiles回退，不读取库/镜像、访问provider或执行值内命令。控制字符/非法Unicode/超64KiB拒绝；非Windows拒绝ProgramFiles。真实KeePassLib22路径×6分量=132投影、完整生产路径body缓存/失败/环境与Shell合成边界、实际原生终值/只读/不消费测试通过。真实Windows系统目录与WebView/输入、完整SprEngine仍待验。
+
 - [~] 自动填充日期与网址分量（23–24批）：14项DT_/DT_UTC_年/月/日/时/分/秒/SIMPLE使用同一瞬间与本地偏移；URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD接入原生终值编译。仅绝对HTTP(S)网址，非法/非HTTP(S)/空白控制字符/反斜杠/空authority/超64KiB拒绝，查询保留显式空?及非空?前缀、端口含默认值；不执行嵌套命令或网络请求。网址凭据不回传renderer。官方真实库literal投影140日期/63普通HTTP(S)分量、原生边界/重复/注释终值与同次capture验证通过；空query首失败已修复并受影响续跑。IPv6规范形式和IDNA编码存在明确官方差异；非HTTP(S)、完整.NET Uri方言和真实输入仍待补齐或验证。
 
-- [~] 保存/关联/分组自动填充序列（19–22批）：原生一次编译标准字段、{S:Field}、REF、UUID、GROUP/GROUP_PATH/GROUP_NOTES、TIMEOTP/HMACOTP；只读取请求的字段，终值字面量不执行嵌套命令，注释优先移除。输入64KiB/输出256KiB/1024占位符门禁已接入，TOTP重复复用且只读可用；HOTP全部token通过后按次消费一个计数器，快照失败回滚。手动/候选/全局/条目菜单均接入，回复或无负载通知保留取消/失败后的未保存状态；原库/epoch和消费后回放/菜单租约守卫保留。19–24合批原生标准/custom/REF/UUID/group终值、真实临时KDBX及HOTP defer/consume/只读/完整验证/快照与pending reload回滚/保存重开验证通过；10项实际service/picker来源与乱序发布、15组完整ordinary/selected/picker/global/menu命令控制通过。日期/HTTP(S)分量同批官方literal对照；缺失custom拒绝与官方保留占位符差异明确。完整SprEngine递归编译、路径字段及真实Windows/WebView/输入仍待补齐或验证。
+- [~] 保存/关联/分组自动填充序列（19–22批）：原生一次编译标准字段、{S:Field}、REF、UUID、GROUP/GROUP_PATH/GROUP_NOTES、TIMEOTP/HMACOTP；只读取请求的字段，终值字面量不执行嵌套命令，注释优先移除。输入64KiB/输出256KiB/1024占位符门禁已接入，TOTP重复复用且只读可用；HOTP全部token通过后按次消费一个计数器，快照失败回滚。手动/候选/全局/条目菜单均接入，回复或无负载通知保留取消/失败后的未保存状态；原库/epoch和消费后回放/菜单租约守卫保留。19–24合批原生标准/custom/REF/UUID/group终值、真实临时KDBX及HOTP defer/consume/只读/完整验证/快照与pending reload回滚/保存重开验证通过；10项实际service/picker来源与乱序发布、15组完整ordinary/selected/picker/global/menu命令控制通过。日期/HTTP(S)分量同批官方literal对照；缺失custom拒绝与官方保留占位符差异明确。原生路径28–30批的官方词法/原生终值及合成边界已验证；完整SprEngine递归编译及真实Windows/WebView/输入仍待补齐或验证。
 
 - [~] 高级自动填充菜单（`UI.ShowAdvAutoTypeCommands`）：默认关、TS/Rust 安全默认与共享设置卡已接入；8 种用户名/密码、一次/两次 Tab、可选 Enter 组合及 HOTP/TOTP 两动作已开发。菜单按桌面/忙碌/关闭/重载门禁，来源绑定 view/epoch；单凭据配方不解析无关字段，终值字面量保留。OTP 使用独立原生命令，验证码/种子不回传，按显式种类选择官方分离/既有字段。HOTP 拒绝只读/非法计数器/溢出，候选发布及快照失败回滚，不创建历史；消费后修订绑定回放，后续失败/取消仍回复未保存状态，服务向原库按 epoch 发布。本批官方8配方/2种类顺序、配置重载、原生准备/OTP/回滚和renderer来源发布通过；设置/选择框三主题与1280/320px共12组实际组件预览通过。真实菜单/WebView/焦点/输入和完整 SprEngine OTP 占位符仍待验。
 - [~] 自动填充选择框显示列（`UI.AutoTypeCtxFlags`）：官方默认 0x2b、标题固定；用户名/网址/备注/序列/序列注释可选，密码位剔除。原生只为 picker 投影所选元数据，每项最多 4096 UTF-8 bytes，不展开字段引用。0x40 开启后重要 ! 注释优先、去标记并按官方分隔符合并，同时从序列预览移除平衡注释；注释关闭时显示原始序列。界面即时隐藏，新启用列用于下一请求，方向/Home/End 导航已接入。本批128 mask/invalid配置重载、原生DTO、原文注释/REF字面量及三主题/窄屏长文本与键盘导航通过；密码列、完整 AceAutoTypeCtxFlags、官方注释REF编译与真实WebView仍待验。
@@ -34,6 +38,8 @@
 - [~] 官方 CheckHotKeys：`integration.checkHotKeys` 默认 true，快捷键页开关与主窗口波兰 Ctrl+Alt+A/AltGr+A 字符提醒已接入。原生只读取布局并使用模拟256字节状态、8个UTF-16上限，Windows10 1607+ 才使用不修改死键状态的 ToUnicodeEx；其他组合/布局/平台不提醒。焦点/设置代次与重新查询拒绝旧提示，Escape不修改设置，不再显示偏好在成功持久化回复后才发布，失败不重试关闭值。本批配置重载、控制器代次/重查/失败保留与实际弹窗合成保存及三主题/窄屏通过；真实 Windows/WebView 布局行为待验；非通用热键注册冲突检查。
 
 - [~] 附件文本显示偏好：`general.dataEditorWordWrap=true` 与严格 TS/Rust 默认/重载已接入纯文本内存预览；关闭换行保留显式换行、横向滚动并约束预览宽度。`dataEditorFont` 支持默认/等宽/无衬线/衬线本机字体、0 跟随界面或8–32px、粗体/斜体和字体重置，设置页/预览内弹窗共用控件并即时更新，不重写附件字节或传给外部编辑器。字体为受限显示实现，未声称完整 AceFont/RichText 数据编辑器兼容。本批旧配置/字号字体边界与双入口共享写入、实际长文本显式换行/横向滚动/大字号/嵌套Escape和三主题/320px字节不变预览通过；完整AceFont/富文本编辑、真实WebView/Android附件provider仍待验。
+
+- [~] 托盘三项（`AceTrayIcon.SingleClickDefault` / `GrayIcon` / `ShowOnlyIfTrayedEx`）：默认关闭的TS/Rust严格布尔配置、外观窗口共享卡及Windows实际能力门禁已接入。默认双击/可选单击，灰度保留原RGBA透明度；仅主窗口隐藏时显示，任务栏最小化仍算可见。隐藏前恢复托盘，准备失败拒绝隐藏，启动/普通隐藏成功或失败均释放守卫；配置同步与500ms单队列观察只读取三项非秘密偏好。旧配置/错误形状/8组合原生与实际settings重载、完整生产click/灰度/队列/失败恢复合成检查、实际窗口helper/startup守卫和三主题1280/320px共6组件预览通过。真实Windows/WebView/托盘生命周期及跨平台仍待验。
 
 - [~] Auto-Type 输入安全四项（`AutoTypeCancelOnWindowChange` / `AutoTypeCancelOnTitleChange` / `AutoTypeAbortOnWindows` / `AutoTypeAllowInterleaved`）：TS/Rust 官方 false/空默认与独立规范化、原生完整列表校验、设置草稿应用/取消已接入。键盘回放与 TCATO 共用准备前准入/来源寿命及修订/取消代次，启动等待可取消；回放开始捕获目标，事件及 Unicode 字符间重读策略，窗口/标题/列表和来源取消保持停止，条目菜单保留独立来源/目标/活动租约。规则缓存、无额外按键间隔及临时文本清理已实现。整批前端806项（初次804项通过，两处夹具修正后相关11项通过）、原生1258项与ACL2项，依赖40/1363/25/17/4项及焦点10/发布7/窗口8/回放14项已按源字节复用及受影响/剩余续跑覆盖；类型/合同/构建、Clippy与最终格式检查通过。实际设置组件的中文浅色/英文深色/自定义色、桌面及320px应用/取消/失败重试/旧回复预览通过。原100ms域名线程墙钟失败及Clippy失败证据保留；最大批量输出正确性与入队过期拒绝/真实QuickJS中断恢复分开验证，生产100ms政策不变，原超时原因未确定，不声称一次全套通过或负载可用性。真实 Windows/WebView/焦点/按键及其他平台仍待验；非 Windows 窗口信息不可用时启用窗口策略拒绝输入。
 

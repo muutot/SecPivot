@@ -35,6 +35,8 @@ pub mod platform;
 pub mod remote;
 #[cfg(desktop)]
 pub mod rpc;
+#[cfg(desktop)]
+mod tray_preferences;
 pub mod util;
 pub mod vault;
 #[cfg(desktop)]
@@ -47,7 +49,7 @@ use std::sync::Mutex;
 #[cfg(desktop)]
 use tauri::menu::{Menu, MenuItem};
 #[cfg(desktop)]
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::TrayIconBuilder;
 #[cfg(desktop)]
 use tauri::Emitter;
 use tauri::Manager;
@@ -389,13 +391,15 @@ fn toggle_main_window(app: &tauri::AppHandle, force_show: bool) {
         {
             window_search::request(app, window_search::FocusReason::Untray);
         }
-    } else {
+        tray_preferences::sync(app);
+    } else if tray_preferences::prepare_hide(app).is_ok() {
         let _ = window.hide();
+        tray_preferences::finish_hide(app);
     }
 }
 
-/// Build the tray icon with Show / Lock / Quit actions. Left-clicking the icon
-/// toggles the main window; the menu always forces a show.
+/// Build Show / Lock / Quit actions. Windows uses the configured click kind;
+/// the menu always forces a show.
 #[cfg(desktop)]
 fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     let Some(icon) = app.default_window_icon().cloned() else {
@@ -420,12 +424,7 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
+            if tray_preferences::activates(tray.app_handle(), &event) {
                 toggle_main_window(tray.app_handle(), false);
             }
         })
@@ -471,7 +470,10 @@ pub(crate) fn minimize_main_to_tray(app: &tauri::AppHandle) -> Result<(), String
         .ok_or("WINDOW_ACTION_UNAVAILABLE")?;
     let cfg = app.state::<ConfigStore>().get()?;
     let lock_on_hide = cfg.security.lock_on_minimize_to_tray;
-    window.hide().map_err(|e| e.to_string())?;
+    tray_preferences::prepare_hide(app)?;
+    let hidden = window.hide().map_err(|e| e.to_string());
+    tray_preferences::finish_hide(app);
+    hidden?;
     if lock_on_hide {
         if let Err(error) = app.emit(TRAY_LOCK_EVENT, ()) {
             // Do not leave an unlocked window hidden if its lock request
@@ -479,6 +481,7 @@ pub(crate) fn minimize_main_to_tray(app: &tauri::AppHandle) -> Result<(), String
             let _ = window.show();
             let _ = window.unminimize();
             let _ = window.set_focus();
+            tray_preferences::sync(app);
             return Err(error.to_string());
         }
     }
@@ -517,9 +520,11 @@ pub fn run() {
             let store = ConfigStore::load_with_mode(project_dir, portable)?;
             let config = store.get()?;
             diagnostics::global().configure(store.data_dir(), config.logging.enabled);
+            app.manage(store);
             #[cfg(desktop)]
             setup_tray(app.handle())?;
-            app.manage(store);
+            #[cfg(desktop)]
+            tray_preferences::start(app.handle());
             // Crash leftovers: a killed process never ran its temp-attachment
             // discard, so sweep day-old plaintext copies before serving.
             vault::sweep_stale_temp_attachments(std::time::Duration::from_secs(24 * 3600));
@@ -552,11 +557,14 @@ pub fn run() {
                 if let Some(window) = app.get_webview_window("main") {
                     if window.minimize().is_err() {
                         eprintln!("startup minimize failed");
-                    } else if config.security.minimize_to_tray
-                        && app.tray_by_id(TRAY_ID).is_some()
-                        && window.hide().is_err()
+                    } else if config.security.minimize_to_tray && app.tray_by_id(TRAY_ID).is_some()
                     {
-                        eprintln!("startup tray hide failed");
+                        let hidden = tray_preferences::prepare_hide(app.handle()).is_ok()
+                            && window.hide().is_ok();
+                        tray_preferences::finish_hide(app.handle());
+                        if !hidden {
+                            eprintln!("startup tray hide failed");
+                        }
                     }
                 }
             }
@@ -626,6 +634,7 @@ pub fn run() {
     let app = builder
         .invoke_handler(tauri::generate_handler![
             commands::get_config,
+            commands::tray_preferences_supported,
             commands::validate_autotype_abort_windows,
             #[cfg(desktop)]
             window_search::consume_window_search_focus,

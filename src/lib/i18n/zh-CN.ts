@@ -595,6 +595,14 @@ export const zhCN = {
   "settings.windowOpacity": "窗口不透明度",
   "settings.windowOpacityDesc": "调整主窗口的整体透明度",
   "settings.alwaysOnTop": "窗口始终置顶",
+  "settings.traySingleClick": "单击激活托盘图标",
+  "settings.traySingleClickDesc":
+    "Windows：单击左键显示或隐藏主窗口。关闭时使用双击，与 KeePass 默认行为一致。",
+  "settings.trayGrayIcon": "使用灰度托盘图标",
+  "settings.trayGrayIconDesc": "Windows：将现有托盘图标显示为灰度，主窗口图标保持彩色。",
+  "settings.trayOnlyIfHidden": "仅在主窗口隐藏时显示托盘",
+  "settings.trayOnlyIfHiddenDesc":
+    "Windows：主窗口可见时隐藏托盘图标，收起窗口前先恢复托盘图标；最小化到任务栏时仍隐藏托盘。",
   "settings.escapeAction": "Esc 按键操作",
   "settings.dropAfterCopy": "复制后退后台",
   "settings.minimizeAfterCopy": "复制后最小化",

@@ -2304,3 +2304,54 @@ fn config_parse_diagnostics_never_echo_input() {
         "config diagnostics must not contain input values"
     );
 }
+
+#[test]
+fn tray_preferences_default_strict_independent_booleans_and_native_reload() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [r#"{}"#, r#"{"general":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let config = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert!(!config.general.tray_single_click_default);
+        assert!(!config.general.tray_gray_icon);
+        assert!(!config.general.tray_show_only_if_trayed);
+    }
+    for malformed in [
+        serde_json::Value::Null,
+        serde_json::json!(0),
+        serde_json::json!(1),
+        serde_json::json!("true"),
+        serde_json::json!([]),
+        serde_json::json!({}),
+    ] {
+        let settings: GeneralSettings = serde_json::from_value(serde_json::json!({"traySingleClickDefault":malformed,"trayGrayIcon":true,"trayShowOnlyIfTrayed":false})).unwrap();
+        assert!(!settings.tray_single_click_default);
+        assert!(settings.tray_gray_icon);
+        assert!(!settings.tray_show_only_if_trayed);
+    }
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    for mask in 0..8 {
+        let mut config = store.get().unwrap();
+        config.general.tray_single_click_default = mask & 1 != 0;
+        config.general.tray_gray_icon = mask & 2 != 0;
+        config.general.tray_show_only_if_trayed = mask & 4 != 0;
+        config.general.language = "en".into();
+        store.set(config).unwrap();
+        let loaded = ConfigStore::load(dir.path().to_owned()).unwrap();
+        let general = loaded.get().unwrap().general;
+        assert_eq!(general.tray_single_click_default, mask & 1 != 0);
+        assert_eq!(general.tray_gray_icon, mask & 2 != 0);
+        assert_eq!(general.tray_show_only_if_trayed, mask & 4 != 0);
+        assert_eq!(general.language, "en");
+        #[cfg(all(desktop, target_os = "windows"))]
+        {
+            let flags = loaded.tray_preferences().unwrap();
+            assert_eq!(flags.single_click_default, mask & 1 != 0);
+            assert_eq!(flags.gray_icon, mask & 2 != 0);
+            assert_eq!(flags.show_only_if_trayed, mask & 4 != 0);
+        }
+    }
+}

@@ -237,6 +237,9 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   escapeAction: "lock",
   dropToBackAfterClipboardCopy: false,
   minimizeAfterClipboardCopy: false,
+  traySingleClickDefault: false,
+  trayGrayIcon: false,
+  trayShowOnlyIfTrayed: false,
   rememberLastDatabase: true,
   autoReloadChangedFiles: false,
   showDbMaintenanceResultsDialog: true,
@@ -1084,6 +1087,18 @@ export function normalizeSettings(
       typeof g.minimizeAfterClipboardCopy === "boolean"
         ? g.minimizeAfterClipboardCopy
         : (fallback.general.minimizeAfterClipboardCopy ?? false),
+    traySingleClickDefault:
+      typeof g.traySingleClickDefault === "boolean"
+        ? g.traySingleClickDefault
+        : (fallback.general.traySingleClickDefault ?? false),
+    trayGrayIcon:
+      typeof g.trayGrayIcon === "boolean"
+        ? g.trayGrayIcon
+        : (fallback.general.trayGrayIcon ?? false),
+    trayShowOnlyIfTrayed:
+      typeof g.trayShowOnlyIfTrayed === "boolean"
+        ? g.trayShowOnlyIfTrayed
+        : (fallback.general.trayShowOnlyIfTrayed ?? false),
     quickFindExcludeExpired:
       typeof g.quickFindExcludeExpired === "boolean"
         ? g.quickFindExcludeExpired

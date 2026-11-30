@@ -22,6 +22,19 @@ pub(crate) fn get_config(
     store.get_masked()
 }
 
+#[tauri::command]
+pub(crate) fn tray_preferences_supported(app: tauri::AppHandle) -> bool {
+    #[cfg(desktop)]
+    {
+        crate::tray_preferences::supported(&app)
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        false
+    }
+}
+
 /// Metadata only. Log contents never cross IPC.
 #[tauri::command]
 pub(crate) fn diagnostic_log_status() -> crate::diagnostics::DiagnosticStatus {
@@ -175,6 +188,8 @@ pub(crate) fn set_config(
 ) -> Result<config::AppConfig, String> {
     let saved = store.set(config)?;
     crate::diagnostics::global().configure(store.data_dir(), saved.logging.enabled);
+    #[cfg(desktop)]
+    crate::tray_preferences::sync(&app);
     #[cfg(desktop)]
     register_global_hotkeys(
         &app,

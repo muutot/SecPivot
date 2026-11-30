@@ -2691,3 +2691,32 @@ and its native save/discard/cancel gate. Tray transitions share
 minimize_main_to_tray with the close button, require a live tray/main window,
 read lockOnMinimizeToTray at transition time, and restore visibility if the
 lock event cannot be emitted. No credential or vault DTO is added.
+
+# Tray preferences and native paths (verified25–30 subset)
+
+GeneralSettings persists traySingleClickDefault/trayGrayIcon/trayShowOnlyIfTrayed
+with false defaults and strict booleans. Native malformed fields use false; TS
+normalization retains explicit fallback preferences for malformed partial input.
+The non-serde TrayPreferences shape belongs to config/store.rs, outside the
+settings-wire scanner; ConfigStore's narrow getter copies only those three flags.
+tray_preferences_supported requires a live Windows tray. Appearance Window uses
+the existing shared cards and disables unsupported desktop controls.
+
+Windows click selection consumes exactly left-up or left-double according to
+current flags. Grayscale preserves alpha and dimensions. A500ms observer admits
+one queued main-thread reread; only successful native changes enter its cache.
+prepare_hide reserves/displays recovery access; finish_hide releases it after
+success or refusal. Existing startup, close, Show/Lock/Quit and lock-emit recovery
+use this boundary. Native input and OS visibility are separate runtime evidence.
+
+platform/autotype/paths.rs resolves DB_PATH/DIR/NAME/BASENAME/EXT,DOCDIR,APPDIR,
+ENV_DIRSEP and Windows ENV_PROGRAMFILES_X86 as terminal literals. It borrows the
+originating session.path, never storage credentials or a remote local mirror.
+UrlUtil lexical directories omit the last separator, including Windows roots;
+missing database paths yield empty values. Each compilation lazily captures its
+executable directory and only ProgramFiles(x86), with Shell ProgramFiles fallback.
+Controls, invalid Unicode and values over64KiB refuse; non-Windows ProgramFiles
+refuses. No file, provider, generic environment, command or new IPC is introduced.
+The existing windows-sys0.59 Shell feature is enabled; both locks stay unchanged.
+
+Fixed25–30 composite evidence covers885 frontend tests (883/885 initially;673 affected checks pass with35 unchanged dependency-closure files retained),1316 native tests (1315/1316 initially; the original100ms URI oracle passes alone),ACL2,20 complete-production synthetic tray/path controls,132 real KeePassLib lexical projections and6 actual-component theme/width previews. Type/build/contracts, relevant fixtures and Clippy pass. Retained failures are not represented as a single green verify. Real Windows/WebView/tray/system-folder/input, Android/provider, full SprEngine and process erasure remain unverified.

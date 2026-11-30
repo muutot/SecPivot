@@ -38,12 +38,18 @@
 
   let s = $state($appSettings);
   let copyWindowSupported = $state(false);
+  let trayPreferencesSupported = $state(false);
   $effect(() => {
     let disposed = false;
     if (isTauriRuntime() && !isMobile()) {
       void invoke<boolean>("copy_window_action_supported")
         .then((supported) => {
           if (!disposed) copyWindowSupported = supported;
+        })
+        .catch(() => {});
+      void invoke<boolean>("tray_preferences_supported")
+        .then((supported) => {
+          if (!disposed) trayPreferencesSupported = supported;
         })
         .catch(() => {});
     }
@@ -1029,6 +1035,30 @@
           onchange={(checked) => change(key, checked)}
         />
       {/each}
+      <SettingToggleCard
+        icon="widgets"
+        label={t(lang, "settings.traySingleClick")}
+        description={t(lang, "settings.traySingleClickDesc")}
+        checked={general.traySingleClickDefault}
+        disabled={!trayPreferencesSupported}
+        onchange={(checked) => change("traySingleClickDefault", checked)}
+      />
+      <SettingToggleCard
+        icon="sliders"
+        label={t(lang, "settings.trayGrayIcon")}
+        description={t(lang, "settings.trayGrayIconDesc")}
+        checked={general.trayGrayIcon}
+        disabled={!trayPreferencesSupported}
+        onchange={(checked) => change("trayGrayIcon", checked)}
+      />
+      <SettingToggleCard
+        icon="eye-off"
+        label={t(lang, "settings.trayOnlyIfHidden")}
+        description={t(lang, "settings.trayOnlyIfHiddenDesc")}
+        checked={general.trayShowOnlyIfTrayed}
+        disabled={!trayPreferencesSupported}
+        onchange={(checked) => change("trayShowOnlyIfTrayed", checked)}
+      />
       <SettingToggleCard
         icon="minimize"
         label={t(lang, "settings.dropAfterCopy")}

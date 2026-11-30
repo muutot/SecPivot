@@ -585,3 +585,14 @@ Changes publish via appSettings.updateGeneral and persist with the matching
 Rust GeneralSettings field; the main window reads the current action on each
 plain, otherwise-unhandled Escape. No draft, credential or new control CSS is
 introduced.
+
+# Tray controls (verified25–30 synthetic subset)
+
+Appearance Window's three toggles compose canonical SettingToggleCard and
+widgets/sliders/eye-off icons with updateGeneral and bilingual labels. No CSS,
+font, metric, color, primitive or token is added. All three are gated by the
+live-Windows-tray capability; unsupported desktop controls are disabled.
+Six actual-component previews cover light/dark/custom at1280/320px, all eight
+flag combinations, real Space toggles, synthetic persistence and containment.
+Native grayscale derives only from the existing RGBA asset with alpha retained.
+Real Windows/WebView/tray lifecycle remains unverified.
