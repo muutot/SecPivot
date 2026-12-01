@@ -1,3 +1,8 @@
+Auto-Type transforms100-102 development (unverified): only the existing
+entry-editor field hint's localized text changes. Its markup, styles, fonts,
+tokens and compact wrapping remain; actual longer-hint theme/narrow checks are
+pending. No control or CSS declaration is added.
+
 Recent-database97-99 development (unverified): General composes the shared
 card/heading/row/note, numeric TextField and action Button with the existing96px
 numeric wrapper. Welcome adds a field Button below recent rows and a bounded

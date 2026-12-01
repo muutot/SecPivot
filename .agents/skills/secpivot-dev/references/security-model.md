@@ -1,3 +1,10 @@
+Auto-Type transforms100-102 development (unverified): decoded/case output is
+terminal escaped text, with fixed mode parsing before resolution and unchanged
+HOTP/keys/nested conversion refusal. Partial Base64 decode bytes and Hex/URI
+buffers stay owned/zeroizing on invalid input; borrowed UTF-8 errors contain no
+payload. No clipboard/provider/network/system input is added. See
+docs/AUTOTYPE-TEXT-DECODERS.md; actual bounded verification is pending.
+
 Recent-database97-99 development (unverified): capacity/clear affect configured
 recent paths/names only. They never delete vault files, read/forget credentials,
 release provider grants, change sessions or master keys. Zero disables future

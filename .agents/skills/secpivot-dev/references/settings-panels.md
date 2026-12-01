@@ -1,3 +1,9 @@
+Auto-Type transforms100-102 development (unverified): EntryEditorDialog's
+existing field hint describes upper/lower and strict Base64/Hex decoders.
+No settings flag or panel control is added. Existing terminal-text/parameter
+limits are described; actual localized narrow rendering remains pending.
+See docs/AUTOTYPE-TEXT-DECODERS.md.
+
 Recent-database97-99 development (unverified): General adds RecentFilesSettings
 after Remember last. The numeric0-100 draft persists only valid integers; invalid
 drafts use the shared warning note. Count/Clear reflects actual retained paths.

@@ -1,3 +1,9 @@
+Auto-Type transforms100-102 development (unverified): the existing
+values/transforms.rs owns streaming Unicode case output, strict Base64/Hex
+decode and a shared borrowed UTF-8 result helper. Parent values.rs, entry
+resolver metadata and replay ownership are unchanged. Existing editor hint
+labels describe supported modes. See docs/AUTOTYPE-TEXT-DECODERS.md.
+
 Recent-database97-99 development (unverified): RecentFilesSettings.svelte owns
 the General numeric draft/count/clear card. VaultWelcome composes the shared
 Clear button; both update the same recentFiles store field. services/settings.ts

@@ -1,4 +1,4 @@
-//! Pure UTF-8 encodings; results enter Auto-Type as terminal, escaped text.
+//! Pure UTF-8 text transformations; results enter as terminal, escaped text.
 //! Raw/key execution, nested conversions and deferred HOTP are unsupported.
 
 use super::{AutotypeError, MAX_EXPANDED_BYTES, MAX_PLACEHOLDERS};
@@ -50,11 +50,13 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
         return Err(invalid());
     }
     let mode = Zeroizing::new(mode.to_ascii_lowercase());
-    if !matches!(mode.as_str(), "base64" | "hex" | "uri" | "uri-dec") {
+    if !matches!(mode.as_str(), "u" | "upper" | "l" | "lower" | "base64" | "base64-dec" | "hex" | "hex-dec" | "uri" | "uri-dec") {
         return Err(invalid());
     }
     let input = parameter_value(&source, resolve, count)?;
     match mode.as_str() {
+        "u" | "upper" => case_output(input.chars().flat_map(char::to_uppercase)),
+        "l" | "lower" => case_output(input.chars().flat_map(char::to_lowercase)),
         "base64" => {
             let size = input.len().saturating_add(2) / 3 * 4;
             if size > MAX_EXPANDED_BYTES {
@@ -62,11 +64,55 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
             }
             Ok(base64::engine::general_purpose::STANDARD.encode(input.as_bytes()))
         }
+        "base64-dec" => decode_base64(&input),
         "hex" => encode_hex(&input),
+        "hex-dec" => decode_hex(&input),
         "uri" => encode_uri(&input),
         "uri-dec" => decode_uri(&input),
         _ => Err(invalid()),
     }
+}
+
+fn case_output(chars: impl Iterator<Item = char>) -> Result<String, AutotypeError> {
+    let mut out = Zeroizing::new(String::new());
+    for ch in chars {
+        if out.len().saturating_add(ch.len_utf8()) > MAX_EXPANDED_BYTES {
+            return Err(limit());
+        }
+        out.push(ch);
+    }
+    Ok(std::mem::take(&mut *out))
+}
+
+fn decoded_utf8(bytes: &[u8]) -> Result<String, AutotypeError> {
+    // Keep the caller's owned bytes zeroizing on invalid UTF-8 too.
+    Ok(std::str::from_utf8(bytes).map_err(|_| invalid())?.to_owned())
+}
+
+fn decode_base64(input: &str) -> Result<String, AutotypeError> {
+    let mut out = Zeroizing::new(Vec::new());
+    // decode_vec may write a partial result before refusing malformed input;
+    // the owned zeroizing buffer covers both success and failure.
+    base64::engine::general_purpose::STANDARD
+        .decode_vec(input.as_bytes(), &mut out)
+        .map_err(|_| invalid())?;
+    if out.len() > MAX_EXPANDED_BYTES {
+        return Err(limit());
+    }
+    decoded_utf8(&out)
+}
+
+fn decode_hex(input: &str) -> Result<String, AutotypeError> {
+    if !input.len().is_multiple_of(2) {
+        return Err(invalid());
+    }
+    let mut out = Zeroizing::new(Vec::with_capacity(input.len() / 2));
+    for pair in input.as_bytes().chunks_exact(2) {
+        let hi = hex_digit(pair[0]).ok_or_else(invalid)?;
+        let lo = hex_digit(pair[1]).ok_or_else(invalid)?;
+        out.push(hi * 16 + lo);
+    }
+    decoded_utf8(&out)
 }
 
 fn parameter_value(
@@ -195,5 +241,5 @@ fn decode_uri(input: &str) -> Result<String, AutotypeError> {
     }
     // Do not move bytes into FromUtf8Error: the owned temporary stays zeroizing
     // on invalid UTF-8 too. '+' is literal, not HTML form space decoding.
-    Ok(std::str::from_utf8(&out).map_err(|_| invalid())?.to_owned())
+    decoded_utf8(&out)
 }

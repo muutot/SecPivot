@@ -1,3 +1,9 @@
+Auto-Type transforms100-102 development (unverified): T-CONV adds fixed
+u/upper/l/lower, base64-dec and hex-dec modes to the same resolver/terminal-output
+contract. No IPC/config schema changes. Strict decoded UTF-8, shared budgets and
+existing password-reference metadata/HOTP ownership remain. Unicode casing is
+locale-independent and decoders are enhancements; see docs/AUTOTYPE-TEXT-DECODERS.md.
+
 Recent-database97-99 development (unverified): general.recentFilesMax is a
 default12 integer0-100 in TS/Rust, with0 disabling/clearing paths and names.
 normalizeRecentFiles accepts a capacity; full/native normalizers and the three
