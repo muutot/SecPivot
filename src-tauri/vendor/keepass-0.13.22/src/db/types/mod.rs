@@ -743,6 +743,36 @@ impl Database {
     /// owned transient plaintext after the serializer returns or unwinds.
     #[cfg(feature = "save_kdbx4")]
     pub fn export_subset_plain_xml(self) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
+        self.serialize_owned_export(|db| db.export_plain_xml())
+    }
+
+    /// Clone a complete export without dropping orphan/deletion metadata. Live
+    /// history leases are refused before any plaintext copies are made.
+    pub fn clone_export_database(&self) -> Result<Self, &'static str> {
+        if !self.pending_history_attachments.is_empty() {
+            return Err("Active export history operation");
+        }
+        Ok(self.clone())
+    }
+
+    /// Serialize an owned export using the standard encrypted KDBX4 writer.
+    #[cfg(feature = "save_kdbx4")]
+    pub fn export_owned_kdbx(
+        self,
+        key: crate::DatabaseKey,
+    ) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
+        self.serialize_owned_export(|db| {
+            let mut bytes = zeroize::Zeroizing::new(Vec::new());
+            db.save(&mut *bytes, key)?;
+            Ok(std::mem::take(&mut *bytes))
+        })
+    }
+
+    #[cfg(feature = "save_kdbx4")]
+    fn serialize_owned_export(
+        self,
+        serialize: impl FnOnce(&Database) -> Result<Vec<u8>, crate::db::DatabaseSaveError>,
+    ) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
         struct OwnedExport(Database);
         impl Drop for OwnedExport {
             fn drop(&mut self) {
@@ -770,7 +800,7 @@ impl Database {
             }
         }
         let owned = OwnedExport(self);
-        owned.0.export_plain_xml()
+        serialize(&owned.0)
     }
 
     /// Create a new database with a single root group and no entries, groups, or attachments.

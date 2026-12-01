@@ -475,6 +475,36 @@ impl VaultSessions {
         Ok((target, result))
     }
 
+    /// Export while reserving every open database/mirror destination. The
+    /// active and registry locks keep that location set stable through writing.
+    pub(crate) fn with_export_session<T>(
+        &self,
+        active: &mut VaultSession,
+        session_id: &str,
+        operation: impl FnOnce(&mut VaultSession, &[std::path::PathBuf]) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| "EXPORT_CANCELLED".to_owned())?;
+        let mut locations = active.export_reserved_paths();
+        for parked in inner.parked.values() {
+            locations.extend(parked.export_reserved_paths());
+        }
+        if inner.active_id.as_deref() == Some(session_id) {
+            run_guarded(
+                || operation(active, &locations),
+                "EXPORT_KDBX_FAILED".to_owned(),
+            )
+        } else {
+            let target = inner.parked.get_mut(session_id).ok_or("EXPORT_CANCELLED")?;
+            run_guarded(
+                || operation(target, &locations),
+                "EXPORT_KDBX_FAILED".to_owned(),
+            )
+        }
+    }
+
     /// Resolve an optional renderer id to a stable session id without running
     /// an operation. Deferred capabilities use this to validate ownership
     /// before acquiring the addressed session for their mutation.

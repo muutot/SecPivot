@@ -78,6 +78,13 @@ Only these upstream files are changed:
   unprotected entry/history fields and attachment buffers after serialization
   or unwind. First-party code owns selection/consent/settings/source guards;
   these APIs do not imply full metadata or process-memory erasure.
+  Database::clone_export_database rejects active history leases and retains a
+  complete modeled export copy. Database::export_owned_kdbx consumes that copy
+  through the standard encrypted writer and the shared owned-copy cleanup,
+  including serializer failure/unwind. First-party code owns output credentials,
+  version policy, source/destination/settings checks and atomic publication.
+  The88–90 extension is development pending unified verification; update patched
+  provenance only after exact-byte review and preserve the other upstream files.
   Database::from_unencrypted_inner_xml parses only caller-validated/normalized
   PlainXml with the prepared dense binary pool. Database::import_group_tree
   copies complete current/history trees, binaries and icons with fresh object

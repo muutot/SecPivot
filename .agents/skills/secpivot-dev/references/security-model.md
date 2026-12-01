@@ -1,3 +1,17 @@
+Encrypted export88–90 development (unverified): separate output passwords use
+VaultPassword and never enter config/logs. Native default-key export borrows
+session credentials; selected output keyfile bytes are bounded/Zeroizing. The
+owned copy clears unprotected current/history fields and binary bytes on finish
+or unwind; this does not prove complete metadata/process erasure. Caller-owned
+active/operation guards and saved key/parent flags are checked before keyfile,
+KDF and publication. Active/registry locks reserve all opened local databases
+and SaveLocal mirrors; the selected output keyfile is reserved too. Destination
+and reservations are checked again before atomic writing. An external process
+may still replace filesystem paths; started I/O may complete after cancellation.
+Output credentials drop before source-bound saved post actions. Renderer clears
+local references subject to immutable-JS-string limits. Unified evidence pending;
+see docs/ENCRYPTED-KDBX-EXPORT.md for remaining platform/interop bounds.
+
 Captured remote refresh jobs retain password/keyfile guards for admitted parsing, but their unused transport Arc is test-only. Runtime transport belongs to RemoteRead before authorization. Legacy test wrappers preserve existing cleanup assertions and cannot bypass captured-file authorization in production. The layout synchronization guard keeps its one-millisecond cancelable wait conditional on an actual layout change.
 
 Committed remote upload completion checks the live session lifetime through

@@ -105,6 +105,8 @@ mod persist;
 mod quick_find;
 pub(crate) use entry_list::{EntryListDerefOptions, EntryListValuesResult};
 pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};
+mod encrypted_export;
+pub(crate) mod export_destination;
 #[cfg(test)]
 mod save_as_snapshot_tests;
 #[cfg(test)]

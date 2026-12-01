@@ -1391,7 +1391,7 @@ index b6594f71..2601b52a 100644
 +    pub master_key_change_force_once: Option<bool>,
 +
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..658371c4 100644
+index 5ef7d761..51e1955b 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
 @@ -25 +25,15 @@ pub use history::History;
@@ -1646,7 +1646,7 @@ index 5ef7d761..658371c4 100644
 +    }
 +}
 +
-@@ -64,0 +308,468 @@ impl Database {
+@@ -64,0 +308,498 @@ impl Database {
 +    /// Parse validated unencrypted inner XML with its prepared binary pool.
 +    /// Protected strings must be literal UTF-8 encoded as Base64 by the caller,
 +    /// not stream ciphertext. The caller owns format/resource validation.
@@ -2085,6 +2085,36 @@ index 5ef7d761..658371c4 100644
 +    /// owned transient plaintext after the serializer returns or unwinds.
 +    #[cfg(feature = "save_kdbx4")]
 +    pub fn export_subset_plain_xml(self) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
++        self.serialize_owned_export(|db| db.export_plain_xml())
++    }
++
++    /// Clone a complete export without dropping orphan/deletion metadata. Live
++    /// history leases are refused before any plaintext copies are made.
++    pub fn clone_export_database(&self) -> Result<Self, &'static str> {
++        if !self.pending_history_attachments.is_empty() {
++            return Err("Active export history operation");
++        }
++        Ok(self.clone())
++    }
++
++    /// Serialize an owned export using the standard encrypted KDBX4 writer.
++    #[cfg(feature = "save_kdbx4")]
++    pub fn export_owned_kdbx(
++        self,
++        key: crate::DatabaseKey,
++    ) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
++        self.serialize_owned_export(|db| {
++            let mut bytes = zeroize::Zeroizing::new(Vec::new());
++            db.save(&mut *bytes, key)?;
++            Ok(std::mem::take(&mut *bytes))
++        })
++    }
++
++    #[cfg(feature = "save_kdbx4")]
++    fn serialize_owned_export(
++        self,
++        serialize: impl FnOnce(&Database) -> Result<Vec<u8>, crate::db::DatabaseSaveError>,
++    ) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
 +        struct OwnedExport(Database);
 +        impl Drop for OwnedExport {
 +            fn drop(&mut self) {
@@ -2112,14 +2142,14 @@ index 5ef7d761..658371c4 100644
 +            }
 +        }
 +        let owned = OwnedExport(self);
-+        owned.0.export_plain_xml()
++        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +803 @@ impl Database {
+@@ -91,0 +833 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
-@@ -109,0 +822 @@ impl Database {
+@@ -109,0 +852 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
-@@ -143,0 +857,316 @@ impl Database {
+@@ -143,0 +887,316 @@ impl Database {
 +    /// Rebuild one entry's current/historical reverse references and collect
 +    /// only attachments with no entry or in-flight history owner.
 +    pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
@@ -2436,7 +2466,7 @@ index 5ef7d761..658371c4 100644
 +        map
 +    }
 +
-@@ -266,0 +1296,95 @@ impl Database {
+@@ -266,0 +1326,95 @@ impl Database {
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -2532,7 +2562,7 @@ index 5ef7d761..658371c4 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1411,370 @@ impl Database {
+@@ -286,0 +1441,370 @@ impl Database {
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
