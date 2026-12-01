@@ -1,3 +1,9 @@
+Tag-repair163 development (unverified): the existing vendor types/mod.rs patch
+adds History::try_visit_tags_mut for metadata-only candidate maintenance without
+rebuilding nested snapshots. First-party bounds/native/UI wiring are pending;
+matching patch section/hash records reviewed candidate bytes, with other59
+package files unchanged. See docs/TAG-STORAGE-REPAIR.md.
+
 Tag-condition162 development (unverified): AdvancedSearchDialog uses localized
 Required tags, quoted placeholder/accessible name and the existing shared note,
 warning and invalid TextField. Actual Apply/Save input gates retain the draft

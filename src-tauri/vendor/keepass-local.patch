@@ -1391,13 +1391,30 @@ index b6594f71..2601b52a 100644
 +    pub master_key_change_force_once: Option<bool>,
 +
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..51e1955b 100644
+index 5ef7d761..49e8ac9c 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
-@@ -25 +25,15 @@ pub use history::History;
+@@ -25 +25,32 @@
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
 +
 +impl History {
++    /// Visit only tag metadata, preserving snapshot order and nested histories.
++    /// An error leaves earlier visits applied; callers own candidate rollback
++    /// and must bound the history tree before mutation.
++    pub fn try_visit_tags_mut<E>(
++        &mut self,
++        mut visit: impl FnMut(&mut Vec<String>) -> Result<(), E>,
++    ) -> Result<(), E> {
++        let mut versions: Vec<&mut Entry> = self.entries.iter_mut().collect();
++        while let Some(entry) = versions.pop() {
++            visit(&mut entry.tags)?;
++            if let Some(history) = &mut entry.history {
++                versions.extend(history.entries.iter_mut());
++            }
++        }
++        Ok(())
++    }
++
 +    /// Build an already ordered history without repeated front insertion.
 +    /// Like add_entry, snapshots never retain nested history trees.
 +    pub fn from_entries(mut entries: Vec<Entry>) -> Self {
@@ -1411,7 +1428,7 @@ index 5ef7d761..51e1955b 100644
 +pub use icon::{
 +    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon,
 +};
-@@ -34,0 +49,135 @@ use uuid::Uuid;
+@@ -34,0 +66,135 @@
 +#[cfg(test)]
 +mod duplication_tests {
 +    use super::*;
@@ -1547,15 +1564,15 @@ index 5ef7d761..51e1955b 100644
 +    }
 +}
 +
-@@ -36 +185 @@ use uuid::Uuid;
+@@ -36 +202 @@
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +200,4 @@ pub struct Database {
+@@ -50,0 +217,4 @@
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
 +
-@@ -63,0 +217,90 @@ pub struct Database {
+@@ -63,0 +234,90 @@
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -1646,7 +1663,7 @@ index 5ef7d761..51e1955b 100644
 +    }
 +}
 +
-@@ -64,0 +308,498 @@ impl Database {
+@@ -64,0 +325,498 @@
 +    /// Parse validated unencrypted inner XML with its prepared binary pool.
 +    /// Protected strings must be literal UTF-8 encoded as Base64 by the caller,
 +    /// not stream ciphertext. The caller owns format/resource validation.
@@ -2145,11 +2162,13 @@ index 5ef7d761..51e1955b 100644
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +833 @@ impl Database {
+@@ -91,0 +850 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -109,0 +852 @@ impl Database {
+@@ -109,0 +869 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -143,0 +887,316 @@ impl Database {
+@@ -141,0 +902,316 @@
++    }
++
 +    /// Rebuild one entry's current/historical reverse references and collect
 +    /// only attachments with no entry or in-flight history owner.
 +    pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
@@ -2464,9 +2483,7 @@ index 5ef7d761..51e1955b 100644
 +            map.insert(id, dest_id);
 +        }
 +        map
-+    }
-+
-@@ -266,0 +1326,95 @@ impl Database {
+@@ -266,0 +1343,95 @@
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -2562,7 +2579,7 @@ index 5ef7d761..51e1955b 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1441,370 @@ impl Database {
+@@ -286,0 +1458,21 @@
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -2584,7 +2601,7 @@ index 5ef7d761..51e1955b 100644
 +        parent.groups = next;
 +        Ok(())
 +    }
-+}
+@@ -287,0 +1480,349 @@
 +
 +fn remap_import_references(text: &str, ids: &HashMap<Uuid, Uuid>) -> zeroize::Zeroizing<String> {
 +    let mut output = zeroize::Zeroizing::new(String::new());
@@ -2933,6 +2950,7 @@ index 5ef7d761..51e1955b 100644
 +            Some(&1)
 +        );
 +    }
++}
 diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
 index a9a51497..d93d59bf 100644
 --- a/src/format/xml_db/entry.rs

@@ -24,6 +24,23 @@ pub use group::{
 pub use history::History;
 
 impl History {
+    /// Visit only tag metadata, preserving snapshot order and nested histories.
+    /// An error leaves earlier visits applied; callers own candidate rollback
+    /// and must bound the history tree before mutation.
+    pub fn try_visit_tags_mut<E>(
+        &mut self,
+        mut visit: impl FnMut(&mut Vec<String>) -> Result<(), E>,
+    ) -> Result<(), E> {
+        let mut versions: Vec<&mut Entry> = self.entries.iter_mut().collect();
+        while let Some(entry) = versions.pop() {
+            visit(&mut entry.tags)?;
+            if let Some(history) = &mut entry.history {
+                versions.extend(history.entries.iter_mut());
+            }
+        }
+        Ok(())
+    }
+
     /// Build an already ordered history without repeated front insertion.
     /// Like add_entry, snapshots never retain nested history trees.
     pub fn from_entries(mut entries: Vec<Entry>) -> Self {

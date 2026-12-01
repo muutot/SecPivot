@@ -60,6 +60,12 @@ Only these upstream files are changed:
   History::from_entries
   constructs an ordered snapshot list once and strips nested histories, avoiding
   repeated front insertion in the first-party history union.
+  Development163 adds History::try_visit_tags_mut: an iterative tag-only visitor
+  preserves snapshot order and existing nested history trees, without exposing
+  fields/binaries or reconstructing snapshots through the flattening factory.
+  Caller analysis owns resource bounds; an error can leave earlier candidate
+  visits changed, so first-party publication/rollback is mandatory. Native repair
+  wiring and direct visitor evidence remain pending the sole combined verifier.
   Database::reorder_groups validates exact sibling permutations without altering
   group metadata or previous-parent provenance. Its direct test covers valid
   order and atomic rejection of incomplete/duplicate/foreign IDs, with full
@@ -110,7 +116,9 @@ Only these upstream files are changed:
   owned serialization copies: delimiter-bearing, surrounding-whitespace and
   singleton-empty tags would change on reload. It scans all modeled groups and
   current/nested history entries without mutating them, with one content-free
-  error. Existing atomic publication stays first-party; normalization/remediation
+  error. Existing atomic publication stays first-party; explicit remediation is
+  in development through the163 tag-only visitor and later first-party wiring;
+  normalization/remediation
   and actual save/reopen evidence remain delegated. See
   `docs/TAG-STORAGE-INTEGRITY.md` in the repository root for exact boundaries.
   Serialize raw CR

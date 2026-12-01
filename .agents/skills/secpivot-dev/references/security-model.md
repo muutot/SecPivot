@@ -1,3 +1,10 @@
+Tag-repair163 development (unverified): vendor History::try_visit_tags_mut
+exposes only tag lists and retains existing snapshot bodies/order/nesting.
+It adds no secret copy, field/binary ownership mutation, dates or I/O. Caller
+must preflight resources and mutate a rollback-owned candidate, because visitor
+error may leave partial candidate changes. See docs/TAG-STORAGE-REPAIR.md;
+native wiring and evidence remain pending.
+
 Tag-condition161 development (unverified): native validation/matching share
 quoted positive128-condition parsing before database access; owned parsed text
 zeroizes on success/error drop. Exact borrowed own-tag sets retain per-tag and

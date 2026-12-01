@@ -1,3 +1,9 @@
+Tag-repair163 development (unverified): the already patched vendor types/mod.rs
+adds History::try_visit_tags_mut, an iterative tag-only callback preserving
+history order/count/nesting. Caller owns bounds and private-candidate rollback;
+callback failure may leave earlier visits changed. No schema/IPC or native UI
+wiring in this unit. See docs/TAG-STORAGE-REPAIR.md; evidence is delegated.
+
 Tag-condition161 development (unverified): native Matcher::new prepares the same
 quoted positive128-tag conditions before vault access, including validation.
 Native matching compares exact borrowed own tags through a4096-member bounded
