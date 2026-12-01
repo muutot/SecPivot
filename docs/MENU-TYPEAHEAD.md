@@ -8,6 +8,9 @@ Prefix text is capped at128 UTF-16 units and resets on level/navigation changes,
 activation, close or disposal. Space/Enter retain native row activation. IME,
 control/whitespace characters, Ctrl/Alt/Meta shortcuts and events already handled
 by another control keep the existing boundaries. Shift can type uppercase text.
+The153–155 overlay separately consumes matching Alt+ASCII mnemonics at the
+current menu level; ordinary unmodified prefix navigation remains unchanged.
+See MENU-ACCESS-KEYS.md for allocation and activation boundaries.
 
 Matching uses the visible MenuItem label, trimmed at its start, NFC-normalized
 and locale-lowercased. A fresh prefix starts after the focused row and wraps;

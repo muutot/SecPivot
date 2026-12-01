@@ -19,6 +19,7 @@ export function attachMenuKeyboard(
   root: HTMLElement,
   close: () => void,
   navigateSubmenu?: (event: KeyboardEvent) => boolean,
+  activateItem?: (item: HTMLButtonElement) => boolean,
 ): () => void {
   const doc = root.ownerDocument;
   const invoker = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
@@ -33,6 +34,25 @@ export function attachMenuKeyboard(
     prefix = "";
     prefixUntil = 0;
     prefixMenu = null;
+  }
+
+  function accessKey(event: KeyboardEvent): boolean {
+    if (!/^[A-Za-z0-9]$/.test(event.key) || event.getModifierState?.("AltGraph")) return false;
+    const target = event.target as HTMLElement;
+    const menu = target.closest<HTMLElement>('[role="menu"]');
+    if (!menu) return false;
+    const matches = menuItems(menu).filter((row) => row.dataset?.menuAccessKey === event.key.toLowerCase());
+    if (!matches.length) return false;
+    clearPrefix();
+    if (event.repeat) return true;
+    const current = matches.indexOf(target.closest<HTMLButtonElement>(ITEM_SELECTOR)!);
+    const row = matches[(current + 1) % matches.length];
+    focusMenuItem(row);
+    // Focus can synchronously change the menu or transfer ownership to a dialog.
+    if (!row.isConnected || !root.contains(row) || doc.activeElement !== row || row.disabled) return true;
+    // Ambiguous custom metadata cycles focus instead of executing an action.
+    if (matches.length === 1 && !activateItem?.(row)) row.click();
+    return true;
   }
 
   function typeahead(event: KeyboardEvent): boolean {
@@ -97,7 +117,14 @@ export function attachMenuKeyboard(
       requestClose();
       return;
     }
-    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.altKey) {
+      if (accessKey(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
     if (navigateSubmenu?.(event)) {
       clearPrefix();
       event.preventDefault();

@@ -165,7 +165,13 @@
     }
     if (!anchor || !button || button.disabled || !["ArrowRight", "Enter", " "].includes(event.key))
       return false;
-    if (!current?.item.children?.length) return false;
+    return enterSubmenu(button);
+  }
+
+  function enterSubmenu(button: HTMLButtonElement): boolean {
+    const anchor = button.parentElement;
+    const current = anchor ? anchorItem(anchor) : null;
+    if (!anchor || button.disabled || !current?.item.children?.length) return false;
     const opened = current.path;
     const sourceItems = items;
     openSubmenu = opened;
@@ -278,6 +284,7 @@
   onclose={close}
   ariaLabel={t(lang, "menu.contextMenu")}
   {navigateSubmenu}
+  activateItem={enterSubmenu}
 >
   {#snippet children()}{@render rows(items, [])}{/snippet}
 </ViewportMenuShell>

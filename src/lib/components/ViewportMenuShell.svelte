@@ -11,6 +11,7 @@
     role?: string;
     modifier?: string;
     navigateSubmenu?: (event: KeyboardEvent) => boolean;
+    activateItem?: (item: HTMLButtonElement) => boolean;
     children?: Snippet;
   }
 
@@ -22,6 +23,7 @@
     role = "menu",
     modifier = "",
     navigateSubmenu,
+    activateItem,
     children,
   }: Props = $props();
 
@@ -56,6 +58,7 @@
         menuEl,
         () => onclose(),
         (event) => navigateSubmenu?.(event) ?? false,
+        (item) => activateItem?.(item) ?? false,
       );
   });
 </script>
