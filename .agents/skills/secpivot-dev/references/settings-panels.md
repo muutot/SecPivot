@@ -1,5 +1,7 @@
 # Settings Shell and Panel Patterns
 
+Batches49–51 pending: Appearance Window adds three tray preference rows using existing SettingToggleCard, icon, description and updateGeneral(key,value), without new CSS/tokens/metrics. All defaultfalse. Native tray_icon_capabilities enables each real supported behavior; browser/mobile do not claim native support. Visibility and single/double-click preference are Windows-only; grayscale requires a live tray and bundle icon. Chinese/English descriptions distinguish single-click from the default Windows double-click and identify the visibility scope. Settings replacement/disposal guards reject late capability replies. Unified persistence/control/three-theme/narrow and actual native checks are pending.
+
 The fixed37–42 composite gate covers911 source files and915 frontend tests
 (906 retained unchanged successes plus9 affected checks). Native1340 tests combine
 1331 retained successes,8 affected transform checks and1 isolated unchanged URI

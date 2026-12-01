@@ -43,7 +43,11 @@
 
   let s = $state($appSettings);
   let copyWindowSupported = $state(false);
-  let trayPreferencesSupported = $state(false);
+  let trayCapabilities = $state({
+    showOnlyIfTrayed: false,
+    grayIcon: false,
+    singleClickDefault: false,
+  });
   $effect(() => {
     let disposed = false;
     if (isTauriRuntime() && !isMobile()) {
@@ -52,9 +56,16 @@
           if (!disposed) copyWindowSupported = supported;
         })
         .catch(() => {});
-      void invoke<boolean>("tray_preferences_supported")
-        .then((supported) => {
-          if (!disposed) trayPreferencesSupported = supported;
+      void invoke<{ showOnlyIfTrayed: boolean; grayIcon: boolean; singleClickDefault: boolean }>(
+        "tray_icon_capabilities",
+      )
+        .then((capabilities) => {
+          if (!disposed && capabilities)
+            trayCapabilities = {
+              showOnlyIfTrayed: capabilities.showOnlyIfTrayed === true,
+              grayIcon: capabilities.grayIcon === true,
+              singleClickDefault: capabilities.singleClickDefault === true,
+            };
         })
         .catch(() => {});
     }
@@ -1056,7 +1067,7 @@
         label={t(lang, "settings.traySingleClick")}
         description={t(lang, "settings.traySingleClickDesc")}
         checked={general.traySingleClickDefault}
-        disabled={!trayPreferencesSupported}
+        disabled={!trayCapabilities.singleClickDefault}
         onchange={(checked) => change("traySingleClickDefault", checked)}
       />
       <SettingToggleCard
@@ -1064,7 +1075,7 @@
         label={t(lang, "settings.trayGrayIcon")}
         description={t(lang, "settings.trayGrayIconDesc")}
         checked={general.trayGrayIcon}
-        disabled={!trayPreferencesSupported}
+        disabled={!trayCapabilities.grayIcon}
         onchange={(checked) => change("trayGrayIcon", checked)}
       />
       <SettingToggleCard
@@ -1072,7 +1083,7 @@
         label={t(lang, "settings.trayOnlyIfHidden")}
         description={t(lang, "settings.trayOnlyIfHiddenDesc")}
         checked={general.trayShowOnlyIfTrayed}
-        disabled={!trayPreferencesSupported}
+        disabled={!trayCapabilities.showOnlyIfTrayed}
         onchange={(checked) => change("trayShowOnlyIfTrayed", checked)}
       />
       <SettingToggleCard

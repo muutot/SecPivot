@@ -1,5 +1,7 @@
 # KeePass 2.x 完整配置清单 ↔ SecPivot 对照（源码级穷举）
 
+第49–51批托盘三项待合批验证：general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault全部严格布尔、TS/Rust默认false，与AceTrayIcon一致。ShowOnlyIfTrayedEx官方不在Options对话框，本端增加窗口页开关；Windows原生可见性hook及实际支持门禁，隐藏前保证返回托盘可显示。GrayIcon只改托盘并保留alpha，回关恢复原图标。Windows默认从本端旧单击改为官方双击，开启SingleClickDefault才单击释放；其他平台保持旧行为并禁用该开关。三项真实运行、保存重载/设置交错、主题窄屏与独立官方对照待验。
+
 第46–48批待统一验证：LockAfterTime继续映射security.autoLockMinutes，现有默认5分钟、0禁用与0–240分钟不变，和官方默认0秒保留差异。桌面原生应用空闲计时独立于Windows系统输入；活动租约只含UUID/原生寿命且已过期活动不续期。主renderer仅上报真实操作，最多每秒一次，无周期心跳；原生能力/IPC失效恢复影子剩余期限。关闭仍允许保存/放弃/取消，真正OS挂起和未完成确认不保证同步擦除；移动端原生后台仍未实现。
 
 第43–45批原生后台系统空闲扩展待统一验证，不增加官方配置节点或更改0/false/false默认。当前开发的 LockAfterGlobalTime 对应进程级独立计时线程，替代37–39的每秒 renderer IPC查询；后台/隐藏/停顿不停止原生计时，首次启用/输入/完整工作区变化重置周期。超时直接走既有原生关闭和锁后受守卫退出；成功关闭后才按完整空工作区准入清理本端复制/已保存凭据并在主线程最小化。主 layout只消费关闭阶段和ID来同步视图与关闭状态，无字段/密钥/输入事件内容。应用空闲autoLockMinutes及系统通知路径仍保留前序限制，真正OS挂起和未完成保存确认不属于同步擦除保证；原生运行与互操作待验。旧37–39文字为前序实现记录。
@@ -180,6 +182,8 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 ### AceTrayIcon（3）
 
 ShowOnlyIfTrayedEx ⚠️ · GrayIcon ⚠️ · SingleClickDefault ⚠️（第25–30批配置/合成/组件验证通过，真实平台仍待验）
+
+ShowOnlyIfTrayedEx ⚠️ `general.trayShowOnlyIfTrayed`（Windows原生可见性/实际能力，提供本端开关）· GrayIcon ⚠️ `general.trayGrayIcon`（只改托盘，保留alpha）· SingleClickDefault ⚠️ `general.traySingleClickDefault`（Windows默认双击/开关单击）——第49–51批已开发，统一验证/真实平台仍待验。
 
 映射 `general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault`，三项官方默认 false。
 Windows 实际托盘能力门禁、严格布尔配置与外观窗口页已接入；默认双击/可选单击，

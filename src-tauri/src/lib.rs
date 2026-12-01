@@ -39,6 +39,8 @@ pub mod rpc;
 mod system_lock;
 #[cfg(desktop)]
 mod tray_preferences;
+#[cfg(desktop)]
+mod tray_settings;
 pub mod util;
 pub mod vault;
 #[cfg(desktop)]
@@ -394,9 +396,8 @@ fn toggle_main_window(app: &tauri::AppHandle, force_show: bool) {
             window_search::request(app, window_search::FocusReason::Untray);
         }
         tray_preferences::sync(app);
-    } else if tray_preferences::prepare_hide(app).is_ok() {
-        let _ = window.hide();
-        tray_preferences::finish_hide(app);
+    } else {
+        let _ = minimize_main_to_tray(app);
     }
 }
 
@@ -649,6 +650,8 @@ pub fn run() {
             window_search::prepare_open_window_minimize,
             system_lock::system_lock_capabilities,
             idle_lock::global_idle_lock_supported,
+            #[cfg(desktop)]
+            tray_settings::tray_icon_capabilities,
             #[cfg(desktop)]
             idle_lock::application_idle_lock_supported,
             #[cfg(desktop)]

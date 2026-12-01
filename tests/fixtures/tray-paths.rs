@@ -49,6 +49,8 @@ mod tauri {
         pub icon_fail: AtomicBool,
         pub visible_fail: AtomicBool,
         pub dispatch_fail: AtomicBool,
+        pub hwnd_fail: AtomicBool,
+        pub reenter_sync: AtomicBool,
         pub icon_calls: AtomicUsize,
         pub visible_calls: AtomicUsize,
         pub callbacks: Mutex<Vec<Callback>>,
@@ -67,6 +69,8 @@ mod tauri {
                 icon_fail: Default::default(),
                 visible_fail: Default::default(),
                 dispatch_fail: Default::default(),
+                hwnd_fail: Default::default(),
+                reenter_sync: Default::default(),
                 icon_calls: Default::default(),
                 visible_calls: Default::default(),
                 callbacks: Default::default(),
@@ -80,12 +84,12 @@ mod tauri {
             }))
         }
         pub fn manage<T: Any + Send + Sync>(&self, value: T) -> bool {
-            self.0
-                .states
-                .lock()
-                .unwrap()
-                .insert(TypeId::of::<T>(), Arc::new(value))
-                .is_none()
+            let mut states = self.0.states.lock().unwrap();
+            if states.contains_key(&TypeId::of::<T>()) {
+                return false;
+            }
+            states.insert(TypeId::of::<T>(), Arc::new(value));
+            true
         }
         pub fn try_state<T: Any + Send + Sync>(&self) -> Option<Arc<T>> {
             self.0
@@ -96,6 +100,9 @@ mod tauri {
                 .cloned()?
                 .downcast()
                 .ok()
+        }
+        pub fn state<T: Any + Send + Sync>(&self) -> Arc<T> {
+            self.try_state().expect("synthetic managed state")
         }
         pub fn remove<T: Any>(&self) {
             self.0.states.lock().unwrap().remove(&TypeId::of::<T>());
@@ -140,7 +147,10 @@ mod tauri {
             self.0 .0.icon_calls.fetch_add(1, Ordering::SeqCst);
             // Native dispatch is represented by a seam, with no real UI calls.
             #[cfg(feature = "windows")]
-            crate::tray_preferences::assert_mutex_available(&self.0);
+            crate::tray_settings::assert_mutex_available(&self.0);
+            if self.0 .0.reenter_sync.swap(false, Ordering::SeqCst) {
+                crate::tray_preferences::sync(&self.0);
+            }
             if self.0 .0.icon_fail.load(Ordering::SeqCst) {
                 return Err(());
             }
@@ -149,6 +159,8 @@ mod tauri {
         }
         pub fn set_visible(&self, value: bool) -> Result<(), ()> {
             self.0 .0.visible_calls.fetch_add(1, Ordering::SeqCst);
+            #[cfg(feature = "windows")]
+            crate::tray_settings::assert_mutex_available(&self.0);
             if self.0 .0.visible_fail.load(Ordering::SeqCst) {
                 return Err(());
             }
@@ -156,8 +168,25 @@ mod tauri {
             Ok(())
         }
     }
+    #[derive(Clone)]
     pub struct Window(AppHandle);
+    pub type WebviewWindow = Window;
+    pub struct Hwnd(pub crate::fake_tray_windows::HWND);
     impl Window {
+        pub fn app_handle(&self) -> &AppHandle {
+            &self.0
+        }
+        pub fn label(&self) -> &str {
+            "main"
+        }
+        pub fn hwnd(&self) -> Result<Hwnd, ()> {
+            if self.0 .0.hwnd_fail.load(Ordering::SeqCst) {
+                return Err(());
+            }
+            Ok(Hwnd(
+                Arc::as_ptr(&self.0 .0) as crate::fake_tray_windows::HWND
+            ))
+        }
         pub fn is_visible(&self) -> Result<bool, ()> {
             if self.0 .0.query_fail.load(Ordering::SeqCst) {
                 Err(())
@@ -218,15 +247,88 @@ mod tauri {
         }
     }
     pub mod async_runtime {
-        pub fn spawn<T: std::future::Future>(_future: T) {}
+        // Production tray requests contain no timer wait. Poll the entire
+        // future once, leaving main-thread callbacks queued for explicit drain.
+        pub fn spawn<T: std::future::Future<Output = ()>>(future: T) {
+            struct Wake;
+            impl std::task::Wake for Wake {
+                fn wake(self: std::sync::Arc<Self>) {}
+            }
+            let waker = std::task::Waker::from(std::sync::Arc::new(Wake));
+            let mut context = std::task::Context::from_waker(&waker);
+            assert!(std::pin::pin!(future)
+                .as_mut()
+                .poll(&mut context)
+                .is_ready());
+        }
+    }
+}
+mod fake_tray_windows {
+    use super::*;
+    pub type HWND = *mut std::ffi::c_void;
+    pub type LPARAM = isize;
+    pub type LRESULT = isize;
+    pub type WPARAM = usize;
+    pub type Callback =
+        unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM, usize, usize) -> LRESULT;
+    pub static SET_OK: AtomicBool = AtomicBool::new(true);
+    pub static REENTER_DESTROY: AtomicBool = AtomicBool::new(false);
+    pub static REGISTERED: AtomicUsize = AtomicUsize::new(0);
+    pub static REMOVED: AtomicUsize = AtomicUsize::new(0);
+    fn hooks() -> &'static Mutex<std::collections::HashMap<usize, (Callback, usize, usize)>> {
+        static HOOKS: std::sync::OnceLock<
+            Mutex<std::collections::HashMap<usize, (Callback, usize, usize)>>,
+        > = std::sync::OnceLock::new();
+        HOOKS.get_or_init(Default::default)
+    }
+    pub unsafe fn SetWindowSubclass(
+        hwnd: HWND,
+        callback: Option<Callback>,
+        id: usize,
+        data: usize,
+    ) -> i32 {
+        if !SET_OK.load(Ordering::SeqCst) {
+            return 0;
+        }
+        assert!(hooks()
+            .lock()
+            .unwrap()
+            .insert(hwnd as usize, (callback.unwrap(), id, data))
+            .is_none());
+        REGISTERED.fetch_add(1, Ordering::SeqCst);
+        1
+    }
+    pub unsafe fn RemoveWindowSubclass(hwnd: HWND, _: Option<Callback>, _: usize) -> i32 {
+        if hooks().lock().unwrap().remove(&(hwnd as usize)).is_some() {
+            REMOVED.fetch_add(1, Ordering::SeqCst);
+        }
+        1
+    }
+    pub unsafe fn DefSubclassProc(hwnd: HWND, message: u32, _: WPARAM, _: LPARAM) -> LRESULT {
+        if message == 0x18 && REENTER_DESTROY.swap(false, Ordering::SeqCst) {
+            send(hwnd, 0x82);
+        }
+        7
+    }
+    pub fn send(hwnd: HWND, message: u32) -> LRESULT {
+        let entry = hooks().lock().unwrap().get(&(hwnd as usize)).copied();
+        if let Some((callback, id, data)) = entry {
+            unsafe { callback(hwnd, message, usize::MAX, isize::MAX, id, data) }
+        } else {
+            7
+        }
     }
 }
 mod tray_preferences {
     // PRODUCTION_TRAY
+}
+mod tray_settings {
+    // PRODUCTION_TRAY_SETTINGS
+    use crate::tray_preferences::{activates, start, supported, sync};
     #[cfg(feature = "windows")]
     pub(crate) fn assert_mutex_available(app: &crate::tauri::AppHandle) {
         assert!(app
-            .try_state::<TrayPreferencesRuntime>()
+            .try_state::<TrayState>()
             .unwrap()
             .applied
             .try_lock()
@@ -242,6 +344,87 @@ mod tray_preferences {
             start(&app);
             app.drain();
             app
+        }
+        #[test]
+        fn visibility_hook_is_installed_once_and_refusal_keeps_only_actual_capabilities() {
+            let before = crate::fake_tray_windows::REGISTERED.load(Ordering::SeqCst);
+            let app = fixture();
+            start(&app);
+            assert_eq!(
+                crate::fake_tray_windows::REGISTERED.load(Ordering::SeqCst),
+                before + 1
+            );
+            let caps = tray_icon_capabilities(app.get_webview_window("main").unwrap());
+            assert!(caps.show_only_if_trayed && caps.gray_icon && caps.single_click_default);
+            crate::fake_tray_windows::SET_OK.store(false, Ordering::SeqCst);
+            let failed = fixture();
+            crate::fake_tray_windows::SET_OK.store(true, Ordering::SeqCst);
+            let caps = tray_icon_capabilities(failed.get_webview_window("main").unwrap());
+            assert!(!caps.show_only_if_trayed && caps.gray_icon && caps.single_click_default);
+            let missing = crate::tauri::AppHandle::new();
+            missing.0.hwnd_fail.store(true, Ordering::SeqCst);
+            start(&missing);
+            assert!(
+                !tray_icon_capabilities(missing.get_webview_window("main").unwrap())
+                    .show_only_if_trayed
+            );
+        }
+        #[test]
+        fn native_show_callback_defers_configuration_and_reentrant_destroy_revokes_hook() {
+            let app = fixture();
+            let hwnd = app.get_webview_window("main").unwrap().hwnd().unwrap().0;
+            let store = app.state::<crate::config::ConfigStore>();
+            let held = store.config.lock().unwrap();
+            for _ in 0..1000 {
+                assert_eq!(crate::fake_tray_windows::send(hwnd, 0x18), 7);
+            }
+            assert_eq!(app.0.callbacks.lock().unwrap().len(), 1);
+            drop(held);
+            app.drain();
+            let before = crate::fake_tray_windows::REMOVED.load(Ordering::SeqCst);
+            crate::fake_tray_windows::REENTER_DESTROY.store(true, Ordering::SeqCst);
+            assert_eq!(crate::fake_tray_windows::send(hwnd, 0x18), 7);
+            assert_eq!(
+                crate::fake_tray_windows::REMOVED.load(Ordering::SeqCst),
+                before + 1
+            );
+            assert!(
+                !tray_icon_capabilities(app.get_webview_window("main").unwrap())
+                    .show_only_if_trayed
+            );
+            app.drain();
+            assert!(!app.state::<TrayState>().queued.load(Ordering::SeqCst));
+        }
+        #[test]
+        fn api_reentry_sets_dirty_and_queues_one_followup_without_cache_mutex() {
+            let app = fixture();
+            app.state::<crate::config::ConfigStore>()
+                .config
+                .lock()
+                .unwrap()
+                .general
+                .tray_gray_icon = true;
+            app.0.reenter_sync.store(true, Ordering::SeqCst);
+            sync(&app);
+            app.drain();
+            assert_eq!(app.0.callbacks.lock().unwrap().len(), 1);
+            app.drain();
+            assert!(app.0.callbacks.lock().unwrap().is_empty());
+            assert!(!app.state::<TrayState>().dirty.load(Ordering::SeqCst));
+            assert_eq!(
+                app.state::<TrayState>().applied.lock().unwrap().0,
+                Some(true)
+            );
+        }
+        #[test]
+        fn grayscale_rejects_invalid_geometry_and_retains_alpha_without_source_mutation() {
+            for icon in [
+                crate::tauri::image::Image::new_owned(vec![], 0, 1),
+                crate::tauri::image::Image::new_owned(vec![1, 2, 3], 1, 1),
+                crate::tauri::image::Image::new_owned(vec![], u32::MAX, u32::MAX),
+            ] {
+                assert!(gray_image(&icon).is_none());
+            }
         }
         #[test]
         fn click_kind_is_live_and_strict_for_left_up_and_double_only() {
@@ -307,7 +490,7 @@ mod tray_preferences {
                 5,
                 1,
             );
-            let gray = gray_icon(&input);
+            let gray = gray_image(&input).unwrap();
             assert_eq!(
                 gray.rgba(),
                 [
@@ -341,22 +524,22 @@ mod tray_preferences {
             sync(&app);
             app.drain();
             assert_eq!(
-                before,
+                (before.0, before.1 + 1),
                 (
                     app.0.icon_calls.load(Ordering::SeqCst),
                     app.0.visible_calls.load(Ordering::SeqCst)
                 )
             );
             assert!(!app
-                .try_state::<TrayPreferencesRuntime>()
+                .try_state::<TrayState>()
                 .unwrap()
-                .refresh_pending
+                .queued
                 .load(Ordering::SeqCst));
             app.remove::<crate::config::ConfigStore>();
             sync(&app);
             app.drain();
             assert_eq!(
-                before,
+                (before.0, before.1 + 1),
                 (
                     app.0.icon_calls.load(Ordering::SeqCst),
                     app.0.visible_calls.load(Ordering::SeqCst)
@@ -365,8 +548,9 @@ mod tray_preferences {
             let absent = crate::tauri::AppHandle::new();
             absent.0.tray.store(false, Ordering::SeqCst);
             start(&absent);
-            assert!(absent.try_state::<TrayPreferencesRuntime>().is_none());
+            assert!(absent.try_state::<TrayState>().is_some());
             sync(&absent);
+            absent.drain();
             assert!(absent.0.callbacks.lock().unwrap().is_empty());
         }
         #[test]
@@ -412,9 +596,9 @@ mod tray_preferences {
             app.0.dispatch_fail.store(true, Ordering::SeqCst);
             sync(&app);
             assert!(!app
-                .try_state::<TrayPreferencesRuntime>()
+                .try_state::<TrayState>()
                 .unwrap()
-                .refresh_pending
+                .queued
                 .load(Ordering::SeqCst));
             app.0.dispatch_fail.store(false, Ordering::SeqCst);
             {
@@ -427,19 +611,19 @@ mod tray_preferences {
             app.0.visible_fail.store(true, Ordering::SeqCst);
             sync(&app);
             app.drain();
-            let runtime = app.try_state::<TrayPreferencesRuntime>().unwrap();
-            assert_eq!(runtime.applied.lock().unwrap().gray, Some(false));
-            assert_eq!(runtime.applied.lock().unwrap().visible, Some(true));
+            let runtime = app.try_state::<TrayState>().unwrap();
+            assert_eq!(runtime.applied.lock().unwrap().0, Some(false));
+            assert_eq!(runtime.applied.lock().unwrap().1, Some(true));
             app.0.icon_fail.store(false, Ordering::SeqCst);
             app.0.visible_fail.store(false, Ordering::SeqCst);
             sync(&app);
             app.drain();
-            assert_eq!(runtime.applied.lock().unwrap().gray, Some(true));
-            assert_eq!(runtime.applied.lock().unwrap().visible, Some(false));
+            assert_eq!(runtime.applied.lock().unwrap().0, Some(true));
+            assert_eq!(runtime.applied.lock().unwrap().1, Some(false));
             app.0.query_fail.store(true, Ordering::SeqCst);
             sync(&app);
             app.drain();
-            assert!(!runtime.refresh_pending.load(Ordering::SeqCst));
+            assert!(!runtime.queued.load(Ordering::SeqCst));
             app.0.query_fail.store(false, Ordering::SeqCst);
             sync(&app);
             app.drain();
@@ -470,7 +654,7 @@ mod tray_preferences {
                 app.drain();
                 assert_eq!(app.0.tray_visible.load(Ordering::SeqCst), success);
                 assert!(!app
-                    .try_state::<TrayPreferencesRuntime>()
+                    .try_state::<TrayState>()
                     .unwrap()
                     .hide_pending
                     .load(Ordering::SeqCst));
@@ -479,7 +663,7 @@ mod tray_preferences {
             app.0.visible_fail.store(true, Ordering::SeqCst);
             assert!(prepare_hide(&app).is_err());
             assert!(!app
-                .try_state::<TrayPreferencesRuntime>()
+                .try_state::<TrayState>()
                 .unwrap()
                 .hide_pending
                 .load(Ordering::SeqCst));
@@ -773,6 +957,8 @@ mod platform_tests {
                 button: MouseButton::Left
             }
         ));
+        assert_eq!(app.0.callbacks.lock().unwrap().len(), 1);
+        app.drain();
         assert!(app.0.callbacks.lock().unwrap().is_empty());
         assert!(tray_preferences::prepare_hide(&app).is_ok());
     }

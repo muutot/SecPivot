@@ -28,6 +28,28 @@ const platform = (source) => source.replaceAll('target_os = "windows"', 'feature
 const tray = platform(read("src-tauri/src/tray_preferences.rs"))
   .replace(/^\/\/!.*$/gm, "")
   .replaceAll("tauri::", "crate::tauri::");
+let visibility = read("src-tauri/src/tray_settings/windows.rs");
+const declarations = [
+  ...visibility.matchAll(/^#\[link\(name = "comctl32"\)\]\nunsafe extern "system" \{[^]*?^\}/gm),
+];
+assert.equal(declarations.length, 1, "exact tray subclass declaration");
+visibility = visibility
+  .replace(declarations[0][0], "")
+  .replace(
+    "use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};",
+    "use crate::fake_tray_windows::{HWND, LPARAM, LRESULT, WPARAM, SetWindowSubclass, RemoveWindowSubclass, DefSubclassProc};",
+  );
+let traySettings = read("src-tauri/src/tray_settings.rs");
+assert.equal(traySettings.split("mod windows;").length, 2);
+traySettings = platform(
+  traySettings.replace(
+    "mod windows;",
+    `mod windows {\n${visibility.replace(/^\/\/!.*\n/gm, "")}\n}`,
+  ),
+)
+  .replace(/^\/\/!.*$/gm, "")
+  .replaceAll("#[tauri::command]", "")
+  .replaceAll("tauri::", "crate::tauri::");
 const paths = platform(read("src-tauri/src/platform/autotype/paths.rs"))
   .replace(/^\/\/!.*$/gm, "")
   .replaceAll("std::env::current_exe", "crate::path_api::current_exe")
@@ -49,13 +71,14 @@ const capability = block(
 let fixture = read("tests/fixtures/tray-paths.rs");
 for (const [marker, value] of [
   ["// PRODUCTION_TRAY", tray],
+  ["// PRODUCTION_TRAY_SETTINGS", traySettings],
   ["// PRODUCTION_PATHS", paths],
   ["// PRODUCTION_FLAGS", flags],
   ["// PRODUCTION_GETTER", getter],
   ["// PRODUCTION_CAPABILITY", capability],
 ]) {
-  assert.equal(fixture.split(marker).length, 2);
-  fixture = fixture.replace(marker, value);
+  assert.equal(fixture.split(marker + "\n").length, 2);
+  fixture = fixture.replace(marker + "\n", value + "\n");
 }
 const lock = read("src-tauri/Cargo.lock");
 const version = (name) => {
@@ -72,7 +95,7 @@ try {
   copyFileSync(join(root, "src-tauri/Cargo.lock"), join(workspace, "Cargo.lock"));
   writeFileSync(
     join(workspace, "Cargo.toml"),
-    `[package]\nname="secpivot-tray-paths-fixture"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="fixture.rs"\n[features]\ndefault=["windows","desktop"]\nwindows=[]\ndesktop=[]\n[dependencies]\nzeroize="=${version("zeroize")}"\ntokio={version="=${version("tokio")}",features=["time"]}\n[profile.dev]\ndebug=0\nincremental=false\n`,
+    `[package]\nname="secpivot-tray-paths-fixture"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="fixture.rs"\n[features]\ndefault=["windows","desktop"]\nwindows=[]\ndesktop=[]\n[dependencies]\nzeroize="=${version("zeroize")}"\nserde={version="=${version("serde")}",features=["derive"]}\ntokio={version="=${version("tokio")}",features=["time"]}\n[profile.dev]\ndebug=0\nincremental=false\n`,
   );
   for (const features of [[], ["--no-default-features"]]) {
     const result = spawnSync(

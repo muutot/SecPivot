@@ -62,8 +62,7 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
   const source = ts.createSourceFile("tray-panel.ts", script, ts.ScriptTarget.Latest, true);
   const effect = source.statements.find(
     (node) =>
-      ts.isExpressionStatement(node) &&
-      node.getText(source).includes('invoke<boolean>("tray_preferences_supported")'),
+      ts.isExpressionStatement(node) && node.getText(source).includes('"tray_icon_capabilities"'),
   );
   assert(effect, "complete current capability effect");
   const harness = (native, mobile) => {
@@ -71,7 +70,7 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
     const requests = [];
     const context = {
       copyWindowSupported: false,
-      trayPreferencesSupported: false,
+      trayCapabilities: { showOnlyIfTrayed: false, grayIcon: false, singleClickDefault: false },
       isTauriRuntime: () => native,
       isMobile: () => mobile,
       $effect: (fn) => {
@@ -89,31 +88,76 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
   ]) {
     const h = harness(native, mobile);
     assert.deepEqual(h.requests, []);
-    assert.equal(h.context.trayPreferencesSupported, false);
+    assert.deepEqual(h.context.trayCapabilities, {
+      showOnlyIfTrayed: false,
+      grayIcon: false,
+      singleClickDefault: false,
+    });
     h.dispose();
   }
   const h = harness(true, false);
   assert.deepEqual(
     h.requests.map((x) => x.command),
-    ["copy_window_action_supported", "tray_preferences_supported"],
+    ["copy_window_action_supported", "tray_icon_capabilities"],
   );
-  for (const x of h.requests) x.resolve(true);
+  for (const x of h.requests)
+    x.resolve(
+      x.command === "tray_icon_capabilities"
+        ? { showOnlyIfTrayed: true, grayIcon: true, singleClickDefault: true }
+        : true,
+    );
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(h.context.trayPreferencesSupported, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.context.trayCapabilities)), {
+    showOnlyIfTrayed: true,
+    grayIcon: true,
+    singleClickDefault: true,
+  });
   h.dispose();
   const late = harness(true, false);
   late.dispose();
-  for (const x of late.requests) x.resolve(true);
+  for (const x of late.requests)
+    x.resolve(
+      x.command === "tray_icon_capabilities"
+        ? { showOnlyIfTrayed: true, grayIcon: true, singleClickDefault: true }
+        : true,
+    );
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(late.context.trayPreferencesSupported, false);
+  assert.deepEqual(late.context.trayCapabilities, {
+    showOnlyIfTrayed: false,
+    grayIcon: false,
+    singleClickDefault: false,
+  });
   const failed = harness(true, false);
   for (const x of failed.requests) x.reject(new Error("synthetic capability refusal"));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(failed.context.trayPreferencesSupported, false);
+  assert.deepEqual(failed.context.trayCapabilities, {
+    showOnlyIfTrayed: false,
+    grayIcon: false,
+    singleClickDefault: false,
+  });
   failed.dispose();
+  for (const capabilities of [
+    { showOnlyIfTrayed: false, grayIcon: true, singleClickDefault: false },
+    { showOnlyIfTrayed: "true", grayIcon: 1, singleClickDefault: null },
+  ]) {
+    const mixed = harness(true, false);
+    for (const request of mixed.requests)
+      request.resolve(request.command === "tray_icon_capabilities" ? capabilities : true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(JSON.parse(JSON.stringify(mixed.context.trayCapabilities)), {
+      showOnlyIfTrayed: capabilities.showOnlyIfTrayed === true,
+      grayIcon: capabilities.grayIcon === true,
+      singleClickDefault: capabilities.singleClickDefault === true,
+    });
+    mixed.dispose();
+  }
   for (const key of keys) {
     assert(panel.includes("checked={general." + key + "}"));
     assert(panel.includes('change("' + key + '", checked)'));
   }
-  assert.equal((panel.match(/disabled=\{!trayPreferencesSupported\}/g) || []).length, 3);
+  for (const key of ["singleClickDefault", "grayIcon", "showOnlyIfTrayed"])
+    assert.equal(
+      (panel.match(new RegExp(`disabled=\\{!trayCapabilities\\.${key}\\}`, "g")) || []).length,
+      1,
+    );
 });

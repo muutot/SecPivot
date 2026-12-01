@@ -638,6 +638,12 @@ export const en: Record<I18nKey, string> = {
   "settings.copyUrlsDesc":
     "KeePass-compatible: clicking an entry URL copies it to the clipboard instead of opening the browser",
   "settings.windowOpacity": "Window opacity",
+  "settings.trayShowOnlyIfTrayed": "Show tray icon only while hidden",
+  "settings.trayShowOnlyIfTrayedDesc":
+    "Hide the icon while the main window is visible; Windows only",
+  "settings.traySingleClickDefault": "Single-click tray action",
+  "settings.traySingleClickDefaultDesc":
+    "Single-click to show or hide the window; off uses double-click on Windows",
   "settings.windowOpacityDesc": "Adjust overall main-window opacity",
   "settings.alwaysOnTop": "Always on top",
   "settings.traySingleClick": "Activate tray icon with one click",
