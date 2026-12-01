@@ -212,6 +212,7 @@ export type ToolbarMenuInput = {
   savedSearches?: readonly SavedSearch[];
   canSearch?: boolean;
   nativeSearchAvailable?: boolean;
+  canSearchSelectedGroup?: boolean;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -278,6 +279,7 @@ export function buildToolbarMenuItems({
   savedSearches = [],
   canSearch = false,
   nativeSearchAvailable = false,
+  canSearchSelectedGroup = false,
   canExportKdbx = false,
   detailVisible,
   showEntriesOfSubGroups = false,
@@ -299,21 +301,20 @@ export function buildToolbarMenuItems({
       children: [
         { id: "advanced-search", label: t(locale, "search.openDialog"), icon: "sliders", disabled: !canSearch || busy },
         { id: "clear-search-filters", label: t(locale, "search.clear"), icon: "x", disabled: !canSearch || busy },
-        ...sortedSearchProfiles(savedSearches, locale).flatMap<ContextMenuItem>((profile) => [
-          {
-            id: searchProfileAction(profile.name, "run"),
-            label: t(locale, "search.runProfile", { name: profile.name }),
-            icon: "search",
-            disabled: !canSearch || busy || Boolean(advancedSearchInputError(profile.query))
-              || (!nativeSearchAvailable && requiresNativeAdvancedSearch(profile.query)),
-          },
-          {
-            id: searchProfileAction(profile.name, "open"),
-            label: t(locale, "search.openProfile", { name: profile.name }),
-            icon: "sliders",
-            disabled: !canSearch || busy,
-          },
-        ]),
+        ...sortedSearchProfiles(savedSearches, locale).flatMap<ContextMenuItem>((profile) =>
+          (["findDatabase", "findGroup", "openDatabase", "openGroup"] as const).map((action) => {
+            const opening = action === "openDatabase" || action === "openGroup";
+            const inGroup = action === "findGroup" || action === "openGroup";
+            return {
+              id: searchProfileAction(profile.name, action),
+              label: t(locale, `search.${action}Profile`, { name: profile.name }),
+              icon: opening ? "sliders" : "search",
+              disabled: !canSearch || busy || (inGroup && !canSearchSelectedGroup)
+                || (!opening && (Boolean(advancedSearchInputError(profile.query))
+                  || (!nativeSearchAvailable && requiresNativeAdvancedSearch(profile.query)))),
+            };
+          }),
+        ),
       ],
     },
     {

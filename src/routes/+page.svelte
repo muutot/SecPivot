@@ -2885,6 +2885,7 @@
       savedSearches: settings.general.savedSearches,
       canSearch: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       nativeSearchAvailable: isTauriRuntime(),
+      canSearchSelectedGroup: Boolean(selectedGroup && treeIndex?.groupByUuid.has(selectedGroup)),
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
@@ -3100,15 +3101,15 @@
     } else {
       const selected = findSearchProfileAction(settings.general.savedSearches, id);
       if (!selected) return true;
-      if (selected.action === "open") openAdvancedSearch(selected.profile);
+      const range: SearchProfileRange = selected.action === "findDatabase" || selected.action === "openDatabase"
+        ? "database" : selected.action === "findGroup" || selected.action === "openGroup"
+          ? "selectedGroup" : "current";
+      if (selected.action === "open" || selected.action === "openDatabase" || selected.action === "openGroup")
+        openAdvancedSearch(selected.profile, range);
       else {
         const query = copySearchProfileQuery(selected.profile.query);
-        if (advancedSearchInputError(query) || (!isTauriRuntime() && requiresNativeAdvancedSearch(query))) return true;
+        if (!applyAdvancedSearchRange(query, range, selectedGroup)) return true;
         appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
-        // A profile replaces the previous toolbar text as well as the advanced
-        // query; the current browse-group scope stays visible and authoritative.
-        search = "";
-        advancedQuery = query;
       }
     }
     return true;

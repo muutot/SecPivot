@@ -1,3 +1,8 @@
+Search-profile140 development (unverified): the four official Find/Open ×
+database/selected-group commands are exposed as compact existing-menu leaves.
+Exact identities dispatch through shared page range admission, without saved
+scope UUIDs; invalid Find stays disabled while Open allows correction. See
+ docs/SEARCH-PROFILE-SCOPE-COMMANDS.md; frozen130–138 remains separate.
 Advanced-search130–132 development (unverified): native password/history and
 read-only standard/S:/URL/REF search is wired through independent cancellation
 and current-source guards. Public-only modes remain separate. Partial native

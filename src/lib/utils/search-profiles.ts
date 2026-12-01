@@ -5,6 +5,7 @@ import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
 
 /** Search range is transient page state, never part of a persisted profile. */
 export type SearchProfileRange = "current" | "database" | "selectedGroup";
+export type SearchProfileCommand = "run" | "open" | "findDatabase" | "findGroup" | "openDatabase" | "openGroup";
 
 /** Snapshot the complete supported query without sharing a mutable scope array. */
 export function copySearchProfileQuery(query: AdvancedSearchQuery): AdvancedSearchQuery {
@@ -19,17 +20,17 @@ export function sortedSearchProfiles(searches: readonly SavedSearch[], locale: L
 }
 
 /** Menu actions bind the exact name, never a shifting array position. */
-export function searchProfileAction(name: string, action: "run" | "open"): string {
+export function searchProfileAction(name: string, action: SearchProfileCommand): string {
   // Names from legacy JSON can include lone UTF-16 surrogates. JSON retains
   // their exact identity without encodeURIComponent's URIError boundary.
   return `search-profile-${action}:${JSON.stringify(name)}`;
 }
 
 export function findSearchProfileAction(searches: readonly SavedSearch[], id: string): {
-  action: "run" | "open";
+  action: SearchProfileCommand;
   profile: SavedSearch;
 } | null {
-  for (const action of ["run", "open"] as const) {
+  for (const action of ["run", "open", "findDatabase", "findGroup", "openDatabase", "openGroup"] as const) {
     if (!id.startsWith(`search-profile-${action}:`)) continue;
     const profile = searches.find((search) => searchProfileAction(search.name, action) === id);
     return profile ? { action, profile } : null;

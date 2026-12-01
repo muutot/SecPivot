@@ -1,3 +1,8 @@
+Search-profile140 development (unverified): the four official Find/Open ×
+database/selected-group commands are exposed as compact existing-menu leaves.
+Exact identities dispatch through shared page range admission, without saved
+scope UUIDs; invalid Find stays disabled while Open allows correction. See
+ docs/SEARCH-PROFILE-SCOPE-COMMANDS.md; frozen130–138 remains separate.
 SearchParameters130–132 development (unverified): SearchInPasswords is an
 explicit password scope; SearchInHistory and read-only data transformation map
 to query.searchInHistory/derefData and finite last-used switches. Native matching
