@@ -1,3 +1,8 @@
+Search-draft141 development (unverified): one keyed page-owned draft binds view,
+vault epoch and captured current/selected groups. Apply/Clear/Close reject stale
+owners; lock/switch/replacement retire the draft, and group deletion never widens
+scope. Dialog preferences update only after acceptance. See
+ docs/SEARCH-DRAFT-OWNERSHIP.md; frozen130–138 is unchanged.
 Search-profile140 development (unverified): the four official Find/Open ×
 database/selected-group commands are exposed as compact existing-menu leaves.
 Exact identities dispatch through shared page range admission, without saved

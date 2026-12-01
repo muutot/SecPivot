@@ -29,7 +29,7 @@
     initialRange?: SearchProfileRange;
     selectedGroupName?: string | null;
     onapply: (query: AdvancedSearchQuery, range: SearchProfileRange) => boolean | void;
-    onclear: () => void;
+    onclear: () => boolean | void;
     onclose: () => void;
   }
 
@@ -200,8 +200,8 @@
   }
 
   function clear(): void {
+    if (onclear() === false) return;
     appSettings.updateGeneral("lastUsedSearchOptions", { ...DEFAULT_SEARCH_OPTIONS });
-    onclear();
     onclose();
   }
 </script>

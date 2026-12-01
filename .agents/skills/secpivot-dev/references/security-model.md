@@ -1,3 +1,8 @@
+Search-draft141 development (unverified): one keyed page-owned draft binds view,
+vault epoch and captured current/selected groups. Apply/Clear/Close reject stale
+owners; lock/switch/replacement retire the draft, and group deletion never widens
+scope. Dialog preferences update only after acceptance. See
+ docs/SEARCH-DRAFT-OWNERSHIP.md; frozen130–138 is unchanged.
 Advanced-search133–135 development (unverified): keyword/tag conditions enforce
 4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
 under Exclude. The dialog explains failures and disables/guards Apply without

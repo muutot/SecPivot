@@ -207,10 +207,16 @@
   let rememberedPath = $state<{ path: string; fileName: string } | null>(null);
   let search = $state("");
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
-  let advancedSearchOpen = $state(false);
-  let advancedSearchProfile = $state<SavedSearch | null>(null);
-  let advancedSearchRange = $state<SearchProfileRange>("current");
-  let advancedSearchGroupUuid = $state<string | null>(null);
+  type AdvancedSearchDraft = {
+    view: SessionViewToken;
+    epoch: number | undefined;
+    currentGroupUuid: string | null;
+    groupUuid: string | null;
+    range: SearchProfileRange;
+    profile: SavedSearch | null;
+  };
+  let advancedSearchDraft = $state<AdvancedSearchDraft | null>(null);
+  const advancedSearchOpen = $derived(advancedSearchDraft !== null);
   let selectedGroup = $state<string | null>(null);
   /** Tree selection can follow a result without changing the list's browse scope. */
   let browseGroup = $state<string | null>(null);
@@ -485,6 +491,7 @@
         if (view?.sessionId === currentVaultSessionId) void notifyExpiredEntries(view);
       }
       if (!value) {
+        advancedSearchDraft = null;
         xmlExportDraft = null;
         kdbxExportDraft = null;
         selection.selectedEntry = null;
@@ -567,9 +574,7 @@
       toolbarMenu = null;
       columnMenu = null;
       closeContextMenu();
-      advancedSearchOpen = false;
-      advancedSearchProfile = null;
-      advancedSearchGroupUuid = null;
+      advancedSearchDraft = null;
       layout.mobileNavOpen = false;
       emergencyIncludePasswords = false;
       if (isTauriRuntime()) void invoke("close_tcato_overlay").catch(() => {});
@@ -3069,23 +3074,56 @@
 
   function openAdvancedSearch(profile: SavedSearch | null = null, range: SearchProfileRange = "current"): void {
     if (!currentVault || busy || $fileReloadApplying || isVaultClosePending() || isCommandSurfaceOpen()) return;
+    const view = sessionView.capture();
+    if (!view || view.sessionId !== currentVaultSessionId) return;
     const groupUuid = selectedGroup && treeIndex?.groupByUuid.has(selectedGroup) ? selectedGroup : null;
     if (range === "selectedGroup" && groupUuid === null) return;
-    advancedSearchGroupUuid = groupUuid;
-    advancedSearchRange = range;
-    advancedSearchProfile = profile ? { name: profile.name, query: copySearchProfileQuery(profile.query) } : null;
-    advancedSearchOpen = true;
+    advancedSearchDraft = {
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      currentGroupUuid: browseGroup,
+      groupUuid,
+      range,
+      profile: profile ? { name: profile.name, query: copySearchProfileQuery(profile.query) } : null,
+    };
+  }
+
+  function advancedSearchDraftCurrent(draft: AdvancedSearchDraft): boolean {
+    return advancedSearchDraft === draft && Boolean(currentVault)
+      && currentVaultSessionId === draft.view.sessionId && sessionView.isCurrent(draft.view)
+      && vault.getSessionEpoch(draft.view.sessionId) === draft.epoch;
+  }
+
+  $effect(() => {
+    const draft = advancedSearchDraft;
+    void currentVaultEpoch;
+    if (draft && !advancedSearchDraftCurrent(draft)) advancedSearchDraft = null;
+  });
+
+  function confirmAdvancedSearch(query: AdvancedSearchQuery, range: SearchProfileRange, draft: AdvancedSearchDraft): boolean {
+    if (!advancedSearchDraftCurrent(draft)) return false;
+    return applyAdvancedSearchRange(query, range, range === "current" ? draft.currentGroupUuid : draft.groupUuid);
+  }
+
+  function clearAdvancedSearchDraft(draft: AdvancedSearchDraft): boolean {
+    if (!advancedSearchDraftCurrent(draft) || busy || $fileReloadApplying || isVaultClosePending()) return false;
+    search = "";
+    advancedQuery = null;
+    return true;
+  }
+
+  function closeAdvancedSearchDraft(draft: AdvancedSearchDraft): void {
+    if (advancedSearchDraft === draft) advancedSearchDraft = null;
   }
 
   function applyAdvancedSearchRange(query: AdvancedSearchQuery, range: SearchProfileRange, groupUuid: string | null): boolean {
     if (!currentVault || busy || $fileReloadApplying || isVaultClosePending()) return false;
     if (advancedSearchInputError(query) || (!isTauriRuntime() && requiresNativeAdvancedSearch(query))) return false;
     if (range !== "current" && range !== "database" && range !== "selectedGroup") return false;
-    if (range === "selectedGroup" && (!groupUuid || !treeIndex?.groupByUuid.has(groupUuid))) return false;
-    if (range !== "current") {
-      browseGroup = range === "database" ? null : groupUuid;
-      selectedGroup = browseGroup;
-    }
+    if ((range === "selectedGroup" && groupUuid === null)
+      || (range !== "database" && groupUuid !== null && !treeIndex?.groupByUuid.has(groupUuid))) return false;
+    browseGroup = range === "database" ? null : groupUuid;
+    if (range !== "current") selectedGroup = browseGroup;
     search = "";
     advancedQuery = copySearchProfileQuery(query);
     return true;
@@ -3108,7 +3146,7 @@
         openAdvancedSearch(selected.profile, range);
       else {
         const query = copySearchProfileQuery(selected.profile.query);
-        if (!applyAdvancedSearchRange(query, range, selectedGroup)) return true;
+        if (!applyAdvancedSearchRange(query, range, range === "current" ? browseGroup : selectedGroup)) return true;
         appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
       }
     }
@@ -3592,17 +3630,17 @@
   <DatabaseSettingsDialog onclose={() => (dbSettingsOpen = false)} />
 {/if}
 
-{#if advancedSearchOpen}
+{#each advancedSearchDraft ? [advancedSearchDraft] : [] as draft (draft)}
   <AdvancedSearchDialog
     initialQuery={advancedQuery}
-    initialProfile={advancedSearchProfile}
-    initialRange={advancedSearchRange}
-    selectedGroupName={advancedSearchGroupUuid ? treeIndex?.groupByUuid.get(advancedSearchGroupUuid)?.name ?? null : null}
-    onapply={(query, range) => applyAdvancedSearchRange(query, range, advancedSearchGroupUuid)}
-    onclear={() => (advancedQuery = null)}
-    onclose={() => { advancedSearchOpen = false; advancedSearchProfile = null; advancedSearchGroupUuid = null; }}
+    initialProfile={draft.profile}
+    initialRange={draft.range}
+    selectedGroupName={draft.groupUuid ? treeIndex?.groupByUuid.get(draft.groupUuid)?.name ?? null : null}
+    onapply={(query, range) => confirmAdvancedSearch(query, range, draft)}
+    onclear={() => clearAdvancedSearchDraft(draft)}
+    onclose={() => closeAdvancedSearchDraft(draft)}
   />
-{/if}
+{/each}
 
 {#if columnMenu}
   <ColumnConfigMenu
