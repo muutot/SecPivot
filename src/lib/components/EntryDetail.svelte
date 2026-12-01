@@ -548,25 +548,35 @@
   }
 
   async function openUrlExternal(): Promise<void> {
-    if (!entry.url) return;
-    // KeePass "Copy URLs instead of opening": clicking copies the URL and
-    // keeps the sensitive-copy path (lock-after-copy / timed clear).
+    const url = entry.url;
+    const uuid = entry.uuid;
+    const view = detailView.capture();
+    const sessionId = detailSessionId();
+    if (!url || !view || !sessionId) return;
+    const whenCurrent = () => detailView.isCurrent(view);
+    // KeePass copy-URL preference retains the sensitive-copy path.
     if (s.general.copyUrlsInsteadOfOpening) {
-      void copyValue(entry.url, true);
+      void copyValue(url, true);
       return;
     }
     if (isTauriRuntime()) {
-      // Honor the entry's OverrideURL and the global scheme-override table
-      // before falling back to the system handler for a plain URL.
       try {
-        const result = await vault.openEntryUrl(entry.uuid);
-        if (result.handled) return;
-      } catch {
+        const result = await vault.callInSession(sessionId, () =>
+          vault.openEntryUrl(uuid, whenCurrent),
+        );
+        if (!whenCurrent() || result.handled) return;
+      } catch (error) {
+        if (
+          !whenCurrent() ||
+          String(error) === "URL_OPEN_CANCELLED" ||
+          (error instanceof Error && error.message === "URL_OPEN_CANCELLED")
+        )
+          return;
         showTip(t(lang, "detail.invalidUrl"), "error");
         return;
       }
     }
-    openExternalUrl(entry.url);
+    if (whenCurrent()) openExternalUrl(url);
   }
 
   function openExternalUrl(url: string): void {

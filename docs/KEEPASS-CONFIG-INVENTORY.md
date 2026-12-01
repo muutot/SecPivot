@@ -165,7 +165,7 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 | BannerStyle | Dark | ➖ |
 | ShowImportStatusDialog | false | ⚠️ `general.showImportStatusDialog`：导入实际阶段状态已接入；统一验证待做，非导入后结果偏好 |
 | ShowRecycleConfirmDialog | true | ✅ 回收站确认 |
-| ShowCmdUriConfirmDialog | true | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议） |
+| ShowCmdUriConfirmDialog | true | ⚠️ 76–78开发待验：general.showCmdUriConfirmDialog、桌面共享开关及已有cmd://原生确认接通；来源/策略/取消守卫，字段独立程序名与参数不回显。官方详情/复选框、真实平台和统一验证待补齐。 |
 | ShowCmdPlhConfirmDialog | true | ❌（{CMD:...} 占位符确认） |
 | ShowRefPPlhConfirmDialog | true | ❌（{REF:P@...} 确认） |
 | ShowDbMntncResultsDialog | true | ⚠ 本批native域/KDBX/worker3与实际结果偏好预览通过；独立官方oracle/WebView待验 |

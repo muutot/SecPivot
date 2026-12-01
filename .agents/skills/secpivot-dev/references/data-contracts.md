@@ -2884,3 +2884,7 @@ existing conditional-write conflict probes may read remote bytes independently.
 Successful merge completion uses lifetime admission and the existing
 complete_remote_merge stale-revision policy, acknowledging its uploaded base
 without replacing newer edits. All new contract and runtime evidence is pending.
+
+## Command URL confirmation development (76–78)
+
+general.showCmdUriConfirmDialog maps UI.ShowCmdUriConfirmDialog with a true default in TypeScript and Rust. Existing open_entry_url is now async with the same uuid/sessionId arguments and {handled} result. URL_OPEN_CANCELLED is a silent terminal result. The service captures session/epoch and optional current-view admission before flush(true), then checks both before IPC and after its reply. The native command captures a resolved OperationOrigin and an active-end OpenOrigin; changes to source/lifetime/base or active ownership and URL policies refuse launch. compare only destination policy fields, not unrelated Auto-Type settings. The platform compile_entry_url compatibility wrapper keeps CompiledUrl unchanged; compile_entry_url_reviewed additionally returns optional field-independent executable metadata. All76–78 execution, old-config persistence and cross-platform evidence remain pending.

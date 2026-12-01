@@ -820,6 +820,14 @@
   {#if section === "display"}
     <SettingToggleCard
       icon="shield"
+      label={t(lang, "settings.showCmdUriConfirmDialog")}
+      description={t(lang, "settings.showCmdUriConfirmDialogDesc")}
+      checked={general.showCmdUriConfirmDialog}
+      disabled={!isTauriRuntime() || isMobile()}
+      onchange={(checked) => change("showCmdUriConfirmDialog", checked)}
+    />
+    <SettingToggleCard
+      icon="shield"
       label={t(lang, "settings.showDbOpenUnkVerDialog")}
       description={t(lang, "settings.showDbOpenUnkVerDialogDesc")}
       checked={general.showDbOpenUnkVerDialog}

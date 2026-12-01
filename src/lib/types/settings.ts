@@ -292,6 +292,8 @@ export interface GeneralSettings {
   optimizeForScreenReader: boolean;
   /** Confirm newer current-major KDBX versions; never enables unsupported formats. */
   showDbOpenUnkVerDialog: boolean;
+  /** KeePass UI.ShowCmdUriConfirmDialog; confirm an explicit URL command override. */
+  showCmdUriConfirmDialog: boolean;
   dataEditorWordWrap: boolean;
   dataEditorFont: DataEditorFont;
   fontSizes: {

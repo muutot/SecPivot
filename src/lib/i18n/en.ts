@@ -282,6 +282,9 @@ export const en: Record<I18nKey, string> = {
   "table.sortCycle": "Click to sort, drag to reorder",
   "table.reorderOnly": "Drag to reorder",
   "table.resizeColumn": "Resize column",
+  "settings.showCmdUriConfirmDialog": "Confirm URL command execution",
+  "settings.showCmdUriConfirmDialogDesc":
+    "Ask before a URL override starts an external program. Program arguments may contain entry data.",
   "settings.showDbOpenUnkVerDialog": "Confirm newer database versions",
   "settings.showDbOpenUnkVerDialogDesc":
     "Ask before opening a newer KDBX minor version. Turning this off does not enable unsupported formats or writing newer versions.",

@@ -11,12 +11,19 @@
 //! override represents an explicit user choice and is executed as a command
 //! when it uses the `cmd://` virtual scheme.
 
-use super::{with_vault_session, VaultSessions};
+use super::vault_open::{OpenGuard, OperationGuard};
+use super::{with_resolved_vault_session, with_vault_session, VaultSessions};
 use crate::config::ConfigStore;
 use crate::platform::url_override::{self, UrlOverrideContext};
 use std::process::Command;
 use std::sync::Mutex;
 use tauri_plugin_opener::OpenerExt;
+use zeroize::Zeroize;
+
+const CANCELLED: &str = "URL_OPEN_CANCELLED";
+fn cancelled(_: String) -> String {
+    CANCELLED.to_owned()
+}
 
 #[derive(Debug, PartialEq, Eq)]
 enum LaunchTarget {
@@ -25,7 +32,8 @@ enum LaunchTarget {
 }
 
 fn launch_target(compiled: url_override::CompiledUrl) -> Result<LaunchTarget, String> {
-    let url = compiled.url.trim_start();
+    let value = zeroize::Zeroizing::new(compiled.url);
+    let url = value.trim_start();
     if url
         .get(..6)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case("cmd://"))
@@ -43,6 +51,45 @@ fn launch_target(compiled: url_override::CompiledUrl) -> Result<LaunchTarget, St
         return Err("URL 覆盖只允许 http/https 或 cmd:// 命令".to_owned());
     }
     Ok(LaunchTarget::Url(url.to_owned()))
+}
+
+/// The DPAPI placeholder is credential material even while encrypted.
+/// Keep cleanup attached to ownership, including compilation unwind.
+struct OwnedOverrideContext(UrlOverrideContext);
+impl Drop for OwnedOverrideContext {
+    fn drop(&mut self) {
+        self.0.password_enc.zeroize();
+    }
+}
+
+impl Drop for LaunchTarget {
+    fn drop(&mut self) {
+        match self {
+            Self::Command { program, args } => {
+                program.zeroize();
+                args.zeroize();
+            }
+            Self::Url(url) => url.zeroize(),
+        }
+    }
+}
+
+/// Compare only policies that select the destination; unrelated settings
+/// never invalidate an already confirmed URL operation.
+fn same_url_policy(
+    a: &crate::config::settings::IntegrationSettings,
+    b: &crate::config::settings::IntegrationSettings,
+) -> bool {
+    a.url_override_enabled == b.url_override_enabled
+        && a.url_override == b.url_override
+        && a.built_in_overrides_enabled == b.built_in_overrides_enabled
+        && a.custom_overrides.len() == b.custom_overrides.len()
+        && a.custom_overrides
+            .iter()
+            .zip(&b.custom_overrides)
+            .all(|(a, b)| {
+                a.enabled == b.enabled && a.scheme == b.scheme && a.url_override == b.url_override
+            })
 }
 
 /// One built-in override row for the settings panel (read-only metadata).
@@ -78,7 +125,7 @@ pub struct UrlOpenResult {
 
 /// Open one entry's URL honoring entry/global templates and scheme overrides.
 #[tauri::command]
-pub(crate) fn open_entry_url(
+pub(crate) async fn open_entry_url(
     app: tauri::AppHandle,
     config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
@@ -86,22 +133,33 @@ pub(crate) fn open_entry_url(
     session_id: Option<String>,
     uuid: String,
 ) -> Result<UrlOpenResult, String> {
-    let (ctx, entry_override, integration) = {
-        let cfg = config.get()?;
-        let integration = cfg.integration.clone();
-        let data = with_vault_session(
-            vaults.inner(),
-            session.inner(),
-            session_id.as_deref(),
-            |target| {
-                let ctx = target.autotype_context(&uuid)?;
-                let entry_override = target.get_entry_override_url(&uuid)?;
-                Ok((ctx, entry_override))
-            },
-        )?;
-        (data.0, data.1, integration)
-    };
-    // Ordinary literal URLs need no browser lookup or DPAPI operation.
+    let active_guard = OpenGuard::capture(vaults.inner(), session.inner()).map_err(cancelled)?;
+    let active_origin = active_guard.origin();
+    let guard = OperationGuard::new();
+    let integration = config.get()?.integration;
+    let (resolved_id, (source, ctx, entry_override)) = with_resolved_vault_session(
+        vaults.inner(),
+        session.inner(),
+        session_id.as_deref(),
+        |target| {
+            Ok((
+                target.source_read_origin()?,
+                target.autotype_context(&uuid)?,
+                target.get_entry_override_url(&uuid)?,
+            ))
+        },
+    )?;
+    let entry_override = zeroize::Zeroizing::new(entry_override);
+    let origin = guard.bind(resolved_id.clone(), source);
+    active_origin
+        .ensure_current(vaults.inner())
+        .map_err(cancelled)?;
+    if vaults.active_id().as_deref() != Some(resolved_id.as_str()) {
+        return Err(CANCELLED.into());
+    }
+    origin.ensure_current(&app).map_err(cancelled)?;
+    // Ordinary literal URLs retain their existing frontend handler. Capture
+    // and validate the addressed source before permitting that fallback.
     if ctx.url.trim().is_empty()
         || (entry_override.is_none()
             && (!integration.url_override_enabled || integration.url_override.trim().is_empty())
@@ -110,8 +168,7 @@ pub(crate) fn open_entry_url(
     {
         return Ok(UrlOpenResult { handled: false });
     }
-
-    let ovr_ctx = UrlOverrideContext {
+    let ovr_ctx = OwnedOverrideContext(UrlOverrideContext {
         app_dir: std::env::current_exe()
             .ok()
             .and_then(|p| p.parent().map(|p| p.to_string_lossy().into_owned()))
@@ -119,28 +176,79 @@ pub(crate) fn open_entry_url(
         browsers: url_override::detect_browser_paths(),
         password_enc: url_override::password_enc(&ctx.password)
             .map_err(|_| "无法生成加密密码占位符".to_owned())?,
-    };
-
-    let Some(compiled) =
-        url_override::compile_entry_url(&integration, entry_override.as_deref(), &ctx, &ovr_ctx)
-            .map_err(|e| e.to_string())?
-    else {
+    });
+    let compiled = url_override::compile_entry_url_reviewed(
+        &integration,
+        entry_override.as_deref(),
+        &ctx,
+        &ovr_ctx.0,
+    );
+    drop(entry_override);
+    drop(ctx);
+    drop(ovr_ctx);
+    let Some((compiled, program_label)) = compiled.map_err(|e| e.to_string())? else {
         return Ok(UrlOpenResult { handled: false });
     };
-    match launch_target(compiled)? {
-        LaunchTarget::Command { program, args } => {
-            Command::new(program)
-                .args(args)
-                .spawn()
-                .map_err(|_| "启动命令失败".to_owned())?;
-        }
-        LaunchTarget::Url(url) => {
-            app.opener()
-                .open_url(url, None::<&str>)
-                .map_err(|_| "打开 URL 失败".to_owned())?;
-        }
-    }
-    Ok(UrlOpenResult { handled: true })
+    let target = launch_target(compiled)?;
+    active_origin
+        .ensure_current(vaults.inner())
+        .map_err(cancelled)?;
+    origin.ensure_current(&app).map_err(cancelled)?;
+    let confirmation_enabled = if matches!(&target, LaunchTarget::Command { .. }) {
+        super::vault_open::confirm_url_command(
+            &app,
+            config.inner(),
+            vaults.inner(),
+            &active_origin,
+            program_label.as_deref(),
+        )
+        .await
+        .map_err(|error| {
+            if error == crate::vault::open_file::CANCELLED {
+                CANCELLED.to_owned()
+            } else {
+                error
+            }
+        })?
+    } else {
+        config.get()?.general.show_cmd_uri_confirm_dialog
+    };
+    active_origin
+        .ensure_current(vaults.inner())
+        .map_err(cancelled)?;
+    origin.ensure_current(&app).map_err(cancelled)?;
+    with_vault_session(
+        vaults.inner(),
+        session.inner(),
+        Some(&resolved_id),
+        |source| {
+            active_origin
+                .ensure_current(vaults.inner())
+                .map_err(cancelled)?;
+            origin.ensure_target(source).map_err(cancelled)?;
+            let settings = config.get()?;
+            if !same_url_policy(&integration, &settings.integration)
+                || (matches!(&target, LaunchTarget::Command { .. })
+                    && settings.general.show_cmd_uri_confirm_dialog != confirmation_enabled)
+            {
+                return Err(CANCELLED.into());
+            }
+            match &target {
+                LaunchTarget::Command { program, args } => {
+                    Command::new(program)
+                        .args(args)
+                        .spawn()
+                        .map_err(|_| "启动命令失败".to_owned())?;
+                }
+                LaunchTarget::Url(url) => {
+                    app.opener()
+                        .open_url(url.as_str(), None::<&str>)
+                        .map_err(|_| "打开 URL 失败".to_owned())?;
+                }
+            }
+            Ok(UrlOpenResult { handled: true })
+        },
+    )
 }
 
 #[cfg(test)]

@@ -27,10 +27,25 @@ pub struct UrlOverrideContext {
     pub browsers: HashMap<String, String>,
 }
 
-#[derive(Debug)]
 pub enum ExpandError {
     UnclosedPlaceholder,
     UnknownPlaceholder(String),
+}
+
+impl fmt::Debug for ExpandError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnclosedPlaceholder => f.write_str("UnclosedPlaceholder"),
+            Self::UnknownPlaceholder(_) => f.write_str("UnknownPlaceholder"),
+        }
+    }
+}
+impl Drop for ExpandError {
+    fn drop(&mut self) {
+        if let Self::UnknownPlaceholder(name) = self {
+            zeroize::Zeroize::zeroize(name);
+        }
+    }
 }
 
 impl fmt::Display for ExpandError {
@@ -158,8 +173,8 @@ pub fn expand(
     entry: &crate::platform::autotype::AutotypeContext,
     ctx: &UrlOverrideContext,
 ) -> Result<String, ExpandError> {
-    let mut out = String::with_capacity(template.len());
-    let chars: Vec<char> = template.chars().collect();
+    let mut out = zeroize::Zeroizing::new(String::with_capacity(template.len()));
+    let chars = zeroize::Zeroizing::new(template.chars().collect::<Vec<char>>());
     let mut i = 0;
     while i < chars.len() {
         if chars[i] == '}' {
@@ -190,15 +205,15 @@ pub fn expand(
         if end == chars.len() {
             return Err(ExpandError::UnclosedPlaceholder);
         }
-        let name: String = chars[start..end].iter().collect();
-        let upper = name.to_ascii_uppercase();
+        let mut name = zeroize::Zeroizing::new(chars[start..end].iter().collect::<String>());
+        let upper = zeroize::Zeroizing::new(name.to_ascii_uppercase());
         let value = if let Some(rest) = upper.strip_prefix("BASE:") {
             url_part(url, rest)
-        } else if upper == "BASE" {
+        } else if upper.as_str() == "BASE" {
             url_part(url, "")
         } else if let Some(rest) = upper.strip_prefix("URL:") {
             url_part(&entry.url, rest)
-        } else if upper == "URL" {
+        } else if upper.as_str() == "URL" {
             url_part(&entry.url, "")
         } else {
             match upper.as_str() {
@@ -213,12 +228,15 @@ pub fn expand(
             }
         };
         match value {
-            Some(v) => out.push_str(&v),
-            None => return Err(ExpandError::UnknownPlaceholder(name)),
+            Some(v) => {
+                let v = zeroize::Zeroizing::new(v);
+                out.push_str(&v);
+            }
+            None => return Err(ExpandError::UnknownPlaceholder(std::mem::take(&mut *name))),
         }
         i = end + 1;
     }
-    Ok(out)
+    Ok(std::mem::take(&mut *out))
 }
 
 /// A compiled destination; raw vault URLs never authorize command execution.
@@ -238,6 +256,18 @@ pub fn compile_entry_url(
     entry: &crate::platform::autotype::AutotypeContext,
     ctx: &UrlOverrideContext,
 ) -> Result<Option<CompiledUrl>, ExpandError> {
+    compile_entry_url_reviewed(integration, entry_override, entry, ctx)
+        .map(|result| result.map(|(compiled, _)| compiled))
+}
+
+/// The optional label contains only a field-independent executable basename.
+/// Keep full expanded commands and argument values out of confirmation state.
+pub fn compile_entry_url_reviewed(
+    integration: &IntegrationSettings,
+    entry_override: Option<&str>,
+    entry: &crate::platform::autotype::AutotypeContext,
+    ctx: &UrlOverrideContext,
+) -> Result<Option<(CompiledUrl, Option<String>)>, ExpandError> {
     if entry.url.trim().is_empty() {
         return Ok(None);
     }
@@ -247,27 +277,95 @@ pub fn compile_entry_url(
             (integration.url_override_enabled && !integration.url_override.trim().is_empty())
                 .then_some(integration.url_override.as_str())
         });
-    let intermediate = expand(
-        template.unwrap_or(&entry.url).trim_start(),
-        &entry.url,
-        entry,
-        ctx,
-    )?;
+    let selected = template.unwrap_or(&entry.url).trim_start();
+    let intermediate = zeroize::Zeroizing::new(expand(selected, &entry.url, entry, ctx)?);
     if let Some(scheme_template) = resolve_override(integration, &intermediate) {
-        return expand(scheme_template.trim_start(), &intermediate, entry, ctx).map(|url| {
-            Some(CompiledUrl {
+        let url = expand(scheme_template.trim_start(), &intermediate, entry, ctx)?;
+        let label = command_program_label(scheme_template, &url, ctx);
+        return Ok(Some((
+            CompiledUrl {
                 url,
                 allow_command: true,
-            })
-        });
+            },
+            label,
+        )));
     }
-    if template.is_none() && intermediate == entry.url {
+    if template.is_none() && intermediate.as_str() == entry.url {
         return Ok(None);
     }
-    Ok(Some(CompiledUrl {
-        url: intermediate,
-        allow_command: template.is_some(),
-    }))
+    let label = command_program_label(selected, &intermediate, ctx);
+    Ok(Some((
+        CompiledUrl {
+            url: intermediate.to_string(),
+            allow_command: template.is_some(),
+        },
+        label,
+    )))
+}
+
+fn command_program_label(
+    template: &str,
+    compiled: &str,
+    ctx: &UrlOverrideContext,
+) -> Option<String> {
+    fn command_body(value: &str) -> Option<&str> {
+        let value = value.trim_start();
+        value
+            .get(..6)
+            .filter(|prefix| prefix.eq_ignore_ascii_case("cmd://"))?;
+        Some(&value[6..])
+    }
+    let (program, args) = parse_command_line(command_body(template)?).ok()?;
+    let program = zeroize::Zeroizing::new(program);
+    let _args = zeroize::Zeroizing::new(args);
+    // Accept literals and fixed application/browser paths only. Even URL,
+    // TITLE or USERNAME can be linked to protected data, so none are metadata.
+    let mut rest = program.as_str();
+    while let Some(start) = rest.find('{') {
+        if rest[..start].contains('}') {
+            return None;
+        }
+        let after = &rest[start + 1..];
+        let end = after.find('}')?;
+        let name = zeroize::Zeroizing::new(after[..end].to_ascii_uppercase());
+        if !matches!(
+            name.as_str(),
+            "APPDIR"
+                | "EDGE"
+                | "FIREFOX"
+                | "GOOGLECHROME"
+                | "INTERNETEXPLORER"
+                | "OPERA"
+                | "SAFARI"
+        ) {
+            return None;
+        }
+        rest = &after[end + 1..];
+    }
+    if rest.contains('}') {
+        return None;
+    }
+    let candidate = zeroize::Zeroizing::new(
+        expand(
+            &program,
+            "",
+            &crate::platform::autotype::AutotypeContext::default(),
+            ctx,
+        )
+        .ok()?,
+    );
+    let (actual, args) = parse_command_line(command_body(compiled)?).ok()?;
+    let actual = zeroize::Zeroizing::new(actual);
+    let _args = zeroize::Zeroizing::new(args);
+    if candidate.as_str() != actual.as_str() {
+        return None;
+    }
+    let name = candidate.rsplit(['/', '\\']).next()?;
+    if name.is_empty() || name.len() > 100 || !name.chars().all(|c| c.is_ascii() && !c.is_control())
+    {
+        return None;
+    }
+    Some(name.to_owned())
 }
 
 /// Split a KeePass `cmd://` command line into program + arguments. Double
@@ -276,8 +374,8 @@ pub fn compile_entry_url(
 /// not supported — the official docs warn that `\"` is interpreted
 /// inconsistently by target applications.
 pub fn parse_command_line(line: &str) -> Result<(String, Vec<String>), String> {
-    let mut tokens: Vec<String> = Vec::new();
-    let mut current = String::new();
+    let mut tokens = zeroize::Zeroizing::new(Vec::<String>::new());
+    let mut current = zeroize::Zeroizing::new(String::new());
     let mut in_quotes = false;
     let mut has_token = false;
     for c in line.chars() {
@@ -288,7 +386,7 @@ pub fn parse_command_line(line: &str) -> Result<(String, Vec<String>), String> {
             }
             c if c.is_whitespace() && !in_quotes => {
                 if has_token {
-                    tokens.push(std::mem::take(&mut current));
+                    tokens.push(std::mem::take(&mut *current));
                     has_token = false;
                 }
             }
@@ -302,13 +400,13 @@ pub fn parse_command_line(line: &str) -> Result<(String, Vec<String>), String> {
         return Err("命令行引号未闭合".to_owned());
     }
     if has_token {
-        tokens.push(current);
+        tokens.push(std::mem::take(&mut *current));
     }
     if tokens.is_empty() || tokens[0].is_empty() {
         return Err("命令行程序名为空".to_owned());
     }
     let program = tokens.remove(0);
-    Ok((program, tokens))
+    Ok((program, std::mem::take(&mut *tokens)))
 }
 
 /// KeePass `{PASSWORD_ENC}`: DPAPI-protect the password with the fixed public
@@ -325,8 +423,11 @@ pub fn password_enc(plain: &str) -> Result<String, String> {
     }
     // KeePass StrUtil.m_pbOptEnt, published constant (not a secret).
     const ENTROPY: &[u8] = &[0xA5, 0x74, 0x2E, 0xEC];
-    let cipher = super::dpapi::protect_bytes_with_entropy(plain.as_bytes(), ENTROPY)?;
-    Ok(BASE64.encode(cipher))
+    let cipher = zeroize::Zeroizing::new(super::dpapi::protect_bytes_with_entropy(
+        plain.as_bytes(),
+        ENTROPY,
+    )?);
+    Ok(BASE64.encode(cipher.as_slice()))
 }
 
 #[cfg(not(target_os = "windows"))]

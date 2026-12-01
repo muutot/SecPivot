@@ -261,6 +261,9 @@ export const zhCN = {
   "table.sortCycle": "点击排序,按住拖动调整顺序",
   "table.reorderOnly": "按住拖动调整顺序",
   "table.resizeColumn": "调整列宽",
+  "settings.showCmdUriConfirmDialog": "执行网址命令前确认",
+  "settings.showCmdUriConfirmDialogDesc":
+    "通过网址覆盖启动外部程序前询问。程序参数可能包含条目数据。",
   "settings.showDbOpenUnkVerDialog": "确认较新的数据库版本",
   "settings.showDbOpenUnkVerDialogDesc":
     "打开较新的 KDBX 次版本前询问。关闭此项不会启用不支持的格式，也不会增加较新版本的保存能力。",

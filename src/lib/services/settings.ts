@@ -233,6 +233,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   entryListShowDerefDataAndRefs: true,
   optimizeForScreenReader: false,
   showDbOpenUnkVerDialog: true,
+  showCmdUriConfirmDialog: true,
   dataEditorWordWrap: true,
   dataEditorFont: { ...DEFAULT_DATA_EDITOR_FONT },
   fontSizes: { base: 14, secondary: 11, cardTitle: 13, cardPreview: 11 },
@@ -990,6 +991,10 @@ export function normalizeSettings(
       typeof g.showDbMaintenanceResultsDialog === "boolean"
         ? g.showDbMaintenanceResultsDialog
         : fallback.general.showDbMaintenanceResultsDialog,
+    showCmdUriConfirmDialog:
+      typeof g.showCmdUriConfirmDialog === "boolean"
+        ? g.showCmdUriConfirmDialog
+        : fallback.general.showCmdUriConfirmDialog,
     showDbOpenUnkVerDialog:
       typeof g.showDbOpenUnkVerDialog === "boolean"
         ? g.showDbOpenUnkVerDialog

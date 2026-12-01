@@ -815,3 +815,7 @@ Native confirmation is independent of this settings card and has no persistently
 dismissing checkbox. Windows defaults to No; other platforms expose decline,
 open and cancel. Actual dark/light/custom/narrow cards and native dialog focus,
 layout, keyboard and default-button behavior still require unified validation.
+
+## Command URL confirmation development (76–78)
+
+The76–78 command-URL preference reuses SettingToggleCard/shield and the existing display section. No new semantic token, CSS declaration or primitive was introduced; EntryDetail changes are script-only and native confirmation uses the shared native dialog. Actual light/dark/custom and320px settings/component checks belong to the verifier; implementation alone is not visual evidence.

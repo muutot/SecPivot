@@ -1855,3 +1855,7 @@ services/vault.ts flushes settings before each source command; services/file-rel
 silences native cancellation; routes/+page.svelte restores remote conflict
 selection on cancellation. No markup, CSS, theme token or new settings card
 is introduced in this extension. Unified verification is queued after70–72.
+
+## Command URL confirmation development (76–78)
+
+commands/url_open.rs now owns async source-bound URL execution, policy re-admission, OwnedOverrideContext and LaunchTarget cleanup. commands/vault_open.rs exposes confirm_url_command through the existing native modal primitive. platform/url_override.rs provides compile_entry_url_reviewed and its existing compatibility wrapper plus owned expansion/parser cleanup. services/vault.ts and EntryDetail capture source/view before settings flush; cancelled or stale operations never use the plain opener fallback. Shared display settings and bilingual labels expose the true-default desktop preference.76–78 is a bounded unverified overlay, not a live platform completion claim.

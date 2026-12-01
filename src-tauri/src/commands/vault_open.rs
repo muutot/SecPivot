@@ -210,6 +210,41 @@ async fn authorize_checked(
     file.authorize(true)
 }
 
+/// Shared native dialog for URL commands. Expanded entry values never enter
+/// the dialog text, renderer, or metadata. The returned flag is rechecked at launch.
+pub(crate) async fn confirm_url_command(
+    app: &tauri::AppHandle,
+    config: &ConfigStore,
+    vaults: &VaultSessions,
+    origin: &OpenOrigin,
+    program_label: Option<&str>,
+) -> Result<bool, String> {
+    origin.ensure_current(vaults)?;
+    let settings = config.get()?;
+    let enabled = settings.general.show_cmd_uri_confirm_dialog;
+    let english = settings.general.language == "en";
+    drop(settings);
+    if enabled {
+        let text = if english {
+            "This URL override will start an external program. Its arguments may contain entry data, including a password. Run the configured program?"
+        } else {
+            "此网址覆盖将启动外部程序。参数可能包含条目数据，包括密码。是否运行所配置的程序？"
+        };
+        let text = match program_label {
+            Some(label) if english => format!("Program: {label}\n\n{text}"),
+            Some(label) => format!("程序：{label}\n\n{text}"),
+            None => text.to_owned(),
+        };
+        let approved = prompt(app.clone(), text, origin.current.clone()).await?;
+        origin.ensure_current(vaults)?;
+        if !approved {
+            return Err(vault::open_file::CANCELLED.into());
+        }
+    }
+    origin.ensure_current(vaults)?;
+    Ok(enabled)
+}
+
 #[cfg(target_os = "windows")]
 async fn prompt(
     app: tauri::AppHandle,

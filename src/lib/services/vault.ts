@@ -236,7 +236,7 @@ interface VaultStore {
   getEntryUsername: (uuid: string) => Promise<string>;
   /** Resolve entry OverrideURL / global scheme overrides; `handled: true`
    *  means the backend already launched the command or URL. */
-  openEntryUrl: (uuid: string) => Promise<{ handled: boolean }>;
+  openEntryUrl: (uuid: string, whenCurrent?: () => boolean) => Promise<{ handled: boolean }>;
   /** KeePass `Entry → Data Exchange → Copy Entry`: put the entries on the
    *  clipboard as a KDBX entry-exchange payload. The payload is built and
    *  written entirely in the backend (it is binary, so the renderer cannot
@@ -1831,9 +1831,24 @@ export const vault: VaultStore = {
 
   /** Resolve the KeePass URL override chain on the backend. Returns whether
    *  the backend handled the launch; if false, the caller opens the plain URL. */
-  async openEntryUrl(uuid: string): Promise<{ handled: boolean }> {
+  async openEntryUrl(uuid: string, whenCurrent?: () => boolean): Promise<{ handled: boolean }> {
     if (isTauriRuntime()) {
-      return invokeSession<{ handled: boolean }>("open_entry_url", { uuid });
+      const sessionId = captureSessionId();
+      const epoch = captureSessionEpoch(sessionId);
+      const admitted = () =>
+        currentSessionEpoch(sessionId) === epoch &&
+        activeSessionId === sessionId &&
+        (!whenCurrent || whenCurrent());
+      if (!admitted()) throw new Error("URL_OPEN_CANCELLED");
+      await appSettings.flush(true);
+      if (!admitted()) throw new Error("URL_OPEN_CANCELLED");
+      const result = await invokeSession<{ handled: boolean }>(
+        "open_entry_url",
+        { uuid },
+        sessionId,
+      );
+      if (!admitted()) throw new Error("URL_OPEN_CANCELLED");
+      return result;
     }
     return { handled: false };
   },
