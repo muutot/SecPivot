@@ -1,3 +1,9 @@
+History-retention172 development (unverified): serialize.rs count/size retention
+and single-version deletion now use History::retain_indices instead of cloning
+and rebuilding snapshots with add_entry. Retained bodies/order/nesting remain
+exact; attachment reindex and existing candidate transactions still own removal.
+No current content/time/IPC changes; see docs/OLD-HISTORY-MAINTENANCE.md.
+
 Old-history170 development (unverified): maintenance offer adds historyDays with
 365 fallback; oldHistory accepts optional historyDays (0–3650 integer), both
 Tauri/Rust and TS agree. Candidate remembers native MaintenanceHistoryDays,

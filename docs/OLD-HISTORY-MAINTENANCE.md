@@ -39,3 +39,9 @@ and worker/persistence guards. Results report historical-version count and save
 guidance; existing result-dialog preference remains independent of confirmation.
 TextField/ModalShell/Feedback/Button and settings markup reuse all existing CSS
 and tokens. Actual runtime/visual/official evidence remains pending.
+
+172 adopts the same index-only retention in existing count/size retention and
+single-version deletion helpers. Surviving nested histories are preserved;
+membership/order/cap decisions and attachment reindex ownership are retained.
+The old rebuild-through-add_entry path flattened those survivors. No new history
+or timestamp is created. This extension awaits the next unified regression.

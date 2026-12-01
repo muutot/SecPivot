@@ -491,20 +491,15 @@ pub(crate) fn history_cap(meta: &Meta) -> usize {
 }
 
 /// Drop the oldest snapshots until the history fits within the cap. The
-/// crate exposes no mutable access to the history, so it is rebuilt with the
-/// newest `cap` snapshots preserved in their original order.
+/// index-only retention API preserves the newest `cap` snapshots in their
+/// original order, including their complete nested bodies.
 pub(crate) fn trim_entry_history(entry: &mut EntryMut<'_>, cap: usize) {
     if let Some(history) = entry.history.as_mut() {
         let current = history.get_entries();
         if current.len() <= cap {
             return;
         }
-        let kept: Vec<Entry> = current.iter().take(cap).cloned().collect();
-        let mut trimmed = History::default();
-        for snapshot in kept.into_iter().rev() {
-            trimmed.add_entry(snapshot);
-        }
-        entry.history = Some(trimmed);
+        history.retain_indices(|index| index < cap);
         entry.reindex_attachment_history();
     }
 }
@@ -528,24 +523,16 @@ pub(crate) fn trim_entry_history_by_size(
         return;
     }
     // Newest-first index list; pop the oldest until within budget.
-    let mut kept: Vec<usize> = (0..snapshot_sizes.len()).collect();
+    let mut kept = snapshot_sizes.len();
     let mut running = total;
-    while running > budget && !kept.is_empty() {
-        if let Some(oldest) = kept.pop() {
-            running -= snapshot_sizes[oldest];
-        }
+    while running > budget && kept > 0 {
+        kept -= 1;
+        running -= snapshot_sizes[kept];
     }
     // An individual snapshot may exceed the whole budget. KeePass removes it
     // too; a zero budget must never retain old secret values.
     if let Some(history) = entry.history.as_mut() {
-        let all: Vec<Entry> = history.get_entries().to_vec();
-        let mut rebuilt = History::default();
-        for &index in kept.iter().rev() {
-            if let Some(snapshot) = all.get(index) {
-                rebuilt.add_entry(snapshot.clone());
-            }
-        }
-        entry.history = Some(rebuilt);
+        history.retain_indices(|index| index < kept);
         entry.reindex_attachment_history();
     }
 }
@@ -560,18 +547,7 @@ pub(crate) fn delete_history_entry(entry: &mut EntryMut<'_>, index: usize) -> bo
     if index >= history.get_entries().len() {
         return false;
     }
-    let kept: Vec<Entry> = history
-        .get_entries()
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| *i != index)
-        .map(|(_, snapshot)| snapshot.clone())
-        .collect();
-    let mut rebuilt = History::default();
-    for snapshot in kept.into_iter().rev() {
-        rebuilt.add_entry(snapshot);
-    }
-    entry.history = Some(rebuilt);
+    history.retain_indices(|original_index| original_index != index);
     entry.reindex_attachment_history();
     true
 }

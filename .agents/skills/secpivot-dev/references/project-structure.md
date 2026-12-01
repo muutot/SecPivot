@@ -1,3 +1,9 @@
+History-retention172 development (unverified): serialize.rs count/size retention
+and single-version deletion now use History::retain_indices instead of cloning
+and rebuilding snapshots with add_entry. Retained bodies/order/nesting remain
+exact; attachment reindex and existing candidate transactions still own removal.
+No current content/time/IPC changes; see docs/OLD-HISTORY-MAINTENANCE.md.
+
 Old-history171 development (unverified): shared DatabaseMaintenanceDialog adds
 a bounded TextField day draft and guarded confirmation. Page offers restore
 native historyDays, capture accepted days before asynchronous settings flush,
