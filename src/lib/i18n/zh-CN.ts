@@ -1182,6 +1182,8 @@ export const zhCN = {
   "search.saveCurrent": "保存当前条件",
   "search.clear": "清除筛选",
   "search.apply": "应用",
+  "search.rememberOptionsNote": "应用后记住字段范围和筛选开关，关键词和标签条件不会自动保存。",
+  "search.resetOptions": "重置字段范围和开关",
   "welcome.noRemoteDb":
     "远程目录连接成功，但该目录下没有数据库文件（.kdbx）。请确认对象前缀指向包含数据库文件的目录，或切换到“新建”在此目录创建数据库",
   "welcome.pickRemoteFile": "请选择远程数据库文件",

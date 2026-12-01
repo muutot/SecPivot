@@ -1,3 +1,10 @@
+Advanced-search103-105 development (unverified): existing AdvancedSearchDialog
+adds a bilingual shared settings-note and field Button for local options reset.
+Its existing body, scopes, toggles, saved-search list and footer remain compact;
+Apply/Cancel/Clear use the same shared Button/ModalShell controls. No separate
+settings route or toggle is added. Actual dark/light/custom and320px runtime
+checks are pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Auto-Type transforms100-102 development (unverified): EntryEditorDialog's
 existing field hint describes upper/lower and strict Base64/Hex decoders.
 No settings flag or panel control is added. Existing terminal-text/parameter

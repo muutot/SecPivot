@@ -1,3 +1,10 @@
+Advanced-search103-105 development remembers applied field scope and switches
+in general.lastUsedSearchOptions; keywords/tags are never saved automatically.
+Current-view query takes precedence; Cancel leaves preferences unchanged, local
+Reset retains keywords/tags and Clear resets remembered options and view filters.
+Full last-used KeePass profile/search semantics and combined persistence/runtime
+verification remain open; see docs/ADVANCED-SEARCH-OPTIONS.md. No broad TODO is checked.
+
 Display fonts94-96 combined verification is complete for the bounded local-font
 implementation: frontend1006,1388 fully exercised non-provider native tests,
 replay29, options38/30 and24 actual-component theme/locale/width cases. Two

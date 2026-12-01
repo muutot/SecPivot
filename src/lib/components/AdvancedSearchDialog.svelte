@@ -3,6 +3,11 @@
   import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
   import { appSettings } from "$lib/services/settings";
+  import {
+    DEFAULT_SEARCH_OPTIONS,
+    initialSearchQuery,
+    normalizeSearchOptions,
+  } from "$lib/utils/advanced-search-options";
   import { t, type I18nKey } from "$lib/i18n";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
@@ -20,7 +25,7 @@
 
   // The dialog is mounted per open, so the query is captured once.
   // svelte-ignore state_referenced_locally
-  const captured = initialQuery;
+  const captured = initialSearchQuery(initialQuery, get(appSettings).general.lastUsedSearchOptions);
   let text = $state(captured?.text ?? "");
   let field = $state<SearchFieldScope>(captured?.field ?? "all");
   let regex = $state(captured?.regex ?? false);
@@ -87,7 +92,7 @@
   ];
 
   function apply(): void {
-    onapply({
+    const query: AdvancedSearchQuery = {
       text,
       field,
       regex,
@@ -96,7 +101,24 @@
       onlyFavorites,
       tags,
       requireQualityCheck,
-    });
+    };
+    appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
+    onapply(query);
+    onclose();
+  }
+
+  function resetOptions(): void {
+    field = DEFAULT_SEARCH_OPTIONS.field;
+    regex = DEFAULT_SEARCH_OPTIONS.regex;
+    exclude = DEFAULT_SEARCH_OPTIONS.exclude;
+    onlyExpired = DEFAULT_SEARCH_OPTIONS.onlyExpired;
+    onlyFavorites = DEFAULT_SEARCH_OPTIONS.onlyFavorites;
+    requireQualityCheck = DEFAULT_SEARCH_OPTIONS.requireQualityCheck;
+  }
+
+  function clear(): void {
+    appSettings.updateGeneral("lastUsedSearchOptions", { ...DEFAULT_SEARCH_OPTIONS });
+    onclear();
     onclose();
   }
 </script>
@@ -173,6 +195,10 @@
       </div>
     </div>
     <div class="block">
+      <p class="settings-note">{t(lang, "search.rememberOptionsNote")}</p>
+      <Button variant="field" onclick={resetOptions}>{t(lang, "search.resetOptions")}</Button>
+    </div>
+    <div class="block">
       <span class="label">{t(lang, "search.savedTitle")}</span>
       {#each savedSearches as search (search.name)}
         <div class="saved-row">
@@ -209,12 +235,7 @@
     </div>
   {/snippet}
   {#snippet actions()}
-    <Button
-      onclick={() => {
-        onclear();
-        onclose();
-      }}
-    >
+    <Button onclick={clear}>
       {t(lang, "search.clear")}
     </Button>
     <Button onclick={onclose}>{t(lang, "common.cancel")}</Button>

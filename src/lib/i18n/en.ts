@@ -1261,6 +1261,9 @@ export const en: Record<I18nKey, string> = {
   "search.saveCurrent": "Save current conditions",
   "search.clear": "Clear filters",
   "search.apply": "Apply",
+  "search.rememberOptionsNote":
+    "Apply remembers the field scope and switches. Keywords and tags are not saved automatically.",
+  "search.resetOptions": "Reset field scope and switches",
   "welcome.noRemoteDb":
     "Remote directory connected, but it holds no database files (.kdbx). Check that the prefix points at a directory with databases, or switch to “New” to create one here",
   "welcome.pickRemoteFile": "Pick a remote database file",

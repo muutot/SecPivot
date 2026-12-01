@@ -1,3 +1,10 @@
+Advanced-search103-105 development remembers applied field scope and switches
+in general.lastUsedSearchOptions; keywords/tags are never saved automatically.
+Current-view query takes precedence; Cancel leaves preferences unchanged, local
+Reset retains keywords/tags and Clear resets remembered options and view filters.
+Full last-used KeePass profile/search semantics and combined persistence/runtime
+verification remain open; see docs/ADVANCED-SEARCH-OPTIONS.md. No broad TODO is checked.
+
 Auto-Type transforms100-102 development adds u/upper/l/lower and strict UTF-8
 base64-dec/hex-dec enhancements to the existing terminal-text T-CONV compiler.
 Complete current-culture/contextual .NET casing and Raw/recursive SprEngine are

@@ -1,3 +1,10 @@
+Advanced-search103-105 theme-token gate (development, unverified): the existing
+AdvancedSearchDialog composes shared Button variant field and settings-note in
+its existing block wrapper. It adds no CSS declaration, metric, font, palette,
+token alias or replacement control. Existing ModalShell owns overflow and
+focus; actual themes, locale and320px checks belong to the sole verifier.
+See docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Auto-Type transforms100-102 development (unverified): only the existing
 entry-editor field hint's localized text changes. Its markup, styles, fonts,
 tokens and compact wrapping remain; actual longer-hint theme/narrow checks are
