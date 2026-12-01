@@ -226,7 +226,7 @@
     {
       "path": "src/format/xml_db/mod.rs",
       "upstream_sha256": "8915a76daf1ef7d6b74d884af69b3bcbee7198a4a55366152abb0d955e28cc7e",
-      "patched_sha256": "bd49cafc30b6b39bc1fdaf47749ffe69b89abbf828910404a0fac2127efc1c9d"
+      "patched_sha256": "f73adefdd7f890285d5e5f3cccbdd763afabf30256fd5c0e67d8b030128e8060"
     },
     {
       "path": "src/format/xml_db/tags.rs",

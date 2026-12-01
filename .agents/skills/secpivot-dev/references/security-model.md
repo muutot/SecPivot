@@ -1,3 +1,10 @@
+Tag157 development (unverified): the shared vendor to_xml checks group/current/
+nested-history tags before owned serialization copies, refusing delimiter/trim/
+singleton-empty reload loss with a content-free error and no source mutation.
+First-party atomic publication/rollback remains authoritative; native target/
+state and official/round-trip evidence await the designated combined verifier.
+See docs/TAG-STORAGE-INTEGRITY.md; no settings/IPC or automatic repair is added.
+
 Auto-Type145 development (unverified): regex replacement parses complete source
 parameters before read-only field resolution, preserves terminal text escaping,
 and refuses HOTP/nested/key parameters. Pattern4096 bytes, regex/DFA size and

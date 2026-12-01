@@ -3386,14 +3386,13 @@ index e5916178..1a3d8441 100644
 +                0x4e, 0x4f
 +            ]
 diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
-index 2591836e..8d2848e7 100644
 --- a/src/format/xml_db/mod.rs
 +++ b/src/format/xml_db/mod.rs
-@@ -27 +27,2 @@ use crate::{
+@@ -27 +27,2 @@
 -        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta, timestamp::Timestamp,
 +        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta,
 +        timestamp::Timestamp,
-@@ -41,0 +43,34 @@ pub fn parse_xml(
+@@ -41,0 +43,34 @@
 +/// PlainXml CustomData values are text, even if they happen to be Base64.
 +/// Keep KDBX's legacy typed decoder isolated from this import boundary.
 +pub(crate) fn parse_plain_inner_xml(
@@ -3428,13 +3427,46 @@ index 2591836e..8d2848e7 100644
 +    Ok(kdbx.xml_to_db(inner_decryptor, header_attachments)?)
 +}
 +
-@@ -62,5 +96,0 @@ pub fn to_xml(
+@@ -55,0 +91,30 @@
++/// Refuse a lossy tag serialization without changing the loaded database.
++#[cfg(feature = "save_kdbx4")]
++fn validate_tag_storage(db: &crate::db::Database) -> Result<(), DatabaseSaveError> {
++    let validate = |tags: &[String]| -> Result<(), DatabaseSaveError> {
++        if (tags.len() == 1 && tags[0].is_empty())
++            || tags.iter().any(|tag| {
++                tag.trim() != tag || tag.chars().any(|c| tags::TAG_DELIMITERS.contains(c))
++            })
++        {
++            return Err(std::io::Error::new(
++                std::io::ErrorKind::InvalidData,
++                "Database contains tags that cannot round-trip in KDBX XML",
++            )
++            .into());
++        }
++        Ok(())
++    };
++    for group in db.groups.values() {
++        validate(&group.tags)?;
++    }
++    let mut pending: Vec<&crate::db::Entry> = db.entries.values().collect();
++    while let Some(entry) = pending.pop() {
++        validate(&entry.tags)?;
++        if let Some(history) = &entry.history {
++            pending.extend(history.get_entries());
++        }
++    }
++    Ok(())
++}
++
+@@ -62,5 +127,2 @@
 -    let kdbx = KeePassFile::db_to_xml(db, inner_encryptor)?;
 -    let xml = quick_xml::se::to_string_with_root("KeePassFile", &kdbx)?
 -        .as_bytes()
 -        .to_vec();
 -
-@@ -74,0 +105,62 @@ pub fn to_xml(
++    // Check before constructing owned attachment/XML/protected-field copies.
++    validate_tag_storage(db)?;
+@@ -74,0 +137,62 @@
 +    // In-memory IDs may have gaps after deletion. KDBX4 binary Ref values
 +    // address positions in this exact header array, not the original IDs.
 +    let dense_ids: HashMap<usize, usize> = attachments
@@ -3497,7 +3529,9 @@ index 2591836e..8d2848e7 100644
 +    }
 +    .into_bytes();
 +
-@@ -86,0 +179,161 @@ struct KeePassFile {
+@@ -84,0 +209,161 @@
++}
++
 +/// PlainXml reuses the complete KDBX model and its single dense attachment map.
 +/// Only the controlled serializer's field protection and date encodings change;
 +/// arbitrary user field contents are never interpreted as XML or timestamps.
@@ -3657,13 +3691,11 @@ index 2591836e..8d2848e7 100644
 +        Some(b"DeletedObject") => name == b"DeletionTime",
 +        _ => false,
 +    }
-+}
-+
-@@ -94 +347,2 @@ impl KeePassFile {
+@@ -94 +379,2 @@
 -        let mut db = crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
 +        let mut db =
 +            crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
-@@ -154,3 +408,6 @@ impl KeePassFile {
+@@ -154,3 +440,6 @@
 -        self.root
 -            .group
 -            .xml_to_db_handle(db.root_mut(), &attachments, &custom_icons, inner_decryptor)?;
@@ -3673,9 +3705,9 @@ index 2591836e..8d2848e7 100644
 +            &custom_icons,
 +            inner_decryptor,
 +        )?;
-@@ -159,0 +417 @@ impl KeePassFile {
+@@ -159,0 +449 @@
 +        db.rebuild_attachment_references();
-@@ -183,3 +441,6 @@ impl KeePassFile {
+@@ -183,3 +473,6 @@
 -                    #[allow(clippy::indexing_slicing)] // We just checked that the index is in bounds
 -                    if let Some(crate::db::Icon::Custom(icon_id)) =
 -                        entry.history.as_ref().and_then(|h| h.entries[i].icon.as_ref())
@@ -3685,13 +3717,13 @@ index 2591836e..8d2848e7 100644
 +                        .history
 +                        .as_ref()
 +                        .and_then(|h| h.entries[i].icon.as_ref())
-@@ -211 +472,4 @@ impl KeePassFile {
+@@ -211 +504,4 @@
 -    fn db_to_xml(db: &crate::db::Database, inner_cipher: &mut dyn Cipher) -> Result<Self, CryptographyError> {
 +    fn db_to_xml(
 +        db: &crate::db::Database,
 +        inner_cipher: &mut dyn Cipher,
 +    ) -> Result<Self, CryptographyError> {
-@@ -307,0 +572,73 @@ mod tests {
+@@ -307,0 +604,73 @@
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_plain_xml_keeps_empty_protected_and_literal_date_named_fields() {
@@ -3765,7 +3797,8 @@ index 2591836e..8d2848e7 100644
 +        assert!(db.export_plain_xml().is_err());
 +        assert_eq!(db, before);
 +    }
-@@ -313,0 +651,117 @@ mod tests {
+@@ -312,0 +682,117 @@
++
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_kdbx_scalar_writer_rejects_illegal_text_and_keys() {
@@ -3882,31 +3915,30 @@ index 2591836e..8d2848e7 100644
 +        let entry = root.entries().next().unwrap();
 +        assert_eq!(entry.get("Reference"), Some("synthetic\nline\ntail"));
 +    }
-+
-@@ -320 +774,4 @@ mod tests {
+@@ -320 +806,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -327 +784,2 @@ mod tests {
+@@ -327 +816,2 @@
 -            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +            0x0e, 0x0f,
-@@ -338 +796,2 @@ mod tests {
+@@ -338 +828,2 @@
 -                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                    .unwrap(),
-@@ -342 +801,2 @@ mod tests {
+@@ -342 +833,2 @@
 -        let serialized = quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
 +        let serialized =
 +            quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
-@@ -373 +833,3 @@ mod tests {
+@@ -373 +865,3 @@
 -        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
 +        let mut cipher = crate::config::InnerCipherConfig::Plain
 +            .get_cipher(&[])
 +            .unwrap();
-@@ -376 +838,2 @@ mod tests {
+@@ -376 +870,2 @@
 -        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects).unwrap();
 +        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
 +            .unwrap();

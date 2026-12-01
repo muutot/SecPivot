@@ -88,12 +88,44 @@ pub enum ParseXmlError {
     Unprotect(#[from] UnprotectError),
 }
 
+/// Refuse a lossy tag serialization without changing the loaded database.
+#[cfg(feature = "save_kdbx4")]
+fn validate_tag_storage(db: &crate::db::Database) -> Result<(), DatabaseSaveError> {
+    let validate = |tags: &[String]| -> Result<(), DatabaseSaveError> {
+        if (tags.len() == 1 && tags[0].is_empty())
+            || tags.iter().any(|tag| {
+                tag.trim() != tag || tag.chars().any(|c| tags::TAG_DELIMITERS.contains(c))
+            })
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Database contains tags that cannot round-trip in KDBX XML",
+            )
+            .into());
+        }
+        Ok(())
+    };
+    for group in db.groups.values() {
+        validate(&group.tags)?;
+    }
+    let mut pending: Vec<&crate::db::Entry> = db.entries.values().collect();
+    while let Some(entry) = pending.pop() {
+        validate(&entry.tags)?;
+        if let Some(history) = &entry.history {
+            pending.extend(history.get_entries());
+        }
+    }
+    Ok(())
+}
+
 #[cfg(feature = "save_kdbx4")]
 #[allow(clippy::type_complexity)]
 pub fn to_xml(
     db: &crate::db::Database,
     inner_encryptor: &mut dyn Cipher,
 ) -> Result<(Vec<u8>, Vec<crate::db::Value<Vec<u8>>>), DatabaseSaveError> {
+    // Check before constructing owned attachment/XML/protected-field copies.
+    validate_tag_storage(db)?;
     let mut attachments: Vec<(usize, Value<Vec<u8>>)> = db
         .attachments
         .iter()

@@ -1,3 +1,10 @@
+Tag157 development (unverified): vendor to_xml refuses nonrepresentable modeled
+group/current/history tags before output construction, preserving extant tag
+arrays and returning a fixed content-free save error. Delimiter/trim/singleton
+empty cases are explicit; normalization/remediation stays open. Existing DTO/
+schemas and first-party publication/rollback are unchanged. See
+docs/TAG-STORAGE-INTEGRITY.md; combined native/round-trip evidence is pending.
+
 Native-search142–144 development (unverified): main-only
 validate_advanced_search_query reuses Matcher::new without a vault read, with
 one worker-owned validation permit. A copied-query service timeout and exact

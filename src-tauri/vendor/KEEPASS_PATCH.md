@@ -105,7 +105,15 @@ Only these upstream files are changed:
   candidate publication/rollback, persistence and credential resolution.
 - `src/format/xml_db/mod.rs`: reconstruct attachment ownership on load and map
   every current/history `Binary Ref` to the exact dense inner-header position on
-  save. Missing references fail before destination publication. Serialize raw CR
+  save. Missing references fail before destination publication.
+  The157 development overlay refuses nonrepresentable tags before constructing
+  owned serialization copies: delimiter-bearing, surrounding-whitespace and
+  singleton-empty tags would change on reload. It scans all modeled groups and
+  current/nested history entries without mutating them, with one content-free
+  error. Existing atomic publication stays first-party; normalization/remediation
+  and actual save/reopen evidence remain delegated. See
+  `docs/TAG-STORAGE-INTEGRITY.md` in the repository root for exact boundaries.
+  Serialize raw CR
   as XML character references so text values/keys retain their line endings.
   The model emits text rather than CDATA; literal entity strings and protected
   base64 remain intact, and the reader still applies standard raw-CR normalization.
