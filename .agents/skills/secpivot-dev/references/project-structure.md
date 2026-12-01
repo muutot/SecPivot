@@ -1,3 +1,11 @@
+Context-menu147 development (unverified): ContextMenu recursively renders up to
+eight row depths with one expanded index path; leaves alone dispatch. Its shared
+ViewportMenuShell capture handler still owns keys/outside/Tab/focus. Each level
+reuses MenuItem/flip/clamp/liquidGlass; optics are decorative and scrolling belongs
+to submenu-content to preserve fixed descendant positioning. Source-array/identity
+focus guards and nested pointer/keyboard behavior await the sole batch verifier.
+See docs/NESTED-CONTEXT-MENUS.md; no new settings or theme tokens.
+
 Auto-Type145–146 development (unverified): values.rs recognizes T-REPLACE-RX;
 values/regex_replace.rs owns optional replacement, .NET-style dollar templates
 and shared finite match/work admission. transforms.rs shares source parsing and

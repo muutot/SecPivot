@@ -1,3 +1,10 @@
+Context-menu147 theme gate (development, unverified): recursive rows reuse the
+existing MenuItem and cascade dimensions/tokens. Cascade optics move onto a
+pointer-inert decorative pseudo-element, and content alone scrolls, following
+the existing ViewportMenuShell pattern so fixed deeper menus escape clipping.
+No new palette/font/token/row style is added. Nested keyboard/pointer ownership,
+long/narrow/liquid/resize previews remain delegated; see docs/NESTED-CONTEXT-MENUS.md.
+
 Search-profile138 development (unverified): dialog/menu sort display copies
 through one locale-aware numeric comparator; persisted order and exact-name
 identity remain independent. Shared MenuItem labels wrap long unbroken names

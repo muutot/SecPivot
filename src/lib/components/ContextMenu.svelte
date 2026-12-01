@@ -1,6 +1,6 @@
 <script lang="ts">
   import { liquidGlass } from "$lib/utils/liquid-glass";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import type { IconName } from "$lib/components/AppIcon.svelte";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import ViewportMenuShell from "$lib/components/ViewportMenuShell.svelte";
@@ -32,9 +32,58 @@
 
   let { x, y, items, onclose, onaction }: Props = $props();
 
-  /** id of the currently expanded cascade submenu. */
-  let openSubmenu = $state<string | null>(null);
+  /** One expanded index path; sibling branches cannot remain open. */
+  let openSubmenu = $state.raw<number[]>([]);
   const menuId = $props.id();
+  const maxDepth = 8;
+
+  $effect(() => {
+    // Rebuilt source rows cannot reuse a previous branch's numeric path.
+    items;
+    untrack(() => {
+      let submenu = document.activeElement?.closest<HTMLElement>(".submenu");
+      if (submenu?.id.startsWith(`${menuId}-`)) {
+        let ancestor = submenu.parentElement?.closest<HTMLElement>(".submenu");
+        while (ancestor) {
+          submenu = ancestor;
+          ancestor = submenu.parentElement?.closest<HTMLElement>(".submenu");
+        }
+        const owner = submenu.parentElement?.querySelector<HTMLButtonElement>('button[role^="menuitem"]');
+        const root = submenu.closest<HTMLElement>(".viewport-menu");
+        const next = owner && !owner.disabled ? owner : root && (menuItems(root)[0] ?? root);
+        if (next) focusMenuItem(next);
+      }
+      openSubmenu = [];
+    });
+  });
+
+  function expanded(path: number[]): boolean {
+    return path.length <= openSubmenu.length
+      && path.every((index, depth) => openSubmenu[depth] === index);
+  }
+
+  function toggle(item: ContextMenuItem, path: number[]): void {
+    if (item.disabled) return;
+    if (item.children?.length) {
+      if (path.length >= maxDepth) return;
+      openSubmenu = expanded(path) ? path.slice(0, -1) : path;
+    } else dispatch(item.id);
+  }
+
+  function anchorItem(anchor: HTMLElement): { item: ContextMenuItem; path: number[] } | null {
+    const encoded = anchor.dataset.submenuPath;
+    if (!encoded || !/^\d+(?:-\d+)*$/.test(encoded)) return null;
+    const path = encoded.split("-").map(Number);
+    if (path.length >= maxDepth) return null;
+    let list = items;
+    let item: ContextMenuItem | undefined;
+    for (const index of path) {
+      item = list[index];
+      if (!item) return null;
+      list = item.children ?? [];
+    }
+    return item ? { item, path } : null;
+  }
 
   let s = $state($appSettings);
   $effect(() => {
@@ -47,57 +96,70 @@
   const lang = $derived(s.general.language);
 
   function close(): void {
-    openSubmenu = null;
+    openSubmenu = [];
     onclose();
   }
 
   function dispatch(id: string): void {
-    openSubmenu = null;
+    openSubmenu = [];
     onaction(id);
   }
 
-  function hoverItem(event: PointerEvent, item: ContextMenuItem): void {
+  function hoverItem(event: PointerEvent, item: ContextMenuItem, path: number[]): void {
     const anchor = event.currentTarget as HTMLElement;
     const active = document.activeElement as HTMLElement | null;
-    const oldSubmenu = active?.closest<HTMLElement>(".submenu");
+    let oldSubmenu = active?.closest<HTMLElement>(".submenu");
     // Removing a keyboard-focused child must not strand focus on BODY when
     // the pointer opens a sibling or closes the cascade.
     if (
       oldSubmenu &&
-      oldSubmenu.parentElement !== anchor &&
+      !anchor.contains(active) &&
       oldSubmenu.closest(".viewport-menu") === anchor.closest(".viewport-menu")
     ) {
-      const next = item.disabled ? oldSubmenu.parentElement : anchor;
+      // Find the owner at this exact level before removing deeper descendants.
+      const level = anchor.closest('[role="menu"]');
+      while (oldSubmenu && oldSubmenu.parentElement?.closest('[role="menu"]') !== level)
+        oldSubmenu = oldSubmenu.parentElement?.closest<HTMLElement>(".submenu") ?? null;
+      const next = item.disabled ? oldSubmenu?.parentElement : anchor;
       const button = next?.querySelector<HTMLButtonElement>('button[role^="menuitem"]');
       if (button) focusMenuItem(button);
     }
-    openSubmenu = item.children?.length && !item.disabled ? item.id : null;
+    if (item.children?.length && !item.disabled && path.length < maxDepth) {
+      if (!expanded(path)) openSubmenu = path;
+    } else openSubmenu = path.slice(0, -1);
   }
 
   function navigateSubmenu(event: KeyboardEvent): boolean {
     const target = event.target as HTMLElement;
     const button = target.closest<HTMLButtonElement>('button[role^="menuitem"]');
-    const anchor = target.closest<HTMLElement>(".submenu-anchor");
-    if (!anchor) return false;
-    const parent = anchor.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
-    if (button !== parent) {
-      if (parent && (event.key === "ArrowLeft" || event.key === "Escape")) {
-        openSubmenu = null;
-        focusMenuItem(parent);
+    const anchor = button?.parentElement;
+    const current = anchor ? anchorItem(anchor) : null;
+    if (event.key === "ArrowLeft" || event.key === "Escape") {
+      if (current && expanded(current.path)) {
+        openSubmenu = current.path.slice(0, -1);
+        focusMenuItem(button!);
         return true;
       }
-      return false;
+      const owner = target.closest<HTMLElement>(".submenu")?.parentElement;
+      const ownerItem = owner && anchorItem(owner);
+      const parent = owner?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+      if (!ownerItem || !parent) return false;
+      openSubmenu = ownerItem.path.slice(0, -1);
+      focusMenuItem(parent);
+      return true;
     }
-    if (!button || button.disabled || !["ArrowRight", "Enter", " "].includes(event.key))
+    if (!anchor || !button || button.disabled || !["ArrowRight", "Enter", " "].includes(event.key))
       return false;
-    const item = items.find((item) => item.id === anchor.dataset.submenuOwner);
-    if (!item?.children?.length) return false;
-    openSubmenu = item.id;
+    if (!current?.item.children?.length) return false;
+    const opened = current.path;
+    const sourceItems = items;
+    openSubmenu = opened;
     void tick().then(() => {
       // A close, Tab, outside focus or unmount must defeat delayed child focus.
-      if (!button.isConnected || openSubmenu !== item.id || document.activeElement !== button)
+      if (!button.isConnected || items !== sourceItems || openSubmenu !== opened || document.activeElement !== button)
         return;
-      const submenu = anchor.querySelector<HTMLElement>('[role="menu"]');
+      const submenu = Array.from(anchor.children)
+        .find((child) => child.getAttribute("role") === "menu") as HTMLElement | undefined;
       if (submenu) focusMenuItem(menuItems(submenu)[0] ?? submenu);
     });
     return true;
@@ -132,27 +194,24 @@
   }
 </script>
 
-<ViewportMenuShell
-  {x}
-  {y}
-  onclose={close}
-  ariaLabel={t(lang, "menu.contextMenu")}
-  {navigateSubmenu}
->
-  {#snippet children()}
-    {#each items as item, index}
-      {@const hasChildren = Boolean(item.children?.length)}
+{#snippet rows(list: ContextMenuItem[], ancestors: number[])}
+    {#each list as item, index (item.id)}
+      {@const path = [...ancestors, index]}
+      {@const hasChildren = Boolean(item.children?.length) && path.length < maxDepth}
+      {@const isExpanded = hasChildren && expanded(path)}
+      {@const submenuId = `${menuId}-${path.join("-")}`}
       <div
         class="submenu-anchor"
         role="none"
         data-submenu-owner={item.id}
-        onpointerenter={(event) => hoverItem(event, item)}
+        data-submenu-path={path.join("-")}
+        onpointerenter={(event) => hoverItem(event, item, path)}
         onfocusin={(event) => {
           if (
             (event.target as HTMLElement).parentElement === event.currentTarget &&
-            openSubmenu !== item.id
+            !expanded(path)
           )
-            openSubmenu = null;
+            openSubmenu = path.slice(0, -1);
         }}
       >
         <MenuItem
@@ -160,26 +219,23 @@
           role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
           checked={item.checked ?? false}
           destructive={item.destructive}
-          disabled={item.disabled}
-          submenuId={hasChildren ? `${menuId}-${index}` : undefined}
-          expanded={openSubmenu === item.id}
-          onclick={() =>
-            hasChildren
-              ? (openSubmenu = openSubmenu === item.id ? null : item.id)
-              : dispatch(item.id)}
+          disabled={item.disabled || (Boolean(item.children?.length) && path.length >= maxDepth)}
+          submenuId={hasChildren ? submenuId : undefined}
+          expanded={isExpanded}
+          onclick={() => toggle(item, path)}
         >
           {#snippet leading()}<AppIcon name={item.icon} size={15} />{/snippet}
           {#if hasChildren}
             {#snippet trailing()}
-              <span class="submenu-chevron" class:open={openSubmenu === item.id}>
+              <span class="submenu-chevron" class:open={isExpanded}>
                 <AppIcon name="chevron-right" size={12} />
               </span>
             {/snippet}
           {/if}
         </MenuItem>
-        {#if hasChildren && openSubmenu === item.id}
+        {#if hasChildren && isExpanded}
           <div
-            id={`${menuId}-${index}`}
+            id={submenuId}
             class="submenu"
             role="menu"
             aria-label={item.label}
@@ -187,23 +243,23 @@
             use:submenuFlip
             use:liquidGlass
           >
-            {#each item.children as child (child.id)}
-              <MenuItem
-                label={child.label}
-                role={child.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-                checked={child.checked ?? false}
-                destructive={child.destructive}
-                disabled={child.disabled}
-                onclick={() => dispatch(child.id)}
-              >
-                {#snippet leading()}<AppIcon name={child.icon} size={15} />{/snippet}
-              </MenuItem>
-            {/each}
+            <div class="submenu-content">
+              {@render rows(item.children ?? [], path)}
+            </div>
           </div>
         {/if}
       </div>
     {/each}
-  {/snippet}
+{/snippet}
+
+<ViewportMenuShell
+  {x}
+  {y}
+  onclose={close}
+  ariaLabel={t(lang, "menu.contextMenu")}
+  {navigateSubmenu}
+>
+  {#snippet children()}{@render rows(items, [])}{/snippet}
 </ViewportMenuShell>
 
 <style>
@@ -218,16 +274,32 @@
     min-width: min(190px, calc(100vw - 16px));
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);
+    padding: 0;
+    border: 1px solid var(--glass-surface-border, var(--border-color));
+    border-radius: var(--settings-control-radius, 6px);
+    background: var(--glass-menu-base, var(--surface-bg));
+    box-shadow: var(--glass-surface-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
+  }
+
+  /* Optics must not make fixed descendants relative to a scrollable cascade. */
+  .submenu::before {
+    content: var(--glass-menu-decoration, none);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--glass-surface-fill, var(--surface-bg));
+    backdrop-filter: var(--liquid-refraction-filter, var(--glass-filter, none));
+  }
+
+  .submenu-content {
+    max-height: calc(100dvh - 18px);
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-color) transparent;
     padding: 4px;
-    border: 1px solid var(--glass-surface-border, var(--border-color));
-    border-radius: var(--settings-control-radius, 6px);
-    background: var(--glass-surface-fill, var(--surface-bg));
-    backdrop-filter: var(--liquid-refraction-filter, var(--glass-filter, none));
-    box-shadow: var(--glass-surface-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
   }
 
   .submenu-chevron {
