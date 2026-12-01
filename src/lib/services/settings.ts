@@ -753,6 +753,7 @@ function normalizeSavedSearches(searches: SavedSearch[] | undefined): SavedSearc
         ...(fields === undefined ? {} : { fields }),
         text: search.query?.text ?? "",
         regex: Boolean(search.query?.regex),
+        matchAllTerms: search.query?.matchAllTerms === true,
         caseSensitive: search.query?.caseSensitive === true,
         exclude: Boolean(search.query?.exclude),
         onlyExpired: Boolean(search.query?.onlyExpired),

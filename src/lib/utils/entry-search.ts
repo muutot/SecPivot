@@ -8,6 +8,9 @@ export const SEARCH_FIELD_SCOPES: readonly SearchFieldScope[] = Object.freeze([
   "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath",
 ]);
 const searchFieldScopes = new Set<string>(SEARCH_FIELD_SCOPES);
+export const DEFAULT_PUBLIC_SEARCH_FIELDS: readonly SearchFieldScope[] = Object.freeze([
+  "title", "username", "url", "notes", "tags", "custom",
+]);
 
 /** Undefined keeps the legacy exclusive scope; an empty selection is deliberate. */
 export function normalizeSearchFieldSelection(value: unknown): SearchFieldScope[] | undefined {
@@ -15,6 +18,33 @@ export function normalizeSearchFieldSelection(value: unknown): SearchFieldScope[
   return [...new Set(value.filter((field): field is SearchFieldScope =>
     typeof field === "string" && field !== "all" && searchFieldScopes.has(field),
   ))];
+}
+
+export interface AdvancedSearchTerm {
+  text: string;
+  negative: boolean;
+}
+
+/** KeePass simple-term separators/quotes, bounded for interactive public search. */
+export function parseAdvancedSearchTerms(value: string): AdvancedSearchTerm[] | null {
+  if (value.length > 4096 || value.includes("\0")) return null;
+  const terms: AdvancedSearchTerm[] = [];
+  let text = "";
+  let quoted = false;
+  const push = (): void => {
+    if (!text) return;
+    const negative = text.length >= 2 && text.startsWith("-");
+    terms.push({ text: negative ? text.slice(1) : text, negative });
+    text = "";
+  };
+  for (const char of value) {
+    if (char === '"') quoted = !quoted;
+    else if (!quoted && (char === " " || char === "\t" || char === "\r" || char === "\n")) push();
+    else text += char;
+    if (terms.length > 128) return null;
+  }
+  push();
+  return terms.length > 128 ? null : terms;
 }
 
 /** Public metadata from the candidate entry's actual parent group. */
@@ -32,6 +62,8 @@ export interface AdvancedSearchQuery {
   fields?: SearchFieldScope[];
   /** Treat `text` as a regular expression (invalid regex matches nothing). */
   regex: boolean;
+  /** Opt-in KeePass simple terms; regex always keeps its whole-pattern behavior. */
+  matchAllTerms?: boolean;
   /** KeePass CaseSensitive; defaults to case-insensitive matching. */
   caseSensitive?: boolean;
   /** Invert the text rule (exclude matching entries). */
@@ -74,10 +106,17 @@ export function prepareAdvancedSearch(
   query: AdvancedSearchQuery,
   now: number = Date.now(),
 ): PreparedAdvancedSearch {
-  const fields = normalizeSearchFieldSelection(query.fields) ?? [query.field];
+  const useTerms = query.matchAllTerms === true && !query.regex;
+  const fields: readonly SearchFieldScope[] = normalizeSearchFieldSelection(query.fields)
+    ?? (useTerms && query.field === "all" ? DEFAULT_PUBLIC_SEARCH_FIELDS : [query.field]);
+  const parsedTerms = useTerms ? parseAdvancedSearchTerms(query.text) : null;
   const requiredTags = splitTags(query.tags);
   const text = query.text.trim();
   const caseSensitive = query.caseSensitive === true;
+  const terms = parsedTerms?.map((term) => ({
+    ...term,
+    text: caseSensitive ? term.text : term.text.toLowerCase(),
+  })).sort((left, right) => right.text.length - left.text.length);
   const onlyExpired = query.onlyExpired === true;
   const excludeExpired = query.excludeExpired === true;
   let pattern: RegExp | null = null;
@@ -110,6 +149,25 @@ export function prepareAdvancedSearch(
       if (requiredTags.length > 0) {
         const entryTags = splitTags(entry.tags ?? "");
         if (!requiredTags.every((tag) => entryTags.includes(tag))) return false;
+      }
+      if (useTerms) {
+        if (!terms) return false; // Budget/invalid-input refusal is never inverted.
+        if (terms.length === 0) return true;
+        const candidates: string[] = [];
+        for (const scope of fields) {
+          const value = entryFieldText(entry, scope, group);
+          candidates.push(caseSensitive ? value : value.toLowerCase());
+          if (scope === "uuid") {
+            const compactUuid = value.replaceAll("-", "");
+            if (/^[0-9a-f]{32}$/i.test(compactUuid)) {
+              candidates.push(caseSensitive ? compactUuid.toUpperCase() : compactUuid.toLowerCase());
+            }
+          }
+        }
+        const matched = terms.every((term) =>
+          candidates.some((value) => value.includes(term.text)) !== term.negative,
+        );
+        return query.exclude ? !matched : matched;
       }
       if (text.length === 0) return true;
       if (patternInvalid) return query.exclude;

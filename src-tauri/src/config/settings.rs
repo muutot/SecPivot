@@ -337,6 +337,7 @@ pub struct AdvancedSearchQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fields: Option<Vec<String>>,
     pub regex: bool,
+    pub match_all_terms: bool,
     pub case_sensitive: bool,
     pub exclude: bool,
     pub only_expired: bool,
@@ -354,6 +355,7 @@ impl Default for AdvancedSearchQuery {
             field: "all".into(),
             fields: None,
             regex: false,
+            match_all_terms: false,
             case_sensitive: false,
             exclude: false,
             only_expired: false,
@@ -381,6 +383,7 @@ pub struct LastUsedSearchOptions {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fields: Option<Vec<String>>,
     pub regex: bool,
+    pub match_all_terms: bool,
     pub case_sensitive: bool,
     pub exclude: bool,
     pub only_expired: bool,
@@ -396,6 +399,7 @@ impl Default for LastUsedSearchOptions {
             field: "all".into(),
             fields: None,
             regex: false,
+            match_all_terms: false,
             case_sensitive: false,
             exclude: false,
             only_expired: false,

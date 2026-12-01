@@ -6,6 +6,7 @@ export interface LastUsedSearchOptions {
   field: SearchFieldScope;
   fields?: SearchFieldScope[];
   regex: boolean;
+  matchAllTerms: boolean;
   caseSensitive: boolean;
   exclude: boolean;
   onlyExpired: boolean;
@@ -18,6 +19,7 @@ export interface LastUsedSearchOptions {
 export const DEFAULT_SEARCH_OPTIONS: Readonly<LastUsedSearchOptions> = Object.freeze({
   field: "all",
   regex: false,
+  matchAllTerms: false,
   caseSensitive: false,
   exclude: false,
   onlyExpired: false,
@@ -52,6 +54,7 @@ export function normalizeSearchOptions(
         : base.field,
     ...(fields === undefined ? {} : { fields }),
     regex: bool("regex"),
+    matchAllTerms: bool("matchAllTerms"),
     caseSensitive: bool("caseSensitive"),
     exclude: bool("exclude"),
     onlyExpired: bool("onlyExpired"),

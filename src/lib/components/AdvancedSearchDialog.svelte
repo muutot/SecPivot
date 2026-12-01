@@ -1,7 +1,11 @@
 <script lang="ts">
   import { get } from "svelte/store";
   import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-search";
-  import { normalizeSearchFieldSelection } from "$lib/utils/entry-search";
+  import {
+    DEFAULT_PUBLIC_SEARCH_FIELDS,
+    normalizeSearchFieldSelection,
+    parseAdvancedSearchTerms,
+  } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
   import { appSettings } from "$lib/services/settings";
   import {
@@ -32,6 +36,7 @@
   let multipleFields = $state(captured.fields !== undefined);
   let fields = $state<SearchFieldScope[]>(captured.fields ?? []);
   let regex = $state(captured?.regex ?? false);
+  let matchAllTerms = $state(captured.matchAllTerms ?? false);
   let caseSensitive = $state(captured?.caseSensitive ?? false);
   let exclude = $state(captured?.exclude ?? false);
   let onlyExpired = $state(captured?.onlyExpired ?? false);
@@ -40,6 +45,7 @@
   let onlyFavorites = $state(captured?.onlyFavorites ?? false);
   let tags = $state(captured?.tags ?? "");
   let requireQualityCheck = $state(captured?.requireQualityCheck ?? false);
+  const termsInvalid = $derived(matchAllTerms && !regex && parseAdvancedSearchTerms(text) === null);
 
   let settings = $state(get(appSettings));
   $effect(() => {
@@ -59,6 +65,7 @@
     multipleFields = selection !== undefined;
     fields = selection ?? [];
     regex = search.query.regex;
+    matchAllTerms = search.query.matchAllTerms === true;
     caseSensitive = search.query.caseSensitive ?? false;
     exclude = search.query.exclude;
     onlyExpired = search.query.onlyExpired ?? false;
@@ -77,6 +84,7 @@
       field,
       ...(multipleFields ? { fields: [...fields] } : {}),
       regex,
+      matchAllTerms,
       caseSensitive,
       exclude,
       onlyExpired,
@@ -114,7 +122,7 @@
     multipleFields = !multipleFields;
     if (multipleFields) {
       fields = field === "all"
-        ? ["title", "username", "url", "notes", "tags", "custom"]
+        ? [...DEFAULT_PUBLIC_SEARCH_FIELDS]
         : [field];
     }
   }
@@ -125,6 +133,7 @@
       field,
       ...(multipleFields ? { fields: [...fields] } : {}),
       regex,
+      matchAllTerms,
       caseSensitive,
       exclude,
       onlyExpired,
@@ -144,6 +153,7 @@
     multipleFields = false;
     fields = [];
     regex = DEFAULT_SEARCH_OPTIONS.regex;
+    matchAllTerms = DEFAULT_SEARCH_OPTIONS.matchAllTerms;
     caseSensitive = DEFAULT_SEARCH_OPTIONS.caseSensitive;
     exclude = DEFAULT_SEARCH_OPTIONS.exclude;
     onlyExpired = DEFAULT_SEARCH_OPTIONS.onlyExpired;
@@ -208,6 +218,16 @@
         <button
           type="button"
           class="toggle"
+          class:active={matchAllTerms && !regex}
+          aria-pressed={matchAllTerms && !regex}
+          disabled={regex}
+          onclick={() => (matchAllTerms = !matchAllTerms)}
+        >
+          {t(lang, "search.matchAllTerms")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
           class:active={caseSensitive}
           aria-pressed={caseSensitive}
           onclick={() => (caseSensitive = !caseSensitive)}
@@ -223,6 +243,11 @@
           {t(lang, "search.exclude")}
         </button>
       </div>
+      {#if matchAllTerms && !regex}
+        <p class="settings-note" class:warn={termsInvalid}>
+          {t(lang, termsInvalid ? "search.termsInvalid" : "search.termsNote")}
+        </p>
+      {/if}
     </div>
     <div class="block">
       <span class="label">{t(lang, "search.tagsLabel")}</span>

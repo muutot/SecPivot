@@ -1,3 +1,11 @@
+Advanced-search121–123 development (unverified): false-default matchAllTerms
+adds bounded quoted/negative AND terms over public scopes; regex keeps the whole
+pattern. TS/Rust last-used/named contracts and actual dialog draft actions carry
+the flag, without automatic keyword/tag persistence. Parser uses four official
+ASCII separators and quote grouping;4096 UTF-16 units/128 terms/NUL refusal are
+explicit limits. No CSS/token is added. See docs/ADVANCED-SEARCH-TERMS.md;
+this work is outside the103–120 freeze and awaits a later combined gate.
+
 Advanced-search118–120 development (unverified): optional finite fields arrays
 combine public scopes with OR then one inversion. TS/Rust preserve legacy absent
 selection and explicit empty arrays. Prepared needsGroupPath controls lazy path
