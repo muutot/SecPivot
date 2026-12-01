@@ -21,11 +21,24 @@ The service never returns input/pattern contents. Browser calls fail closed.
 
 The dialog shows the shared busy Apply button while checking. It binds the exact
 draft identity (all conditions and range) and a component generation/disposal
-guard; edits, Cancel/Clear, source replacement or unmount defeat a late result.
+guard. Every dialog close entry (Cancel, ModalShell Escape/close, successful Apply
+or accepted Clear) synchronously marks the component disposed and advances its
+generation before notifying `onclose`. Pending validation then cannot call
+`onapply`, change validation feedback or write last-used options, even when the
+caller delays unmount. Retired Apply/Clear and duplicate close calls are refused;
+`onapply`/`onclear` returning false retains the current draft for retry. Actual
+unmount keeps its existing disposal guard, and draft edits invalidate feedback.
 Native rejection preserves the draft, active filter and last-used options and
 shows fixed localized guidance. The page's source/range acceptance still runs
 after successful syntax validation. The existing JS checks own public-only
 preview queries; no new JS regex execution deadline is claimed.
+
+The main page already clears its exact draft identity synchronously on close and
+rejects stale Apply/Clear callbacks, including source replacement. That caller
+guard protects the page before actual component destruction. Synchronous dialog
+retirement additionally protects standalone or other callers that delay unmount;
+this is not evidence of a filter/preference failure in the guarded main page.
+Renderer retirement does not cancel the existing native worker or its permit.
 
 Direct menu Find retains native matching's existing rejection/error path; explicit
 named Save retains its own frontend syntax gate and can store a native-unsupported

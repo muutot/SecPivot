@@ -84,6 +84,13 @@
   let validationGeneration = 0;
   let disposed = false;
   onDestroy(() => { disposed = true; validationGeneration++; });
+  function closeDialog(): void {
+    if (disposed) return;
+    // Retire pending validation before a caller can defer the actual unmount.
+    disposed = true;
+    validationGeneration++;
+    onclose();
+  }
   function draftIdentity(): string {
     return JSON.stringify({ text, tags, field, multipleFields, fields, regex, matchAllTerms,
       caseSensitive, exclude, onlyExpired, excludeExpired, ignoreGroupSearching,
@@ -207,7 +214,7 @@
     }
     if (onapply(query, range) === false) return;
     appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
-    onclose();
+    closeDialog();
   }
 
   function resetOptions(): void {
@@ -228,9 +235,10 @@
   }
 
   function clear(): void {
+    if (disposed) return;
     if (onclear() === false) return;
     appSettings.updateGeneral("lastUsedSearchOptions", { ...DEFAULT_SEARCH_OPTIONS });
-    onclose();
+    closeDialog();
   }
 </script>
 
@@ -240,7 +248,7 @@
   size="medium"
   scrollable
   closeOnEscape
-  {onclose}
+  onclose={closeDialog}
 >
   {#snippet children()}
     <div class="block">
@@ -473,7 +481,7 @@
     <Button onclick={clear}>
       {t(lang, "search.clear")}
     </Button>
-    <Button onclick={onclose}>{t(lang, "common.cancel")}</Button>
+    <Button onclick={closeDialog}>{t(lang, "common.cancel")}</Button>
     <Button variant="primary" busy={nativeValidating} disabled={nativeValidating || Boolean(inputError) || (nativeSelected && !nativeAvailable)} onclick={apply}>{t(lang, "search.apply")}</Button>
   {/snippet}
 </ModalShell>
