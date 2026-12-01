@@ -1,5 +1,6 @@
 import type { ThemeColors } from "./theme";
 import type { AdvancedSearchQuery } from "$lib/utils/entry-search";
+import type { LastUsedSearchOptions } from "$lib/utils/advanced-search-options";
 
 export type ThemeMode = "dark" | "light" | "liquid-dark" | "liquid-light" | "custom";
 export type WindowEffect = "off" | "acrylic" | "mica";
@@ -408,6 +409,8 @@ export interface GeneralSettings {
   entryColumns: EntryColumnState[];
   /** Named advanced-search queries. */
   savedSearches: SavedSearch[];
+  /** KeePass LastUsedProfile purpose; only field code and switches persist. */
+  lastUsedSearchOptions: LastUsedSearchOptions;
   /** Legacy separator flag; normalized from listGrouping for old consumers. */
   showGroupSeparators: boolean;
   /** KeePass ListGrouping; Auto groups virtual and subgroup views. */

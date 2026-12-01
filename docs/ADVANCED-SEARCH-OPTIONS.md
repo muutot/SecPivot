@@ -1,0 +1,74 @@
+# Last used advanced-search options103–105 (development, unverified)
+
+Advanced search restores the last applied field scope and filter switches when
+opened without an active query. An existing current-view query always wins;
+remembered settings prepare the dialog and never automatically activate a filter
+on startup, unlock or database open.
+
+## Official reference and bounded behavior
+
+Read-only local KeePass2.x-VS2022 sources were inspected:
+`KeePass/App/Configuration/AceSearch.cs` defines LastUsedProfile/UserProfiles;
+`KeePass/Forms/SearchForm.cs` restores LastUsedProfile and records the profile
+on close. `KeePass/App/Configuration/AppConfigEx.cs::RemoveSensitiveInfo` removes
+last search text during config serialization and restores it afterward.
+
+SecPivot remembers options on Apply, keeping Cancel and unmount free of writes.
+It additionally excludes tag-condition text from automatic persistence. Its
+current search scopes remain unchanged; complete KeePass SearchParameters,
+multiple simultaneous field toggles, XPath/history/password/dereference modes,
+last-canceled-profile behavior and client interoperability are not claimed.
+Explicit named saved searches retain their existing deliberate Save behavior.
+
+## Settings contract
+
+`general.lastUsedSearchOptions` contains only:
+
+| Field | Default | Values |
+| --- | --- | --- |
+| field | all | all/title/username/url/notes/tags/custom |
+| regex | false | boolean |
+| exclude | false | boolean |
+| onlyExpired | false | boolean |
+| onlyFavorites | false | boolean |
+| requireQualityCheck | false | boolean |
+
+TS utilities construct fresh whitelisted objects and normalize strict booleans
+with a normalized caller fallback. Unknown properties, including text/tags,
+are dropped before store publication and persistence. Rust has an independent
+container-defaulted struct with identical fields. Old configs default safely;
+invalid field strings normalize to all; wrong JSON types retain serde errors.
+Native serialization cannot emit unknown input properties. No new command,
+vault schema, credential field or search-value fetch is introduced.
+
+The existing settings debounce/flush/native response/cross-window normalization
+path persists these options. Saving options is separate from applying a query;
+there is no disk-write promise before results appear. Reset-all settings restores
+the options with the rest of the normal defaults.
+
+## Dialog behavior and theme gate
+
+The mounted dialog captures the current query or saved options once. With no
+current query, keyword/tags start empty. Named Load changes only the local draft;
+Apply stores the finite options and applies the complete current-view query.
+Reset field scope and switches restores local defaults while retaining keyword
+and tags; Cancel discards that draft. Clear filters clears the view and resets
+remembered options. External setting updates do not overwrite an open draft.
+
+A bilingual note explains automatic retention and its text boundary. Reset uses
+the shared field Button inside the existing block; the note uses settings-note.
+No CSS, token, color, density, font or modal/focus implementation changes.
+
+## Required combined evidence
+
+The designated verifier should exercise defaults/old-config reload, strict
+bool/field fallback, fresh object ownership, unknown text/tags stripping,
+ConfigStore save/reopen and the actual frontend store across reload/storage
+updates. Verify current query precedence, no automatic active filter, Apply,
+Cancel, named Load, draft Reset and Clear without keyword/tag persistence.
+Inspect actual mounted dialog controls in three themes, both locales and
+1280/320px, including keyboard focus/Escape and existing named-search actions.
+Run the next unified integration gate with neighboring settings work; do not
+repeat a build for individual switches. Product checks and formatting remain
+pending the sole verifier. Native WebView and complete KeePass search semantics
+remain open; no broad TODO is checked from the new config field alone.

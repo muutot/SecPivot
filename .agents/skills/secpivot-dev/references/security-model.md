@@ -1,3 +1,11 @@
+Advanced-search103-105 development (unverified): only enumerated field codes
+and boolean switches are remembered automatically. Keyword and tag conditions
+stay in the existing current-view query; explicit named saved searches retain
+their existing user-requested behavior. Whitelisted TS serialization and typed
+native config drop extra properties such as text/tags. No secret read, password
+search scope, clipboard/provider access or logging is added. Cancel/unmount
+has no preference write. See docs/ADVANCED-SEARCH-OPTIONS.md for pending evidence.
+
 Auto-Type transforms100-102 development (unverified): decoded/case output is
 terminal escaped text, with fixed mode parsing before resolution and unchanged
 HOTP/keys/nested conversion refusal. Partial Base64 decode bytes and Hex/URI

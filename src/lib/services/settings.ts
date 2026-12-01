@@ -1,5 +1,6 @@
 import { writable, get } from "svelte/store";
 import { normalizeListGrouping } from "$lib/utils/list-grouping";
+import { DEFAULT_SEARCH_OPTIONS, normalizeSearchOptions } from "$lib/utils/advanced-search-options";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AppSettings,
@@ -289,6 +290,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   showEntriesOfSubGroups: false,
   entryColumns: DEFAULT_ENTRY_COLUMNS,
   savedSearches: [],
+  lastUsedSearchOptions: { ...DEFAULT_SEARCH_OPTIONS },
   showGroupSeparators: true,
   listGrouping: "auto",
   entrySelGroupSel: true,
@@ -1060,6 +1062,10 @@ export function normalizeSettings(
       fallback.general.customThemes,
     ),
     savedSearches: normalizeSavedSearches(g.savedSearches),
+    lastUsedSearchOptions: normalizeSearchOptions(
+      g.lastUsedSearchOptions,
+      fallback.general.lastUsedSearchOptions,
+    ),
     fontSizes: {
       ...fallback.general.fontSizes,
       ...(g.fontSizes ?? {}),
@@ -1877,6 +1883,9 @@ export const appSettings: AppSettingsStore = {
         ...s.general,
         [key]: key === "savedSearches" ? normalizeSavedSearches(value as SavedSearch[]) : value,
       };
+      if (key === "lastUsedSearchOptions") {
+        general.lastUsedSearchOptions = normalizeSearchOptions(value, s.general.lastUsedSearchOptions);
+      }
       if (key === "recentFilesMax" || key === "recentFiles" || key === "recentFileNames") {
         general.recentFilesMax = normalizeRecentFilesMax(general.recentFilesMax, s.general.recentFilesMax);
         general.recentFiles = normalizeRecentFiles(general.recentFiles, general.recentFilesMax);

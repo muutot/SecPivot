@@ -1,3 +1,12 @@
+Advanced-search103-105 development (unverified): general.lastUsedSearchOptions
+stores only field (all/title/username/url/notes/tags/custom) plus strict booleans
+regex/exclude/onlyExpired/onlyFavorites/requireQualityCheck. TS/Rust defaults
+are all/false. Old config container defaults remain; TS normalizes a caller
+fallback and whitelists properties, native invalid field resets to all and
+wrong JSON types are serde errors. updateGeneral normalizes atomically before
+publishing/persisting. Search text/tags never enter this new settings object.
+See docs/ADVANCED-SEARCH-OPTIONS.md; save/reload checks are pending.
+
 Auto-Type transforms100-102 development (unverified): T-CONV adds fixed
 u/upper/l/lower, base64-dec and hex-dec modes to the same resolver/terminal-output
 contract. No IPC/config schema changes. Strict decoded UTF-8, shared budgets and

@@ -364,6 +364,31 @@ pub struct SavedSearch {
     pub query: AdvancedSearchQuery,
 }
 
+/// Last applied advanced-search switches; no keyword or tag condition is stored.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LastUsedSearchOptions {
+    pub field: String,
+    pub regex: bool,
+    pub exclude: bool,
+    pub only_expired: bool,
+    pub only_favorites: bool,
+    pub require_quality_check: bool,
+}
+
+impl Default for LastUsedSearchOptions {
+    fn default() -> Self {
+        Self {
+            field: "all".into(),
+            regex: false,
+            exclude: false,
+            only_expired: false,
+            only_favorites: false,
+            require_quality_check: false,
+        }
+    }
+}
+
 /// Per-item visibility for secondary toolbar/window actions.
 /// `true` = show directly on the main toolbar (or window chrome);
 /// `false` = inside the More menu (or hidden for window buttons).
@@ -620,6 +645,8 @@ pub struct GeneralSettings {
     pub entry_columns: Vec<EntryColumnState>,
     /// Named advanced-search queries.
     pub saved_searches: Vec<SavedSearch>,
+    /// Mirrors KeePass LastUsedProfile without retaining search text/tags.
+    pub last_used_search_options: LastUsedSearchOptions,
 }
 
 /// Resizable pane widths of the main view: group tree, detail panel, and the
@@ -723,6 +750,7 @@ impl Default for GeneralSettings {
             global_auto_type_shortcut: String::new(),
             entry_columns: default_entry_columns(),
             saved_searches: Vec::new(),
+            last_used_search_options: LastUsedSearchOptions::default(),
         }
     }
 }
@@ -1991,6 +2019,12 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
 
     config.general.entry_columns = normalize_entry_columns(config.general.entry_columns);
     config.general.saved_searches = normalize_saved_searches(config.general.saved_searches);
+    if !matches!(
+        config.general.last_used_search_options.field.as_str(),
+        "all" | "title" | "username" | "url" | "notes" | "tags" | "custom"
+    ) {
+        config.general.last_used_search_options.field = "all".into();
+    }
     config.general.group_separator_color = valid_hex(&config.general.group_separator_color, "");
     config.general.alternating_row_color = valid_hex(&config.general.alternating_row_color, "");
 

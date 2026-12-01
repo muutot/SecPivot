@@ -1,3 +1,11 @@
+Advanced-search103-105 development (unverified): utils/advanced-search-options.ts
+owns finite options/defaults/strict normalization and initial-query selection.
+services/settings.ts owns lastUsedSearchOptions persistence; native config
+mirrors it. AdvancedSearchDialog restores options only when the current view
+has no active query; Apply remembers switches, Cancel leaves them unchanged,
+Reset is a local draft action and Clear resets current filters/saved options.
+No new IPC or native search service. See docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Auto-Type transforms100-102 development (unverified): the existing
 values/transforms.rs owns streaming Unicode case output, strict Base64/Hex
 decode and a shared borrowed UTF-8 result helper. Parent values.rs, entry
