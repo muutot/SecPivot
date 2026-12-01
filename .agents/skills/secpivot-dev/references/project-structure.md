@@ -1,3 +1,7 @@
+Context-menu source replacement uses a pre-update effect to retire expanded
+paths and transfer owned focus before old rows leave the DOM. This timing is
+part of the next combined source-reorder regression, not runtime evidence.
+
 Menu150 development (unverified): menu-keyboard.ts owns finite transient label
 typeahead for the current menu level, with750ms/128-unit prefix admission and
 repeat-letter cycling. It focuses only enabled matching rows and never dispatches;

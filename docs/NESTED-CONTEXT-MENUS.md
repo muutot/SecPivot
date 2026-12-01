@@ -21,9 +21,11 @@ expanded path identity and the original parent focus before acting.
 Pointer entry preserves a currently open descendant branch when entering its
 ancestor. Changing branches transfers any focus in the removed descendants to
 the enabled sibling, or its previous owner when hovering a disabled sibling.
-Source-array replacement returns focus to the surviving top owner before
-clearing the old path; numeric positions cannot open a reordered profile's
-previous branch. Instance-scoped IDs use index paths only for rendered ARIA
+Source-array replacement uses a pre-update effect to return focus to the top
+owner before the old rows leave the DOM, or the root's first enabled row when
+that owner is disabled. It then clears the old path; numeric positions cannot
+open a reordered profile's previous branch. Instance-scoped IDs use index paths
+only for rendered ARIA
 ownership. Leaf action identity remains the caller's exact action ID.
 
 ## Surface and theme ownership

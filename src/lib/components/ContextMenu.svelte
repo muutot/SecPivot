@@ -39,8 +39,8 @@
   const menuId = $props.id();
   const maxDepth = 8;
 
-  $effect(() => {
-    // Rebuilt source rows cannot reuse a previous branch's numeric path.
+  $effect.pre(() => {
+    // Retire old paths and return owned focus before source rows leave the DOM.
     items;
     untrack(() => {
       let submenu = document.activeElement?.closest<HTMLElement>(".submenu");
@@ -52,7 +52,12 @@
         }
         const owner = submenu.parentElement?.querySelector<HTMLButtonElement>('button[role^="menuitem"]');
         const root = submenu.closest<HTMLElement>(".viewport-menu");
-        const next = owner && !owner.disabled ? owner : root && (menuItems(root)[0] ?? root);
+        const survives = (row: HTMLButtonElement): boolean => {
+          const id = row.parentElement?.dataset.submenuOwner;
+          return !row.disabled && items.some((item) => item.id === id && !item.disabled);
+        };
+        const next = owner && survives(owner) ? owner
+          : root && (menuItems(root).find(survives) ?? root);
         if (next) focusMenuItem(next);
       }
       openSubmenu = [];
