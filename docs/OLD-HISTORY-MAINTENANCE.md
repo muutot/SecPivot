@@ -29,3 +29,13 @@ save, secret IPC/logging, provider or system clipboard/input is added.
 
 Batch native/KDBX/rollback/resource and complete-command/actual-dialog evidence
 is delegated to the sole verifier. No TODO is checked from development.
+
+171 exposes oldHistory in the existing maintenance menu and shared confirmation
+dialog. The offer restores remembered days; the transient numeric draft rejects
+empty/fractional/exponent/out-of-range input. Preparing/working disables editing,
+and Run rechecks phase/readiness. Cancel changes no metadata. Accepted days are
+captured before strict settings flush/IPC, with existing view/epoch/revision/token
+and worker/persistence guards. Results report historical-version count and save
+guidance; existing result-dialog preference remains independent of confirmation.
+TextField/ModalShell/Feedback/Button and settings markup reuse all existing CSS
+and tokens. Actual runtime/visual/official evidence remains pending.

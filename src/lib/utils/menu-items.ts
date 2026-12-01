@@ -455,6 +455,12 @@ export function buildToolbarMenuItems({
           disabled: busy || !canMaintain,
         },
         {
+          id: "maintenance-old-history",
+          label: t(locale, "maintenance.oldHistory"),
+          icon: "clock",
+          disabled: busy || !canMaintain,
+        },
+        {
           id: "maintenance-empty-groups",
           label: t(locale, "maintenance.emptyGroups"),
           icon: "folder",

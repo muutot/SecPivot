@@ -1,3 +1,10 @@
+Old-history171 development (unverified): shared maintenance consent composes
+TextField numeric/control plus settings-row/label/note/warn for 0–3650 whole
+days. Invalid/empty/fractional/exponent drafts refuse Run; preparing/working
+disable editing. Cancel changes no database metadata. Results retain the
+existing hide-results preference and explicit save guidance. No application
+setting/CSS/primitive is added; see docs/OLD-HISTORY-MAINTENANCE.md.
+
 Tag-repair165 development (unverified): the shared maintenance dialog explains
 current/group/history tag-name changes before explicit repair confirmation and
 reports repaired-list counts with save guidance. Existing source/busy/config/

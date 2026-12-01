@@ -678,6 +678,12 @@ export const en: Record<I18nKey, string> = {
   "settings.showMaintenanceResultsDesc":
     "Shows the number removed or repaired in a dialog. Turning this off keeps completion messages and all maintenance confirmations.",
   "maintenance.title": "Database maintenance",
+  "maintenance.oldHistory": "Delete old history…",
+  "maintenance.oldHistoryConfirm": "Permanently remove historical versions at least the selected number of days old, including those in the recycle bin. Versions with missing modification dates and versions dated in the future stay. Current entries and retained histories stay unchanged. The chosen interval is remembered in this database; save to keep the changes.",
+  "maintenance.historyDays": "History age in days",
+  "maintenance.historyDaysNote": "0–3650 whole days. Zero removes history dated at or before the execution time; future versions stay. The cutoff is captured once when maintenance runs.",
+  "maintenance.historyDaysInvalid": "Enter a whole number from 0 to 3650.",
+  "maintenance.oldHistoryRemoved": "Removed {count} historical versions aged at least {days} days. Save the database to keep the interval and changes.",
   "maintenance.duplicateEntries": "Delete duplicate entries…",
   "maintenance.duplicateEntriesConfirm":
     "Permanently delete entries with identical standard/custom field values and attachment names/bytes, ignoring protection flags. Keeps the newest copy, preferring entries outside the recycle bin; equal dates keep the later entry in database order. History, tags, icons and Auto-Type settings are not compared or merged, so distinct versions or settings can be lost. Changes remain unsaved until you save the database.",

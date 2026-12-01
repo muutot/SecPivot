@@ -642,6 +642,12 @@ export const zhCN = {
   "settings.showMaintenanceResultsDesc":
     "使用弹窗显示清理或修复数量，关闭后仍显示完成提示并保留所有维护确认。",
   "maintenance.title": "数据库维护",
+  "maintenance.oldHistory": "删除旧历史…",
+  "maintenance.oldHistoryConfirm": "永久删除达到指定天数的历史版本，包括回收站中的历史。缺少修改日期及日期在未来的版本保留，当前条目及剩余历史不变。所选天数记入当前数据库，保存后保留本次修改。",
+  "maintenance.historyDays": "历史年龄（天）",
+  "maintenance.historyDaysNote": "输入 0–3650 的整数。0 删除不晚于执行时刻的历史，未来版本保留；执行时只捕获一次截止时刻。",
+  "maintenance.historyDaysInvalid": "请输入 0 到 3650 之间的整数。",
+  "maintenance.oldHistoryRemoved": "已删除 {count} 个达到 {days} 天的历史版本。请保存数据库以保留天数设置及本次修改。",
   "maintenance.duplicateEntries": "删除重复条目…",
   "maintenance.duplicateEntriesConfirm":
     "永久删除标准/自定义字段值、附件名称和字节相同的条目，忽略保护标志。保留最近修改的副本，优先保留回收站外条目；日期相同保留数据库顺序靠后的条目。不比较或合并历史、标签、图标和自动填充设置，因此可能丢失不同的版本或设置。修改需正常保存数据库后才写入文件。",

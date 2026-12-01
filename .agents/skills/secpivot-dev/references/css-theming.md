@@ -1,3 +1,9 @@
+Old-history171 theme gate (development, unverified): maintenance uses existing
+ModalShell/Feedback/Button/TextField control and settings-row/label/note/warn
+markup. Numeric field and long localized consent/results reuse established
+theme tokens and metrics; no CSS/token/font/dimension is introduced. Actual
+bilingual theme/narrow/keyboard evidence is delegated. See docs/OLD-HISTORY-MAINTENANCE.md.
+
 Tag-view168 theme gate (development, unverified): recursive MenuItem rows and
 separator, the existing toolbar search/clear controls and status-group-filter
 text carry the exact-tag view. Existing filter icon and semantic tokens/metrics

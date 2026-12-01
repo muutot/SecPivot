@@ -1,3 +1,9 @@
+Old-history171 development (unverified): shared DatabaseMaintenanceDialog adds
+a bounded TextField day draft and guarded confirmation. Page offers restore
+native historyDays, capture accepted days before asynchronous settings flush,
+and report deleted history counts with save guidance. Toolbar exposes oldHistory
+with existing desktop/writable/busy guards. See docs/OLD-HISTORY-MAINTENANCE.md.
+
 Old-history170 development (unverified): maintenance_history.rs plans top-level
 history indices using one UTC cutoff and bounded nested-tree admission, then
 retains surviving bodies in a private candidate and reindexes attachments.

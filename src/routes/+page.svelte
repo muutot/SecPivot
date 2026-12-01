@@ -253,6 +253,7 @@
     kind: DatabaseMaintenanceKind;
     phase: "confirm" | "result";
     count: number;
+    historyDays: number;
     busy: boolean;
     error: string;
   } | null>(null);
@@ -1703,6 +1704,7 @@
       kind,
       phase: "confirm" as const,
       count: 0,
+      historyDays: 365,
       busy: true,
       error: "",
     };
@@ -1718,6 +1720,8 @@
       if (!isCurrent()) return;
       prompt.token = offer.token;
       prompt.revision = offer.revision;
+      prompt.historyDays = Number.isInteger(offer.historyDays) && offer.historyDays! >= 0
+        && offer.historyDays! <= 3650 ? offer.historyDays! : 365;
     } catch {
       if (isCurrent()) prompt.error = t(settings.general.language, "maintenance.failed");
     } finally {
@@ -1725,7 +1729,7 @@
     }
   }
 
-  async function confirmDatabaseMaintenance(): Promise<void> {
+  async function confirmDatabaseMaintenance(historyDays?: number): Promise<void> {
     const prompt = maintenancePrompt;
     if (
       !prompt ||
@@ -1739,6 +1743,9 @@
       vault.getSessionEpoch(prompt.view.sessionId) !== prompt.epoch
     )
       return;
+    const days = prompt.kind === "oldHistory" ? historyDays ?? prompt.historyDays : undefined;
+    if (days !== undefined && (!Number.isInteger(days) || days < 0 || days > 3650)) return;
+    if (days !== undefined) prompt.historyDays = days;
     const operation = busyOperations.begin();
     busy = true;
     prompt.busy = true;
@@ -1750,7 +1757,7 @@
       busyOperations.isCurrent(operation);
     try {
       const result = await vault.callInSession(prompt.view.sessionId, () =>
-        vault.maintainDatabase(prompt.kind, prompt.revision, prompt.token),
+        vault.maintainDatabase(prompt.kind, prompt.revision, prompt.token, days),
       );
       if (!isCurrent()) return;
       await tick();
@@ -1760,7 +1767,7 @@
         selectedGroup = null;
       if (browseGroup !== null && !treeIndex?.groupByUuid.has(browseGroup)) browseGroup = null;
       const count = prompt.kind === "repairTags" ? (result.changed ?? 0) : result.deleted;
-      flash(t(settings.general.language, prompt.kind === "repairTags" ? "maintenance.repairedTags" : "maintenance.deleted", { count }));
+      flash(t(settings.general.language, prompt.kind === "repairTags" ? "maintenance.repairedTags" : prompt.kind === "oldHistory" ? "maintenance.oldHistoryRemoved" : "maintenance.deleted", { count, days: prompt.historyDays }));
       if (settings.general.showDbMaintenanceResultsDialog) {
         prompt.phase = "result";
         prompt.count = count;
@@ -3310,6 +3317,7 @@
     else if (id === "maintenance-empty-groups") void openDatabaseMaintenance("emptyGroups");
     else if (id === "maintenance-unused-icons") void openDatabaseMaintenance("unusedIcons");
     else if (id === "maintenance-repair-tags") void openDatabaseMaintenance("repairTags");
+    else if (id === "maintenance-old-history") void openDatabaseMaintenance("oldHistory");
     else if (id === "toggle-hide-passwords") {
       if (currentVault && !busy && !$fileReloadApplying && !isVaultClosePending()) {
         appSettings.updateSecurity("hidePasswordsMain", !settings.security.hidePasswordsMain);
@@ -4103,10 +4111,11 @@
     kind={maintenancePrompt.kind}
     phase={maintenancePrompt.phase}
     count={maintenancePrompt.count}
+    historyDays={maintenancePrompt.historyDays}
     busy={maintenancePrompt.busy}
     ready={Boolean(maintenancePrompt.token)}
     error={maintenancePrompt.error}
-    onconfirm={() => void confirmDatabaseMaintenance()}
+    onconfirm={(days) => void confirmDatabaseMaintenance(days)}
     onclose={() => {
       if (!maintenancePrompt?.busy || !maintenancePrompt.token) maintenancePrompt = null;
     }}
