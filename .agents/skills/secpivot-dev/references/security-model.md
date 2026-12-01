@@ -1,3 +1,9 @@
+Tag-view166 development (unverified): only public snapshot metadata is indexed.
+Iterative traversal and object/tag/UTF16/association limits refuse a partial menu;
+no field/secret read, logging, filesystem/provider/input or mutation is added.
+The WeakMap cache follows root lifetime, without whole-process erasure claims.
+See docs/TAG-FIND-MENU.md; verification is delegated.
+
 Tag-repair164 development (unverified): explicit native maintenance preflights
 all modeled tag lists within existing object/work/byte/deadline bounds plus
 4096 tags/list and64KiB/tag. Only a private candidate's invalid tag metadata is

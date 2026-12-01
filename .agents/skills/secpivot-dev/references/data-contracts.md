@@ -1,3 +1,9 @@
+Tag-view166 development (unverified): the transient public-tag index contains
+only existing group/current tags and entry IDs, including inherited tags and
+empty tagged groups. No DTO/config/IPC/persistence changes; native empty arrays
+remain authoritative. Exact-name JSON menu identity avoids query encoding loss.
+See docs/TAG-FIND-MENU.md; combined evidence is pending.
+
 Tag-repair164 development (unverified): maintenance adds RepairTags/repairTags
 and result.changed (zero for deletions; deleted zero for repair). The native
 maintenance_tags module preflights bounded group/current/nested-history tags,

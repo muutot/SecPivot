@@ -1,0 +1,30 @@
+# Find by tag166–168 (development, unverified)
+
+The pinned KeePass 2.59 `MainForm_Functions.cs` `UpdateTagsMenu` builds a
+naturally sorted current-database tag menu with entry counts. `ShowEntriesByTag`
+uses `PwGroup.FindEntriesByTag` recursively; `BuildEntryTagsDict` includes
+group tags with zero entries and counts inherited entry tags. Disabled-search
+groups, expired entries and the recycle bin are included in this explicit view.
+
+`tag-views.ts` builds a snapshot-owned public-metadata index. Group/current-entry
+tags and ancestor inheritance contribute; histories do not. Exact names remain
+case-sensitive, with a duplicate tag counted once per entry. Empty names have no
+action. Empty authoritative native arrays stay empty; legacy display strings use
+the existing editable-tag fallback. No tag, field, database or setting is changed.
+
+The iterative walk refuses cycles/reused group objects and incomplete resource
+work. Limits are two million objects/pending frames, 512 distinct menu tags,
+4096 tags per source list, 4096 UTF-16 units per name, one Mi-unit total tag input
+and one million entry/tag associations. Refusal returns no partial index. These
+finite counters do not prove wall-clock, total heap or native platform behavior.
+
+Menu identities encode exact names as JSON and re-resolve the current snapshot
+on dispatch. Literal quotes, spaces and separators do not become search syntax.
+Unlike KeePass's `NormalizeTag` at selection, this view preserves anomalous
+stored names until an explicit repair. Locale numeric ordering is the existing
+frontend presentation convention, not complete .NET natural-sort parity.
+
+167–168 connect the index to an exclusive transient result view and the shared
+Find submenu. No native command or configuration field is added. Batch tests,
+official synthetic comparisons, actual component themes/narrow/keyboard and
+source-change/refusal controls belong to the sole verifier. No TODO is checked.

@@ -1,3 +1,9 @@
+Tag-view166 development (unverified): utils/tag-views.ts owns a bounded iterative
+current/group/inherited public-tag and ID index cached by snapshot root. Exact
+JSON name identities and locale numeric display sorting are separate from query
+syntax. Refusal returns no partial result. Menu/filter wiring follows167–168;
+see docs/TAG-FIND-MENU.md.
+
 Tag-repair165 development (unverified): toolbar maintenance adds repair-tags
 through the shared DatabaseMaintenanceDialog and existing page/source/epoch/
 revision/service/config-flush path. Dialog count is generic; repair text reports
