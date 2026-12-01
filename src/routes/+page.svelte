@@ -209,7 +209,7 @@
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
   type AdvancedSearchDraft = {
     view: SessionViewToken;
-    epoch: number | undefined;
+    epoch: symbol | undefined;
     currentGroupUuid: string | null;
     groupUuid: string | null;
     range: SearchProfileRange;

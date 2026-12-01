@@ -7,6 +7,10 @@ exact draft. Apply/Clear require matching draft identity, continuous view,
 current session and unchanged vault epoch; old callbacks cannot change filters,
 remembered options or a later dialog. Close clears only its own draft identity.
 
+The captured epoch has type `symbol | undefined`, matching the read-only
+`vault.getSessionEpoch(sessionId)` lookup. The symbol is an opaque session-lifetime
+identity; ordinary numeric snapshot revisions do not replace it.
+
 Lock/close and active-session switching dispose the draft. The reactive source
 guard also disposes it after same-session replacement/reload changes the epoch,
 including A→B→A. Ordinary snapshot revision updates retain a draft when its view
