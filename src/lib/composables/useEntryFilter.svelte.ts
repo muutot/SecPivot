@@ -67,7 +67,8 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
       if (directGroup && group.uuid !== directGroup) continue;
       // The snapshot resolves inheritance over the whole tree. Scope only
       // selects candidate groups and must not reinterpret explicit settings.
-      if (searching && !group.enableSearching) continue;
+      if (searching && !group.enableSearching && advancedQuery?.ignoreGroupSearching !== true)
+        continue;
       for (const entry of group.entries) {
         if (excludeExpired) {
           const expires = entry.expires ? Date.parse(entry.expires) : NaN;

@@ -1,4 +1,4 @@
-# Advanced-search options103–108 (development, unverified)
+# Advanced-search options103–111 (development, unverified)
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -32,6 +32,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 | exclude | false | boolean |
 | onlyExpired | false | boolean |
 | excludeExpired | false | boolean |
+| ignoreGroupSearching | false | boolean |
 | onlyFavorites | false | boolean |
 | requireQualityCheck | false | boolean |
 
@@ -121,3 +122,28 @@ dates, stale flags, contradictory/empty queries, independent Quick Find settings
 strict defaults/normalization and actual narrow UI keyboard/toggle interactions.
 The saved-search handler fixture must supply excludeExpired along with
 caseSensitive without removing or weakening any previous assertion.
+
+## Explicit search-disabled group admission109 (development, unverified)
+
+KeePass SearchForm's Ignore group settings checkbox inversely sets
+SearchParameters.RespectEntrySearchingDisabled (default true). PwGroup.Search
+checks the effective inherited entry/group searching state before matching.
+SecPivot adds an inverse false-default ignoreGroupSearching switch to current
+and named advanced queries and the finite last-used options.
+
+The existing useEntryFilter consumes the snapshot's whole-tree resolved
+group.enableSearching. It bypasses this admission check only for an advanced
+query with ignoreGroupSearching exactly true. Quick Find and ordinary browsing
+retain their existing behavior. The candidate subtree remains the existing
+selected scope; this option does not bring excluded recycle-bin groups into All
+entries or mutate any saved group, inheritance state or Auto-Type policy.
+Text/case/expiration/quality/tag filters continue to apply after admission.
+
+The compact toggle row reuses existing chrome with bilingual labels and
+aria-pressed. Load/Save/Apply/local Reset/Clear and native config round-trips
+carry the switch; no automatic active query, secret read, new IPC or CSS is
+added. The next batch should execute actual useEntryFilter against inherited
+disabled/enabled descendants, direct/All/subtree scopes, false/string/true
+admission, empty/current advanced conditions and unchanged Quick Find behavior,
+plus strict persistence and actual dialog interactions. Its legacy saved-search
+handler fixture additionally needs the ignoreGroupSearching draft binding.

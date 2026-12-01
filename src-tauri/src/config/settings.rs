@@ -339,6 +339,7 @@ pub struct AdvancedSearchQuery {
     pub exclude: bool,
     pub only_expired: bool,
     pub exclude_expired: bool,
+    pub ignore_group_searching: bool,
     pub only_favorites: bool,
     pub tags: String,
     pub require_quality_check: bool,
@@ -354,6 +355,7 @@ impl Default for AdvancedSearchQuery {
             exclude: false,
             only_expired: false,
             exclude_expired: false,
+            ignore_group_searching: false,
             only_favorites: false,
             tags: String::new(),
             require_quality_check: false,
@@ -378,6 +380,7 @@ pub struct LastUsedSearchOptions {
     pub exclude: bool,
     pub only_expired: bool,
     pub exclude_expired: bool,
+    pub ignore_group_searching: bool,
     pub only_favorites: bool,
     pub require_quality_check: bool,
 }
@@ -391,6 +394,7 @@ impl Default for LastUsedSearchOptions {
             exclude: false,
             only_expired: false,
             exclude_expired: false,
+            ignore_group_searching: false,
             only_favorites: false,
             require_quality_check: false,
         }

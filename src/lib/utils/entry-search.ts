@@ -16,6 +16,8 @@ export interface AdvancedSearchQuery {
   onlyExpired?: boolean;
   /** KeePass ExcludeExpired; independent of the Quick Find preference. */
   excludeExpired?: boolean;
+  /** Inverse of KeePass RespectEntrySearchingDisabled; explicit advanced search only. */
+  ignoreGroupSearching?: boolean;
   /** Keep only favorites. */
   onlyFavorites?: boolean;
   /** Require every listed tag (comma/space separated) to be present. */

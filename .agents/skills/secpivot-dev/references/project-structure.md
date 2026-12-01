@@ -1,3 +1,11 @@
+Advanced-search109 group admission development (unverified): false-default
+ignoreGroupSearching inversely maps KeePass RespectEntrySearchingDisabled.
+Only an explicitly applied advanced query can include search-disabled groups
+within the already selected subtree; ordinary browsing, Quick Find, Auto-Type,
+recycle-bin scope and group settings remain unchanged. TS/Rust named queries,
+finite last-used options and actual shared dialog controls carry the switch.
+Combined inheritance/runtime evidence is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search107 expiration development (unverified): excludeExpired is a
 false-default current/named query and last-used option, independent of Quick
 Find. Prepared filtering captures one current instant, uses a valid expires

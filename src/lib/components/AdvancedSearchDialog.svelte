@@ -33,6 +33,7 @@
   let exclude = $state(captured?.exclude ?? false);
   let onlyExpired = $state(captured?.onlyExpired ?? false);
   let excludeExpired = $state(captured?.excludeExpired ?? false);
+  let ignoreGroupSearching = $state(captured?.ignoreGroupSearching ?? false);
   let onlyFavorites = $state(captured?.onlyFavorites ?? false);
   let tags = $state(captured?.tags ?? "");
   let requireQualityCheck = $state(captured?.requireQualityCheck ?? false);
@@ -56,6 +57,7 @@
     exclude = search.query.exclude;
     onlyExpired = search.query.onlyExpired ?? false;
     excludeExpired = search.query.excludeExpired ?? false;
+    ignoreGroupSearching = search.query.ignoreGroupSearching ?? false;
     onlyFavorites = search.query.onlyFavorites ?? false;
     tags = search.query.tags ?? "";
     requireQualityCheck = search.query.requireQualityCheck ?? false;
@@ -72,6 +74,7 @@
       exclude,
       onlyExpired,
       excludeExpired,
+      ignoreGroupSearching,
       onlyFavorites,
       tags,
       requireQualityCheck,
@@ -106,6 +109,7 @@
       exclude,
       onlyExpired,
       excludeExpired,
+      ignoreGroupSearching,
       onlyFavorites,
       tags,
       requireQualityCheck,
@@ -122,6 +126,7 @@
     exclude = DEFAULT_SEARCH_OPTIONS.exclude;
     onlyExpired = DEFAULT_SEARCH_OPTIONS.onlyExpired;
     excludeExpired = DEFAULT_SEARCH_OPTIONS.excludeExpired;
+    ignoreGroupSearching = DEFAULT_SEARCH_OPTIONS.ignoreGroupSearching;
     onlyFavorites = DEFAULT_SEARCH_OPTIONS.onlyFavorites;
     requireQualityCheck = DEFAULT_SEARCH_OPTIONS.requireQualityCheck;
   }
@@ -210,6 +215,15 @@
           }}
         >
           {t(lang, "search.excludeExpired")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          class:active={ignoreGroupSearching}
+          aria-pressed={ignoreGroupSearching}
+          onclick={() => (ignoreGroupSearching = !ignoreGroupSearching)}
+        >
+          {t(lang, "search.ignoreGroupSearching")}
         </button>
         <button
           type="button"

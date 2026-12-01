@@ -1174,6 +1174,7 @@ export const zhCN = {
   "search.tagsLabel": "标签（空格或逗号分隔，需全部命中）",
   "search.onlyExpired": "仅过期",
   "search.excludeExpired": "排除过期",
+  "search.ignoreGroupSearching": "包含禁止搜索的分组",
   "search.onlyFavorites": "仅收藏",
   "search.qualityCheck": "质量检查开启",
   "search.savedTitle": "已保存搜索",
