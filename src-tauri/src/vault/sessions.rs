@@ -276,6 +276,23 @@ impl VaultSessions {
         ids.sort();
         Ok(ids)
     }
+
+    /// Caller holds the active mutex. Keep registry admission locked while an
+    /// empty-workspace cleanup runs, so a late open cannot inherit its effects.
+    #[cfg(desktop)]
+    pub(crate) fn with_empty_workspace<T>(
+        &self,
+        active: &VaultSession,
+        action: impl FnOnce() -> T,
+    ) -> Option<T> {
+        let inner = self.inner.lock().ok()?;
+        if active.is_open() || inner.active_id.is_some() || !inner.parked.is_empty() {
+            return None;
+        }
+        let result = action();
+        drop(inner);
+        Some(result)
+    }
     /// Observe this active lifetime, with no key/password in observer state.
     /// Caller must hold the active mutex. Callbacks never acquire vault/lifetime
     /// locks and run after the registry and observer mutexes are released.

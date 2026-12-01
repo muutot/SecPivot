@@ -984,7 +984,8 @@ export const en: Record<I18nKey, string> = {
   "security.title": "Security",
   "security.desc": "Lock policy and clipboard hygiene.",
   "security.autoLock": "Auto-lock",
-  "security.autoLockDesc": "Lock after inactivity",
+  "security.autoLockDesc":
+    "Lock after inactivity in this app; desktop timing continues in the background",
   "security.minutes": "{count} minutes",
   "security.minutes_one": "{count} minute",
   "security.clipboardClear": "Auto-clear clipboard",
@@ -1017,7 +1018,7 @@ export const en: Record<I18nKey, string> = {
   "security.minimizeTrayDesc": "Closing goes to the tray instead of quitting",
   "security.globalIdleLock": "Lock after system inactivity",
   "security.globalIdleLockDesc":
-    "Windows session input timeout in seconds (0 disables). Starts a fresh period when enabled or the workspace changes. A suspended interface can delay the save/lock request.",
+    "Windows session input timeout in seconds (0 disables). Native background timing continues while this interface is hidden or paused. Starts a fresh period when enabled or the workspace changes; unsaved changes still require save or discard confirmation.",
   "security.exitInsteadOfLockingAfterTime": "Exit after inactivity timeout",
   "security.exitInsteadOfLockingAfterTimeDesc":
     "Application or system inactivity closes all databases with Save, Discard or Cancel, then exits. Cancel or save failure keeps the workspace open.",

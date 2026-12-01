@@ -60,7 +60,10 @@ function functionSource(path, name) {
   assert.equal(depth, 0);
   return adapt(source.slice(start, end));
 }
-let fixture = readFileSync(join(root, "tests/fixtures/idle-exit.rs"), "utf8");
+let fixture = readFileSync(join(root, "tests/fixtures/idle-exit.rs"), "utf8").replaceAll(
+  "\r\n",
+  "\n",
+);
 for (const [marker, body] of [
   ["// PRODUCTION_SYSTEM_LOCK", systemLock],
   ["// PRODUCTION_ENTRY_LIST_COMMAND", command],
@@ -73,8 +76,8 @@ for (const [marker, body] of [
     functionSource("src-tauri/src/commands/vault.rs", "close_all_vaults"),
   ],
 ]) {
-  assert.equal(fixture.split(marker).length, 2);
-  fixture = fixture.replace(marker, body);
+  assert.equal(fixture.split(marker + "\n").length, 2);
+  fixture = fixture.replace(marker + "\n", body + "\n");
 }
 const windowsTests = fixture.match(/\/\/ BEGIN_WINDOWS_TESTS\n([^]*?)\/\/ END_WINDOWS_TESTS/)?.[1];
 assert(windowsTests);
@@ -82,6 +85,18 @@ assert.equal(fixture.split("// PRODUCTION_WINDOWS_TESTS").length, 2);
 fixture = fixture.replace("// PRODUCTION_WINDOWS_TESTS", windowsTests);
 fixture = fixture.replace(/\/\/ BEGIN_WINDOWS_TESTS\n[^]*?\/\/ END_WINDOWS_TESTS/, "");
 let idle = readFileSync(join(root, "src-tauri/src/idle_lock.rs"), "utf8").replaceAll("\r\n", "\n");
+// Include the complete native timer and activity admission modules. Their OS,
+// managed-state and scheduling boundaries are supplied by the fixture.
+for (const name of ["application", "worker"]) {
+  const marker = `mod ${name};`;
+  assert.equal(idle.split(marker).length, 2);
+  let body = readFileSync(join(root, `src-tauri/src/idle_lock/${name}.rs`), "utf8")
+    .replaceAll("\r\n", "\n")
+    .replace(/^\/\/!.*\n/gm, "")
+    .replaceAll("use tauri_plugin_dialog::", "use crate::tauri_plugin_dialog::");
+  if (name === "worker") body += "\n// PRODUCTION_IDLE_WORKER_CONTROLS\n";
+  idle = idle.replace(marker, `mod ${name} {\n${body}\n}`);
+}
 const inputExterns = [
   ...idle.matchAll(
     /#\[link\(name = "(?:user32|kernel32)"\)\]\n\s*unsafe extern "system" \{[^]*?\n\s*\}/g,
@@ -103,9 +118,20 @@ for (const [marker, body] of [
     functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_idle"),
   ],
 ]) {
-  assert.equal(fixture.split(marker).length, 2);
-  fixture = fixture.replace(marker, body);
+  assert.equal(fixture.split(marker + "\n").length, 2);
+  fixture = fixture.replace(marker + "\n", body + "\n");
 }
+// Move the private test controls into the real worker module after insertion.
+const controls = fixture.match(
+  /\/\/ BEGIN_IDLE_WORKER_CONTROLS\n([^]*?)\/\/ END_IDLE_WORKER_CONTROLS/,
+)?.[1];
+assert(controls);
+assert.equal(fixture.split("// PRODUCTION_IDLE_WORKER_CONTROLS").length, 2);
+fixture = fixture.replace("// PRODUCTION_IDLE_WORKER_CONTROLS", controls);
+fixture = fixture.replace(
+  /\/\/ BEGIN_IDLE_WORKER_CONTROLS\n[^]*?\/\/ END_IDLE_WORKER_CONTROLS/,
+  "",
+);
 const lock = readFileSync(join(root, "src-tauri/Cargo.lock"), "utf8");
 const version = (name) => {
   const match = new RegExp(

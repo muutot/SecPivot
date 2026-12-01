@@ -1,5 +1,9 @@
 # KeePass 2.x 完整配置清单 ↔ SecPivot 对照（源码级穷举）
 
+第46–48批待统一验证：LockAfterTime继续映射security.autoLockMinutes，现有默认5分钟、0禁用与0–240分钟不变，和官方默认0秒保留差异。桌面原生应用空闲计时独立于Windows系统输入；活动租约只含UUID/原生寿命且已过期活动不续期。主renderer仅上报真实操作，最多每秒一次，无周期心跳；原生能力/IPC失效恢复影子剩余期限。关闭仍允许保存/放弃/取消，真正OS挂起和未完成确认不保证同步擦除；移动端原生后台仍未实现。
+
+第43–45批原生后台系统空闲扩展待统一验证，不增加官方配置节点或更改0/false/false默认。当前开发的 LockAfterGlobalTime 对应进程级独立计时线程，替代37–39的每秒 renderer IPC查询；后台/隐藏/停顿不停止原生计时，首次启用/输入/完整工作区变化重置周期。超时直接走既有原生关闭和锁后受守卫退出；成功关闭后才按完整空工作区准入清理本端复制/已保存凭据并在主线程最小化。主 layout只消费关闭阶段和ID来同步视图与关闭状态，无字段/密钥/输入事件内容。应用空闲autoLockMinutes及系统通知路径仍保留前序限制，真正OS挂起和未完成保存确认不属于同步擦除保证；原生运行与互操作待验。旧37–39文字为前序实现记录。
+
 第4–12批按固定输入整合验证：前端858项组合覆盖（原846项820通过/26失败，11受影响文件修正后109项通过，另增picker5项），原生1274项首次1272通过/2失败，URI100ms原样隔离重跑通过；零秒真实剪贴板旧测试已补显式LIVE门禁，未启用时返回skip，不计实际剪贴板覆盖。首次该测试调用Windows二进制剪贴板读取API并返回Err，未输出/保存其内容；该事实与红记录保留。Quick Find等价结构修正后相关3组通过；ACL2项、合同、Clippy与最终格式通过，类型/构建及字节一致专项复用。66组实际组件预览覆盖11表面×3主题×1280/320px，全部使用合成IPC/会话。Windows/WebView、真实启动/恢复/托盘/焦点、共享剪贴板互操作、Android/provider和官方完整语义不据此完成。
 
 > 之前的 [KEEPASS-OPTIONS-GAP.md](KEEPASS-OPTIONS-GAP.md) 只覆盖了 Options 对话框可见项（约 30 个）。KeePass 的完整配置面在 `KeePass.config.xml`，由 `AppConfigEx` 下十余个 `Ace*` 类构成，**字段总数过百**。本文按源码类逐项穷举并映射到 SecPivot。
@@ -223,7 +227,7 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— SecPivot 仅
 | LockOnSessionSwitch           | false | ⚠️ security.lockOnSessionSwitch：Windows当前会话通知/完整工作区票据/普通关闭事务已开发；31–36配置/票据/适配器合成/组件验证通过，真实平台待验 |
 | LockOnSuspend                 | false | ⚠️ security.lockOnSuspend：Windows挂起通知/异步保存锁定已开发；不保证挂起前完成，34–36待统一验证                                             |
 | LockOnRemoteControlChange     | false | ⚠️ security.lockOnRemoteControlChange：远程连接/断开/控制通知的票据/适配器合成/组件验证通过；真实WTS/WebView待验                             |
-| LockAfterTime                 | 0     | ✅ `autoLockMinutes`（秒 vs 分，单位不同）                                                                                                   |
+| LockAfterTime                 | 0     | ⚠️ `autoLockMinutes`：现有默认5分钟不同于官方0秒；46–48桌面原生计时/活动租约/剩余回退待统一验证                                              |
 | LockAfterGlobalTime           | 0     | ⚠️ security.lockAfterGlobalSeconds：Windows会话输入时间戳/一次性完整工作区票据，37–42配置/完整生产合成/组件组合验证通过；真实平台待验        |
 | ExitInsteadOfLockingAfterTime | false | ⚠️ security.exitInsteadOfLockingAfterTime：应用/系统空闲关闭后受守卫退出，合成控制通过；真实退出待验                                         |
 | AlwaysExitInsteadOfLocking    | false | ⚠️ security.alwaysExitInsteadOfLocking：共享锁定与原生条目菜单关闭后退出，取消保留工作区，合成控制通过；真实退出待验                         |

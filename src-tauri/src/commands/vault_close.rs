@@ -1,5 +1,6 @@
 //! Native close prompt and workspace adapter; no renderer is required to save
 //! safely on tray quit or window close.
+//! The native idle worker also uses the admitted workspace transaction below.
 
 use crate::{
     config::ConfigStore,
@@ -124,7 +125,7 @@ pub(crate) async fn close_workspace_for_idle(
         config.security.auto_save_on_close,
         |request| prompt(app.clone(), request),
         |active| {
-            if (!admitted && !ticket.ready()) || !ticket.current(app, &vaults, active) {
+            if (!admitted && !ticket.ready(app)) || !ticket.current(app, &vaults, active) {
                 return Err(crate::vault::close::CANCELLED.into());
             }
             // Prompting/saving may take time and is itself system activity.

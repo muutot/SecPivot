@@ -8,6 +8,7 @@ mod config {
     pub struct ConfigStore {
         pub enabled: AtomicU8,
         pub seconds: std::sync::atomic::AtomicU32,
+        pub app_seconds: std::sync::atomic::AtomicU32,
         pub after_time: AtomicBool,
         pub always_exit: AtomicBool,
         pub fail: AtomicBool,
@@ -17,6 +18,7 @@ mod config {
             Self {
                 enabled: AtomicU8::new(7),
                 seconds: std::sync::atomic::AtomicU32::new(1),
+                app_seconds: std::sync::atomic::AtomicU32::new(0),
                 after_time: AtomicBool::new(false),
                 always_exit: AtomicBool::new(false),
                 fail: AtomicBool::new(false),
@@ -35,6 +37,12 @@ mod config {
                     security: Security {
                         auto_save_on_close: false,
                         always_exit_instead_of_locking: self.always_exit.load(Ordering::SeqCst),
+                        exit_instead_of_locking_after_time: self.after_time.load(Ordering::SeqCst),
+                        remember_password: false,
+                        minimize_after_locking: true,
+                    },
+                    rpc: Rpc {
+                        keep_session_after_lock: false,
                     },
                 })
             }
@@ -56,6 +64,12 @@ mod config {
                 Ok(self.enabled.load(Ordering::SeqCst))
             }
         }
+        pub fn application_idle_seconds(&self) -> Result<u32, String> {
+            if self.fail.load(Ordering::SeqCst) {
+                return Err("synthetic-config-refusal".into());
+            }
+            Ok(self.app_seconds.load(Ordering::SeqCst))
+        }
         pub fn entry_list_deref_settings(
             &self,
         ) -> Result<crate::vault::EntryListDerefOptions, String> {
@@ -72,14 +86,32 @@ mod config {
     pub struct AppConfig {
         pub general: General,
         pub security: Security,
+        pub rpc: Rpc,
+    }
+    pub struct Rpc {
+        pub keep_session_after_lock: bool,
     }
     pub struct Security {
         pub auto_save_on_close: bool,
         pub always_exit_instead_of_locking: bool,
+        pub exit_instead_of_locking_after_time: bool,
+        pub remember_password: bool,
+        pub minimize_after_locking: bool,
     }
 }
 mod vault {
     use super::*;
+    #[derive(Default)]
+    pub struct SessionEndSignal(pub AtomicBool);
+    impl SessionEndSignal {
+        pub fn is_pending(&self) -> bool {
+            !self.0.load(Ordering::SeqCst)
+        }
+    }
+    pub struct Tab {
+        pub session_id: String,
+        pub path: String,
+    }
     #[derive(Clone, Copy)]
     pub struct EntryListDerefOptions {
         pub enabled: bool,
@@ -134,6 +166,8 @@ mod vault {
         pub origins: Mutex<Vec<(String, uuid::Uuid)>>,
         pub closing: AtomicBool,
         pub fail: AtomicBool,
+        pub active_id: Mutex<Option<String>>,
+        pub signal: Arc<SessionEndSignal>,
     }
     impl Default for VaultSessions {
         fn default() -> Self {
@@ -141,10 +175,36 @@ mod vault {
                 origins: Mutex::new(vec![("synthetic-owner".into(), uuid::Uuid::new_v4())]),
                 closing: AtomicBool::new(false),
                 fail: AtomicBool::new(false),
+                active_id: Mutex::new(Some("synthetic-owner".into())),
+                signal: Arc::new(SessionEndSignal::default()),
             }
         }
     }
     impl VaultSessions {
+        pub fn active_id(&self) -> Option<String> {
+            self.active_id.lock().unwrap().clone()
+        }
+        pub fn watch_active_end(&self, _: impl FnOnce() + Send + 'static) -> Arc<SessionEndSignal> {
+            self.signal.clone()
+        }
+        pub fn list(&self, _: &VaultSession) -> Vec<Tab> {
+            self.origins
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|(id, _)| Tab {
+                    session_id: id.clone(),
+                    path: "synthetic-path.kdbx".into(),
+                })
+                .collect()
+        }
+        pub fn with_empty_workspace<T>(
+            &self,
+            active: &VaultSession,
+            action: impl FnOnce() -> T,
+        ) -> Option<T> {
+            (!active.is_open() && self.origins.lock().unwrap().is_empty()).then(action)
+        }
         pub fn close_session_ids(&self) -> Result<Vec<String>, String> {
             if self.fail.load(Ordering::SeqCst) {
                 return Err("synthetic-registry-refusal".into());
@@ -213,7 +273,8 @@ mod vault {
             PF: std::future::Future<Output = Result<CloseDecision, String>>,
             A: FnMut(&VaultSession) -> Result<(), String>,
         {
-            assert!(matches!(target, CloseTarget::All { keep_rpc: false }));
+            let CloseTarget::All { keep_rpc } = target;
+            assert!(!keep_rpc);
             assert!(!auto_save);
             admit(&active.lock().unwrap())?;
             prompt(ClosePrompt).await?;
@@ -242,6 +303,9 @@ mod tauri {
         pub dispatch_fail: AtomicBool,
         pub exits: AtomicUsize,
         pub cleared: AtomicUsize,
+        pub visible: AtomicBool,
+        pub focused: AtomicBool,
+        pub minimized: AtomicUsize,
     }
     impl AppHandle {
         pub fn new() -> Self {
@@ -253,6 +317,9 @@ mod tauri {
                 dispatch_fail: Default::default(),
                 exits: Default::default(),
                 cleared: Default::default(),
+                visible: AtomicBool::new(true),
+                focused: AtomicBool::new(true),
+                minimized: Default::default(),
             }))
         }
         pub fn exit(&self, code: i32) {
@@ -309,7 +376,13 @@ mod tauri {
             name: &str,
             payload: impl serde::Serialize,
         ) -> Result<(), ()> {
-            assert_eq!((label, name), ("main", "workspace-lock-request"));
+            assert_eq!(label, "main");
+            assert!([
+                "workspace-lock-request",
+                "background-idle-lock",
+                "background-idle-capability"
+            ]
+            .contains(&name));
             if self.0.emit_fail.load(Ordering::SeqCst) {
                 Err(())
             } else {
@@ -337,6 +410,16 @@ mod tauri {
     }
     pub struct Hwnd(pub crate::fake_windows::HWND);
     impl WebviewWindow {
+        pub fn is_visible(&self) -> Result<bool, ()> {
+            Ok(self.app.0.visible.load(Ordering::SeqCst))
+        }
+        pub fn is_focused(&self) -> Result<bool, ()> {
+            Ok(self.app.0.focused.load(Ordering::SeqCst))
+        }
+        pub fn minimize(&self) -> Result<(), ()> {
+            self.app.0.minimized.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
         pub fn show(&self) -> Result<(), ()> {
             Ok(())
         }
@@ -366,7 +449,16 @@ mod tauri {
     }
     pub mod async_runtime {
         pub fn spawn(task: impl std::future::Future<Output = ()> + Send + 'static) {
-            tokio::spawn(task);
+            static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> =
+                std::sync::OnceLock::new();
+            RUNTIME
+                .get_or_init(|| {
+                    tokio::runtime::Builder::new_multi_thread()
+                        .enable_all()
+                        .build()
+                        .unwrap()
+                })
+                .spawn(task);
         }
     }
 }
@@ -761,6 +853,9 @@ mod entry_list_command {
 }
 mod commands {
     pub mod clipboard {
+        pub fn clear_our_copy_on_lock(app: &crate::tauri::AppHandle) -> Result<(), ()> {
+            clear_our_copy_on_exit(app)
+        }
         pub fn clear_our_copy_on_exit(app: &crate::tauri::AppHandle) -> Result<(), ()> {
             app.0
                 .cleared
@@ -1011,6 +1106,15 @@ mod platform {
     pub mod autotype {
         pub fn cancel_replay() {}
     }
+    pub mod credential {
+        pub static FORGOTTEN: std::sync::atomic::AtomicUsize =
+            std::sync::atomic::AtomicUsize::new(0);
+        pub fn forget(path: &str) -> Result<(), ()> {
+            assert_eq!(path, "synthetic-path.kdbx");
+            FORGOTTEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(())
+        }
+    }
 }
 fn new_app() -> tauri::AppHandle {
     let app = tauri::AppHandle::new();
@@ -1113,7 +1217,46 @@ mod tests {
 }
 // END_WINDOWS_TESTS
 
-mod idle_lock { // PRODUCTION_IDLE_LOCK
+mod idle_lock {
+    // PRODUCTION_IDLE_LOCK
+    pub(crate) fn fixture_started(app: &crate::tauri::AppHandle, value: bool) {
+        app.state::<IdleLockState>()
+            .control
+            .started
+            .store(value, std::sync::atomic::Ordering::SeqCst);
+    }
+    pub(crate) fn fixture_is_started(app: &crate::tauri::AppHandle) -> bool {
+        worker_started(app)
+    }
+    pub(crate) async fn fixture_request(
+        window: crate::tauri::WebviewWindow,
+    ) -> Result<Option<String>, String> {
+        #[cfg(feature = "fixture-desktop")]
+        {
+            poll(window.app_handle())
+        }
+        #[cfg(not(feature = "fixture-desktop"))]
+        {
+            let _ = window;
+            Ok(None)
+        }
+    }
+    #[cfg(feature = "fixture-desktop")]
+    pub(crate) fn fixture_abandon(app: &crate::tauri::AppHandle, id: &str) -> bool {
+        worker::fixture_abandon(app, id)
+    }
+    #[cfg(feature = "fixture-desktop")]
+    pub(crate) async fn fixture_run(app: &crate::tauri::AppHandle, id: &str) {
+        worker::fixture_run(app, id).await;
+    }
+    #[cfg(feature = "fixture-desktop")]
+    pub(crate) fn fixture_running(app: &crate::tauri::AppHandle) -> bool {
+        app.state::<IdleLockState>().pending.lock().unwrap().running
+    }
+    #[cfg(feature = "fixture-desktop")]
+    pub(crate) fn fixture_stop_and_drop(app: &crate::tauri::AppHandle) {
+        worker::fixture_stop_and_drop(app);
+    }
 }
 mod exit { // PRODUCTION_EXIT
 }
@@ -1132,7 +1275,7 @@ mod tauri_plugin_dialog {
         Error,
     }
     impl Dialog {
-        pub fn message(self, _: String) -> Self {
+        pub fn message(self, _: impl Into<String>) -> Self {
             self
         }
         pub fn title(self, _: &str) -> Self {
@@ -1168,21 +1311,49 @@ mod fake_input {
         SAMPLE.lock().unwrap().2
     }
 }
+// BEGIN_IDLE_WORKER_CONTROLS
+#[cfg(feature = "fixture-desktop")]
+pub(super) fn fixture_abandon(app: &crate::tauri::AppHandle, id: &str) -> bool {
+    let Some(attempt) = Attempt::begin(app.clone(), id.into()) else {
+        return false;
+    };
+    // The real Attempt destructor resets every watch after caller abort/unwind.
+    assert!(Attempt::begin(app.clone(), id.into()).is_none());
+    drop(attempt);
+    true
+}
+#[cfg(feature = "fixture-desktop")]
+pub(super) async fn fixture_run(app: &crate::tauri::AppHandle, id: &str) {
+    let attempt = Attempt::begin(app.clone(), id.into()).expect("owned idle ticket");
+    assert!(Attempt::begin(app.clone(), id.into()).is_none());
+    attempt.run().await;
+}
+#[cfg(feature = "fixture-desktop")]
+pub(super) fn fixture_stop_and_drop(app: &crate::tauri::AppHandle) {
+    let control = app.state::<IdleLockState>().control.clone();
+    stop(app);
+    assert!(!wait(&control));
+    drop(WorkerLifetime {
+        control,
+        app: app.clone(),
+    });
+}
+// END_IDLE_WORKER_CONTROLS
 #[cfg(test)]
 mod idle_exit_tests {
     use super::*;
     fn make_app() -> tauri::AppHandle {
         fake_input::set(true, 7, 1000);
-        new_app()
+        let app = new_app();
+        idle_lock::fixture_started(&app, cfg!(feature = "fixture-desktop"));
+        app
     }
     fn window(app: &tauri::AppHandle) -> tauri::WebviewWindow {
         app.get_webview_window("main").unwrap()
     }
     async fn poll(app: &tauri::AppHandle, stamp: u32, now: u64) -> Option<String> {
         fake_input::set(true, stamp, now);
-        idle_lock::global_idle_lock_request(window(app))
-            .await
-            .unwrap()
+        idle_lock::fixture_request(window(app)).await.unwrap()
     }
     async fn ticket(app: &tauri::AppHandle) -> String {
         assert!(poll(app, 7, 1000).await.is_none());
@@ -1194,6 +1365,141 @@ mod idle_exit_tests {
             .lock()
             .unwrap()
             .clear();
+    }
+    #[cfg(all(feature = "fixture-desktop", feature = "fixture-windows"))]
+    fn activity_app() -> (tauri::AppHandle, String) {
+        let app = make_app();
+        app.state::<config::ConfigStore>()
+            .seconds
+            .store(0, Ordering::SeqCst);
+        app.state::<config::ConfigStore>()
+            .app_seconds
+            .store(2, Ordering::SeqCst);
+        let id = uuid::Uuid::new_v4().to_string();
+        let vaults = app.state::<vault::VaultSessions>();
+        *vaults.origins.lock().unwrap() = vec![(id.clone(), uuid::Uuid::new_v4())];
+        *vaults.active_id.lock().unwrap() = Some(id.clone());
+        (app, id)
+    }
+    #[cfg(all(feature = "fixture-desktop", feature = "fixture-windows"))]
+    fn observe(app: &tauri::AppHandle, id: &str) -> String {
+        idle_lock::application_idle_lock_observe(window(app), id.into(), vec![id.into()])
+            .unwrap()
+            .unwrap()
+    }
+    #[cfg(all(feature = "fixture-desktop", feature = "fixture-windows"))]
+    #[tokio::test]
+    async fn application_lease_rejects_hidden_foreign_duplicate_stale_and_expired_activity() {
+        let (app, id) = activity_app();
+        assert!(poll(&app, 7, 1000).await.is_none());
+        assert!(idle_lock::application_idle_lock_observe(
+            window(&app),
+            id.clone(),
+            vec![id.clone(), id.clone()]
+        )
+        .unwrap()
+        .is_none());
+        let token = observe(&app, &id);
+        app.0.visible.store(false, Ordering::SeqCst);
+        assert!(!idle_lock::application_idle_lock_activity(window(&app), token.clone()).unwrap());
+        app.0.visible.store(true, Ordering::SeqCst);
+        assert!(!idle_lock::application_idle_lock_activity(
+            window(&app),
+            uuid::Uuid::new_v4().to_string()
+        )
+        .unwrap());
+        fake_input::set(true, 9, 1500);
+        assert!(idle_lock::application_idle_lock_activity(window(&app), token.clone()).unwrap());
+        app.state::<vault::VaultSessions>()
+            .signal
+            .0
+            .store(true, Ordering::SeqCst);
+        assert!(!idle_lock::application_idle_lock_activity(window(&app), token).unwrap());
+        let (app, id) = activity_app();
+        let token = observe(&app, &id);
+        fake_input::set(true, 7, 31_001);
+        assert!(!idle_lock::application_idle_lock_activity(window(&app), token).unwrap());
+    }
+    #[cfg(all(feature = "fixture-desktop", feature = "fixture-windows"))]
+    #[tokio::test]
+    async fn application_expiry_is_not_pardoned_by_foreign_input_or_delayed_activity() {
+        let (app, id) = activity_app();
+        assert!(poll(&app, 7, 1000).await.is_none());
+        let token = observe(&app, &id);
+        fake_input::set(true, 99, 3000);
+        assert!(!idle_lock::application_idle_lock_activity(window(&app), token).unwrap());
+        let due = poll(&app, 100, 3000).await.unwrap();
+        let ticket = idle_lock::take(&app, &due).unwrap();
+        assert!(ticket.ready(&app));
+        assert!(ticket.current(
+            &app,
+            &app.state::<vault::VaultSessions>(),
+            &app.state::<Mutex<vault::VaultSession>>().lock().unwrap()
+        ));
+        fake_input::set(true, 101, 5501);
+        assert!(!ticket.ready(&app));
+    }
+    #[cfg(all(feature = "fixture-desktop", feature = "fixture-windows"))]
+    #[tokio::test]
+    async fn native_worker_owns_one_attempt_and_retained_abort_restarts_period() {
+        for change in [0, 3, 4] {
+            let app = make_app();
+            let id = ticket(&app).await;
+            app.state::<commands::CloseControl>()
+                .change
+                .store(change, Ordering::SeqCst);
+            idle_lock::fixture_run(&app, &id).await;
+            assert!(!idle_lock::fixture_running(&app));
+            let events = app.0.events.lock().unwrap();
+            assert!(events.iter().any(|event| event["phase"] == "closing"));
+            assert!(events
+                .iter()
+                .any(|event| event["phase"] == if change == 0 { "closed" } else { "retained" }));
+            assert!(events
+                .iter()
+                .filter(|event| event["phase"] == "retained")
+                .all(|event| event["closedSessionIds"].as_array().unwrap().is_empty()));
+            drop(events);
+            if change == 0 {
+                assert_eq!(app.0.cleared.load(Ordering::SeqCst), 1);
+                assert_eq!(app.0.minimized.load(Ordering::SeqCst), 1);
+            } else {
+                assert_eq!(app.0.cleared.load(Ordering::SeqCst), 0);
+                assert!(poll(&app, 7, 3000).await.is_none());
+                assert!(poll(&app, 7, 3999).await.is_none());
+            }
+        }
+    }
+    #[cfg(feature = "fixture-desktop")]
+    #[test]
+    fn native_worker_teardown_stops_wait_and_revokes_advertised_capability() {
+        let app = make_app();
+        idle_lock::fixture_stop_and_drop(&app);
+        assert!(!idle_lock::global_idle_lock_supported(window(&app)));
+        assert!(!idle_lock::application_idle_lock_supported(window(&app)));
+        assert!(app
+            .0
+            .events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|event| event == &serde_json::Value::Bool(false)));
+    }
+    #[cfg(feature = "fixture-desktop")]
+    #[test]
+    fn native_worker_install_is_process_owned_and_stops_its_real_thread() {
+        let app = make_app();
+        idle_lock::fixture_started(&app, false);
+        idle_lock::install(&app);
+        assert!(idle_lock::fixture_is_started(&app));
+        idle_lock::install(&app);
+        idle_lock::stop(&app);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+        while idle_lock::fixture_is_started(&app) {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(!idle_lock::application_idle_lock_supported(window(&app)));
     }
     #[test]
     fn capability_requires_main_window_and_successful_native_timestamp_probe() {
@@ -1229,11 +1535,11 @@ mod idle_exit_tests {
         let ticket = idle_lock::take(&app, &id).unwrap();
         assert!(idle_lock::take(&app, &id).is_none());
         fake_input::set(true, 7, 4500);
-        assert!(ticket.ready());
+        assert!(ticket.ready(&app));
         fake_input::set(true, 7, 4501);
-        assert!(!ticket.ready());
+        assert!(!ticket.ready(&app));
         fake_input::set(true, 8, 2001);
-        assert!(!ticket.ready());
+        assert!(!ticket.ready(&app));
     }
     #[cfg(feature = "fixture-windows")]
     #[tokio::test]
@@ -1281,7 +1587,7 @@ mod idle_exit_tests {
         empty(&app);
         assert!(poll(&app, 7, 4000).await.is_none());
         fake_input::set(false, 7, 5000);
-        assert!(idle_lock::global_idle_lock_request(window(&app))
+        assert!(idle_lock::fixture_request(window(&app))
             .await
             .unwrap()
             .is_none());
@@ -1301,9 +1607,7 @@ mod idle_exit_tests {
         app.state::<config::ConfigStore>()
             .fail
             .store(true, Ordering::SeqCst);
-        assert!(idle_lock::global_idle_lock_request(window(&app))
-            .await
-            .is_err());
+        assert!(idle_lock::fixture_request(window(&app)).await.is_err());
     }
     #[cfg(feature = "fixture-windows")]
     #[tokio::test]
@@ -1311,9 +1615,10 @@ mod idle_exit_tests {
         let app = make_app();
         let id = ticket(&app).await;
         assert!(idle_lock::take(&app, "foreign").is_none());
-        assert!(idle_lock::take(&app, &id).is_some());
+        assert!(idle_lock::fixture_abandon(&app, &id));
         assert!(poll(&app, 7, 2999).await.is_none());
-        assert!(poll(&app, 7, 3000).await.is_some());
+        assert!(poll(&app, 7, 3998).await.is_none());
+        assert!(poll(&app, 7, 3999).await.is_some());
     }
     #[cfg(feature = "fixture-windows")]
     #[tokio::test]

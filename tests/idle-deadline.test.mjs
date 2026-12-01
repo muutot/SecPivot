@@ -68,7 +68,7 @@ const { installAutoLock, armIdleLock } = await import("../src/lib/services/secur
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 function emit(type) {
-  for (const callback of [...(listeners.get(type) ?? [])]) callback();
+  for (const callback of [...(listeners.get(type) ?? [])]) callback({ isTrusted: false });
 }
 
 async function fixture() {

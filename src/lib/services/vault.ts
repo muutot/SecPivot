@@ -793,12 +793,19 @@ async function refreshTabs(): Promise<void> {
  * Earlier saves in a multi-vault attempt may have succeeded; publish their
  * status and any read-only transition without treating the failure as close. */
 let closePending = false;
-/** Read-only consumers can invalidate visible projections as close begins. */
+const nativeCloseRequests = new Set<string>();
 export const vaultClosePending = writable(false);
+
+/** Native background close events own separate tokens from renderer commands. */
+export function setNativeVaultClosePending(requestId: string, pending: boolean): void {
+  if (pending && nativeCloseRequests.size < 16) nativeCloseRequests.add(requestId);
+  else nativeCloseRequests.delete(requestId);
+  vaultClosePending.set(isVaultClosePending());
+}
 
 /** Native dialogs can blur before their focus-lease event arrives. */
 export function isVaultClosePending(): boolean {
-  return closePending;
+  return closePending || nativeCloseRequests.size > 0;
 }
 
 async function invokeClose<T = void>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -812,8 +819,44 @@ async function invokeClose<T = void>(command: string, args?: Record<string, unkn
     throw error;
   } finally {
     closePending = false;
-    vaultClosePending.set(false);
+    vaultClosePending.set(isVaultClosePending());
   }
+}
+
+/** Native closures name only the lifetimes they actually wiped. Drop those
+ * epochs immediately; synchronize topology in the existing open/switch queue.
+ * A delayed notification cannot erase a newly opened, differently identified tab. */
+export function reconcileNativeWorkspace(closedSessionIds: readonly string[] = []): Promise<void> {
+  const forget = (ids: ReadonlySet<string>): void => {
+    for (const id of ids) {
+      sessionEpochs.delete(id);
+      sessionStates.delete(id);
+      iconCaches.delete(id);
+    }
+    for (const [token, owner] of tempAttachmentTokens) {
+      if (ids.has(owner)) tempAttachmentTokens.delete(token);
+    }
+    if (activeSessionId && ids.has(activeSessionId)) {
+      activeSessionId = null;
+      activeId.set(null);
+      state.set(null);
+    }
+    tabs.update((list) => list.filter((tab) => !ids.has(tab.sessionId)));
+  };
+  topologyRevision++;
+  forget(new Set(closedSessionIds));
+  return topologyQueue.enqueue(async () => {
+    const revision = topologyRevision;
+    await refreshTabs();
+    if (revision !== topologyRevision) return;
+    const existing = new Set(get(tabs).map((tab) => tab.sessionId));
+    forget(new Set([...sessionEpochs.keys()].filter((id) => !existing.has(id))));
+    if (!activeSessionId) {
+      state.set(null);
+      return;
+    }
+    await refreshInternal(activeSessionId);
+  });
 }
 
 /** Best-effort cleanup of every extracted temp attachment (lock/close path). */

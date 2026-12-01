@@ -250,6 +250,27 @@ pub(crate) fn clear_our_copy_on_exit(app: &tauri::AppHandle) -> Result<bool, Str
     {
         return Ok(false);
     }
+    clear_owned_copy()
+}
+
+/// Native timeout cleanup uses the same ownership record as approved exits,
+/// after successful workspace close. A foreign or superseding copy survives.
+#[cfg(desktop)]
+pub(crate) fn clear_our_copy_on_lock(app: &tauri::AppHandle) -> Result<bool, String> {
+    use tauri::Manager;
+    if !cfg!(target_os = "windows")
+        || !app
+            .state::<crate::config::ConfigStore>()
+            .clipboard_lock_enabled()
+            .unwrap_or(false)
+    {
+        return Ok(false);
+    }
+    clear_owned_copy()
+}
+
+#[cfg(desktop)]
+fn clear_owned_copy() -> Result<bool, String> {
     let mut publication = PUBLICATION
         .lock()
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE".to_owned())?;

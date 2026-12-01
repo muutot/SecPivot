@@ -596,6 +596,7 @@ pub fn run() {
                     (&config.keyboard.entry_menu_global, HotkeyKind::EntryMenu),
                 ],
             );
+            idle_lock::install(app.handle());
             Ok(())
         });
 
@@ -648,7 +649,12 @@ pub fn run() {
             window_search::prepare_open_window_minimize,
             system_lock::system_lock_capabilities,
             idle_lock::global_idle_lock_supported,
-            idle_lock::global_idle_lock_request,
+            #[cfg(desktop)]
+            idle_lock::application_idle_lock_supported,
+            #[cfg(desktop)]
+            idle_lock::application_idle_lock_observe,
+            #[cfg(desktop)]
+            idle_lock::application_idle_lock_activity,
             #[cfg(desktop)]
             window_search::complete_open_window_minimize,
             #[cfg(desktop)]
@@ -830,6 +836,7 @@ pub fn run() {
         // process, so quitting via the tray must clear any copied password
         // now, or it would stay on the system clipboard forever.
         if let tauri::RunEvent::Exit = event {
+            idle_lock::stop(_app_handle);
             let _ = crate::platform::clipboard::clear_clipboard();
         }
     });

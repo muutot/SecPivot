@@ -20,6 +20,9 @@ mod config {
     #[derive(Default)]
     pub struct ConfigStore;
     impl ConfigStore {
+        pub fn clipboard_lock_enabled(&self) -> Result<bool, String> {
+            self.clipboard_exit_enabled()
+        }
         pub fn clipboard_exit_enabled(&self) -> Result<bool, String> {
             READS.fetch_add(1, Ordering::SeqCst);
             if ERROR.load(Ordering::SeqCst) {

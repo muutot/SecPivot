@@ -15,81 +15,61 @@ function fixture() {
   const f = {
     native: true,
     mobile: false,
-    id: "synthetic-owner",
-    state: {},
-    tabs: [{ sessionId: "synthetic-owner" }],
-    epoch: Symbol(),
-    seconds: 1,
-    clear: true,
-    pending: false,
-    failFlush: false,
-    calls: [],
-    locks: [],
-    waiting: [],
-    errors: [],
-    cleared: 0,
     callbacks: [],
-    timers: new Map(),
+    notifications: [],
+    pending: [],
+    reconciled: [],
+    stopCount: 0,
+    flushes: 0,
+    failListen: false,
+    settings: {
+      security: {
+        lockAfterGlobalSeconds: 1,
+        exitInsteadOfLockingAfterTime: false,
+        alwaysExitInsteadOfLocking: false,
+        autoSaveOnClose: false,
+        clearOnLock: true,
+        minimizeAfterLocking: true,
+        rememberPassword: false,
+      },
+      rpc: { keepSessionAfterLock: false },
+    },
   };
-  let next = 0;
-  const store = (value) => ({
-    get: value,
-    subscribe(callback) {
+  let resolveListen;
+  const appSettings = {
+    subscribe: (callback) => {
       f.callbacks.push(callback);
-      callback();
+      callback(f.settings);
       return () => {
-        f.callbacks = f.callbacks.filter((x) => x !== callback);
+        f.callbacks = f.callbacks.filter((item) => item !== callback);
       };
     },
-  });
-  const settings = store(() => ({
-    security: { lockAfterGlobalSeconds: f.seconds, clearOnLock: f.clear },
-  }));
-  settings.flush = async (strict) => {
-    assert.equal(strict, true);
-    if (f.failFlush) throw new Error("synthetic-config-refusal");
+    flush: async (strict) => {
+      assert.equal(strict, true);
+      f.flushes++;
+    },
   };
-  const vault = {
-    get: () => f.state,
-    getActiveSessionId: () => f.id,
-    getSessionEpoch: () => f.epoch,
-    activeId: store(() => f.id),
-    tabs: store(() => f.tabs),
-    subscribe: store(() => f.state).subscribe,
-  };
-  let resolveSupport;
   const modules = {
-    "svelte/store": { get: (s) => s.get() },
-    "@tauri-apps/api/core": {
-      invoke: (name) => {
-        f.calls.push(name);
-        if (name === "global_idle_lock_supported")
-          return new Promise((resolve) => {
-            resolveSupport = resolve;
-          });
-        return new Promise((resolve, reject) => f.waiting.push({ resolve, reject }));
+    "@tauri-apps/api/event": {
+      listen: (name, callback) => {
+        assert.equal(name, "background-idle-lock");
+        f.receive = callback;
+        return new Promise((resolve, reject) => {
+          resolveListen = () =>
+            f.failListen
+              ? reject(new Error("synthetic-listen-refusal"))
+              : resolve(() => f.stopCount++);
+        });
       },
     },
     "$lib/services/settings": {
-      appSettings: settings,
+      appSettings,
       isMobile: () => f.mobile,
       isTauriRuntime: () => f.native,
     },
-    "$lib/services/vault": { vault, isVaultClosePending: () => f.pending },
-    "$lib/services/security": {
-      lockVault: async (options) => {
-        f.locks.push(options);
-        if (options.whenCurrent()) {
-          f.id = null;
-          f.state = null;
-        }
-      },
-    },
-    "$lib/services/vault-close": { reportCloseError: (...args) => f.errors.push(args) },
-    "$lib/utils/clipboard": {
-      clearClipboard: async () => {
-        f.cleared++;
-      },
+    "$lib/services/vault": {
+      setNativeVaultClosePending: (...args) => f.pending.push(args),
+      reconcileNativeWorkspace: async (...args) => f.reconciled.push(args),
     },
   };
   const context = vm.createContext({
@@ -98,111 +78,130 @@ function fixture() {
       assert(modules[name], name);
       return modules[name];
     },
-    setTimeout: (callback) => {
-      const id = ++next;
-      f.timers.set(id, callback);
-      return id;
-    },
-    clearTimeout: (id) => f.timers.delete(id),
   });
   vm.runInContext(js, context);
   f.install = context.exports.installGlobalIdleLock;
-  f.support = (value) => resolveSupport(value);
-  f.emit = () => f.callbacks.slice().forEach((callback) => callback());
-  f.tick = async () => {
-    const entries = [...f.timers];
-    f.timers.clear();
-    entries.forEach(([, callback]) => callback());
+  f.ready = async () => {
+    resolveListen();
     await settle();
   };
+  f.emit = (payload) => f.receive({ payload });
+  f.settingsChanged = () => f.callbacks.slice().forEach((callback) => callback(f.settings));
   return f;
 }
-test("global idle polling requires desktop runtime, native capability and enabled workspace", async () => {
+
+test("background idle listener requires desktop runtime and reconciles after successful subscription", async () => {
   for (const key of ["native", "mobile"]) {
     const f = fixture();
     f[key] = key === "mobile";
     f.install()();
-    assert.equal(f.calls.length, 0);
+    assert.equal(f.receive, undefined);
+    assert.equal(f.flushes, 0);
   }
   const f = fixture(),
     stop = f.install();
-  f.support(false);
+  assert.equal(f.reconciled.length, 0);
+  await f.ready();
+  assert.deepEqual(f.reconciled, [[]]);
+  assert.equal(f.flushes, 1);
+  stop();
   await settle();
-  assert.equal(f.timers.size, 0);
+  assert.equal(f.stopCount, 1);
+  assert.equal(f.callbacks.length, 0);
+});
+
+test("native background request phases carry only bounded identities and reconcile retained or closed workspaces", async () => {
+  const f = fixture(),
+    stop = f.install(),
+    id = randomUUID(),
+    owner = randomUUID();
+  await f.ready();
+  f.emit({ requestId: id, phase: "closing", closedSessionIds: [] });
+  assert.deepEqual(f.pending, [[id, true]]);
+  f.emit({ requestId: id, phase: "closed", closedSessionIds: [owner] });
+  await settle();
+  assert.deepEqual(f.pending.at(-1), [id, false]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.reconciled.at(-1))), [[owner]]);
+  f.emit({ requestId: randomUUID(), phase: "retained", closedSessionIds: [] });
+  await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(f.reconciled.at(-1))), [[]]);
   stop();
 });
-test("one in-flight strict poll passes only a valid UUID ticket and clears after closure", async () => {
+
+test("malformed, over-budget and unknown idle notifications grant no renderer pending state", async () => {
+  const f = fixture(),
+    stop = f.install(),
+    id = randomUUID();
+  await f.ready();
+  for (const payload of [
+    null,
+    {},
+    { requestId: "bad", phase: "closing", closedSessionIds: [] },
+    { requestId: id, phase: "closing", closedSessionIds: [randomUUID()] },
+    { requestId: id, phase: "closing", closedSessionIds: [1] },
+    { requestId: id, phase: "closed", closedSessionIds: Array(1025).fill(randomUUID()) },
+    { requestId: id, phase: "unknown", closedSessionIds: [] },
+  ])
+    f.emit(payload);
+  assert.deepEqual(f.pending, []);
+  assert.equal(f.reconciled.length, 1);
+  stop();
+});
+
+test("background pending IDs are bounded and disposal releases only its own outstanding requests", async () => {
   const f = fixture(),
     stop = f.install();
-  f.support(true);
-  await settle();
-  await f.tick();
-  assert.equal(f.waiting.length, 1);
-  assert.equal(f.timers.size, 0);
-  const token = randomUUID();
-  f.waiting[0].resolve(token);
-  await settle();
-  assert.equal(f.locks.length, 1);
-  assert.equal(f.locks[0].globalIdleToken, token);
-  assert.equal(f.locks[0].preserveClipboard, true);
-  assert.equal(f.cleared, 1);
+  await f.ready();
+  const ids = Array.from({ length: 17 }, () => randomUUID());
+  for (const id of ids) f.emit({ requestId: id, phase: "closing", closedSessionIds: [] });
+  assert.equal(f.pending.length, 16);
   stop();
+  await settle();
+  assert.equal(f.pending.length, 32);
+  assert.deepEqual(
+    f.pending.slice(16),
+    ids.slice(0, 16).map((id) => [id, false]),
+  );
+  f.emit({ requestId: ids[0], phase: "closed", closedSessionIds: [] });
+  assert.equal(f.pending.length, 32);
+  assert.equal(f.reconciled.length, 1);
 });
-test("A to B to A epoch replacement rejects an older reply and resumes polling", async () => {
+
+test("idle policy changes flush strictly once per signature and ignore unrelated changes", async () => {
   const f = fixture(),
     stop = f.install();
-  f.support(true);
-  await settle();
-  await f.tick();
-  f.id = "synthetic-other";
-  f.emit();
-  f.id = "synthetic-owner";
-  f.epoch = Symbol();
-  f.emit();
-  f.waiting[0].resolve(randomUUID());
-  await settle();
-  assert.equal(f.locks.length, 0);
-  assert.equal(f.cleared, 0);
-  assert.equal(f.timers.size, 1);
+  await f.ready();
+  f.settingsChanged();
+  assert.equal(f.flushes, 1);
+  f.settings.security.rememberPassword = true;
+  f.settingsChanged();
+  assert.equal(f.flushes, 2);
+  f.settings.security.unrelated = true;
+  f.settingsChanged();
+  assert.equal(f.flushes, 2);
+  f.settings.rpc.keepSessionAfterLock = true;
+  f.settingsChanged();
+  assert.equal(f.flushes, 3);
   stop();
+  f.settings.security.lockAfterGlobalSeconds = 2;
+  f.settingsChanged();
+  assert.equal(f.flushes, 3);
 });
-test("disabled changed policy, pending close and malformed native replies grant no lock", async () => {
-  for (const control of ["disabled", "pending", "malformed"]) {
-    const f = fixture(),
-      stop = f.install();
-    f.support(true);
-    await settle();
-    await f.tick();
-    if (control === "disabled") {
-      f.seconds = 0;
-      f.emit();
-    } else if (control === "pending") f.pending = true;
-    f.waiting[0].resolve(control === "malformed" ? "not-a-ticket" : randomUUID());
-    await settle();
-    assert.equal(f.locks.length, 0);
-    stop();
-  }
-});
-test("flush failure and disposal suppress native admission and late clipboard work", async () => {
+
+test("listener failure or disposal before readiness cannot reconcile or retain event ownership", async () => {
+  const failed = fixture();
+  failed.failListen = true;
+  const stopFailure = failed.install();
+  await failed.ready();
+  assert.equal(failed.reconciled.length, 0);
+  stopFailure();
+  await settle();
   const f = fixture(),
     stop = f.install();
-  f.support(true);
-  f.failFlush = true;
-  await settle();
-  await f.tick();
-  assert.equal(f.waiting.length, 0);
   stop();
-  const g = fixture(),
-    end = g.install();
-  g.support(true);
-  await settle();
-  await g.tick();
-  end();
-  g.waiting[0].resolve(randomUUID());
-  await settle();
-  assert.equal(g.locks.length, 0);
-  assert.equal(g.cleared, 0);
-  assert.equal(g.timers.size, 0);
+  await f.ready();
+  assert.equal(f.reconciled.length, 0);
+  assert.equal(f.stopCount, 1);
 });
 
 function lockFixture() {

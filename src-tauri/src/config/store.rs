@@ -223,6 +223,20 @@ impl ConfigStore {
         ))
     }
 
+    /// Application activity does not clone remote profiles or credential settings.
+    #[cfg(desktop)]
+    pub(crate) fn application_idle_seconds(&self) -> Result<u32, String> {
+        let settings = self.config.lock().map_err(|_| "IDLE_LOCK_UNAVAILABLE")?;
+        Ok(settings.security.auto_lock_minutes.clamp(0, 240) as u32 * 60)
+    }
+
+    /// Native lock cleanup reads a single nonsecret flag without cloning profiles.
+    #[cfg(desktop)]
+    pub(crate) fn clipboard_lock_enabled(&self) -> Result<bool, String> {
+        let settings = self.config.lock().map_err(|_| "IDLE_LOCK_UNAVAILABLE")?;
+        Ok(settings.security.clear_on_lock)
+    }
+
     /// System observers copy only three nonsecret policy flags.
     pub(crate) fn system_lock_preferences(&self) -> Result<u8, String> {
         let settings = self.config.lock().map_err(|_| "SYSTEM_LOCK_UNAVAILABLE")?;

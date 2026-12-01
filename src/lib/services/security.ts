@@ -6,6 +6,7 @@ import { vault, isVaultClosePending } from "$lib/services/vault";
 import { clearClipboard, copyText } from "$lib/utils/clipboard";
 import { ActivityLeaseGuard, KeyedViewGuard } from "$lib/utils/session-state";
 import { closeErrorKind, reportCloseError } from "$lib/services/vault-close";
+import { installNativeApplicationIdle } from "$lib/services/application-idle-lock";
 
 /**
  * Single lock path shared by the manual lock button, idle auto-lock, and
@@ -158,6 +159,8 @@ export async function copyValue(value: string, sensitive: boolean): Promise<void
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let idleDeadline = 0;
 let idleLockAttempt: object | null = null;
+let nativeIdleMode = false;
+let nativeFallbackDeadline = 0;
 
 function clearIdleTimer(): void {
   if (idleTimer) clearTimeout(idleTimer);
@@ -166,6 +169,10 @@ function clearIdleTimer(): void {
 
 function lockIdleVault(): void {
   clearIdleTimer();
+  if (nativeIdleMode) {
+    idleDeadline = 0;
+    return;
+  }
   if (idleLockAttempt) return;
   const attempt = {};
   idleLockAttempt = attempt;
@@ -202,6 +209,11 @@ function checkIdleDeadline(): boolean {
 /** (Re)arm the idle auto-lock timer from `autoLockMinutes` (0 disables). */
 export function armIdleLock(): void {
   clearIdleTimer();
+  if (nativeIdleMode) {
+    idleDeadline = 0;
+    if (!vault.get() || get(appSettings).security.autoLockMinutes <= 0) nativeFallbackDeadline = 0;
+    return;
+  }
   const minutes = get(appSettings).security.autoLockMinutes;
   const open = !!vault.get();
   if (minutes <= 0 || !open) {
@@ -232,8 +244,50 @@ function onActivity(discrete: boolean): void {
 
 /** Install user-activity listeners that keep the idle timer fresh. Returns a cleanup. */
 export function installAutoLock(): () => void {
-  const onDiscrete = (): void => onActivity(true);
-  const onContinuous = (): void => onActivity(false);
+  nativeIdleMode = false;
+  const nativeIdle = installNativeApplicationIdle(
+    (available) => {
+      if (available) {
+        const remaining =
+          idleDeadline > 0
+            ? Math.max(0, idleDeadline - Date.now())
+            : get(appSettings).security.autoLockMinutes * 60_000;
+        nativeFallbackDeadline = performance.now() + remaining;
+        nativeIdleMode = true;
+        clearIdleTimer();
+        idleDeadline = 0;
+        return;
+      }
+      nativeIdleMode = false;
+      clearIdleTimer();
+      if (!vault.get() || get(appSettings).security.autoLockMinutes <= 0) {
+        idleDeadline = 0;
+        return;
+      }
+      // Worker/IPC failure does not grant another complete idle period. This
+      // shadow advances only for accepted real activity or explicit topology/policy changes.
+      const remaining = Math.max(0, nativeFallbackDeadline - performance.now());
+      idleDeadline = Date.now() + remaining;
+      if (!checkIdleDeadline()) idleTimer = setTimeout(lockIdleVault, remaining);
+    },
+    (startedAt) => {
+      if (nativeIdleMode)
+        nativeFallbackDeadline = startedAt + get(appSettings).security.autoLockMinutes * 60_000;
+    },
+    () => {
+      if (nativeIdleMode)
+        nativeFallbackDeadline =
+          performance.now() + get(appSettings).security.autoLockMinutes * 60_000;
+    },
+  );
+  const onDiscrete = (event: Event): void => {
+    nativeIdle.activity(event);
+    if (!nativeIdleMode) onActivity(true);
+  };
+  const onContinuous = (event: Event): void => {
+    nativeIdle.activity(event);
+    if (!nativeIdleMode) onActivity(false);
+  };
   const onResume = (): void => {
     checkIdleDeadline();
   };
@@ -269,6 +323,9 @@ export function installAutoLock(): () => void {
     window.removeEventListener("focus", onResume);
     document.removeEventListener("visibilitychange", onVisibility);
     unsubSettings();
+    nativeIdle.dispose();
+    nativeIdleMode = false;
+    nativeFallbackDeadline = 0;
     clearIdleTimer();
     idleDeadline = 0;
   };

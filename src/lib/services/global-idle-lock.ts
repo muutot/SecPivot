@@ -1,95 +1,76 @@
-import { get } from "svelte/store";
-import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
-import { vault, isVaultClosePending } from "$lib/services/vault";
-import { lockVault } from "$lib/services/security";
-import { reportCloseError } from "$lib/services/vault-close";
-import { clearClipboard } from "$lib/utils/clipboard";
+import { reconcileNativeWorkspace, setNativeVaultClosePending } from "$lib/services/vault";
 
-/** One poll in flight across settings navigation. Native tickets bind every
- * workspace lifetime; this view guard also refuses A→B→A renderer replies. */
+type IdleNotification = {
+  requestId: string;
+  phase: "closing" | "closed" | "retained";
+  closedSessionIds: string[];
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Process-owned locking survives WebView suspension. This listener synchronizes
+ * renderer state and flushes edited policy; it neither polls nor issues locks. */
 export function installGlobalIdleLock(): () => void {
   if (!isTauriRuntime() || isMobile()) return () => {};
   let disposed = false;
-  let supported = false;
-  let running = false;
-  let generation = 0;
   let signature = "";
-  let activeEpoch: symbol | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const enabled = () =>
-    supported && !!vault.get() && get(appSettings).security.lockAfterGlobalSeconds > 0;
-  const clearTimer = () => {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
-  };
-  const schedule = () => {
-    clearTimer();
-    if (!disposed && !running && enabled()) timer = setTimeout(() => void poll(), 1000);
-  };
-  const sync = () => {
-    const id = vault.getActiveSessionId();
-    const nextEpoch = id ? vault.getSessionEpoch(id) : undefined;
-    const next = JSON.stringify([
-      id,
-      get(vault.tabs).map((tab) => tab.sessionId),
-      get(appSettings).security.lockAfterGlobalSeconds,
-    ]);
-    if (signature === next && activeEpoch === nextEpoch) return;
-    signature = next;
-    activeEpoch = nextEpoch;
-    generation++;
-    schedule();
-  };
-  async function poll(): Promise<void> {
-    clearTimer();
-    if (disposed || running || !enabled()) return;
-    running = true;
-    const query = generation;
-    const current = () => !disposed && query === generation && enabled() && !isVaultClosePending();
-    try {
-      if (!current()) return;
-      await appSettings.flush(true);
-      if (!current()) return;
-      const token = await invoke<string | null>("global_idle_lock_request");
+  const requests = new Set<string>();
+  const unlisten: Promise<UnlistenFn> = listen<IdleNotification>(
+    "background-idle-lock",
+    ({ payload }) => {
       if (
-        !current() ||
-        typeof token !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)
+        disposed ||
+        !payload ||
+        typeof payload.requestId !== "string" ||
+        !uuid.test(payload.requestId) ||
+        !Array.isArray(payload.closedSessionIds) ||
+        payload.closedSessionIds.length > 1024 ||
+        !payload.closedSessionIds.every((id) => typeof id === "string" && uuid.test(id))
       )
         return;
-      try {
-        await lockVault({ globalIdleToken: token, preserveClipboard: true, whenCurrent: current });
-        if (!disposed && !vault.getActiveSessionId() && get(appSettings).security.clearOnLock)
-          await clearClipboard();
-      } catch (error) {
-        if (!disposed) reportCloseError(error, true);
+      if (payload.phase === "closing") {
+        if (payload.closedSessionIds.length !== 0 || requests.size >= 16) return;
+        requests.add(payload.requestId);
+        setNativeVaultClosePending(payload.requestId, true);
+      } else if (payload.phase === "closed" || payload.phase === "retained") {
+        requests.delete(payload.requestId);
+        setNativeVaultClosePending(payload.requestId, false);
+        // The backend lists current sessions: a late event cannot lock/clear a
+        // newly opened workspace or run a delayed clipboard/window action.
+        void reconcileNativeWorkspace(
+          payload.phase === "closed" ? payload.closedSessionIds : [],
+        ).catch(() => {});
       }
-    } catch {
-      // Configuration/API failure grants no native ticket and no lock/exit.
-    } finally {
-      running = false;
-      schedule();
-    }
-  }
-  const stopSettings = appSettings.subscribe(sync);
-  const stopActive = vault.activeId.subscribe(sync);
-  const stopTabs = vault.tabs.subscribe(sync);
-  const stopVault = vault.subscribe(sync);
-  void invoke<boolean>("global_idle_lock_supported")
-    .then((value) => {
-      if (disposed) return;
-      supported = value === true;
-      schedule();
+    },
+  );
+  void unlisten.catch(() => {});
+  const stopSettings = appSettings.subscribe((settings) => {
+    const next = JSON.stringify([
+      settings.security.lockAfterGlobalSeconds,
+      settings.security.exitInsteadOfLockingAfterTime,
+      settings.security.alwaysExitInsteadOfLocking,
+      settings.security.autoSaveOnClose,
+      settings.security.clearOnLock,
+      settings.security.minimizeAfterLocking,
+      settings.security.rememberPassword,
+      settings.rpc.keepSessionAfterLock,
+    ]);
+    if (disposed || signature === next) return;
+    signature = next;
+    void appSettings.flush(true).catch(() => {});
+  });
+  // A WebView mounted after a completed native close has missed its event.
+  void unlisten
+    .then(() => {
+      if (!disposed) return reconcileNativeWorkspace();
     })
     .catch(() => {});
   return () => {
     disposed = true;
-    generation++;
-    clearTimer();
     stopSettings();
-    stopActive();
-    stopTabs();
-    stopVault();
+    for (const id of requests) setNativeVaultClosePending(id, false);
+    requests.clear();
+    void unlisten.then((stop) => stop()).catch(() => {});
   };
 }

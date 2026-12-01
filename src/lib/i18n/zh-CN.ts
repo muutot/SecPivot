@@ -930,7 +930,7 @@ export const zhCN = {
   "security.title": "安全",
   "security.desc": "锁定策略与剪贴板清理设置。",
   "security.autoLock": "自动锁定",
-  "security.autoLockDesc": "无操作达到时长后锁定数据库",
+  "security.autoLockDesc": "应用内无操作达到时长后锁定；桌面端在后台继续计时",
   "security.minutes": "{count} 分钟",
   "security.minutes_one": "{count} 分钟",
   "security.clipboardClear": "剪贴板自动清理",
@@ -959,7 +959,7 @@ export const zhCN = {
   "security.minimizeTrayDesc": "点击关闭按钮转入系统托盘而非退出",
   "security.globalIdleLock": "系统空闲后锁定",
   "security.globalIdleLockDesc":
-    "Windows 当前会话的输入空闲时间，单位秒，0 为关闭。启用或工作区变化时重新计时，界面挂起可能延迟保存与锁定请求。",
+    "Windows 当前会话的输入空闲时间，单位秒，0 为关闭。界面隐藏或停顿时原生后台继续计时；启用或工作区变化时重新计时，未保存修改仍需确认保存或放弃。",
   "security.exitInsteadOfLockingAfterTime": "空闲超时后退出",
   "security.exitInsteadOfLockingAfterTimeDesc":
     "应用或系统空闲超时后，按保存／放弃／取消流程关闭全部数据库，再退出。取消或保存失败时保留工作区。",
