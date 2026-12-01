@@ -29,6 +29,7 @@
   let text = $state(captured?.text ?? "");
   let field = $state<SearchFieldScope>(captured?.field ?? "all");
   let regex = $state(captured?.regex ?? false);
+  let caseSensitive = $state(captured?.caseSensitive ?? false);
   let exclude = $state(captured?.exclude ?? false);
   let onlyExpired = $state(captured?.onlyExpired ?? false);
   let onlyFavorites = $state(captured?.onlyFavorites ?? false);
@@ -50,6 +51,7 @@
     text = search.query.text;
     field = search.query.field;
     regex = search.query.regex;
+    caseSensitive = search.query.caseSensitive ?? false;
     exclude = search.query.exclude;
     onlyExpired = search.query.onlyExpired ?? false;
     onlyFavorites = search.query.onlyFavorites ?? false;
@@ -64,6 +66,7 @@
       text,
       field,
       regex,
+      caseSensitive,
       exclude,
       onlyExpired,
       onlyFavorites,
@@ -96,6 +99,7 @@
       text,
       field,
       regex,
+      caseSensitive,
       exclude,
       onlyExpired,
       onlyFavorites,
@@ -110,6 +114,7 @@
   function resetOptions(): void {
     field = DEFAULT_SEARCH_OPTIONS.field;
     regex = DEFAULT_SEARCH_OPTIONS.regex;
+    caseSensitive = DEFAULT_SEARCH_OPTIONS.caseSensitive;
     exclude = DEFAULT_SEARCH_OPTIONS.exclude;
     onlyExpired = DEFAULT_SEARCH_OPTIONS.onlyExpired;
     onlyFavorites = DEFAULT_SEARCH_OPTIONS.onlyFavorites;
@@ -151,6 +156,15 @@
       <div class="toggles keyword-options">
         <button type="button" class="toggle" class:active={regex} onclick={() => (regex = !regex)}>
           {t(lang, "search.regex")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          class:active={caseSensitive}
+          aria-pressed={caseSensitive}
+          onclick={() => (caseSensitive = !caseSensitive)}
+        >
+          {t(lang, "search.caseSensitive")}
         </button>
         <button
           type="button"

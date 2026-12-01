@@ -4,6 +4,7 @@ import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-sea
 export interface LastUsedSearchOptions {
   field: SearchFieldScope;
   regex: boolean;
+  caseSensitive: boolean;
   exclude: boolean;
   onlyExpired: boolean;
   onlyFavorites: boolean;
@@ -13,6 +14,7 @@ export interface LastUsedSearchOptions {
 export const DEFAULT_SEARCH_OPTIONS: Readonly<LastUsedSearchOptions> = Object.freeze({
   field: "all",
   regex: false,
+  caseSensitive: false,
   exclude: false,
   onlyExpired: false,
   onlyFavorites: false,
@@ -39,6 +41,7 @@ export function normalizeSearchOptions(
         ? (source.field as SearchFieldScope)
         : base.field,
     regex: bool("regex"),
+    caseSensitive: bool("caseSensitive"),
     exclude: bool("exclude"),
     onlyExpired: bool("onlyExpired"),
     onlyFavorites: bool("onlyFavorites"),

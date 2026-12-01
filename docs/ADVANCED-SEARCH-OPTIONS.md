@@ -28,6 +28,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 | --- | --- | --- |
 | field | all | all/title/username/url/notes/tags/custom |
 | regex | false | boolean |
+| caseSensitive | false | boolean |
 | exclude | false | boolean |
 | onlyExpired | false | boolean |
 | onlyFavorites | false | boolean |
@@ -72,3 +73,23 @@ Run the next unified integration gate with neighboring settings work; do not
 repeat a build for individual switches. Product checks and formatting remain
 pending the sole verifier. Native WebView and complete KeePass search semantics
 remain open; no broad TODO is checked from the new config field alone.
+
+## Case-sensitive matching106 (development, unverified)
+
+The official SearchForm switches ComparisonMode between InvariantCulture and
+InvariantCultureIgnoreCase. SecPivot adds a false-default caseSensitive flag to
+AdvancedSearchQuery, native named-query config and finite last-used options.
+The existing prepared predicate uses exact String.includes when enabled and
+lowercased matching otherwise; its RegExp uses empty flags versus the previous
+i flag. Existing tag-condition parsing is unchanged. Unknown/nonboolean input
+does not enable this new option during normalization.
+
+The keyword-options row adds one existing compact toggle with aria-pressed and
+bilingual labels. Named Load/Save, Apply and local Reset all carry the flag. No
+new CSS/token, password read, backend matching command or automatic query-text
+persistence is introduced. JavaScript casing/code-unit/regular-expression
+semantics differ from complete .NET invariant collation/Regex; those differences
+remain explicit. The next combined gate must cover plain/regex case modes,
+empty/invalid/exclude behavior, Unicode boundaries, legacy defaults, native
+reload and actual UI controls. The existing saved-search handler fixture needs
+the new caseSensitive draft binding while retaining all its prior assertions.

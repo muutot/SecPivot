@@ -335,6 +335,7 @@ pub struct AdvancedSearchQuery {
     pub text: String,
     pub field: String,
     pub regex: bool,
+    pub case_sensitive: bool,
     pub exclude: bool,
     pub only_expired: bool,
     pub only_favorites: bool,
@@ -348,6 +349,7 @@ impl Default for AdvancedSearchQuery {
             text: String::new(),
             field: "all".into(),
             regex: false,
+            case_sensitive: false,
             exclude: false,
             only_expired: false,
             only_favorites: false,
@@ -370,6 +372,7 @@ pub struct SavedSearch {
 pub struct LastUsedSearchOptions {
     pub field: String,
     pub regex: bool,
+    pub case_sensitive: bool,
     pub exclude: bool,
     pub only_expired: bool,
     pub only_favorites: bool,
@@ -381,6 +384,7 @@ impl Default for LastUsedSearchOptions {
         Self {
             field: "all".into(),
             regex: false,
+            case_sensitive: false,
             exclude: false,
             only_expired: false,
             only_favorites: false,

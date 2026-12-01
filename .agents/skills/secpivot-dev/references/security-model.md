@@ -1,3 +1,10 @@
+Advanced-search106 case mode development (unverified): caseSensitive defaults
+false in current/named queries and finite last-used options on TS/Rust. Actual
+prepared text/regex matching uses the chosen case mode; UI, Load/Save/Apply and
+local Reset are connected. This uses existing JavaScript text/regex semantics,
+not complete .NET InvariantCulture/Regex compatibility. No protected-value read
+or search text persistence is added. See docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search103-105 development (unverified): only enumerated field codes
 and boolean switches are remembered automatically. Keyword and tag conditions
 stay in the existing current-view query; explicit named saved searches retain

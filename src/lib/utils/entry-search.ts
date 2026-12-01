@@ -8,6 +8,8 @@ export interface AdvancedSearchQuery {
   field: SearchFieldScope;
   /** Treat `text` as a regular expression (invalid regex matches nothing). */
   regex: boolean;
+  /** KeePass CaseSensitive; defaults to case-insensitive matching. */
+  caseSensitive?: boolean;
   /** Invert the text rule (exclude matching entries). */
   exclude: boolean;
   /** Keep only expired entries. */
@@ -25,7 +27,7 @@ export function matchesAdvancedSearch(entry: VaultEntry, query: AdvancedSearchQu
 }
 
 /** Pre-compiled form of an advanced-search query: compile once, test many
- *  entries. `regex` compiles a single case-insensitive pattern (an invalid
+ *  entries. `regex` compiles one pattern with the saved case mode (an invalid
  *  pattern matches nothing); tag lists and the lowered text are prepared up
  *  front so per-entry work stays proportional to the entry, not the query.
  *  Without this, every search keystroke recompiles the pattern once per
@@ -38,11 +40,12 @@ export interface PreparedAdvancedSearch {
 export function prepareAdvancedSearch(query: AdvancedSearchQuery): PreparedAdvancedSearch {
   const requiredTags = splitTags(query.tags);
   const text = query.text.trim();
+  const caseSensitive = query.caseSensitive === true;
   let pattern: RegExp | null = null;
   let patternInvalid = false;
   if (query.regex && text.length > 0) {
     try {
-      pattern = new RegExp(text, "i");
+      pattern = new RegExp(text, caseSensitive ? "" : "i");
     } catch {
       patternInvalid = true;
     }
@@ -62,7 +65,9 @@ export function prepareAdvancedSearch(query: AdvancedSearchQuery): PreparedAdvan
       const fieldValue = entryFieldText(entry, query.field);
       const matched = pattern
         ? pattern.test(fieldValue)
-        : fieldValue.toLowerCase().includes(loweredText);
+        : caseSensitive
+          ? fieldValue.includes(text)
+          : fieldValue.toLowerCase().includes(loweredText);
       return query.exclude ? !matched : matched;
     },
   };

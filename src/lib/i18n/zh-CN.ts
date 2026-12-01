@@ -1169,6 +1169,7 @@ export const zhCN = {
   "search.keyword": "关键词",
   "search.keywordPh": "留空则只用下方条件",
   "search.regex": "正则",
+  "search.caseSensitive": "区分大小写",
   "search.exclude": "排除匹配",
   "search.tagsLabel": "标签（空格或逗号分隔，需全部命中）",
   "search.onlyExpired": "仅过期",

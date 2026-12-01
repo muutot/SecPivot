@@ -1248,6 +1248,7 @@ export const en: Record<I18nKey, string> = {
   "search.keyword": "Keyword",
   "search.keywordPh": "Blank means conditions below only",
   "search.regex": "Regex",
+  "search.caseSensitive": "Case sensitive",
   "search.exclude": "Exclude matches",
   "search.tagsLabel": "Tags (space/comma separated, all must hit)",
   "search.onlyExpired": "Expired only",
