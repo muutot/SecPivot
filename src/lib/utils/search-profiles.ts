@@ -8,6 +8,25 @@ export function copySearchProfileQuery(query: AdvancedSearchQuery): AdvancedSear
   return { ...normalizeSearchOptions(query), text: query.text, tags: query.tags ?? "" };
 }
 
+/** Menu actions bind the exact name, never a shifting array position. */
+export function searchProfileAction(name: string, action: "run" | "open"): string {
+  // Names from legacy JSON can include lone UTF-16 surrogates. JSON retains
+  // their exact identity without encodeURIComponent's URIError boundary.
+  return `search-profile-${action}:${JSON.stringify(name)}`;
+}
+
+export function findSearchProfileAction(searches: readonly SavedSearch[], id: string): {
+  action: "run" | "open";
+  profile: SavedSearch;
+} | null {
+  for (const action of ["run", "open"] as const) {
+    if (!id.startsWith(`search-profile-${action}:`)) continue;
+    const profile = searches.find((search) => searchProfileAction(search.name, action) === id);
+    return profile ? { action, profile } : null;
+  }
+  return null;
+}
+
 /** Names are exact and case-sensitive, like KeePass's FindProfileIndex. */
 export function saveSearchProfile(
   searches: readonly SavedSearch[],

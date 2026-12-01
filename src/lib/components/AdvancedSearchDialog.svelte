@@ -25,16 +25,17 @@
 
   interface Props {
     initialQuery?: AdvancedSearchQuery | null;
+    initialProfile?: SavedSearch | null;
     onapply: (query: AdvancedSearchQuery) => void;
     onclear: () => void;
     onclose: () => void;
   }
 
-  let { initialQuery = null, onapply, onclear, onclose }: Props = $props();
+  let { initialQuery = null, initialProfile = null, onapply, onclear, onclose }: Props = $props();
 
   // The dialog is mounted per open, so the query is captured once.
   // svelte-ignore state_referenced_locally
-  const captured = initialSearchQuery(initialQuery, get(appSettings).general.lastUsedSearchOptions);
+  const captured = initialSearchQuery(initialProfile?.query ?? initialQuery, get(appSettings).general.lastUsedSearchOptions);
   let text = $state(captured?.text ?? "");
   let field = $state<SearchFieldScope>(captured?.field ?? "all");
   let multipleFields = $state(captured.fields !== undefined);
@@ -66,7 +67,8 @@
   });
   const lang = $derived(settings.general.language);
   const savedSearches = $derived(settings.general.savedSearches);
-  let saveName = $state("");
+  // svelte-ignore state_referenced_locally
+  let saveName = $state(initialProfile?.name ?? "");
   const profileNameInvalid = $derived(saveName.trim().length > 128 || saveName.includes("\0"));
   const replacingProfile = $derived(savedSearches.some((search) => search.name === saveName.trim()));
 

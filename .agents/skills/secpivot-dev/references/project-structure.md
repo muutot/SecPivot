@@ -1,3 +1,8 @@
+Search-profile137 development (unverified): menu-items.ts adds current-scope
+Apply/Edit profiles through the existing two-level ContextMenu. The page guards
+source availability/command surfaces, copies independent dialog drafts and
+relooks up exact JSON-encoded profile names at dispatch. See
+ docs/SEARCH-PROFILE-MENU.md; official four-scope topology remains distinct.
 Search-profile136 development (unverified): utils/search-profiles.ts owns copied
 finite query snapshots and exact-name save/replace. AdvancedSearchDialog loads
 the editable name, labels updates explicitly, rejects invalid names/queries and

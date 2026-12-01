@@ -19,6 +19,10 @@
   import { createDocument } from "$lib/services/saf";
   import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
   import type { EntryColumnState, Language, EntryDuplicationSettings } from "$lib/types/settings";
+  import type { SavedSearch } from "$lib/types/settings";
+  import { copySearchProfileQuery, findSearchProfileAction } from "$lib/utils/search-profiles";
+  import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
+  import { advancedSearchInputError } from "$lib/utils/entry-search";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -204,6 +208,7 @@
   let search = $state("");
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
   let advancedSearchOpen = $state(false);
+  let advancedSearchProfile = $state<SavedSearch | null>(null);
   let selectedGroup = $state<string | null>(null);
   /** Tree selection can follow a result without changing the list's browse scope. */
   let browseGroup = $state<string | null>(null);
@@ -561,6 +566,7 @@
       columnMenu = null;
       closeContextMenu();
       advancedSearchOpen = false;
+      advancedSearchProfile = null;
       layout.mobileNavOpen = false;
       emergencyIncludePasswords = false;
       if (isTauriRuntime()) void invoke("close_tcato_overlay").catch(() => {});
@@ -2873,6 +2879,9 @@
 
   const toolbarMenuItems = $derived<ContextMenuItem[]>(
     buildToolbarMenuItems({
+      savedSearches: settings.general.savedSearches,
+      canSearch: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
+      nativeSearchAvailable: isTauriRuntime(),
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
@@ -3054,7 +3063,38 @@
     else if (id === "db-settings") dbSettingsOpen = true;
   }
 
+  function openAdvancedSearch(profile: SavedSearch | null = null): void {
+    if (!currentVault || busy || $fileReloadApplying || isVaultClosePending() || isCommandSurfaceOpen()) return;
+    advancedSearchProfile = profile ? { name: profile.name, query: copySearchProfileQuery(profile.query) } : null;
+    advancedSearchOpen = true;
+  }
+
+  function handleSearchMenuAction(id: string): boolean {
+    if (id !== "advanced-search" && id !== "clear-search-filters" && !id.startsWith("search-profile-")) return false;
+    if (!currentVault || busy || $fileReloadApplying || isVaultClosePending() || isCommandSurfaceOpen()) return true;
+    if (id === "advanced-search") openAdvancedSearch();
+    else if (id === "clear-search-filters") {
+      search = "";
+      advancedQuery = null;
+    } else {
+      const selected = findSearchProfileAction(settings.general.savedSearches, id);
+      if (!selected) return true;
+      if (selected.action === "open") openAdvancedSearch(selected.profile);
+      else {
+        const query = copySearchProfileQuery(selected.profile.query);
+        if (advancedSearchInputError(query) || (!isTauriRuntime() && requiresNativeAdvancedSearch(query))) return true;
+        appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
+        // A profile replaces the previous toolbar text as well as the advanced
+        // query; the current browse-group scope stays visible and authoritative.
+        search = "";
+        advancedQuery = query;
+      }
+    }
+    return true;
+  }
+
   function handleToolbarMenuAction(id: string): void {
+    if (handleSearchMenuAction(id)) return;
     if (id === "save-as") void handleSaveAs();
     else if (id === "maintenance-duplicate-entries")
       void openDatabaseMaintenance("duplicateEntries");
@@ -3171,7 +3211,7 @@
         onlock={handleLock}
         onnewentry={editor.openCreate}
         onclearsearch={() => (search = "")}
-        onadvancedsearch={() => (advancedSearchOpen = true)}
+        onadvancedsearch={() => openAdvancedSearch()}
         ontoggledetail={() =>
           appSettings.updateGeneral("showDetailOnSelect", !settings.general.showDetailOnSelect)}
         onreport={() => void handleOpenReport()}
@@ -3533,9 +3573,10 @@
 {#if advancedSearchOpen}
   <AdvancedSearchDialog
     initialQuery={advancedQuery}
+    initialProfile={advancedSearchProfile}
     onapply={(query) => (advancedQuery = query)}
     onclear={() => (advancedQuery = null)}
-    onclose={() => (advancedSearchOpen = false)}
+    onclose={() => { advancedSearchOpen = false; advancedSearchProfile = null; }}
   />
 {/if}
 

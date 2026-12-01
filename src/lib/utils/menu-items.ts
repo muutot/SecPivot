@@ -6,7 +6,9 @@
 
 import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
 import type { VaultEntry } from "$lib/types/vault";
-import type { Language, ListGroupingMode } from "$lib/types/settings";
+import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
+import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
+import { searchProfileAction } from "$lib/utils/search-profiles";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -207,6 +209,9 @@ export function buildBlankMenuItems({
 
 /** Options for {@link buildToolbarMenuItems}. */
 export type ToolbarMenuInput = {
+  savedSearches?: readonly SavedSearch[];
+  canSearch?: boolean;
+  nativeSearchAvailable?: boolean;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -270,6 +275,9 @@ function exportItems(locale: Language, canExportKdbx: boolean): ContextMenuItem[
  *  maintenance and settings. When `toolbarItems` is provided, items pinned
  *  to the toolbar (true) are omitted from the overflow to avoid duplication. */
 export function buildToolbarMenuItems({
+  savedSearches = [],
+  canSearch = false,
+  nativeSearchAvailable = false,
   canExportKdbx = false,
   detailVisible,
   showEntriesOfSubGroups = false,
@@ -283,6 +291,31 @@ export function buildToolbarMenuItems({
   toolbarOrder,
 }: ToolbarMenuInput): ContextMenuItem[] {
   const all: ContextMenuItem[] = [
+    {
+      id: "search",
+      label: t(locale, "search.title"),
+      icon: "search",
+      disabled: !canSearch || busy,
+      children: [
+        { id: "advanced-search", label: t(locale, "search.openDialog"), icon: "sliders", disabled: !canSearch || busy },
+        { id: "clear-search-filters", label: t(locale, "search.clear"), icon: "x", disabled: !canSearch || busy },
+        ...savedSearches.flatMap<ContextMenuItem>((profile) => [
+          {
+            id: searchProfileAction(profile.name, "run"),
+            label: t(locale, "search.runProfile", { name: profile.name }),
+            icon: "search",
+            disabled: !canSearch || busy || Boolean(advancedSearchInputError(profile.query))
+              || (!nativeSearchAvailable && requiresNativeAdvancedSearch(profile.query)),
+          },
+          {
+            id: searchProfileAction(profile.name, "open"),
+            label: t(locale, "search.openProfile", { name: profile.name }),
+            icon: "sliders",
+            disabled: !canSearch || busy,
+          },
+        ]),
+      ],
+    },
     {
       id: "view",
       label: t(locale, "menu.view"),
