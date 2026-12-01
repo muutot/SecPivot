@@ -1,0 +1,29 @@
+# Search profile topology148 (development, unverified)
+
+More → Advanced search now presents each saved profile as one naturally sorted
+named parent, followed by its four child actions: Find in database, Find in
+selected group, Open for database and Open for selected group. This matches the
+profile-name/four-actions hierarchy in the pinned official
+MainForm_Functions.UpdateFindProfilesMenu, using the newly recursive shared
+ContextMenu. The profile name appears once; actions have concise localized
+labels, with ellipses for the two dialog-opening actions. When no profiles are
+saved, a disabled No saved searches row explains the empty list.
+
+The same four exact JSON-name action IDs and page range/source admission remain
+in force. Parent IDs are distinct menu-only IDs and never search actions.
+Missing selected groups disable only group actions. Invalid or browser-native
+queries disable direct Find but retain Open for correction. A closed/busy source
+disables the profile parent. No query, selected UUID, scope schema, IPC or action
+semantics changes. The old flat/current-view identities remain dispatch-compatible.
+
+Menu rows retain the existing wrapping MenuItem, icons, source-copy ordering,
+viewport constraints and theme tokens. The official Windows separator and
+access-key assignment are not implemented by this topology change. Recursive
+renderer keyboard/pointer/scroll ownership is described in
+NESTED-CONTEXT-MENUS.md; native Windows/WebView behavior remains unverified.
+
+The sole next-batch verifier owns actual profile-parent expansion and all four
+leaf actions, cancellation/scope/epoch/refusal, malformed/deleted/reordered names,
+disabled and empty branches, settings reload, natural ordering and long labels
+in both languages and three themes at1280/320px. Root runs no product/format
+checks; source implementation alone does not close the broad search TODO.

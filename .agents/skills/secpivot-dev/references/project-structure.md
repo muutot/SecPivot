@@ -1,3 +1,9 @@
+Search-profile148 development (unverified): menu-items.ts groups four scoped
+Find/Open actions beneath one naturally sorted named parent, plus a disabled
+empty-list row. Leaf JSON-name identities and page dispatch/source/range gates
+remain unchanged; new localized action labels omit repeated profile names.
+See docs/SEARCH-PROFILE-TOPOLOGY.md; actual nested-menu/UI evidence is pending.
+
 Context-menu147 development (unverified): ContextMenu recursively renders up to
 eight row depths with one expanded index path; leaves alone dispatch. Its shared
 ViewportMenuShell capture handler still owns keys/outside/Tab/focus. Each level

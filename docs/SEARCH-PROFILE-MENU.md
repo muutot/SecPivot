@@ -1,9 +1,10 @@
-# Search profile menu137 (development, unverified)
+# Search profile menu137/148 (development, unverified)
 
-More now has an Advanced search submenu with Open, Clear filters and explicit
-Apply here / Edit actions for each saved profile. Apply here replaces the old
-toolbar text and advanced conditions within the visible current browse scope;
-Edit initializes a separate copied dialog draft and editable profile name.
+More has an Advanced search submenu with Open, Clear filters and one named
+parent for each saved profile, containing four scoped Find/Open actions. See
+SEARCH-PROFILE-TOPOLOGY.md for the latest148 hierarchy. Find replaces the old
+toolbar text and advanced conditions within the explicit database/group scope;
+Open initializes a separate copied dialog draft and editable profile name.
 Cancelling that draft leaves the active filter intact. An explicit profile save
 still persists independently of Apply or Cancel.
 
@@ -20,14 +21,15 @@ guards at dispatch and dialog opening. Active-session changes clear profile
 drafts with the existing dialog cleanup. Clear filters leaves named profiles
 and remembered options intact. Existing toolbar Open now uses that same guard.
 
-The existing two-level ContextMenu and MenuItem primitives own focus, keyboard,
-viewport clamping and scrolling; no independent menu or CSS/token is added.
+The shared recursive ContextMenu and MenuItem primitives own focus, keyboard,
+viewport clamping and scrolling; no independent profile menu or CSS/token is added.
 The official pinned `MainForm_Functions.UpdateFindProfilesMenu` / PerformSearchMenu
 has database-wide and selected-group Find/Open actions. This implementation
-provides current-view Apply/Edit, so that complete four-command topology is
-still a documented difference rather than claimed parity.
+now provides all four operation/range combinations under each profile name.
+Official Windows separators/access-key assignment remain explicit differences.
 
 Actual mounted page/menu/dialog actions, invalid/refusal/deletion/reorder,
 native controller handoff, settings reload and themes/narrow layout are delegated
-to the latest130–138 batch. Root ran no product or format checks. No broad TODO
+to the next combined139–148 batch;130–138 freezes the initial flat menu version.
+Root ran no product or format checks. No broad TODO
 is checked from this development commit.

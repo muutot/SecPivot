@@ -1,4 +1,4 @@
-# Search profile scope commands140 (development, unverified)
+# Search profile scope commands140/148 (development, unverified)
 
 Each named profile now has four explicit More menu actions: Find in database,
 Find in selected group, Open for database and Open for selected group. These
@@ -8,9 +8,9 @@ are disabled without a concrete selected group and are rechecked at dispatch.
 Find installs the copied saved conditions immediately; Open changes a local
 dialog draft only, preselecting the requested range for the eventual Apply.
 
-The existing two-level menu presents these as labeled leaves grouped by profile,
-using the same natural display ordering and exact JSON-name action identities.
-It avoids adding a separate nested-menu implementation. The older current-view
+The shared recursive menu now presents each naturally sorted profile as a named
+parent with four concise localized child actions; see SEARCH-PROFILE-TOPOLOGY.md.
+It retains exact JSON-name leaf identities. The older current-view
 run/open identifiers remain accepted for compatibility, while newly rendered
 menus use the four explicit commands. Invalid/native-unsupported queries disable
 Find but can still be opened to correct their conditions.

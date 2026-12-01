@@ -1,3 +1,9 @@
+Search-profile148 theme gate (development, unverified): named profile parents,
+four concise localized child actions and a disabled empty row use the shared
+recursive ContextMenu/MenuItem. No markup-specific CSS/token/font/metric is added;
+actual multi-level mouse/key/theme/narrow rendering awaits the sole verifier.
+See docs/SEARCH-PROFILE-TOPOLOGY.md.
+
 Context-menu147 theme gate (development, unverified): recursive rows reuse the
 existing MenuItem and cascade dimensions/tokens. Cascade optics move onto a
 pointer-inert decorative pseudo-element, and content alone scrolls, following
