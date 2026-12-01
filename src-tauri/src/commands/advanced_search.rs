@@ -4,13 +4,22 @@ use tauri::Manager;
 
 type Current = Arc<Mutex<Option<(uuid::Uuid, Arc<AtomicBool>)>>>;
 #[derive(Default)]
-pub(crate) struct NativeAdvancedSearchState { current: Current }
+pub(crate) struct NativeAdvancedSearchState { current: Current, validation: Arc<AtomicBool> }
+struct ValidationPermit(Arc<AtomicBool>);
+impl Drop for ValidationPermit {
+    fn drop(&mut self) { self.0.store(false, Ordering::Release); }
+}
 struct CallerPermit {
     id: uuid::Uuid,
     cancelled: Arc<AtomicBool>,
     current: Current,
 }
 impl NativeAdvancedSearchState {
+    fn begin_validation(&self) -> Result<ValidationPermit, String> {
+        self.validation.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "ADVANCED_SEARCH_BUSY".to_owned())?;
+        Ok(ValidationPermit(self.validation.clone()))
+    }
     fn begin(&self, id: uuid::Uuid) -> Result<CallerPermit, String> {
         let cancelled = Arc::new(AtomicBool::new(false));
         let previous = self.current.lock().map_err(|_| "ADVANCED_SEARCH_UNAVAILABLE")?
@@ -46,6 +55,21 @@ fn safe_error(error: String) -> String {
         _ if error.starts_with("ADVANCED_SEARCH_") => error,
         _ => "ADVANCED_SEARCH_UNAVAILABLE".into(),
     }
+}
+
+#[tauri::command]
+pub(crate) async fn validate_advanced_search_query(
+    window: tauri::WebviewWindow, state: tauri::State<'_, NativeAdvancedSearchState>,
+    query: crate::config::AdvancedSearchQuery,
+) -> Result<(), String> {
+    let query = crate::vault::AdvancedSearchRequest(query);
+    if window.label() != "main" { return Err("ADVANCED_SEARCH_MAIN_ONLY".into()); }
+    let permit = state.begin_validation()?;
+    // Retain admission until the actual worker ends, even if its caller drops.
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        crate::vault::validate_native_advanced_search(&query.0).map_err(safe_error)
+    }).await.map_err(|_| "ADVANCED_SEARCH_UNAVAILABLE".to_owned())?
 }
 
 #[tauri::command]

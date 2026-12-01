@@ -95,6 +95,12 @@ struct Matcher {
     case_sensitive: bool,
     active: bool,
 }
+
+/// Use the exact matching-engine admission without reading a database.
+pub(crate) fn validate_native_advanced_search(query: &AdvancedSearchQuery) -> Result<(), String> {
+    Matcher::new(query).map(|_| ())
+}
+
 impl Matcher {
     fn new(query: &AdvancedSearchQuery) -> Result<Self, String> {
         if query.text.encode_utf16().count() > 4096 || query.text.contains('\0')

@@ -669,6 +669,7 @@ pub fn run() {
             hotkey_check::check_auto_type_hotkey,
             commands::quick_find_entries,
             commands::advanced_search_entries,
+            commands::validate_advanced_search_query,
             commands::cancel_advanced_search,
             commands::entry_list_values,
             commands::cancel_entry_list_values,

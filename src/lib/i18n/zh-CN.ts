@@ -1181,6 +1181,7 @@ export const zhCN = {
   "search.nativeUnavailable": "密码、历史版本及引用展开搜索需要原生应用，此预览无法执行。",
   "search.nativeAdvancedFailed": "高级搜索未能完成，请检查正则语法、缩短查询或重试。",
   "search.regexInvalid": "正则表达式无效，请修正后再应用搜索。",
+  "search.nativeRegexInvalid": "原生正则引擎拒绝此表达式，不支持前后断言和反向引用。请简化表达式后重试。",
   "search.inputLimitInvalid": "关键词和标签条件各最多 4096 个字符，且不能包含 NUL。",
   "search.fieldNamesNote": "搜索原始标准字段名称（如 UserName）及可见自定义字段名称，不包含内部元数据名称。",
   "search.multipleFields": "组合字段范围",

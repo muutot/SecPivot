@@ -1,3 +1,9 @@
+Native-search142–144 development (unverified): main-only
+validate_advanced_search_query reuses Matcher::new without a vault read, with
+one worker-owned validation permit. A copied-query service timeout and exact
+draft/disposal guard retain failed Apply drafts before preferences/filter writes.
+Shared busy Button and warning note add no CSS/token. See
+ docs/NATIVE-SEARCH-VALIDATION.md; this is outside frozen130–138.
 Search-draft141 development (unverified): one keyed page-owned draft binds view,
 vault epoch and captured current/selected groups. Apply/Clear/Close reject stale
 owners; lock/switch/replacement retire the draft, and group deletion never widens

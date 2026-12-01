@@ -1261,6 +1261,7 @@ export const en: Record<I18nKey, string> = {
   "search.nativeUnavailable": "Password, history and reference expansion require the native app. This preview cannot run these searches.",
   "search.nativeAdvancedFailed": "Advanced search could not complete. Check regex syntax, shorten the query, or retry.",
   "search.regexInvalid": "The regular expression is invalid. Correct it before applying the search.",
+  "search.nativeRegexInvalid": "The native regex engine rejected this pattern. Lookaround and backreferences are unsupported; simplify the pattern and retry.",
   "search.inputLimitInvalid": "Keyword and tag conditions allow up to 4096 characters each and cannot contain NUL.",
   "search.fieldNamesNote": "Search original standard names (for example, UserName) and visible custom field names. Internal metadata names are excluded.",
   "search.multipleFields": "Combine field scopes",

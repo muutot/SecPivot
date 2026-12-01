@@ -1,3 +1,9 @@
+Native-search142–144 development (unverified): main-only
+validate_advanced_search_query reuses Matcher::new without a vault read, with
+one worker-owned validation permit. A copied-query service timeout and exact
+draft/disposal guard retain failed Apply drafts before preferences/filter writes.
+Shared busy Button and warning note add no CSS/token. See
+ docs/NATIVE-SEARCH-VALIDATION.md; this is outside frozen130–138.
 Search-profile136 development (unverified): utils/search-profiles.ts owns copied
 finite query snapshots and exact-name save/replace. AdvancedSearchDialog loads
 the editable name, labels updates explicitly, rejects invalid names/queries and

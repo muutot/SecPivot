@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { get } from "svelte/store";
   import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-search";
   import {
@@ -12,6 +13,7 @@
   import type { SavedSearch } from "$lib/types/settings";
   import { saveSearchProfile, sortedSearchProfiles, type SearchProfileRange } from "$lib/utils/search-profiles";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
+  import { validateNativeAdvancedSearch, type NativeSearchValidationError } from "$lib/services/advanced-search-validation";
   import {
     DEFAULT_SEARCH_OPTIONS,
     initialSearchQuery,
@@ -76,6 +78,18 @@
   let saveName = $state(initialProfile?.name ?? "");
   const profileNameInvalid = $derived(saveName.trim().length > 128 || saveName.includes("\0"));
   const replacingProfile = $derived(savedSearches.some((search) => search.name === saveName.trim()));
+  let nativeValidating = $state(false);
+  let nativeValidationError = $state<NativeSearchValidationError | null>(null);
+  let validationIdentity = $state("");
+  let validationGeneration = 0;
+  let disposed = false;
+  onDestroy(() => { disposed = true; validationGeneration++; });
+  function draftIdentity(): string {
+    return JSON.stringify({ text, tags, field, multipleFields, fields, regex, matchAllTerms,
+      caseSensitive, exclude, onlyExpired, excludeExpired, ignoreGroupSearching,
+      searchInHistory, derefData, onlyFavorites, requireQualityCheck, range });
+  }
+  const visibleNativeValidationError = $derived(validationIdentity === draftIdentity() ? nativeValidationError : null);
 
   function loadSearch(search: SavedSearch): void {
     saveName = search.name;
@@ -158,8 +172,8 @@
       : selection === "default" ? [...DEFAULT_PUBLIC_SEARCH_FIELDS] : [];
   }
 
-  function apply(): void {
-    if (inputError || (nativeSelected && !nativeAvailable)) return;
+  async function apply(): Promise<void> {
+    if (disposed || nativeValidating || inputError || (nativeSelected && !nativeAvailable)) return;
     const query: AdvancedSearchQuery = {
       text,
       field,
@@ -177,6 +191,20 @@
       tags,
       requireQualityCheck,
     };
+    if (nativeSelected) {
+      const generation = ++validationGeneration;
+      const identity = draftIdentity();
+      validationIdentity = identity;
+      nativeValidationError = null;
+      nativeValidating = true;
+      const error = await validateNativeAdvancedSearch(query);
+      if (disposed || generation !== validationGeneration) return;
+      nativeValidating = false;
+      // Draft edits during the check invalidate both acceptance and feedback.
+      if (identity !== draftIdentity()) return;
+      nativeValidationError = error;
+      if (error) return;
+    }
     if (onapply(query, range) === false) return;
     appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
     onclose();
@@ -394,6 +422,9 @@
       {#if nativeSelected || !nativeAvailable}
         <p class="settings-note">{t(lang, nativeAvailable ? "search.nativeValuesNote" : "search.nativeUnavailable")}</p>
       {/if}
+      {#if visibleNativeValidationError}
+        <p class="settings-note warn">{t(lang, visibleNativeValidationError === "regex" ? "search.nativeRegexInvalid" : "search.nativeAdvancedFailed")}</p>
+      {/if}
       <p class="settings-note">{t(lang, "search.rememberOptionsNote")}</p>
       <Button variant="field" onclick={resetOptions}>{t(lang, "search.resetOptions")}</Button>
     </div>
@@ -443,7 +474,7 @@
       {t(lang, "search.clear")}
     </Button>
     <Button onclick={onclose}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" disabled={Boolean(inputError) || (nativeSelected && !nativeAvailable)} onclick={apply}>{t(lang, "search.apply")}</Button>
+    <Button variant="primary" busy={nativeValidating} disabled={nativeValidating || Boolean(inputError) || (nativeSelected && !nativeAvailable)} onclick={apply}>{t(lang, "search.apply")}</Button>
   {/snippet}
 </ModalShell>
 
