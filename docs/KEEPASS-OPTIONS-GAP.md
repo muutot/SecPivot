@@ -1,3 +1,9 @@
+Recent-database97-99 development: general.recentFilesMax exposes the existing
+default12 capacity with a compact0-100 range, disabling at0. General/Welcome
+clear actions atomically prune recent paths/names without touching vault files
+or credentials. Combined verification is pending; full official connection-info
+semantics remain open. See `docs/RECENT-DATABASE-SETTINGS.md`.
+
 Standard/password fonts94-96 development overlays the older font-size-only gap.
 Both independent saved overrides now apply local family, compact pixel size and
 bold/italic through the actual bootstrap/password nodes. Default-disabled/reset

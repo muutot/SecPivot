@@ -546,12 +546,17 @@
   {#if recentFiles.length > 0}
     <div class="recent-section">
       <p class="recent-label">{t(lang, "welcome.recent")}</p>
+      <div class="recent-list">
       {#each recentFiles as file (file)}
         <button class="recent-item" onclick={() => openRecent(file)} title={file}>
           <AppIcon name="clock" size={12} />
           <span class="recent-name">{recentLabel(file)}</span>
         </button>
       {/each}
+      </div>
+      <Button variant="field" disabled={busy} onclick={() => appSettings.updateGeneral("recentFiles", [])}>
+        {t(lang, "settings.clearRecentFiles")}
+      </Button>
     </div>
   {/if}
 
@@ -920,6 +925,16 @@
     color: var(--text-faint);
     font-size: var(--font-size-tiny, 10px);
     text-align: left;
+  }
+
+  .recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: min(240px, 32vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-color) transparent;
   }
 
   .recent-item {

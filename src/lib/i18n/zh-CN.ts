@@ -721,6 +721,11 @@ export const zhCN = {
   "settings.effectAcrylic": "亚克力",
   "settings.effectMica": "云母",
   "settings.rememberLast": "记住上次数据库",
+  "settings.recentFilesMax": "最近数据库数量",
+  "settings.recentFilesMaxDesc": "最多保留100个最近数据库，默认12个。降低上限会立即移除较早的路径及名称，0会关闭并清空列表。记住上次数据库独立保留，不删除数据库文件。",
+  "settings.recentFilesMaxInvalid": "请输入0到100之间的整数。",
+  "settings.clearRecentFiles": "清空最近数据库",
+  "settings.recentFilesCount": "{count} 个最近数据库",
   "settings.rememberLastDesc": "启动时自动加载最近打开的数据库",
   "settings.layoutDensity": "布局密度常开，直接作用于分组树间距与条目表格行高，调整即时生效。",
   "settings.toolbarHelp":

@@ -1,5 +1,7 @@
 # SecPivot 未完成项 / 待决策项
 
+Recent-database97–99 development adds general.recentFilesMax (default12,0–100), atomic retained-path/name pruning and General/Welcome clear actions. Successful open/create/save-as uses saved capacity; existing remote/transient document exclusions remain. No file, credential or session is deleted. Combined persistence/actual-component/theme/narrow verification is pending; see `docs/RECENT-DATABASE-SETTINGS.md`. No broad TODO is checked.
+
 Standard/password fonts94-96 development is connected: independent general.standardFont/passwordFont overrides, compact local families/sizes/styles, existing settings persistence and actual document bootstrap. Password-type/revealed master/entry/protected fields, detail/table/history masks share presentation markers without reading extra secrets. Combined persistence, computed-font/theme/narrow and platform verification remains pending; see `docs/DISPLAY-FONT-SETTINGS.md`. No broad TODO is checked.
 
 Password-reference91–93 combined verification is complete for the bounded implementation: frontend1000,1386 fully executed non-provider native tests, replay29, options38/30, official42 and actual components30. Two credential test invocations are opt-out, with only three empty-path refusals exercised; live provider round-trip is not proven. One full attempt and affected continuation retain the initial failures; see `docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md`. The earlier development paragraph is historical; real platform/full-client limits stay open and no broad TODO is checked.

@@ -74,7 +74,7 @@ Version · PreferUserConfiguration · OmitItemsWithDefaultValues · DpiFactorX �
 | HelpUrl                               | ""    | ➖                                                                                                                                     |
 | LastUpdateCheck                       | ""    | ➖                                                                                                                                     |
 | LastUsedFile                          | —     | ✅ `general.recentFiles`                                                                                                               |
-| MostRecentlyUsed (AceMru)             | —     | ✅ `general.recentFiles`（上限 8，KeePass 默认 12）⚠️ 上限不同                                                                         |
+| MostRecentlyUsed (AceMru)             | —     | ⚠️ 97–99 development: general.recentFilesMax default12/0–100, saved capacity and General/Welcome clear actions; path/name pruning is atomic. Combined verification pending; full official MRU connection-info semantics remain open.                                                                         |
 | RememberWorkingDirectories            | true  | ➖                                                                                                                                     |
 | WorkingDirectoriesSerialized          | —     | ➖                                                                                                                                     |
 | Start (AceStartUp)                    | —     | 见下                                                                                                                                   |
