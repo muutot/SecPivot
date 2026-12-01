@@ -1,3 +1,9 @@
+Menu154 theme gate (development, unverified): MenuItem underlines one validated
+ASCII mnemonic with inherited text markup; label content/wrapping, all row
+metrics and colors remain shared. ContextMenu assigns keys per enabled level;
+no CSS/token/surface is added. Actual themes/narrow/accessibility evidence is
+delegated to the next combination; see docs/MENU-ACCESS-KEYS.md.
+
 Context-menu149 theme gate (development, unverified): noninteractive separators
 use existing4px vertical spacing and1px semantic border-color, without menu-row
 chrome, a palette or new tokens. Find/Open grouping retains all dimensions and

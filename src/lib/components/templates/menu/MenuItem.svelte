@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { MenuAccessKey } from "$lib/utils/menu-access-keys";
 
   /** Viewport-menu item template (`.menu-item` from viewport-menu-shared).
    *  Owns the base row style; callers supply leading icons/checks via the
@@ -13,6 +14,8 @@
     title?: string;
     submenuId?: string;
     expanded?: boolean;
+    /** Separate mnemonic metadata; literal label text is never decoded. */
+    accessKey?: MenuAccessKey;
     onclick?: () => void;
     /** Leading slot (icon / check mark). */
     leading?: Snippet;
@@ -31,11 +34,18 @@
     title = undefined,
     submenuId,
     expanded,
+    accessKey,
     onclick,
     leading,
     trailing,
     children,
   }: Props = $props();
+
+  const mnemonic = $derived(
+    !disabled && accessKey && Number.isInteger(accessKey.index) && accessKey.index >= 0
+      && accessKey.index < label.length && /^[a-z0-9]$/.test(accessKey.key)
+      && label[accessKey.index].toLowerCase() === accessKey.key ? accessKey : undefined,
+  );
 </script>
 
 <button
@@ -48,13 +58,15 @@
   aria-haspopup={submenuId ? "menu" : undefined}
   aria-controls={submenuId && expanded ? submenuId : undefined}
   aria-expanded={submenuId ? expanded : undefined}
+  aria-keyshortcuts={mnemonic ? `Alt+${mnemonic.key}` : undefined}
+  data-menu-access-key={mnemonic?.key}
   tabindex="-1"
   {disabled}
   {title}
   {onclick}
 >
   {#if leading}<span class="leading">{@render leading()}</span>{/if}
-  <span class="label">{label}</span>
+  <span class="label">{#if mnemonic}{label.slice(0, mnemonic.index)}<u>{label[mnemonic.index]}</u>{label.slice(mnemonic.index + 1)}{:else}{label}{/if}</span>
   {#if trailing}<span class="trailing">{@render trailing()}</span>{/if}
 </button>
 {#if children}{@render children()}{/if}

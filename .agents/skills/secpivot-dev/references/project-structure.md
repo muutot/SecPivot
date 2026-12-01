@@ -1,8 +1,10 @@
-Menu153 development (unverified): utils/menu-access-keys.ts owns independent
+Menu153–154 development (unverified): utils/menu-access-keys.ts owns independent
 per-level first-unused ASCII letter/digit allocation over unchanged labels.
 Disabled rows consume no keys; each label scans4096 units and36 keys exhaust
-the alphabet. The helper alone adds no runtime UI/setting/IPC; final wiring
-and official/actual-component evidence are delegated. See docs/MENU-ACCESS-KEYS.md.
+the alphabet. ContextMenu assigns each level and MenuItem validates key/offset
+metadata, underlines its unchanged label and exposes aria-keyshortcuts. Depth
+guards remain authoritative; keyboard activation and official/actual-component
+evidence are delegated. No setting/IPC is added. See docs/MENU-ACCESS-KEYS.md.
 
 Context-menu source replacement uses a pre-update effect to retire expanded
 paths and transfer owned focus before old rows leave the DOM. This timing is

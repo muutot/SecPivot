@@ -8,6 +8,7 @@
   import { appSettings } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import { focusMenuItem, menuItems } from "$lib/utils/menu-keyboard";
+  import { assignMenuAccessKeys } from "$lib/utils/menu-access-keys";
 
   export interface ContextMenuItem {
     id: string;
@@ -38,6 +39,13 @@
   let openSubmenu = $state.raw<number[]>([]);
   const menuId = $props.id();
   const maxDepth = 8;
+
+  function levelAccessKeys(list: ContextMenuItem[], depth: number) {
+    return assignMenuAccessKeys(list.map((item) => ({
+      label: item.label,
+      disabled: item.disabled || (depth >= maxDepth && Boolean(item.children?.length)),
+    })));
+  }
 
   $effect.pre(() => {
     // Retire old paths and return owned focus before source rows leave the DOM.
@@ -202,6 +210,7 @@
 </script>
 
 {#snippet rows(list: ContextMenuItem[], ancestors: number[])}
+    {@const accessKeys = levelAccessKeys(list, ancestors.length + 1)}
     {#each list as item, index (item.id)}
       {#if item.separatorBefore && index > 0}
         <div class="submenu-divider" role="separator"></div>
@@ -226,6 +235,7 @@
       >
         <MenuItem
           label={item.label}
+          accessKey={accessKeys[index]}
           role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
           checked={item.checked ?? false}
           destructive={item.destructive}
