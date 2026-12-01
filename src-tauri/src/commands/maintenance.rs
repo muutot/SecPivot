@@ -31,7 +31,13 @@ pub(crate) async fn maintain_database(
     kind: DatabaseMaintenanceKind,
     expected_revision: u64,
     token: String,
+    history_days: Option<u32>,
 ) -> Result<DatabaseMaintenanceResult, String> {
+    if history_days.is_some_and(|days| days > 3650)
+        || (history_days.is_some() && !matches!(kind, DatabaseMaintenanceKind::OldHistory))
+    {
+        return Err("历史维护天数无效；未修改任何内容".to_owned());
+    }
     let lifetime = Uuid::parse_str(&token).map_err(|_| "数据库维护确认无效")?;
     with_vault_session(
         vaults.inner(),
@@ -58,7 +64,12 @@ pub(crate) async fn maintain_database(
             vaults.inner(),
             session.inner(),
             Some(&session_id),
-            |target| target.maintain_database(kind, expected_revision, lifetime),
+            |target| match history_days {
+                None => target.maintain_database(kind, expected_revision, lifetime),
+                Some(days) => target.maintain_database_with_history_days(
+                    kind, expected_revision, lifetime, Some(days),
+                ),
+            },
         )
     })
     .await

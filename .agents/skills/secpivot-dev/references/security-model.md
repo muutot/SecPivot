@@ -1,3 +1,10 @@
+Old-history170 development (unverified): age analysis reads historical dates
+and membership only, retains missing/future dates and bounds top-level/nested
+work. Private candidate removal preserves surviving content/nesting and
+reindexes attachment owners; normal source/writable/persistence/worker/session
+publication rollback applies. Day metadata changes are explicit, unsaved; no
+secret reply/log/provider/OS input. See docs/OLD-HISTORY-MAINTENANCE.md.
+
 Tag-view166 development (unverified): only public snapshot metadata is indexed.
 Iterative traversal and object/tag/UTF16/association limits refuse a partial menu;
 no field/secret read, logging, filesystem/provider/input or mutation is added.

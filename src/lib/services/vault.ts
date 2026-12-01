@@ -142,6 +142,7 @@ interface VaultStore {
     kind: DatabaseMaintenanceKind,
     expectedRevision: number,
     token: string,
+    historyDays?: number,
   ) => Promise<DatabaseMaintenanceResult>;
   prepareChangedFile: () => Promise<FileReloadResult>;
   applyChangedFile: (token: string) => Promise<FileReloadResult>;
@@ -991,8 +992,10 @@ export const vault: VaultStore = {
     if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
     return offer;
   },
-  async maintainDatabase(kind, expectedRevision, token) {
+  async maintainDatabase(kind, expectedRevision, token, historyDays) {
     if (!isTauriRuntime()) throw browserUnsupported("maintenance.title");
+    if (historyDays !== undefined && (kind !== "oldHistory" || !Number.isInteger(historyDays)
+      || historyDays < 0 || historyDays > 3650)) throw new Error(t(lang(), "maintenance.failed"));
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     await appSettings.flush(true);
@@ -1003,6 +1006,7 @@ export const vault: VaultStore = {
         kind,
         expectedRevision,
         token,
+        ...(historyDays === undefined ? {} : { historyDays }),
       },
       sessionId,
     );

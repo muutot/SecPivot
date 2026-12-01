@@ -1,3 +1,10 @@
+Old-history170 development (unverified): maintenance_history.rs plans top-level
+history indices using one UTC cutoff and bounded nested-tree admission, then
+retains surviving bodies in a private candidate and reindexes attachments.
+maintenance.rs adds OldHistory/offer.historyDays; command/service accept optional
+0–3650 historyDays, reject it for other kinds and preserve legacy calls. Confirmed
+days update native MaintenanceHistoryDays; UI follows171. See docs/OLD-HISTORY-MAINTENANCE.md.
+
 History-retention169 development (unverified): the existing vendor types/mod.rs
 patch adds History::retain_indices, removing membership without cloning or
 flattening retained bodies. Bounded age planning, owning-entry attachment

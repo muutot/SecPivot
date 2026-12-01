@@ -13,7 +13,12 @@ precompute resource-bounded decisions and reindex its attachment references.
 This API does not read fields, mutate retained snapshots or perform I/O. Only
 the already patched `types/mod.rs` changes; untouched package bytes remain.
 
-170–171 connect bounded native candidate maintenance and explicit day-count
+170 connects bounded native candidate maintenance, the oldHistory kind and
+optional historyDays command/service contract. Offers expose the stored 0–3650
+days or365 fallback. Other kinds refuse an explicit days payload. Confirmed
+days are remembered in native MaintenanceHistoryDays; even zero deletions mark
+the candidate dirty when that metadata changes. When both count and metadata
+are unchanged, dirty/revision/history stay unchanged.171 adds explicit day-count
 confirmation. Missing historical modification dates are retained instead of
 inventing an age. Only top-level history membership is filtered, matching the
 official operation; deleting a version also removes its nested body. Surviving

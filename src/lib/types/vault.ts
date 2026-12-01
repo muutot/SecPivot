@@ -15,11 +15,12 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
-export type DatabaseMaintenanceKind = "duplicateEntries" | "emptyGroups" | "unusedIcons" | "repairTags";
+export type DatabaseMaintenanceKind = "duplicateEntries" | "emptyGroups" | "unusedIcons" | "repairTags" | "oldHistory";
 
 export interface DatabaseMaintenanceOffer {
   token: string;
   revision: number;
+  historyDays?: number;
 }
 export interface DatabaseMaintenanceResult {
   kind: DatabaseMaintenanceKind;

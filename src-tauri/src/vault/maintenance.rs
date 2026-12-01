@@ -9,6 +9,8 @@ use uuid::Uuid;
 mod duplicates;
 #[path = "maintenance_tags.rs"]
 mod tags;
+#[path = "maintenance_history.rs"]
+mod history;
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,6 +19,7 @@ pub enum DatabaseMaintenanceKind {
     EmptyGroups,
     UnusedIcons,
     RepairTags,
+    OldHistory,
 }
 
 #[derive(serde::Serialize)]
@@ -24,6 +27,7 @@ pub enum DatabaseMaintenanceKind {
 pub struct DatabaseMaintenanceOffer {
     pub token: String,
     pub revision: u64,
+    pub history_days: u32,
 }
 
 /// Bounds analysis before the source database is cloned or changed. Fingerprints
@@ -160,6 +164,9 @@ impl VaultSession {
         Ok(DatabaseMaintenanceOffer {
             token: self.history_lifetime.to_string(),
             revision: self.revision,
+            history_days: self.require_db()?.meta.maintenance_history_days
+                .and_then(|days| u32::try_from(days).ok())
+                .filter(|days| *days <= 3650).unwrap_or(365),
         })
     }
 
@@ -181,6 +188,21 @@ impl VaultSession {
         expected_revision: u64,
         lifetime: Uuid,
     ) -> Result<DatabaseMaintenanceResult, String> {
+        self.maintain_database_with_history_days(kind, expected_revision, lifetime, None)
+    }
+
+    pub(crate) fn maintain_database_with_history_days(
+        &mut self,
+        kind: DatabaseMaintenanceKind,
+        expected_revision: u64,
+        lifetime: Uuid,
+        history_days: Option<u32>,
+    ) -> Result<DatabaseMaintenanceResult, String> {
+        if history_days.is_some_and(|days| days > 3650)
+            || (history_days.is_some() && !matches!(kind, DatabaseMaintenanceKind::OldHistory))
+        {
+            return Err("历史维护天数无效；未修改任何内容".to_owned());
+        }
         self.check_database_maintenance(expected_revision, lifetime)?;
         let db = self.require_db()?;
         let mut budget = MaintenanceBudget::new(db)?;
@@ -259,6 +281,22 @@ impl VaultSession {
                 let mut candidate = db.clone();
                 tags::apply(&mut candidate, &plan, &mut budget)?;
                 (candidate, 0, plan.changed, false)
+            }
+            DatabaseMaintenanceKind::OldHistory => {
+                let days = history_days.unwrap_or_else(|| db.meta.maintenance_history_days
+                    .and_then(|days| u32::try_from(days).ok())
+                    .filter(|days| *days <= 3650).unwrap_or(365));
+                let plan = history::plan(db, days, &mut budget)?;
+                let remember_days = db.meta.maintenance_history_days != Some(days as usize);
+                if plan.deleted == 0 && !remember_days {
+                    return Ok(DatabaseMaintenanceResult {
+                        kind, deleted: 0, changed: 0, state: self.snapshot_without_icons()?,
+                    });
+                }
+                let mut candidate = db.clone();
+                history::apply(&mut candidate, &plan, &mut budget)?;
+                candidate.meta.maintenance_history_days = Some(days as usize);
+                (candidate, plan.deleted, 0, false)
             }
         };
         let state = self.publish_entry_candidate_snapshot(candidate, include_icons)?;

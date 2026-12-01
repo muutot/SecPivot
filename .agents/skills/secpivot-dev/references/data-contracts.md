@@ -1,3 +1,10 @@
+Old-history170 development (unverified): maintenance offer adds historyDays with
+365 fallback; oldHistory accepts optional historyDays (0–3650 integer), both
+Tauri/Rust and TS agree. Candidate remembers native MaintenanceHistoryDays,
+returns deleted top-level version count and changed=0. Zero deletions preserve
+state only when the day metadata is already identical. No automatic save or
+current-version mutation; see docs/OLD-HISTORY-MAINTENANCE.md.
+
 History-retention169 development (unverified): the existing vendor types/mod.rs
 patch adds History::retain_indices, removing membership without cloning or
 flattening retained bodies. Bounded age planning, owning-entry attachment
