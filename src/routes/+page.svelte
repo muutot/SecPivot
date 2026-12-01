@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { initializePasswordHiding } from "$lib/services/password-hiding";
   import { onMount, onDestroy, tick, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { get } from "svelte/store";
@@ -469,6 +470,7 @@
       // and auto-lock stops measuring real user inactivity.
       if (opened || closed) armIdleLock();
     });
+    initializePasswordHiding();
     const unsubRemembered = vault.remembered((value) => {
       rememberedPath = value;
     });
@@ -1597,15 +1599,24 @@
    *  the cell masked (EntryTable re-masks on timeout/mouse leave as well). */
   async function revealEntryPassword(entry: VaultEntry): Promise<string | null> {
     const view = sessionView.capture();
-    if (!view) return null;
+    if (!view || busy || $fileReloadApplying || isVaultClosePending()) return null;
     const { sessionId } = view;
+    const epoch = vault.getSessionEpoch(sessionId);
     try {
       const password = await vault.callInSession(sessionId, () =>
         vault.getEntryPassword(entry.uuid),
       );
       // A→B→A during the IPC flight must not paint A's secret into B's cell
       // (same uuid can exist in a cloned database on the other tab).
-      if (!sessionView.isCurrent(view)) return null;
+      if (
+        !sessionView.isCurrent(view) ||
+        vault.getSessionEpoch(sessionId) !== epoch ||
+        busy ||
+        $fileReloadApplying ||
+        isVaultClosePending() ||
+        findEntryByUuid(currentVault, entry.uuid) !== entry
+      )
+        return null;
       return password;
     } catch {
       return null;
@@ -2577,6 +2588,9 @@
       detailVisible: layout.detailVisible,
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
+      hidePasswordsMain: settings.security.hidePasswordsMain,
+      canShowPasswords:
+        Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       busy,
       locale: settings.general.language,
       canMaintain:
@@ -2755,7 +2769,11 @@
       void openDatabaseMaintenance("duplicateEntries");
     else if (id === "maintenance-empty-groups") void openDatabaseMaintenance("emptyGroups");
     else if (id === "maintenance-unused-icons") void openDatabaseMaintenance("unusedIcons");
-    else if (id === "toggle-detail") layout.detailVisible = !layout.detailVisible;
+    else if (id === "toggle-hide-passwords") {
+      if (currentVault && !busy && !$fileReloadApplying && !isVaultClosePending()) {
+        appSettings.updateSecurity("hidePasswordsMain", !settings.security.hidePasswordsMain);
+      }
+    } else if (id === "toggle-detail") layout.detailVisible = !layout.detailVisible;
     else if (id === "toggle-subgroup-entries")
       appSettings.updateGeneral("showEntriesOfSubGroups", !settings.general.showEntriesOfSubGroups);
     else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");

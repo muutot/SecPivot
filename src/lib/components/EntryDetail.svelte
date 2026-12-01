@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
+  import { entryPasswordEmpty, hiddenPasswordText } from "$lib/utils/password-hiding";
   import { registerFileReloadBlocker } from "$lib/services/file-reload";
   import type { VaultEntry } from "$lib/types/vault";
   import type { HistoryVersion } from "$lib/types/vault";
@@ -74,6 +75,7 @@
   let fetchedPassword = $state("");
   let passwordLoaded = $state(false);
   let passwordLoading = $state(false);
+  let passwordVisibilityGeneration = 0;
   /** Revealed/loaded protected custom-field values, keyed by field name.
    * Protected values are absent from `VaultEntry`; they are fetched on demand
    * for reveal and copy, exactly like the password. */
@@ -151,6 +153,7 @@
   $effect(() => {
     detailView.activate(detailKey);
     untrack(() => {
+      passwordVisibilityGeneration += 1;
       revealPassword = false;
       passwordLoaded = false;
       passwordLoading = false;
@@ -200,6 +203,7 @@
   $effect(() => {
     void entry;
     untrack(() => {
+      passwordVisibilityGeneration += 1;
       revealPassword = false;
       passwordLoaded = false;
       passwordLoading = false;
@@ -211,7 +215,39 @@
     });
   });
 
+  $effect(() => {
+    const hidden = s.security.hidePasswordsMain;
+    const snapshot = entry;
+    const view = detailView.capture();
+    untrack(() => {
+      const generation = ++passwordVisibilityGeneration;
+      revealPassword = false;
+      if (hidden || !view || entryPasswordEmpty(snapshot)) {
+        fetchedPassword = "";
+        passwordLoaded = false;
+        passwordLoading = false;
+        return;
+      }
+      void ensurePassword(view)
+        .then((password) => {
+          if (
+            password !== null &&
+            generation === passwordVisibilityGeneration &&
+            !s.security.hidePasswordsMain &&
+            entry === snapshot &&
+            detailView.isCurrent(view)
+          ) {
+            revealPassword = true;
+          }
+        })
+        .catch(() => {});
+    });
+  });
+
   onDestroy(() => {
+    passwordVisibilityGeneration += 1;
+    fetchedPassword = "";
+    revealPassword = false;
     // A draft typed less than 800ms before this component dies (tab switch,
     // idle lock, vault close) would otherwise be dropped: the debounce timer
     // dies with the component. Flush it while the view is still current. The
@@ -314,17 +350,28 @@
     if (passwordLoading) return null;
     const uuid = entry.uuid;
     const snapshot = entry;
+    const generation = passwordVisibilityGeneration;
     const sessionId = detailSessionId();
     if (!sessionId) return null;
     passwordLoading = true;
     try {
       const value = await vault.callInSession(sessionId, () => vault.getEntryPassword(uuid));
-      if (!detailView.isCurrent(view) || entry !== snapshot) return null;
+      if (
+        !detailView.isCurrent(view) ||
+        entry !== snapshot ||
+        generation !== passwordVisibilityGeneration
+      )
+        return null;
       fetchedPassword = value;
       passwordLoaded = true;
       return value;
     } finally {
-      if (detailView.isCurrent(view) && entry === snapshot) passwordLoading = false;
+      if (
+        detailView.isCurrent(view) &&
+        entry === snapshot &&
+        generation === passwordVisibilityGeneration
+      )
+        passwordLoading = false;
     }
   }
 
@@ -410,13 +457,26 @@
   }
 
   async function toggleReveal(): Promise<void> {
+    if (passwordLoading) return;
+    const generation = ++passwordVisibilityGeneration;
+    if (revealPassword) {
+      revealPassword = false;
+      fetchedPassword = "";
+      passwordLoaded = false;
+      if (!s.security.hidePasswordsMain) appSettings.updateSecurity("hidePasswordsMain", true);
+      return;
+    }
     const uuid = entry.uuid;
     const sessionId = detailSessionId();
     if (!sessionId) return;
     try {
       const password = await ensurePassword();
-      if (!canToggleSecretReveal(password, sessionId, detailSessionId(), uuid, entry.uuid)) return;
-      revealPassword = !revealPassword;
+      if (
+        generation !== passwordVisibilityGeneration ||
+        !canToggleSecretReveal(password, sessionId, detailSessionId(), uuid, entry.uuid)
+      )
+        return;
+      revealPassword = true;
     } catch {
       flash("error");
     }
@@ -1013,11 +1073,18 @@
                 />
               {:else}
                 <span class="field-text mono"
-                  >{revealPassword ? fetchedPassword : "••••••••••••"}</span
+                  >{revealPassword
+                    ? fetchedPassword
+                    : hiddenPasswordText(
+                        entryPasswordEmpty(entry),
+                        s.security.unhideEmptyData || !s.security.hidePasswordsMain,
+                        "••••••••••••",
+                      )}</span
                 >
                 <button
                   class="copy-btn"
                   onclick={toggleReveal}
+                  disabled={passwordLoading}
                   title={revealPassword
                     ? t(lang, "table.hidePassword")
                     : t(lang, "table.showPassword")}
@@ -1142,7 +1209,12 @@
                     <span class="field-text mono">
                       {customFieldRevealed[field.name]
                         ? customFieldValues[field.name] || ""
-                        : "••••••••••••"}
+                        : hiddenPasswordText(
+                            entry.emptyCustomFields?.includes(field.name) === true ||
+                              (!isTauriRuntime() && field.value === ""),
+                            s.security.unhideEmptyData,
+                            "••••••••••••",
+                          )}
                     </span>
                     {#if customFieldLoading[field.name]}
                       <span class="copy-btn" aria-hidden="true">

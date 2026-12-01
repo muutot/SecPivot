@@ -8,7 +8,8 @@ export type Kdf = "Argon2id" | "Argon2" | "Aes";
 export type Cipher = "Aes256" | "ChaCha20";
 export type Compression = "None" | "Gzip";
 export type RemoteKind = "s3" | "webdav";
-export type SecuritySettingsSection = "lock" | "clipboard" | "masterKey" | "saving" | "expiry";
+export type SecuritySettingsSection =
+  "lock" | "clipboard" | "passwords" | "masterKey" | "saving" | "expiry";
 export type RemoteProfilePath = `${RemoteKind}/${string}`;
 
 export interface SavedSearch {
@@ -138,6 +139,12 @@ export interface SecuritySettings {
   autoSaveOnClose: boolean;
   /** KeePass: skip manual repetition while the master password is visible. */
   repeatPasswordOnlyWhenHidden: boolean;
+  /** KeePass AceHiding; visibility booleans contain no password data. */
+  rememberHidingPasswordsMain: boolean;
+  hidePasswordsMain: boolean;
+  separateHidingSettings: boolean;
+  hideInEntryWindow: boolean;
+  unhideEmptyData: boolean;
   /** KeePass AceSecurity.KeyTransformWeakWarning, default on. */
   keyTransformWeakWarning: boolean;
   /** KeePass AceSecurity.MasterKeyTries: attempts per credential prompt, default 3. */

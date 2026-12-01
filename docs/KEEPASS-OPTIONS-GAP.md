@@ -1,5 +1,9 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+## Password visibility development (52–54)
+
+第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。UnhideButtonAlsoUnhidesSource 属字符选择器，未添加无效开关。
+
 第49–51批托盘三项已开发，待合批验证。AceTrayIcon三个false默认分别映射general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault，外观窗口页复用现有SettingToggleCard，无CSS。仅隐藏时显示由Windows独立窗口hook及实际能力控制；官方需自定义配置，本端提供开关。原生灰度仅改托盘RGBA且保留alpha。Windows默认双击，开启才单击释放，菜单显示始终强制显示；其他平台保持旧行为并禁用无法实现的切换。隐藏前先保证返回托盘可显示，失败不隐藏；普通托盘隐藏采用已有锁定偏好。消息回调只转交有界任务，实际主线程执行重读保存偏好/窗口可见性；晚到配置通知不回写旧状态。8组合/重载/点击/hook重入及失败、主线程图标/窗口、主题窄屏与真实平台均待统一验证。
 
 第46–48批应用空闲扩展待整合/统一验证：现有autoLockMinutes在桌面交给同一原生进程线程，应用与Windows系统空闲保留独立期限。主窗口真实、可见且聚焦的操作只发送租约UUID；租约绑定原生活动结束信号和完整工作区寿命，30秒有效、仅活动时续租，创建租约不重置期限，过期输入拒绝。原生失效恢复前端影子剩余期限，已接受活动或工作区/分钟改变才推进影子；浏览器/移动端保留原timer。保存/放弃/取消、取消后新周期、旧票据/新库守卫不变。此开发取代43–45所述应用空闲renderer计时限制，不取代34–36系统通知、Android后台或真正OS挂起限制；全部运行/合同证据待验。

@@ -110,6 +110,9 @@ export interface VaultEntry {
   /** Whether the entry carries a non-empty password (always present in the
    * Tauri runtime; drives the masked placeholder in the entry list). */
   hasPassword?: boolean;
+  /** Names of directly empty custom values only. No protected text travels
+   * with this optional hint; linked/invalid fields are excluded. */
+  emptyCustomFields?: string[];
   url: string;
   notes: string;
   /** Whether the entry carries a TOTP seed. The seed itself is never part of

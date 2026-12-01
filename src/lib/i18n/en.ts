@@ -891,6 +891,7 @@ export const en: Record<I18nKey, string> = {
   "nav.security.lock": "Lock & window",
   "nav.security.clipboard": "Clipboard",
   "nav.security.masterKey": "Master key",
+  "nav.security.passwords": "Password display",
   "nav.security.saving": "Saving",
   "nav.security.expiry": "Expiry",
   "nav.keyboard.label": "Shortcuts",
@@ -974,6 +975,19 @@ export const en: Record<I18nKey, string> = {
   "keyboard.footer":
     "Click + to record; remove with × to restore defaults. Shortcuts don't fire in inputs or open dialogs.",
   "security.mismatch": "New master passwords do not match",
+  "security.rememberHidingPasswordsMain": "Remember main-window password visibility",
+  "security.rememberHidingPasswordsMainDesc":
+    "Keep the View → Hide passwords choice when opening another database. Only the visibility choice is saved.",
+  "security.hidePasswordsMain": "Hide passwords",
+  "security.separateHidingSettings": "Separate editor password visibility",
+  "security.separateHidingSettingsDesc":
+    "Use the editor’s own visibility choice instead of the main-window password column.",
+  "security.hideInEntryWindow": "Hide passwords in the entry editor",
+  "security.hideInEntryWindowDesc":
+    "The editor remembers its last show/hide choice when closed, including Cancel.",
+  "security.unhideEmptyData": "Show empty protected values as blank",
+  "security.unhideEmptyDataDesc":
+    "When a hidden password or protected custom field is empty, display a blank instead of a mask.",
   "security.repeatPasswordOnlyWhenHidden": "Require password repetition only when hidden",
   "security.autoSaveOnClose": "Automatically save when closing databases",
   "security.autoSaveOnCloseDesc":

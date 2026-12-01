@@ -19,6 +19,7 @@ function fixture() {
     editing: { kind: "username" },
     editValue: "unsaved username",
     revealPassword: true,
+    passwordVisibilityGeneration: 0,
     passwordLoaded: false,
     passwordLoading: false,
     fetchedPassword: "",

@@ -311,6 +311,11 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   autoSaveAfterEdit: false,
   autoSaveOnClose: false,
   repeatPasswordOnlyWhenHidden: true,
+  rememberHidingPasswordsMain: false,
+  hidePasswordsMain: true,
+  separateHidingSettings: false,
+  hideInEntryWindow: true,
+  unhideEmptyData: false,
   keyTransformWeakWarning: true,
   masterKeyTries: 3,
   masterKeyExpiryRec: "",
@@ -1290,6 +1295,11 @@ export function normalizeSettings(
       s.repeatPasswordOnlyWhenHidden,
       fallback.security.repeatPasswordOnlyWhenHidden,
     ),
+    rememberHidingPasswordsMain: asBool(s.rememberHidingPasswordsMain, false),
+    hidePasswordsMain: asBool(s.hidePasswordsMain, true),
+    separateHidingSettings: asBool(s.separateHidingSettings, false),
+    hideInEntryWindow: asBool(s.hideInEntryWindow, true),
+    unhideEmptyData: asBool(s.unhideEmptyData, false),
     keyTransformWeakWarning: asBool(
       s.keyTransformWeakWarning,
       fallback.security.keyTransformWeakWarning,
@@ -1739,7 +1749,13 @@ export const appSettings: AppSettingsStore = {
     if (isTauriRuntime()) {
       try {
         const loaded = await invoke<AppSettings>("get_config");
-        settings.set(normalizeSettings(loaded, DEFAULT_APP_SETTINGS));
+        const initial = normalizeSettings(loaded, DEFAULT_APP_SETTINGS);
+        // KeePass resets a previous visible main password column on startup
+        // unless remembering is enabled. Do this before publishing, so a late
+        // configuration load cannot reveal an already-open workspace.
+        if (!initial.security.rememberHidingPasswordsMain)
+          initial.security.hidePasswordsMain = true;
+        settings.set(initial);
         // Secrets arrive masked: fetch per-profile presence for the
         // placeholder UI ("saved — leave blank to keep").
         void refreshSecretPresence(get(settings).remoteProfiles);
@@ -1751,7 +1767,10 @@ export const appSettings: AppSettingsStore = {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as AppSettings;
-          settings.set(normalizeSettings(parsed, DEFAULT_APP_SETTINGS));
+          const initial = normalizeSettings(parsed, DEFAULT_APP_SETTINGS);
+          if (!initial.security.rememberHidingPasswordsMain)
+            initial.security.hidePasswordsMain = true;
+          settings.set(initial);
         }
       } catch {
         settings.set(DEFAULT_APP_SETTINGS);

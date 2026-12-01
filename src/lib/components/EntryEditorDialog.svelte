@@ -13,6 +13,7 @@
     WebsiteRulesChange,
     LinkedFieldsChange,
   } from "$lib/types/vault";
+  import { entryWindowPasswordHidden } from "$lib/utils/password-hiding";
   import { appSettings } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import { vault } from "$lib/services/vault";
@@ -178,7 +179,14 @@
   let activeTab = $state<
     "fields" | "meta" | "autotype" | "keyvault" | "custom" | "attachments" | "websites"
   >("fields");
-  let showPassword = $state(false);
+  let showPassword = $state(
+    !entryWindowPasswordHidden(
+      get(appSettings).security,
+      get(appSettings).general.entryColumns.some(
+        (column) => column.id === "password" && column.visible,
+      ),
+    ),
+  );
   let generatorError = $state("");
   let customFields = $state<CustomField[]>(
     initialEntry?.customFields?.map((f) => ({ ...f })) ?? [],
@@ -706,6 +714,17 @@
     }
   });
   onDestroy(() => {
+    // KeePass remembers the editor choice on close, including Cancel. Only
+    // the boolean is stored; a lost source owner cannot publish a stale choice.
+    if (
+      editorCurrent &&
+      vault.getActiveSessionId() === editorSessionId &&
+      get(vault)?.path === editorPath
+    ) {
+      appSettings.updateSecurity("hideInEntryWindow", !showPassword);
+    }
+    showPassword = false;
+    password = "";
     templateAlive = false;
     templateOperation += 1;
     unsubscribeTemplateSession();
@@ -1183,7 +1202,10 @@
             <button
               class="icon-btn"
               onclick={() => (showPassword = !showPassword)}
-              title={t(lang, "vault.showPassword")}
+              title={showPassword ? t(lang, "table.hidePassword") : t(lang, "table.showPassword")}
+              aria-label={showPassword
+                ? t(lang, "table.hidePassword")
+                : t(lang, "table.showPassword")}
             >
               <AppIcon name={showPassword ? "eye-off" : "eye"} size={14} />
             </button>

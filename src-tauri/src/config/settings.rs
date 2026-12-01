@@ -732,6 +732,14 @@ fn deserialize_system_lock_bool<'de, D: serde::Deserializer<'de>>(
         .unwrap_or(false))
 }
 
+fn deserialize_hiding_true<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_bool()
+        .unwrap_or(true))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SecuritySettings {
@@ -777,6 +785,17 @@ pub struct SecuritySettings {
     /// only this nonsecret preference is persisted. Default on.
     #[serde(default = "default_true")]
     pub repeat_password_only_when_hidden: bool,
+    /// KeePass AceHiding; these booleans never contain credential values.
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub remember_hiding_passwords_main: bool,
+    #[serde(deserialize_with = "deserialize_hiding_true")]
+    pub hide_passwords_main: bool,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub separate_hiding_settings: bool,
+    #[serde(deserialize_with = "deserialize_hiding_true")]
+    pub hide_in_entry_window: bool,
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub unhide_empty_data: bool,
     /// KeePass AceSecurity.KeyTransformWeakWarning. Default on; the renderer
     /// warns before explicitly changing KDF costs or the master key.
     #[serde(default = "default_true")]
@@ -828,6 +847,11 @@ impl Default for SecuritySettings {
             auto_save_after_edit: false,
             auto_save_on_close: false,
             repeat_password_only_when_hidden: true,
+            remember_hiding_passwords_main: false,
+            hide_passwords_main: true,
+            separate_hiding_settings: false,
+            hide_in_entry_window: true,
+            unhide_empty_data: false,
             key_transform_weak_warning: true,
             master_key_tries: 3,
             master_key_expiry_rec: String::new(),

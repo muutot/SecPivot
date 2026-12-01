@@ -300,7 +300,7 @@ test("consumed menu keys refresh the actual idle deadline and cleanup removes th
     return node.getText(ast).replace(/^export /, "");
   });
   const js = ts.transpileModule(
-    "let idleTimer = null; let idleDeadline = 0; let idleLockAttempt = null;\n" +
+    "let idleTimer = null; let idleDeadline = 0; let idleLockAttempt = null; let nativeIdleMode = false; let nativeFallbackDeadline = 0;\n" +
       functions.join("\n"),
     { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
   ).outputText;
@@ -333,6 +333,7 @@ test("consumed menu keys refresh the actual idle deadline and cleanup removes th
     get: (value) => value,
     vault: { get: () => ({}) },
     locks: 0,
+    installNativeApplicationIdle: () => ({ activity: () => {}, dispose: () => {} }),
     lockVaultAutomatically: async () => context.locks++,
   };
   context.document = context.window;
@@ -345,11 +346,11 @@ test("consumed menu keys refresh the actual idle deadline and cleanup removes th
     mock.timers.tick(45_000);
     // Window capture precedes document capture; stopped events never bubble.
     for (const item of listeners.filter((item) => item.type === "keydown" && item.capture))
-      item.callback();
+      item.callback({ isTrusted: false });
     const event = f.key("ArrowDown");
     if (!event.stopped)
       for (const item of listeners.filter((item) => item.type === "keydown" && !item.capture))
-        item.callback();
+        item.callback({ isTrusted: false });
     mock.timers.tick(15_001);
     assert.equal(context.locks, 0, "menu activity must defeat the old idle deadline");
     mock.timers.tick(45_000);

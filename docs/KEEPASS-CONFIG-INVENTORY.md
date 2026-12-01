@@ -194,7 +194,9 @@ ShowOnlyIfTrayedEx 官方仅配置文件可用，本端设置卡片是增强。�
 
 ### AceHiding（5）
 
-RememberHidingPasswordsMain · SeparateHidingSettings · HideInEntryWindow · UnhideButtonAlsoUnhidesSource · UnhideEmptyData —— 全部 ❌（密码显示/隐藏细粒度行为）
+RememberHidingPasswordsMain ⚠️ 主窗口隐藏/启动及新库重置偏好 · SeparateHidingSettings ⚠️ 编辑器独立初始化 · HideInEntryWindow ⚠️ 关闭/取消记非秘密显示选择 · UnhideEmptyData ⚠️ 主窗口空密码/直接空自定义字段提示 —— 第52–54批已开发，统一/真实平台验证待做。UnhideButtonAlsoUnhidesSource ❌ 字符选择器尚无对应行为。
+
+第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。UnhideButtonAlsoUnhidesSource 属字符选择器，未添加无效开关。
 
 ### AceFont（5，×4 处引用）
 

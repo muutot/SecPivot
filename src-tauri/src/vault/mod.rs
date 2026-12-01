@@ -28,6 +28,8 @@ mod otp_code;
 mod otp_fields;
 #[cfg(all(test, desktop))]
 mod otp_integration_tests;
+#[cfg(test)]
+mod password_hiding_tests;
 pub(crate) use autotype_matching::{AutoTypeAction, AutoTypeMode};
 #[cfg(test)]
 mod autotype_dispatch_tests;

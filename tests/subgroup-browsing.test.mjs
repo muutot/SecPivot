@@ -367,9 +367,10 @@ test("View cascade and actual page dispatcher share the persisted setting with b
     });
     const view = items.find((item) => item.id === "view");
     assert.equal(view.label, "View");
-    assert.equal(view.children[0].id, "toggle-subgroup-entries");
-    assert.equal(view.children[0].checked, enabled);
-    assert.equal(view.children[0].label, "Show entries of subgroups");
+    const subgroup = view.children.find((item) => item.id === "toggle-subgroup-entries");
+    assert(subgroup);
+    assert.equal(subgroup.checked, enabled);
+    assert.equal(subgroup.label, "Show entries of subgroups");
     f.toggleFromMenu();
     assert.equal(get(appSettings).general.showEntriesOfSubGroups, !enabled);
     assert.deepEqual(f.ids(), enabled ? ["direct"] : ["direct", "descendant", "deep-entry"]);

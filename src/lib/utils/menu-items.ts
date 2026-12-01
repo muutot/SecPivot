@@ -212,6 +212,8 @@ export type ToolbarMenuInput = {
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
   listGrouping?: ListGroupingMode;
+  hidePasswordsMain?: boolean;
+  canShowPasswords?: boolean;
   /** Whether a long operation is running (disables the security report). */
   busy: boolean;
   /** Native maintenance requires a writable current database. */
@@ -263,6 +265,8 @@ export function buildToolbarMenuItems({
   detailVisible,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
+  hidePasswordsMain = true,
+  canShowPasswords = false,
   busy,
   canMaintain = false,
   locale,
@@ -275,6 +279,13 @@ export function buildToolbarMenuItems({
       label: t(locale, "menu.view"),
       icon: "eye",
       children: [
+        {
+          id: "toggle-hide-passwords",
+          label: t(locale, "security.hidePasswordsMain"),
+          checked: hidePasswordsMain,
+          disabled: !canShowPasswords,
+          icon: hidePasswordsMain ? "eye-off" : "eye",
+        },
         {
           id: "toggle-subgroup-entries",
           label: t(locale, "menu.showSubgroupEntries"),

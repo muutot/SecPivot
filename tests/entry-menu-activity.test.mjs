@@ -19,7 +19,7 @@ const code = ts.transpileModule(fn.getText(ast).replace(/^export /, ""), {
 }).outputText;
 const settle = () => new Promise(setImmediate);
 
-function fixture() {
+function fixture(characterLease = null) {
   const listeners = new Map();
   const events = new Map();
   const timers = new Map();
@@ -53,6 +53,7 @@ function fixture() {
       locks++;
     },
     invoke: (command, args) => {
+      if (command === "char_picker_focus_lease") return Promise.resolve(characterLease);
       assert.equal(command, "entry_menu_focus_lease");
       return new Promise((resolve, reject) => requests.push({ args, resolve, reject }));
     },
@@ -85,6 +86,9 @@ function fixture() {
     activeId,
     epochs,
     settings,
+    characterLease: (value) => {
+      characterLease = value;
+    },
     locks: () => locks,
     stopped: () => stopped,
     blur: () => listeners.get("blur")(),
@@ -219,4 +223,18 @@ test("cleanup owns pending native event listeners and clears focus recheck timer
   assert.equal(f.events.size, 0);
   assert.equal(f.timers.size, 0);
   assert.equal(f.stopped(), 4);
+});
+
+test("current character selection lease preserves focus lock only until native revalidation refuses it", async () => {
+  const f = fixture({ id: "synthetic-character-lease", remainingMs: 500 });
+  f.blur();
+  f.requests[0].resolve(null);
+  await settle();
+  assert.equal(f.locks(), 0);
+  f.characterLease(null);
+  f.fire(250);
+  f.requests[1].resolve(null);
+  await settle();
+  assert.equal(f.locks(), 1);
+  f.stop();
 });

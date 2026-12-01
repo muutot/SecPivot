@@ -247,6 +247,38 @@
     />
   {/if}
 
+  {#if section === "all" || section === "passwords"}
+    <SettingToggleCard
+      icon="eye-off"
+      label={t(lang, "security.rememberHidingPasswordsMain")}
+      description={t(lang, "security.rememberHidingPasswordsMainDesc")}
+      checked={security.rememberHidingPasswordsMain}
+      onchange={(checked) => change("rememberHidingPasswordsMain", checked)}
+    />
+    <SettingToggleCard
+      icon="eye-off"
+      label={t(lang, "security.separateHidingSettings")}
+      description={t(lang, "security.separateHidingSettingsDesc")}
+      checked={security.separateHidingSettings}
+      onchange={(checked) => change("separateHidingSettings", checked)}
+    />
+    <SettingToggleCard
+      icon="eye-off"
+      label={t(lang, "security.hideInEntryWindow")}
+      description={t(lang, "security.hideInEntryWindowDesc")}
+      checked={security.hideInEntryWindow}
+      disabled={!security.separateHidingSettings}
+      onchange={(checked) => change("hideInEntryWindow", checked)}
+    />
+    <SettingToggleCard
+      icon="eye-off"
+      label={t(lang, "security.unhideEmptyData")}
+      description={t(lang, "security.unhideEmptyDataDesc")}
+      checked={security.unhideEmptyData}
+      onchange={(checked) => change("unhideEmptyData", checked)}
+    />
+  {/if}
+
   {#if section === "all" || section === "masterKey"}
     <MasterKeyExpiryRuleCard setting="masterKeyExpiryRec" />
 

@@ -205,6 +205,26 @@ pub(crate) fn build_entry(entry: &EntryRef<'_>, group_uuid: &str) -> VaultEntry 
         url: entry.get(FIELD_URL).unwrap_or_default().to_owned(),
         notes: entry.get(FIELD_NOTES).unwrap_or_default().to_owned(),
         has_password: !entry.get(FIELD_PASSWORD).unwrap_or_default().is_empty(),
+        empty_custom_fields: {
+            let mut names: Vec<String> = entry
+                .fields
+                .iter()
+                .filter(|(name, value)| {
+                    !invalid_links
+                        && !name.is_empty()
+                        && !RESERVED_FIELDS.contains(&name.as_str())
+                        && !linked_fields.as_ref().is_some_and(|set| {
+                            set.links
+                                .iter()
+                                .any(|link| link.name.as_str() == name.as_str())
+                        })
+                        && value.get().is_empty()
+                })
+                .map(|(name, _)| name.clone())
+                .collect();
+            names.sort();
+            names
+        },
         has_totp: entry_has_otp(entry),
         icon: match entry.icon() {
             Some(Icon::BuiltIn(id)) => Some(*id as u32),

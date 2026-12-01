@@ -28,7 +28,7 @@
   type AppearanceTab = "theme" | "display" | "window" | "layout" | "toolbar";
   type RemoteTab = "s3" | "webdav";
   type IntegrationsTab = "http" | "rpc" | "url" | "autoType";
-  type SecurityTab = "lock" | "clipboard" | "masterKey" | "saving" | "expiry";
+  type SecurityTab = "lock" | "clipboard" | "passwords" | "masterKey" | "saving" | "expiry";
 
   interface Props {
     onclose: () => void;
@@ -124,6 +124,7 @@
         { id: "lock", label: t(lang, "nav.security.lock") },
         { id: "clipboard", label: t(lang, "nav.security.clipboard") },
         { id: "masterKey", label: t(lang, "nav.security.masterKey") },
+        { id: "passwords", label: t(lang, "nav.security.passwords") },
         { id: "saving", label: t(lang, "nav.security.saving") },
         { id: "expiry", label: t(lang, "nav.security.expiry") },
       ],

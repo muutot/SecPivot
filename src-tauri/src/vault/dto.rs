@@ -65,6 +65,10 @@ pub struct VaultEntry {
     /// leaves the session; the list shows a masked placeholder and resolves
     /// the secret on demand (`get_entry_password`) for in-place reveal.
     pub has_password: bool,
+    /// Directly empty visible custom fields only; never includes values or
+    /// invalid/linked fields whose effective emptiness is not established.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub empty_custom_fields: Vec<String>,
     /// Whether the entry carries a TOTP seed. The seed itself is never part
     /// of the snapshot: the renderer fetches codes via `totp_code` or the
     /// seed on demand via `get_entry_totp`.

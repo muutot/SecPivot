@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { VaultEntry } from "$lib/types/vault";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import type { IconName } from "$lib/components/AppIcon.svelte";
@@ -31,6 +31,11 @@
   } from "$lib/services/entry-list-values";
   import type { EntryListValuesResult } from "$lib/types/vault";
   import { createLongPressTracker } from "$lib/utils/long-press";
+  import {
+    VisiblePasswordCache,
+    entryPasswordEmpty,
+    hiddenPasswordText,
+  } from "$lib/utils/password-hiding";
   import { autoEntryGrid, zebraRowIndices } from "$lib/utils/entry-list-layout";
 
   export interface EntryTableColumn {
@@ -161,6 +166,14 @@
    * `onrevealpassword` response from a superseded click cannot paint another
    * entry's plaintext into the cell the user is actually looking at. */
   let revealGeneration = 0;
+  let passwordCacheRevision = $state(0);
+  const visiblePasswords = new VisiblePasswordCache(() => {
+    passwordCacheRevision += 1;
+  });
+  function globalPassword(entry: VaultEntry): string | undefined {
+    void passwordCacheRevision;
+    return s.security.hidePasswordsMain ? undefined : visiblePasswords.value(entry);
+  }
 
   /** Long-press (touch) → context menu, mirroring desktop right-click. */
   const longPress = createLongPressTracker({
@@ -218,6 +231,10 @@
   }
 
   async function toggleRevealPassword(entry: VaultEntry): Promise<void> {
+    if (!s.security.hidePasswordsMain) {
+      appSettings.updateSecurity("hidePasswordsMain", true);
+      return;
+    }
     if (revealedPassword?.uuid === entry.uuid) {
       hideRevealedPassword();
       return;
@@ -227,7 +244,7 @@
     const value = await onrevealpassword(entry);
     // A newer click (or a hide) landed while the read was in flight: drop this
     // response instead of showing a password the user never asked to see here.
-    if (!value || generation !== revealGeneration) return;
+    if (value === null || generation !== revealGeneration) return;
     revealedPassword = { uuid: entry.uuid, value };
     revealTimer = setTimeout(hideRevealedPassword, REVEAL_TIMEOUT_MS);
   }
@@ -247,7 +264,10 @@
 
   // Re-mask on component destroy.
   $effect(() => {
-    return () => hideRevealedPassword();
+    return () => {
+      hideRevealedPassword();
+      visiblePasswords.clear();
+    };
   });
 
   let entryHeadEl = $state<HTMLElement>();
@@ -300,6 +320,19 @@
     entryRowRange(rowOffsets, scrollTop, viewportHeight - headerHeight, VIRTUAL_OVERSCAN),
   );
   const virtualRows = $derived(rows.slice(virtualRange.start, virtualRange.end));
+  $effect(() => {
+    const entries = virtualRows.flatMap((row) => (row.kind === "entry" ? [row.entry] : []));
+    const hidden =
+      s.security.hidePasswordsMain ||
+      !visibleCols.some((column) => column.id === "password") ||
+      (narrow && !mobileColumns);
+    untrack(() => visiblePasswords.synchronize(entries, hidden, onrevealpassword));
+  });
+  $effect(() => {
+    void rows;
+    void s.security.hidePasswordsMain;
+    untrack(hideRevealedPassword);
+  });
   const topSpacerHeight = $derived(rowOffsets[virtualRange.start]);
   /** Entry-only ordinals for `aria-posinset`: separators are visual, so the
    *  announced position counts focusable options, not physical rows. */
@@ -914,7 +947,9 @@
                   {/if}
                 </span>
               {:else if col.id === "password"}
-                {@const revealed = revealedPassword?.uuid === row.entry.uuid}
+                {@const globalValue = globalPassword(row.entry)}
+                {@const locallyRevealed = revealedPassword?.uuid === row.entry.uuid}
+                {@const revealed = locallyRevealed || globalValue !== undefined}
                 <span
                   class="entry-row-col col-password"
                   class:col-revealable={row.entry.hasPassword || row.entry.password}
@@ -933,15 +968,21 @@
                     void toggleRevealPassword(row.entry);
                   }}
                   onmouseleave={() => {
-                    if (revealed) hideRevealedPassword();
+                    if (locallyRevealed) hideRevealedPassword();
                   }}
                 >
                   <span class="entry-row-col-text">
-                    {revealed
+                    {locallyRevealed
                       ? revealedPassword?.value
-                      : row.entry.hasPassword || row.entry.password
-                        ? "••••••"
-                        : ""}
+                      : (globalValue ??
+                        (s.security.hidePasswordsMain
+                          ? hiddenPasswordText(
+                              entryPasswordEmpty(row.entry),
+                              s.security.unhideEmptyData,
+                            )
+                          : entryPasswordEmpty(row.entry)
+                            ? ""
+                            : "••••••"))}
                   </span>
                 </span>
               {:else}

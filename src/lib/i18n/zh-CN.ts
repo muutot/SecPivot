@@ -843,6 +843,7 @@ export const zhCN = {
   "nav.security.lock": "锁定与窗口",
   "nav.security.clipboard": "剪贴板",
   "nav.security.masterKey": "主密钥",
+  "nav.security.passwords": "密码显示",
   "nav.security.saving": "保存",
   "nav.security.expiry": "有效期",
   "nav.keyboard.label": "快捷键",
@@ -919,6 +920,16 @@ export const zhCN = {
   "keyboard.footer":
     "点击 ＋ 录制新快捷键；录制后通过 × 移除绑定并恢复默认。快捷键在输入框或弹窗打开时不生效。",
   "security.mismatch": "两次输入的新主密码不一致",
+  "security.rememberHidingPasswordsMain": "记住主窗口密码显示状态",
+  "security.rememberHidingPasswordsMainDesc":
+    "打开另一个数据库时保留“视图 → 隐藏密码”的选择。只保存显示偏好。",
+  "security.hidePasswordsMain": "隐藏密码",
+  "security.separateHidingSettings": "条目编辑窗口使用独立显示状态",
+  "security.separateHidingSettingsDesc": "条目编辑窗口采用自己的显示偏好，不跟随主窗口密码列。",
+  "security.hideInEntryWindow": "在条目编辑窗口隐藏密码",
+  "security.hideInEntryWindowDesc": "关闭编辑窗口时记住最后的显示／隐藏选择，包括取消编辑。",
+  "security.unhideEmptyData": "空的受保护值显示为空白",
+  "security.unhideEmptyDataDesc": "隐藏的密码或受保护自定义字段为空时显示空白，而不是掩码。",
   "security.repeatPasswordOnlyWhenHidden": "仅在密码隐藏时要求重复输入",
   "security.autoSaveOnClose": "关闭数据库时自动保存",
   "security.autoSaveOnCloseDesc":
