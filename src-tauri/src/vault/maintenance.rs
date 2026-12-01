@@ -7,6 +7,8 @@ use uuid::Uuid;
 
 #[path = "maintenance_duplicates.rs"]
 mod duplicates;
+#[path = "maintenance_tags.rs"]
+mod tags;
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,6 +16,7 @@ pub enum DatabaseMaintenanceKind {
     DuplicateEntries,
     EmptyGroups,
     UnusedIcons,
+    RepairTags,
 }
 
 #[derive(serde::Serialize)]
@@ -69,6 +72,8 @@ impl MaintenanceBudget {
 pub struct DatabaseMaintenanceResult {
     pub kind: DatabaseMaintenanceKind,
     pub deleted: usize,
+    /// Tag lists changed by explicit repair; no objects are deleted for this kind.
+    pub changed: usize,
     pub state: VaultState,
 }
 
@@ -179,13 +184,14 @@ impl VaultSession {
         self.check_database_maintenance(expected_revision, lifetime)?;
         let db = self.require_db()?;
         let mut budget = MaintenanceBudget::new(db)?;
-        let (candidate, deleted, include_icons) = match kind {
+        let (candidate, deleted, changed, include_icons) = match kind {
             DatabaseMaintenanceKind::DuplicateEntries => {
                 let ids = duplicates::duplicate_entries(db, &mut budget)?;
                 if ids.is_empty() {
                     return Ok(DatabaseMaintenanceResult {
                         kind,
                         deleted: 0,
+                        changed: 0,
                         state: self.snapshot_without_icons()?,
                     });
                 }
@@ -197,7 +203,7 @@ impl VaultSession {
                         .track_changes()
                         .remove();
                 }
-                (candidate, ids.len(), false)
+                (candidate, ids.len(), 0, false)
             }
             DatabaseMaintenanceKind::EmptyGroups => {
                 let ids = empty_groups(db, &mut budget)?;
@@ -205,6 +211,7 @@ impl VaultSession {
                     return Ok(DatabaseMaintenanceResult {
                         kind,
                         deleted: 0,
+                        changed: 0,
                         state: self.snapshot_without_icons()?,
                     });
                 }
@@ -218,7 +225,7 @@ impl VaultSession {
                         .remove()
                         .map_err(|_| "不能删除根分组".to_owned())?;
                 }
-                (candidate, ids.len(), false)
+                (candidate, ids.len(), 0, false)
             }
             DatabaseMaintenanceKind::UnusedIcons => {
                 let ids = unused_icons(db, &mut budget)?;
@@ -226,6 +233,7 @@ impl VaultSession {
                     return Ok(DatabaseMaintenanceResult {
                         kind,
                         deleted: 0,
+                        changed: 0,
                         state: self.snapshot_without_icons()?,
                     });
                 }
@@ -236,13 +244,28 @@ impl VaultSession {
                         .ok_or_else(|| "图标不存在".to_owned())?
                         .remove();
                 }
-                (candidate, ids.len(), true)
+                (candidate, ids.len(), 0, true)
+            }
+            DatabaseMaintenanceKind::RepairTags => {
+                let plan = tags::plan(db, &mut budget)?;
+                if plan.changed == 0 {
+                    return Ok(DatabaseMaintenanceResult {
+                        kind,
+                        deleted: 0,
+                        changed: 0,
+                        state: self.snapshot_without_icons()?,
+                    });
+                }
+                let mut candidate = db.clone();
+                tags::apply(&mut candidate, &plan, &mut budget)?;
+                (candidate, 0, plan.changed, false)
             }
         };
         let state = self.publish_entry_candidate_snapshot(candidate, include_icons)?;
         Ok(DatabaseMaintenanceResult {
             kind,
             deleted,
+            changed,
             state,
         })
     }

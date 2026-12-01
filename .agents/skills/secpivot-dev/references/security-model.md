@@ -1,3 +1,12 @@
+Tag-repair164 development (unverified): explicit native maintenance preflights
+all modeled tag lists within existing object/work/byte/deadline bounds plus
+4096 tags/list and64KiB/tag. Only a private candidate's invalid tag metadata is
+trimmed/delimiter-replaced; fields/protection/resources/dates/history and source
+archives remain unchanged, with no backup of invalid tag arrays. Existing
+source/writable/worker/persistence/publication rollback owns admission. No file
+write, secret read/return/log or automatic migration is added. Real rollback/
+save/reopen and platform evidence are pending. See docs/TAG-STORAGE-REPAIR.md.
+
 Tag-repair163 development (unverified): vendor History::try_visit_tags_mut
 exposes only tag lists and retains existing snapshot bodies/order/nesting.
 It adds no secret copy, field/binary ownership mutation, dates or I/O. Caller

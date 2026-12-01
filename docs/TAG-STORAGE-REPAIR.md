@@ -1,4 +1,4 @@
-# Explicit tag storage repair163 (development, unverified)
+# Explicit tag storage repair163–164 (development, unverified)
 
 The157 serializer refuses tag arrays that would change when saved/reopened.
 Editing only a current tag cannot correct a nonrepresentable tag retained in its
@@ -17,6 +17,33 @@ The visitor does not clone secrets, normalize tags, touch dates or perform I/O.
 Only this already patched vendor file changes in this unit. Its reviewed
 candidate hash and corresponding zero-context patch section are regenerated
 against the pinned archive; all other published package bytes and Cargo locks
-remain unchanged. Root does not run product/format checks. Native/public UI
+remain unchanged. Root does not run product/format checks. Public UI
 wiring, visitor order/nesting/error controls and final save/reopen/rollback
 evidence remain pending; no TODO is checked.
+
+Native maintenance now accepts the explicit repairTags kind through the existing
+source/revision/lifetime/writable/worker/persistence path. maintenance_tags.rs
+analyzes all modeled groups/current entries/nested history tags before cloning
+the database. Only lists that157 would refuse are changed: each affected tag
+uses the serializer's Rust trim, comma/semicolon/Tab become dots, and a singleton
+empty tag becomes an empty list. Valid lists retain exact tags, order, duplicates
+and meaningful multiple empty elements. This is minimal storage repair, not the
+official deduplicate/natural-sort normalization; Tab is an extra vendor delimiter.
+
+The private candidate keeps all fields/protection, dates, history order/count/
+nesting, IDs, attachment/icon ownership and source archives unchanged. No new
+history is created containing the invalid original tags. An affected current,
+history or group tag list counts once in result.changed; result.deleted is zero.
+No-op returns the current snapshot without dirty/revision/history changes.
+Failure before candidate publication leaves the source unchanged; publication
+uses the existing complete rollback transaction. A later normal save persists
+the repair, with the existing auto-save preference remaining independent.
+
+Preflight and application share the existing5-second/2-million-step/128MiB
+maintenance budget,4096 tags per list and64KiB per tag. History frontier also has
+a2-million-member ceiling. These finite bounds do not prove total heap/clone
+latency or process-memory erasure. Failure messages expose no tags or vault
+contents. The next combined verifier must exercise actual saved/reopened KDBX,
+all modeled locations, nested/empty/duplicate/no-op, nontag equality, readonly/
+stale/closed and partial candidate failure, publication rollback and existing
+complete command/persistence guards. Confirmation/result UI is still pending.

@@ -1,3 +1,11 @@
+Tag-repair164 development (unverified): maintenance adds RepairTags/repairTags
+and result.changed (zero for deletions; deleted zero for repair). The native
+maintenance_tags module preflights bounded group/current/nested-history tags,
+then minimally repairs only157-refused lists in a private candidate and reuses
+publication rollback. No-op preserves dirty/revision and all nontag data/dates/
+history remain unchanged. Existing command/source/writable/persistence guards
+apply; UI and unified evidence pending. See docs/TAG-STORAGE-REPAIR.md.
+
 Tag-repair163 development (unverified): the already patched vendor types/mod.rs
 adds History::try_visit_tags_mut, an iterative tag-only callback preserving
 history order/count/nesting. Caller owns bounds and private-candidate rollback;

@@ -1,3 +1,10 @@
+Tag-repair164 development (unverified): vault/maintenance_tags.rs owns bounded
+invalid-tag analysis and candidate-only minimal group/current/history repair.
+maintenance.rs carries the RepairTags kind and separate changed-list count;
+TS maintenance kind/result are aligned, while existing commands/services own
+session/worker/persistence/publication. Public UI and evidence remain pending.
+See docs/TAG-STORAGE-REPAIR.md.
+
 Tag-repair163 development (unverified): the existing vendor types/mod.rs patch
 adds History::try_visit_tags_mut for metadata-only candidate maintenance without
 rebuilding nested snapshots. First-party bounds/native/UI wiring are pending;

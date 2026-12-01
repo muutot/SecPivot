@@ -15,7 +15,7 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
-export type DatabaseMaintenanceKind = "duplicateEntries" | "emptyGroups" | "unusedIcons";
+export type DatabaseMaintenanceKind = "duplicateEntries" | "emptyGroups" | "unusedIcons" | "repairTags";
 
 export interface DatabaseMaintenanceOffer {
   token: string;
@@ -24,6 +24,8 @@ export interface DatabaseMaintenanceOffer {
 export interface DatabaseMaintenanceResult {
   kind: DatabaseMaintenanceKind;
   deleted: number;
+  /** Native tag lists repaired; absent only for legacy maintenance replies. */
+  changed?: number;
   state: VaultState;
 }
 
