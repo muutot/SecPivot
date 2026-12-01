@@ -61,6 +61,7 @@
         id={`${id}-password`}
         {size}
         type={showPassword ? "text" : "password"}
+        passwordFont
         bind:value={password}
         placeholder={passwordPlaceholder}
         autocomplete={repeat ? "new-password" : "current-password"}
@@ -89,6 +90,7 @@
       id={`${id}-confirm`}
       {size}
       type={showPassword ? "text" : "password"}
+      passwordFont
       bind:value={confirm}
       placeholder={autoRepeat ? t(lang, "vault.repeatNotNeeded") : confirmPlaceholder}
       autocomplete="new-password"

@@ -1,3 +1,10 @@
+Standard/password fonts94-96 development overlays the older font-size-only gap.
+Both independent saved overrides now apply local family, compact pixel size and
+bold/italic through the actual bootstrap/password nodes. Default-disabled/reset
+restores original typography and density. Full AceFont/installed-font/unit/DPI
+support and combined runtime/theme verification remain open; see
+`docs/DISPLAY-FONT-SETTINGS.md`.
+
 Password-reference91–93 has bounded combined evidence: frontend1000, replay29,
 1386 fully exercised non-provider native tests, official42 and actual-component30.
 Two credential entries are default opt-out; live provider behavior remains open.

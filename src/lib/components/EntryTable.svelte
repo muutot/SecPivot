@@ -1115,7 +1115,7 @@
                 {@const locallyRevealed = revealedPassword?.uuid === row.entry.uuid}
                 {@const revealed = locallyRevealed || globalValue !== undefined}
                 <span
-                  class="entry-row-col col-password"
+                  class="entry-row-col col-password password-font"
                   class:col-revealable={row.entry.hasPassword || row.entry.password}
                   class:col-revealed={revealed}
                   role="button"

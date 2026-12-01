@@ -1553,6 +1553,13 @@ export const en: Record<I18nKey, string> = {
   "settings.previewWordWrap": "Wrap text attachments",
   "settings.previewWordWrapDesc":
     "Wraps long lines inside the in-memory attachment preview. Turn off to scroll horizontally without changing the attachment bytes.",
+  "settings.standardFont": "Standard font",
+  "settings.standardFontDesc": "Customize the local UI font and style. An explicit size overrides the base-size slider until disabled or reset; other density sizes remain independent.",
+  "settings.passwordFont": "Password font",
+  "settings.passwordFontDesc": "Use an independent local font for password fields, revealed password cells and password masks. Zero follows the UI base size; code and attachment fonts remain independent.",
+  "settings.useCustomFont": "Use custom font",
+  "settings.fontFamilyDefault": "Application default",
+  "settings.fontSample": "Font sample",
   "settings.previewFont": "Text attachment font",
   "settings.previewFontDesc":
     "Applies immediately to plain-text attachment previews. Uses local fonts only; attachment contents and external editor settings stay unchanged.",

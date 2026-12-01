@@ -1074,7 +1074,7 @@
             >
               {#if editingMatches({ kind: "password" })}
                 <input
-                  class="inline-edit mono"
+                  class="inline-edit mono password-font"
                   bind:this={editInput}
                   bind:value={editValue}
                   onkeydown={onEditKeydown}
@@ -1082,7 +1082,7 @@
                   spellcheck="false"
                 />
               {:else}
-                <span class="field-text mono"
+                <span class="field-text mono password-font"
                   >{revealPassword
                     ? fetchedPassword
                     : hiddenPasswordText(

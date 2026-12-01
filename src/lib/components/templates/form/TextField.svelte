@@ -12,6 +12,8 @@
     placeholder?: string;
     /** Monospace text (seeds, sequences, URLs, code). */
     mono?: boolean;
+    /** Preserve password presentation when a field is explicitly revealed. */
+    passwordFont?: boolean;
     /** Multi-line textarea instead of a single-line input. */
     multiline?: boolean;
     rows?: number;
@@ -44,6 +46,7 @@
     step,
     placeholder = undefined,
     mono = false,
+    passwordFont = false,
     multiline = false,
     rows,
     maxlength = undefined,
@@ -74,6 +77,7 @@
     bind:this={el}
     {id}
     class="field mono"
+    class:password-font={passwordFont}
     class:control={size === "control"}
     style:padding-right={paddingRightPx ? `${paddingRightPx}px` : undefined}
     bind:value
@@ -92,6 +96,7 @@
     {id}
     class="field"
     class:mono
+    class:password-font={passwordFont || type === "password"}
     class:numeric
     class:invalid
     class:control={size === "control"}

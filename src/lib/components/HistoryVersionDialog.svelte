@@ -761,7 +761,7 @@
           <div class="read-value" class:changed={passwordDiff}>
             {#if passwordDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
             <AppIcon name="lock" size={12} />
-            <span class="read-text mono">••••••••</span>
+            <span class="read-text mono password-font">••••••••</span>
           </div>
         </div>
 

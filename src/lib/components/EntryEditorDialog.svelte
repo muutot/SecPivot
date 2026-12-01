@@ -1183,6 +1183,7 @@
             <TextField
               mono
               type={showPassword ? "text" : "password"}
+              passwordFont
               bind:value={password}
               autocomplete="new-password"
               disabled={passwordLoading}
@@ -1641,6 +1642,7 @@
                   <TextField
                     mono
                     type={field.protected && !revealedCustomFields.has(i) ? "password" : "text"}
+                    passwordFont={field.protected}
                     placeholder={t(lang, "editor.fieldValue")}
                     value={currentFieldValue(field)}
                     disabled={!!linkedTarget(field.name) ||

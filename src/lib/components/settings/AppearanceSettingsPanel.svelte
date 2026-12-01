@@ -13,6 +13,7 @@
   import ModalShell from "$lib/components/ModalShell.svelte";
   import Select from "$lib/components/Select.svelte";
   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
+  import DisplayFontSettings from "$lib/components/settings/DisplayFontSettings.svelte";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
   import DataEditorSettings from "$lib/components/settings/DataEditorSettings.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
@@ -1218,6 +1219,8 @@
   {/if}
 
   {#if section === "layout"}
+    <DisplayFontSettings kind="standardFont" />
+    <DisplayFontSettings kind="passwordFont" />
     <p
       class="settings-note"
       style="margin: 0 0 8px; color: var(--text-muted); font-size: var(--settings-description-size);"
@@ -1248,6 +1251,7 @@
         label={slider.label}
         description={slider.description}
         value={s.general.fontSizes[slider.key]}
+        disabled={slider.key === "base" && general.standardFont.enabled && general.standardFont.size > 0}
         valueLabel={`${s.general.fontSizes[slider.key]}px`}
         min={slider.min}
         max={slider.max}
