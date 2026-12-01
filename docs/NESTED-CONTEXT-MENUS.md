@@ -1,4 +1,4 @@
-# Nested context menus147/149 (development, unverified)
+# Nested context menus147/149/156 (development, unverified)
 
 ContextMenu now renders its children recursively through one shared MenuItem
 snippet, with one expanded index path. Each level retains the existing labels,
@@ -28,6 +28,16 @@ open a reordered profile's previous branch. Instance-scoped IDs use index paths
 only for rendered ARIA
 ownership. Leaf action identity remains the caller's exact action ID.
 
+The156 overlay also re-admits every captured click/hover against the current
+item object at its full bounded path. Missing/reordered/replaced items and
+disabled ancestors cannot use a still-connected old row. Keyboard anchors
+must match the current source item ID; parent entry rechecks current disabled
+and depth limits. Deferred focus additionally requires the same current item
+and exact path after the tick. This protects the event interval before the
+pre-update effect and DOM replacement, as well as in-place path changes at
+activation. Callers should still replace source arrays to retire displayed
+expanded paths; arbitrary nested mutation is not a new live-topology contract.
+
 ## Surface and theme ownership
 
 Every level reuses the existing viewport-fixed flip/clamp/resize/scroll action,
@@ -42,8 +52,10 @@ existing contract; no new palette, theme token, font or row primitive is added.
 
 The sole batch verifier owns actual component mounting with three or more
 levels, keyboard/Space/Enter, pointer branch changes, disabled/depth refusal,
-source reordering and delayed focus cancellation. Exercise deep leaf action
-and checkable state, one-layer Escape/Left, Tab and outside focus/activation,
+source reordering and delayed focus cancellation. Before/after-update source
+replacements, same-ID new objects, disabled ancestors, in-place reordered paths
+and late pointer/click/key focus must also be exercised. Exercise deep leaf
+action and checkable state, one-layer Escape/Left, Tab and outside focus/activation,
 long list/labels, scrolling/resizing/clamping and all existing two-level menus.
 Light/dark/custom and liquid modes at1280/320px must confirm containment,
 focus visibility, reachable rows and no ResizeObserver feedback loop. No

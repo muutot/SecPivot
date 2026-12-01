@@ -78,25 +78,33 @@
   }
 
   function toggle(item: ContextMenuItem, path: number[]): void {
-    if (item.disabled) return;
+    if (itemAt(path) !== item || item.disabled) return;
     if (item.children?.length) {
       if (path.length >= maxDepth) return;
       openSubmenu = expanded(path) ? path.slice(0, -1) : path;
     } else dispatch(item.id);
   }
 
+  function itemAt(path: number[]): ContextMenuItem | null {
+    if (!path.length || path.length > maxDepth) return null;
+    let list = items;
+    let item: ContextMenuItem | undefined;
+    for (let depth = 0; depth < path.length; depth++) {
+      const index = path[depth];
+      if (!Number.isSafeInteger(index) || index < 0) return null;
+      item = list[index];
+      if (!item || (depth < path.length - 1 && item.disabled)) return null;
+      list = item.children ?? [];
+    }
+    return item ?? null;
+  }
+
   function anchorItem(anchor: HTMLElement): { item: ContextMenuItem; path: number[] } | null {
     const encoded = anchor.dataset.submenuPath;
     if (!encoded || !/^\d+(?:-\d+)*$/.test(encoded)) return null;
     const path = encoded.split("-").map(Number);
-    if (path.length >= maxDepth) return null;
-    let list = items;
-    let item: ContextMenuItem | undefined;
-    for (const index of path) {
-      item = list[index];
-      if (!item) return null;
-      list = item.children ?? [];
-    }
+    const item = itemAt(path);
+    if (item?.id !== anchor.dataset.submenuOwner) return null;
     return item ? { item, path } : null;
   }
 
@@ -121,6 +129,7 @@
   }
 
   function hoverItem(event: PointerEvent, item: ContextMenuItem, path: number[]): void {
+    if (itemAt(path) !== item) return;
     const anchor = event.currentTarget as HTMLElement;
     const active = document.activeElement as HTMLElement | null;
     let oldSubmenu = active?.closest<HTMLElement>(".submenu");
@@ -171,13 +180,17 @@
   function enterSubmenu(button: HTMLButtonElement): boolean {
     const anchor = button.parentElement;
     const current = anchor ? anchorItem(anchor) : null;
-    if (!anchor || button.disabled || !current?.item.children?.length) return false;
+    if (!anchor || !current || button.disabled || current.item.disabled || !current.item.children?.length
+      || current.path.length >= maxDepth) return false;
     const opened = current.path;
     const sourceItems = items;
     openSubmenu = opened;
     void tick().then(() => {
       // A close, Tab, outside focus or unmount must defeat delayed child focus.
-      if (!button.isConnected || items !== sourceItems || openSubmenu !== opened || document.activeElement !== button)
+      const latest = anchorItem(anchor);
+      if (!button.isConnected || items !== sourceItems || openSubmenu !== opened || document.activeElement !== button
+        || !latest || latest.item !== current.item || latest.path.length !== opened.length
+        || !latest.path.every((index, depth) => index === opened[depth]))
         return;
       const submenu = Array.from(anchor.children)
         .find((child) => child.getAttribute("role") === "menu") as HTMLElement | undefined;

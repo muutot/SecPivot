@@ -1,3 +1,11 @@
+Context-menu156 development (unverified): captured click/hover re-admission
+requires the same current item object at its bounded path and enabled ancestors.
+Keyboard anchors match current IDs; entering parents rechecks source disabled/
+depth state, and deferred focus requires the same item/path after the tick.
+This extends source-array pre-update retirement through the old-DOM event gap;
+actual late/reordered/same-ID/disabled regressions await the sole verifier.
+See docs/NESTED-CONTEXT-MENUS.md; no style/setting/IPC is added.
+
 Menu153–155 development (unverified): utils/menu-access-keys.ts owns independent
 per-level first-unused ASCII letter/digit allocation over unchanged labels.
 Disabled rows consume no keys; each label scans4096 units and36 keys exhaust

@@ -18,8 +18,10 @@ semantics changes. The old flat/current-view identities remain dispatch-compatib
 
 Menu rows retain the existing wrapping MenuItem, icons, source-copy ordering,
 viewport constraints and theme tokens. A noninteractive separator between Find
-and Open mirrors the official action grouping. Automatic Windows access-key
-assignment remains unimplemented. Recursive
+and Open mirrors the official action grouping. The153–155 development overlay
+adds per-level ASCII access-key assignment and Alt activation, preserving
+unmodified typeahead; see MENU-ACCESS-KEYS.md for explicit WinForms differences.
+Recursive
 renderer keyboard/pointer/scroll ownership is described in
 NESTED-CONTEXT-MENUS.md; native Windows/WebView behavior remains unverified.
 
