@@ -511,6 +511,15 @@ mod platform {
                 self.origin = Some(origin);
             }
         }
+        pub fn run_sequence_admitted_with_prompt_guard(
+            seq: &str,
+            ctx: &AutotypeContext,
+            replay: ReplaySession,
+            guard: impl Fn() -> bool + Send + 'static,
+            prompt_guard: impl Fn() -> bool + Send + 'static,
+        ) -> Result<(), AutotypeError> {
+            run_sequence_admitted(seq, ctx, replay, move || guard() && prompt_guard())
+        }
         pub fn run_sequence_admitted(
             _: &str,
             _: &AutotypeContext,

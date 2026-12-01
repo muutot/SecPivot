@@ -245,6 +245,14 @@ impl ConfigStore {
             | (u8::from(settings.security.lock_on_remote_control_change) << 2))
     }
 
+    /// Copy one saved timing scalar; replay never clones remote credentials.
+    pub(crate) fn autotype_inter_key_delay(&self) -> Result<i32, String> {
+        self.config
+            .lock()
+            .map(|settings| settings.integration.auto_type_inter_key_delay)
+            .map_err(|_| "AUTOTYPE_POLICY_UNAVAILABLE".to_owned())
+    }
+
     /// Replay checks borrow no remote credential settings. Unchanged policies
     /// need no configuration lock or full AppConfig clone per character.
     pub(crate) fn autotype_policy_after(

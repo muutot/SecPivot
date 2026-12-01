@@ -1,5 +1,7 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+Auto-Type timing 58–60 已开发，尚未合批验证：官方 `AutoTypeInterKeyDelay=-1` 映射为 `integration.autoTypeInterKeyDelay`；-1→35ms、全局0→1ms，inline `{DELAY=0}` 仍为零。`{DELAY X}` 和 `{DELAY=X}` 分为独立原生控制token，先校验整个序列再执行，字段插入不解释成控制。保留官方上次事件时间补偿、首输入不附加间隔与小于100ms的Tab额外等待；每个Unicode标量保持surrogate pair原子发送，为本端保护。TCATO 新async command保留void wire返回，在准备前捕获Windows接收窗口，后台发送时保留HWND/PID/thread/来源与焦点守卫；非Windows依旧走Enigo，但原生接收目标身份适配尚缺。取消唤醒和50ms守卫轮询已写入，主线程未执行checks；源码/合同/原生/配置重载/三主题320px/真正Windows输入与计时均待验证。`MinimizeAfterAutoType` 和 `AutoTypeAdjustKeyboardLayout` 仍未实现，本批不以延时替代这些功能。
+
 第55–57批字符选择器：原生 PICKCHARS / PICKCHARS:Field:options 与 legacy PICKPASSWORDCHARS 已开发；标准/自定义字段和来源内只读单次值展开、UTF-16位置/重复顺序、count优先于c、hide官方布尔别名、同占位符/id复用、conv=d/offset/fmt 的向下键布局均接入。真实输入前统一完成全部选择，取消整次输入；返回文本是终值，不可变成快捷键。主窗口请求/轮询只有随机ID、长度/数量/隐藏/期限，默认正文与所选字符留native；显式显示只回所选文本，来源还要求 security.unhideButtonAlsoUnhidesSource=true（官方默认false）。原生同来源寿命/修订/关闭、120秒期限、单个交互能力与目标身份检查，后台等待50ms轮询且不阻塞UI；条目菜单活动/来源检查独立于提示期间的焦点，恢复后逐字符严格校验原目标。锁/取消立即清broker来源，worker持有的计划在观察取消后Drop。共享ModalShell/Button/TextField支持位置选择、光标插入/替换、Backspace/Delete、清空及固定数量自动确认，安全→密码显示页共享开关双语且按Windows实际能力禁用。全部仍待合批验证；真实Windows/WebView/焦点/按键、配置重载、乱序/取消/锁与主题/320px证据尚缺，完整递归SprEngine/应用策略/非Windows焦点适配、任意编辑所选正文及单独UTF16代理项不据此完成。HOTP沿用准备阶段消费边界，后续选择取消不退回已消费状态。
 
 ## Password visibility development (52–54)

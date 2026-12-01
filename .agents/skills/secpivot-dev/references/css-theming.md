@@ -1,3 +1,5 @@
+Pending batches58–60: AutoTypeTimingCard composes the existing full-width compact TextField, two action Buttons, label, note, Feedback and setting-card/setting-row primitives. It introduces no style block, CSS declaration, spacing metric, palette or theme token. Numeric bounds and localized sequence examples belong to existing wrapping notes. Actual light/dark/custom and320px rendering is pending the unified gate; markup reuse alone is not visual proof.
+
 Character picker batches55–57 development (not a green gate): CharPickerPrompt reuses ModalShell/Button field and action variants/TextField/Feedback and existing settings-note chrome. Its only scoped CSS is the30px auto-fill position grid,6px/4px gaps,240px scroll cap,10px result/action spacing and flex wrapping. Labels reuse --font-size-secondary and --text-muted; no palette, font stack, surface or theme token is added. The source-reveal setting uses SettingToggleCard without CSS. Actual light/dark/custom/320px rendering remains unverified.
 
 # Project-wide UI Style and Theming

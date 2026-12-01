@@ -8,6 +8,8 @@ mod entry_list_system_lock_tests;
 mod entry_menu_tests;
 #[cfg(test)]
 mod idle_exit_tests;
+#[cfg(test)]
+mod options_batch_43_60_tests;
 pub mod settings;
 pub mod store;
 #[cfg(test)]

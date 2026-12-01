@@ -1318,6 +1318,28 @@ pub const BUILT_IN_URL_OVERRIDES: &[BuiltInOverride] = &[
     },
 ];
 
+fn default_autotype_inter_key_delay() -> i32 {
+    -1
+}
+
+fn deserialize_autotype_inter_key_delay<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<i32, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(if let Some(value) = value.as_i64() {
+        value.clamp(-1, i64::from(i32::MAX)) as i32
+    } else if let Some(value) = value.as_u64() {
+        value.min(i32::MAX as u64) as i32
+    } else if let Some(value) = value
+        .as_f64()
+        .filter(|value| value.is_finite() && value.fract() == 0.0)
+    {
+        value.clamp(-1.0, f64::from(i32::MAX)) as i32
+    } else {
+        -1
+    })
+}
+
 /// KeePass `AceIntegration` global template and scheme overrides.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1326,6 +1348,12 @@ pub struct IntegrationSettings {
     pub check_hot_keys: bool,
     pub auto_type_matching: AutoTypeMatchingSettings,
     pub auto_type_safety: AutoTypeSafetySettings,
+    /// Global -1 selects the official 35ms default; zero selects 1ms.
+    #[serde(
+        default = "default_autotype_inter_key_delay",
+        deserialize_with = "deserialize_autotype_inter_key_delay"
+    )]
+    pub auto_type_inter_key_delay: i32,
     /// KeePass drive-root keyfile suggestions, without reading key contents.
     #[serde(default = "default_true")]
     pub search_key_files: bool,
@@ -1347,6 +1375,7 @@ impl Default for IntegrationSettings {
         Self {
             auto_type_matching: AutoTypeMatchingSettings::default(),
             auto_type_safety: AutoTypeSafetySettings::default(),
+            auto_type_inter_key_delay: -1,
             check_hot_keys: true,
             search_key_files: true,
             search_key_files_on_removable_media: false,
@@ -1813,6 +1842,8 @@ fn normalize_generator_profiles(
 
 /// Apply the same range/default rules as the frontend normalizer.
 pub fn normalize_config(mut config: AppConfig) -> AppConfig {
+    config.integration.auto_type_inter_key_delay =
+        config.integration.auto_type_inter_key_delay.max(-1);
     let grouping =
         config
             .general

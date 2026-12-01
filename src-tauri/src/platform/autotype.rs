@@ -23,6 +23,7 @@
 //! - `{TAB}` `{ENTER}` `{SPACE}` `{BACKSPACE}` `{DELETE}` `{ESC}` `{UP}`
 //!   `{DOWN}` `{LEFT}` `{RIGHT}` `{HOME}` `{END}` `{PAGEUP}` `{PAGEDOWN}` —
 //!   special keys
+//! - `{DELAY X}` waits once; `{DELAY=X}` changes subsequent input pacing
 //! - `{{` and `}}` escape literal braces
 //! - `{C:...}` balanced comments are ignored, without expanding inner fields
 //! - any other text is typed as-is
@@ -35,6 +36,11 @@ pub(crate) mod comments;
 pub(crate) mod metadata;
 pub(crate) mod paths;
 pub(crate) mod picking;
+#[cfg(test)]
+mod picking_tests;
+pub(crate) mod timing;
+#[cfg(test)]
+mod timing_tests;
 pub(crate) mod values;
 #[cfg(desktop)]
 use std::time::Duration;
@@ -88,6 +94,10 @@ pub enum AutotypeToken {
     Text(String),
     /// A special key to press.
     Key(SpecialKey),
+    /// One elapsed-compensated pause, in milliseconds.
+    Delay(u32),
+    /// Override the subsequent per-input interval for this replay only.
+    SetDelay(u32),
 }
 
 impl zeroize::Zeroize for AutotypeToken {
@@ -378,6 +388,8 @@ pub fn parse_sequence(
                     // its source. Replay resolves the complete plan before input.
                     let _spec = picking::decode(&name)?;
                     Some(AutotypeToken::Text(String::new()))
+                } else if let Some(delay) = timing::parse_token(&name)? {
+                    Some(delay)
                 } else if let Some(key) = SpecialKey::from_name(&name) {
                     Some(AutotypeToken::Key(key))
                 } else {
@@ -472,6 +484,60 @@ impl ReplaySession {
         self.permit.current()
     }
 
+    /// A nonsecret scalar snapshot; saved changes apply to the next replay.
+    pub(crate) fn replay_clock(&self) -> Result<timing::ReplayClock, AutotypeError> {
+        let value = self
+            .app
+            .state::<crate::config::ConfigStore>()
+            .autotype_inter_key_delay()
+            .map_err(AutotypeError::Policy)?;
+        Ok(timing::ReplayClock::new(value))
+    }
+
+    /// Bounded waits retain source/foreground/policy guards. Explicit cancel
+    /// wakes immediately, without keeping the coordinator lock during input.
+    fn wait_guarded(
+        &mut self,
+        delay: Duration,
+        current: &impl Fn() -> bool,
+    ) -> Result<bool, AutotypeError> {
+        let started = std::time::Instant::now();
+        loop {
+            if !current() || !self.check()? {
+                return Ok(false);
+            }
+            let remaining = delay.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Ok(true);
+            }
+            if !self.permit.wait(remaining.min(Duration::from_millis(50))) {
+                return Ok(false);
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(crate) fn wait_destination(
+        &mut self,
+        delay: Duration,
+        handle: usize,
+        current: &impl Fn() -> bool,
+    ) -> Result<bool, AutotypeError> {
+        let started = std::time::Instant::now();
+        loop {
+            if !current() || !self.check_destination(handle)? {
+                return Ok(false);
+            }
+            let remaining = delay.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Ok(true);
+            }
+            if !self.permit.wait(remaining.min(Duration::from_millis(50))) {
+                return Ok(false);
+            }
+        }
+    }
+
     fn begin(&mut self) {
         self.safety = safety::SafetyGuard::new(safety::foreground_snapshot());
     }
@@ -524,6 +590,7 @@ fn execute_tokens_guarded(
     if !current() || !session.check()? {
         return Ok(());
     }
+    let mut clock = session.replay_clock()?;
     let mut enigo = Enigo::new(&Settings::default())
         .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_UNAVAILABLE".into()))?;
     for token in tokens {
@@ -532,24 +599,64 @@ fn execute_tokens_guarded(
         }
         match token {
             AutotypeToken::Text(text) => {
-                // One Unicode scalar per call allows cancellation even inside a
-                // password placeholder. No extra inter-key delay is introduced.
+                // Keep each Unicode scalar (and its UTF-16 pair) together.
                 let mut chars = text.char_indices().peekable();
-                while let Some((start, _)) = chars.next() {
+                while let Some((start, scalar)) = chars.next() {
+                    if let Some(delay) = clock.before_input() {
+                        if !session.wait_guarded(clock.remaining(delay), &current)? {
+                            return Ok(());
+                        }
+                        clock.mark_delay();
+                    }
                     if !current() || !session.check()? {
                         return Ok(());
                     }
                     let end = chars.peek().map_or(text.len(), |(end, _)| *end);
+                    clock.mark_input();
                     enigo
                         .text(&text[start..end])
                         .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
+                    if scalar == '\t' {
+                        if let Some(delay) = clock.after_tab() {
+                            if !session.wait_guarded(clock.remaining(delay), &current)? {
+                                return Ok(());
+                            }
+                            clock.mark_delay();
+                        }
+                    }
                 }
             }
             AutotypeToken::Key(key) => {
+                if let Some(delay) = clock.before_input() {
+                    if !session.wait_guarded(clock.remaining(delay), &current)? {
+                        return Ok(());
+                    }
+                    clock.mark_delay();
+                }
+                if !current() || !session.check()? {
+                    return Ok(());
+                }
+                clock.mark_input();
                 enigo
                     .key(key.to_enigo(), Direction::Click)
                     .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
+                if *key == SpecialKey::Tab {
+                    if let Some(delay) = clock.after_tab() {
+                        if !session.wait_guarded(clock.remaining(delay), &current)? {
+                            return Ok(());
+                        }
+                        clock.mark_delay();
+                    }
+                }
             }
+            AutotypeToken::Delay(ms) => {
+                let delay = Duration::from_millis(u64::from(*ms));
+                if !session.wait_guarded(clock.remaining(delay), &current)? {
+                    return Ok(());
+                }
+                clock.mark_delay();
+            }
+            AutotypeToken::SetDelay(ms) => clock.set_delay(*ms),
         }
     }
     Ok(())
@@ -676,6 +783,8 @@ mod tests {
             .map(|t| match t {
                 AutotypeToken::Text(s) => s.clone(),
                 AutotypeToken::Key(k) => format!("[{k:?}]"),
+                AutotypeToken::Delay(ms) => format!("[DELAY {ms}]"),
+                AutotypeToken::SetDelay(ms) => format!("[DELAY={ms}]"),
             })
             .collect();
         assert_eq!(combined, "site: GitHub user alice");

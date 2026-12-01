@@ -1,7 +1,7 @@
 # KeePass 2.x 完整配置清单 ↔ SecPivot 对照（源码级穷举）
 
 第55–57批字符选择器：原生 PICKCHARS / PICKCHARS:Field:options 与 legacy PICKPASSWORDCHARS 已开发；标准/自定义字段和来源内只读单次值展开、UTF-16位置/重复顺序、count优先于c、hide官方布尔别名、同占位符/id复用、conv=d/offset/fmt 的向下键布局均接入。真实输入前统一完成全部选择，取消整次输入；返回文本是终值，不可变成快捷键。主窗口请求/轮询只有随机ID、长度/数量/隐藏/期限，默认正文与所选字符留native；显式显示只回所选文本，来源还要求 security.unhideButtonAlsoUnhidesSource=true（官方默认false）。原生同来源寿命/修订/关闭、120秒期限、单个交互能力与目标身份检查，后台等待50ms轮询且不阻塞UI；条目菜单活动/来源检查独立于提示期间的焦点，恢复后逐字符严格校验原目标。锁/取消立即清broker来源，worker持有的计划在观察取消后Drop。共享ModalShell/Button/TextField支持位置选择、光标插入/替换、Backspace/Delete、清空及固定数量自动确认，安全→密码显示页共享开关双语且按Windows实际能力禁用。全部仍待合批验证；真实Windows/WebView/焦点/按键、配置重载、乱序/取消/锁与主题/320px证据尚缺，完整递归SprEngine/应用策略/非Windows焦点适配、任意编辑所选正文及单独UTF16代理项不据此完成。HOTP沿用准备阶段消费边界，后续选择取消不退回已消费状态。
-第49–51批托盘三项待合批验证：general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault全部严格布尔、TS/Rust默认false，与AceTrayIcon一致。ShowOnlyIfTrayedEx官方不在Options对话框，本端增加窗口页开关；Windows原生可见性hook及实际支持门禁，隐藏前保证返回托盘可显示。GrayIcon只改托盘并保留alpha，回关恢复原图标。Windows默认从本端旧单击改为官方双击，开启SingleClickDefault才单击释放；其他平台保持旧行为并禁用该开关。三项真实运行、保存重载/设置交错、主题窄屏与独立官方对照待验。
+第49–51批托盘三项待合批验证：general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault全部严格布尔、TS/Rust默认false，与AceTrayIcon一致。ShowOnlyIfTrayedEx官方不在Options对话框，本端增加窗口页开关；Windows原生可见性hook及实际支持门禁，隐藏前保证返回托盘可显示。GrayIcon只改托盘并保留alpha，回关恢复原图标。Windows默认双击沿用25–30既有行为，开启SingleClickDefault才单击释放；其他平台保持旧行为并禁用该开关。三项真实运行、保存重载/设置交错、主题窄屏与独立官方对照待验。
 
 第46–48批待统一验证：LockAfterTime继续映射security.autoLockMinutes，现有默认5分钟、0禁用与0–240分钟不变，和官方默认0秒保留差异。桌面原生应用空闲计时独立于Windows系统输入；活动租约只含UUID/原生寿命且已过期活动不续期。主renderer仅上报真实操作，最多每秒一次，无周期心跳；原生能力/IPC失效恢复影子剩余期限。关闭仍允许保存/放弃/取消，真正OS挂起和未完成确认不保证同步擦除；移动端原生后台仍未实现。
 
@@ -274,7 +274,7 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | AutoTypeAllowInterleaved                                    | false            | ⚠️ integration.autoTypeSafety.allowInterleaved，原生准入/取消整批专项通过；真实输入待验                                                                           |
 | AutoTypeCancelOnWindowChange                                | false            | ⚠️ integration.autoTypeSafety.cancelOnWindowChange，逐字符窗口身份整批专项通过；真实焦点待验                                                                      |
 | AutoTypeCancelOnTitleChange                                 | false            | ⚠️ integration.autoTypeSafety.cancelOnTitleChange，逐字符标题整批专项通过；真实焦点待验                                                                           |
-| AutoTypeInterKeyDelay                                       | -1               | ❌ enigo 0.6 仅 Linux X11 支持，Windows 假开关                                                                                                                    |
+| AutoTypeInterKeyDelay                                       | -1               | ⚠️ `integration.autoTypeInterKeyDelay` 原生35ms/0→1ms、DELAY/DELAY=、elapsed compensation、Tab额外等待与后台TCATO已开发，固定队列验证及真实输入待验               |
 | AutoTypeAbortOnWindows                                      | []               | ⚠️ integration.autoTypeSafety.abortOnWindows，完整校验/草稿/逐字符匹配整批专项通过；真实输入及完整.NET正则互操作待验                                              |
 | ProxyType / Address / Port / AuthType / UserName / Password | System/...       | ⚠️ SecPivot 远程走系统代理，无独立代理配置                                                                                                                        |
 

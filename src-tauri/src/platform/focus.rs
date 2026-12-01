@@ -9,6 +9,8 @@
 use zeroize::Zeroize;
 
 mod drop_to_back;
+mod tcato_destination;
+pub(crate) use tcato_destination::{capture_tcato_destination, TcatoDestination};
 #[cfg(desktop)]
 mod entry_menu;
 pub(crate) use drop_to_back::drop_main_to_back;
@@ -133,43 +135,50 @@ pub fn send_text_to_foreground(app: &tauri::AppHandle, text: &str) -> Result<(),
 /// permit; close cannot be bypassed by creating a new replay after preparation.
 pub(crate) fn send_text_to_foreground_admitted(
     text: &str,
+    replay: crate::platform::autotype::ReplaySession,
+) -> Result<(), String> {
+    let destination = capture_tcato_destination()?;
+    send_text_to_destination_admitted(text, replay, destination)
+}
+
+/// Background workers retain the receiver captured before preparation/queueing.
+pub(crate) fn send_text_to_destination_admitted(
+    text: &str,
     mut replay: crate::platform::autotype::ReplaySession,
+    destination: TcatoDestination,
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{
-            GetForegroundWindow, GetWindow, IsWindowVisible, PostMessageW, GW_HWNDNEXT, WM_CHAR,
-        };
-        // SAFETY: pure Win32 calls on the current thread.
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CHAR};
+        // SAFETY: the captured opaque destination is revalidated per scalar.
         unsafe {
-            let mut hwnd = GetForegroundWindow();
-            if hwnd.is_null() {
-                return Err("没有前台窗口可接收输入".to_owned());
+            let hwnd = destination.handle() as windows_sys::Win32::Foundation::HWND;
+            if !destination.is_current() {
+                return Ok(());
             }
-            if foreground_is_tcato(hwnd) {
-                let mut next = GetWindow(hwnd, GW_HWNDNEXT);
-                let mut attempts = 0;
-                while !next.is_null() && attempts < 32 {
-                    if IsWindowVisible(next) != 0 && !foreground_is_tcato(next) {
-                        hwnd = next;
-                        break;
-                    }
-                    next = GetWindow(next, GW_HWNDNEXT);
-                    attempts += 1;
-                }
-                if foreground_is_tcato(hwnd) {
-                    return Err("请先将焦点移到目标窗口，再点击注入按钮".to_owned());
-                }
-            }
+            let mut clock = replay.replay_clock().map_err(|error| error.to_string())?;
             for scalar in text.chars() {
-                if !replay
-                    .check_destination(hwnd as usize)
-                    .map_err(|e| e.to_string())?
+                if let Some(delay) = clock.before_input() {
+                    if !replay
+                        .wait_destination(clock.remaining(delay), hwnd as usize, &|| {
+                            destination.is_current()
+                        })
+                        .map_err(|error| error.to_string())?
+                    {
+                        return Ok(());
+                    }
+                    clock.mark_delay();
+                }
+                if !destination.is_current()
+                    || !replay
+                        .check_destination(hwnd as usize)
+                        .map_err(|e| e.to_string())?
                 {
                     return Ok(());
                 }
                 // Keep a surrogate pair together. Already posted messages cannot
                 // be retracted; the next scalar observes cancellation/policy.
+                clock.mark_input();
                 let mut units = [0u16; 2];
                 for unit in scalar.encode_utf16(&mut units) {
                     if PostMessageW(hwnd, WM_CHAR, *unit as usize, 0) == 0 {
@@ -178,12 +187,28 @@ pub(crate) fn send_text_to_foreground_admitted(
                     }
                 }
                 units.zeroize();
+                if scalar == '\t' {
+                    if let Some(delay) = clock.after_tab() {
+                        if !replay
+                            .wait_destination(clock.remaining(delay), hwnd as usize, &|| {
+                                destination.is_current()
+                            })
+                            .map_err(|error| error.to_string())?
+                        {
+                            return Ok(());
+                        }
+                        clock.mark_delay();
+                    }
+                }
             }
         }
         Ok(())
     }
     #[cfg(not(target_os = "windows"))]
     {
+        if !destination.is_current() {
+            return Ok(());
+        }
         crate::platform::autotype::execute_tokens_admitted(
             &[crate::platform::autotype::AutotypeToken::Text(
                 text.to_owned(),

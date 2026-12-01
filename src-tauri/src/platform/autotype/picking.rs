@@ -166,7 +166,7 @@ pub(crate) fn compile_source(
     for token in tokens.iter() {
         match token {
             AutotypeToken::Text(text) => out.push_str(text),
-            AutotypeToken::Key(_) => return Err(invalid()),
+            _ => return Err(invalid()),
         }
     }
     Ok(std::mem::take(&mut *out))
@@ -420,7 +420,7 @@ pub(crate) fn resolve(
         for token in &resolved {
             output_bytes = output_bytes.saturating_add(match token {
                 AutotypeToken::Text(text) => text.len(),
-                AutotypeToken::Key(_) => 6,
+                _ => 6,
             });
             if output_bytes > MAX_OUTPUT {
                 return Err(limit());

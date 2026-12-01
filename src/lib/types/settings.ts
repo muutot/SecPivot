@@ -492,6 +492,8 @@ export interface IntegrationSettings {
   /** KeePass AceIntegration window matching, shared with the TCATO summon flow. */
   autoTypeMatching: AutoTypeMatchingSettings;
   autoTypeSafety: AutoTypeSafetySettings;
+  /** -1: official 35ms default; global 0: 1ms. Inline DELAY=0 stays zero. */
+  autoTypeInterKeyDelay: number;
   /** KeePass drive-root keyfile suggestions; never selects or opens a file. */
   searchKeyFiles: boolean;
   /** Include removable drive roots; effective only while search is enabled. */

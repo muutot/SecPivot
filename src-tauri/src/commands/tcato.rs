@@ -230,7 +230,7 @@ pub(crate) fn tcato_state(
 
 /// Send one channel (`username`, `password`, or `totp`) to the window in focus.
 #[tauri::command]
-pub(crate) fn tcato_send(
+pub(crate) async fn tcato_send(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
@@ -242,6 +242,7 @@ pub(crate) fn tcato_send(
         .ok_or_else(|| "TCATO 覆盖层尚未指定条目".to_owned())?;
     let mut replay =
         crate::platform::autotype::ReplaySession::new(&app).map_err(|error| error.to_string())?;
+    let destination = focus::capture_tcato_destination()?;
     let text = match channel.as_str() {
         "username" | "password" => {
             let mut ctx = with_vault_session(
@@ -297,7 +298,11 @@ pub(crate) fn tcato_send(
             },
         );
     }
-    focus::send_text_to_foreground_admitted(&text, replay)
+    tauri::async_runtime::spawn_blocking(move || {
+        focus::send_text_to_destination_admitted(&text, replay, destination)
+    })
+    .await
+    .map_err(|_| "AUTOTYPE_INPUT_WORKER_UNAVAILABLE".to_owned())?
 }
 
 /// Clear the in-memory TCATO target (session + entry) and any pending pick

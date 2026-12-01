@@ -3,6 +3,13 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "autoType.interKeyDelay": "自动填充间隔（毫秒）",
+  "autoType.interKeyDelayDesc":
+    "-1 使用 KeePass 默认值（35 毫秒）；0 使用 1 毫秒。更改从下次自动填充或 TCATO 注入开始生效。",
+  "autoType.delaySyntax":
+    "序列中 {DELAY 500} 等待一次；{DELAY=50} 修改后续间隔，{DELAY=0} 取消间隔。取消或锁定会中断等待。",
+  "autoType.defaultDelay": "使用默认值",
+  "autoType.delayInvalid": "请输入 -1 到 2147483647 之间的整数。",
   "security.unhideButtonAlsoUnhidesSource": "显示所选字符时也显示来源字符",
   "security.unhideButtonAlsoUnhidesSourceDesc":
     "Windows 字符选择器中，取消隐藏所选字符时，同时显示来源按钮上的字符。默认关闭。",

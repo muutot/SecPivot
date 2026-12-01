@@ -5,6 +5,13 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "autoType.interKeyDelay": "Auto-Type interval (ms)",
+  "autoType.interKeyDelayDesc":
+    "-1 uses the KeePass default (35 ms); 0 uses 1 ms. Changes apply to the next Auto-Type or TCATO injection.",
+  "autoType.delaySyntax":
+    "In a sequence, {DELAY 500} pauses once; {DELAY=50} sets the following interval, and {DELAY=0} removes it. Cancel or lock interrupts waiting.",
+  "autoType.defaultDelay": "Use default",
+  "autoType.delayInvalid": "Enter an integer from -1 to 2147483647.",
   "security.unhideButtonAlsoUnhidesSource": "Reveal source characters with the selection",
   "security.unhideButtonAlsoUnhidesSourceDesc":
     "Windows character picker: revealing the selected characters also reveals the source buttons. Off by default.",

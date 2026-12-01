@@ -12,6 +12,62 @@ mod tauri {
     pub trait Manager {
         fn state<T: Any + Send + Sync>(&self) -> Arc<T>;
     }
+    pub trait Emitter {}
+    impl Emitter for AppHandle {}
+    impl AppHandle {
+        pub fn get_webview_window(&self, label: &str) -> Option<WebviewWindow> {
+            assert_eq!(label, "main");
+            crate::picker_ui(|ui| ui.main_present).then(|| WebviewWindow(self.clone()))
+        }
+        pub fn run_on_main_thread(&self, action: impl FnOnce() + Send + 'static) -> Result<(), ()> {
+            if crate::picker_ui(|ui| ui.dispatch_fail) {
+                return Err(());
+            }
+            action();
+            Ok(())
+        }
+        pub fn emit_to(
+            &self,
+            label: &str,
+            event: &str,
+            payload: impl serde::Serialize,
+        ) -> Result<(), ()> {
+            assert_eq!(label, "main");
+            if crate::picker_ui(|ui| ui.emit_fail) {
+                return Err(());
+            }
+            crate::picker_ui(|ui| {
+                ui.events
+                    .push((event.to_owned(), serde_json::to_value(payload).unwrap()))
+            });
+            Ok(())
+        }
+    }
+    #[derive(Clone)]
+    pub struct WebviewWindow(AppHandle);
+    pub struct Hwnd(pub *mut std::ffi::c_void);
+    impl WebviewWindow {
+        pub fn hwnd(&self) -> Result<Hwnd, ()> {
+            Ok(Hwnd(300usize as *mut std::ffi::c_void))
+        }
+        pub fn unminimize(&self) -> Result<(), ()> {
+            if crate::picker_ui(|ui| ui.show_fail) {
+                Err(())
+            } else {
+                Ok(())
+            }
+        }
+        pub fn show(&self) -> Result<(), ()> {
+            self.unminimize()
+        }
+        pub fn set_focus(&self) -> Result<(), ()> {
+            if crate::picker_ui(|ui| ui.focus_fail) {
+                return Err(());
+            }
+            crate::input(|state| state.foreground = 300);
+            Ok(())
+        }
+    }
     impl Manager for AppHandle {
         fn state<T: Any + Send + Sync>(&self) -> Arc<T> {
             self.0
@@ -42,6 +98,21 @@ mod config {
     #[derive(Default)]
     pub struct ConfigStore(pub Mutex<(u64, AutoTypeSafetySettings)>);
     impl ConfigStore {
+        pub fn autotype_inter_key_delay(&self) -> Result<i32, String> {
+            if crate::picker_ui(|ui| ui.config_fail) {
+                return Err("synthetic-config-refusal".into());
+            }
+            Ok(0)
+        }
+        pub fn char_picker_preferences(&self) -> Result<(bool, bool), String> {
+            crate::picker_ui(|ui| {
+                if ui.config_fail {
+                    Err("synthetic-config-refusal".into())
+                } else {
+                    Ok((true, ui.reveal_source))
+                }
+            })
+        }
         pub fn autotype_policy_after(
             &self,
             revision: Option<u64>,
@@ -101,6 +172,36 @@ struct InputState {
     fail_text: bool,
     fail_post_at: Option<usize>,
     hook: Option<Box<dyn FnOnce() + Send>>,
+    invalid_window: Option<usize>,
+    disabled: bool,
+    iconic: bool,
+    process_override: Option<u32>,
+}
+#[derive(Default)]
+struct PickerUi {
+    main_present: bool,
+    dispatch_fail: bool,
+    emit_fail: bool,
+    show_fail: bool,
+    focus_fail: bool,
+    restore_fail: bool,
+    config_fail: bool,
+    reveal_source: bool,
+    events: Vec<(String, serde_json::Value)>,
+}
+fn picker_ui<T>(read: impl FnOnce(&mut PickerUi) -> T) -> T {
+    static UI: std::sync::OnceLock<Mutex<PickerUi>> = std::sync::OnceLock::new();
+    read(
+        &mut UI
+            .get_or_init(|| {
+                Mutex::new(PickerUi {
+                    main_present: true,
+                    ..Default::default()
+                })
+            })
+            .lock()
+            .unwrap(),
+    )
 }
 static INPUT: Mutex<Option<InputState>> = Mutex::new(None);
 fn input<T>(f: impl FnOnce(&mut InputState) -> T) -> T {
@@ -170,7 +271,17 @@ mod enigo {
 
 mod windows_sys {
     pub mod Win32 {
+        pub mod Foundation {
+            pub type HWND = *mut std::ffi::c_void;
+        }
         pub mod UI {
+            pub mod Input {
+                pub mod KeyboardAndMouse {
+                    pub unsafe fn IsWindowEnabled(_: *mut std::ffi::c_void) -> i32 {
+                        crate::input(|state| i32::from(!state.disabled))
+                    }
+                }
+            }
             pub mod Shell {
                 pub const CSIDL_PROGRAM_FILES: u32 = 0x26;
                 pub unsafe fn SHGetFolderPathW(
@@ -192,11 +303,32 @@ mod windows_sys {
                     input(|s| s.foreground as *mut c_void)
                 }
                 pub unsafe fn IsWindow(window: *mut c_void) -> i32 {
-                    i32::from(!window.is_null())
+                    input(|state| {
+                        i32::from(
+                            !window.is_null() && state.invalid_window != Some(window as usize),
+                        )
+                    })
                 }
-                pub unsafe fn GetWindowThreadProcessId(_: *mut c_void, process: *mut u32) -> u32 {
-                    *process = 42;
+                pub unsafe fn GetWindowThreadProcessId(
+                    window: *mut c_void,
+                    process: *mut u32,
+                ) -> u32 {
+                    *process = if window as usize == 300 {
+                        std::process::id()
+                    } else {
+                        input(|state| state.process_override.unwrap_or(42))
+                    };
                     7
+                }
+                pub unsafe fn IsIconic(_: *mut c_void) -> i32 {
+                    input(|state| i32::from(state.iconic))
+                }
+                pub unsafe fn SetForegroundWindow(window: *mut c_void) -> i32 {
+                    if crate::picker_ui(|ui| ui.restore_fail) {
+                        return 0;
+                    }
+                    input(|state| state.foreground = window as usize);
+                    1
                 }
                 pub unsafe fn GetWindowTextLengthW(_: *mut c_void) -> i32 {
                     input(|s| s.title.encode_utf16().count() as i32)
@@ -266,6 +398,12 @@ mod platform {
         fn foreground_is_tcato(window: *mut std::ffi::c_void) -> bool {
             window as usize == 100
         }
+        mod tcato_destination { // PRODUCTION_TCATO_DESTINATION
+        }
+        pub(crate) use tcato_destination::{capture_tcato_destination, TcatoDestination};
+        mod entry_menu { // PRODUCTION_MENU_FOCUS
+        }
+        pub(crate) use entry_menu::{entry_menu_popup_foreground_allowed, EntryMenuFocus};
         // PRODUCTION_TCATO
     }
 }
@@ -299,6 +437,24 @@ mod owned_cleanup {
 }
 
 #[cfg(test)]
+// BEGIN_PROMPT_CONTROLS
+pub(crate) fn fixture_expire() {
+    board().lock().unwrap().pending.as_mut().unwrap().deadline = std::time::Instant::now();
+}
+pub(crate) fn fixture_source_cleared() -> bool {
+    board()
+        .lock()
+        .unwrap()
+        .pending
+        .as_ref()
+        .is_some_and(|pending| {
+            pending.source.is_empty() && pending.sender.is_none() && !pending.choosing
+        })
+}
+pub(crate) fn fixture_empty() -> bool {
+    board().lock().unwrap().pending.is_none()
+}
+// END_PROMPT_CONTROLS
 mod tests {
     use super::*;
     use platform::autotype::{self, AutotypeContext, AutotypeToken, ReplaySession};
@@ -306,6 +462,13 @@ mod tests {
     fn app() -> tauri::AppHandle {
         use std::any::TypeId;
         use std::collections::HashMap;
+        autotype::picking::prompt::cancel_pending();
+        picker_ui(|ui| {
+            *ui = PickerUi {
+                main_present: true,
+                ..Default::default()
+            }
+        });
         *INPUT.lock().unwrap() = Some(InputState {
             foreground: 200,
             title: "Synthetic window".into(),
@@ -340,6 +503,257 @@ mod tests {
                 .autotype_origin(),
         );
         session
+    }
+    fn picker_worker(
+        app: &tauri::AppHandle,
+        running: Arc<std::sync::atomic::AtomicBool>,
+    ) -> std::thread::JoinHandle<(
+        autotype::picking::prompt::PickerSession,
+        Result<Option<Vec<usize>>, autotype::AutotypeError>,
+    )> {
+        let app = app.clone();
+        let origin = app
+            .state::<Mutex<vault::VaultSession>>()
+            .lock()
+            .unwrap()
+            .autotype_origin();
+        std::thread::spawn(move || {
+            let request = autotype::picking::request("PICKCHARS:Password:count=2")
+                .unwrap()
+                .unwrap();
+            let encoded = autotype::picking::encode(request, "A🙂Z".into()).unwrap();
+            let name = encoded
+                .strip_prefix('{')
+                .unwrap()
+                .strip_suffix('}')
+                .unwrap();
+            let spec = autotype::picking::decode(name).unwrap();
+            let mut picker = autotype::picking::prompt::PickerSession::new(&app, Some(origin));
+            let result = picker.choose(&spec, || running.load(std::sync::atomic::Ordering::SeqCst));
+            (picker, result)
+        })
+    }
+    fn wait_picker(app: &tauri::AppHandle) -> autotype::picking::prompt::Request {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            if let Some(request) = autotype::picking::prompt::current(app).unwrap() {
+                return request;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "synthetic picker request"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+    #[test]
+    fn real_picker_broker_validates_indices_clears_source_and_restores_captured_destination() {
+        use autotype::picking::prompt;
+        let app = app();
+        picker_ui(|ui| ui.reveal_source = true);
+        let worker = picker_worker(&app, Arc::new(std::sync::atomic::AtomicBool::new(true)));
+        let request = wait_picker(&app);
+        assert_eq!(
+            (request.length, request.count, request.hidden),
+            (4, 2, true)
+        );
+        let encoded = picker_ui(|ui| serde_json::to_string(&ui.events).unwrap());
+        assert!(!encoded.contains("A🙂Z"));
+        prompt::cancel(&app, "foreign-request");
+        assert!(prompt::reply(&app, "foreign-request", vec![1, 2], true, true).is_err());
+        input(|state| state.foreground = 200);
+        let (other, busy) = picker_worker(&app, Arc::new(std::sync::atomic::AtomicBool::new(true)))
+            .join()
+            .unwrap();
+        assert!(
+            matches!(busy, Err(autotype::AutotypeError::Policy(ref error)) if error == "AUTOTYPE_CHARACTER_SELECTION_BUSY")
+        );
+        drop(other);
+        input(|state| state.foreground = 300);
+        for indices in [vec![99], vec![1], vec![0, 1]] {
+            assert!(prompt::reply(&app, &request.id, indices, true, true).is_err());
+        }
+        let hidden = prompt::reply(&app, &request.id, vec![1, 2], true, false).unwrap();
+        assert!(hidden.selected.is_none() && hidden.source.is_none());
+        let visible = prompt::reply(&app, &request.id, vec![1, 2], false, false).unwrap();
+        assert_eq!(visible.selected.as_deref(), Some("🙂"));
+        assert_eq!(visible.source.as_deref(), Some("A🙂Z"));
+        prompt::reply(&app, &request.id, vec![1, 2], true, true).unwrap();
+        assert!(prompt::current(&app).unwrap().is_none());
+        assert!(prompt::focus_lease(&app).unwrap().is_some());
+        assert!(prompt::fixture_source_cleared());
+        assert!(prompt::reply(&app, &request.id, vec![1, 2], true, true).is_err());
+        let (picker, result) = worker.join().unwrap();
+        assert_eq!(result.unwrap(), Some(vec![1, 2]));
+        assert!(picker.restore(|| true));
+        assert!(picker.destination_current());
+        assert_eq!(input(|state| state.foreground), 200);
+        drop(picker);
+        assert!(prompt::fixture_empty());
+        assert!(input(
+            |state| state.text.is_empty() && state.posts.is_empty()
+        ));
+    }
+    #[test]
+    fn real_picker_wait_revokes_on_cancel_origin_focus_expiry_stop_and_missing_main() {
+        use autotype::picking::prompt;
+        for mode in ["cancel", "origin", "focus", "expiry", "stop", "main"] {
+            let app = app();
+            let running = Arc::new(std::sync::atomic::AtomicBool::new(true));
+            let worker = picker_worker(&app, running.clone());
+            let request = wait_picker(&app);
+            match mode {
+                "cancel" => prompt::cancel(&app, &request.id),
+                "origin" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .revision += 1
+                }
+                "focus" => input(|state| state.foreground = 400),
+                "expiry" => prompt::fixture_expire(),
+                "stop" => running.store(false, std::sync::atomic::Ordering::SeqCst),
+                "main" => picker_ui(|ui| ui.main_present = false),
+                _ => unreachable!(),
+            }
+            let (picker, result) = worker.join().unwrap();
+            assert!(result.unwrap().is_none(), "{mode}");
+            drop(picker);
+            assert!(prompt::fixture_empty(), "{mode}");
+            assert!(input(
+                |state| state.text.is_empty() && state.posts.is_empty()
+            ));
+        }
+    }
+    #[test]
+    fn real_picker_admission_and_native_show_failures_drop_pending_buffers() {
+        use autotype::picking::prompt;
+        for mode in ["config", "dispatch", "emit", "show", "focus"] {
+            let app = app();
+            picker_ui(|ui| match mode {
+                "config" => ui.config_fail = true,
+                "dispatch" => ui.dispatch_fail = true,
+                "emit" => ui.emit_fail = true,
+                "show" => ui.show_fail = true,
+                "focus" => ui.focus_fail = true,
+                _ => unreachable!(),
+            });
+            let (picker, result) =
+                picker_worker(&app, Arc::new(std::sync::atomic::AtomicBool::new(true)))
+                    .join()
+                    .unwrap();
+            assert!(result.is_err() || result.unwrap().is_none());
+            drop(picker);
+            assert!(prompt::fixture_empty());
+        }
+    }
+    #[test]
+    fn real_picker_restore_refuses_native_failure_foreign_focus_and_changed_origin() {
+        use autotype::picking::prompt;
+        for mode in ["native", "foreign", "origin"] {
+            let app = app();
+            let worker = picker_worker(&app, Arc::new(std::sync::atomic::AtomicBool::new(true)));
+            let request = wait_picker(&app);
+            prompt::reply(&app, &request.id, vec![1, 2], true, true).unwrap();
+            let (picker, result) = worker.join().unwrap();
+            assert!(result.unwrap().is_some());
+            match mode {
+                "native" => picker_ui(|ui| ui.restore_fail = true),
+                "foreign" => input(|state| state.foreground = 400),
+                "origin" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .revision += 1
+                }
+                _ => unreachable!(),
+            }
+            assert!(!picker.restore(|| true));
+            drop(picker);
+            assert!(prompt::fixture_empty());
+            assert!(input(
+                |state| state.posts.is_empty() && state.text.is_empty()
+            ));
+        }
+    }
+    #[test]
+    fn captured_tcato_destination_refuses_retargeting_reused_process_disabled_and_iconic_window() {
+        for mode in ["focus", "process", "dead", "disabled", "iconic"] {
+            let app = app();
+            let destination = platform::focus::capture_tcato_destination().unwrap();
+            match mode {
+                "focus" => input(|state| state.foreground = 400),
+                "process" => input(|state| state.process_override = Some(99)),
+                "dead" => input(|state| state.invalid_window = Some(200)),
+                "disabled" => input(|state| state.disabled = true),
+                "iconic" => input(|state| state.iconic = true),
+                _ => unreachable!(),
+            }
+            assert!(!destination.is_current());
+            platform::focus::send_text_to_destination_admitted(
+                "synthetic",
+                bound(&app),
+                destination,
+            )
+            .unwrap();
+            assert!(input(|state| state.posts.is_empty()));
+        }
+    }
+    #[test]
+    fn real_replay_parses_delay_kinds_and_refuses_invalid_timing_before_input() {
+        let app = app();
+        let tokens =
+            autotype::parse_sequence("A{DELAY 0}{DELAY=0}B", &AutotypeContext::default()).unwrap();
+        assert!(matches!(tokens[1], AutotypeToken::Delay(0)));
+        assert!(matches!(tokens[2], AutotypeToken::SetDelay(0)));
+        autotype::execute_tokens_admitted(&tokens, &mut bound(&app)).unwrap();
+        assert_eq!(input(|state| state.text.concat()), "AB");
+        let before = input(|state| state.text.len());
+        for text in ["A{DELAY invalid}B", "A{DELAY -1}B", "A{DELAY=4294967296}B"] {
+            assert!(autotype::parse_sequence(text, &AutotypeContext::default()).is_err());
+        }
+        assert_eq!(input(|state| state.text.len()), before);
+    }
+    #[test]
+    fn actual_pipeline_waits_for_native_picker_then_restores_before_first_input() {
+        use autotype::picking::prompt;
+        let app = app();
+        let mut context = AutotypeContext::default();
+        context.password = "A🙂Z".into();
+        let sequence = autotype::values::expand_values_with_picks(
+            "pre{PICKCHARS:Password:count=2}{DELAY=0}post",
+            |name| {
+                Ok(name
+                    .eq_ignore_ascii_case("PASSWORD")
+                    .then(|| context.password.clone()))
+            },
+        )
+        .unwrap();
+        autotype::run_sequence_admitted_with_prompt_guard(
+            &sequence,
+            &context,
+            bound(&app),
+            || true,
+            || true,
+        )
+        .unwrap();
+        let request = wait_picker(&app);
+        assert!(input(
+            |state| state.text.is_empty() && state.posts.is_empty()
+        ));
+        prompt::reply(&app, &request.id, vec![1, 2], true, true).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            if let Ok(session) = ReplaySession::new(&app) {
+                drop(session);
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert_eq!(input(|state| state.text.concat()), "pre🙂post");
+        assert_eq!(input(|state| state.foreground), 200);
+        assert!(prompt::fixture_empty());
     }
 
     #[test]

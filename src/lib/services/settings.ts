@@ -404,6 +404,7 @@ export const DEFAULT_FAVICON_SETTINGS: FaviconSettings = {
 };
 
 export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
+  autoTypeInterKeyDelay: -1,
   autoTypeSafety: {
     allowInterleaved: false,
     cancelOnWindowChange: false,
@@ -448,6 +449,13 @@ const hexColor = /^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{8}$/;
 /** Full `#RRGGBB` / `#RRGGBBAA` hex (also mirrored by the Rust `valid_hex`). */
 export function isHexColor(value: string): boolean {
   return hexColor.test(value);
+}
+
+export function normalizeAutoTypeInterKeyDelay(value: unknown, fallback = -1): number {
+  const valid = (candidate: unknown): candidate is number =>
+    typeof candidate === "number" && Number.isInteger(candidate);
+  const selected = valid(value) ? value : valid(fallback) ? fallback : -1;
+  return Math.min(2147483647, Math.max(-1, selected));
 }
 
 function clampInt(value: number, min: number, max: number, fallback: number): number {
@@ -1429,6 +1437,10 @@ export function normalizeSettings(
   }
 
   const integration: IntegrationSettings = {
+    autoTypeInterKeyDelay: normalizeAutoTypeInterKeyDelay(
+      source.integration?.autoTypeInterKeyDelay,
+      fallback.integration?.autoTypeInterKeyDelay ?? -1,
+    ),
     autoTypeSafety: {
       allowInterleaved:
         typeof source.integration?.autoTypeSafety?.allowInterleaved === "boolean"

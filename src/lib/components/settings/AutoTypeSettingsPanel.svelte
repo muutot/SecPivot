@@ -6,6 +6,7 @@
   import { t } from "$lib/i18n";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
   import AutoTypePickerColumns from "$lib/components/settings/AutoTypePickerColumns.svelte";
+  import AutoTypeTimingCard from "$lib/components/settings/AutoTypeTimingCard.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
   import Feedback from "$lib/components/templates/form/Feedback.svelte";
@@ -99,6 +100,7 @@
 {/if}
 
 <div class="settings-scroll">
+  <AutoTypeTimingCard />
   <AutoTypePickerColumns />
   <SettingToggleCard
     icon="keyboard"

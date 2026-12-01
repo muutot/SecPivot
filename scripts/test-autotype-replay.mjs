@@ -8,14 +8,24 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const stripTests = (source) => {
+  source = source.replace(/\n#\[cfg\(test\)\]\nmod [a-z0-9_]+;/g, "\n");
   const end = source.indexOf("\n#[cfg(test)]");
   return end < 0 ? source : source.slice(0, end);
 };
 let autotype = stripTests(read("src-tauri/src/platform/autotype.rs"));
 // Include each complete production module; only tests and inner documentation
 // are removed. Value substitution, metadata and REF parsing are never stubbed.
-for (const name of ["comments", "metadata", "paths", "values", "replay", "safety"]) {
-  const marker = ["comments", "metadata", "paths", "values"].includes(name)
+for (const name of [
+  "comments",
+  "metadata",
+  "paths",
+  "values",
+  "picking",
+  "timing",
+  "replay",
+  "safety",
+]) {
+  const marker = ["comments", "metadata", "paths", "values", "picking", "timing"].includes(name)
     ? `pub(crate) mod ${name};`
     : `mod ${name};`;
   assert.equal(autotype.split(marker).length, 2);
@@ -30,13 +40,30 @@ for (const name of ["comments", "metadata", "paths", "values", "replay", "safety
     assert.equal(production.split("mod transforms;").length, 2);
     production = production.replace("mod transforms;", `mod transforms {\n${transforms}\n}`);
   }
-  autotype = autotype.replace(marker, `mod ${name} {\n${production}\n}`);
+  if (name === "picking") {
+    const prompt = read("src-tauri/src/platform/autotype/picking/prompt.rs").replace(
+      /^\/\/!.*\n/gm,
+      "",
+    );
+    assert.equal(production.split("pub(crate) mod prompt;").length, 2);
+    production = production.replace(
+      "pub(crate) mod prompt;",
+      `pub(crate) mod prompt {\n${prompt}\n// PRODUCTION_PROMPT_CONTROLS\n}`,
+    );
+  }
+  const visibility = marker.startsWith("pub(crate) ") ? "pub(crate) " : "";
+  autotype = autotype.replace(marker, `${visibility}mod ${name} {\n${production}\n}`);
 }
 const focus = read("src-tauri/src/platform/focus.rs");
 const focusStart = focus.indexOf("pub(crate) fn send_text_to_foreground_admitted(");
 assert(focusStart > 0);
 const tcato = focus.slice(focusStart);
 assert.equal(tcato.match(/pub\(crate\) fn send_text_to_foreground_admitted\(/g)?.length, 1);
+const destination = read("src-tauri/src/platform/focus/tcato_destination.rs").replace(
+  /^\/\/!.*\n/gm,
+  "",
+);
+const menuFocus = read("src-tauri/src/platform/focus/entry_menu.rs").replace(/^\/\/!.*\n/gm, "");
 const registry = read("src-tauri/src/vault/sessions.rs");
 const originStart = registry.indexOf("pub(crate) fn autotype_origin_current(");
 const originEnd = registry.indexOf("\n    pub(crate) fn entry_menu_action_allowed", originStart);
@@ -65,13 +92,20 @@ let fixture = read("tests/fixtures/autotype-replay.rs");
 for (const [marker, source] of [
   ["// PRODUCTION_AUTOTYPE", autotype],
   ["// PRODUCTION_TCATO", tcato],
+  ["// PRODUCTION_TCATO_DESTINATION", destination],
+  ["// PRODUCTION_MENU_FOCUS", menuFocus],
   ["// PRODUCTION_ORIGIN_CURRENT", origin],
   ["// PRODUCTION_ORIGIN_CAPTURE", capture],
   ["// PRODUCTION_OWNED_CLEANUP", cleanup],
 ]) {
-  assert.equal(fixture.split(marker).length, 2);
-  fixture = fixture.replace(marker, adapt(source));
+  assert.equal(fixture.split(marker + "\n").length, 2);
+  fixture = fixture.replace(marker + "\n", adapt(source) + "\n");
 }
+const controls = fixture.match(/\/\/ BEGIN_PROMPT_CONTROLS\n([^]*?)\/\/ END_PROMPT_CONTROLS/)?.[1];
+assert(controls);
+assert.equal(fixture.split("// PRODUCTION_PROMPT_CONTROLS").length, 2);
+fixture = fixture.replace("// PRODUCTION_PROMPT_CONTROLS", controls);
+fixture = fixture.replace(/\/\/ BEGIN_PROMPT_CONTROLS\n[^]*?\/\/ END_PROMPT_CONTROLS/, "");
 const lockBytes = readFileSync(join(root, "src-tauri/Cargo.lock"));
 const lock = lockBytes.toString("utf8").replaceAll("\r\n", "\n");
 const version = (name) => {
@@ -91,7 +125,7 @@ try {
   writeFileSync(join(workspace, "Cargo.lock"), lockBytes);
   writeFileSync(
     join(workspace, "Cargo.toml"),
-    `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = "=${version("uuid")}"\nchrono = "=${version("chrono")}"\nurl = "=${version("url")}"\nbase64 = "=${base64Version}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
+    `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"\nchrono = "=${version("chrono")}"\nurl = "=${version("url")}"\nbase64 = "=${base64Version}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
   const result = spawnSync(
     "cargo",

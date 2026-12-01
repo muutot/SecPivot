@@ -217,7 +217,9 @@ impl VaultSession {
             .iter()
             .map(|token| match token {
                 autotype::AutotypeToken::Text(value) => value.len(),
-                autotype::AutotypeToken::Key(_) => 0,
+                autotype::AutotypeToken::Key(_)
+                | autotype::AutotypeToken::Delay(_)
+                | autotype::AutotypeToken::SetDelay(_) => 0,
             })
             .try_fold(0usize, |size, bytes| size.checked_add(bytes))
             .is_none_or(|size| size > 256 * 1024)
