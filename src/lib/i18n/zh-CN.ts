@@ -1167,6 +1167,8 @@ export const zhCN = {
   "search.fieldUuid": "UUID",
   "search.fieldGroupName": "分组名称",
   "search.fieldGroupPath": "分组路径",
+  "search.fieldNames": "字段名称",
+  "search.fieldNamesNote": "搜索原始标准字段名称（如 UserName）及可见自定义字段名称，不包含内部元数据名称。",
   "search.multipleFields": "组合字段范围",
   "search.multipleFieldsNote": "匹配任一选中的字段范围。未选范围时，非空关键词在反选前不匹配条目；其他筛选条件仍生效。",
   "search.matchAllTerms": "匹配全部词项",

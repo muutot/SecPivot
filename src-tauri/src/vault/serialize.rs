@@ -205,6 +205,16 @@ pub(crate) fn build_entry(entry: &EntryRef<'_>, group_uuid: &str) -> VaultEntry 
         url: entry.get(FIELD_URL).unwrap_or_default().to_owned(),
         notes: entry.get(FIELD_NOTES).unwrap_or_default().to_owned(),
         has_password: !entry.get(FIELD_PASSWORD).unwrap_or_default().is_empty(),
+        string_field_names: {
+            let standard = [FIELD_TITLE, FIELD_USERNAME, FIELD_PASSWORD, FIELD_URL, FIELD_NOTES];
+            let mut names: Vec<String> = entry.fields.keys()
+                .filter(|name| standard.contains(&name.as_str())
+                    || (!name.is_empty() && !RESERVED_FIELDS.contains(&name.as_str())))
+                .cloned()
+                .collect();
+            names.sort();
+            names
+        },
         empty_custom_fields: {
             let mut names: Vec<String> = entry
                 .fields

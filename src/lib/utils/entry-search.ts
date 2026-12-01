@@ -2,10 +2,10 @@ import type { VaultEntry } from "$lib/types/vault";
 
 export type SearchFieldScope =
   "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid" |
-  "groupName" | "groupPath";
+  "groupName" | "groupPath" | "fieldNames";
 
 export const SEARCH_FIELD_SCOPES: readonly SearchFieldScope[] = Object.freeze([
-  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath",
+  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath", "fieldNames",
 ]);
 const searchFieldScopes = new Set<string>(SEARCH_FIELD_SCOPES);
 export const DEFAULT_PUBLIC_SEARCH_FIELDS: readonly SearchFieldScope[] = Object.freeze([
@@ -155,6 +155,12 @@ export function prepareAdvancedSearch(
         if (terms.length === 0) return true;
         const candidates: string[] = [];
         for (const scope of fields) {
+          if (scope === "fieldNames") {
+            for (const name of entryStringFieldNames(entry)) {
+              candidates.push(caseSensitive ? name : name.toLowerCase());
+            }
+            continue;
+          }
           const value = entryFieldText(entry, scope, group);
           candidates.push(caseSensitive ? value : value.toLowerCase());
           if (scope === "uuid") {
@@ -174,6 +180,7 @@ export function prepareAdvancedSearch(
       // OR independent candidates, then invert once. Never join selected fields,
       // so anchored patterns and phrases cannot cross their boundaries.
       const matched = fields.some((scope) => {
+        if (scope === "fieldNames") return entryStringFieldNames(entry).some(matchesText);
         const fieldValue = entryFieldText(entry, scope, group);
         if (matchesText(fieldValue)) return true;
         if (scope !== "uuid") return false;
@@ -183,6 +190,24 @@ export function prepareAdvancedSearch(
       return query.exclude ? !matched : matched;
     },
   };
+}
+
+/** Legacy browser snapshots can only infer names of their existing public keys. */
+function entryStringFieldNames(entry: VaultEntry): string[] {
+  if (Array.isArray(entry.stringFieldNames)) {
+    return entry.stringFieldNames.filter((name): name is string => typeof name === "string");
+  }
+  const names = [
+    ...(Object.hasOwn(entry, "title") ? ["Title"] : []),
+    ...(Object.hasOwn(entry, "username") ? ["UserName"] : []),
+    ...(Object.hasOwn(entry, "password") ? ["Password"] : []),
+    ...(Object.hasOwn(entry, "url") ? ["URL"] : []),
+    ...(Object.hasOwn(entry, "notes") ? ["Notes"] : []),
+    ...(entry.customFields ?? []).map((field) => field.name).filter((name) =>
+      typeof name === "string" && name.length > 0,
+    ),
+  ];
+  return [...new Set(names)];
 }
 
 function entryFieldText(

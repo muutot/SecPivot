@@ -1896,7 +1896,7 @@ fn normalize_colors(mut colors: ThemeColors) -> ThemeColors {
 fn valid_search_field(field: &str) -> bool {
     matches!(field,
         "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid"
-        | "groupName" | "groupPath")
+        | "groupName" | "groupPath" | "fieldNames")
 }
 
 fn normalize_search_fields(fields: &mut Option<Vec<String>>) {

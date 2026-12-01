@@ -113,6 +113,9 @@ export interface VaultEntry {
   /** Names of directly empty custom values only. No protected text travels
    * with this optional hint; linked/invalid fields are excluded. */
   emptyCustomFields?: string[];
+  /** Native present standard/visible custom field names only, including empty
+   * values. Authoritative when present; never contains field values. */
+  stringFieldNames?: string[];
   url: string;
   notes: string;
   /** Whether the entry carries a TOTP seed. The seed itself is never part of

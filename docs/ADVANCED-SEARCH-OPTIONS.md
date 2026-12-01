@@ -1,9 +1,11 @@
-# Advanced-search options103–123 (development, unverified)
+# Advanced-search options103–126 (development, unverified)
 
 Combined public field selection118–120 is described in
 [ADVANCED-SEARCH-FIELD-SELECTION.md](ADVANCED-SEARCH-FIELD-SELECTION.md).
 Opt-in quoted/negative terms121–123 are described in
 [ADVANCED-SEARCH-TERMS.md](ADVANCED-SEARCH-TERMS.md); they are outside the103–120 freeze.
+Field-name metadata/matching124–126 is described in
+[ADVANCED-SEARCH-FIELD-NAMES.md](ADVANCED-SEARCH-FIELD-NAMES.md), also outside that freeze.
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -31,7 +33,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 
 | Field | Default | Values |
 | --- | --- | --- |
-| field | all | all/title/username/url/notes/tags/custom/uuid/groupName/groupPath |
+| field | all | all/title/username/url/notes/tags/custom/uuid/groupName/groupPath/fieldNames |
 | fields | absent | optional finite concrete scope array; overrides field when present |
 | regex | false | boolean |
 | matchAllTerms | false | boolean; dormant while regex is enabled |

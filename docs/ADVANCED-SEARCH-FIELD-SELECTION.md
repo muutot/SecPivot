@@ -33,7 +33,7 @@ is introduced.
 
 AdvancedSearchQuery and general.lastUsedSearchOptions add optional fields arrays.
 Missing/null fields retain the legacy field scope. A provided array is
-authoritative, even if empty. Only the nine concrete public scope codes survive;
+authoritative, even if empty. Only the ten concrete public scope codes survive;
 all, unknown codes and duplicates are removed in first-seen order. Normalization
 constructs fresh arrays and never mutates input or default objects. A valid
 explicit legacy field with no fields removes an old combination; an options

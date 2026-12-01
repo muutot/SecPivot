@@ -69,6 +69,9 @@ pub struct VaultEntry {
     /// invalid/linked fields whose effective emptiness is not established.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub empty_custom_fields: Vec<String>,
+    /// Present standard/visible custom names only; values are never projected.
+    /// Always serialized so an empty native field set is authoritative.
+    pub string_field_names: Vec<String>,
     /// Whether the entry carries a TOTP seed. The seed itself is never part
     /// of the snapshot: the renderer fetches codes via `totp_code` or the
     /// seed on demand via `get_entry_totp`.

@@ -116,6 +116,7 @@
     { value: "uuid", labelKey: "search.fieldUuid" },
     { value: "groupName", labelKey: "search.fieldGroupName" },
     { value: "groupPath", labelKey: "search.fieldGroupPath" },
+    { value: "fieldNames", labelKey: "search.fieldNames" },
   ];
 
   function toggleMultipleFields(): void {
@@ -206,6 +207,9 @@
       </div>
       {#if multipleFields}
         <p class="settings-note">{t(lang, "search.multipleFieldsNote")}</p>
+      {/if}
+      {#if multipleFields ? fields.includes("fieldNames") : field === "fieldNames"}
+        <p class="settings-note">{t(lang, "search.fieldNamesNote")}</p>
       {/if}
     </div>
     <div class="block">

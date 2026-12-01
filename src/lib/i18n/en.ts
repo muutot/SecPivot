@@ -1246,6 +1246,8 @@ export const en: Record<I18nKey, string> = {
   "search.fieldUuid": "UUID",
   "search.fieldGroupName": "Group name",
   "search.fieldGroupPath": "Group path",
+  "search.fieldNames": "Field names",
+  "search.fieldNamesNote": "Search original standard names (for example, UserName) and visible custom field names. Internal metadata names are excluded.",
   "search.multipleFields": "Combine field scopes",
   "search.multipleFieldsNote": "Match any selected field scope. With none selected, a nonempty keyword matches nothing before inversion; other filters still apply.",
   "search.matchAllTerms": "Match all terms",
