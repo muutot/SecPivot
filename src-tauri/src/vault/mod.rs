@@ -109,7 +109,11 @@ pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};
 mod save_as_snapshot_tests;
 #[cfg(test)]
 mod save_status_snapshot_tests;
+mod scoped_export;
 mod security;
+pub use scoped_export::XmlExportScope;
+#[cfg(test)]
+mod scoped_export_tests;
 mod serialize;
 mod session;
 mod session_end;

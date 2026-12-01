@@ -2055,3 +2055,18 @@ URL command confirmation reuses vault_open prompt/reserve_dialog/DialogActivity:
 ## Export post actions development (79–81)
 
 The export command captures only source ID/lifetime/revision/encrypted baseline and caller/active-end guards before queueing. The actual worker constructs plaintext only after source admission, checks again before writing and clears its Zeroizing owner before releasing the source lock. A queued cancelled worker has no plaintext; a started write completes under that lock, so cancellation cannot retract an existing I/O operation. Post-actions reacquire the same source lock, canonicalize a completed regular filesystem path, read only captured-AND-latest boolean policies and recheck origin before each opener call. Provider URIs/content are never handed to opener. Serializer/file/framework/OS copies and whole-process erasure are outside these owned controls; real external actions remain untested.
+
+## Scoped XML export (85–87 development, pending unified verification)
+
+XML scopes carry only source UUIDs. Selection, reachable parent-child structure,
+cycles, pending history leases and required binary/icon resources are checked
+before owned field copies. The consuming subset serializer clears owned
+unprotected current/history fields and attachment buffers; this does not prove
+metadata or whole-process erasure. No field reference expansion occurs.
+Database metadata still accompanies scoped output and is named in the plaintext
+warning. The page captures view/lifetime/selection, refuses reload/close/busy and
+late picker results, and protects later drafts from old finally callbacks.
+Native workers retain origin/operation guards and check the saved parent-group
+flag before preparation and again before write. Already begun file I/O retains
+its existing semantics. See `docs/SCOPED-XML-EXPORT.md`; tests/runtime evidence
+remain the designated verifier's responsibility.

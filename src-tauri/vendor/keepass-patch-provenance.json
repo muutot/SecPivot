@@ -155,7 +155,7 @@
     {
       "path": "src/db/types/mod.rs",
       "upstream_sha256": "53f5fd72029a3de985b1fff7b9f5872f38f5d0385e07e5100d451514740424f9",
-      "patched_sha256": "5156ef37037e1248c979ac1ac087361ac128dc5b8e28b37048bb1406c1b8bbc4"
+      "patched_sha256": "90fe20a561a7123a94c6d68cbaf45d24c0366a9868c8120c8aef09a7575f382d"
     },
     {
       "path": "src/db/types/times.rs",

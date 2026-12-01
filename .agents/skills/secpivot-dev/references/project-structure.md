@@ -1883,3 +1883,15 @@ commands/url_open.rs now owns async source-bound URL execution, policy re-admiss
 ## Export post actions development (79–81)
 
 commands/entries.rs owns the common source-bound export_prepared_file and three existing async export commands. config/store.rs adds the nonsecret export_post_preferences getter. services/vault.ts centralizes exportText IPC and page CSV/XML/HTML handlers retain their picker/confirmation/view guards with separate post-action feedback. DatabaseSettingsPanel exposes shared persisted controls; serializers and browser downloads retain existing behavior. The79–81 overlay is unverified and must merge base→source after76 corrections, preserving the openEntryUrl interface fix.
+
+## Scoped XML export ownership (85–87 development)
+
+`XmlExportDialog.svelte` owns scope selection and the shared saved parent-group
+control. Page `handleExportXml`, `xmlExportCurrent`, `confirmXmlExport`,
+`closeXmlExport` and `performExportXml` own source capture, dialog lifetime,
+selection admission, picker and result guards. `vault/scoped_export.rs` owns
+native XmlExportScope validation; vendor types/mod.rs owns clone_export_subset
+and the consuming export_subset_plain_xml. Existing commands/entries.rs worker
+owns final source/settings checks and native publication. The sole verifier
+owns scoped_export_tests.rs, scoped-export frontend tests and native synthetic
+fixture coverage. See `docs/SCOPED-XML-EXPORT.md` for contracts and evidence gaps.

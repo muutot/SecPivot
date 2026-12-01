@@ -518,6 +518,261 @@ impl Database {
         crate::format::xml_db::to_plain_xml(self)
     }
 
+    /// Copy one group tree or an explicit entry selection for export. Ancestors
+    /// contain only selected descendants; unrelated entries and binary payloads
+    /// are never cloned. References in field text are preserved, not expanded.
+    pub fn clone_export_subset(
+        &self,
+        group: Option<GroupId>,
+        entry_ids: Option<&[EntryId]>,
+        include_parent_groups: bool,
+    ) -> Result<Self, &'static str> {
+        use std::collections::HashSet;
+        if group.is_some() == entry_ids.is_some() || !self.pending_history_attachments.is_empty() {
+            return Err("Invalid export selection or active history operation");
+        }
+        let mut groups = HashSet::new();
+        let mut entries = HashSet::new();
+        let root = if let Some(id) = group {
+            let mut pending = vec![id];
+            while let Some(id) = pending.pop() {
+                if !groups.insert(id) {
+                    return Err("Invalid export group hierarchy");
+                }
+                let item = self.groups.get(&id).ok_or("Export group is missing")?;
+                entries.extend(item.entry_ids());
+                pending.extend(item.group_ids());
+            }
+            if include_parent_groups {
+                self.root
+            } else {
+                id
+            }
+        } else {
+            let requested = entry_ids.ok_or("Export entries are missing")?;
+            if requested.is_empty() || requested.len() > 4096 {
+                return Err("Invalid export entry selection size");
+            }
+            entries.extend(requested.iter().copied());
+            if include_parent_groups {
+                self.root
+            } else {
+                GroupId::new()
+            }
+        };
+        for id in &entries {
+            let entry = self.entries.get(id).ok_or("Export entry is missing")?;
+            if include_parent_groups {
+                let mut parent = Some(entry.parent);
+                let mut visited = HashSet::new();
+                while let Some(id) = parent {
+                    if !visited.insert(id) {
+                        return Err("Invalid export parent hierarchy");
+                    }
+                    groups.insert(id);
+                    parent = self
+                        .groups
+                        .get(&id)
+                        .ok_or("Export parent is missing")?
+                        .parent;
+                }
+            }
+        }
+        if include_parent_groups {
+            // Empty selected groups still need their complete ancestor chain.
+            if let Some(id) = group {
+                let mut parent = Some(id);
+                let mut visited = HashSet::new();
+                while let Some(id) = parent {
+                    if !visited.insert(id) {
+                        return Err("Invalid export parent hierarchy");
+                    }
+                    groups.insert(id);
+                    parent = self
+                        .groups
+                        .get(&id)
+                        .ok_or("Export parent is missing")?
+                        .parent;
+                }
+            }
+            if !groups.contains(&self.root) {
+                return Err("Export root is missing");
+            }
+        }
+        let mut binaries = HashSet::new();
+        let mut icons = HashSet::new();
+        fn collect_icons(entry: &Entry, icons: &mut HashSet<CustomIconId>) {
+            if let Some(Icon::Custom(id)) = entry.icon {
+                icons.insert(id);
+            }
+            if let Some(history) = &entry.history {
+                for old in &history.entries {
+                    collect_icons(old, icons);
+                }
+            }
+        }
+        for id in &entries {
+            let entry = self.entries.get(id).ok_or("Export entry is missing")?;
+            collect_entry_attachment_ids(entry, &mut binaries);
+            collect_icons(entry, &mut icons);
+        }
+        for id in &groups {
+            if let Some(Icon::Custom(id)) =
+                self.groups.get(id).ok_or("Export group is missing")?.icon
+            {
+                icons.insert(id);
+            }
+        }
+        // Validate every retained resource before making owned content copies.
+        if binaries.iter().any(|id| !self.attachments.contains_key(id))
+            || icons.iter().any(|id| !self.custom_icons.contains_key(id))
+        {
+            return Err("Export resource is missing");
+        }
+        // Verify reachability and capture source order before cloning plaintext.
+        // A stack avoids recursive traversal of deeply nested source groups.
+        let flatten = group.is_none() && !include_parent_groups;
+        let traversal_root = if flatten { self.root } else { root };
+        let mut pending = vec![traversal_root];
+        let mut visited_groups = HashSet::new();
+        let mut visited_entries = HashSet::new();
+        let mut order = Vec::new();
+        while let Some(id) = pending.pop() {
+            if !visited_groups.insert(id) {
+                return Err("Invalid export group hierarchy");
+            }
+            let item = self.groups.get(&id).ok_or("Export group is missing")?;
+            for entry_id in item.entry_ids().filter(|id| entries.contains(id)) {
+                if self.entries[&entry_id].parent != id || !visited_entries.insert(entry_id) {
+                    return Err("Invalid export entry hierarchy");
+                }
+                order.push(entry_id);
+            }
+            let children: Vec<_> = item
+                .group_ids()
+                .filter(|id| flatten || groups.contains(id))
+                .collect();
+            for child in &children {
+                if self
+                    .groups
+                    .get(child)
+                    .ok_or("Export group is missing")?
+                    .parent
+                    != Some(id)
+                {
+                    return Err("Invalid export parent hierarchy");
+                }
+            }
+            pending.extend(children.into_iter().rev());
+        }
+        if visited_entries.len() != entries.len()
+            || (!flatten && groups.iter().any(|id| !visited_groups.contains(id)))
+        {
+            return Err("Export selection is detached");
+        }
+        let mut copy = Self::new_with_root_id(root);
+        copy.config = self.config.clone();
+        copy.meta = self.meta.clone();
+        if group.is_none() && !include_parent_groups {
+            copy.root_mut().name = "Entries".to_owned();
+        }
+        for id in &groups {
+            let mut item = self.groups[id].clone();
+            item.groups.retain(|child| groups.contains(child));
+            item.entries.retain(|entry| entries.contains(entry));
+            if *id == root {
+                item.parent = None;
+            }
+            item.previous_parent_group =
+                item.previous_parent_group.filter(|id| groups.contains(id));
+            item.last_top_visible_entry = item
+                .last_top_visible_entry
+                .filter(|id| entries.contains(id));
+            copy.groups.insert(*id, item);
+        }
+        for id in &entries {
+            let mut entry = self.entries[id].clone();
+            if flatten {
+                entry.parent = root;
+            }
+            fn filter_bookkeeping(entry: &mut Entry, groups: &HashSet<GroupId>, parent: GroupId) {
+                entry.previous_parent_group =
+                    entry.previous_parent_group.filter(|id| groups.contains(id));
+                if !groups.contains(&entry.parent) {
+                    entry.parent = parent;
+                }
+                if let Some(history) = &mut entry.history {
+                    for old in &mut history.entries {
+                        filter_bookkeeping(old, groups, parent);
+                    }
+                }
+            }
+            let parent = entry.parent;
+            filter_bookkeeping(&mut entry, &groups, parent);
+            copy.entries.insert(*id, entry);
+        }
+        if flatten {
+            copy.groups
+                .get_mut(&root)
+                .expect("created export root")
+                .entries = order.into_iter().collect();
+        }
+        for id in binaries {
+            let mut attachment = self.attachments[&id].clone();
+            attachment.entries.retain(|(id, _)| entries.contains(id));
+            copy.attachments.insert(id, attachment);
+        }
+        for id in icons {
+            let mut icon = self.custom_icons[&id].clone();
+            icon.entries.retain(|(id, _)| entries.contains(id));
+            icon.groups.retain(|id| groups.contains(id));
+            copy.custom_icons.insert(id, icon);
+        }
+        for pointer in [
+            &mut copy.meta.recyclebin_uuid,
+            &mut copy.meta.entry_templates_group,
+            &mut copy.meta.last_selected_group,
+            &mut copy.meta.last_top_visible_group,
+        ] {
+            *pointer = pointer.filter(|id| groups.contains(&GroupId::from_uuid(*id)));
+        }
+        Ok(copy)
+    }
+
+    /// Consume a subset, retaining existing field protection while clearing its
+    /// owned transient plaintext after the serializer returns or unwinds.
+    #[cfg(feature = "save_kdbx4")]
+    pub fn export_subset_plain_xml(self) -> Result<Vec<u8>, crate::db::DatabaseSaveError> {
+        struct OwnedExport(Database);
+        impl Drop for OwnedExport {
+            fn drop(&mut self) {
+                use zeroize::Zeroize;
+                fn wipe(entry: &mut Entry) {
+                    for value in entry.fields.values_mut() {
+                        if let Value::Unprotected(text) = value {
+                            text.zeroize();
+                        }
+                    }
+                    if let Some(history) = &mut entry.history {
+                        for old in &mut history.entries {
+                            wipe(old);
+                        }
+                    }
+                }
+                for entry in self.0.entries.values_mut() {
+                    wipe(entry);
+                }
+                for attachment in self.0.attachments.values_mut() {
+                    if let Value::Unprotected(bytes) = &mut attachment.data {
+                        bytes.zeroize();
+                    }
+                }
+            }
+        }
+        let owned = OwnedExport(self);
+        owned.0.export_plain_xml()
+    }
+
     /// Create a new database with a single root group and no entries, groups, or attachments.
     ///
     /// The root group will be assigned a new random UUID.

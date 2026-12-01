@@ -67,6 +67,17 @@ Only these upstream files are changed:
   Database::export_plain_xml exposes an explicitly plaintext, credential-free
   in-memory export; caller consent, destination writes and zeroizing ownership
   stay with the native application.
+  Database::clone_export_subset copies a validated group subtree or explicit
+  entry selection, optionally preserving only required ancestor shells. It
+  checks reachability, parent-child ownership, cycles, leases and retained
+  resources before owned content copies; current/history fields and required
+  attachments/icons retain their source data. Entries flatten into a synthetic
+  root without ancestors and retain source traversal order. Out-of-scope
+  bookkeeping UUIDs and deletion intent are omitted; other metadata remains.
+  Database::export_subset_plain_xml consumes the copy and clears its owned
+  unprotected entry/history fields and attachment buffers after serialization
+  or unwind. First-party code owns selection/consent/settings/source guards;
+  these APIs do not imply full metadata or process-memory erasure.
   Database::from_unencrypted_inner_xml parses only caller-validated/normalized
   PlainXml with the prepared dense binary pool. Database::import_group_tree
   copies complete current/history trees, binaries and icons with fresh object
