@@ -1,8 +1,10 @@
-Tag157 development (unverified): vendor to_xml refuses nonrepresentable modeled
+Tag157–158 development (unverified): vendor to_xml refuses nonrepresentable modeled
 group/current/history tags before output construction, preserving extant tag
 arrays and returning a fixed content-free save error. Delimiter/trim/singleton
-empty cases are explicit; normalization/remediation stays open. Existing DTO/
-schemas and first-party publication/rollback are unchanged. See
+empty cases are explicit; normalization/remediation stays open. Native editable
+entry/batch/group tags share comma/semicolon/Tab/fullwidth-comma splitting,
+trim/empty omission and preserved order/duplicates; absent retains and empty
+clears. Existing DTO schemas and publication/rollback are unchanged. See
 docs/TAG-STORAGE-INTEGRITY.md; combined native/round-trip evidence is pending.
 
 Native-search142–144 development (unverified): main-only

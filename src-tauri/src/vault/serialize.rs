@@ -658,7 +658,7 @@ pub(crate) fn write_fields(entry: &mut EntryMut<'_>, input: &EntryInput) {
     // separate KDBX attribute SecPivot does not manage, so it is preserved
     // (never cleared) when an entry created in another KeePass client is edited.
     entry.background_color = parse_color(input.color.as_deref());
-    // Tags: comma-separated; `None` (absent) keeps current tags.
+    // Tags: shared delimiter parsing; `None` (absent) keeps current tags.
     if let Some(tags) = &input.tags {
         entry.tags = parse_tags(tags);
     }
@@ -720,10 +720,12 @@ pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch) {
     super::linked_fields::refresh(entry);
 }
 
-/// Parse a comma-separated tag string into trimmed, non-empty tags.
+/// Parse editable tags into trimmed, non-empty values without writer delimiters.
+/// Semicolon/comma are KeePass separators; Tab and fullwidth comma are supported
+/// input conveniences. Preserve order and duplicates rather than rewriting history.
 pub(crate) fn parse_tags(value: &str) -> Vec<String> {
     value
-        .split(',')
+        .split(|ch| matches!(ch, ',' | ';' | '\t' | '，'))
         .map(str::trim)
         .filter(|t| !t.is_empty())
         .map(str::to_owned)

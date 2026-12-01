@@ -1,4 +1,4 @@
-# Tag storage integrity157 (development, unverified)
+# Tag storage integrity157–158 (development, unverified)
 
 The existing shared KDBX/PlainXml serializer now checks tag representability
 before cloning attachments or constructing its XML/protected-field copies.
@@ -26,6 +26,15 @@ Nonrepresentable historical/imported tags require correction before saving;
 automatic repair and full foreign tag normalization remain open. Preserving a
 loaded literal tag DTO alone did not prevent the old save/reopen loss.
 
+Native entry creation/full edit/batch edit and group metadata edit now share
+editable-tag parsing on comma, semicolon, Tab and fullwidth comma. Each piece
+is trimmed and empty pieces are omitted; order and exact duplicates remain.
+Semicolon/comma match the official text-input separators, and Tab/fullwidth
+comma are local input conveniences. Interior ordinary spaces stay within one
+tag. Absent input still retains stored tags; an explicit empty string clears.
+This prevents new editor text from constructing delimiter-bearing tags; it
+does not rewrite imported arrays, existing values or historical versions.
+
 Only the already patched `format/xml_db/mod.rs` changes inside the published
 dependency; untouched upstream files, license and both Cargo locks are preserved.
 Patch/provenance metadata records the exact reviewed candidate bytes, pending
@@ -39,3 +48,6 @@ target bytes on failure, separate-key encrypted and scoped XML output, the fixed
 error's lack of tag contents and protected-source/archive preservation. Compare
 literal official normalization/reader cases and retain Tab/ordering differences.
 Full client/platform/provider behavior and automatic tag remediation remain open.
+The158 edit parser needs real entry/batch/group creation, absent/clear, duplicate/
+space/Unicode/mixed-delimiter controls and actual native KDBX save/reopen, with
+history and failed-publication rollback. No broad TODO is checked from source.

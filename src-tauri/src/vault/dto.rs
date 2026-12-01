@@ -531,7 +531,7 @@ pub struct EntryInput {
     /// `#RRGGBB` background color; empty/absent clears it.
     #[serde(default)]
     pub color: Option<String>,
-    /// Comma-separated tags; absent keeps the current tags, an empty string
+    /// Comma/semicolon/Tab/fullwidth-comma separated tags; absent keeps current tags, an empty string
     /// clears them.
     #[serde(default)]
     pub tags: Option<String>,
@@ -585,7 +585,7 @@ pub struct EntryPatch {
     pub color: Option<String>,
     #[serde(default)]
     pub clear_color: bool,
-    /// Comma-separated tags to set; an empty string clears all tags.
+    /// Comma/semicolon/Tab/fullwidth-comma separated tags; an empty string clears all tags.
     #[serde(default)]
     pub tags: Option<String>,
 }

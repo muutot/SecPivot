@@ -1566,7 +1566,7 @@ impl VaultSession {
 
     /// Update group metadata (notes, tags, search participation) without
     /// touching the name or icon. `notes`: a present value sets it (empty
-    /// string clears), absent keeps. `tags`: a comma-separated string sets
+    /// string clears), absent keeps. `tags`: a delimiter-separated string sets
     /// them (empty clears), absent keeps. `enable_searching`: a present bool
     /// sets the KDBX group flag, absent keeps.
     pub fn update_group_meta(
