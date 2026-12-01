@@ -81,3 +81,7 @@ formats that support encryption. It is independent and remains unimplemented.
 Real Windows/WebView selectors, Android/provider output, full foreign metadata
 semantics and complete cross-client interoperability remain open. Keep the
 existing broad XML TODO partial until its entire wording has evidence.
+
+The85–87 combined verification has now passed with retained initial failures and
+four test-only repairs. See `SCOPED-XML-EXPORT-VERIFICATION.md` for current exact
+coverage, immutable receipts and remaining runtime/client limitations.

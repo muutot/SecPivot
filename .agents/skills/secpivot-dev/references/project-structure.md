@@ -1895,3 +1895,7 @@ and the consuming export_subset_plain_xml. Existing commands/entries.rs worker
 owns final source/settings checks and native publication. The sole verifier
 owns scoped_export_tests.rs, scoped-export frontend tests and native synthetic
 fixture coverage. See `docs/SCOPED-XML-EXPORT.md` for contracts and evidence gaps.
+
+Scoped85–87 combined coverage and four repaired test ownership points are sealed
+in docs/SCOPED-XML-EXPORT-VERIFICATION.md; production bytes remain frozen. The
+verification overlay does not add a runtime surface or complete platform claims.

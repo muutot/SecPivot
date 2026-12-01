@@ -4,6 +4,7 @@ import { register } from "node:module";
 import test, { after } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { get, writable } from "svelte/store";
 
 register("./helpers/lib-alias-loader.mjs", import.meta.url);
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
@@ -95,8 +96,15 @@ async function fixture(file, name, agent = "Android") {
   configurationCalls.length = 0;
   navigator.userAgent = agent;
   const source = await readFile(new URL(`../src/${file}`, import.meta.url), "utf8");
-  const match = source.match(new RegExp(`^  async function ${name}\\([^]*?^  \\}`, "m"));
-  assert.ok(match, `production ${name} handler must be extracted`);
+  const names =
+    name === "handleExportXml"
+      ? [name, "xmlExportCurrent", "closeXmlExport", "confirmXmlExport", "performExportXml"]
+      : [name];
+  const bodies = names.map((handler) => {
+    const match = source.match(new RegExp(`^  (?:async )?function ${handler}\\([^]*?^  \\}`, "m"));
+    assert.ok(match, `complete production ${handler} handler must be extracted`);
+    return match[0];
+  });
   const sessionView = new SessionViewGuard();
   sessionView.activate("owner");
   const detailView = new KeyedViewGuard();
@@ -104,6 +112,7 @@ async function fixture(file, name, agent = "Android") {
   const dialogView = new KeyedViewGuard();
   dialogView.activate("owner:entry:attachment");
   const notices = [];
+  const fileReloadApplying = writable(false);
   const context = vm.createContext({
     sessionView,
     detailView,
@@ -116,6 +125,17 @@ async function fixture(file, name, agent = "Android") {
     pickSaveFile: io.pickSaveFile,
     isTauriRuntime: () => true,
     isAndroid: () => true,
+    isMobile: () => agent === "Android",
+    isTcatoOverlay: false,
+    busy: false,
+    isVaultClosePending: () => false,
+    get,
+    fileReloadApplying,
+    $fileReloadApplying: false,
+    xmlExportDraft: null,
+    browseGroup: null,
+    selection: { selectedUuids: [] },
+    treeIndex: { groupByUuid: new Map(), entryByUuid: new Map() },
     currentVault: { fileName: "synthetic.kdbx" },
     settings: { general: { language: "en" } },
     window: { confirm: () => true },
@@ -134,9 +154,12 @@ async function fixture(file, name, agent = "Android") {
     emergencyExportOpen: true,
   });
   vm.runInContext(
-    ts.transpileModule(`${match[0]}\nglobalThis.run = ${name};`, {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-    }).outputText,
+    ts.transpileModule(
+      `${bodies.join("\n")}\nObject.assign(globalThis, { ${names.join(",")} });\nglobalThis.run = ${name};`,
+      {
+        compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+      },
+    ).outputText,
     context,
   );
   return { context, sessionView, detailView, dialogView, notices };
@@ -202,6 +225,12 @@ for (const [file, name, command, mime] of cases) {
     const { context } = await fixture(file, name, "Windows");
     respond = async (call) => (call === "plugin:dialog|save" ? "synthetic-export.bin" : null);
     await context.run("synthetic.bin");
+    if (name === "handleExportXml") {
+      assert.equal(calls.length, 0, "XML scope selection must precede the desktop picker");
+      assert.ok(context.xmlExportDraft);
+      await context.confirmXmlExport({ kind: "all" });
+      assert.equal(context.xmlExportDraft, null);
+    }
     assert.equal(calls[0].command, "plugin:dialog|save");
     assert.equal(typeof calls[0].args.options.defaultPath, "string");
     const write = calls.find((call) => call.command === command);

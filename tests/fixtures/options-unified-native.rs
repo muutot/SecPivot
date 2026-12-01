@@ -354,6 +354,7 @@ mod vault {
         pub preparation_hook: Option<Box<dyn FnOnce() + Send>>,
         pub change_during_preparation: bool,
         pub scoped_preparations: Vec<(String, bool)>,
+        pub source_reads: AtomicUsize,
     }
     impl Default for VaultSession {
         fn default() -> Self {
@@ -368,6 +369,7 @@ mod vault {
                 preparation_hook: None,
                 change_during_preparation: false,
                 scoped_preparations: Vec::new(),
+                source_reads: AtomicUsize::new(0),
             }
         }
     }
@@ -382,6 +384,7 @@ mod vault {
             self.is_open() && self.history_lifetime == lifetime
         }
         pub fn source_read_origin(&self) -> Result<(uuid::Uuid, u64, [u8; 32]), String> {
+            self.source_reads.fetch_add(1, Ordering::Release);
             if !self.open {
                 return Err(open_file::CANCELLED.into());
             }
@@ -2413,12 +2416,15 @@ fn actual_scoped_export_parent_flag_changes_before_worker_or_during_preparation_
                 });
                 if queued {
                     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+                    // The active-watch signal is installed before policy capture.
+                    // Source capture occurs after it, so observe that actual seam.
                     while app
-                        .state::<vault::VaultSessions>()
-                        .signals
+                        .state::<Mutex<vault::VaultSession>>()
                         .lock()
                         .unwrap()
-                        .is_empty()
+                        .source_reads
+                        .load(Ordering::Acquire)
+                        == 0
                     {
                         assert!(std::time::Instant::now() < deadline);
                         tokio::task::yield_now().await;

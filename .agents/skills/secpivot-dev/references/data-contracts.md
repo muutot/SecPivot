@@ -2923,3 +2923,7 @@ any await and strictly flushes current settings before native admission.
 APIs. All/root reuse complete export; subsets retain required current/history
 resources and metadata with out-of-scope bookkeeping removed. See
 `docs/SCOPED-XML-EXPORT.md` for exact scope, data and platform limits.
+
+Scoped85–87 combined contract/config/native/frontend verification is complete
+with retained failures and four test-only repairs. The exact receipt and limits
+are in docs/SCOPED-XML-EXPORT-VERIFICATION.md; broader runtime/client TODOs stay open.

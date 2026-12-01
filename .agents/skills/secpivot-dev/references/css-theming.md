@@ -841,3 +841,8 @@ Database settings adds only the canonical folder toggle card. No theme aliases,
 palette literals, font changes or replacement controls are introduced. Source
 structure is not rendering evidence; dark/light/custom and320px verification
 belongs to the sole verifier.
+
+Scoped85–87 actual component rendering now has26 passing combined previews,
+including three themes, two languages and1280/320px. Visual inspection retained
+compact shared metrics/tokens without horizontal overflow; preview setup failures
+remain in docs/SCOPED-XML-EXPORT-VERIFICATION.md. Native WebView remains unverified.

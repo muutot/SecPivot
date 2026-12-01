@@ -231,6 +231,7 @@ test("page capture shortcuts respect menus owned by recursive group components",
         "autotypePick",
         "remoteConflict",
         "emergencyExportOpen",
+        "xmlExportDraft",
         "dbMetaOpen",
         "dbSettingsOpen",
         "similarOpen",
@@ -271,7 +272,7 @@ test("page capture shortcuts respect menus owned by recursive group components",
   context.handleShortcutKeydown(event);
   assert.equal(context.saves, 1, "native reload commit must block overlapping shortcut actions");
   context.$fileReloadApplying = false;
-  for (const key of ["maintenancePrompt", "importStatus"]) {
+  for (const key of ["maintenancePrompt", "importStatus", "xmlExportDraft"]) {
     context[key] = { id: Symbol("synthetic-owner"), busy: false };
     context.handleShortcutKeydown(event);
     assert.equal(context.saves, 1, `${key} blocks Save independently of busy and native menus`);

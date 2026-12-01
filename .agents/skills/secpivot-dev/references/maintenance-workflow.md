@@ -367,3 +367,10 @@ the corresponding selector passes; they do not prove native WebView or OS/client
 interoperability. Preserve the earlier failed logs and rerun only affected checks
 after a repair. Integrate completed features as reviewed local commits followed
 by `git cherry-pick`; run the full gate once for the assembled source version.
+
+Scoped85–87 evidence is sealed in docs/SCOPED-XML-EXPORT-VERIFICATION.md.
+The four test-only repairs retain complete current production bodies. Queued
+policy tests observe source capture after policy capture before changing a saved
+flag; an earlier active-watch callback does not prove that ordering. Preserve
+original failures and precise supporting-byte reuse, including unchanged oracle
+isolation and continued ACL/bin/doc checks, without rerunning the complete gate.

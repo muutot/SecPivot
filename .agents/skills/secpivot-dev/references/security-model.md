@@ -2070,3 +2070,8 @@ Native workers retain origin/operation guards and check the saved parent-group
 flag before preparation and again before write. Already begun file I/O retains
 its existing semantics. See `docs/SCOPED-XML-EXPORT.md`; tests/runtime evidence
 remain the designated verifier's responsibility.
+
+Scoped85–87 combined evidence is now sealed; complete-production synthetic
+source/settings controls and native scoped-data checks passed. See
+docs/SCOPED-XML-EXPORT-VERIFICATION.md. This does not expand metadata/process
+erasure, real platform or provider claims.

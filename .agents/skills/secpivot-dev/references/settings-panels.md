@@ -691,3 +691,7 @@ or while exporting. Scope Select, ModalShell, Button and inline Feedback reuse
 existing primitives. The entry option is withheld above4096 selections with
 an explicit explanation. There is no new theme token or settings primitive;
 actual component/theme/narrow rendering awaits unified verification.
+
+Scoped85–87 settings and dialog combined checks now pass, including26 real
+component previews and browser/mobile disabled controls. See
+docs/SCOPED-XML-EXPORT-VERIFICATION.md for exact retained failures and limits.
