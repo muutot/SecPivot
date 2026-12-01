@@ -9,6 +9,7 @@ import type { VaultEntry } from "$lib/types/vault";
 import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
+import { sortedTagViews, tagViewAction, type TagView } from "$lib/utils/tag-views";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -209,6 +210,9 @@ export function buildBlankMenuItems({
 
 /** Options for {@link buildToolbarMenuItems}. */
 export type ToolbarMenuInput = {
+  tagViews?: readonly TagView[];
+  tagViewsUnavailable?: boolean;
+  selectedTag?: string | null;
   savedSearches?: readonly SavedSearch[];
   canSearch?: boolean;
   nativeSearchAvailable?: boolean;
@@ -276,6 +280,9 @@ function exportItems(locale: Language, canExportKdbx: boolean): ContextMenuItem[
  *  maintenance and settings. When `toolbarItems` is provided, items pinned
  *  to the toolbar (true) are omitted from the overflow to avoid duplication. */
 export function buildToolbarMenuItems({
+  tagViews = [],
+  tagViewsUnavailable = false,
+  selectedTag = null,
   savedSearches = [],
   canSearch = false,
   nativeSearchAvailable = false,
@@ -310,6 +317,27 @@ export function buildToolbarMenuItems({
           label: t(locale, "search.clear"),
           icon: "x",
           disabled: !canSearch || busy,
+        },
+        {
+          id: "search-tags",
+          label: t(locale, "search.findByTag"),
+          icon: "filter",
+          disabled: !canSearch || busy,
+          separatorBefore: true,
+          children: tagViews.length && !tagViewsUnavailable
+            ? sortedTagViews(tagViews, locale).map<ContextMenuItem>((tag) => ({
+                id: tagViewAction(tag.name),
+                label: t(locale, "search.tagCount", { name: tag.name, count: tag.count }),
+                icon: "filter",
+                checked: selectedTag === tag.name,
+                disabled: !canSearch || busy,
+              }))
+            : [{
+                id: "search-tags-empty",
+                label: t(locale, tagViewsUnavailable ? "search.tagsUnavailable" : "search.noTags"),
+                icon: "filter",
+                disabled: true,
+              }],
         },
         ...(savedSearches.length
           ? sortedSearchProfiles(savedSearches, locale).map<ContextMenuItem>((profile) => ({

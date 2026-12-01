@@ -32,6 +32,12 @@ Selection is reset on a new tag view. Deferred result focus requires the same
 raw owner, current view/epoch and input-focus generation. Ordinary Quick Find
 and remembered search options are independent.168 adds the shared Find submenu
 and visible clear/status controls. No native command or configuration field is
-added. Batch tests,
+added.168 exposes count/check state in the shared nested menu, with a disabled
+empty/limit row. The toolbar's existing search field shows the active tag as its
+placeholder/accessibility label and uses its existing clear button; the status
+bar repeats the literal tag in the existing group-filter style. Typing a keyword,
+selecting/locating a tree group or moving a group clears the tag mode. No CSS,
+theme token, font, row metric or alternate settings primitive is introduced.
+Batch tests,
 official synthetic comparisons, actual component themes/narrow/keyboard and
 source-change/refusal controls belong to the sole verifier. No TODO is checked.

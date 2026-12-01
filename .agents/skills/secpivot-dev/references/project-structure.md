@@ -1,3 +1,9 @@
+Tag-view168 development (unverified): toolbar Find adds exact-tag count/check
+children and a disabled empty/refusal row. AppToolbar shares its placeholder,
+accessible name and clear button with the transient tag label; page status uses
+existing group-filter markup. Typing/tree select/location/move clear tag mode.
+No CSS/IPC/setting; see docs/TAG-FIND-MENU.md.
+
 Tag-view167 development (unverified): page tagView is an exclusive raw transient
 owner bound to view/epoch/name. useEntryFilter accepts nullable tagEntryIds; an
 active empty set matches none while all groups, including recycle/disabled, are

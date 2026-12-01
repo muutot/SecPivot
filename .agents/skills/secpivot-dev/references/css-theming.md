@@ -1,3 +1,9 @@
+Tag-view168 theme gate (development, unverified): recursive MenuItem rows and
+separator, the existing toolbar search/clear controls and status-group-filter
+text carry the exact-tag view. Existing filter icon and semantic tokens/metrics
+are reused; no CSS, font, dimension or alternative primitive is introduced.
+Actual bilingual themes/narrow/focus evidence is delegated; see docs/TAG-FIND-MENU.md.
+
 Tag-repair165 theme gate (development, unverified): the new repair maintenance
 row uses shared MenuItem and existing separatorBefore. Consent/results reuse
 DatabaseMaintenanceDialog/ModalShell/Button/Feedback/SettingToggleCard with

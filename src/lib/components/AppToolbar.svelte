@@ -28,6 +28,8 @@
     showDetailOnSelect?: boolean;
     toolbarMenuOpen: boolean;
     advancedFilterActive: boolean;
+    /** Visible exact-tag view, separate from typed keyword syntax. */
+    tagFilterLabel?: string | null;
     ontogglenav: () => void;
     onsave: () => void;
     onsaveas: () => void;
@@ -70,6 +72,7 @@
     showDetailOnSelect = true,
     toolbarMenuOpen,
     advancedFilterActive,
+    tagFilterLabel = null,
     ontogglenav,
     onsave,
     onsaveas,
@@ -437,10 +440,11 @@
       <input
         class="search-input"
         type="search"
-        placeholder={t(lang, "toolbar.search")}
+        placeholder={tagFilterLabel ?? t(lang, "toolbar.search")}
         bind:value={search}
         bind:this={searchInputEl}
-        aria-label={t(lang, "toolbar.searchEntries")}
+        aria-label={tagFilterLabel ?? t(lang, "toolbar.searchEntries")}
+        title={tagFilterLabel ?? undefined}
         oninput={() => onsearchinput?.()}
         onkeydown={(event) => {
           if (
@@ -455,7 +459,7 @@
             event.preventDefault();
         }}
       />
-      {#if search}
+      {#if search || tagFilterLabel}
         <button
           class="clear-button"
           onclick={onclearsearch}

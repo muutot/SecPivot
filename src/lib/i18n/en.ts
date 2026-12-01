@@ -1283,6 +1283,11 @@ export const en: Record<I18nKey, string> = {
   "search.termsInvalid":
     "Term search allows up to 4096 characters and 128 terms, without NUL characters. Invalid input matches nothing, including inverted searches.",
   "search.title": "Advanced search",
+  "search.findByTag": "Find by tag",
+  "search.tagCount": "{name} ({count})",
+  "search.tagView": "Tag: {name}",
+  "search.noTags": "No tags found",
+  "search.tagsUnavailable": "Tag list exceeds the view limits",
   "search.desc": "Filter the current view with combined conditions; invalid regex matches nothing",
   "search.scope": "Field scope",
   "search.keyword": "Keyword",

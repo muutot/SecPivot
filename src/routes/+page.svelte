@@ -2807,6 +2807,7 @@
       }
       selectedGroup = move.uuid;
       browseGroup = move.uuid;
+      tagView = null;
       // Force a fresh reveal even when the selected group was already revealed.
       revealGroupUuid = null;
       await tick();
@@ -2950,6 +2951,9 @@
 
   const toolbarMenuItems = $derived<ContextMenuItem[]>(
     buildToolbarMenuItems({
+      tagViews: tagViewIndex?.tags ?? [],
+      tagViewsUnavailable: Boolean(currentVault) && tagViewIndex === null,
+      selectedTag: tagViewCurrent ? tagView?.name ?? null : null,
       savedSearches: settings.general.savedSearches,
       canSearch: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       nativeSearchAvailable: isTauriRuntime(),
@@ -3410,13 +3414,14 @@
         showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
         toolbarMenuOpen={toolbarMenu !== null}
         advancedFilterActive={advancedQuery !== null}
+        tagFilterLabel={tagViewCurrent && tagView ? t(settings.general.language, "search.tagView", { name: tagView.name }) : null}
         ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
         onsave={handleSave}
         onsaveas={() => void handleSaveAs()}
         onclosedatabase={() => void handleCloseDatabase()}
         onlock={handleLock}
         onnewentry={editor.openCreate}
-        onclearsearch={() => (search = "")}
+        onclearsearch={() => { search = ""; tagView = null; }}
         onadvancedsearch={() => openAdvancedSearch()}
         ontoggledetail={() =>
           appSettings.updateGeneral("showDetailOnSelect", !settings.general.showDetailOnSelect)}
@@ -3431,7 +3436,7 @@
         ondbsettings={() => (dbSettingsOpen = true)}
         onimportcsv={() => void handleImportCsv()}
         onsearchsubmit={handleQuickFindSubmit}
-        onsearchinput={() => searchFocusGeneration++}
+        onsearchinput={() => { searchFocusGeneration++; tagView = null; }}
         bind:this={toolbarEl}
       />
 
@@ -3465,6 +3470,7 @@
               onselect={(uuid: string | null) => {
                 selectedGroup = uuid;
                 browseGroup = uuid;
+                tagView = null;
                 selection.selectedEntry = null;
                 selection.selectedUuids = new Set();
                 selection.selectionAnchor = null;
@@ -3511,7 +3517,7 @@
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
-            searchActive={Boolean(search || advancedQuery)}
+            searchActive={Boolean(search || advancedQuery || tagView)}
             searchPending={quickFindState.pending || nativeAdvancedState.pending}
             mobileColumns={settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
@@ -3603,6 +3609,11 @@
               {t(settings.general.language, "page.filteredByGroup", {
                 path: pathOf(browseGroup),
               })}
+            </span>
+          {/if}
+          {#if tagViewCurrent && tagView}
+            <span class="status-group-filter" title={tagView.name}>
+              {t(settings.general.language, "search.tagView", { name: tagView.name })}
             </span>
           {/if}
           {#if currentVault.dirty}

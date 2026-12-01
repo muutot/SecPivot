@@ -214,6 +214,8 @@ Encrypted88-90 combined verification completed: 992 frontend tests, 1382 ordinar
 
 ## 一、明确待实现
 
+- [~] 按标签查找菜单（166–168，开发待验）：动态列出当前条目及继承分组标签、每标签条目计数和空分组标签，完整名称区分大小写，不解析为关键词。显式结果包含回收站/禁搜分组/过期条目，历史不参与；视图及库代次拒绝旧动作，空/超限索引不发布部分结果。共享菜单、当前标签提示及清除/输入/树选择已接通，不改库或保存选项。参见 `docs/TAG-FIND-MENU.md`；实际组件、官方合成对照及统一验证待唯一代理，完整官方名称规范化/排序及真实平台仍有边界。
+
 - [~] 标签存储保真及显式修复（157–165，开发待验）：保存器拒绝会在重开时丢失边界的标签；原生/浏览器标签编辑及带引号的完整标签条件已接通。桌面数据库维护可显式修复分组、当前条目和已有历史的异常标签，先确认名称变更、候选发布并保留所有非标签内容；无变化不标脏，不自动保存。参见 `docs/TAG-STORAGE-INTEGRITY.md`、`docs/ADVANCED-SEARCH-TAG-CONDITIONS.md`、`docs/TAG-STORAGE-REPAIR.md`。统一原生保存重开/回滚/命令与实际组件验证待唯一代理，自动迁移、完整官方排序/去重及真实平台/provider未关闭。
 
 - [~] 自动填充原生路径（28–30批）：DB_PATH/DB_DIR/DB_NAME/DB_BASENAME/DB_EXT、旧DOCDIR、APPDIR/ENV_DIRSEP与Windows ENV_PROGRAMFILES_X86已接入来源会话的原生终值编译。数据库定位仅词法投影；每次编译按需捕获一次进程目录和命名ProgramFiles(x86)/系统ProgramFiles回退，不读取库/镜像、访问provider或执行值内命令。控制字符/非法Unicode/超64KiB拒绝；非Windows拒绝ProgramFiles。真实KeePassLib22路径×6分量=132投影、完整生产路径body缓存/失败/环境与Shell合成边界、实际原生终值/只读/不消费测试通过。真实Windows系统目录与WebView/输入、完整SprEngine仍待验。

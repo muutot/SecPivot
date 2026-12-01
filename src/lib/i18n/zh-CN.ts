@@ -1199,6 +1199,11 @@ export const zhCN = {
   "search.termsInvalid":
     "词项搜索最多允许 4096 个字符、128 个词项，且不能包含空字符。无效输入不匹配条目，反选也不例外。",
   "search.title": "高级搜索",
+  "search.findByTag": "按标签查找",
+  "search.tagCount": "{name}（{count}）",
+  "search.tagView": "标签：{name}",
+  "search.noTags": "未找到标签",
+  "search.tagsUnavailable": "标签列表超过视图限制",
   "search.desc": "组合条件过滤当前视图；正则非法时视为不匹配",
   "search.scope": "字段范围",
   "search.keyword": "关键词",
