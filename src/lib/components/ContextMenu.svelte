@@ -51,6 +51,8 @@
     // Retire old paths and return owned focus before source rows leave the DOM.
     items;
     untrack(() => {
+      const sourceItems = items;
+      const retiredPath: number[] = [];
       let submenu = document.activeElement?.closest<HTMLElement>(".submenu");
       if (submenu?.id.startsWith(`${menuId}-`)) {
         let ancestor = submenu.parentElement?.closest<HTMLElement>(".submenu");
@@ -66,9 +68,24 @@
         };
         const next = owner && survives(owner) ? owner
           : root && (menuItems(root).find(survives) ?? root);
-        if (next) focusMenuItem(next);
+        if (next) {
+          focusMenuItem(next);
+          if (root && document.activeElement === next) {
+            void tick().then(() => {
+              // Keyed row movement can drop the transferred focus to BODY.
+              // Restore only this still-current transfer, never external focus.
+              if (
+                items !== sourceItems || openSubmenu !== retiredPath ||
+                !root.isConnected || !next.isConnected || !root.contains(next) ||
+                document.activeElement !== document.body ||
+                (next instanceof HTMLButtonElement && !survives(next))
+              ) return;
+              focusMenuItem(next);
+            });
+          }
+        }
       }
-      openSubmenu = [];
+      openSubmenu = retiredPath;
     });
   });
 

@@ -22,9 +22,16 @@ Pointer entry preserves a currently open descendant branch when entering its
 ancestor. Changing branches transfers any focus in the removed descendants to
 the enabled sibling, or its previous owner when hovering a disabled sibling.
 Source-array replacement uses a pre-update effect to return focus to the top
-owner before the old rows leave the DOM, or the root's first enabled row when
-that owner is disabled. It then clears the old path; numeric positions cannot
-open a reordered profile's previous branch. Instance-scoped IDs use index paths
+owner before the old rows leave the DOM, or a surviving enabled root row when
+that owner is disabled/removed (the root itself when no row survives). It then
+clears the old path; numeric positions cannot open a reordered profile's previous
+branch. Keyed row movement can drop that successfully transferred focus to BODY.
+A post-update tick restores the same connected, enabled root target only while
+the exact source array and retired path identity remain current and focus is
+still on BODY. Close/dispatch, another source or branch, unmount and focus moved
+elsewhere defeat that recovery; it never reopens the retired branch. The original
+pre-update ownership transfer and delayed-child-focus guards remain in place.
+Instance-scoped IDs use index paths
 only for rendered ARIA
 ownership. Leaf action identity remains the caller's exact action ID.
 

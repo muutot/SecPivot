@@ -45,8 +45,11 @@ actual-component evidence are delegated. No setting/IPC is added. See
 docs/MENU-ACCESS-KEYS.md.
 
 Context-menu source replacement uses a pre-update effect to retire expanded
-paths and transfer owned focus before old rows leave the DOM. This timing is
-part of the next combined source-reorder regression, not runtime evidence.
+paths and transfer owned focus before old rows leave the DOM. If keyed movement
+drops that transfer to BODY, a post-update tick restores only the same connected,
+enabled root target with unchanged source/retired-path identity. Close, another
+branch/source, unmount or external focus defeats recovery. Combined source-reorder
+and refusal verification remains pending; see docs/NESTED-CONTEXT-MENUS.md.
 
 Menu150 development (unverified): menu-keyboard.ts owns finite transient label
 typeahead for the current menu level, with750ms/128-unit prefix admission and
