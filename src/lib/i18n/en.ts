@@ -480,7 +480,7 @@ export const en: Record<I18nKey, string> = {
   "editor.clearForeground": "Clear foreground",
   "editor.autotypeEnabled": "Enable auto-type",
   "editor.autotypeConversionHint":
-    "Text conversion: {T-CONV:/{USERNAME}/base64/}; use hex, uri or uri-dec too. Results are literal text. Key tokens, nested conversions and HOTP inside parameters are unsupported.",
+    "Text conversion: {T-CONV:/{USERNAME}/upper/}; use lower, base64, base64-dec, hex, hex-dec, uri or uri-dec too. Case uses locale-independent Unicode; decoded data must be UTF-8. Results are literal text. Key tokens, nested conversions and HOTP inside parameters are unsupported.",
   "editor.defaultSequence": "Default sequence",
   "editor.windowAssoc": "Window associations",
   "editor.assocWindowPh": "Window title (* wildcard)",

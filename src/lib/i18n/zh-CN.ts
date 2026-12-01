@@ -448,7 +448,7 @@ export const zhCN = {
   "editor.clearForeground": "清除前景色",
   "editor.autotypeEnabled": "启用自动填充",
   "editor.autotypeConversionHint":
-    "文本转换：{T-CONV:/{USERNAME}/base64/}，也支持 hex、uri、uri-dec。转换结果为普通文本；参数内不支持按键、嵌套转换或 HOTP。",
+    "文本转换：{T-CONV:/{USERNAME}/upper/}，也支持 lower、base64、base64-dec、hex、hex-dec、uri、uri-dec。大小写采用不依赖区域的Unicode规则，解码结果必须是UTF-8。转换结果为普通文本；参数内不支持按键、嵌套转换或 HOTP。",
   "editor.defaultSequence": "默认序列",
   "editor.windowAssoc": "窗口关联",
   "editor.assocWindowPh": "窗口标题（* 通配）",

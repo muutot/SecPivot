@@ -1,3 +1,8 @@
+Auto-Type transforms100-102 development adds u/upper/l/lower and strict UTF-8
+base64-dec/hex-dec enhancements to the existing terminal-text T-CONV compiler.
+Complete current-culture/contextual .NET casing and Raw/recursive SprEngine are
+not claimed. See `docs/AUTOTYPE-TEXT-DECODERS.md` for pending combined evidence.
+
 Recent-database97-99 development: general.recentFilesMax exposes the existing
 default12 capacity with a compact0-100 range, disabling at0. General/Welcome
 clear actions atomically prune recent paths/names without touching vault files

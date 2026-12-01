@@ -1,3 +1,9 @@
+Auto-Type transforms100-102 development adds u/upper/l/lower and strict
+base64-dec/hex-dec UTF-8 enhancements without a config field. The existing
+terminal-text resolver/prompt/replay contracts remain. Locale-independent
+Unicode is not complete .NET culture/context casing; combined evidence is
+pending. See `docs/AUTOTYPE-TEXT-DECODERS.md`.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command
