@@ -7,6 +7,7 @@ export interface LastUsedSearchOptions {
   caseSensitive: boolean;
   exclude: boolean;
   onlyExpired: boolean;
+  excludeExpired: boolean;
   onlyFavorites: boolean;
   requireQualityCheck: boolean;
 }
@@ -17,6 +18,7 @@ export const DEFAULT_SEARCH_OPTIONS: Readonly<LastUsedSearchOptions> = Object.fr
   caseSensitive: false,
   exclude: false,
   onlyExpired: false,
+  excludeExpired: false,
   onlyFavorites: false,
   requireQualityCheck: false,
 });
@@ -44,6 +46,7 @@ export function normalizeSearchOptions(
     caseSensitive: bool("caseSensitive"),
     exclude: bool("exclude"),
     onlyExpired: bool("onlyExpired"),
+    excludeExpired: bool("excludeExpired"),
     onlyFavorites: bool("onlyFavorites"),
     requireQualityCheck: bool("requireQualityCheck"),
   };

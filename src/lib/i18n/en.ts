@@ -1252,6 +1252,7 @@ export const en: Record<I18nKey, string> = {
   "search.exclude": "Exclude matches",
   "search.tagsLabel": "Tags (space/comma separated, all must hit)",
   "search.onlyExpired": "Expired only",
+  "search.excludeExpired": "Exclude expired",
   "search.onlyFavorites": "Favorites only",
   "search.qualityCheck": "Quality check on",
   "search.savedTitle": "Saved searches",

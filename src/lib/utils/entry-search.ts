@@ -14,6 +14,8 @@ export interface AdvancedSearchQuery {
   exclude: boolean;
   /** Keep only expired entries. */
   onlyExpired?: boolean;
+  /** KeePass ExcludeExpired; independent of the Quick Find preference. */
+  excludeExpired?: boolean;
   /** Keep only favorites. */
   onlyFavorites?: boolean;
   /** Require every listed tag (comma/space separated) to be present. */
@@ -37,10 +39,15 @@ export interface PreparedAdvancedSearch {
   test(entry: VaultEntry): boolean;
 }
 
-export function prepareAdvancedSearch(query: AdvancedSearchQuery): PreparedAdvancedSearch {
+export function prepareAdvancedSearch(
+  query: AdvancedSearchQuery,
+  now: number = Date.now(),
+): PreparedAdvancedSearch {
   const requiredTags = splitTags(query.tags);
   const text = query.text.trim();
   const caseSensitive = query.caseSensitive === true;
+  const onlyExpired = query.onlyExpired === true;
+  const excludeExpired = query.excludeExpired === true;
   let pattern: RegExp | null = null;
   let patternInvalid = false;
   if (query.regex && text.length > 0) {
@@ -53,7 +60,12 @@ export function prepareAdvancedSearch(query: AdvancedSearchQuery): PreparedAdvan
   const loweredText = text.toLowerCase();
   return {
     test(entry: VaultEntry): boolean {
-      if (query.onlyExpired && !entry.expired) return false;
+      if (onlyExpired || excludeExpired) {
+        const expires = entry.expires ? Date.parse(entry.expires) : NaN;
+        const expired = Number.isFinite(expires) ? expires <= now : entry.expired === true;
+        if (onlyExpired && !expired) return false;
+        if (excludeExpired && expired) return false;
+      }
       if (query.onlyFavorites && !entry.favorite) return false;
       if (query.requireQualityCheck && entry.qualityCheck === false) return false;
       if (requiredTags.length > 0) {

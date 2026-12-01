@@ -1,3 +1,11 @@
+Advanced-search107 expiration development (unverified): excludeExpired is a
+false-default current/named query and last-used option, independent of Quick
+Find. Prepared filtering captures one current instant, uses a valid expires
+value with <= boundary and otherwise the legacy snapshot flag; onlyExpired
+shares that predicate. UI activation of either expiration mode clears the
+other, while forged contradictory queries match nothing. Existing query/draft
+persistence boundaries remain. See docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search106 case mode development (unverified): caseSensitive defaults
 false in current/named queries and finite last-used options on TS/Rust. Actual
 prepared text/regex matching uses the chosen case mode; UI, Load/Save/Apply and

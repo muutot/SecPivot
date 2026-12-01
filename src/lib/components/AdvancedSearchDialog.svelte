@@ -32,6 +32,7 @@
   let caseSensitive = $state(captured?.caseSensitive ?? false);
   let exclude = $state(captured?.exclude ?? false);
   let onlyExpired = $state(captured?.onlyExpired ?? false);
+  let excludeExpired = $state(captured?.excludeExpired ?? false);
   let onlyFavorites = $state(captured?.onlyFavorites ?? false);
   let tags = $state(captured?.tags ?? "");
   let requireQualityCheck = $state(captured?.requireQualityCheck ?? false);
@@ -54,6 +55,7 @@
     caseSensitive = search.query.caseSensitive ?? false;
     exclude = search.query.exclude;
     onlyExpired = search.query.onlyExpired ?? false;
+    excludeExpired = search.query.excludeExpired ?? false;
     onlyFavorites = search.query.onlyFavorites ?? false;
     tags = search.query.tags ?? "";
     requireQualityCheck = search.query.requireQualityCheck ?? false;
@@ -69,6 +71,7 @@
       caseSensitive,
       exclude,
       onlyExpired,
+      excludeExpired,
       onlyFavorites,
       tags,
       requireQualityCheck,
@@ -102,6 +105,7 @@
       caseSensitive,
       exclude,
       onlyExpired,
+      excludeExpired,
       onlyFavorites,
       tags,
       requireQualityCheck,
@@ -117,6 +121,7 @@
     caseSensitive = DEFAULT_SEARCH_OPTIONS.caseSensitive;
     exclude = DEFAULT_SEARCH_OPTIONS.exclude;
     onlyExpired = DEFAULT_SEARCH_OPTIONS.onlyExpired;
+    excludeExpired = DEFAULT_SEARCH_OPTIONS.excludeExpired;
     onlyFavorites = DEFAULT_SEARCH_OPTIONS.onlyFavorites;
     requireQualityCheck = DEFAULT_SEARCH_OPTIONS.requireQualityCheck;
   }
@@ -186,9 +191,25 @@
           type="button"
           class="toggle"
           class:active={onlyExpired}
-          onclick={() => (onlyExpired = !onlyExpired)}
+          aria-pressed={onlyExpired}
+          onclick={() => {
+            onlyExpired = !onlyExpired;
+            if (onlyExpired) excludeExpired = false;
+          }}
         >
           {t(lang, "search.onlyExpired")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          class:active={excludeExpired}
+          aria-pressed={excludeExpired}
+          onclick={() => {
+            excludeExpired = !excludeExpired;
+            if (excludeExpired) onlyExpired = false;
+          }}
+        >
+          {t(lang, "search.excludeExpired")}
         </button>
         <button
           type="button"

@@ -1,4 +1,4 @@
-# Last used advanced-search options103–105 (development, unverified)
+# Advanced-search options103–108 (development, unverified)
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -31,6 +31,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 | caseSensitive | false | boolean |
 | exclude | false | boolean |
 | onlyExpired | false | boolean |
+| excludeExpired | false | boolean |
 | onlyFavorites | false | boolean |
 | requireQualityCheck | false | boolean |
 
@@ -93,3 +94,30 @@ remain explicit. The next combined gate must cover plain/regex case modes,
 empty/invalid/exclude behavior, Unicode boundaries, legacy defaults, native
 reload and actual UI controls. The existing saved-search handler fixture needs
 the new caseSensitive draft binding while retaining all its prior assertions.
+
+## Exclude expired107 (development, unverified)
+
+KeePass SearchParameters.ExcludeExpired defaults false; PwGroup.Search captures
+one UTC instant and excludes enabled expiry dates at or before it. SecPivot
+adds a false-default excludeExpired flag to current/named queries and finite
+last-used options. It is independent of quickFindExcludeExpired and only acts
+when the advanced query is applied.
+
+The prepared predicate captures one millisecond instant for every result. A
+valid entry.expires date decides expiry using <=; missing/invalid dates fall
+back to the existing snapshot expired boolean, matching the existing public
+Quick Find fallback. Only-expired now uses that same date-aware predicate, so a
+valid future date is not hidden by a stale snapshot flag. Both filters precede
+text/exclude matching and work with an empty keyword. This does not add an
+automatic periodic re-search or native hidden-value read.
+
+The existing toggle row adds Exclude expired using existing chrome and bilingual
+labels. Turning either expiration mode on clears the other. A deliberately
+contradictory saved/programmatic query preserves both true values and returns no
+entries until changed; normalization does not silently rewrite filter intent.
+Load/Save/Apply/Reset/Clear and native config round-trips carry the new switch.
+The next combined gate must cover exact-boundary/offset/future/invalid/missing
+dates, stale flags, contradictory/empty queries, independent Quick Find settings,
+strict defaults/normalization and actual narrow UI keyboard/toggle interactions.
+The saved-search handler fixture must supply excludeExpired along with
+caseSensitive without removing or weakening any previous assertion.
