@@ -490,7 +490,10 @@ function validHex(value: string, fallback: string): string {
 /** Compact configurable capacity; invalid values preserve a valid caller fallback. */
 export function normalizeRecentFilesMax(value: unknown, fallback = RECENT_FILES_MAX): number {
   const valid = (candidate: unknown): candidate is number =>
-    typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 0 && candidate <= 100;
+    typeof candidate === "number" &&
+    Number.isInteger(candidate) &&
+    candidate >= 0 &&
+    candidate <= 100;
   return valid(value) ? value : valid(fallback) ? fallback : RECENT_FILES_MAX;
 }
 
@@ -1894,9 +1897,15 @@ export const appSettings: AppSettingsStore = {
         general.lastUsedSearchOptions = normalizeSearchOptions(value, s.general.lastUsedSearchOptions);
       }
       if (key === "recentFilesMax" || key === "recentFiles" || key === "recentFileNames") {
-        general.recentFilesMax = normalizeRecentFilesMax(general.recentFilesMax, s.general.recentFilesMax);
+        general.recentFilesMax = normalizeRecentFilesMax(
+          general.recentFilesMax,
+          s.general.recentFilesMax,
+        );
         general.recentFiles = normalizeRecentFiles(general.recentFiles, general.recentFilesMax);
-        general.recentFileNames = normalizeRecentFileNames(general.recentFileNames, general.recentFiles);
+        general.recentFileNames = normalizeRecentFileNames(
+          general.recentFileNames,
+          general.recentFiles,
+        );
       }
       return { ...s, general };
     });

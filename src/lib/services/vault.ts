@@ -664,7 +664,10 @@ function rememberRecent(path: string, label?: VaultLabel): void {
   if (displayName && isAndroid()) {
     names[path] = Array.from(displayName).slice(0, 120).join("");
   }
-  const next = normalizeRecentFiles([path, ...current.filter((p) => p !== path)], general.recentFilesMax);
+  const next = normalizeRecentFiles(
+    [path, ...current.filter((p) => p !== path)],
+    general.recentFilesMax,
+  );
   const kept = new Set(next);
   const nextNames = Object.fromEntries(
     Object.entries(names).filter(([key, name]) => kept.has(key) && name),

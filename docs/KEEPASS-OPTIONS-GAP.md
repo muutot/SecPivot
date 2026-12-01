@@ -48,15 +48,23 @@ Reset retains keywords/tags and Clear resets remembered options and view filters
 Full last-used KeePass profile/search semantics and combined persistence/runtime
 verification remain open; see docs/ADVANCED-SEARCH-OPTIONS.md. No broad TODO is checked.
 
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
 Auto-Type transforms100-102 development adds u/upper/l/lower and strict UTF-8
 base64-dec/hex-dec enhancements to the existing terminal-text T-CONV compiler.
 Complete current-culture/contextual .NET casing and Raw/recursive SprEngine are
-not claimed. See `docs/AUTOTYPE-TEXT-DECODERS.md` for pending combined evidence.
+not claimed. See `docs/AUTOTYPE-TEXT-DECODERS.md` for bounded combined evidence.
 
 Recent-database97-99 development: general.recentFilesMax exposes the existing
 default12 capacity with a compact0-100 range, disabling at0. General/Welcome
 clear actions atomically prune recent paths/names without touching vault files
-or credentials. Combined verification is pending; full official connection-info
+or credentials. Bounded combined checks passed; full official connection-info
 semantics remain open. See `docs/RECENT-DATABASE-SETTINGS.md`.
 
 Display fonts94-96 combined verification is complete for the bounded local-font

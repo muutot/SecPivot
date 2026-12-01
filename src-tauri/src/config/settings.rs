@@ -2063,8 +2063,12 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         normalize_url_overrides(std::mem::take(&mut config.integration.custom_overrides));
 
     let recent = std::mem::take(&mut config.general.recent_files);
-    config.general.recent_files_max =
-        clamp_i32(config.general.recent_files_max, 0, 100, RECENT_FILES_MAX as i32);
+    config.general.recent_files_max = clamp_i32(
+        config.general.recent_files_max,
+        0,
+        100,
+        RECENT_FILES_MAX as i32,
+    );
     let mut seen = std::collections::HashSet::new();
     config.general.recent_files = recent
         .into_iter()

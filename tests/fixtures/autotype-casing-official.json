@@ -1,0 +1,758 @@
+[
+  {
+    "id": 0,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|asciiAa|u|}",
+    "expectedNative": "ASCIIAA",
+    "expectedOfficial": "ASCIIAA",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 1,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|iIıİ|u|}",
+    "expectedNative": "IIIİ",
+    "expectedOfficial": "IIIİ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 2,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Straßeﬃ|u|}",
+    "expectedNative": "STRASSEFFI",
+    "expectedOfficial": "STRAßEﬃ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 3,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΟΣ|u|}",
+    "expectedNative": "ΟΣ",
+    "expectedOfficial": "ΟΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 4,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΑΒΣ|u|}",
+    "expectedNative": "ΑΒΣ",
+    "expectedOfficial": "ΑΒΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 5,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Éé中😀|u|}",
+    "expectedNative": "ÉÉ中😀",
+    "expectedOfficial": "ÉÉ中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 6,
+    "culture": "en-US",
+    "sequence": "{T-CONV:||u|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 7,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|asciiAa|upper|}",
+    "expectedNative": "ASCIIAA",
+    "expectedOfficial": "ASCIIAA",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 8,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|iIıİ|upper|}",
+    "expectedNative": "IIIİ",
+    "expectedOfficial": "IIIİ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 9,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Straßeﬃ|upper|}",
+    "expectedNative": "STRASSEFFI",
+    "expectedOfficial": "STRAßEﬃ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 10,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΟΣ|upper|}",
+    "expectedNative": "ΟΣ",
+    "expectedOfficial": "ΟΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 11,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΑΒΣ|upper|}",
+    "expectedNative": "ΑΒΣ",
+    "expectedOfficial": "ΑΒΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 12,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Éé中😀|upper|}",
+    "expectedNative": "ÉÉ中😀",
+    "expectedOfficial": "ÉÉ中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 13,
+    "culture": "en-US",
+    "sequence": "{T-CONV:||upper|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 14,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|asciiAa|l|}",
+    "expectedNative": "asciiaa",
+    "expectedOfficial": "asciiaa",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 15,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|iIıİ|l|}",
+    "expectedNative": "iiıi̇",
+    "expectedOfficial": "iiıi",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 16,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Straßeﬃ|l|}",
+    "expectedNative": "straßeﬃ",
+    "expectedOfficial": "straßeﬃ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 17,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΟΣ|l|}",
+    "expectedNative": "οσ",
+    "expectedOfficial": "οσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 18,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΑΒΣ|l|}",
+    "expectedNative": "αβσ",
+    "expectedOfficial": "αβσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 19,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Éé中😀|l|}",
+    "expectedNative": "éé中😀",
+    "expectedOfficial": "éé中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 20,
+    "culture": "en-US",
+    "sequence": "{T-CONV:||l|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 21,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|asciiAa|lower|}",
+    "expectedNative": "asciiaa",
+    "expectedOfficial": "asciiaa",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 22,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|iIıİ|lower|}",
+    "expectedNative": "iiıi̇",
+    "expectedOfficial": "iiıi",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 23,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Straßeﬃ|lower|}",
+    "expectedNative": "straßeﬃ",
+    "expectedOfficial": "straßeﬃ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 24,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΟΣ|lower|}",
+    "expectedNative": "οσ",
+    "expectedOfficial": "οσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 25,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|ΑΒΣ|lower|}",
+    "expectedNative": "αβσ",
+    "expectedOfficial": "αβσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 26,
+    "culture": "en-US",
+    "sequence": "{T-CONV:|Éé中😀|lower|}",
+    "expectedNative": "éé中😀",
+    "expectedOfficial": "éé中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 27,
+    "culture": "en-US",
+    "sequence": "{T-CONV:||lower|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 28,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|asciiAa|u|}",
+    "expectedNative": "ASCIIAA",
+    "expectedOfficial": "ASCİİAA",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 29,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|iIıİ|u|}",
+    "expectedNative": "IIIİ",
+    "expectedOfficial": "İIIİ",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 30,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Straßeﬃ|u|}",
+    "expectedNative": "STRASSEFFI",
+    "expectedOfficial": "STRAßEﬃ",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 31,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΟΣ|u|}",
+    "expectedNative": "ΟΣ",
+    "expectedOfficial": "ΟΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 32,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΑΒΣ|u|}",
+    "expectedNative": "ΑΒΣ",
+    "expectedOfficial": "ΑΒΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 33,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Éé中😀|u|}",
+    "expectedNative": "ÉÉ中😀",
+    "expectedOfficial": "ÉÉ中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 34,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:||u|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 35,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|asciiAa|upper|}",
+    "expectedNative": "ASCIIAA",
+    "expectedOfficial": "ASCİİAA",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 36,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|iIıİ|upper|}",
+    "expectedNative": "IIIİ",
+    "expectedOfficial": "İIIİ",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 37,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Straßeﬃ|upper|}",
+    "expectedNative": "STRASSEFFI",
+    "expectedOfficial": "STRAßEﬃ",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 38,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΟΣ|upper|}",
+    "expectedNative": "ΟΣ",
+    "expectedOfficial": "ΟΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 39,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΑΒΣ|upper|}",
+    "expectedNative": "ΑΒΣ",
+    "expectedOfficial": "ΑΒΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 40,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Éé中😀|upper|}",
+    "expectedNative": "ÉÉ中😀",
+    "expectedOfficial": "ÉÉ中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 41,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:||upper|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 42,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|asciiAa|l|}",
+    "expectedNative": "asciiaa",
+    "expectedOfficial": "asciiaa",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 43,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|iIıİ|l|}",
+    "expectedNative": "iiıi̇",
+    "expectedOfficial": "iııi",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 44,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Straßeﬃ|l|}",
+    "expectedNative": "straßeﬃ",
+    "expectedOfficial": "straßeﬃ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 45,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΟΣ|l|}",
+    "expectedNative": "οσ",
+    "expectedOfficial": "οσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 46,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΑΒΣ|l|}",
+    "expectedNative": "αβσ",
+    "expectedOfficial": "αβσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 47,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Éé中😀|l|}",
+    "expectedNative": "éé中😀",
+    "expectedOfficial": "éé中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 48,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:||l|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 49,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|asciiAa|lower|}",
+    "expectedNative": "asciiaa",
+    "expectedOfficial": "asciiaa",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 50,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|iIıİ|lower|}",
+    "expectedNative": "iiıi̇",
+    "expectedOfficial": "iııi",
+    "compatible": false,
+    "difference": "Current-culture Turkish mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 51,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Straßeﬃ|lower|}",
+    "expectedNative": "straßeﬃ",
+    "expectedOfficial": "straßeﬃ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 52,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΟΣ|lower|}",
+    "expectedNative": "οσ",
+    "expectedOfficial": "οσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 53,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|ΑΒΣ|lower|}",
+    "expectedNative": "αβσ",
+    "expectedOfficial": "αβσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 54,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:|Éé中😀|lower|}",
+    "expectedNative": "éé中😀",
+    "expectedOfficial": "éé中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 55,
+    "culture": "tr-TR",
+    "sequence": "{T-CONV:||lower|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 56,
+    "culture": "",
+    "sequence": "{T-CONV:|asciiAa|u|}",
+    "expectedNative": "ASCIIAA",
+    "expectedOfficial": "ASCIIAA",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 57,
+    "culture": "",
+    "sequence": "{T-CONV:|iIıİ|u|}",
+    "expectedNative": "IIIİ",
+    "expectedOfficial": "IIıİ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 58,
+    "culture": "",
+    "sequence": "{T-CONV:|Straßeﬃ|u|}",
+    "expectedNative": "STRASSEFFI",
+    "expectedOfficial": "STRAßEﬃ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 59,
+    "culture": "",
+    "sequence": "{T-CONV:|ΟΣ|u|}",
+    "expectedNative": "ΟΣ",
+    "expectedOfficial": "ΟΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 60,
+    "culture": "",
+    "sequence": "{T-CONV:|ΑΒΣ|u|}",
+    "expectedNative": "ΑΒΣ",
+    "expectedOfficial": "ΑΒΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 61,
+    "culture": "",
+    "sequence": "{T-CONV:|Éé中😀|u|}",
+    "expectedNative": "ÉÉ中😀",
+    "expectedOfficial": "ÉÉ中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 62,
+    "culture": "",
+    "sequence": "{T-CONV:||u|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 63,
+    "culture": "",
+    "sequence": "{T-CONV:|asciiAa|upper|}",
+    "expectedNative": "ASCIIAA",
+    "expectedOfficial": "ASCIIAA",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 64,
+    "culture": "",
+    "sequence": "{T-CONV:|iIıİ|upper|}",
+    "expectedNative": "IIIİ",
+    "expectedOfficial": "IIıİ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 65,
+    "culture": "",
+    "sequence": "{T-CONV:|Straßeﬃ|upper|}",
+    "expectedNative": "STRASSEFFI",
+    "expectedOfficial": "STRAßEﬃ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 66,
+    "culture": "",
+    "sequence": "{T-CONV:|ΟΣ|upper|}",
+    "expectedNative": "ΟΣ",
+    "expectedOfficial": "ΟΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 67,
+    "culture": "",
+    "sequence": "{T-CONV:|ΑΒΣ|upper|}",
+    "expectedNative": "ΑΒΣ",
+    "expectedOfficial": "ΑΒΣ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 68,
+    "culture": "",
+    "sequence": "{T-CONV:|Éé中😀|upper|}",
+    "expectedNative": "ÉÉ中😀",
+    "expectedOfficial": "ÉÉ中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 69,
+    "culture": "",
+    "sequence": "{T-CONV:||upper|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 70,
+    "culture": "",
+    "sequence": "{T-CONV:|asciiAa|l|}",
+    "expectedNative": "asciiaa",
+    "expectedOfficial": "asciiaa",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 71,
+    "culture": "",
+    "sequence": "{T-CONV:|iIıİ|l|}",
+    "expectedNative": "iiıi̇",
+    "expectedOfficial": "iiıİ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 72,
+    "culture": "",
+    "sequence": "{T-CONV:|Straßeﬃ|l|}",
+    "expectedNative": "straßeﬃ",
+    "expectedOfficial": "straßeﬃ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 73,
+    "culture": "",
+    "sequence": "{T-CONV:|ΟΣ|l|}",
+    "expectedNative": "οσ",
+    "expectedOfficial": "οσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 74,
+    "culture": "",
+    "sequence": "{T-CONV:|ΑΒΣ|l|}",
+    "expectedNative": "αβσ",
+    "expectedOfficial": "αβσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 75,
+    "culture": "",
+    "sequence": "{T-CONV:|Éé中😀|l|}",
+    "expectedNative": "éé中😀",
+    "expectedOfficial": "éé中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 76,
+    "culture": "",
+    "sequence": "{T-CONV:||l|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 77,
+    "culture": "",
+    "sequence": "{T-CONV:|asciiAa|lower|}",
+    "expectedNative": "asciiaa",
+    "expectedOfficial": "asciiaa",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 78,
+    "culture": "",
+    "sequence": "{T-CONV:|iIıİ|lower|}",
+    "expectedNative": "iiıi̇",
+    "expectedOfficial": "iiıİ",
+    "compatible": false,
+    "difference": "Pinned .NET Framework Unicode/string mapping differs from deterministic scalar mapping"
+  },
+  {
+    "id": 79,
+    "culture": "",
+    "sequence": "{T-CONV:|Straßeﬃ|lower|}",
+    "expectedNative": "straßeﬃ",
+    "expectedOfficial": "straßeﬃ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 80,
+    "culture": "",
+    "sequence": "{T-CONV:|ΟΣ|lower|}",
+    "expectedNative": "οσ",
+    "expectedOfficial": "οσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 81,
+    "culture": "",
+    "sequence": "{T-CONV:|ΑΒΣ|lower|}",
+    "expectedNative": "αβσ",
+    "expectedOfficial": "αβσ",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 82,
+    "culture": "",
+    "sequence": "{T-CONV:|Éé中😀|lower|}",
+    "expectedNative": "éé中😀",
+    "expectedOfficial": "éé中😀",
+    "compatible": true,
+    "difference": null
+  },
+  {
+    "id": 83,
+    "culture": "",
+    "sequence": "{T-CONV:||lower|}",
+    "expectedNative": "",
+    "expectedOfficial": "",
+    "compatible": true,
+    "difference": null
+  }
+]

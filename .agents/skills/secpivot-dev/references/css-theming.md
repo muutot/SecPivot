@@ -48,16 +48,24 @@ token alias or replacement control. Existing ModalShell owns overflow and
 focus; actual themes, locale and320px checks belong to the sole verifier.
 See docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Auto-Type transforms100-102 development (unverified): only the existing
-entry-editor field hint's localized text changes. Its markup, styles, fonts,
-tokens and compact wrapping remain; actual longer-hint theme/narrow checks are
-pending. No control or CSS declaration is added.
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
 
-Recent-database97-99 development (unverified): General composes the shared
+Auto-Type transforms100-102 implementation: only the existing
+entry-editor field hint's localized text changes. Its markup, styles, fonts,
+tokens and compact wrapping remain; actual localized longer-hint checks passed
+across three themes, two languages and1280/320px. No control or CSS declaration is added.
+
+Recent-database97-99 implementation: General composes the shared
 card/heading/row/note, numeric TextField and action Button with the existing96px
 numeric wrapper. Welcome adds a field Button below recent rows and a bounded
 240px/32vh scroll wrapper with the existing6px gap/scrollbar token. Row chrome,
-palette and tokens remain; actual themes/narrow preview is pending.
+palette and tokens remain; actual theme/narrow previews passed with synthetic IPC.
 
 Display fonts94-96 combined verification is complete for the bounded local-font
 implementation: frontend1006,1388 fully exercised non-provider native tests,

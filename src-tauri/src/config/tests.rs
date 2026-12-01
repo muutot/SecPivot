@@ -5,6 +5,134 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn recent_capacity_legacy_defaults_strict_json_and_bounded_native_ranges() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [r#"{}"#, r#"{"general":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        assert_eq!(
+            ConfigStore::load(dir.path().to_owned())
+                .unwrap()
+                .get()
+                .unwrap()
+                .general
+                .recent_files_max,
+            12
+        );
+    }
+    for invalid in [
+        serde_json::json!("12"),
+        serde_json::json!(true),
+        serde_json::Value::Null,
+        serde_json::json!([]),
+        serde_json::json!({}),
+        serde_json::json!(1.5),
+        serde_json::json!(2147483648_i64),
+    ] {
+        assert!(serde_json::from_value::<AppConfig>(
+            serde_json::json!({"general":{"recentFilesMax":invalid}})
+        )
+        .is_err());
+    }
+    for (capacity, expected) in [
+        (-1, 12),
+        (0, 0),
+        (1, 1),
+        (12, 12),
+        (99, 99),
+        (100, 100),
+        (101, 12),
+    ] {
+        let config: AppConfig =
+            serde_json::from_value(serde_json::json!({"general":{"recentFilesMax":capacity}}))
+                .unwrap();
+        assert_eq!(normalize_config(config).general.recent_files_max, expected);
+    }
+}
+
+#[test]
+fn recent_capacity_real_config_save_reload_prunes_paths_names_and_preserves_remember_last() {
+    let dir = TempDir::new().unwrap();
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    let mut paths = vec![
+        "  C:/synthetic/first.kdbx  ".to_owned(),
+        "C:/synthetic/first.kdbx".to_owned(),
+        "C:/synthetic/FIRST.kdbx".to_owned(),
+    ];
+    paths.extend((0..110).map(|n| format!("C:/synthetic/database-{n}.kdbx")));
+    let mut expected = vec![
+        "C:/synthetic/first.kdbx".to_owned(),
+        "C:/synthetic/FIRST.kdbx".to_owned(),
+    ];
+    expected.extend((0..110).map(|n| format!("C:/synthetic/database-{n}.kdbx")));
+    for capacity in [0, 1, 12, 100] {
+        let mut config = store.get().unwrap();
+        config.general.recent_files_max = capacity;
+        config.general.remember_last_database = false;
+        config.general.recent_files = paths.clone();
+        config.general.recent_file_names = expected
+            .iter()
+            .map(|p| (p.clone(), " Public label ".to_owned()))
+            .collect();
+        config.general.recent_file_names.insert(
+            "C:/synthetic/first.kdbx".into(),
+            format!(" {} ", "😀".repeat(130)),
+        );
+        config
+            .general
+            .recent_file_names
+            .insert("stale".into(), "Stale label".into());
+        store.set(config).unwrap();
+        let fresh = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert_eq!(fresh.general.recent_files_max, capacity);
+        assert_eq!(
+            fresh.general.recent_files,
+            expected
+                .iter()
+                .take(capacity as usize)
+                .cloned()
+                .collect::<Vec<_>>()
+        );
+        assert!(fresh
+            .general
+            .recent_file_names
+            .keys()
+            .all(|p| fresh.general.recent_files.contains(p)));
+        assert!(!fresh.general.remember_last_database);
+        if capacity > 0 {
+            assert_eq!(
+                fresh.general.recent_file_names["C:/synthetic/first.kdbx"]
+                    .chars()
+                    .count(),
+                120
+            );
+        } else {
+            assert!(fresh.general.recent_file_names.is_empty());
+        }
+    }
+    let mut config = store.get().unwrap();
+    config.general.recent_files_max = 1;
+    store.set(config).unwrap();
+    let mut config = store.get().unwrap();
+    config.general.recent_files_max = 100;
+    store.set(config).unwrap();
+    assert_eq!(store.get().unwrap().general.recent_files.len(), 1);
+    let mut config = store.get().unwrap();
+    config.general.recent_files.clear();
+    store.set(config).unwrap();
+    let fresh = ConfigStore::load(dir.path().to_owned())
+        .unwrap()
+        .get()
+        .unwrap();
+    assert!(fresh.general.recent_files.is_empty() && fresh.general.recent_file_names.is_empty());
+    assert_eq!(fresh.general.recent_files_max, 100);
+    assert!(!fresh.general.remember_last_database);
+}
+
+#[test]
 fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization() {
     let default = serde_json::json!({"enabled":false,"family":"default","size":0,"bold":false,"italic":false});
     let dir = TempDir::new().unwrap();

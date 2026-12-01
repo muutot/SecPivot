@@ -48,11 +48,19 @@ Reset retains keywords/tags and Clear resets remembered options and view filters
 Full last-used KeePass profile/search semantics and combined persistence/runtime
 verification remain open; see docs/ADVANCED-SEARCH-OPTIONS.md. No broad TODO is checked.
 
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
 Auto-Type transforms100-102 development adds u/upper/l/lower and strict
 base64-dec/hex-dec UTF-8 enhancements without a config field. The existing
 terminal-text resolver/prompt/replay contracts remain. Locale-independent
-Unicode is not complete .NET culture/context casing; combined evidence is
-pending. See `docs/AUTOTYPE-TEXT-DECODERS.md`.
+Unicode is not complete .NET culture/context casing; bounded combined evidence
+retains18 explicit differences. See `docs/AUTOTYPE-TEXT-DECODERS.md`.
 
 Display fonts94-96 combined verification is complete for the bounded local-font
 implementation: frontend1006,1388 fully exercised non-provider native tests,
@@ -129,30 +137,30 @@ Version · PreferUserConfiguration · OmitItemsWithDefaultValues · DpiFactorX �
 
 ## 2. AceApplication（23 + 子对象）
 
-| 字段                                  | 默认  | SecPivot                                                                                                                               |
-| ------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| ConfigSave                            | true  | ➖ 配置是否落盘，内部                                                                                                                  |
-| LanguageFile                          | ""    | ✅ `general.language`（语言内建双字典，非文件）                                                                                        |
-| HelpUseLocal                          | false | ➖                                                                                                                                     |
-| HelpUrl                               | ""    | ➖                                                                                                                                     |
-| LastUpdateCheck                       | ""    | ➖                                                                                                                                     |
-| LastUsedFile                          | —     | ✅ `general.recentFiles`                                                                                                               |
-| MostRecentlyUsed (AceMru)             | —     | ⚠️ 97–99 development: general.recentFilesMax default12/0–100, saved capacity and General/Welcome clear actions; path/name pruning is atomic. Combined verification pending; full official MRU connection-info semantics remain open.                                                                         |
-| RememberWorkingDirectories            | true  | ➖                                                                                                                                     |
-| WorkingDirectoriesSerialized          | —     | ➖                                                                                                                                     |
-| Start (AceStartUp)                    | —     | 见下                                                                                                                                   |
-| FileOpening (AceOpenDb)               | —     | 见下                                                                                                                                   |
-| VerifyWrittenFileAfterSaving          | true  | ➖ 写盘校验，内部                                                                                                                      |
-| UseTransactedFileWrites               | true  | ➖ 原子写，SecPivot 已内建 atomic_write                                                                                                |
-| UseTransactedConfigWrites             | true  | ➖                                                                                                                                     |
-| FileTxExtra                           | false | ➖                                                                                                                                     |
-| UseFileLocks                          | false | ➖                                                                                                                                     |
-| SaveForceSync                         | false | ➖                                                                                                                                     |
-| **AutoSaveAfterEntryEdit**            | false | ✅ `security.autoSaveAfterEdit`（本会话批次3）                                                                                         |
-| FileClosing (AceCloseDb)              | —     | 见下                                                                                                                                   |
-| TriggerSystem                         | —     | ➖ 触发器系统，不适用                                                                                                                  |
-| PluginCachePath / PluginCompatibility | —     | ➖                                                                                                                                     |
-| **ExpirySoonDays**                    | 7     | ✅ `security.expirySoonDays`（B3 批次）：开库提醒把 7 天内到期计入——`showExpiredOnOpen` 开关给了它消费点，之前"无消费点"的取舍随之解除 |
+| 字段                                  | 默认  | SecPivot                                                                                                                                                                                                             |
+| ------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ConfigSave                            | true  | ➖ 配置是否落盘，内部                                                                                                                                                                                                |
+| LanguageFile                          | ""    | ✅ `general.language`（语言内建双字典，非文件）                                                                                                                                                                      |
+| HelpUseLocal                          | false | ➖                                                                                                                                                                                                                   |
+| HelpUrl                               | ""    | ➖                                                                                                                                                                                                                   |
+| LastUpdateCheck                       | ""    | ➖                                                                                                                                                                                                                   |
+| LastUsedFile                          | —     | ✅ `general.recentFiles`                                                                                                                                                                                             |
+| MostRecentlyUsed (AceMru)             | —     | ⚠️ 97–99 bounded composite verified: general.recentFilesMax default12/0–100, saved capacity and General/Welcome clear actions; path/name pruning is atomic. Full official MRU connection-info semantics remain open. |
+| RememberWorkingDirectories            | true  | ➖                                                                                                                                                                                                                   |
+| WorkingDirectoriesSerialized          | —     | ➖                                                                                                                                                                                                                   |
+| Start (AceStartUp)                    | —     | 见下                                                                                                                                                                                                                 |
+| FileOpening (AceOpenDb)               | —     | 见下                                                                                                                                                                                                                 |
+| VerifyWrittenFileAfterSaving          | true  | ➖ 写盘校验，内部                                                                                                                                                                                                    |
+| UseTransactedFileWrites               | true  | ➖ 原子写，SecPivot 已内建 atomic_write                                                                                                                                                                              |
+| UseTransactedConfigWrites             | true  | ➖                                                                                                                                                                                                                   |
+| FileTxExtra                           | false | ➖                                                                                                                                                                                                                   |
+| UseFileLocks                          | false | ➖                                                                                                                                                                                                                   |
+| SaveForceSync                         | false | ➖                                                                                                                                                                                                                   |
+| **AutoSaveAfterEntryEdit**            | false | ✅ `security.autoSaveAfterEdit`（本会话批次3）                                                                                                                                                                       |
+| FileClosing (AceCloseDb)              | —     | 见下                                                                                                                                                                                                                 |
+| TriggerSystem                         | —     | ➖ 触发器系统，不适用                                                                                                                                                                                                |
+| PluginCachePath / PluginCompatibility | —     | ➖                                                                                                                                                                                                                   |
+| **ExpirySoonDays**                    | 7     | ✅ `security.expirySoonDays`（B3 批次）：开库提醒把 7 天内到期计入——`showExpiredOnOpen` 开关给了它消费点，之前"无消费点"的取舍随之解除                                                                               |
 
 ### AceStartUp（6）
 

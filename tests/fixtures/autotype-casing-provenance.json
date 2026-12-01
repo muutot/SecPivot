@@ -1,0 +1,60 @@
+{
+  "receipt": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\receipt.json",
+    "sha256": "fdaf6946d8f1ed6f79d6ab1825234043043661fdcb922896d60494a95ec39114"
+  },
+  "createdAt": "2026-12-01T18:14:55.970Z",
+  "cases": 84,
+  "compatible": 66,
+  "differences": 18,
+  "cultures": ["en-US", "tr-TR", "InvariantCulture"],
+  "helperPrefixSha256": "5f067c780f1d80d9c04ae71ce3e19728289df1246db78b8310253ee72e523b9e",
+  "originalReceipt": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\batches-37-42-official-transforms-20261201-v1-receipt.json",
+    "sha256": "c9741ed33e3e4bc91ee8c36e40be3e35bcc89631e75fe7f034107923e6c91193"
+  },
+  "officialSource": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePass\\Util\\Spr\\SprEngine.cs",
+    "sha256": "56d233d10b58b63761418adb15f874be920b8fbe77733b7a55ab5d2deeec5902"
+  },
+  "officialCompleteBodiesSha256": "46ad33cf12cb22facae47969a44c72594655f72865fd992d01a7485d355f8909",
+  "source": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\oracle.cs",
+    "sha256": "ae7946a4566bb77f7e3082ae236e8ff663414472ffbb38ed67881b4e237096ad"
+  },
+  "executable": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\oracle.exe",
+    "sha256": "f5cdb4be7dd79035e83e8e2166e9e888366a81bca40f944888c46e14daf3748d"
+  },
+  "library": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-library.dll",
+    "sha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0"
+  },
+  "input": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\input.json",
+    "sha256": "004a0ded8807b4435297ccde6f333cf877e8591a38067354583c23382df1c480"
+  },
+  "output": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\output.json",
+    "sha256": "213b6aa5d5f4b5cdfaadbeda7d529747b9838add41372d7a30daa908af92306e"
+  },
+  "compileLog": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\compile.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "runLog": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\recent-text-97-102-official-casing-20261202-v2\\run.log",
+    "sha256": "f5dd2b8ad462d528f78b0d8dae9598d1981b2183bb14e20ed6e5a9ad80709ad2"
+  },
+  "fixture": {
+    "path": "C:\\Users\\admin\\.codex\\worktrees\\autotype-text-decoders\\SecPivot\\tests\\fixtures\\autotype-casing-official.json",
+    "sha256": "37100715953e76f0b61716f8c3a2c4f2fefab583d639af4b2a5b67d2b60f2f9c"
+  },
+  "boundaries": [
+    "Complete unchanged pinned KeePass parameter parser and PerformTextTransforms bodies; real KeePassLib UTF-8/Hex and .NET Framework culture support",
+    "CompileInternal and TransformContent remain explicit identity seams for literal inputs; no recursive SprEngine/Auto-Type escaping claim",
+    "Native expectations are independent fixed Unicode scalar vectors; .NET current-culture/Unicode table/string differences are explicit",
+    "Existing URI punctuation and invalid-percent/UTF-8 differences remain in the unchanged54-case oracle",
+    "No real vault/provider/clipboard/OS input"
+  ]
+}

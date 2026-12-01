@@ -49,18 +49,27 @@ native config drop extra properties such as text/tags. No secret read, password
 search scope, clipboard/provider access or logging is added. Cancel/unmount
 has no preference write. See docs/ADVANCED-SEARCH-OPTIONS.md for pending evidence.
 
-Auto-Type transforms100-102 development (unverified): decoded/case output is
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
+Auto-Type transforms100-102 implementation: decoded/case output is
 terminal escaped text, with fixed mode parsing before resolution and unchanged
 HOTP/keys/nested conversion refusal. Partial Base64 decode bytes and Hex/URI
 buffers stay owned/zeroizing on invalid input; borrowed UTF-8 errors contain no
 payload. No clipboard/provider/network/system input is added. See
-docs/AUTOTYPE-TEXT-DECODERS.md; actual bounded verification is pending.
+docs/AUTOTYPE-TEXT-DECODERS.md; bounded native/official checks passed with explicit casing differences.
 
-Recent-database97-99 development (unverified): capacity/clear affect configured
+Recent-database97-99 implementation: capacity/clear affect configured
 recent paths/names only. They never delete vault files, read/forget credentials,
 release provider grants, change sessions or master keys. Zero disables future
 recent additions while preserving remember-last independently. This is not
-complete history erasure; disk write/provider/runtime evidence is pending.
+complete history erasure. Native config persistence and synthetic UI checks passed;
+provider grants and native WebView remain unverified.
 See docs/RECENT-DATABASE-SETTINGS.md.
 
 Display fonts94-96 combined verification is complete for the bounded local-font

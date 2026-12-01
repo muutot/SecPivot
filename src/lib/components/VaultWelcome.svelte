@@ -547,14 +547,18 @@
     <div class="recent-section">
       <p class="recent-label">{t(lang, "welcome.recent")}</p>
       <div class="recent-list">
-      {#each recentFiles as file (file)}
-        <button class="recent-item" onclick={() => openRecent(file)} title={file}>
-          <AppIcon name="clock" size={12} />
-          <span class="recent-name">{recentLabel(file)}</span>
-        </button>
-      {/each}
+        {#each recentFiles as file (file)}
+          <button class="recent-item" onclick={() => openRecent(file)} title={file}>
+            <AppIcon name="clock" size={12} />
+            <span class="recent-name">{recentLabel(file)}</span>
+          </button>
+        {/each}
       </div>
-      <Button variant="field" disabled={busy} onclick={() => appSettings.updateGeneral("recentFiles", [])}>
+      <Button
+        variant="field"
+        disabled={busy}
+        onclick={() => appSettings.updateGeneral("recentFiles", [])}
+      >
         {t(lang, "settings.clearRecentFiles")}
       </Button>
     </div>

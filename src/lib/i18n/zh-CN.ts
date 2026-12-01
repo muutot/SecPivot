@@ -722,7 +722,8 @@ export const zhCN = {
   "settings.effectMica": "云母",
   "settings.rememberLast": "记住上次数据库",
   "settings.recentFilesMax": "最近数据库数量",
-  "settings.recentFilesMaxDesc": "最多保留100个最近数据库，默认12个。降低上限会立即移除较早的路径及名称，0会关闭并清空列表。记住上次数据库独立保留，不删除数据库文件。",
+  "settings.recentFilesMaxDesc":
+    "最多保留100个最近数据库，默认12个。降低上限会立即移除较早的路径及名称，0会关闭并清空列表。记住上次数据库独立保留，不删除数据库文件。",
   "settings.recentFilesMaxInvalid": "请输入0到100之间的整数。",
   "settings.clearRecentFiles": "清空最近数据库",
   "settings.recentFilesCount": "{count} 个最近数据库",

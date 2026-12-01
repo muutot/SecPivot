@@ -770,7 +770,8 @@ export const en: Record<I18nKey, string> = {
   "settings.effectMica": "Mica",
   "settings.rememberLast": "Remember last database",
   "settings.recentFilesMax": "Recent database limit",
-  "settings.recentFilesMaxDesc": "Keep up to 100 recent databases; the default is 12. Reducing the limit removes older paths and names immediately. Zero disables and clears the list. Remember last database remains independent; database files are kept.",
+  "settings.recentFilesMaxDesc":
+    "Keep up to 100 recent databases; the default is 12. Reducing the limit removes older paths and names immediately. Zero disables and clears the list. Remember last database remains independent; database files are kept.",
   "settings.recentFilesMaxInvalid": "Enter a whole number from 0 to 100.",
   "settings.clearRecentFiles": "Clear recent databases",
   "settings.recentFilesCount": "{count} recent databases",

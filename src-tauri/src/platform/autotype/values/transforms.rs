@@ -50,7 +50,18 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
         return Err(invalid());
     }
     let mode = Zeroizing::new(mode.to_ascii_lowercase());
-    if !matches!(mode.as_str(), "u" | "upper" | "l" | "lower" | "base64" | "base64-dec" | "hex" | "hex-dec" | "uri" | "uri-dec") {
+    if !matches!(
+        mode.as_str(),
+        "u" | "upper"
+            | "l"
+            | "lower"
+            | "base64"
+            | "base64-dec"
+            | "hex"
+            | "hex-dec"
+            | "uri"
+            | "uri-dec"
+    ) {
         return Err(invalid());
     }
     let input = parameter_value(&source, resolve, count)?;
@@ -86,7 +97,9 @@ fn case_output(chars: impl Iterator<Item = char>) -> Result<String, AutotypeErro
 
 fn decoded_utf8(bytes: &[u8]) -> Result<String, AutotypeError> {
     // Keep the caller's owned bytes zeroizing on invalid UTF-8 too.
-    Ok(std::str::from_utf8(bytes).map_err(|_| invalid())?.to_owned())
+    Ok(std::str::from_utf8(bytes)
+        .map_err(|_| invalid())?
+        .to_owned())
 }
 
 fn decode_base64(input: &str) -> Result<String, AutotypeError> {

@@ -1,3 +1,11 @@
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
 Display fonts94-96 combined verification is complete for the bounded local-font
 implementation: frontend1006,1388 fully exercised non-provider native tests,
 replay29, options38/30 and24 actual-component theme/locale/width cases. Two

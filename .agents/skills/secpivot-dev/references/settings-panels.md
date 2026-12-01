@@ -48,19 +48,27 @@ Apply/Cancel/Clear use the same shared Button/ModalShell controls. No separate
 settings route or toggle is added. Actual dark/light/custom and320px runtime
 checks are pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Auto-Type transforms100-102 development (unverified): EntryEditorDialog's
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
+Auto-Type transforms100-102 implementation: EntryEditorDialog's
 existing field hint describes upper/lower and strict Base64/Hex decoders.
 No settings flag or panel control is added. Existing terminal-text/parameter
-limits are described; actual localized narrow rendering remains pending.
+limits are described; actual localized narrow rendering passed in synthetic previews.
 See docs/AUTOTYPE-TEXT-DECODERS.md.
 
-Recent-database97-99 development (unverified): General adds RecentFilesSettings
+Recent-database97-99 implementation: General adds RecentFilesSettings
 after Remember last. The numeric0-100 draft persists only valid integers; invalid
 drafts use the shared warning note. Count/Clear reflects actual retained paths.
 External replacement refreshes draft; Welcome uses the shared field Button for
 Clear and existing busy state outside a bounded list scroll wrapper. No control
-CSS/token is added. Unified visual and
-persistence verification remains pending; see docs/RECENT-DATABASE-SETTINGS.md.
+CSS/token is added. Bounded combined visual and
+persistence checks passed; see docs/RECENT-DATABASE-SETTINGS.md.
 
 Display fonts94-96 combined verification is complete for the bounded local-font
 implementation: frontend1006,1388 fully exercised non-provider native tests,

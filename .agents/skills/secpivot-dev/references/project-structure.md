@@ -50,13 +50,21 @@ has no active query; Apply remembers switches, Cancel leaves them unchanged,
 Reset is a local draft action and Clear resets current filters/saved options.
 No new IPC or native search service. See docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Auto-Type transforms100-102 development (unverified): the existing
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
+Auto-Type transforms100-102 implementation: the existing
 values/transforms.rs owns streaming Unicode case output, strict Base64/Hex
 decode and a shared borrowed UTF-8 result helper. Parent values.rs, entry
 resolver metadata and replay ownership are unchanged. Existing editor hint
 labels describe supported modes. See docs/AUTOTYPE-TEXT-DECODERS.md.
 
-Recent-database97-99 development (unverified): RecentFilesSettings.svelte owns
+Recent-database97-99 implementation: RecentFilesSettings.svelte owns
 the General numeric draft/count/clear card. VaultWelcome composes the shared
 Clear button; both update the same recentFiles store field. services/settings.ts
 owns capacity/atomic path-name normalization; vault.ts's rememberRecent uses it.

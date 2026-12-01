@@ -10,7 +10,9 @@
   let draft = $state("");
   const valid = $derived(/^\d{1,3}$/.test(draft) && Number(draft) <= 100);
 
-  $effect(() => { draft = String(general.recentFilesMax); });
+  $effect(() => {
+    draft = String(general.recentFilesMax);
+  });
 
   function change(event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }): void {
     draft = event.currentTarget.value;
@@ -31,16 +33,30 @@
   <div class="setting-row">
     <span class="settings-label">{t(lang, "settings.recentFilesMax")}</span>
     <div style="width: 96px; flex-shrink: 0;">
-      <TextField numeric type="number" size="control" min={0} max={100} step={1}
-        value={draft} invalid={!valid} ariaLabel={t(lang, "settings.recentFilesMax")}
-        oninput={change} />
+      <TextField
+        numeric
+        type="number"
+        size="control"
+        min={0}
+        max={100}
+        step={1}
+        value={draft}
+        invalid={!valid}
+        ariaLabel={t(lang, "settings.recentFilesMax")}
+        oninput={change}
+      />
     </div>
   </div>
   {#if !valid}<p class="settings-note warn">{t(lang, "settings.recentFilesMaxInvalid")}</p>{/if}
   <div class="setting-row">
-    <span class="settings-note">{t(lang, "settings.recentFilesCount", { count: general.recentFiles.length })}</span>
-    <Button variant="action" disabled={general.recentFiles.length === 0}
-      onclick={() => appSettings.updateGeneral("recentFiles", [])}>
+    <span class="settings-note"
+      >{t(lang, "settings.recentFilesCount", { count: general.recentFiles.length })}</span
+    >
+    <Button
+      variant="action"
+      disabled={general.recentFiles.length === 0}
+      onclick={() => appSettings.updateGeneral("recentFiles", [])}
+    >
       {t(lang, "settings.clearRecentFiles")}
     </Button>
   </div>

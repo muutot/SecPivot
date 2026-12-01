@@ -1,4 +1,10 @@
-# Recent database capacity97–99 (development, unverified)
+# Recent database capacity97–99
+
+Bounded composite verification is recorded in
+[RECENT-TEXT-OPTIONS-VERIFICATION.md](RECENT-TEXT-OPTIONS-VERIFICATION.md).
+Seven new frontend groups, two native config groups and actual General/Welcome
+previews pass. The single full gate retains its aggregate Bitwarden oracle
+failure; unchanged isolation and uncovered continuation are explicitly separate.
 
 `general.recentFilesMax` makes the existing recent-database capacity configurable.
 The default remains12, matching the pinned KeePass AceMru.DefaultMaxItemCount.
@@ -50,10 +56,10 @@ wrapper without new control CSS, palette or theme token. Welcome adds the shared
 field Button and a bounded list scroll wrapper; its original row chrome remains.
 No page redesign is added.
 
-The sole verifier must cover strict0/12/100/default/invalid fallback, fresh native
+The completed combined checks cover strict0/12/100/default/invalid fallback, fresh native
 and frontend save/load, old configs, atomic pruning/no stale names, disabled
 successful-open/create/save-as behavior, preserve existing remote/transient
-exclusions and settings write failures. Actual card/Welcome previews must cover
+exclusions and settings write failures. Actual card/Welcome previews cover
 three themes, two languages and1280/320px, numeric invalid drafts, clear/reset
 state and absence of vault/provider operations during clearing. Use the one
 combined gate and only affected continuation after failure.

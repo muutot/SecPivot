@@ -50,6 +50,14 @@ Reset retains keywords/tags and Clear resets remembered options and view filters
 Full last-used KeePass profile/search semantics and combined persistence/runtime
 verification remain open; see docs/ADVANCED-SEARCH-OPTIONS.md. No broad TODO is checked.
 
+Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
+exercised non-provider native tests, 11 new native groups and 36 actual-component
+scenarios. Official casing 84 retains 18 explicit differences. The only full
+verify remains red; original 100ms oracle isolation and uncovered continuation
+are separate. Aggregate resource refusal is unresolved; full MRU/SprEngine/platform
+parity remains open. See docs/RECENT-TEXT-OPTIONS-VERIFICATION.md.
+No broad TODO is checked.
+
 Display fonts94-96 combined verification is complete for the bounded local-font
 implementation: frontend1006,1388 fully exercised non-provider native tests,
 replay29, options38/30 and24 actual-component theme/locale/width cases. Two
@@ -59,9 +67,9 @@ see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 # SecPivot 未完成项 / 待决策项
 
-Auto-Type transforms100–102 development adds u/upper/l/lower and base64-dec/hex-dec through the existing one-pass native compiler. Unicode casing is locale-independent; strict decoders require UTF-8. Results remain terminal escaped text with shared budgets and no extra HOTP consumption. Existing password-reference metadata and replay guards stay connected. Combined native/official/actual-editor-hint verification is pending; see `docs/AUTOTYPE-TEXT-DECODERS.md`. No broad TODO is checked.
+Auto-Type transforms100–102 adds u/upper/l/lower and base64-dec/hex-dec through the existing one-pass native compiler. Unicode casing is locale-independent; strict decoders require UTF-8. Results remain terminal escaped text with shared budgets and no extra HOTP consumption. Existing password-reference metadata and replay guards stay connected. Bounded combined native/official/actual-editor-hint checks passed with18 explicit casing differences; see `docs/AUTOTYPE-TEXT-DECODERS.md`. No broad TODO is checked.
 
-Recent-database97–99 development adds general.recentFilesMax (default12,0–100), atomic retained-path/name pruning and General/Welcome clear actions. Successful open/create/save-as uses saved capacity; existing remote/transient document exclusions remain. No file, credential or session is deleted. Combined persistence/actual-component/theme/narrow verification is pending; see `docs/RECENT-DATABASE-SETTINGS.md`. No broad TODO is checked.
+Recent-database97–99 adds general.recentFilesMax (default12,0–100), atomic retained-path/name pruning and General/Welcome clear actions. Successful open/create/save-as uses saved capacity; existing remote/transient document exclusions remain. No file, credential or session is deleted. Bounded combined persistence/actual-component/theme/narrow checks passed; see `docs/RECENT-DATABASE-SETTINGS.md`. No broad TODO is checked.
 
 Standard/password fonts94-96 development is connected: independent general.standardFont/passwordFont overrides, compact local families/sizes/styles, existing settings persistence and actual document bootstrap. Password-type/revealed master/entry/protected fields, detail/table/history masks share presentation markers without reading extra secrets. Combined persistence and computed-font/theme/narrow synthetic verification passed; native WebView/platform and full AceFont remain open. See `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md`. No broad TODO is checked.
 
