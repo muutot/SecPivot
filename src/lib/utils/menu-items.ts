@@ -8,7 +8,7 @@ import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
 import type { VaultEntry } from "$lib/types/vault";
 import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
-import { searchProfileAction } from "$lib/utils/search-profiles";
+import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -299,7 +299,7 @@ export function buildToolbarMenuItems({
       children: [
         { id: "advanced-search", label: t(locale, "search.openDialog"), icon: "sliders", disabled: !canSearch || busy },
         { id: "clear-search-filters", label: t(locale, "search.clear"), icon: "x", disabled: !canSearch || busy },
-        ...savedSearches.flatMap<ContextMenuItem>((profile) => [
+        ...sortedSearchProfiles(savedSearches, locale).flatMap<ContextMenuItem>((profile) => [
           {
             id: searchProfileAction(profile.name, "run"),
             label: t(locale, "search.runProfile", { name: profile.name }),

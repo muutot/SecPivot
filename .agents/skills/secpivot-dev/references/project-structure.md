@@ -1,3 +1,8 @@
+Search-profile138 development (unverified): dialog/menu sort display copies
+through one locale-aware numeric comparator; persisted order and exact-name
+identity remain independent. Shared MenuItem labels wrap long unbroken names
+inside the existing viewport constraints, adding no token or dimension. See
+ docs/SEARCH-PROFILE-PRESENTATION.md; actual narrow/theme regression is delegated.
 Search-profile137 development (unverified): menu-items.ts adds current-scope
 Apply/Edit profiles through the existing two-level ContextMenu. The page guards
 source availability/command surfaces, copies independent dialog drafts and

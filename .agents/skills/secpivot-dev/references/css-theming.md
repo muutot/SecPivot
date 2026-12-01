@@ -1,3 +1,8 @@
+Search-profile138 development (unverified): dialog/menu sort display copies
+through one locale-aware numeric comparator; persisted order and exact-name
+identity remain independent. Shared MenuItem labels wrap long unbroken names
+inside the existing viewport constraints, adding no token or dimension. See
+ docs/SEARCH-PROFILE-PRESENTATION.md; actual narrow/theme regression is delegated.
 Advanced-search133–135 development (unverified): keyword/tag conditions enforce
 4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
 under Exclude. The dialog explains failures and disables/guards Apply without

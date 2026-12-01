@@ -1,4 +1,4 @@
-import type { SavedSearch } from "$lib/types/settings";
+import type { Language, SavedSearch } from "$lib/types/settings";
 import type { AdvancedSearchQuery } from "$lib/utils/entry-search";
 import { advancedSearchInputError } from "$lib/utils/entry-search";
 import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
@@ -6,6 +6,13 @@ import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
 /** Snapshot the complete supported query without sharing a mutable scope array. */
 export function copySearchProfileQuery(query: AdvancedSearchQuery): AdvancedSearchQuery {
   return { ...normalizeSearchOptions(query), text: query.text, tags: query.tags ?? "" };
+}
+
+/** Sort display copies naturally; persisted order and exact identities stay intact. */
+export function sortedSearchProfiles(searches: readonly SavedSearch[], locale: Language): SavedSearch[] {
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+  return [...searches].sort((left, right) => collator.compare(left.name, right.name)
+    || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
 }
 
 /** Menu actions bind the exact name, never a shifting array position. */

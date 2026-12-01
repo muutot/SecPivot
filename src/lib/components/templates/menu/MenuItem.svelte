@@ -124,5 +124,6 @@
   .label {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 </style>

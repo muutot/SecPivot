@@ -10,7 +10,7 @@
     advancedSearchInputError,
   } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
-  import { saveSearchProfile } from "$lib/utils/search-profiles";
+  import { saveSearchProfile, sortedSearchProfiles } from "$lib/utils/search-profiles";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import {
     DEFAULT_SEARCH_OPTIONS,
@@ -67,6 +67,7 @@
   });
   const lang = $derived(settings.general.language);
   const savedSearches = $derived(settings.general.savedSearches);
+  const displayedProfiles = $derived(sortedSearchProfiles(savedSearches, lang));
   // svelte-ignore state_referenced_locally
   let saveName = $state(initialProfile?.name ?? "");
   const profileNameInvalid = $derived(saveName.trim().length > 128 || saveName.includes("\0"));
@@ -383,7 +384,7 @@
     <div class="block">
       <span class="label">{t(lang, "search.savedTitle")}</span>
       <p class="settings-note">{t(lang, "search.profileSaveNote")}</p>
-      {#each savedSearches as search (search.name)}
+      {#each displayedProfiles as search (search.name)}
         <div class="saved-row">
           <span class="saved-name">{search.name}</span>
           <button type="button" class="saved-action" onclick={() => loadSearch(search)}>
