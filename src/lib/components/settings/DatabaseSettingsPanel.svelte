@@ -115,6 +115,14 @@
 <div class="settings-scroll">
   <DatabaseSaveDirectoryCard />
   <SettingToggleCard
+    icon="folder"
+    label={t(lang, "database.exportParentGroups")}
+    description={t(lang, "database.exportParentGroupsDesc")}
+    checked={s.database.exportParentGroups}
+    disabled={!isTauriRuntime() || isMobile()}
+    onchange={(checked) => appSettings.updateDatabase("exportParentGroups", checked)}
+  />
+  <SettingToggleCard
     icon="file"
     label={t(lang, "database.exportPostOpen")}
     description={t(lang, "database.exportPostOpenDesc")}

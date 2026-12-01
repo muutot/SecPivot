@@ -46,6 +46,15 @@ export const en: Record<I18nKey, string> = {
   "database.exportPostShowDesc":
     "Reveal a completed local export in the desktop file manager. Cancelled or failed exports do not open it.",
   "page.exportPostActionFailed": "The file was exported, but opening or showing it failed.",
+  "database.exportParentGroups": "Include parent groups in XML exports",
+  "database.exportParentGroupsDesc":
+    "Preserve the path to the exported groups or entries. Parent groups include only the selected content.",
+  "exportScope.label": "Export scope",
+  "exportScope.all": "Entire database",
+  "exportScope.group": "Current group and subgroups",
+  "exportScope.entries": "Selected entries ({count})",
+  "exportScope.selectionLimit":
+    "Select up to 4096 entries, or export a group or the entire database.",
   "database.showImportStatus": "Show import status",
   "database.showImportStatusDesc":
     "Show a status window while reading, parsing and importing. Off by default.",
@@ -1650,7 +1659,7 @@ export const en: Record<I18nKey, string> = {
   "page.exportedCsv": "CSV exported",
   "page.exportFailed": "Export failed: {e}",
   "page.exportXmlConfirm":
-    "The exported XML includes passwords, protected fields, attachments and entry history in plaintext. Store it safely and delete after use. Continue?",
+    "The exported XML includes passwords, protected fields, attachments, entry history and database metadata in plaintext. Store it safely and delete after use. Continue?",
   "page.exportedXml": "XML exported",
   "page.emergencyExported": "Emergency sheet exported",
   "page.emergencyExportFailed": "Failed to export emergency sheet: {e}",

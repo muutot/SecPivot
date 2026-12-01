@@ -42,6 +42,13 @@ export const zhCN = {
   "database.exportPostShowDesc":
     "在桌面文件管理器中定位已完成的本地导出文件。取消或失败的导出不会打开。",
   "page.exportPostActionFailed": "文件已导出，但打开或显示文件失败。",
+  "database.exportParentGroups": "XML 导出包含父分组",
+  "database.exportParentGroupsDesc": "保留所导出分组或条目的完整路径；父分组只包含所选内容。",
+  "exportScope.label": "导出范围",
+  "exportScope.all": "整个数据库",
+  "exportScope.group": "当前分组及子分组",
+  "exportScope.entries": "选中条目（{count}）",
+  "exportScope.selectionLimit": "最多选择 4096 个条目，也可以导出分组或整个数据库。",
   "database.showImportStatus": "显示导入状态",
   "database.showImportStatusDesc": "在读取、解析和导入期间显示状态窗口；默认关闭。",
   "io.importStatusTitle": "正在导入",
@@ -1549,7 +1556,7 @@ export const zhCN = {
   "page.exportedCsv": "已导出 CSV",
   "page.exportFailed": "导出失败：{e}",
   "page.exportXmlConfirm":
-    "导出的 XML 包含密码、受保护字段、附件及条目历史，均为明文。请妥善保管并在使用后删除。继续导出？",
+    "导出的 XML 包含密码、受保护字段、附件、条目历史及数据库元数据，均为明文。请妥善保管并在使用后删除。继续导出？",
   "page.exportedXml": "已导出 XML",
   "page.emergencyExported": "应急表已导出",
   "page.emergencyExportFailed": "导出应急表失败：{e}",

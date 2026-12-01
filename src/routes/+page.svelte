@@ -110,6 +110,8 @@
   import type { KdfPromptOwner } from "$lib/services/kdf-open-prompt";
   import FileReloadMonitor from "$lib/components/FileReloadMonitor.svelte";
   import BitwardenImportSettingsDialog from "$lib/components/BitwardenImportSettingsDialog.svelte";
+  import XmlExportDialog from "$lib/components/XmlExportDialog.svelte";
+  import type { XmlExportScope } from "$lib/types/vault";
   import LockScreen from "$lib/components/LockScreen.svelte";
   import GroupTree from "$lib/components/GroupTree.svelte";
   import VaultTabs from "$lib/components/VaultTabs.svelte";
@@ -238,6 +240,22 @@
   let duplicationDraft = $state<{ view: SessionViewToken; uuids: string[] } | null>(null);
   let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
+  interface XmlExportDraft {
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    groupUuid: string | null;
+    selectedUuids: string[];
+    fileName: string;
+    busy: boolean;
+  }
+  let xmlExportDraft = $state<XmlExportDraft | null>(null);
+  $effect(() => {
+    void currentVault;
+    void currentVaultEpoch;
+    void $vaultClosePending;
+    const draft = xmlExportDraft;
+    if (draft && !xmlExportCurrent(draft)) xmlExportDraft = null;
+  });
   let bitwardenPrompt = $state<{
     view: SessionViewToken;
     epoch: unknown;
@@ -455,6 +473,7 @@
         if (view?.sessionId === currentVaultSessionId) void notifyExpiredEntries(view);
       }
       if (!value) {
+        xmlExportDraft = null;
         selection.selectedEntry = null;
         selection.selectedUuids = new Set();
         selection.selectionAnchor = null;
@@ -479,6 +498,7 @@
       if (value === activeSessionId) return;
       activeSessionId = value;
       sessionView.activate(value);
+      xmlExportDraft = null;
       finishBitwardenPrompt(null);
       const view = sessionView.capture();
       if (view) void notifyExpiredEntries(view);
@@ -577,6 +597,7 @@
       reviewedOpenWindows.clear();
       if (windowResizeTimer) clearTimeout(windowResizeTimer);
       sessionView.activate(null);
+      xmlExportDraft = null;
       finishBitwardenPrompt(null);
     };
   });
@@ -1273,16 +1294,88 @@
   }
 
   async function handleExportXml(): Promise<void> {
-    if (!currentVault) return;
-    const view = sessionView.capture();
-    if (!view) return;
     if (
-      !window.confirm(t(settings.general.language, "page.exportXmlConfirm")) ||
-      !sessionView.isCurrent(view)
+      !currentVault ||
+      isTcatoOverlay ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      xmlExportDraft
     )
       return;
-    const { sessionId } = view;
+    const view = sessionView.capture();
+    if (!view) return;
     const fileName = currentVault.fileName;
+    const epoch = vault.getSessionEpoch(view.sessionId);
+    if (isTauriRuntime() && !isMobile()) {
+      xmlExportDraft = {
+        view,
+        epoch,
+        groupUuid: browseGroup && treeIndex?.groupByUuid.has(browseGroup) ? browseGroup : null,
+        selectedUuids: [...selection.selectedUuids].filter((uuid) =>
+          treeIndex?.entryByUuid.has(uuid),
+        ),
+        fileName,
+        busy: false,
+      };
+      return;
+    }
+    const whenCurrent = () =>
+      Boolean(currentVault) &&
+      sessionView.isCurrent(view) &&
+      vault.getSessionEpoch(view.sessionId) === epoch &&
+      !get(fileReloadApplying) &&
+      !busy &&
+      !isVaultClosePending();
+    if (!window.confirm(t(settings.general.language, "page.exportXmlConfirm")) || !whenCurrent())
+      return;
+    await performExportXml(view, fileName, whenCurrent);
+  }
+
+  function xmlExportCurrent(draft: XmlExportDraft): boolean {
+    return (
+      xmlExportDraft === draft &&
+      Boolean(currentVault) &&
+      !isTcatoOverlay &&
+      sessionView.isCurrent(draft.view) &&
+      vault.getSessionEpoch(draft.view.sessionId) === draft.epoch &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isVaultClosePending()
+    );
+  }
+
+  function closeXmlExport(draft = xmlExportDraft): void {
+    if (draft && draft === xmlExportDraft && !draft.busy) xmlExportDraft = null;
+  }
+
+  async function confirmXmlExport(scope: XmlExportScope, draft = xmlExportDraft): Promise<void> {
+    if (!draft || draft.busy || !xmlExportCurrent(draft)) return;
+    if (scope.kind === "group" && scope.uuid !== draft.groupUuid) return;
+    if (
+      scope.kind === "entries" &&
+      (scope.uuids.length === 0 ||
+        scope.uuids.length > 4096 ||
+        scope.uuids.length !== draft.selectedUuids.length ||
+        scope.uuids.some((uuid, index) => uuid !== draft.selectedUuids[index]))
+    )
+      return;
+    draft.busy = true;
+    try {
+      await performExportXml(draft.view, draft.fileName, () => xmlExportCurrent(draft), scope);
+    } finally {
+      if (xmlExportDraft === draft) xmlExportDraft = null;
+    }
+  }
+
+  async function performExportXml(
+    view: SessionViewToken,
+    fileName: string,
+    whenCurrent: () => boolean,
+    scope?: XmlExportScope,
+  ): Promise<void> {
+    if (!whenCurrent()) return;
+    const { sessionId } = view;
     try {
       let postActionFailed = false;
       if (isTauriRuntime()) {
@@ -1294,20 +1387,20 @@
             ],
           }),
         );
-        if (!picked.current || !picked.value) return;
+        if (!picked.current || !picked.value || !whenCurrent()) return;
         const result = await vault.callInSession(sessionId, () =>
-          vault.exportText("xml", String(picked.value), false, () => sessionView.isCurrent(view)),
+          vault.exportText("xml", String(picked.value), false, whenCurrent, scope),
         );
         postActionFailed = result.postActionFailed;
       } else {
-        if (!sessionView.isCurrent(view)) return;
+        if (!whenCurrent()) return;
         downloadTextFile(
           buildKeePassXml(toXmlExportRows(reportEntries), settings.general.language),
           "secpivot-export.xml",
           "text/xml;charset=utf-8",
         );
       }
-      if (sessionView.isCurrent(view)) {
+      if (whenCurrent()) {
         if (postActionFailed)
           flash(t(settings.general.language, "page.exportPostActionFailed"), "error");
         else flash(t(settings.general.language, "page.exportedXml"));
@@ -1318,7 +1411,7 @@
         (e instanceof Error && e.message === "EXPORT_CANCELLED")
       )
         return;
-      if (sessionView.isCurrent(view))
+      if (whenCurrent())
         flash(t(settings.general.language, "page.exportFailed", { e: String(e) }), "error");
     }
   }
@@ -1976,6 +2069,7 @@
       autotypePick !== null ||
       remoteConflict !== null ||
       emergencyExportOpen ||
+      xmlExportDraft !== null ||
       dbMetaOpen ||
       dbSettingsOpen ||
       similarOpen ||
@@ -2851,6 +2945,15 @@
     <BitwardenImportSettingsDialog
       onconfirm={(settings) => finishBitwardenPrompt(settings, prompt)}
       onclose={() => finishBitwardenPrompt(null, prompt)}
+    />
+  {/each}
+  {#each xmlExportDraft ? [xmlExportDraft] : [] as draft (draft)}
+    <XmlExportDialog
+      groupUuid={draft.groupUuid}
+      selectedUuids={draft.selectedUuids}
+      busy={draft.busy}
+      onconfirm={(scope) => void confirmXmlExport(scope, draft)}
+      onclose={() => closeXmlExport(draft)}
     />
   {/each}
 {/if}

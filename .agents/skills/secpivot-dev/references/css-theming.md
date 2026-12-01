@@ -830,3 +830,14 @@ The76–78 command-URL preference reuses SettingToggleCard/shield and the existi
 ## Export post actions development (79–81)
 
 The79–81 database controls use existing SettingToggleCard file/folder icons and settings-scroll placement. No style declaration, token or component primitive changes; page changes are script-only. Shared compact spacing and semantic tokens are retained. This is a source structural statement; actual light/dark/custom and320px rendering awaits the sole verifier.
+
+## Scoped XML dialog theme gate (85–87 development)
+
+XmlExportDialog composes ModalShell, Select, SettingToggleCard, Button and
+Feedback with the global settings-shared.css. Its only local layout is a
+min-width-zero grid with8px gap and a labeled selector with6px gap; text uses
+--font-size-secondary and --text-secondary. Modal scrolling bounds height.
+Database settings adds only the canonical folder toggle card. No theme aliases,
+palette literals, font changes or replacement controls are introduced. Source
+structure is not rendering evidence; dark/light/custom and320px verification
+belongs to the sole verifier.
