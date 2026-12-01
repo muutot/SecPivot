@@ -116,6 +116,18 @@ When a TODO cannot be verified in the current environment, leave it unchecked an
 
 `npm run verify` runs format checks, svelte-check, vite build, Node frontend behavior tests (`tests/*.test.mjs`), Rust tests, and clippy. If an environment prevents a required runtime/visual/platform check, report the missing evidence and keep the corresponding TODO unverified.
 
+`check:contract` keeps the existing union comparison for settings/theme DTO keys
+and native config fields. In `entry-search.ts`, it parses only the unique
+top-level `AdvancedSearchQuery` interface's direct property signatures with the
+installed TypeScript parser; runtime helpers and nested properties are not
+persisted settings. Missing/duplicate declarations or unsupported members fail.
+`tests/check-contract.test.mjs` invokes the actual CLI in disposable current-source
+copies and adds runtime/formatting and genuine TS/Rust drift controls. Native
+deletion controls remove all declarations of a key because this guard compares
+unions, not per-struct shapes; serde round-trip tests still own DTO-specific
+behavior. Verification is delegated to the batch verifier; preserve the initial
+failed gate log and record the affected continuation separately.
+
 It also runs the unchanged tldts7.4.2 JS/MIT-license hash gate
 (`verify:tldts`); `node scripts/verify-tldts.mjs --staged` checks staged vendor
 bytes before committing. Vendor files are exempt from formatting/EOL changes.
