@@ -178,3 +178,90 @@ fn invalid_conversion_and_deferred_hotp_parameters_do_not_advance_native_counter
         );
     }
 }
+
+#[test]
+fn entry_regex_replacement_compiles_native_password_refs_custom_values_and_terminal_commands() {
+    let (_dir, mut session, id) = autotype_matching_tests::fixture();
+    let target = session
+        .require_db_mut()
+        .unwrap()
+        .root_mut()
+        .add_entry()
+        .id();
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(target)
+        .unwrap()
+        .set_protected(FIELD_PASSWORD, "ab");
+    let reference = format!("{{REF:P@I:{}}}", target.uuid().simple());
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_protected(FIELD_PASSWORD, reference.clone());
+        entry.set_unprotected(FIELD_USERNAME, "ab");
+        entry.set_protected("Pattern", "(a)(b)");
+        entry.set_protected("Replacement", "$2{ENTER}$1|{HMACOTP}");
+        entry.set_protected("HmacOtp-Secret", "12345678901234567890");
+        entry.set_unprotected("HmacOtp-Counter", "5");
+    }
+    let before = session.require_db().unwrap().clone();
+    for (sequence, flag) in [
+        (
+            "{T-REPLACE-RX:|{USERNAME}|{S:Pattern}|{S:Replacement}|}".to_owned(),
+            false,
+        ),
+        (
+            "{T-REPLACE-RX:|{PASSWORD}|{S:Pattern}|{S:Replacement}|}".to_owned(),
+            true,
+        ),
+        (
+            format!("{{T-REPLACE-RX:|{reference}|{{S:Pattern}}|{{S:Replacement}}|}}"),
+            true,
+        ),
+    ] {
+        let prepared = session
+            .compile_entry_autotype(&id.to_string(), &sequence)
+            .unwrap();
+        assert_eq!(prepared.1.password_reference_used, flag);
+        assert_eq!(
+            parse_sequence(&prepared.0, &prepared.1).unwrap(),
+            vec![AutotypeToken::Text("b{ENTER}a|{HMACOTP}".into())]
+        );
+        assert!(session.require_db().unwrap() == &before);
+    }
+    let prepared = session
+        .prepare_manual_autotype(
+            &id.to_string(),
+            Some("{T-REPLACE-RX:|{USERNAME}|a|{{HMACOTP}}|}"),
+        )
+        .unwrap();
+    assert_eq!(
+        parse_sequence(&prepared.0, &prepared.1).unwrap(),
+        vec![AutotypeToken::Text("{HMACOTP}b".into())]
+    );
+    assert!(session.require_db().unwrap() == &before);
+}
+
+#[test]
+fn entry_regex_replacement_refusals_do_not_consume_deferred_hotp_or_mutate_native_data() {
+    let (_dir, mut session, id) = autotype_matching_tests::fixture();
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_protected("HmacOtp-Secret", "12345678901234567890");
+        entry.set_unprotected("HmacOtp-Counter", "5");
+    }
+    let before = session.require_db().unwrap().clone();
+    for sequence in [
+        "{T-REPLACE-RX:|{HMACOTP}|x|X|}",
+        "{T-REPLACE-RX:|x|{HMACOTP}|X|}",
+        "{T-REPLACE-RX:|x|x|{HMACOTP}|}",
+        "{HMACOTP}{T-REPLACE-RX:|x|[|X|}",
+        "{HMACOTP}{T-REPLACE-RX:|x|(?=x)|X|}",
+        "{HMACOTP}{T-REPLACE-RX:|{S:Missing}|x|X|}",
+    ] {
+        assert!(session
+            .prepare_manual_autotype(&id.to_string(), Some(sequence))
+            .is_err());
+        assert!(session.require_db().unwrap() == &before);
+    }
+}

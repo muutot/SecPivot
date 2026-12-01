@@ -1,8 +1,18 @@
+Search/menu/regex139–152 bounded composite verification is complete; see
+docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
+Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,
+ACL2, command11, replay30 and40 actual-component scenes/120 PNGs. All28 final
+gate stages have passing current/source-matched evidence; the single original
+full verify remains red. Replacement40 retains35 agreements/5 differences;
+public search68 retains57/11. Native WebView/OS/IME/provider/input, full .NET/
+SprEngine and nested-history depth65 remain open. No broad TODO is checked;
+later153–165 is separate. Earlier130–138 records remain historical.
+
 Search-profile140 development (unverified): the four official Find/Open ×
 database/selected-group commands are exposed as compact existing-menu leaves.
 Exact identities dispatch through shared page range admission, without saved
 scope UUIDs; invalid Find stays disabled while Open allows correction. See
- docs/SEARCH-PROFILE-SCOPE-COMMANDS.md; frozen130–138 remains separate.
+docs/SEARCH-PROFILE-SCOPE-COMMANDS.md; frozen130–138 remains separate.
 Native advanced-search130–138 bounded composite verification is complete; see
 docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
 and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully

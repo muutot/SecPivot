@@ -18,23 +18,23 @@ metrics and colors remain shared. ContextMenu assigns keys per enabled level;
 no CSS/token/surface is added. Actual themes/narrow/accessibility evidence is
 delegated to the next combination; see docs/MENU-ACCESS-KEYS.md.
 
-Context-menu149 theme gate (development, unverified): noninteractive separators
-use existing4px vertical spacing and1px semantic border-color, without menu-row
-chrome, a palette or new tokens. Find/Open grouping retains all dimensions and
-keyboard ownership; actual theme/narrow/scroll inspection remains pending.
+Search/menu/regex139–152 bounded composite verification is complete; see
+docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
+Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,
+ACL2, command11, replay30 and40 actual-component scenes/120 PNGs. All28 final
+gate stages have passing current/source-matched evidence; the single original
+full verify remains red. Replacement40 retains35 agreements/5 differences;
+public search68 retains57/11. Native WebView/OS/IME/provider/input, full .NET/
+SprEngine and nested-history depth65 remain open. No broad TODO is checked;
+later153–165 is separate. Earlier130–138 records remain historical.
 
-Search-profile148 theme gate (development, unverified): named profile parents,
-four concise localized child actions and a disabled empty row use the shared
-recursive ContextMenu/MenuItem. No markup-specific CSS/token/font/metric is added;
-actual multi-level mouse/key/theme/narrow rendering awaits the sole verifier.
-See docs/SEARCH-PROFILE-TOPOLOGY.md.
-
-Context-menu147 theme gate (development, unverified): recursive rows reuse the
-existing MenuItem and cascade dimensions/tokens. Cascade optics move onto a
-pointer-inert decorative pseudo-element, and content alone scrolls, following
-the existing ViewportMenuShell pattern so fixed deeper menus escape clipping.
-No new palette/font/token/row style is added. Nested keyboard/pointer ownership,
-long/narrow/liquid/resize previews remain delegated; see docs/NESTED-CONTEXT-MENUS.md.
+The139–152 visual gate preserves RadioGroup/Button/MenuItem chrome, semantic
+surface/border/scrollbar tokens, compact separators and viewport clamps.
+Recursive optics remain pointer-inert decoration while submenu-content scrolls,
+preserving deeper fixed positioning. The focus repair adds no CSS. Forty mounted
+scenes/five themes/two locales/1280-320px pass; narrow PNG inspection confirms
+wrapping and focus without horizontal overflow or reported ResizeObserver loops.
+Tall dialogs scroll; native WebView remains open.
 
 Native advanced-search130–138 bounded composite verification is complete; see
 docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures

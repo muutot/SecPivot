@@ -1019,10 +1019,12 @@ test("actual store and complete dialog carry term mode and field names through e
   h.loadSearch(named);
   h.saveSearch();
   assert.equal(get(store).general.savedSearches.at(-1).query.matchAllTerms, true);
-  h.apply();
+  await h.apply();
   assert.equal(applied[0].matchAllTerms, true);
   assert.equal(get(store).general.lastUsedSearchOptions.field, "fieldNames");
-  h.clear();
+  const nextDialog = { ...c, exports: {}, disposed: false };
+  runInNewContext(handlerCode, withDialogGuards(nextDialog));
+  nextDialog.exports.handlers.clear();
   assert.deepEqual(get(store).general.lastUsedSearchOptions, DEFAULT_SEARCH_OPTIONS);
   const bad = normalizeSettings({
     general: { savedSearches: [{ name: "Bad type", query: { ...input, matchAllTerms: "true" } }] },
@@ -1145,6 +1147,8 @@ const names = [
   "apply",
   "resetOptions",
   "clear",
+  "closeDialog",
+  "draftIdentity",
 ];
 const bodies = names.map((name) => {
   const node = ast.statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === name);
@@ -1154,6 +1158,13 @@ const bodies = names.map((name) => {
 const handlerCode = transpile(bodies.join("\n") + "\nexports.handlers={" + names.join(",") + "};");
 function withDialogGuards(context) {
   context.saveSearchProfile = saveSearchProfile;
+  context.disposed ??= false;
+  context.nativeValidating ??= false;
+  context.validationGeneration ??= 0;
+  context.validationIdentity ??= "";
+  context.nativeValidationError ??= null;
+  context.range ??= "current";
+  context.validateNativeAdvancedSearch ??= async () => null;
   context.nativeAvailable ??= false;
   Object.defineProperties(context, {
     nativeSelected: {
@@ -1200,7 +1211,7 @@ function nativeDialogFixture(available) {
   return { c, h: c.exports.handlers, writes, applied, closes: () => closes };
 }
 
-test("complete native dialog load/save/apply carries all supported flags and exact copied profile identity", () => {
+test("complete native dialog load/save/apply carries all supported flags and exact copied profile identity", async () => {
   const f = nativeDialogFixture(true),
     c = f.c;
   const profile = {
@@ -1239,7 +1250,7 @@ test("complete native dialog load/save/apply carries all supported flags and exa
   assert.equal(c.savedSearches[0].query.text, c.text);
   assert.equal(profile.query.text, "deliberate native marker");
   assert.notEqual(c.savedSearches[0].query.fields, c.fields);
-  f.h.apply();
+  await f.h.apply();
   assert.equal(f.applied.length, 1);
   assert.equal(f.closes(), 1);
   const automatic = f.writes.find((item) => item.key === "lastUsedSearchOptions").value;
@@ -1250,7 +1261,7 @@ test("complete native dialog load/save/apply carries all supported flags and exa
   assert.notEqual(automatic.fields, f.applied[0].fields);
 });
 
-test("complete dialog refuses invalid or browser-unsupported Apply/Save without writes or closing draft", () => {
+test("complete dialog refuses invalid or browser-unsupported Apply/Save without writes or closing draft", async () => {
   for (const [available, overrides] of [
     [false, { field: "password" }],
     [false, { fields: ["title", "password"], multipleFields: true }],
@@ -1264,7 +1275,7 @@ test("complete dialog refuses invalid or browser-unsupported Apply/Save without 
     const f = nativeDialogFixture(available);
     Object.assign(f.c, overrides, { saveName: "Exact" });
     f.h.saveSearch();
-    f.h.apply();
+    await f.h.apply();
     assert.deepEqual(f.writes, []);
     assert.deepEqual(f.applied, []);
     assert.equal(f.closes(), 0);
@@ -1371,7 +1382,7 @@ test("complete dialog load/reset/save/apply/clear handlers keep draft boundaries
   const savedQuery = get(appSettings).general.savedSearches.at(-1).query;
   assert.deepEqual(savedQuery.fields, ["uuid", "groupPath"]);
   assert.notEqual(savedQuery.fields, c.fields);
-  h.apply();
+  await h.apply();
   assert.equal(applied.length, 1);
   assert.equal(closed.length, 1);
   const automatic = get(appSettings).general.lastUsedSearchOptions;
@@ -1379,7 +1390,9 @@ test("complete dialog load/reset/save/apply/clear handlers keep draft boundaries
   assert.notEqual(automatic.fields, applied[0].fields);
   assert.equal(Object.hasOwn(automatic, "text"), false);
   assert.equal(Object.hasOwn(automatic, "tags"), false);
-  h.clear();
+  const clearDialog = { ...c, exports: {}, disposed: false };
+  runInNewContext(handlerCode, withDialogGuards(clearDialog));
+  clearDialog.exports.handlers.clear();
   assert.deepEqual(get(appSettings).general.lastUsedSearchOptions, DEFAULT_SEARCH_OPTIONS);
   assert.equal(cleared.length, 1);
   assert.equal(closed.length, 2);

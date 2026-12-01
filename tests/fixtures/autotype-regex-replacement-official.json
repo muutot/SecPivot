@@ -1,0 +1,322 @@
+[
+  {
+    "id": "replace-all",
+    "sequence": "{T-REPLACE-RX:#abcabc#b#X#}",
+    "expectedNative": "aXcaXc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "aXcaXc"
+  },
+  {
+    "id": "optional-delete",
+    "sequence": "{T-REPLACE-RX:#abcabc#b#}",
+    "expectedNative": "acac",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "acac"
+  },
+  {
+    "id": "empty-delete",
+    "sequence": "{T-REPLACE-RX:#abcabc#b##}",
+    "expectedNative": "acac",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "acac"
+  },
+  {
+    "id": "no-match",
+    "sequence": "{T-REPLACE-RX:#abc#z#X#}",
+    "expectedNative": "abc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "abc"
+  },
+  {
+    "id": "empty-source",
+    "sequence": "{T-REPLACE-RX:##a#X#}",
+    "expectedNative": "",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": ""
+  },
+  {
+    "id": "numbered",
+    "sequence": "{T-REPLACE-RX:#abc#(a)(b)#$2$1#}",
+    "expectedNative": "bac",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "bac"
+  },
+  {
+    "id": "braced-number",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#${1}1#}",
+    "expectedNative": "ab1c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "ab1c"
+  },
+  {
+    "id": "whole-number-zero",
+    "sequence": "{T-REPLACE-RX:#abc#b#$0#}",
+    "expectedNative": "abc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "abc"
+  },
+  {
+    "id": "leading-zero-number",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#$01#}",
+    "expectedNative": "abc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "abc"
+  },
+  {
+    "id": "long-number-literal",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#$11#}",
+    "expectedNative": "a$11c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a$11c"
+  },
+  {
+    "id": "unknown-braced-number",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#${99}#}",
+    "expectedNative": "a${{99}}c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a${99}c"
+  },
+  {
+    "id": "overflow-number",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#$999999999999999999999999999999#}",
+    "expectedNative": "a$999999999999999999999999999999c",
+    "compatible": false,
+    "difference": "Native preserves overflowing numeric tokens literally; official catches numeric parsing overflow and removes the placeholder.",
+    "expectedOfficial": ""
+  },
+  {
+    "id": "unknown-name",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#${missing}#}",
+    "expectedNative": "a${{missing}}c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a${missing}c"
+  },
+  {
+    "id": "unterminated-name",
+    "sequence": "{T-REPLACE-RX:#abc#b#${missing#}",
+    "expectedNative": null,
+    "compatible": false,
+    "difference": "Native refuses an unterminated braced replacement token; official preserves it literally.",
+    "expectedOfficial": "a${missingc"
+  },
+  {
+    "id": "trailing-dollar",
+    "sequence": "{T-REPLACE-RX:#abc#b#$#}",
+    "expectedNative": "a$c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a$c"
+  },
+  {
+    "id": "unknown-dollar",
+    "sequence": "{T-REPLACE-RX:#abc#b#$x#}",
+    "expectedNative": "a$xc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a$xc"
+  },
+  {
+    "id": "dollar",
+    "sequence": "{T-REPLACE-RX:#abc#b#$$#}",
+    "expectedNative": "a$c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a$c"
+  },
+  {
+    "id": "whole-match",
+    "sequence": "{T-REPLACE-RX:#abc#b#$&#}",
+    "expectedNative": "abc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "abc"
+  },
+  {
+    "id": "prefix",
+    "sequence": "{T-REPLACE-RX:#abc#b#$`#}",
+    "expectedNative": "aac",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "aac"
+  },
+  {
+    "id": "suffix",
+    "sequence": "{T-REPLACE-RX:#abc#b#$'#}",
+    "expectedNative": "acc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "acc"
+  },
+  {
+    "id": "input",
+    "sequence": "{T-REPLACE-RX:#abc#b#$_#}",
+    "expectedNative": "aabcc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "aabcc"
+  },
+  {
+    "id": "last-no-captures",
+    "sequence": "{T-REPLACE-RX:#abc#b#$+#}",
+    "expectedNative": "abc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "abc"
+  },
+  {
+    "id": "last-capture",
+    "sequence": "{T-REPLACE-RX:#abc#(a)(b)#$+#}",
+    "expectedNative": "bc",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "bc"
+  },
+  {
+    "id": "last-unmatched",
+    "sequence": "{T-REPLACE-RX:#a#(a)(b)?#$1/$2/$+#}",
+    "expectedNative": "a//",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a//"
+  },
+  {
+    "id": "named-number-order",
+    "sequence": "{T-REPLACE-RX:#abc#(?<named>a)(b)(?<tail>c)#$1-$2-$3-${named}-${tail}#}",
+    "expectedNative": "b-a-c-a-c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "b-a-c-a-c"
+  },
+  {
+    "id": "named-last-number-order",
+    "sequence": "{T-REPLACE-RX:#abc#(?<named>a)(b)#$+#}",
+    "expectedNative": "ac",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "ac"
+  },
+  {
+    "id": "dollar-combination",
+    "sequence": "{T-REPLACE-RX:#abc#(b)#[$$,$&,$`,$',$_,$+,$0,$1]#}",
+    "expectedNative": "a[$,b,a,c,abc,b,b,b]c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a[$,b,a,c,abc,b,b,b]c"
+  },
+  {
+    "id": "quantifier-braces",
+    "sequence": "{T-REPLACE-RX:#aaaa#a{2,3}#X#}",
+    "expectedNative": "Xa",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "Xa"
+  },
+  {
+    "id": "unicode-property",
+    "sequence": "{T-REPLACE-RX:#é中 09#\\p{L}+#X#}",
+    "expectedNative": "X 09",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "X 09"
+  },
+  {
+    "id": "unicode-capture",
+    "sequence": "{T-REPLACE-RX:#é中😀#(中)#$1$1#}",
+    "expectedNative": "é中中😀",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "é中中😀"
+  },
+  {
+    "id": "zero-width-ascii",
+    "sequence": "{T-REPLACE-RX:#ab##-#}",
+    "expectedNative": "-a-b-",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "-a-b-"
+  },
+  {
+    "id": "zero-width-unicode",
+    "sequence": "{T-REPLACE-RX:#é中##-#}",
+    "expectedNative": "-é-中-",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "-é-中-"
+  },
+  {
+    "id": "repeated-capture",
+    "sequence": "{T-REPLACE-RX:#aaa#(a)+#<$1>#}",
+    "expectedNative": "<a>",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "<a>"
+  },
+  {
+    "id": "alternation",
+    "sequence": "{T-REPLACE-RX:#a b#a|b#X#}",
+    "expectedNative": "X X",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "X X"
+  },
+  {
+    "id": "terminal-replacement-token",
+    "sequence": "{T-REPLACE-RX:#abc#b#$$1#}",
+    "expectedNative": "a$1c",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "a$1c"
+  },
+  {
+    "id": "case-insensitive",
+    "sequence": "{T-REPLACE-RX:#aA#(?i)a#X#}",
+    "expectedNative": "XX",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": "XX"
+  },
+  {
+    "id": "multiline",
+    "sequence": "{T-REPLACE-RX:#a\nb#(?m)^#>#}",
+    "expectedNative": ">a\n>b",
+    "compatible": true,
+    "difference": null,
+    "expectedOfficial": ">a\n>b"
+  },
+  {
+    "id": "unsupported-lookahead",
+    "sequence": "{T-REPLACE-RX:#abc#b(?=c)#X#}",
+    "expectedNative": null,
+    "compatible": false,
+    "difference": "Rust regex refuses .NET lookahead; official returns aXc.",
+    "expectedOfficial": "aXc"
+  },
+  {
+    "id": "unsupported-backreference",
+    "sequence": "{T-REPLACE-RX:#aa#(a)\\1#X#}",
+    "expectedNative": null,
+    "compatible": false,
+    "difference": "Rust regex refuses .NET backreferences; official returns X.",
+    "expectedOfficial": "X"
+  },
+  {
+    "id": "invalid-pattern",
+    "sequence": "{T-REPLACE-RX:#abc#[#X#}",
+    "expectedNative": null,
+    "compatible": false,
+    "difference": "Native returns a fixed refusal; official catches the regex exception and removes the placeholder.",
+    "expectedOfficial": ""
+  }
+]

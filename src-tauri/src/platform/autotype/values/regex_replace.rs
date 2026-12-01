@@ -69,7 +69,10 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
     let mut numbers = vec![0];
     for named in [false, true] {
         numbers.extend(
-            regex.capture_names().enumerate().skip(1)
+            regex
+                .capture_names()
+                .enumerate()
+                .skip(1)
                 .filter_map(|(index, name)| (name.is_some() == named).then_some(index)),
         );
     }
@@ -79,19 +82,26 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
     loop {
         // A conservative finite work admission, shared by all replacements in
         // one compilation. This is not a wall-clock deadline or heap guarantee.
-        let work = input.len().saturating_sub(cursor).saturating_add(1)
+        let work = input
+            .len()
+            .saturating_sub(cursor)
+            .saturating_add(1)
             .saturating_mul(pattern.len().max(1));
         budget.work = budget.work.saturating_add(work);
         if budget.work > MAX_WORK {
             return Err(limit());
         }
-        let Some(captures) = matches.next() else { break };
+        let Some(captures) = matches.next() else {
+            break;
+        };
         budget.matches += 1;
         if budget.matches > MAX_MATCHES {
             return Err(limit());
         }
         budget.work = budget.work.saturating_add(replacement.len());
-        if budget.work > MAX_WORK { return Err(limit()); }
+        if budget.work > MAX_WORK {
+            return Err(limit());
+        }
         let matched = captures.get(0).ok_or_else(invalid)?;
         append(&mut out, &input[cursor..matched.start()])?;
         substitute(&mut out, &replacement, &input, &regex, &captures, &numbers)?;
@@ -137,8 +147,11 @@ fn substitute(
             b'\x60' => Some(&input[..matched.start()]),
             b'\'' => Some(&input[matched.end()..]),
             b'_' => Some(input),
-            b'+' => Some(captures.get(*numbers.last().ok_or_else(invalid)?)
-                .map_or("", |value| value.as_str())),
+            b'+' => Some(
+                captures
+                    .get(*numbers.last().ok_or_else(invalid)?)
+                    .map_or("", |value| value.as_str()),
+            ),
             _ => None,
         };
         if let Some(text) = direct {
@@ -147,11 +160,15 @@ fn substitute(
             continue;
         }
         let token = if next == b'{' {
-            replacement[cursor + 1..].find('}')
+            replacement[cursor + 1..]
+                .find('}')
                 .map(|end| (cursor + 1, cursor + 1 + end, cursor + 2 + end))
         } else if next.is_ascii_digit() {
-            let end = cursor + bytes[cursor..].iter()
-                .take_while(|ch| ch.is_ascii_digit()).count();
+            let end = cursor
+                + bytes[cursor..]
+                    .iter()
+                    .take_while(|ch| ch.is_ascii_digit())
+                    .count();
             Some((cursor, end, end))
         } else {
             None

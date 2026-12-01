@@ -1,4 +1,4 @@
-# Search profile topology148–149 (development, unverified)
+# Search profile topology148–149 (bounded composite verified)
 
 More → Advanced search now presents each saved profile as one naturally sorted
 named parent, followed by its four child actions: Find in database, Find in
@@ -25,8 +25,9 @@ Recursive
 renderer keyboard/pointer/scroll ownership is described in
 NESTED-CONTEXT-MENUS.md; native Windows/WebView behavior remains unverified.
 
-The sole next-batch verifier owns actual profile-parent expansion and all four
-leaf actions, cancellation/scope/epoch/refusal, malformed/deleted/reordered names,
-disabled and empty branches, settings reload, natural ordering and long labels
-in both languages and three themes at1280/320px. Root runs no product/format
-checks; source implementation alone does not close the broad search TODO.
+The139–152 composite executes exact dispatch/source/range handlers and verifies
+named parents/four leaves/Find-Open separator/disabled-empty state/settings
+reload/natural order. Forty mounted scenes cover expansion/exact actions, long
+labels, both languages, five themes including liquid modes and1280/320px. See
+SEARCH-MENU-REGEX-VERIFICATION.md. Automatic access keys and native Windows/
+WebView remain open; no broad search TODO is checked.

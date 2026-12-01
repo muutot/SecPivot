@@ -11,9 +11,16 @@
     advancedSearchInputError,
   } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
-  import { saveSearchProfile, sortedSearchProfiles, type SearchProfileRange } from "$lib/utils/search-profiles";
+  import {
+    saveSearchProfile,
+    sortedSearchProfiles,
+    type SearchProfileRange,
+  } from "$lib/utils/search-profiles";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
-  import { validateNativeAdvancedSearch, type NativeSearchValidationError } from "$lib/services/advanced-search-validation";
+  import {
+    validateNativeAdvancedSearch,
+    type NativeSearchValidationError,
+  } from "$lib/services/advanced-search-validation";
   import {
     DEFAULT_SEARCH_OPTIONS,
     initialSearchQuery,
@@ -35,11 +42,22 @@
     onclose: () => void;
   }
 
-  let { initialQuery = null, initialProfile = null, initialRange = "current", selectedGroupName = null, onapply, onclear, onclose }: Props = $props();
+  let {
+    initialQuery = null,
+    initialProfile = null,
+    initialRange = "current",
+    selectedGroupName = null,
+    onapply,
+    onclear,
+    onclose,
+  }: Props = $props();
 
   // The dialog is mounted per open, so the query is captured once.
   // svelte-ignore state_referenced_locally
-  const captured = initialSearchQuery(initialProfile?.query ?? initialQuery, get(appSettings).general.lastUsedSearchOptions);
+  const captured = initialSearchQuery(
+    initialProfile?.query ?? initialQuery,
+    get(appSettings).general.lastUsedSearchOptions,
+  );
   // svelte-ignore state_referenced_locally
   let range = $state<SearchProfileRange>(initialRange);
   let text = $state(captured?.text ?? "");
@@ -88,13 +106,18 @@
   // svelte-ignore state_referenced_locally
   let saveName = $state(initialProfile?.name ?? "");
   const profileNameInvalid = $derived(saveName.trim().length > 128 || saveName.includes("\0"));
-  const replacingProfile = $derived(savedSearches.some((search) => search.name === saveName.trim()));
+  const replacingProfile = $derived(
+    savedSearches.some((search) => search.name === saveName.trim()),
+  );
   let nativeValidating = $state(false);
   let nativeValidationError = $state<NativeSearchValidationError | null>(null);
   let validationIdentity = $state("");
   let validationGeneration = 0;
   let disposed = false;
-  onDestroy(() => { disposed = true; validationGeneration++; });
+  onDestroy(() => {
+    disposed = true;
+    validationGeneration++;
+  });
   function closeDialog(): void {
     if (disposed) return;
     // Retire pending validation before a caller can defer the actual unmount.
@@ -103,11 +126,29 @@
     onclose();
   }
   function draftIdentity(): string {
-    return JSON.stringify({ text, tags, field, multipleFields, fields, regex, matchAllTerms,
-      caseSensitive, exclude, onlyExpired, excludeExpired, ignoreGroupSearching,
-      searchInHistory, derefData, onlyFavorites, requireQualityCheck, range });
+    return JSON.stringify({
+      text,
+      tags,
+      field,
+      multipleFields,
+      fields,
+      regex,
+      matchAllTerms,
+      caseSensitive,
+      exclude,
+      onlyExpired,
+      excludeExpired,
+      ignoreGroupSearching,
+      searchInHistory,
+      derefData,
+      onlyFavorites,
+      requireQualityCheck,
+      range,
+    });
   }
-  const visibleNativeValidationError = $derived(validationIdentity === draftIdentity() ? nativeValidationError : null);
+  const visibleNativeValidationError = $derived(
+    validationIdentity === draftIdentity() ? nativeValidationError : null,
+  );
 
   function loadSearch(search: SavedSearch): void {
     saveName = search.name;
@@ -269,13 +310,19 @@
   {#snippet children()}
     <div class="block">
       <span class="label">{t(lang, "search.range")}</span>
-      <RadioGroup size="compact" stretch={false} bind:value={range}
+      <RadioGroup
+        size="compact"
+        stretch={false}
+        bind:value={range}
         options={[
           { value: "current", label: t(lang, "search.rangeCurrent") },
           { value: "database", label: t(lang, "search.rangeDatabase") },
-          ...(selectedGroupName === null ? [] : [{ value: "selectedGroup", label: t(lang, "search.rangeSelectedGroup") }]),
+          ...(selectedGroupName === null
+            ? []
+            : [{ value: "selectedGroup", label: t(lang, "search.rangeSelectedGroup") }]),
         ]}
-        ariaLabel={t(lang, "search.range")} />
+        ariaLabel={t(lang, "search.range")}
+      />
       {#if range === "selectedGroup" && selectedGroupName !== null}
         <p class="settings-note">{t(lang, "search.rangeGroupName", { name: selectedGroupName })}</p>
       {/if}
@@ -472,7 +519,14 @@
         </p>
       {/if}
       {#if visibleNativeValidationError}
-        <p class="settings-note warn">{t(lang, visibleNativeValidationError === "regex" ? "search.nativeRegexInvalid" : "search.nativeAdvancedFailed")}</p>
+        <p class="settings-note warn">
+          {t(
+            lang,
+            visibleNativeValidationError === "regex"
+              ? "search.nativeRegexInvalid"
+              : "search.nativeAdvancedFailed",
+          )}
+        </p>
       {/if}
       <p class="settings-note">{t(lang, "search.rememberOptionsNote")}</p>
       <Button variant="field" onclick={resetOptions}>{t(lang, "search.resetOptions")}</Button>
@@ -530,7 +584,12 @@
       {t(lang, "search.clear")}
     </Button>
     <Button onclick={closeDialog}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" busy={nativeValidating} disabled={nativeValidating || Boolean(inputError) || (nativeSelected && !nativeAvailable)} onclick={apply}>{t(lang, "search.apply")}</Button>
+    <Button
+      variant="primary"
+      busy={nativeValidating}
+      disabled={nativeValidating || Boolean(inputError) || (nativeSelected && !nativeAvailable)}
+      onclick={apply}>{t(lang, "search.apply")}</Button
+    >
   {/snippet}
 </ModalShell>
 

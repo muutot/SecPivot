@@ -60,14 +60,16 @@
           submenu = ancestor;
           ancestor = submenu.parentElement?.closest<HTMLElement>(".submenu");
         }
-        const owner = submenu.parentElement?.querySelector<HTMLButtonElement>('button[role^="menuitem"]');
+        const owner = submenu.parentElement?.querySelector<HTMLButtonElement>(
+          'button[role^="menuitem"]',
+        );
         const root = submenu.closest<HTMLElement>(".viewport-menu");
         const survives = (row: HTMLButtonElement): boolean => {
           const id = row.parentElement?.dataset.submenuOwner;
           return !row.disabled && items.some((item) => item.id === id && !item.disabled);
         };
-        const next = owner && survives(owner) ? owner
-          : root && (menuItems(root).find(survives) ?? root);
+        const next =
+          owner && survives(owner) ? owner : root && (menuItems(root).find(survives) ?? root);
         if (next) {
           focusMenuItem(next);
           if (root && document.activeElement === next) {
@@ -75,11 +77,15 @@
               // Keyed row movement can drop the transferred focus to BODY.
               // Restore only this still-current transfer, never external focus.
               if (
-                items !== sourceItems || openSubmenu !== retiredPath ||
-                !root.isConnected || !next.isConnected || !root.contains(next) ||
+                items !== sourceItems ||
+                openSubmenu !== retiredPath ||
+                !root.isConnected ||
+                !next.isConnected ||
+                !root.contains(next) ||
                 document.activeElement !== document.body ||
                 (next instanceof HTMLButtonElement && !survives(next))
-              ) return;
+              )
+                return;
               focusMenuItem(next);
             });
           }
@@ -90,8 +96,10 @@
   });
 
   function expanded(path: number[]): boolean {
-    return path.length <= openSubmenu.length
-      && path.every((index, depth) => openSubmenu[depth] === index);
+    return (
+      path.length <= openSubmenu.length &&
+      path.every((index, depth) => openSubmenu[depth] === index)
+    );
   }
 
   function toggle(item: ContextMenuItem, path: number[]): void {
@@ -209,8 +217,9 @@
         || !latest || latest.item !== current.item || latest.path.length !== opened.length
         || !latest.path.every((index, depth) => index === opened[depth]))
         return;
-      const submenu = Array.from(anchor.children)
-        .find((child) => child.getAttribute("role") === "menu") as HTMLElement | undefined;
+      const submenu = Array.from(anchor.children).find(
+        (child) => child.getAttribute("role") === "menu",
+      ) as HTMLElement | undefined;
       if (submenu) focusMenuItem(menuItems(submenu)[0] ?? submenu);
     });
     return true;

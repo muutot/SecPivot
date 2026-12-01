@@ -7,10 +7,15 @@ use tauri::Manager;
 
 type Current = Arc<Mutex<Option<(uuid::Uuid, Arc<AtomicBool>)>>>;
 #[derive(Default)]
-pub(crate) struct NativeAdvancedSearchState { current: Current, validation: Arc<AtomicBool> }
+pub(crate) struct NativeAdvancedSearchState {
+    current: Current,
+    validation: Arc<AtomicBool>,
+}
 struct ValidationPermit(Arc<AtomicBool>);
 impl Drop for ValidationPermit {
-    fn drop(&mut self) { self.0.store(false, Ordering::Release); }
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
 }
 struct CallerPermit {
     id: uuid::Uuid,
@@ -19,7 +24,8 @@ struct CallerPermit {
 }
 impl NativeAdvancedSearchState {
     fn begin_validation(&self) -> Result<ValidationPermit, String> {
-        self.validation.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        self.validation
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| "ADVANCED_SEARCH_BUSY".to_owned())?;
         Ok(ValidationPermit(self.validation.clone()))
     }
@@ -82,17 +88,22 @@ fn safe_error(error: String) -> String {
 
 #[tauri::command]
 pub(crate) async fn validate_advanced_search_query(
-    window: tauri::WebviewWindow, state: tauri::State<'_, NativeAdvancedSearchState>,
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, NativeAdvancedSearchState>,
     query: crate::config::AdvancedSearchQuery,
 ) -> Result<(), String> {
     let query = crate::vault::AdvancedSearchRequest(query);
-    if window.label() != "main" { return Err("ADVANCED_SEARCH_MAIN_ONLY".into()); }
+    if window.label() != "main" {
+        return Err("ADVANCED_SEARCH_MAIN_ONLY".into());
+    }
     let permit = state.begin_validation()?;
     // Retain admission until the actual worker ends, even if its caller drops.
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
         crate::vault::validate_native_advanced_search(&query.0).map_err(safe_error)
-    }).await.map_err(|_| "ADVANCED_SEARCH_UNAVAILABLE".to_owned())?
+    })
+    .await
+    .map_err(|_| "ADVANCED_SEARCH_UNAVAILABLE".to_owned())?
 }
 
 #[tauri::command]

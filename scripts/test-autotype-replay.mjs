@@ -46,9 +46,10 @@ for (const name of [
   );
   if (name === "values") {
     for (const child of ["transforms", "regex_replace"]) {
-      const body = stripTests(
-        read(`src-tauri/src/platform/autotype/values/${child}.rs`),
-      ).replace(/^\/\/!.*\n/gm, "");
+      const body = stripTests(read(`src-tauri/src/platform/autotype/values/${child}.rs`)).replace(
+        /^\/\/!.*\n/gm,
+        "",
+      );
       const declaration = `mod ${child};`;
       assert.equal(production.split(declaration).length, 2);
       production = production.replace(declaration, () => `mod ${child} {\n${body}\n}`);
@@ -62,11 +63,13 @@ for (const name of [
     assert.equal(production.split("pub(crate) mod prompt;").length, 2);
     production = production.replace(
       "pub(crate) mod prompt;",
-      `pub(crate) mod prompt {\n${prompt}\n// PRODUCTION_PROMPT_CONTROLS\n}`,
+      () => `pub(crate) mod prompt {\n${prompt}\n// PRODUCTION_PROMPT_CONTROLS\n}`,
     );
   }
   const visibility = marker.startsWith("pub(crate) ") ? "pub(crate) " : "";
-  autotype = autotype.replace(marker, `${visibility}mod ${name} {\n${production}\n}`);
+  // Production replacement parsing contains dollar char literals. A function
+  // replacer prevents JavaScript from interpreting $'/$`/$& inside Rust bytes.
+  autotype = autotype.replace(marker, () => `${visibility}mod ${name} {\n${production}\n}`);
 }
 const focus = read("src-tauri/src/platform/focus.rs");
 const focusStart = focus.indexOf("pub(crate) fn send_text_to_foreground_admitted(");
@@ -118,12 +121,12 @@ for (const [marker, source] of [
   ["// PRODUCTION_OWNED_CLEANUP", cleanup],
 ]) {
   assert.equal(fixture.split(marker + "\n").length, 2);
-  fixture = fixture.replace(marker + "\n", adapt(source) + "\n");
+  fixture = fixture.replace(marker + "\n", () => adapt(source) + "\n");
 }
 const controls = fixture.match(/\/\/ BEGIN_PROMPT_CONTROLS\n([^]*?)\/\/ END_PROMPT_CONTROLS/)?.[1];
 assert(controls);
 assert.equal(fixture.split("// PRODUCTION_PROMPT_CONTROLS").length, 2);
-fixture = fixture.replace("// PRODUCTION_PROMPT_CONTROLS", controls);
+fixture = fixture.replace("// PRODUCTION_PROMPT_CONTROLS", () => controls);
 fixture = fixture.replace(/\/\/ BEGIN_PROMPT_CONTROLS\n[^]*?\/\/ END_PROMPT_CONTROLS/, "");
 const lockBytes = readFileSync(join(root, "src-tauri/Cargo.lock"));
 const lock = lockBytes.toString("utf8").replaceAll("\r\n", "\n");

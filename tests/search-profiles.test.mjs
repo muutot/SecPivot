@@ -34,7 +34,31 @@ function handlers(file, names) {
 const pageHandlers = handlers("../src/routes/+page.svelte", [
   "openAdvancedSearch",
   "handleSearchMenuAction",
+  "advancedSearchDraftCurrent",
+  "confirmAdvancedSearch",
+  "clearAdvancedSearchDraft",
+  "closeAdvancedSearchDraft",
+  "applyAdvancedSearchRange",
 ]);
+const pageSource = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8");
+const pageAst = ts.createSourceFile(
+  "page.ts",
+  pageSource.match(/<script lang="ts">([^]*?)<\/script>/)[1],
+  ts.ScriptTarget.Latest,
+  true,
+);
+const retirementEffect = pageAst.statements.find(
+  (n) =>
+    ts.isExpressionStatement(n) &&
+    ts.isCallExpression(n.expression) &&
+    n.expression.expression.getText(pageAst) === "$effect" &&
+    n.getText(pageAst).includes("!advancedSearchDraftCurrent(draft)"),
+);
+assert(retirementEffect);
+const retirementCode = ts.transpileModule(
+  "exports.invalidate=" + retirementEffect.expression.arguments[0].getText(pageAst),
+  { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+).outputText;
 function pageFixture(searches = [profile("Work 2"), profile("Work 10")]) {
   const writes = [],
     context = {
@@ -54,13 +78,72 @@ function pageFixture(searches = [profile("Work 2"), profile("Work 10")]) {
       appSettings: { updateGeneral: (key, value) => writes.push({ key, value }) },
       search: "existing toolbar",
       advancedQuery: query({ text: "applied before" }),
-      advancedSearchProfile: null,
-      advancedSearchOpen: false,
+      advancedSearchDraft: null,
+      currentVaultSessionId: "session-A",
+      currentVaultEpoch: Symbol("epoch-A"),
+      selectedGroup: "synthetic-current-group",
+      treeIndex: {
+        groupByUuid: new Map([
+          ["synthetic-current-group", {}],
+          ["other-group", {}],
+        ]),
+      },
       browseGroup: "synthetic-current-group",
     };
+  context.view = { sessionId: context.currentVaultSessionId };
+  context.sessionView = { capture: () => context.view, isCurrent: (view) => view === context.view };
+  context.vault = { getSessionEpoch: () => context.currentVaultEpoch };
+  Object.defineProperties(context, {
+    advancedSearchOpen: { get: () => context.advancedSearchDraft !== null },
+    advancedSearchProfile: { get: () => context.advancedSearchDraft?.profile ?? null },
+  });
   runInNewContext(pageHandlers, context);
+  runInNewContext(retirementCode, context);
   return { context, writes, run: (id) => context.exports.handleSearchMenuAction(id) };
 }
+
+test("complete page retirement effect clears obsolete symbol/view drafts and preserves current revision drafts", () => {
+  for (const replace of [
+    (c) => {
+      c.currentVaultEpoch = Symbol("new");
+    },
+    (c) => {
+      c.currentVault = null;
+    },
+    (c) => {
+      c.view = { sessionId: "session-A" };
+    },
+    (c) => {
+      c.currentVaultSessionId = "session-B";
+    },
+  ]) {
+    const f = pageFixture(),
+      c = f.context;
+    c.exports.openAdvancedSearch();
+    const stale = c.advancedSearchDraft;
+    replace(c);
+    c.exports.invalidate();
+    assert.equal(c.advancedSearchDraft, null);
+    assert.equal(f.writes.length, 0);
+    assert.equal(c.exports.confirmAdvancedSearch(query(), "database", stale), false);
+  }
+  const f = pageFixture(),
+    c = f.context;
+  c.exports.openAdvancedSearch();
+  const current = c.advancedSearchDraft;
+  c.currentVault = { revision: 8 };
+  c.exports.invalidate();
+  assert.equal(c.advancedSearchDraft, current);
+  c.exports.openAdvancedSearch();
+  const newer = c.advancedSearchDraft;
+  c.exports.closeAdvancedSearchDraft(current);
+  c.exports.invalidate();
+  assert.equal(c.advancedSearchDraft, newer);
+  assert.match(
+    pageSource,
+    /\{#each advancedSearchDraft \? \[advancedSearchDraft\] : \[\] as draft \(draft\)\}/,
+  );
+});
 
 test("exact profile saving updates one identity and clones complete finite query arrays", () => {
   const initial = [profile("Work"), profile("work")],
@@ -134,7 +217,14 @@ test("natural display sorting leaves persisted order and exact JSON action ident
     assert.deepEqual(original, before);
   }
   for (const p of original) {
-    for (const action of ["run", "open"]) {
+    for (const action of [
+      "run",
+      "open",
+      "findDatabase",
+      "findGroup",
+      "openDatabase",
+      "openGroup",
+    ]) {
       const id = profiles.searchProfileAction(p.name, action);
       assert.equal(profiles.findSearchProfileAction(original, id).profile, p);
       assert.equal(profiles.findSearchProfileAction(original, id).action, action);
@@ -148,6 +238,155 @@ test("natural display sorting leaves persisted order and exact JSON action ident
       assert.equal(profiles.findSearchProfileAction([...original].reverse(), id).profile, p);
       assert.equal(profiles.findSearchProfileAction(original, id + "forged"), null);
     }
+  }
+});
+
+test("all four scoped profile actions separate immediate Find from captured Open drafts", () => {
+  for (const action of ["findDatabase", "findGroup", "openDatabase", "openGroup"]) {
+    const f = pageFixture(),
+      c = f.context;
+    c.selectedGroup = "other-group";
+    const before = c.advancedQuery;
+    const chosen = c.settings.general.savedSearches[0];
+    assert(f.run(profiles.searchProfileAction(chosen.name, action)));
+    const database = action.endsWith("Database");
+    if (action.startsWith("find")) {
+      assert.equal(c.browseGroup, database ? null : "other-group");
+      assert.equal(c.search, "");
+      assert.deepEqual(clone(c.advancedQuery), chosen.query);
+      assert.notEqual(c.advancedQuery, chosen.query);
+      assert.equal(f.writes.length, 1);
+      assert(!Object.hasOwn(f.writes[0].value, "text"));
+      assert.equal(c.advancedSearchDraft, null);
+    } else {
+      assert.equal(c.advancedQuery, before);
+      assert.equal(c.browseGroup, "synthetic-current-group");
+      assert.equal(f.writes.length, 0);
+      assert.equal(c.advancedSearchDraft.range, database ? "database" : "selectedGroup");
+      assert.equal(c.advancedSearchDraft.groupUuid, "other-group");
+      assert.equal(c.advancedSearchDraft.epoch, c.currentVaultEpoch);
+      assert.notEqual(c.advancedSearchDraft.profile.query, chosen.query);
+    }
+  }
+});
+
+test("actual draft callbacks require exact draft, continuous view and symbol epoch after close/reopen/ABA", () => {
+  for (const retire of [
+    (c) => c.exports.closeAdvancedSearchDraft(c.advancedSearchDraft),
+    (c) => c.exports.openAdvancedSearch(),
+    (c) => {
+      c.currentVaultEpoch = Symbol("replacement");
+    },
+    (c) => {
+      c.view = { sessionId: "session-B" };
+      c.view = { sessionId: "session-A" };
+    },
+    (c) => {
+      c.currentVaultSessionId = "session-B";
+    },
+    (c) => {
+      c.currentVault = null;
+    },
+  ]) {
+    const f = pageFixture(),
+      c = f.context;
+    c.exports.openAdvancedSearch();
+    const old = c.advancedSearchDraft;
+    retire(c);
+    const newer = c.advancedSearchDraft;
+    const before = c.advancedQuery;
+    assert.equal(c.exports.confirmAdvancedSearch(query(), "database", old), false);
+    assert.equal(c.exports.clearAdvancedSearchDraft(old), false);
+    assert.equal(c.advancedQuery, before);
+    assert.equal(f.writes.length, 0);
+    c.exports.closeAdvancedSearchDraft(old);
+    if (newer !== old) assert.equal(c.advancedSearchDraft, newer);
+  }
+});
+
+test("captured current/selected groups refuse deletion and preserve scope while ordinary revisions remain usable", () => {
+  for (const range of ["current", "selectedGroup"]) {
+    const f = pageFixture(),
+      c = f.context;
+    c.selectedGroup = "other-group";
+    c.exports.openAdvancedSearch(null, range);
+    const draft = c.advancedSearchDraft;
+    c.selectedGroup = "synthetic-current-group";
+    c.browseGroup = "other-group";
+    c.currentVault = { ...c.currentVault, revision: 8 };
+    assert(c.exports.advancedSearchDraftCurrent(draft));
+    const captured = range === "current" ? "synthetic-current-group" : "other-group";
+    c.treeIndex.groupByUuid.delete(captured);
+    const before = c.advancedQuery;
+    assert.equal(c.exports.confirmAdvancedSearch(query(), range, draft), false);
+    assert.equal(c.advancedQuery, before);
+    c.treeIndex.groupByUuid.set(captured, {});
+    assert.equal(c.exports.confirmAdvancedSearch(query(), range, draft), true);
+    assert.equal(c.browseGroup, captured);
+  }
+});
+
+test("busy/reload/close refusal retains exact draft and allows retry; invalid ranges never widen scope", () => {
+  for (const key of ["busy", "$fileReloadApplying", "closePending"]) {
+    const f = pageFixture(),
+      c = f.context;
+    c.isVaultClosePending = () => c.closePending;
+    c.exports.openAdvancedSearch();
+    const draft = c.advancedSearchDraft;
+    c[key] = true;
+    assert.equal(c.exports.confirmAdvancedSearch(query(), "database", draft), false);
+    assert.equal(c.exports.clearAdvancedSearchDraft(draft), false);
+    assert.equal(c.advancedSearchDraft, draft);
+    c[key] = false;
+    assert.equal(c.exports.confirmAdvancedSearch(query(), "invalid-range", draft), false);
+    assert.equal(c.browseGroup, "synthetic-current-group");
+    assert.equal(c.exports.confirmAdvancedSearch(query(), "database", draft), true);
+    assert.equal(c.browseGroup, null);
+  }
+  const f = pageFixture(),
+    c = f.context;
+  c.selectedGroup = null;
+  assert(f.run(profiles.searchProfileAction("Work 2", "findGroup")));
+  assert.equal(f.writes.length, 0);
+  assert(f.run(profiles.searchProfileAction("Work 2", "openGroup")));
+  assert.equal(c.advancedSearchDraft, null);
+});
+
+test("named parents own exact four leaf IDs and noninteractive Find/Open separator including empty lists", () => {
+  for (const locale of ["en", "zh-CN"]) {
+    const input = {
+      savedSearches: [profile("Work 10"), profile("Work 2")],
+      canSearch: true,
+      canSearchSelectedGroup: true,
+      nativeSearchAvailable: true,
+      busy: false,
+      locale,
+    };
+    const searchMenu = buildToolbarMenuItems(input).find((i) => i.id === "search");
+    const parents = searchMenu.children.filter((i) => i.children);
+    assert.deepEqual(
+      parents.map((i) => i.label),
+      ["Work 2", "Work 10"],
+    );
+    for (const parent of parents) {
+      assert.equal(profiles.findSearchProfileAction(input.savedSearches, parent.id), null);
+      assert.deepEqual(
+        parent.children.map(
+          (i) => profiles.findSearchProfileAction(input.savedSearches, i.id).action,
+        ),
+        ["findDatabase", "findGroup", "openDatabase", "openGroup"],
+      );
+      assert.deepEqual(
+        parent.children.map((i) => Boolean(i.separatorBefore)),
+        [false, false, true, false],
+      );
+      assert(parent.children.every((i) => !i.disabled));
+    }
+    const empty = buildToolbarMenuItems({ ...input, savedSearches: [] }).find(
+      (i) => i.id === "search",
+    );
+    const note = empty.children.find((i) => i.id === "search-no-profiles");
+    assert(note?.disabled && !note.children);
   }
 });
 
@@ -171,15 +410,17 @@ test("view search menu gates run/open independently and uses natural exact-name 
     };
   const menu = buildToolbarMenuItems(input).find((i) => i.id === "search");
   assert(menu);
-  const children = menu.children,
-    byId = (id) => children.find((i) => i.id === id);
-  assert(
-    children.findIndex((i) => i.id === profiles.searchProfileAction("Work 2", "run")) <
-      children.findIndex((i) => i.id === profiles.searchProfileAction("Work 10", "run")),
-  );
+  const children = menu.children;
+  const parent = (name) =>
+    children.find((i) => i.id === "search-profile-menu:" + JSON.stringify(name));
+  const byId = (name, action) =>
+    parent(name).children.find((i) => i.id === profiles.searchProfileAction(name, action));
+  assert(children.indexOf(parent("Work 2")) < children.indexOf(parent("Work 10")));
   for (const name of ["Invalid", "Native"]) {
-    assert.equal(byId(profiles.searchProfileAction(name, "run")).disabled, true);
-    assert.equal(byId(profiles.searchProfileAction(name, "open")).disabled, false);
+    assert.equal(byId(name, "findDatabase").disabled, true);
+    assert.equal(byId(name, "openDatabase").disabled, false);
+    assert.equal(byId(name, "findGroup").disabled, true);
+    assert.equal(byId(name, "openGroup").disabled, true);
   }
   for (const flags of [{ busy: true }, { canSearch: false }]) {
     const guarded = buildToolbarMenuItems({ ...input, ...flags }).find((i) => i.id === "search");

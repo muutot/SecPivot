@@ -5,7 +5,8 @@ import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
 
 /** Search range is transient page state, never part of a persisted profile. */
 export type SearchProfileRange = "current" | "database" | "selectedGroup";
-export type SearchProfileCommand = "run" | "open" | "findDatabase" | "findGroup" | "openDatabase" | "openGroup";
+export type SearchProfileCommand =
+  "run" | "open" | "findDatabase" | "findGroup" | "openDatabase" | "openGroup";
 
 /** Snapshot the complete supported query without sharing a mutable scope array. */
 export function copySearchProfileQuery(query: AdvancedSearchQuery): AdvancedSearchQuery {
@@ -32,11 +33,21 @@ export function searchProfileAction(name: string, action: SearchProfileCommand):
   return `search-profile-${action}:${JSON.stringify(name)}`;
 }
 
-export function findSearchProfileAction(searches: readonly SavedSearch[], id: string): {
+export function findSearchProfileAction(
+  searches: readonly SavedSearch[],
+  id: string,
+): {
   action: SearchProfileCommand;
   profile: SavedSearch;
 } | null {
-  for (const action of ["run", "open", "findDatabase", "findGroup", "openDatabase", "openGroup"] as const) {
+  for (const action of [
+    "run",
+    "open",
+    "findDatabase",
+    "findGroup",
+    "openDatabase",
+    "openGroup",
+  ] as const) {
     if (!id.startsWith(`search-profile-${action}:`)) continue;
     const profile = searches.find((search) => searchProfileAction(search.name, action) === id);
     return profile ? { action, profile } : null;

@@ -1,4 +1,4 @@
-# Native search validation142–144 (development, unverified)
+# Native search validation142–144 (bounded composite verified)
 
 Native-only advanced queries now pass the actual Rust matcher admission before
 the dialog applies them. `validate_advanced_search_query` is main-only and uses
@@ -44,7 +44,16 @@ Direct menu Find retains native matching's existing rejection/error path; explic
 named Save retains its own frontend syntax gate and can store a native-unsupported
 expression for later correction. Only dialog Apply gains this prevalidation.
 No schema/setting, vault/provider/clipboard/input operation, CSS or token is added.
-The next batch verifier will exercise exact matcher/command worker ownership,
-bounded regex/terms, main refusal, service timeout/categories and actual pending/
-edit/cancel/close/stale-dialog behavior. Root ran no product/format checks.
-This development is outside frozen130–138. No TODO is checked.
+The139–152 composite exercises exact matcher admission without database access,
+complete command module with real Tokio running/queued abort and worker-held
+panic/admission controls. Seven renderer groups execute actual dialog functions
+and the complete service: all17 draft changes, concurrent Apply, fixed errors/
+retry, synchronous Cancel/Clear/Apply retirement, delayed unmount/reentry,
+1500ms timeout, browser refusal and late completion. Mounted scenes also cover
+native rejection/retry and delayed-unmount Cancel.
+
+Retired nativeValidating can remain true. Disposed/generation guards make that
+state inert: no action, feedback or remembered options are published. Retirement
+does not cancel/release the worker. This is not a live busy-state or preference/
+filter vulnerability. See SEARCH-MENU-REGEX-VERIFICATION.md. Native IPC/WebView
+and production queue/CPU behavior remain open; no broad TODO is checked.

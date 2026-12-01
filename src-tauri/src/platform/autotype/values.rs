@@ -3,8 +3,8 @@
 use super::{escape_value, AutotypeError};
 use zeroize::Zeroizing;
 
-mod transforms;
 mod regex_replace;
+mod transforms;
 
 const MAX_EXPANDED_BYTES: usize = 256 * 1024;
 const MAX_PLACEHOLDERS: usize = 1024;

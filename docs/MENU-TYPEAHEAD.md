@@ -1,4 +1,4 @@
-# Menu typeahead150 (development, unverified)
+# Menu typeahead150 (bounded composite verified)
 
 The shared viewport-menu keyboard owner now accepts printable, unmodified
 characters as label prefixes at the current menu level. It focuses the first
@@ -26,9 +26,10 @@ logging or new IPC is added. Existing focus/nearest scrolling/Tab/outside and
 one-layer Escape ownership remain shared. CSS, fonts, chrome and theme tokens
 stay unchanged. Large-profile menus gain navigation without extra controls.
 
-The designated combined verifier must exercise current-level/disabled/separator
-filtering, fresh/continued/repeated prefixes,128-unit and timeout boundaries,
-Unicode/NFC/case labels, misses, modifier/IME/control refusal, native activation,
-level/close/disposal reset and focus scrolling with actual named-profile menus.
-Retain existing menu shortcut/list/dialog regressions. Root runs no product
-or formatter checks; real Windows/WebView/IME behavior remains unverified.
+Five added groups execute the actual keyboard owner with visible-label DOM
+seams: current-level filtering/cycles, NFC/case/Chinese/emoji,750ms/128-unit
+limits, resets and modifier/IME/control/miss boundaries. Forty mounted scenes
+exercise typeahead/scrolling in actual profile/recursive menus with activation/
+Tab/Escape ownership. Existing shortcuts/list/dialog regressions pass in1096
+frontend tests. See SEARCH-MENU-REGEX-VERIFICATION.md. Real Windows/WebView/IME
+and automatic access-key assignment remain open.

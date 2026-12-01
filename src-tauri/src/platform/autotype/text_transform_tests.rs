@@ -292,3 +292,141 @@ fn conversion_allocation_and_placeholder_bounds_refuse_large_expansion() {
     let sequence = format!("{{T-CONV:|{}|hex|}}", "{USERNAME}".repeat(1024));
     assert!(projected(&sequence, "x").is_err());
 }
+
+#[test]
+fn regex_replacement_vectors_execute_complete_official_bodies_with_declared_differences() {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Case {
+        id: String,
+        sequence: String,
+        expected_native: Option<String>,
+        expected_official: String,
+        compatible: bool,
+        difference: Option<String>,
+    }
+    let cases: Vec<Case> = serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/autotype-regex-replacement-official.json"
+    ))
+    .unwrap();
+    assert_eq!(cases.len(), 40);
+    let mut counts = (0, 0);
+    for case in cases {
+        let result = projected(&case.sequence, "unused");
+        match &case.expected_native {
+            Some(expected) => assert_eq!(result.unwrap(), *expected, "{}", case.id),
+            None => assert!(
+                matches!(result, Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_TRANSFORM_INVALID"),
+                "{}",
+                case.id
+            ),
+        }
+        if case.compatible {
+            assert_eq!(
+                case.expected_native.unwrap(),
+                case.expected_official.replace('{', "{{").replace('}', "}}")
+            );
+            assert!(case.difference.is_none());
+            counts.0 += 1;
+        } else {
+            assert!(case
+                .difference
+                .as_ref()
+                .is_some_and(|value| !value.is_empty()));
+            counts.1 += 1;
+        }
+    }
+    assert_eq!(counts, (35, 5));
+}
+
+#[test]
+fn regex_replacement_finishes_parameter_syntax_before_resolving_or_expanding_injection() {
+    for (sequence, expected_calls) in [
+        ("{T-REPLACE-RX:axaxaxa}", 0),
+        ("{T-REPLACE-RX:|{USERNAME}|x|x|extra}", 0),
+        ("{T-REPLACE-RX:|{USERNAME}|x|missing}", 0),
+        ("{T-REPLACE-RX:|{HMACOTP}|x|X|}", 0),
+        ("{T-REPLACE-RX:|{USERNAME}|{HMACOTP}|X|}", 1),
+        ("{T-REPLACE-RX:|{USERNAME}|x|{HMACOTP}|}", 1),
+    ] {
+        let mut calls = 0;
+        assert!(
+            values::expand_values(sequence, |_| {
+                calls += 1;
+                Ok(Some("Public fixture".into()))
+            })
+            .is_err(),
+            "{sequence}"
+        );
+        assert_eq!(calls, expected_calls, "{sequence}");
+    }
+    let mut calls = Vec::new();
+    let out = values::expand_values(
+        "{T-REPLACE-RX:|{USERNAME}|{S:Pattern}|{S:Replacement}|}",
+        |name| {
+            calls.push(name.to_owned());
+            Ok(match name {
+                "USERNAME" => Some("x|{ENTER}{HMACOTP}".into()),
+                "S:Pattern" => Some("x".into()),
+                "S:Replacement" => Some("{TAB}|$&".into()),
+                _ => None,
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(calls, ["USERNAME", "S:Pattern", "S:Replacement"]);
+    let context = AutotypeContext {
+        username: String::new(),
+        password: String::new(),
+        title: String::new(),
+        url: String::new(),
+        notes: String::new(),
+        password_reference_used: false,
+    };
+    assert_eq!(
+        parse_sequence(&out, &context).unwrap(),
+        vec![AutotypeToken::Text("{TAB}|x|{ENTER}{HMACOTP}".into())]
+    );
+}
+
+#[test]
+fn regex_replacement_enforces_shared_match_work_output_and_placeholder_budgets() {
+    let transform = "{T-REPLACE-RX:|{USERNAME}|x|y|}";
+    assert_eq!(
+        projected(transform, &"x".repeat(1024)).unwrap(),
+        "y".repeat(1024)
+    );
+    assert!(projected(transform, &"x".repeat(1025)).is_err());
+    assert_eq!(
+        projected(&transform.repeat(2), &"x".repeat(512))
+            .unwrap()
+            .len(),
+        1024
+    );
+    assert!(projected(&transform.repeat(2), &"x".repeat(513)).is_err());
+    let max = 256 * 1024;
+    assert_eq!(
+        projected("{T-REPLACE-RX:|{USERNAME}|z|X|}", &"a".repeat(max))
+            .unwrap()
+            .len(),
+        max
+    );
+    assert!(projected("X{T-REPLACE-RX:|{USERNAME}|z|X|}", &"a".repeat(max)).is_err());
+    assert!(projected("{T-REPLACE-RX:|{USERNAME}|z|X|}", &"{".repeat(max / 2 + 1)).is_err());
+    let expensive = format!("{{T-REPLACE-RX:|{{USERNAME}}|{}|X|}}", "z".repeat(64));
+    assert!(projected(&expensive, &"a".repeat(max)).is_err());
+    let shared_work = format!("{{T-REPLACE-RX:|{{USERNAME}}|{}|X|}}", "z".repeat(64));
+    assert!(projected(&shared_work, &"a".repeat(max / 2)).is_ok());
+    assert!(projected(&shared_work.repeat(2), &"a".repeat(max / 2)).is_err());
+    for pattern in [
+        "z".repeat(4097),
+        "(a)".repeat(65),
+        format!("{}a{}", "(".repeat(33), ")".repeat(33)),
+    ] {
+        assert!(projected(&format!("{{T-REPLACE-RX:|a|{pattern}|X|}}"), "unused").is_err());
+    }
+    let allowed = format!("{{T-REPLACE-RX:|{}|z|X|}}", "{USERNAME}".repeat(1023));
+    let refused = format!("{{T-REPLACE-RX:|{}|z|X|}}", "{USERNAME}".repeat(1024));
+    assert_eq!(projected(&allowed, "a").unwrap().len(), 1023);
+    assert!(projected(&refused, "a").is_err());
+}

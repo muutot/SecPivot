@@ -52,6 +52,21 @@ assert(ids && ts.isPropertyAssignment(ids));
 const pageCode = transpile(
   `exports.context=${context.initializer.arguments[0].getText(ast)};exports.ids=${ids.initializer.getText(ast)};`,
 );
+const rangeHandler = ast.statements.find(
+  (n) => ts.isFunctionDeclaration(n) && n.name?.text === "applyAdvancedSearchRange",
+);
+const subtree = declarations.find((n) => n.name.getText(ast) === "selectedSubtree");
+const binHandler = ast.statements.find(
+  (n) => ts.isFunctionDeclaration(n) && n.name?.text === "groupInBin",
+);
+assert(rangeHandler && binHandler && subtree && ts.isCallExpression(subtree.initializer));
+const rangeCode = transpile(
+  rangeHandler.getText(ast) +
+    "\n" +
+    binHandler.getText(ast) +
+    "\nexports.applyRange=applyAdvancedSearchRange;exports.subtree=" +
+    subtree.initializer.arguments[0].getText(ast),
+);
 const filterSource = readFileSync("src/lib/composables/useEntryFilter.svelte.ts", "utf8");
 const filterCode = transpile(
   compileModule(
@@ -149,7 +164,7 @@ function fixture(t) {
         return c.currentVault;
       },
       selectedSubtree: () => c.subtree,
-      selectedGroup: () => "selected",
+      selectedGroup: () => c.browseGroup ?? "selected",
       search: () => c.searchText,
       advancedQuery: () => c.advancedQuery,
       advancedEntryIds: () => c.exports.ids(),
@@ -280,4 +295,71 @@ test("genuine pending/error/unsupported/replaced/late controller state never sup
   await f.settle();
   assert.deepEqual(f.ids(), []);
   assert(f.cancelled.includes(old.id) && f.cancelled.includes(late.id));
+});
+
+test("actual page range admission and subtree compose with full public/native filter including descendants and bin policy", async (t) => {
+  const profiles = await import("../src/lib/utils/search-profiles.ts");
+  for (const native of [false, true]) {
+    const f = fixture(t),
+      c = f.c,
+      selected = c.currentVault.root.children[0];
+    const child = group("child", [row("descendant", "Alpha")]);
+    selected.children = [child];
+    const bin = group("bin", [row("bin-id", "Alpha")]);
+    bin.isRecycleBin = true;
+    bin.children = [group("bin-child", [row("bin-child-id", "Alpha")])];
+    c.currentVault.root.children.push(bin);
+    c.treeIndex = tree.buildVaultTreeIndex(c.currentVault.root);
+    c.allGroups = c.treeIndex.groups;
+    c.browseGroup = "selected";
+    c.selectedGroup = "outside";
+    c.copySearchProfileQuery = profiles.copySearchProfileQuery;
+    c.advancedSearchInputError = search.advancedSearchInputError;
+    c.collectGroups = tree.collectGroups;
+    c.search = "toolbar-old";
+    runInNewContext(rangeCode, c);
+    Object.defineProperty(c, "subtree", { get: () => c.exports.subtree() });
+    const allIds = ["a", "b", "descendant", "hidden-id", "outside-id", "bin-id", "bin-child-id"];
+    let dispatchCount = 0;
+    const apply = async (range, target) => {
+      const q = {
+        ...DEFAULT_SEARCH_OPTIONS,
+        text: native ? "native marker" : "Alpha",
+        tags: "",
+        field: native ? "password" : "title",
+      };
+      assert(c.exports.applyRange(q, range, target));
+      assert.equal(c.search, "");
+      assert.notEqual(c.advancedQuery, q);
+      if (native) {
+        f.update();
+        const req = await f.dispatched(++dispatchCount);
+        req.resolve({ revision: 7, entryIds: allIds });
+        await f.settle();
+      } else f.refresh();
+      return f.ids();
+    };
+    assert.deepEqual(
+      await apply("current", "selected"),
+      native ? ["a", "b", "descendant"] : ["a", "descendant"],
+    );
+    assert.equal(
+      c.selectedGroup,
+      "outside",
+      "Current binds browse scope independently of highlighted tree group",
+    );
+    assert.deepEqual(
+      await apply("database", null),
+      native ? ["a", "b", "descendant", "outside-id"] : ["a", "descendant", "outside-id"],
+    );
+    assert.equal(c.browseGroup, null);
+    assert.equal(c.selectedGroup, null);
+    assert.deepEqual(await apply("selectedGroup", "bin"), ["bin-id", "bin-child-id"]);
+    assert.equal(c.selectedGroup, "bin");
+    const before = c.advancedQuery;
+    c.treeIndex.groupByUuid.delete("selected");
+    assert.equal(c.exports.applyRange(before, "selectedGroup", "selected"), false);
+    assert.equal(c.advancedQuery, before);
+    assert.equal(c.browseGroup, "bin");
+  }
 });

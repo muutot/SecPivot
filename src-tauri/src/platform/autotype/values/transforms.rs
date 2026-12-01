@@ -30,7 +30,9 @@ pub(super) fn part(
     Err(invalid())
 }
 
-pub(super) fn read_separator(chars: &mut impl Iterator<Item = char>) -> Result<char, AutotypeError> {
+pub(super) fn read_separator(
+    chars: &mut impl Iterator<Item = char>,
+) -> Result<char, AutotypeError> {
     let separator = chars.next().ok_or_else(invalid)?;
     if separator.is_ascii_alphanumeric()
         || separator.is_whitespace()
@@ -158,7 +160,11 @@ pub(super) fn replacement_value(
 }
 
 #[derive(Clone, Copy)]
-enum ParameterSyntax { Text, Regex, Replacement }
+enum ParameterSyntax {
+    Text,
+    Regex,
+    Replacement,
+}
 
 fn parameter(
     source: &str,
@@ -177,12 +183,21 @@ fn parameter(
                 out.push_str("${");
                 let mut closed = false;
                 for inner in chars.by_ref() {
-                    if inner == '{' { return Err(invalid()); }
+                    if inner == '{' {
+                        return Err(invalid());
+                    }
                     out.push(inner);
-                    if out.len() > MAX_EXPANDED_BYTES { return Err(limit()); }
-                    if inner == '}' { closed = true; break; }
+                    if out.len() > MAX_EXPANDED_BYTES {
+                        return Err(limit());
+                    }
+                    if inner == '}' {
+                        closed = true;
+                        break;
+                    }
                 }
-                if !closed { return Err(invalid()); }
+                if !closed {
+                    return Err(invalid());
+                }
             }
             '{' if chars.peek() == Some(&'{') => {
                 chars.next();
@@ -211,17 +226,23 @@ fn parameter(
                 // Retain regex repetition/property braces as pattern syntax;
                 // missing ordinary/custom/reference fields still refuse.
                 if matches!(syntax, ParameterSyntax::Regex)
-                    && ((!name.is_empty() && name.bytes().all(|ch| ch.is_ascii_digit() || ch == b','))
-                        || out.ends_with("\\p") || out.ends_with("\\P"))
+                    && ((!name.is_empty()
+                        && name.bytes().all(|ch| ch.is_ascii_digit() || ch == b','))
+                        || out.ends_with("\\p")
+                        || out.ends_with("\\P"))
                 {
                     out.push('{');
                     out.push_str(&name);
                     out.push('}');
-                    if out.len() > MAX_EXPANDED_BYTES { return Err(limit()); }
+                    if out.len() > MAX_EXPANDED_BYTES {
+                        return Err(limit());
+                    }
                     continue;
                 }
                 *count += 1;
-                if *count > MAX_PLACEHOLDERS { return Err(limit()); }
+                if *count > MAX_PLACEHOLDERS {
+                    return Err(limit());
+                }
                 let value = Zeroizing::new(resolve(&name)?.ok_or_else(invalid)?);
                 if out.len().saturating_add(value.len()) > MAX_EXPANDED_BYTES {
                     return Err(limit());

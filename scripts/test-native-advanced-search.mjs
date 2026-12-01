@@ -16,7 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 assert.equal(process.argv.length, 2);
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const module = read("src-tauri/src/commands/advanced_search.rs");
-assert.equal((module.match(/#\[tauri::command\]/g) || []).length, 2);
+assert.equal((module.match(/#\[tauri::command\]/g) || []).length, 3);
 const body = module.replaceAll("#[tauri::command]\n", "").replaceAll("tauri::", "crate::tauri::");
 let fixture = read("tests/fixtures/native-advanced-search.rs");
 assert.equal(fixture.split("// PRODUCTION_ADVANCED_SEARCH_MODULE").length, 2);

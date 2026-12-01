@@ -33,6 +33,9 @@ class Element {
       ...child.querySelectorAll(),
     ]);
   }
+  querySelector(selector) {
+    return selector === ".label" && this.label !== undefined ? { textContent: this.label } : null;
+  }
   focus() {
     this.ownerDocument.activeElement = this;
     this.ownerDocument.emit("focusin", { target: this });
@@ -63,10 +66,14 @@ function fixture() {
   invoker.focus();
   const root = new Element(doc, "menu", doc.body);
   const first = new Element(doc, "menuitemcheckbox", root);
-  new Element(doc, "menuitem", root, true);
+  const disabled = new Element(doc, "menuitem", root, true);
   const last = new Element(doc, "menuitem", root);
   const nested = new Element(doc, "menu", root);
   const child = new Element(doc, "menuitem", nested);
+  first.label = "Alpha";
+  disabled.label = "Albatross";
+  last.label = "Alpine";
+  child.label = "项目 3";
   let closes = 0;
   const attach = (navigate) => attachMenuKeyboard(root, () => closes++, navigate);
   function key(key, extras = {}) {
@@ -86,8 +93,158 @@ function fixture() {
     doc.emit("keydown", event);
     return event;
   }
-  return { doc, root, invoker, first, last, child, attach, key, closes: () => closes };
+  return { doc, root, invoker, first, last, child, disabled, attach, key, closes: () => closes };
 }
+
+test("typeahead searches visible labels in the active level and repeated letters cycle enabled rows", () => {
+  const f = fixture(),
+    dispose = f.attach();
+  f.first.textContent = "Alpha Ctrl+Q";
+  try {
+    assert.equal(f.key("a").defaultPrevented, true);
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("a");
+    assert.equal(f.doc.activeElement, f.first);
+    f.key("a");
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("l");
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("p");
+    assert.equal(f.doc.activeElement, f.last);
+    const miss = f.key("q");
+    assert(miss.defaultPrevented && miss.stopped);
+    assert.equal(f.doc.activeElement, f.last);
+    assert.notEqual(f.doc.activeElement, f.disabled);
+    f.child.focus();
+    f.key("项");
+    assert.equal(f.doc.activeElement, f.child);
+  } finally {
+    dispose();
+  }
+});
+
+test("typeahead normalizes NFC/case, handles Chinese and emoji, and falls back to textContent", () => {
+  for (const [label, key] of [
+    ["  E\u0301cole", "é"],
+    ["项目 3", "项"],
+    ["😀 Tools", "😀"],
+  ]) {
+    const f = fixture();
+    f.last.label = label;
+    const dispose = f.attach();
+    try {
+      f.key(key);
+      assert.equal(f.doc.activeElement, f.last);
+    } finally {
+      dispose();
+    }
+  }
+  const f = fixture();
+  delete f.last.label;
+  f.last.textContent = "Beta";
+  const dispose = f.attach();
+  try {
+    f.key("b");
+    assert.equal(f.doc.activeElement, f.last);
+  } finally {
+    dispose();
+  }
+});
+
+test("typeahead has a 750ms deadline and 128 UTF16 bound without carrying stale prefixes", (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const f = fixture();
+  f.first.label = "Apple";
+  f.last.label = "Beta";
+  const dispose = f.attach();
+  try {
+    f.key("a");
+    now = 749;
+    f.key("p");
+    assert.equal(f.doc.activeElement, f.first);
+    now = 1499;
+    f.key("b");
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("Home");
+    for (let i = 0; i < 128; i++) f.key("a");
+    f.key("b");
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("Home");
+    for (let i = 0; i < 64; i++) f.key("😀");
+    f.key("b");
+    assert.equal(f.doc.activeElement, f.last);
+  } finally {
+    dispose();
+  }
+});
+
+test("navigation, level changes and native activation boundaries reset transient typeahead", () => {
+  for (const key of [
+    "ArrowDown",
+    "ArrowUp",
+    "Home",
+    "End",
+    "ArrowLeft",
+    "ArrowRight",
+    "Enter",
+    " ",
+  ]) {
+    const f = fixture();
+    f.first.label = "Apple";
+    f.last.label = "Beta";
+    const dispose = f.attach();
+    try {
+      f.key("a");
+      f.key(key);
+      f.key("b");
+      assert.equal(f.doc.activeElement, f.last, key);
+    } finally {
+      dispose();
+    }
+  }
+  const f = fixture();
+  f.last.label = "Beta";
+  const dispose = f.attach();
+  try {
+    f.key("a");
+    f.child.focus();
+    f.key("项");
+    f.first.focus();
+    f.key("b");
+    assert.equal(f.doc.activeElement, f.last);
+  } finally {
+    dispose();
+  }
+});
+
+test("modifier/IME/control input stays untouched while printable misses remain menu owned", () => {
+  const f = fixture(),
+    dispose = f.attach();
+  try {
+    for (const extras of [
+      { altKey: true },
+      { ctrlKey: true },
+      { metaKey: true },
+      { isComposing: true },
+    ]) {
+      const event = f.key("a", extras);
+      assert(!event.stopped && !event.defaultPrevented);
+    }
+    for (const key of ["Dead", "Process", "\0", "\n"]) {
+      const event = f.key(key);
+      assert(!event.stopped && !event.defaultPrevented);
+    }
+    const miss = f.key("z");
+    assert(miss.stopped && miss.defaultPrevented);
+    assert.equal(f.doc.activeElement, f.first);
+    f.doc.emit("click", { target: f.invoker });
+    assert.equal(f.closes(), 1);
+    assert.equal(f.key("a").stopped, false);
+  } finally {
+    dispose();
+  }
+});
 
 test("navigation stays in its menu level and skips disabled rows", () => {
   const f = fixture();

@@ -69,15 +69,18 @@ export function attachMenuKeyboard(
     prefix = continuing && prefix.length + letter.length <= 128 ? prefix + letter : letter;
     prefixUntil = now + 750;
     prefixMenu = menu;
-    const repeated = prefix.length % letter.length === 0
-      && prefix === letter.repeat(prefix.length / letter.length);
+    const repeated =
+      prefix.length % letter.length === 0 &&
+      prefix === letter.repeat(prefix.length / letter.length);
     const query = repeated ? letter : prefix;
     const current = rows.indexOf(target.closest<HTMLButtonElement>(ITEM_SELECTOR)!);
     const start = continuing && !repeated && current >= 0 ? current : (current + 1) % rows.length;
     for (let offset = 0; offset < rows.length; offset++) {
       const row = rows[(start + offset) % rows.length];
       const label = (row.querySelector<HTMLElement>(".label")?.textContent ?? row.textContent ?? "")
-        .trimStart().normalize("NFC").toLocaleLowerCase();
+        .trimStart()
+        .normalize("NFC")
+        .toLocaleLowerCase();
       if (label.startsWith(query)) {
         focusMenuItem(row);
         break;

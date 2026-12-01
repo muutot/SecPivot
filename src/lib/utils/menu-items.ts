@@ -299,27 +299,52 @@ export function buildToolbarMenuItems({
       icon: "search",
       disabled: !canSearch || busy,
       children: [
-        { id: "advanced-search", label: t(locale, "search.openDialog"), icon: "sliders", disabled: !canSearch || busy },
-        { id: "clear-search-filters", label: t(locale, "search.clear"), icon: "x", disabled: !canSearch || busy },
-        ...(savedSearches.length ? sortedSearchProfiles(savedSearches, locale).map<ContextMenuItem>((profile) => ({
-          id: `search-profile-menu:${JSON.stringify(profile.name)}`,
-          label: profile.name,
-          icon: "search",
+        {
+          id: "advanced-search",
+          label: t(locale, "search.openDialog"),
+          icon: "sliders",
           disabled: !canSearch || busy,
-          children: (["findDatabase", "findGroup", "openDatabase", "openGroup"] as const).map((action) => {
-            const opening = action === "openDatabase" || action === "openGroup";
-            const inGroup = action === "findGroup" || action === "openGroup";
-            return {
-              id: searchProfileAction(profile.name, action),
-              label: t(locale, `search.${action}`),
-              icon: opening ? "sliders" : "search",
-              separatorBefore: action === "openDatabase",
-              disabled: !canSearch || busy || (inGroup && !canSearchSelectedGroup)
-                || (!opening && (Boolean(advancedSearchInputError(profile.query))
-                  || (!nativeSearchAvailable && requiresNativeAdvancedSearch(profile.query)))),
-            };
-          }),
-        })) : [{ id: "search-no-profiles", label: t(locale, "search.noSaved"), icon: "search" as const, disabled: true }]),
+        },
+        {
+          id: "clear-search-filters",
+          label: t(locale, "search.clear"),
+          icon: "x",
+          disabled: !canSearch || busy,
+        },
+        ...(savedSearches.length
+          ? sortedSearchProfiles(savedSearches, locale).map<ContextMenuItem>((profile) => ({
+              id: `search-profile-menu:${JSON.stringify(profile.name)}`,
+              label: profile.name,
+              icon: "search",
+              disabled: !canSearch || busy,
+              children: (["findDatabase", "findGroup", "openDatabase", "openGroup"] as const).map(
+                (action) => {
+                  const opening = action === "openDatabase" || action === "openGroup";
+                  const inGroup = action === "findGroup" || action === "openGroup";
+                  return {
+                    id: searchProfileAction(profile.name, action),
+                    label: t(locale, `search.${action}`),
+                    icon: opening ? "sliders" : "search",
+                    separatorBefore: action === "openDatabase",
+                    disabled:
+                      !canSearch ||
+                      busy ||
+                      (inGroup && !canSearchSelectedGroup) ||
+                      (!opening &&
+                        (Boolean(advancedSearchInputError(profile.query)) ||
+                          (!nativeSearchAvailable && requiresNativeAdvancedSearch(profile.query)))),
+                  };
+                },
+              ),
+            }))
+          : [
+              {
+                id: "search-no-profiles",
+                label: t(locale, "search.noSaved"),
+                icon: "search" as const,
+                disabled: true,
+              },
+            ]),
       ],
     },
     {

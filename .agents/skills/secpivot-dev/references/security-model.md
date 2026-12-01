@@ -29,25 +29,28 @@ First-party atomic publication/rollback remains authoritative; native target/
 state and official/round-trip evidence await the designated combined verifier.
 See docs/TAG-STORAGE-INTEGRITY.md; no settings/IPC or automatic repair is added.
 
-Auto-Type145 development (unverified): regex replacement parses complete source
-parameters before read-only field resolution, preserves terminal text escaping,
-and refuses HOTP/nested/key parameters. Pattern4096 bytes, regex/DFA size and
-nest/capture limits, plus shared1024 matches/16Mi work admission and256KiB output
-are finite counters, not CPU/heap/process-erasure proof. Owned strings zeroize;
-regex/framework temporary allocations are outside that claim. Braced template
-groups read no vault field. See docs/AUTOTYPE-REGEX-REPLACEMENT.md.
+Search/menu/regex139–152 bounded composite verification is complete; see
+docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
+Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,
+ACL2, command11, replay30 and40 actual-component scenes/120 PNGs. All28 final
+gate stages have passing current/source-matched evidence; the single original
+full verify remains red. Replacement40 retains35 agreements/5 differences;
+public search68 retains57/11. Native WebView/OS/IME/provider/input, full .NET/
+SprEngine and nested-history depth65 remain open. No broad TODO is checked;
+later153–165 is separate. Earlier130–138 records remain historical.
 
-Native-search142–144 development (unverified): main-only
-validate_advanced_search_query reuses Matcher::new without a vault read, with
-one worker-owned validation permit. A copied-query service timeout and exact
-draft/disposal guard retain failed Apply drafts before preferences/filter writes.
-Shared busy Button and warning note add no CSS/token. See
- docs/NATIVE-SEARCH-VALIDATION.md; this is outside frozen130–138.
-Search-draft141 development (unverified): one keyed page-owned draft binds view,
-vault epoch and captured current/selected groups. Apply/Clear/Close reject stale
-owners; lock/switch/replacement retire the draft, and group deletion never widens
-scope. Dialog preferences update only after acceptance. See
- docs/SEARCH-DRAFT-OWNERSHIP.md; frozen130–138 is unchanged.
+T-REPLACE-RX parses source before resolution, never rescans inserted text,
+preserves terminal escaping and refuses HOTP/nested/key parameters. Actual
+native/KDBX/replay checks exercise finite regex/capture/output/shared work/match
+admission, not exact CPU/heap/process-erasure. Owned strings zeroize; framework
+allocations are outside that claim. Official differences remain explicit.
+
+Native validation reads no vault; worker ownership survives timeout/abandonment.
+Exact page draft/view/symbol epoch and synchronous component retirement prevent
+stale actions/feedback/preferences. Retired nativeValidating=true is inert under
+those guards and does not imply worker cancellation. Disposable fixtures use
+no user vault/provider/shared clipboard/real input. See the139–152 report.
+
 Native advanced-search130–138 bounded composite verification is complete; see
 docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
 and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully

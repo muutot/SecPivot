@@ -1,4 +1,4 @@
-# Search draft ownership141 (development, unverified)
+# Search draft ownership141 (bounded composite verified)
 
 The page now owns one AdvancedSearchDraft object containing its continuous
 visible-session token, vault publication epoch, captured current/selected group
@@ -26,6 +26,9 @@ actions bind browseGroup rather than the selection-followed tree highlight.
 The dialog receives a boolean acceptance before updating last-used options for
 Apply or Clear. Named Save remains an explicit app-level profile action, separate
 from changing a vault's active query. No new schema, IPC, CSS or token is added.
-Full actual page/dialog epoch/refusal/ABA/stale-callback execution is delegated
-to the next combined139–141 verification. Root ran no product/format checks;
-the frozen130–138 candidate is unchanged. No TODO is checked from development.
+The139–152 composite executes complete current page handlers and actual
+source-retirement effect, including symbol epoch/view/draft identity, ABA,
+deleted targets, refusal/retry and retired callbacks. Actual dialog functions
+and mounted components exercise asynchronous validation/close ownership. See
+SEARCH-MENU-REGEX-VERIFICATION.md. Native WebView remains open; no broad TODO is
+checked and the earlier130–138 freeze is unchanged.

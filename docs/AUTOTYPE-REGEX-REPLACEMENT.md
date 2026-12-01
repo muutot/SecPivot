@@ -1,4 +1,4 @@
-# Auto-Type regex replacement145–146 (development, unverified)
+# Auto-Type regex replacement145–146 (bounded composite verified)
 
 The native one-pass value compiler recognizes T-REPLACE-RX before ordinary
 placeholder scanning. Two source parameters delete every match; a third source
@@ -12,11 +12,11 @@ parameter supplies a replacement template. Examples:
 
 The first example removes the domain suffix, the second keeps the captured
 username, and the third demonstrates repetition braces and braced groups.
-These are implementation examples awaiting the designated batch verifier.
+The bounded syntax is exercised by native tests and40 pinned official vectors.
 The entry editor's existing localized conversion hint now also describes the
 two/three-parameter replacement, capture syntax and Rust regex limitation. It
 adds no control, CSS, theme token or settings preference. Actual long-hint
-rendering across themes, locales and narrow widths remains a batch check.
+rendering passes across five themes/two locales/1280-320px in40 mounted scenes.
 
 ## Compilation and replacement
 
@@ -65,15 +65,27 @@ resolved parameters and output use owned Zeroizing strings; matches borrow the
 input. Regex/framework/parser allocations and complete process-memory erasure
 are not claimed. The existing compiler defers HOTP until all tokens validate.
 
-## Pending combined verification
+## Bounded combined verification
 
-The designated verifier must exercise actual native expansion and entry
-compilation, optional replacement, named/numbered ordering, unknown/unmatched
-groups, every dollar token, Unicode/zero-width matches, quantifiers/properties,
-parameter injection, terminal escaping, REF/confirmation metadata, HOTP refusal
-and shared work/output/match ceilings. Compare the bounded subset with the
-pinned official PerformTextTransforms/parameter-parser bodies and retain explicit
-differences. Replay fixtures must include the complete new child module without
-rewriting its production body. Root runs no product tests, build or formatter.
-Real Windows/WebView/input and full SprEngine/.NET compatibility remain open;
-no broad TODO is checked from this development commit.
+Three native value groups and two disposable actual-KDBX groups cover optional
+replacement, named/numbered ordering, unknown/unmatched groups, dollar tokens,
+Unicode/zero-width, quantifiers/properties, injection/terminal escaping,
+protected standard/custom/REF metadata, HOTP refusal and shared admission limits.
+The corrected replay group compiles key-looking output to terminal text and
+executes actual replay with synthetic input seams. Scalar cancellation emits
+only the initial emoji, with no key/post calls; replay30/30 passes.
+
+The independent oracle uses complete pinned parameter-parser/PerformTextTransforms
+bodies and real .NET Regex.Replace. CompileInternal/TransformContent are literal
+identity seams, not full SprEngine. Forty vectors retain35 agreements/five
+explicit differences: overflowing numbered token, unterminated braced token,
+lookahead, backreference and invalid regex. Official overflow/invalid exceptions
+are caught as empty output; native keeps overflow literal or refuses invalid
+patterns. Highest translated-number capture, unmatched highest group and
+unnamed-before-named ordering verify $+ semantics. Full supplementary Unicode
+zero-width and recursive .NET/SprEngine remain open.
+
+Dynamic JavaScript module/fixture/control insertion uses function replacers to
+preserve Rust dollar literals. Earlier injection and mistaken sample oracles are
+retained. See SEARCH-MENU-REGEX-VERIFICATION.md. Real Windows/WebView/input and
+complete process-memory erasure remain open; no broad TODO is checked.

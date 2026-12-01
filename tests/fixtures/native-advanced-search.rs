@@ -41,6 +41,26 @@ mod config {
 }
 mod vault {
     use super::*;
+    static VALIDATION: Mutex<Option<Arc<Observation>>> = Mutex::new(None);
+    pub(crate) fn observe_validation(observation: Arc<Observation>) {
+        *VALIDATION.lock().unwrap() = Some(observation);
+    }
+    pub(crate) fn validate_native_advanced_search(
+        _: &config::AdvancedSearchQuery,
+    ) -> Result<(), String> {
+        let observation = VALIDATION.lock().unwrap().as_ref().unwrap().clone();
+        observation.calls.fetch_add(1, Ordering::AcqRel);
+        observation.started.notify_one();
+        if let Some(release) = observation.release.lock().unwrap().take() {
+            release.recv_timeout(Duration::from_secs(3)).unwrap();
+        }
+        observation.completed.store(true, Ordering::Release);
+        match observation.outcome {
+            Outcome::Success => Ok(()),
+            Outcome::Refused(code) => Err(code.into()),
+            Outcome::Panic => panic!("synthetic validation panic"),
+        }
+    }
     pub(crate) struct AdvancedSearchRequest(pub(crate) config::AdvancedSearchQuery);
     #[derive(Debug, PartialEq)]
     pub(crate) struct NativeAdvancedSearchResult {
@@ -232,6 +252,154 @@ mod command {
             })
             .await
             .unwrap();
+        }
+        async fn validate(app: tauri::AppHandle) -> Result<(), String> {
+            validate_advanced_search_query(
+                tauri::WebviewWindow("main"),
+                app.state(),
+                config::AdvancedSearchQuery,
+            )
+            .await
+        }
+        #[test]
+        fn complete_validation_main_busy_and_search_owners_are_independent() {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            runtime.block_on(async {
+                let (app, _, _) = fixture(Outcome::Success);
+                let (observation, release) = Observation::new(Outcome::Success);
+                vault::observe_validation(observation.clone());
+                let search = app.search.begin(uuid::Uuid::new_v4()).unwrap();
+                assert_eq!(
+                    validate_advanced_search_query(
+                        tauri::WebviewWindow("settings"),
+                        app.state(),
+                        config::AdvancedSearchQuery
+                    )
+                    .await
+                    .unwrap_err(),
+                    "ADVANCED_SEARCH_MAIN_ONLY"
+                );
+                assert!(!app.search.validation.load(Ordering::Acquire));
+                assert_eq!(observation.calls.load(Ordering::Acquire), 0);
+                let task = tokio::spawn(validate(app.clone()));
+                observation.started.notified().await;
+                assert_eq!(
+                    validate(app.clone()).await.unwrap_err(),
+                    "ADVANCED_SEARCH_BUSY"
+                );
+                assert!(!search.cancelled.load(Ordering::Acquire));
+                cancel_advanced_search(
+                    tauri::WebviewWindow("main"),
+                    app.state(),
+                    search.id.to_string(),
+                )
+                .unwrap();
+                assert!(search.cancelled.load(Ordering::Acquire));
+                assert!(app.search.validation.load(Ordering::Acquire));
+                release.send(()).unwrap();
+                task.await.unwrap().unwrap();
+                assert!(!app.search.validation.load(Ordering::Acquire));
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+            });
+        }
+        #[test]
+        fn complete_validation_running_abort_retains_permit_until_real_worker_completion() {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            runtime.block_on(async {
+                let (app, _, _) = fixture(Outcome::Success);
+                let (observation, release) = Observation::new(Outcome::Success);
+                vault::observe_validation(observation.clone());
+                let task = tokio::spawn(validate(app.clone()));
+                observation.started.notified().await;
+                task.abort();
+                assert!(task.await.unwrap_err().is_cancelled());
+                assert_eq!(
+                    validate(app.clone()).await.unwrap_err(),
+                    "ADVANCED_SEARCH_BUSY"
+                );
+                release.send(()).unwrap();
+                wait(|| observation.completed.load(Ordering::Acquire)).await;
+                wait(|| !app.search.validation.load(Ordering::Acquire)).await;
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+            });
+        }
+        #[test]
+        fn complete_validation_queued_caller_abort_cannot_release_or_replace_the_worker_slot() {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(1)
+                .max_blocking_threads(1)
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async {
+                let (queued_release, queued_receiver) = mpsc::channel();
+                let (started, queued_started) = mpsc::channel();
+                let blocker = tokio::task::spawn_blocking(move || {
+                    started.send(()).unwrap();
+                    queued_receiver
+                        .recv_timeout(Duration::from_secs(3))
+                        .unwrap();
+                });
+                queued_started.recv_timeout(Duration::from_secs(3)).unwrap();
+                let (app, _, _) = fixture(Outcome::Success);
+                let (observation, release) = Observation::new(Outcome::Success);
+                vault::observe_validation(observation.clone());
+                let task = tokio::spawn(validate(app.clone()));
+                wait(|| app.search.validation.load(Ordering::Acquire)).await;
+                task.abort();
+                assert!(task.await.unwrap_err().is_cancelled());
+                assert_eq!(observation.calls.load(Ordering::Acquire), 0);
+                assert_eq!(
+                    validate(app.clone()).await.unwrap_err(),
+                    "ADVANCED_SEARCH_BUSY"
+                );
+                queued_release.send(()).unwrap();
+                blocker.await.unwrap();
+                observation.started.notified().await;
+                assert_eq!(
+                    validate(app.clone()).await.unwrap_err(),
+                    "ADVANCED_SEARCH_BUSY"
+                );
+                release.send(()).unwrap();
+                wait(|| !app.search.validation.load(Ordering::Acquire)).await;
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+            });
+        }
+        #[test]
+        fn complete_validation_errors_and_panic_release_actual_admission_with_fixed_categories() {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            runtime.block_on(async {
+                let (app, _, _) = fixture(Outcome::Success);
+                for (outcome, code) in [
+                    (
+                        Outcome::Refused("QUICK_FIND_REGEX_INVALID"),
+                        "ADVANCED_SEARCH_REGEX_INVALID",
+                    ),
+                    (
+                        Outcome::Refused("QUICK_FIND_LIMIT"),
+                        "ADVANCED_SEARCH_LIMIT",
+                    ),
+                    (
+                        Outcome::Refused("ADVANCED_SEARCH_INVALID_QUERY"),
+                        "ADVANCED_SEARCH_INVALID_QUERY",
+                    ),
+                    (
+                        Outcome::Refused("synthetic unknown failure"),
+                        "ADVANCED_SEARCH_UNAVAILABLE",
+                    ),
+                    (Outcome::Panic, "ADVANCED_SEARCH_UNAVAILABLE"),
+                ] {
+                    let (observation, release) = Observation::new(outcome);
+                    vault::observe_validation(observation.clone());
+                    release.send(()).unwrap();
+                    assert_eq!(validate(app.clone()).await.unwrap_err(), code);
+                    assert!(!app.search.validation.load(Ordering::Acquire));
+                }
+                let (observation, release) = Observation::new(Outcome::Success);
+                vault::observe_validation(observation);
+                release.send(()).unwrap();
+                validate(app.clone()).await.unwrap();
+            });
         }
         #[test]
         fn exact_request_identity_and_main_admission_preserve_existing_owner() {

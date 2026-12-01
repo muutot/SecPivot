@@ -1,4 +1,4 @@
-# Nested context menus147/149/156 (development, unverified)
+# Nested context menus147/149 (verified);156 development pending
 
 ContextMenu now renders its children recursively through one shared MenuItem
 snippet, with one expanded index path. Each level retains the existing labels,
@@ -55,17 +55,21 @@ scroll container cannot become the containing block for its fixed descendants.
 Padding, width/height bounds, viewport margin and layer values retain the
 existing contract; no new palette, theme token, font or row primitive is added.
 
-## Pending combined evidence
+## Bounded combined evidence
 
-The sole batch verifier owns actual component mounting with three or more
-levels, keyboard/Space/Enter, pointer branch changes, disabled/depth refusal,
-source reordering and delayed focus cancellation. Before/after-update source
-replacements, same-ID new objects, disabled ancestors, in-place reordered paths
-and late pointer/click/key focus must also be exercised. Exercise deep leaf
-action and checkable state, one-layer Escape/Left, Tab and outside focus/activation,
-long list/labels, scrolling/resizing/clamping and all existing two-level menus.
-Light/dark/custom and liquid modes at1280/320px must confirm containment,
-focus visibility, reachable rows and no ResizeObserver feedback loop. No
-native WebView or platform behavior is inferred from renderer previews.
-Root performs development/static review only; no product/format checks run.
-No TODO is checked from this development commit.
+Forty actual-component scenes cover five themes/two locales/1280-320px/native-
+browser seams, three levels/four exact leaves/separator/depth8 refusal, keyboard/
+Space/Enter/pointer/Left/Escape/Tab/outside focus, long scroll and resize/clamp.
+Actual keyed source reorder first stranded focus on BODY. Repair7c2623d2 retains
+pre-update transfer and conditionally restores the surviving connected/enabled
+root target after tick. Final scenes cover reorder/disabled/missing/all-missing
+sources and close/branch/source/unmount/external-focus cancellation.
+The first16 successful cases and remaining24 continuation cases share exact
+component/dependency bytes; initial red receipts remain intact. Narrow PNGs
+confirm compact wrapping/focus without reported ResizeObserver loops. See
+SEARCH-MENU-REGEX-VERIFICATION.md. Native WebView/platform/full accessibility/
+IME remain open; no broad TODO is checked.
+
+The156 path re-admission overlay above remains unverified. The next batch
+adds same-ID new objects, disabled ancestors, in-place reordered paths and
+late pointer/click/key focus controls.

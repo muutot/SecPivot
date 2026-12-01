@@ -492,3 +492,89 @@ fn public_quick_find_dereferencing_keeps_live_self_and_password_policy_after_his
     assert!(run("synthetic-password-only", false, false).is_empty());
     assert!(run("synthetic-password-only", true, false).contains(&id.to_string()));
 }
+
+#[test]
+fn native_validation_uses_exact_matcher_admission_without_session_or_database_scanning() {
+    // This API has no session/database parameter; valid syntax remains valid
+    // even when a real database would subsequently refuse a stale revision.
+    let (_dir, session, _id) = fixture();
+    for overrides in [
+        json!({"text":"","regex":true,"field":"password","searchInHistory":true}),
+        json!({"text":"a{2,3}","regex":true,"fields":["password","title"]}),
+        json!({"text":"unclosed \"quoted","matchAllTerms":true}),
+        json!({"text":"a ".repeat(128),"matchAllTerms":true}),
+        json!({"text":"😀".repeat(2048),"tags":"😀".repeat(2048)}),
+        json!({"text":"x","fields":[]}),
+    ] {
+        let q = query(overrides);
+        assert!(validate_native_advanced_search(&q).is_ok());
+        assert_eq!(
+            session
+                .native_advanced_search(&q, session.revision + 1, &|| false)
+                .err()
+                .as_deref(),
+            Some("ADVANCED_SEARCH_STALE")
+        );
+    }
+}
+
+#[test]
+fn native_validation_refusals_match_actual_search_engine_categories_and_leave_kdbx_unchanged() {
+    let (_dir, session, _id) = fixture();
+    let before = session.require_db().unwrap().clone();
+    for (overrides, expected) in [
+        (json!({"text":"x\0"}), "ADVANCED_SEARCH_INVALID_QUERY"),
+        (json!({"tags":"x\0"}), "ADVANCED_SEARCH_INVALID_QUERY"),
+        (
+            json!({"text":"😀".repeat(2049)}),
+            "ADVANCED_SEARCH_INVALID_QUERY",
+        ),
+        (
+            json!({"tags":"x".repeat(4097)}),
+            "ADVANCED_SEARCH_INVALID_QUERY",
+        ),
+        (
+            json!({"field":"synthetic-unknown"}),
+            "ADVANCED_SEARCH_INVALID_QUERY",
+        ),
+        (json!({"fields":["all"]}), "ADVANCED_SEARCH_INVALID_QUERY"),
+        (
+            json!({"fields":["synthetic-unknown"]}),
+            "ADVANCED_SEARCH_INVALID_QUERY",
+        ),
+        (
+            json!({"fields":vec!["title";12]}),
+            "ADVANCED_SEARCH_INVALID_QUERY",
+        ),
+        (
+            json!({"text":"a ".repeat(129),"matchAllTerms":true}),
+            "ADVANCED_SEARCH_LIMIT",
+        ),
+        (
+            json!({"text":"[","regex":true}),
+            "ADVANCED_SEARCH_REGEX_INVALID",
+        ),
+        (
+            json!({"text":"(?=x)","regex":true}),
+            "ADVANCED_SEARCH_REGEX_INVALID",
+        ),
+        (
+            json!({"text":"(x)\\1","regex":true}),
+            "ADVANCED_SEARCH_REGEX_INVALID",
+        ),
+    ] {
+        let q = query(overrides);
+        assert_eq!(
+            validate_native_advanced_search(&q).err().as_deref(),
+            Some(expected)
+        );
+        assert_eq!(
+            session
+                .native_advanced_search(&q, session.revision, &|| false)
+                .err()
+                .as_deref(),
+            Some(expected)
+        );
+        assert!(session.require_db().unwrap() == &before);
+    }
+}

@@ -68,70 +68,37 @@ Context-menu source replacement uses a pre-update effect to retire expanded
 paths and transfer owned focus before old rows leave the DOM. If keyed movement
 drops that transfer to BODY, a post-update tick restores only the same connected,
 enabled root target with unchanged source/retired-path identity. Close, another
-branch/source, unmount or external focus defeats recovery. Combined source-reorder
-and refusal verification remains pending; see docs/NESTED-CONTEXT-MENUS.md.
+branch/source, unmount or external focus defeats recovery. The139–152 source-reorder
+and refusal verification is sealed; later156 re-admission remains pending; see docs/NESTED-CONTEXT-MENUS.md.
 
-Menu150 development (unverified): menu-keyboard.ts owns finite transient label
-typeahead for the current menu level, with750ms/128-unit prefix admission and
-repeat-letter cycling. It focuses only enabled matching rows and never dispatches;
-Space/Enter, IME/modifier refusal and existing shell ownership remain. No CSS,
-settings or IPC; actual combined evidence awaits the sole verifier. See
-docs/MENU-TYPEAHEAD.md.
+Search/menu/regex139–152 bounded composite verification is complete; see
+docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
+Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,
+ACL2, command11, replay30 and40 actual-component scenes/120 PNGs. All28 final
+gate stages have passing current/source-matched evidence; the single original
+full verify remains red. Replacement40 retains35 agreements/5 differences;
+public search68 retains57/11. Native WebView/OS/IME/provider/input, full .NET/
+SprEngine and nested-history depth65 remain open. No broad TODO is checked;
+later153–165 is separate. Earlier130–138 records remain historical.
 
-Context-menu149 development (unverified): optional separatorBefore renders a
-noninteractive per-level divider, omitted before the first row. Profile Open
-actions follow the official Find/Open separation. Keys/dispatch exclude separators;
-shared border/spacing tokens are retained. Evidence awaits the combined batch.
+The page owns transient range/draft source/view/symbol-epoch admission; profile
+commands share the actual scope handler. AdvancedSearchDialog owns validation
+generation/disposal and synchronous retirement. advanced-search-validation.ts
+owns copied queries/fixed codes/1500ms timeout; advanced_search.rs owns a separate
+worker-held matcher validation permit without vault access.
 
-Search-profile148 development (unverified): menu-items.ts groups four scoped
-Find/Open actions beneath one naturally sorted named parent, plus a disabled
-empty-list row. Leaf JSON-name identities and page dispatch/source/range gates
-remain unchanged; new localized action labels omit repeated profile names.
-See docs/SEARCH-PROFILE-TOPOLOGY.md; actual nested-menu/UI evidence is pending.
+ContextMenu recursively renders eight row depths with source/path-owned focus,
+Find/Open separators and guarded post-tick recovery after keyed root movement.
+ViewportMenuShell/menu-keyboard owns current-level navigation and finite750ms/
+128-unit visible-label typeahead. Existing MenuItem/flip/clamp/liquidGlass tokens
+remain; actual reorder/refusal/narrow/liquid behavior passes in40 scenes.
 
-Context-menu147 development (unverified): ContextMenu recursively renders up to
-eight row depths with one expanded index path; leaves alone dispatch. Its shared
-ViewportMenuShell capture handler still owns keys/outside/Tab/focus. Each level
-reuses MenuItem/flip/clamp/liquidGlass; optics are decorative and scrolling belongs
-to submenu-content to preserve fixed descendant positioning. Source-array/identity
-focus guards and nested pointer/keyboard behavior await the sole batch verifier.
-See docs/NESTED-CONTEXT-MENUS.md; no new settings or theme tokens.
+values/regex_replace.rs owns T-REPLACE-RX templates/shared admission; transforms.rs
+owns source parsing. Native/KDBX/replay tests and40 official vectors cover the
+declared subset. Editor hints render in both locales. Replay source insertion
+uses function replacers preserving Rust dollar literals and complete bodies.
+No real native input or full .NET/SprEngine parity is inferred.
 
-Auto-Type145–146 development (unverified): values.rs recognizes T-REPLACE-RX;
-values/regex_replace.rs owns optional replacement, .NET-style dollar templates
-and shared finite match/work admission. transforms.rs shares source parsing and
-distinguishes regex braces and braced capture tokens. Replay extraction includes
-both complete child modules. See docs/AUTOTYPE-REGEX-REPLACEMENT.md; no new IPC
-or settings, no product verification and no full .NET/SprEngine claim. The existing
-entry-editor localized conversion hint adds replacement/capture examples and
-regex limitations without markup/CSS; long-hint runtime previews remain pending.
-
-Native-search142–144 development (unverified): main-only
-validate_advanced_search_query reuses Matcher::new without a vault read, with
-one worker-owned validation permit. A copied-query service timeout and exact
-draft/disposal guard retain failed Apply drafts before preferences/filter writes.
-Dialog closeDialog synchronously retires pending validation before onclose,
-including Cancel/ModalShell and accepted Apply/Clear. Rejected Apply/Clear retain
-the current draft. The page separately clears/checks its exact draft identity;
-component retirement also protects callers that defer unmount.
-Shared busy Button and warning note add no CSS/token. See
- docs/NATIVE-SEARCH-VALIDATION.md; this is outside frozen130–138.
-Search-draft141 development (unverified): one keyed page-owned draft binds view,
-the `symbol | undefined` vault epoch from `vault.getSessionEpoch`, and captured
-current/selected groups. Apply/Clear/Close reject stale
-owners; lock/switch/replacement retire the draft, and group deletion never widens
-scope. Dialog preferences update only after acceptance. See
- docs/SEARCH-DRAFT-OWNERSHIP.md; frozen130–138 is unchanged.
-Search-profile140 development (unverified): the four official Find/Open ×
-database/selected-group commands are exposed as compact existing-menu leaves.
-Exact identities dispatch through shared page range admission, without saved
-scope UUIDs; invalid Find stays disabled while Open allows correction. See
- docs/SEARCH-PROFILE-SCOPE-COMMANDS.md; frozen130–138 remains separate.
-Advanced-search139 development (unverified): transient current/database/selected
--group ranges stay outside saved query/config schemas. Shared dialog choices
-apply only after the page accepts the captured existing group; refusal keeps the
-draft and last-used options. See docs/ADVANCED-SEARCH-RANGES.md. This next work
-is outside the frozen130–138 batch; no CSS/token is added.
 Native advanced-search130–138 bounded composite verification is complete; see
 docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
 and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully

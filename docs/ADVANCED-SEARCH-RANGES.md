@@ -1,4 +1,4 @@
-# Advanced search ranges139 (development, unverified)
+# Advanced search ranges139 (bounded composite verified)
 
 The advanced dialog has transient Current view / Entire database / Selected
 group choices. Selected group is available only when an actual group was
@@ -20,8 +20,10 @@ clears the old toolbar text and installs a copied query. The dialog waits for
 the page's acceptance before writing last-used options or closing, so a refused
 Apply leaves both the draft and preferences intact.
 
-The compact shared RadioGroup, label and settings-note reuse existing tokens,
-spacing and sizes; no CSS/token is added. The next batch will cover source/group
-changes, deletion, all/group/bin/descendant candidates, cancellation and actual
-localized narrow controls. Root ran no product or format checks. No TODO is
-checked; this development is outside the frozen130–138 verification candidate.
+The compact shared RadioGroup/label/settings-note retain existing tokens and
+sizes. The139–152 composite executes actual page range/subtree handlers,
+controllers and full filter against public and native ID candidates. Browse/
+selection independence, deletion refusal, descendants, database bin exclusion,
+explicit bin subtree and cancellation pass. Actual localized controls render
+across five themes at1280/320px. See SEARCH-MENU-REGEX-VERIFICATION.md for hashes
+and platform limits. No broad TODO is checked; later153–165 is separate.

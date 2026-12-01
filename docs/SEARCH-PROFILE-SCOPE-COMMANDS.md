@@ -1,4 +1,4 @@
-# Search profile scope commands140/148 (development, unverified)
+# Search profile scope commands140/148 (bounded composite verified)
 
 Each named profile now has four explicit More menu actions: Find in database,
 Find in selected group, Open for database and Open for selected group. These
@@ -21,8 +21,9 @@ No scope UUID is persisted with a profile. Direct Find clears old toolbar text,
 sets scope and remembers finite switches only after the page accepts the query.
 The same source/range helpers own menu and dialog Apply behavior.
 
-No new CSS/token, schema or native IPC is added. Menu keyboard/focus/viewport
-behavior stays with the shared ContextMenu/MenuItem. Four actions, selected-group
-changes/deletion, invalid queries, current/bin/recursive scopes and actual
-localization/narrow layouts await the next combined verification. Root ran no
-product or format checks; this work is outside frozen130–138. No TODO is checked.
+No new CSS/token, schema or native IPC is added. Complete page handlers execute
+all four actions, exact identities, deleted-group refusal, invalid/native queries,
+busy/reload retry and current/bin/recursive candidates. Actual parent/four-leaf/
+separator rendering and localized narrow menus pass in40 mounted scenes. See
+SEARCH-MENU-REGEX-VERIFICATION.md. Native WebView and complete official search
+parity remain open; no broad TODO is checked.

@@ -1220,6 +1220,49 @@ mod tests {
         assert!(!session.is_current());
     }
     #[test]
+    fn compiled_regex_replacements_replay_terminal_text_and_preserve_scalar_origin_guards() {
+        for interrupt in [false, true] {
+            let app = app();
+            let context = AutotypeContext::default();
+            let sequence = autotype::values::expand_values(
+                "{T-REPLACE-RX:|{USERNAME}|(x)|{S:Replacement}|}",
+                |name| {
+                    Ok(match name {
+                        "USERNAME" => Some("🙂x{TAB}".into()),
+                        "S:Replacement" => Some("${1}{ENTER}$'".into()),
+                        _ => None,
+                    })
+                },
+            )
+            .unwrap();
+            let tokens = autotype::parse_sequence(&sequence, &context).unwrap();
+            assert_eq!(
+                tokens,
+                vec![AutotypeToken::Text("🙂x{ENTER}{TAB}{TAB}".into())]
+            );
+            let mut session = bound(&app);
+            if interrupt {
+                let active = app.state::<Mutex<vault::VaultSession>>();
+                input(|s| s.hook = Some(Box::new(move || active.lock().unwrap().revision += 1)));
+            }
+            autotype::execute_tokens_admitted(&tokens, &mut session).unwrap();
+            assert_eq!(
+                input(|s| s.text.concat()),
+                if interrupt {
+                    "🙂"
+                } else {
+                    "🙂x{ENTER}{TAB}{TAB}"
+                }
+            );
+            assert!(input(|s| s.keys.is_empty() && s.posts.is_empty()));
+            if interrupt {
+                assert!(!session.is_current());
+            }
+            drop(session);
+            assert!(ReplaySession::new(&app).is_ok());
+        }
+    }
+    #[test]
     fn actual_window_and_title_policy_stop_inside_one_text_token() {
         for title_change in [false, true] {
             let app = app();
