@@ -2647,6 +2647,8 @@ fn advanced_search_options_legacy_defaults_strict_types_and_finite_field_arrays(
         "onlyExpired",
         "excludeExpired",
         "ignoreGroupSearching",
+        "searchInHistory",
+        "derefData",
         "onlyFavorites",
         "requireQualityCheck",
     ];
@@ -2703,11 +2705,7 @@ fn advanced_search_options_legacy_defaults_strict_types_and_finite_field_arrays(
     ] {
         let config: AppConfig = serde_json::from_value(serde_json::json!({"general":{"lastUsedSearchOptions":{"field":field},"savedSearches":[{"name":"Public", "query":{"field":field}}]}})).unwrap();
         let normalized = normalize_config(config);
-        let expected = if field == "password" || field == "invalid" {
-            "all"
-        } else {
-            field
-        };
+        let expected = if field == "invalid" { "all" } else { field };
         assert_eq!(normalized.general.last_used_search_options.field, expected);
         assert_eq!(normalized.general.saved_searches[0].query.field, expected);
     }
@@ -2715,7 +2713,7 @@ fn advanced_search_options_legacy_defaults_strict_types_and_finite_field_arrays(
     let normalized = normalize_config(config);
     assert_eq!(
         normalized.general.last_used_search_options.fields.unwrap(),
-        ["groupPath", "uuid", "groupName"]
+        ["groupPath", "password", "uuid", "groupName"]
     );
     assert_eq!(
         normalized.general.saved_searches[0]
@@ -2796,6 +2794,70 @@ fn advanced_search_options_real_config_reload_keeps_explicit_empty_and_omits_aut
                 && named.exclude_expired
                 && named.ignore_group_searching
         );
+    }
+}
+
+#[test]
+fn native_advanced_search_flags_and_password_scopes_survive_real_config_write_reload() {
+    let dir = TempDir::new().unwrap();
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    for mask in 0..4 {
+        for fields in [
+            serde_json::Value::Null,
+            serde_json::json!([]),
+            serde_json::json!(["password", "title", "password", "all", "unknown"]),
+        ] {
+            let input = serde_json::json!({
+                "field":"password", "fields":fields, "searchInHistory":mask & 1 != 0,
+                "derefData":mask & 2 != 0, "regex":true, "matchAllTerms":true,
+                "caseSensitive":true, "exclude":true, "onlyExpired":true,
+                "excludeExpired":true, "ignoreGroupSearching":true,
+                "onlyFavorites":true, "requireQualityCheck":true,
+                "text":"deliberate public marker", "tags":"deliberate-tag"
+            });
+            let config: AppConfig = serde_json::from_value(serde_json::json!({"general":{
+                "lastUsedSearchOptions":input, "savedSearches":[{"name":"Exact 10", "query":input}]
+            }}))
+            .unwrap();
+            store.set(config).unwrap();
+            let wire: serde_json::Value =
+                serde_json::from_slice(&fs::read(dir.path().join("conf/config.json")).unwrap())
+                    .unwrap();
+            let automatic = &wire["general"]["lastUsedSearchOptions"];
+            assert!(automatic.get("text").is_none() && automatic.get("tags").is_none());
+            let fresh = ConfigStore::load(dir.path().to_owned())
+                .unwrap()
+                .get()
+                .unwrap();
+            let options = &fresh.general.last_used_search_options;
+            assert_eq!(options.field, "password");
+            assert_eq!(options.search_in_history, mask & 1 != 0);
+            assert_eq!(options.deref_data, mask & 2 != 0);
+            assert!(
+                options.regex
+                    && options.match_all_terms
+                    && options.case_sensitive
+                    && options.exclude
+                    && options.only_expired
+                    && options.exclude_expired
+                    && options.ignore_group_searching
+                    && options.only_favorites
+                    && options.require_quality_check
+            );
+            let expected = match fields {
+                serde_json::Value::Null => None,
+                serde_json::Value::Array(ref values) if values.is_empty() => Some(vec![]),
+                _ => Some(vec!["password".to_owned(), "title".to_owned()]),
+            };
+            assert_eq!(options.fields, expected);
+            let named = &fresh.general.saved_searches[0];
+            assert_eq!(named.name, "Exact 10");
+            assert_eq!(named.query.text, "deliberate public marker");
+            assert_eq!(named.query.tags, "deliberate-tag");
+            assert_eq!(named.query.search_in_history, options.search_in_history);
+            assert_eq!(named.query.deref_data, options.deref_data);
+            assert_eq!(named.query.fields, options.fields);
+        }
     }
 }
 

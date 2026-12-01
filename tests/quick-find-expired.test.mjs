@@ -19,7 +19,8 @@ globalThis.__TAURI_INTERNALS__ = {
 };
 const { appSettings, normalizeSettings, DEFAULT_GENERAL_SETTINGS } =
   await import("../src/lib/services/settings.ts");
-const { prepareAdvancedSearch } = await import("../src/lib/utils/entry-search.ts");
+const { prepareAdvancedSearch, requiresNativeAdvancedSearch } =
+  await import("../src/lib/utils/entry-search.ts");
 const { buildSearchGroupPathIndex, buildSearchGroupTagIndex } =
   await import("../src/lib/utils/tree.ts");
 after(() => appSettings.destroy());
@@ -59,7 +60,10 @@ function fixture(t) {
     require(name) {
       if (name === "svelte/internal/client") return client;
       if (name === "$lib/utils/entry-search")
-        return { prepareAdvancedSearch: (query) => prepareAdvancedSearch(query, NOW) };
+        return {
+          prepareAdvancedSearch: (query) => prepareAdvancedSearch(query, NOW),
+          requiresNativeAdvancedSearch,
+        };
       if (name === "$lib/utils/tree")
         return { buildSearchGroupPathIndex, buildSearchGroupTagIndex };
       throw new Error("Unexpected compiled import " + name);

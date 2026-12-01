@@ -20,6 +20,7 @@ globalThis.__TAURI_INTERNALS__ = {
   },
 };
 const { appSettings } = await import("../src/lib/services/settings.ts");
+const { saveSearchProfile } = await import("../src/lib/utils/search-profiles.ts");
 const query = (text) => ({ text, field: "all", regex: false, exclude: false });
 
 test("saved search names are unique for every immediate subscriber and persisted value", async () => {
@@ -102,10 +103,13 @@ const js = ts.transpileModule(
   { compilerOptions: { target: ts.ScriptTarget.ESNext } },
 ).outputText;
 
-test("dialog saves repeated names, deletes only the chosen query and reloads exact survivors", async () => {
+test("dialog replaces exact repeated names, deletes only the chosen query and reloads exact survivors", async () => {
   const context = {
     exports: {},
     appSettings,
+    saveSearchProfile,
+    nativeSelected: false,
+    nativeAvailable: false,
     saveName: "Work",
     text: "first",
     field: "all",
@@ -118,6 +122,8 @@ test("dialog saves repeated names, deletes only the chosen query and reloads exa
     onlyExpired: false,
     excludeExpired: false,
     ignoreGroupSearching: false,
+    searchInHistory: false,
+    derefData: false,
     onlyFavorites: false,
     tags: "",
     requireQualityCheck: false,
@@ -137,12 +143,13 @@ test("dialog saves repeated names, deletes only the chosen query and reloads exa
     context.exports.saveSearch();
     assert.deepEqual(
       Array.from(context.savedSearches, (search) => search.name),
-      ["Work", "Work 2", "Other"],
+      ["Work", "Other"],
     );
-    context.exports.deleteSearch("Work 2");
+    assert.equal(context.savedSearches[0].query.text, "second");
+    context.exports.deleteSearch("Work");
     assert.deepEqual(
       Array.from(context.savedSearches, (search) => search.query.text),
-      ["first", "unrelated"],
+      ["unrelated"],
     );
     await appSettings.flush();
     const beforeReload = structuredClone(context.savedSearches);

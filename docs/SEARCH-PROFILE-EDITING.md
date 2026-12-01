@@ -1,4 +1,4 @@
-# Search profile editing136 (development, unverified)
+# Search profile editing136 (bounded composite verified)
 
 Saving a draft with the exact existing trimmed name now replaces that profile
 instead of adding an automatically suffixed duplicate. Loading fills the name
@@ -20,8 +20,9 @@ only the deliberate dialog save action replaces an existing exact identity.
 
 This adds no settings schema, IPC, vault reads, CSS or theme token. The existing
 TextField, compact buttons and settings-note/warn presentation are reused.
-The designated verifier will cover actual dialog save/load/update/delete,
-invalid refusal, array isolation and saved-query reload with the latest batch.
-Earlier103–129 repeated-name UI assertions intentionally describe the previous
-behavior and must retain their original evidence before the new oracle is used.
-No broad TODO is checked; Root ran no product checks or format commands.
+Actual dialog save/load/update/delete, invalid/browser refusal, array isolation
+and saved-query reload pass in the130–138 composite. Earlier103–129 repeated-name
+UI assertions retain their original evidence; deliberate exact-name replacement
+is exercised against final source. See NATIVE-ADVANCED-SEARCH-VERIFICATION.md for
+counts, original failures and native WebView/full-client limits. No broad TODO
+is checked.

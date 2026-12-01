@@ -13,7 +13,10 @@ const {
   DEFAULT_PUBLIC_SEARCH_FIELDS,
   parseAdvancedSearchTerms,
   searchTagNames,
+  requiresNativeAdvancedSearch,
+  advancedSearchInputError,
 } = await import("../src/lib/utils/entry-search.ts");
+const { saveSearchProfile } = await import("../src/lib/utils/search-profiles.ts");
 const { normalizeSearchOptions, initialSearchQuery, DEFAULT_SEARCH_OPTIONS } =
   await import("../src/lib/utils/advanced-search-options.ts");
 const { buildSearchGroupPathIndex, buildSearchGroupTagIndex, buildVaultTreeIndex, collectGroups } =
@@ -90,6 +93,7 @@ test("combined field arrays preserve explicit empty and legacy null without alia
   assert.deepEqual(normalizeSearchFieldSelection(source), [
     "groupPath",
     "title",
+    "password",
     "uuid",
     "groupName",
   ]);
@@ -132,14 +136,14 @@ test("current query wins without automatic text or tags restoration and always o
   assert.equal(restored.caseSensitive, false);
 });
 
-test("plain and regex case modes preserve JavaScript Unicode and invalid pattern inversion", () => {
+test("plain and regex case modes preserve JavaScript Unicode and refuse invalid patterns before inversion", () => {
   assert(check({ text: "alpha" }));
   assert.equal(check({ text: "alpha", caseSensitive: true }), false);
   assert(check({ text: "Alpha", caseSensitive: true }));
   assert(check({ text: "^alpha$", regex: true, field: "title" }));
   assert.equal(check({ text: "^alpha$", regex: true, field: "title", caseSensitive: true }), false);
   assert.equal(check({ text: "[", regex: true }), false);
-  assert(check({ text: "[", regex: true, exclude: true }));
+  assert.equal(check({ text: "[", regex: true, exclude: true }), false);
   assert(check({ text: "", regex: true, exclude: true }));
   assert(check({ text: "alpha", caseSensitive: "true" }));
   for (const [title, text, sensitive, expected] of [
@@ -670,7 +674,8 @@ function filterFixture(t) {
     exports,
     require(name) {
       if (name === "svelte/internal/client") return client;
-      if (name === "$lib/utils/entry-search") return { prepareAdvancedSearch };
+      if (name === "$lib/utils/entry-search")
+        return { prepareAdvancedSearch, requiresNativeAdvancedSearch };
       if (name === "$lib/utils/tree")
         return {
           buildSearchGroupPathIndex(root) {
@@ -893,7 +898,7 @@ test("actual store strips automatic query text before publication and fresh nati
   const immediate = get(appSettings).general.lastUsedSearchOptions;
   assert.equal(Object.hasOwn(immediate, "text"), false);
   assert.equal(Object.hasOwn(immediate, "tags"), false);
-  assert.deepEqual(immediate.fields, ["uuid", "groupPath"]);
+  assert.deepEqual(immediate.fields, ["uuid", "groupPath", "password"]);
   assert.notEqual(immediate.fields, input.fields);
   await appSettings.flush();
   assert.equal(JSON.stringify(saved.general.lastUsedSearchOptions).includes("marker"), false);
@@ -1002,7 +1007,7 @@ test("actual store and complete dialog carry term mode and field names through e
       onclose: () => {},
       onclear: () => {},
     };
-  runInNewContext(handlerCode, c);
+  runInNewContext(handlerCode, withDialogGuards(c));
   const h = c.exports.handlers;
   h.loadSearch(named);
   assert.equal(c.matchAllTerms, true);
@@ -1147,6 +1152,160 @@ const bodies = names.map((name) => {
   return node.getText(ast);
 });
 const handlerCode = transpile(bodies.join("\n") + "\nexports.handlers={" + names.join(",") + "};");
+function withDialogGuards(context) {
+  context.saveSearchProfile = saveSearchProfile;
+  context.nativeAvailable ??= false;
+  Object.defineProperties(context, {
+    nativeSelected: {
+      get() {
+        return requiresNativeAdvancedSearch({
+          ...context,
+          fields: context.multipleFields ? context.fields : undefined,
+        });
+      },
+    },
+    inputError: { get: () => advancedSearchInputError(context) },
+  });
+  return context;
+}
+
+function nativeDialogFixture(available) {
+  const writes = [],
+    applied = [];
+  let closes = 0;
+  const c = {
+    exports: {},
+    ...query(),
+    multipleFields: false,
+    fields: [],
+    saveName: "",
+    savedSearches: [],
+    nativeAvailable: available,
+    normalizeSearchFieldSelection,
+    normalizeSearchOptions,
+    DEFAULT_SEARCH_OPTIONS,
+    DEFAULT_PUBLIC_SEARCH_FIELDS,
+    SEARCH_FIELD_SCOPES,
+    appSettings: {
+      updateGeneral(key, value) {
+        writes.push({ key, value });
+        if (key === "savedSearches") c.savedSearches = value;
+      },
+    },
+    onapply: (value) => applied.push(value),
+    onclose: () => closes++,
+    onclear: () => {},
+  };
+  runInNewContext(handlerCode, withDialogGuards(c));
+  return { c, h: c.exports.handlers, writes, applied, closes: () => closes };
+}
+
+test("complete native dialog load/save/apply carries all supported flags and exact copied profile identity", () => {
+  const f = nativeDialogFixture(true),
+    c = f.c;
+  const profile = {
+    name: "Exact 10",
+    query: query({
+      text: "deliberate native marker",
+      tags: "deliberate-tag",
+      field: "password",
+      fields: ["password", "title"],
+      regex: true,
+      matchAllTerms: true,
+      caseSensitive: true,
+      exclude: true,
+      onlyExpired: true,
+      excludeExpired: true,
+      ignoreGroupSearching: true,
+      searchInHistory: true,
+      derefData: true,
+      onlyFavorites: true,
+      requireQualityCheck: true,
+    }),
+  };
+  c.savedSearches = [profile];
+  f.h.loadSearch(profile);
+  assert.equal(c.saveName, profile.name);
+  assert.deepEqual(c.fields, profile.query.fields);
+  assert.notEqual(c.fields, profile.query.fields);
+  for (const key of Object.keys(DEFAULT_SEARCH_OPTIONS).filter((key) => key !== "field"))
+    assert.equal(c[key], profile.query[key], key);
+  assert.deepEqual(f.writes, []);
+  assert.deepEqual(f.applied, []);
+  c.text = "updated deliberate marker";
+  f.h.saveSearch();
+  assert.equal(c.savedSearches.length, 1);
+  assert.equal(c.savedSearches[0].name, profile.name);
+  assert.equal(c.savedSearches[0].query.text, c.text);
+  assert.equal(profile.query.text, "deliberate native marker");
+  assert.notEqual(c.savedSearches[0].query.fields, c.fields);
+  f.h.apply();
+  assert.equal(f.applied.length, 1);
+  assert.equal(f.closes(), 1);
+  const automatic = f.writes.find((item) => item.key === "lastUsedSearchOptions").value;
+  assert.equal(automatic.searchInHistory, true);
+  assert.equal(automatic.derefData, true);
+  assert.deepEqual(automatic.fields, ["password", "title"]);
+  assert(!Object.hasOwn(automatic, "text") && !Object.hasOwn(automatic, "tags"));
+  assert.notEqual(automatic.fields, f.applied[0].fields);
+});
+
+test("complete dialog refuses invalid or browser-unsupported Apply/Save without writes or closing draft", () => {
+  for (const [available, overrides] of [
+    [false, { field: "password" }],
+    [false, { fields: ["title", "password"], multipleFields: true }],
+    [false, { searchInHistory: true }],
+    [false, { derefData: true }],
+    [true, { text: "[", regex: true, exclude: true }],
+    [true, { text: "a".repeat(4097) }],
+    [true, { tags: "a".repeat(4097) }],
+    [true, { text: "a ".repeat(129), matchAllTerms: true }],
+  ]) {
+    const f = nativeDialogFixture(available);
+    Object.assign(f.c, overrides, { saveName: "Exact" });
+    f.h.saveSearch();
+    f.h.apply();
+    assert.deepEqual(f.writes, []);
+    assert.deepEqual(f.applied, []);
+    assert.equal(f.closes(), 0);
+    assert.equal(f.c.saveName, "Exact");
+    assert.equal(f.c.text, overrides.text ?? "");
+  }
+  for (const available of [false, true]) {
+    const f = nativeDialogFixture(available);
+    f.h.selectFieldScopes("all");
+    assert.equal(f.c.fields.includes("password"), available);
+    f.c.searchInHistory = true;
+    f.c.derefData = true;
+    f.h.resetOptions();
+    assert.equal(f.c.searchInHistory, false);
+    assert.equal(f.c.derefData, false);
+    assert.deepEqual(f.writes, []);
+  }
+});
+
+test("actual native settings reload keeps password/history/reference query scopes and omits automatic text", async () => {
+  for (let mask = 0; mask < 4; mask++) {
+    const input = query({
+      text: "deliberate public marker",
+      tags: "deliberate-tag",
+      field: "password",
+      fields: ["password", "title"],
+      searchInHistory: Boolean(mask & 1),
+      derefData: Boolean(mask & 2),
+    });
+    appSettings.updateGeneral("lastUsedSearchOptions", input);
+    appSettings.updateGeneral("savedSearches", [{ name: "Exact", query: input }]);
+    await appSettings.flush();
+    const loaded = get(await fresh(saved)).general;
+    assert.deepEqual(loaded.lastUsedSearchOptions, normalizeSearchOptions(input));
+    assert.equal(loaded.savedSearches[0].query.text, input.text);
+    assert.deepEqual(loaded.savedSearches[0].query.fields, input.fields);
+    assert.equal(loaded.savedSearches[0].query.searchInHistory, input.searchInHistory);
+    assert.equal(loaded.savedSearches[0].query.derefData, input.derefData);
+    assert.equal(Object.hasOwn(loaded.lastUsedSearchOptions, "text"), false);
+  }
+});
 test("complete dialog load/reset/save/apply/clear handlers keep draft boundaries and independent arrays", async () => {
   appSettings.updateGeneral("lastUsedSearchOptions", { ...DEFAULT_SEARCH_OPTIONS });
   appSettings.updateGeneral("savedSearches", [
@@ -1184,7 +1343,7 @@ test("complete dialog load/reset/save/apply/clear handlers keep draft boundaries
     onclose: () => closed.push(true),
     onclear: () => cleared.push(true),
   };
-  runInNewContext(handlerCode, c);
+  runInNewContext(handlerCode, withDialogGuards(c));
   const h = c.exports.handlers;
   h.loadSearch(c.savedSearches[0]);
   assert.equal(c.text, "named public text");
@@ -1254,10 +1413,10 @@ test("complete multi-field draft actions create fresh all/default/empty selectio
         throw Error("No close");
       },
     };
-  runInNewContext(handlerCode, c);
+  runInNewContext(handlerCode, withDialogGuards(c));
   const h = c.exports.handlers;
   for (const [action, expected] of [
-    ["all", SEARCH_FIELD_SCOPES.filter((s) => s !== "all")],
+    ["all", SEARCH_FIELD_SCOPES.filter((s) => s !== "all" && s !== "password")],
     ["default", DEFAULT_PUBLIC_SEARCH_FIELDS],
     ["none", []],
   ]) {

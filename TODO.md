@@ -1,18 +1,29 @@
-Advanced-search133–135 development (unverified): keyword/tag conditions enforce
+Native advanced-search130–138 bounded composite verification is complete; see
+docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
+and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully
+exercised non-provider native tests, ACL2, seven complete command groups and24
+actual-component scenes. One full verify remains red;28 final stages have passing
+current/source-matched evidence. Original68 public official vectors retain57
+agreements/11 differences; full native/.NET/SprEngine and platform parity remain
+open. The History factory flattens nested bodies, so nested-history depth65 was
+not exercised. No broad TODO is checked. Earlier130–138 notes below describe
+this bounded implementation, not later139–150 development.
+
+Advanced-search133–135 verified bounded implementation: keyword/tag conditions enforce
 4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
 under Exclude. The dialog explains failures and disables/guards Apply without
 writing options or replacing the current filter. Native has its separate bounded
 engine gate; public JS regex has no new CPU deadline. Existing note/warn/Button
-primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this next
-batch is outside frozen103–129 and its earlier inverted-regex-failure oracle.
+primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this batch
+is sealed independently of the historical103–129 inverted-regex-failure oracle.
 
-Native advanced-search130–132 development (unverified): Password scope,
+Native advanced-search130–132 verified bounded implementation: Password scope,
 Search history and read-only field-reference expansion now route to native
 session matching, with protected custom values, current/history terms and only
 revision/entry-ID replies. Independent caller-owned cancellation, active lifetime,
 page view/epoch/revision and fail-closed pending/error/unsupported paths are wired.
 TS/Rust named/last-used switches default false. See docs/NATIVE-ADVANCED-SEARCH.md.
-Combined checks are queued after frozen103–129; Rust/.NET regex/casing, complete
+Combined checks pass in the bounded130–138 composite; Rust/.NET regex/casing, complete
 SprEngine, historical group context, linked-alias and real platform gaps remain.
 No broad TODO is checked.
 

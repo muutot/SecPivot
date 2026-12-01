@@ -1,4 +1,4 @@
-# Advanced-search input validation133–135 (development, unverified)
+# Advanced-search input validation133–135 (bounded composite verified)
 
 The dialog now validates its keyword and required-tag condition before Apply.
 Both inputs allow4096 UTF-16 units and reject NUL. Simple-term parsing retains
@@ -25,9 +25,10 @@ engine gate, with fixed failure guidance and empty IDs. No JS-regex deadline,
 whole-process memory erasure or complete Unicode/.NET compatibility is claimed.
 
 The UI uses existing settings-note/warn and disabled Button primitives; no CSS,
-theme token, layout metric, palette or font is introduced. The sole verifier
-will include133–135 with130–132 after completing103–129: raw/canonical text/tag
-limits, NUL,129 terms, regex errors in both exclusion modes, direct matcher and
-actual disabled/handler Apply, recovery, Reset/Cancel/Save/Load, themes and widths.
-Root ran no product check, test, build, Cargo or formatting command. No TODO is
-checked from this development-only evidence.
+theme token, layout metric, palette or font is introduced. The130–138 composite
+exercises text/tag limits, NUL,129 terms, invalid regex before inversion, direct
+matcher and actual disabled/handler refusal, recovery and profile/Apply/Cancel
+controls at three themes/two widths. Unbalanced quotes are valid in the official
+parser; the corrected invalid-input fixture uses129 terms. See
+NATIVE-ADVANCED-SEARCH-VERIFICATION.md for retained failures and runtime limits.
+No broad TODO is checked.

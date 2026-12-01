@@ -11,14 +11,22 @@ export interface NativeAdvancedSearchContext {
   whenCurrent: () => boolean;
 }
 interface Options {
-  query: (context: NativeAdvancedSearchContext, requestId: string, whenCurrent: () => boolean) => Promise<NativeAdvancedSearchResult>;
+  query: (
+    context: NativeAdvancedSearchContext,
+    requestId: string,
+    whenCurrent: () => boolean,
+  ) => Promise<NativeAdvancedSearchResult>;
   cancel: (requestId: string) => Promise<void>;
   publish: (state: QuickFindState) => void;
 }
 
 // Use the existing debounce/cancellation/generation owner with a complete query
 // identity. This instance and its native state are independent of Quick Find.
-const identityOptions = Object.freeze({ searchInPasswords: false, derefData: false, excludeExpired: false });
+const identityOptions = Object.freeze({
+  searchInPasswords: false,
+  derefData: false,
+  excludeExpired: false,
+});
 function queryIdentity(query: AdvancedSearchQuery): string {
   return JSON.stringify(initialSearchQuery(query, DEFAULT_SEARCH_OPTIONS));
 }
@@ -37,7 +45,8 @@ export class NativeAdvancedSearchController {
           // publishes a boolean failure; no query/pattern/value is displayed.
           const message = String(error);
           if (message.includes("ADVANCED_SEARCH_BUSY")) throw new Error("QUICK_FIND_BUSY");
-          if (message.includes("ADVANCED_SEARCH_CANCELLED")) throw new Error("QUICK_FIND_CANCELLED");
+          if (message.includes("ADVANCED_SEARCH_CANCELLED"))
+            throw new Error("QUICK_FIND_CANCELLED");
           throw new Error("ADVANCED_SEARCH_UNAVAILABLE");
         }
       },
@@ -46,10 +55,20 @@ export class NativeAdvancedSearchController {
     });
   }
   update(context: NativeAdvancedSearchContext | null): void {
-    this.controller.update(context ? { ...context, query: queryIdentity(context.query), options: identityOptions } : null);
+    this.controller.update(
+      context
+        ? { ...context, query: queryIdentity(context.query), options: identityOptions }
+        : null,
+    );
   }
   matches(context: Omit<NativeAdvancedSearchContext, "whenCurrent">): boolean {
-    return this.controller.matches({ ...context, query: queryIdentity(context.query), options: identityOptions });
+    return this.controller.matches({
+      ...context,
+      query: queryIdentity(context.query),
+      options: identityOptions,
+    });
   }
-  dispose(): void { this.controller.dispose(); }
+  dispose(): void {
+    this.controller.dispose();
+  }
 }

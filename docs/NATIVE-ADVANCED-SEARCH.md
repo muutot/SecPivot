@@ -1,11 +1,11 @@
-# Native advanced search130–132 (development, unverified)
+# Native advanced search130–132 (bounded composite verified)
 
-This next batch adds Password scope, Search history and Expand field references
+This batch adds Password scope, Search history and Expand field references
 to the advanced-search dialog. Both switches default false in TypeScript and
 Rust. Explicit password selection or either switch routes the applied query to
 native matching; public-only queries keep their existing snapshot behavior.
-This source is separate from the frozen103–129 verification input. No TODO is
-checked from development or static review alone.
+This source is sealed separately from the frozen103–129 verification input.
+See NATIVE-ADVANCED-SEARCH-VERIFICATION.md for evidence and open limits.
 
 ## Data and matching
 
@@ -98,8 +98,9 @@ note explains protected values, indirect passwords and regex/history limits.
 The native-app Select all action now includes eleven concrete scopes, including
 Password; the public-only preview still selects ten. Default remains six.
 
-The sole verifier will exercise the combined native domain, current/history
-cross-version terms, protected values, missing/empty scopes, references, budget
-and cancellation, actual command owner abort/queue/ABA, config round-trip, full
-controller identity/replies, actual page/filter/UI and public Quick Find regression
-after completing103–129. Root ran no product test, check, build, Cargo or format.
+The130–138 composite exercises native domain, current/history cross-version
+terms, protected values, finite scopes, references, budgets, cancellation and
+complete command owner abort/queue/ABA. Config reload, genuine controller/page/
+filter, actual dialog/menu and public Quick Find regressions pass. Nested-history
+depth65 is not exercised because the published History factory flattens bodies.
+See NATIVE-ADVANCED-SEARCH-VERIFICATION.md for retained failures and exact limits.

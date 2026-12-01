@@ -4,18 +4,29 @@ one worker-owned validation permit. A copied-query service timeout and exact
 draft/disposal guard retain failed Apply drafts before preferences/filter writes.
 Shared busy Button and warning note add no CSS/token. See
  docs/NATIVE-SEARCH-VALIDATION.md; this is outside frozen130–138.
-Search-profile136 development (unverified): utils/search-profiles.ts owns copied
+Native advanced-search130–138 bounded composite verification is complete; see
+docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
+and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully
+exercised non-provider native tests, ACL2, seven complete command groups and24
+actual-component scenes. One full verify remains red;28 final stages have passing
+current/source-matched evidence. Original68 public official vectors retain57
+agreements/11 differences; full native/.NET/SprEngine and platform parity remain
+open. The History factory flattens nested bodies, so nested-history depth65 was
+not exercised. No broad TODO is checked. Earlier130–138 notes below describe
+this bounded implementation, not later139–150 development.
+
+Search-profile136 verified bounded implementation: utils/search-profiles.ts owns copied
 finite query snapshots and exact-name save/replace. AdvancedSearchDialog loads
 the editable name, labels updates explicitly, rejects invalid names/queries and
 explains named keyword/tag persistence. Existing config duplicate normalization
 retains all legacy queries. No schema/IPC/CSS/token is added. See
- docs/SEARCH-PROFILE-EDITING.md; batch verification is delegated.
-Native advanced-search130–132 development (unverified): current/named/last-used
+docs/SEARCH-PROFILE-EDITING.md; batch verification is sealed in NATIVE-ADVANCED-SEARCH-VERIFICATION.md.
+Native advanced-search130–132 verified bounded implementation: current/named/last-used
 queries add false-default searchInHistory/derefData and finite password scope.
 advanced_search_entries/cancel_advanced_search are independent main-only commands;
 NativeAdvancedSearchResult returns revision and IDs only. Actual source/view/epoch
 and caller-owned cancellation gate ID publication. Browser refuses native modes.
-See docs/NATIVE-ADVANCED-SEARCH.md; this is outside frozen103–129.
+See docs/NATIVE-ADVANCED-SEARCH.md; this is covered by the130–138 composite.
 
 Advanced-search103–129 bounded composite verification is complete; see
 docs/ADVANCED-SEARCH-VERIFICATION.md for frozen source and retained failures.

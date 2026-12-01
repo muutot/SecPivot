@@ -92,6 +92,9 @@ pub use maintenance::{
 mod master_key_force_once_tests;
 pub(crate) use self::master_key_expiry::validate_expiry_rule;
 pub use self::master_key_expiry::MasterKeyExpiryOffer;
+mod advanced_search;
+#[cfg(test)]
+mod advanced_search_tests;
 mod entry_list;
 #[cfg(test)]
 mod entry_list_tests;
@@ -105,7 +108,6 @@ pub(crate) mod open_file;
 mod options_integration_tests;
 mod persist;
 mod quick_find;
-mod advanced_search;
 pub(crate) use advanced_search::{AdvancedSearchRequest, NativeAdvancedSearchResult, validate_native_advanced_search};
 pub(crate) use entry_list::{EntryListDerefOptions, EntryListValuesResult};
 pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};

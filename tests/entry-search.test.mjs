@@ -134,11 +134,11 @@ describe("prepareAdvancedSearch", () => {
     }
   });
 
-  it("treats invalid regex as never-match (inverted by exclude)", () => {
+  it("refuses invalid regex before applying exclude", () => {
     assert.equal(prepareAdvancedSearch(query({ text: "[", regex: true })).test(entry()), false);
     assert.equal(
       prepareAdvancedSearch(query({ text: "[", regex: true, exclude: true })).test(entry()),
-      true,
+      false,
     );
   });
 });

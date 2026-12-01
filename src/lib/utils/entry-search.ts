@@ -1,11 +1,32 @@
 import type { VaultEntry } from "$lib/types/vault";
 
 export type SearchFieldScope =
-  "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid" |
-  "groupName" | "groupPath" | "fieldNames" | "password";
+  | "all"
+  | "title"
+  | "username"
+  | "url"
+  | "notes"
+  | "tags"
+  | "custom"
+  | "uuid"
+  | "groupName"
+  | "groupPath"
+  | "fieldNames"
+  | "password";
 
 export const SEARCH_FIELD_SCOPES: readonly SearchFieldScope[] = Object.freeze([
-  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath", "fieldNames", "password",
+  "all",
+  "title",
+  "username",
+  "url",
+  "notes",
+  "tags",
+  "custom",
+  "uuid",
+  "groupName",
+  "groupPath",
+  "fieldNames",
+  "password",
 ]);
 const searchFieldScopes = new Set<string>(SEARCH_FIELD_SCOPES);
 export const DEFAULT_PUBLIC_SEARCH_FIELDS: readonly SearchFieldScope[] = Object.freeze([
@@ -100,23 +121,35 @@ export interface AdvancedSearchQuery {
 
 /** Extensions require native matching even for an empty keyword. */
 export function requiresNativeAdvancedSearch(query: AdvancedSearchQuery): boolean {
-  return query.searchInHistory === true || query.derefData === true
-    || (normalizeSearchFieldSelection(query.fields) ?? [query.field]).includes("password");
+  return (
+    query.searchInHistory === true ||
+    query.derefData === true ||
+    (normalizeSearchFieldSelection(query.fields) ?? [query.field]).includes("password")
+  );
 }
 
 export type AdvancedSearchInputError = "limit" | "terms" | "regex";
 
 /** Validate the draft before Apply; native regex has an additional engine gate. */
-export function advancedSearchInputError(query: Pick<AdvancedSearchQuery,
-  "text" | "tags" | "regex" | "matchAllTerms" | "caseSensitive">): AdvancedSearchInputError | null {
+export function advancedSearchInputError(
+  query: Pick<AdvancedSearchQuery, "text" | "tags" | "regex" | "matchAllTerms" | "caseSensitive">,
+): AdvancedSearchInputError | null {
   const tags = query.tags ?? "";
-  if (query.text.length > 4096 || query.text.includes("\0") || tags.length > 4096 || tags.includes("\0"))
+  if (
+    query.text.length > 4096 ||
+    query.text.includes("\0") ||
+    tags.length > 4096 ||
+    tags.includes("\0")
+  )
     return "limit";
   if (query.matchAllTerms === true && !query.regex && parseAdvancedSearchTerms(query.text) === null)
     return "terms";
   if (query.regex && query.text.trim()) {
-    try { new RegExp(query.text.trim(), query.caseSensitive === true ? "" : "i"); }
-    catch { return "regex"; }
+    try {
+      new RegExp(query.text.trim(), query.caseSensitive === true ? "" : "i");
+    } catch {
+      return "regex";
+    }
   }
   return null;
 }
@@ -148,10 +181,14 @@ export function prepareAdvancedSearch(
 ): PreparedAdvancedSearch {
   const useTerms = query.matchAllTerms === true && !query.regex;
   const nativeOnly = requiresNativeAdvancedSearch(query);
-  const inputLimitInvalid = query.text.length > 4096 || query.text.includes("\0")
-    || (query.tags ?? "").length > 4096 || (query.tags ?? "").includes("\0");
-  const fields: readonly SearchFieldScope[] = normalizeSearchFieldSelection(query.fields)
-    ?? (useTerms && query.field === "all" ? DEFAULT_PUBLIC_SEARCH_FIELDS : [query.field]);
+  const inputLimitInvalid =
+    query.text.length > 4096 ||
+    query.text.includes("\0") ||
+    (query.tags ?? "").length > 4096 ||
+    (query.tags ?? "").includes("\0");
+  const fields: readonly SearchFieldScope[] =
+    normalizeSearchFieldSelection(query.fields) ??
+    (useTerms && query.field === "all" ? DEFAULT_PUBLIC_SEARCH_FIELDS : [query.field]);
   const parsedTerms = useTerms ? parseAdvancedSearchTerms(query.text) : null;
   const requiredTags = splitTags(query.tags);
   const text = query.text.trim();

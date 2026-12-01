@@ -3,11 +3,22 @@ database/selected-group commands are exposed as compact existing-menu leaves.
 Exact identities dispatch through shared page range admission, without saved
 scope UUIDs; invalid Find stays disabled while Open allows correction. See
  docs/SEARCH-PROFILE-SCOPE-COMMANDS.md; frozen130–138 remains separate.
-Advanced-search130–132 development (unverified): native password/history and
+Native advanced-search130–138 bounded composite verification is complete; see
+docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
+and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully
+exercised non-provider native tests, ACL2, seven complete command groups and24
+actual-component scenes. One full verify remains red;28 final stages have passing
+current/source-matched evidence. Original68 public official vectors retain57
+agreements/11 differences; full native/.NET/SprEngine and platform parity remain
+open. The History factory flattens nested bodies, so nested-history depth65 was
+not exercised. No broad TODO is checked. Earlier130–138 notes below describe
+this bounded implementation, not later139–150 development.
+
+Advanced-search130–132 verified bounded implementation: native password/history and
 read-only standard/S:/URL/REF search is wired through independent cancellation
 and current-source guards. Public-only modes remain separate. Partial native
 regex/resolver/history-group semantics are explicit, with no completion checkbox;
-see docs/NATIVE-ADVANCED-SEARCH.md. Verification is queued after103–129.
+see docs/NATIVE-ADVANCED-SEARCH.md. The130–138 composite is sealed with platform/full-semantic limits open.
 
 Advanced-search103–129 bounded composite verification is complete; see
 docs/ADVANCED-SEARCH-VERIFICATION.md for frozen source and retained failures.

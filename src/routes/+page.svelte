@@ -36,7 +36,10 @@
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
   import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
-  import { NativeAdvancedSearchController, type NativeAdvancedSearchContext } from "$lib/services/advanced-search";
+  import {
+    NativeAdvancedSearchController,
+    type NativeAdvancedSearchContext,
+  } from "$lib/services/advanced-search";
   import type { EntryListProjectionContext } from "$lib/services/entry-list-values";
   import { useEntryEditor } from "$lib/composables/useEntryEditor.svelte";
   import { buildDisplayRows, type DisplayRow } from "$lib/utils/display-rows";
@@ -812,7 +815,11 @@
     });
   });
   onDestroy(() => quickFind.dispose());
-  let nativeAdvancedState = $state.raw<QuickFindState>({ entryIds: null, pending: false, error: false });
+  let nativeAdvancedState = $state.raw<QuickFindState>({
+    entryIds: null,
+    pending: false,
+    error: false,
+  });
   const nativeAdvancedSearch = new NativeAdvancedSearchController({
     query: async (context, requestId, whenCurrent) => {
       if (!whenCurrent()) throw new Error("ADVANCED_SEARCH_STALE");
@@ -821,7 +828,9 @@
       );
     },
     cancel: (requestId) => vault.cancelAdvancedSearch(requestId),
-    publish: (state) => { nativeAdvancedState = state; },
+    publish: (state) => {
+      nativeAdvancedState = state;
+    },
   });
   const nativeAdvancedContext = $derived.by((): NativeAdvancedSearchContext | null => {
     const source = currentVault;
@@ -829,17 +838,40 @@
     const epoch = currentVaultEpoch;
     const query = advancedQuery;
     const view = sessionView.capture();
-    if (!isTauriRuntime() || isTcatoOverlay || !source || !sessionId || !epoch || !query
-      || !requiresNativeAdvancedSearch(query) || !view || view.sessionId !== sessionId
-      || busy || $fileReloadApplying || $vaultClosePending) return null;
+    if (
+      !isTauriRuntime() ||
+      isTcatoOverlay ||
+      !source ||
+      !sessionId ||
+      !epoch ||
+      !query ||
+      !requiresNativeAdvancedSearch(query) ||
+      !view ||
+      view.sessionId !== sessionId ||
+      busy ||
+      $fileReloadApplying ||
+      $vaultClosePending
+    )
+      return null;
     return {
-      sessionId, epoch, revision: source.revision, query,
-      whenCurrent: () => sessionView.isCurrent(view) && currentVault === source
-        && currentVaultSessionId === sessionId && vault.getSessionEpoch(sessionId) === epoch
-        && advancedQuery === query && !busy && !get(fileReloadApplying) && !isVaultClosePending(),
+      sessionId,
+      epoch,
+      revision: source.revision,
+      query,
+      whenCurrent: () =>
+        sessionView.isCurrent(view) &&
+        currentVault === source &&
+        currentVaultSessionId === sessionId &&
+        vault.getSessionEpoch(sessionId) === epoch &&
+        advancedQuery === query &&
+        !busy &&
+        !get(fileReloadApplying) &&
+        !isVaultClosePending(),
     };
   });
-  $effect(() => { nativeAdvancedSearch.update(nativeAdvancedContext); });
+  $effect(() => {
+    nativeAdvancedSearch.update(nativeAdvancedContext);
+  });
   onDestroy(() => nativeAdvancedSearch.dispose());
   const listValuesContext = $derived.by((): EntryListProjectionContext | null => {
     const source = currentVault;
@@ -892,7 +924,8 @@
     advancedEntryIds: () => {
       const context = nativeAdvancedContext;
       return context && nativeAdvancedSearch.matches(context)
-        ? (nativeAdvancedState.entryIds ?? emptyQuickFindIds) : emptyQuickFindIds;
+        ? (nativeAdvancedState.entryIds ?? emptyQuickFindIds)
+        : emptyQuickFindIds;
     },
     quickFindExcludeExpired: () => settings.general.quickFindExcludeExpired,
     quickFindEntryIds: () => {
@@ -3130,8 +3163,20 @@
   }
 
   function handleSearchMenuAction(id: string): boolean {
-    if (id !== "advanced-search" && id !== "clear-search-filters" && !id.startsWith("search-profile-")) return false;
-    if (!currentVault || busy || $fileReloadApplying || isVaultClosePending() || isCommandSurfaceOpen()) return true;
+    if (
+      id !== "advanced-search" &&
+      id !== "clear-search-filters" &&
+      !id.startsWith("search-profile-")
+    )
+      return false;
+    if (
+      !currentVault ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      isCommandSurfaceOpen()
+    )
+      return true;
     if (id === "advanced-search") openAdvancedSearch();
     else if (id === "clear-search-filters") {
       search = "";

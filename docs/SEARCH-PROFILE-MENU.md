@@ -1,4 +1,4 @@
-# Search profile menu137/148 (development, unverified)
+# Search profile menu137/148 (137 verified; 148 development)
 
 More has an Advanced search submenu with Open, Clear filters and one named
 parent for each saved profile, containing four scoped Find/Open actions. See

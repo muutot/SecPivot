@@ -56,13 +56,24 @@
   let searchInHistory = $state(captured.searchInHistory ?? false);
   let derefData = $state(captured.derefData ?? false);
   const nativeAvailable = isTauriRuntime();
-  const nativeSelected = $derived(requiresNativeAdvancedSearch({ text, field,
-    ...(multipleFields ? { fields } : {}), regex, exclude, searchInHistory, derefData }));
+  const nativeSelected = $derived(
+    requiresNativeAdvancedSearch({
+      text,
+      field,
+      ...(multipleFields ? { fields } : {}),
+      regex,
+      exclude,
+      searchInHistory,
+      derefData,
+    }),
+  );
   let onlyFavorites = $state(captured?.onlyFavorites ?? false);
   let tags = $state(captured?.tags ?? "");
   let requireQualityCheck = $state(captured?.requireQualityCheck ?? false);
   const termsInvalid = $derived(matchAllTerms && !regex && parseAdvancedSearchTerms(text) === null);
-  const inputError = $derived(advancedSearchInputError({ text, tags, regex, matchAllTerms, caseSensitive }));
+  const inputError = $derived(
+    advancedSearchInputError({ text, tags, regex, matchAllTerms, caseSensitive }),
+  );
 
   let settings = $state(get(appSettings));
   $effect(() => {
@@ -174,9 +185,14 @@
   }
 
   function selectFieldScopes(selection: "all" | "default" | "none"): void {
-    fields = selection === "all"
-      ? SEARCH_FIELD_SCOPES.filter((scope) => scope !== "all" && (nativeAvailable || scope !== "password"))
-      : selection === "default" ? [...DEFAULT_PUBLIC_SEARCH_FIELDS] : [];
+    fields =
+      selection === "all"
+        ? SEARCH_FIELD_SCOPES.filter(
+            (scope) => scope !== "all" && (nativeAvailable || scope !== "password"),
+          )
+        : selection === "default"
+          ? [...DEFAULT_PUBLIC_SEARCH_FIELDS]
+          : [];
   }
 
   async function apply(): Promise<void> {
@@ -273,8 +289,11 @@
         bind:value={field}
         multiple={multipleFields}
         bind:values={fields}
-        options={FIELD_OPTIONS.filter((option) => (!multipleFields || option.value !== "all")
-          && (nativeAvailable || option.value !== "password")).map((option) => ({
+        options={FIELD_OPTIONS.filter(
+          (option) =>
+            (!multipleFields || option.value !== "all") &&
+            (nativeAvailable || option.value !== "password"),
+        ).map((option) => ({
           value: option.value,
           label: t(lang, option.labelKey),
         }))}
@@ -356,7 +375,9 @@
         </p>
       {/if}
       {#if inputError && inputError !== "terms"}
-        <p class="settings-note warn">{t(lang, inputError === "regex" ? "search.regexInvalid" : "search.inputLimitInvalid")}</p>
+        <p class="settings-note warn">
+          {t(lang, inputError === "regex" ? "search.regexInvalid" : "search.inputLimitInvalid")}
+        </p>
       {/if}
     </div>
     <div class="block">
@@ -365,14 +386,24 @@
     </div>
     <div class="block">
       <div class="toggles">
-        <button type="button" class="toggle" class:active={searchInHistory}
-          aria-pressed={searchInHistory} disabled={!nativeAvailable}
-          onclick={() => (searchInHistory = !searchInHistory)}>
+        <button
+          type="button"
+          class="toggle"
+          class:active={searchInHistory}
+          aria-pressed={searchInHistory}
+          disabled={!nativeAvailable}
+          onclick={() => (searchInHistory = !searchInHistory)}
+        >
           {t(lang, "search.searchInHistory")}
         </button>
-        <button type="button" class="toggle" class:active={derefData}
-          aria-pressed={derefData} disabled={!nativeAvailable}
-          onclick={() => (derefData = !derefData)}>
+        <button
+          type="button"
+          class="toggle"
+          class:active={derefData}
+          aria-pressed={derefData}
+          disabled={!nativeAvailable}
+          onclick={() => (derefData = !derefData)}
+        >
           {t(lang, "search.derefData")}
         </button>
         <button
@@ -428,7 +459,9 @@
     </div>
     <div class="block">
       {#if nativeSelected || !nativeAvailable}
-        <p class="settings-note">{t(lang, nativeAvailable ? "search.nativeValuesNote" : "search.nativeUnavailable")}</p>
+        <p class="settings-note">
+          {t(lang, nativeAvailable ? "search.nativeValuesNote" : "search.nativeUnavailable")}
+        </p>
       {/if}
       {#if visibleNativeValidationError}
         <p class="settings-note warn">{t(lang, visibleNativeValidationError === "regex" ? "search.nativeRegexInvalid" : "search.nativeAdvancedFailed")}</p>
@@ -467,8 +500,15 @@
             }}
           />
         </div>
-        <button type="button" class="saved-action primary" onclick={saveSearch}
-          disabled={!saveName.trim() || profileNameInvalid || Boolean(inputError) || (nativeSelected && !nativeAvailable)}>
+        <button
+          type="button"
+          class="saved-action primary"
+          onclick={saveSearch}
+          disabled={!saveName.trim() ||
+            profileNameInvalid ||
+            Boolean(inputError) ||
+            (nativeSelected && !nativeAvailable)}
+        >
           {t(lang, replacingProfile ? "search.updateCurrent" : "search.saveCurrent")}
         </button>
       </div>

@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
 
 register("./lib-alias-loader.mjs", new URL("./helpers/", import.meta.url));
-const { prepareAdvancedSearch } = await import("../src/lib/utils/entry-search.ts");
+const { prepareAdvancedSearch, requiresNativeAdvancedSearch } =
+  await import("../src/lib/utils/entry-search.ts");
 const { collectGroups, buildSearchGroupPathIndex, buildSearchGroupTagIndex } =
   await import("../src/lib/utils/tree.ts");
 const require = createRequire(import.meta.url);
@@ -58,7 +59,8 @@ function fixture(t, index, scope = "Root", search = "entry", advanced = null) {
     exports,
     require(name) {
       if (name === "svelte/internal/client") return client;
-      if (name === "$lib/utils/entry-search") return { prepareAdvancedSearch };
+      if (name === "$lib/utils/entry-search")
+        return { prepareAdvancedSearch, requiresNativeAdvancedSearch };
       if (name === "$lib/utils/tree")
         return { buildSearchGroupPathIndex, buildSearchGroupTagIndex };
       throw new Error(`Unexpected compiled import ${name}`);

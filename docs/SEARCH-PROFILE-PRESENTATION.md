@@ -1,4 +1,4 @@
-# Search profile presentation138 (development, unverified)
+# Search profile presentation138 (bounded composite verified)
 
 Saved profiles in the dialog and More menu now use the same natural display
 ordering. `utils/search-profiles.sortedSearchProfiles` sorts an array copy with
@@ -19,7 +19,8 @@ The dialog retains its existing ellipsized saved-name and full TextField editor.
 No dimension, palette, font, spacing or new token changes. The shared label rule
 also applies to existing entry/menu labels and needs narrow-theme regression.
 
-The sole verifier will cover natural/leading-zero/case/Unicode ordering, immutable
-input, exact action identity after reordering, actual localized dialog/menu and
-128-character unbroken names at320px. Root ran no product or format checks.
-No broad TODO is checked; complete official Find/Open scope topology stays open.
+Natural/leading-zero/case/Unicode ordering, immutable input and exact action
+identity pass in the130–138 composite. Actual localized dialog/menu scenes cover
+three themes and1280/320px, with120-unit unbroken profile labels inside the menu
+viewport. See NATIVE-ADVANCED-SEARCH-VERIFICATION.md for evidence and open native
+WebView/full Find/Open topology limits. No broad TODO is checked.

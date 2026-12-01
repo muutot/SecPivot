@@ -129,7 +129,11 @@ interface VaultStore {
   ) => Promise<EntryListValuesResult>;
   cancelEntryListValues: (requestId: string) => Promise<void>;
   quickFind: (query: string, revision: number, requestId: string) => Promise<QuickFindResult>;
-  advancedSearch: (query: import("$lib/utils/entry-search").AdvancedSearchQuery, revision: number, requestId: string) => Promise<NativeAdvancedSearchResult>;
+  advancedSearch: (
+    query: import("$lib/utils/entry-search").AdvancedSearchQuery,
+    revision: number,
+    requestId: string,
+  ) => Promise<NativeAdvancedSearchResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -960,7 +964,10 @@ export const vault: VaultStore = {
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const result = await backendInvoke<NativeAdvancedSearchResult>("advanced_search_entries", {
-      sessionId, query, revision, requestId,
+      sessionId,
+      query,
+      revision,
+      requestId,
     });
     if (currentSessionEpoch(sessionId) !== epoch || result.revision !== revision)
       throw new Error("ADVANCED_SEARCH_STALE");

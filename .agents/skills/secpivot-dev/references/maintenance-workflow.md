@@ -1,3 +1,14 @@
+Native advanced-search130–138 bounded composite verification is complete; see
+docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
+and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully
+exercised non-provider native tests, ACL2, seven complete command groups and24
+actual-component scenes. One full verify remains red;28 final stages have passing
+current/source-matched evidence. Original68 public official vectors retain57
+agreements/11 differences; full native/.NET/SprEngine and platform parity remain
+open. The History factory flattens nested bodies, so nested-history depth65 was
+not exercised. No broad TODO is checked. Earlier130–138 notes below describe
+this bounded implementation, not later139–150 development.
+
 Advanced-search103–129 bounded composite verification is complete; see
 docs/ADVANCED-SEARCH-VERIFICATION.md for frozen source and retained failures.
 1061 distinct frontend tests,1405 fully exercised non-provider native tests,
@@ -219,6 +230,20 @@ retain full source-body/executable/library/output hashes and explicit URI
 differences; identity compilation/content seams do not prove full SprEngine.
 
 ## Browser vs desktop truth
+
+`npm run test:native-advanced-search` injects the entire actual advanced-search
+command module, adapting only Tauri attributes/API roots. Real Tokio caller
+permits, abort and queued workers exercise admission, lifetime/revision/Arc ABA,
+active away-back and IDs-only publication; vault/watch/window boundaries are
+synthetic. A queued-abort fixture must await caller cancellation before releasing
+its blocker, because requesting abort alone does not prove future disposal.
+Actual page/controller fixtures transpile both complete controllers; Node's
+strip-only loader cannot load TypeScript parameter properties. Unbalanced quoted
+search terms are valid in the pinned official parser, so invalid-term controls
+use the actual129-term limit. Preserve original failures and source-matched
+continuation; see docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for limits. These
+checks do not prove native WebView/provider/production queue or nested-history
+depth behavior.
 
 `npm run test:maintenance-persistence` extracts the complete current maintenance
 command, process-local persistence gate/permit and async acquisition. Only Tauri

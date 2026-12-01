@@ -63,36 +63,47 @@ Advanced-search139 development (unverified): transient current/database/selected
 apply only after the page accepts the captured existing group; refusal keeps the
 draft and last-used options. See docs/ADVANCED-SEARCH-RANGES.md. This next work
 is outside the frozen130–138 batch; no CSS/token is added.
-Search-profile138 development (unverified): dialog/menu sort display copies
+Native advanced-search130–138 bounded composite verification is complete; see
+docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
+and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully
+exercised non-provider native tests, ACL2, seven complete command groups and24
+actual-component scenes. One full verify remains red;28 final stages have passing
+current/source-matched evidence. Original68 public official vectors retain57
+agreements/11 differences; full native/.NET/SprEngine and platform parity remain
+open. The History factory flattens nested bodies, so nested-history depth65 was
+not exercised. No broad TODO is checked. Earlier130–138 notes below describe
+this bounded implementation, not later139–150 development.
+
+Search-profile138 verified bounded implementation: dialog/menu sort display copies
 through one locale-aware numeric comparator; persisted order and exact-name
 identity remain independent. Shared MenuItem labels wrap long unbroken names
 inside the existing viewport constraints, adding no token or dimension. See
- docs/SEARCH-PROFILE-PRESENTATION.md; actual narrow/theme regression is delegated.
-Search-profile137 development (unverified): menu-items.ts adds current-scope
+docs/SEARCH-PROFILE-PRESENTATION.md; actual narrow/theme regression passes in the130–138 composite.
+Search-profile137 verified bounded implementation: menu-items.ts adds current-scope
 Apply/Edit profiles through the existing two-level ContextMenu. The page guards
 source availability/command surfaces, copies independent dialog drafts and
 relooks up exact JSON-encoded profile names at dispatch. See
- docs/SEARCH-PROFILE-MENU.md; official four-scope topology remains distinct.
-Search-profile136 development (unverified): utils/search-profiles.ts owns copied
+docs/SEARCH-PROFILE-MENU.md; official four-scope topology remains distinct.
+Search-profile136 verified bounded implementation: utils/search-profiles.ts owns copied
 finite query snapshots and exact-name save/replace. AdvancedSearchDialog loads
 the editable name, labels updates explicitly, rejects invalid names/queries and
 explains named keyword/tag persistence. Existing config duplicate normalization
 retains all legacy queries. No schema/IPC/CSS/token is added. See
- docs/SEARCH-PROFILE-EDITING.md; batch verification is delegated.
-Advanced-search133–135 development (unverified): keyword/tag conditions enforce
+docs/SEARCH-PROFILE-EDITING.md; batch verification is sealed in NATIVE-ADVANCED-SEARCH-VERIFICATION.md.
+Advanced-search133–135 verified bounded implementation: keyword/tag conditions enforce
 4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
 under Exclude. The dialog explains failures and disables/guards Apply without
 writing options or replacing the current filter. Native has its separate bounded
 engine gate; public JS regex has no new CPU deadline. Existing note/warn/Button
-primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this next
-batch is outside frozen103–129 and its earlier inverted-regex-failure oracle.
+primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this batch
+is sealed independently of the historical103–129 inverted-regex-failure oracle.
 
-Native advanced-search130–132 development: vault/advanced_search.rs owns the
+Native advanced-search130–132 verified bounded implementation: vault/advanced_search.rs owns the
 read-only ID matcher; commands/advanced_search.rs owns independent main admission
 and cancellation. services/advanced-search.ts composes the shared debounce owner;
 page/useEntryFilter consume guarded native IDs for password/history/deref queries.
 The quick_find.rs resolver accepts borrowed historical Entry bodies. See
- docs/NATIVE-ADVANCED-SEARCH.md; combined verification remains pending.
+docs/NATIVE-ADVANCED-SEARCH.md; combined verification is sealed in NATIVE-ADVANCED-SEARCH-VERIFICATION.md.
 
 Advanced-search103–129 bounded composite verification is complete; see
 docs/ADVANCED-SEARCH-VERIFICATION.md for frozen source and retained failures.

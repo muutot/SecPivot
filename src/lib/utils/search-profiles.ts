@@ -13,10 +13,16 @@ export function copySearchProfileQuery(query: AdvancedSearchQuery): AdvancedSear
 }
 
 /** Sort display copies naturally; persisted order and exact identities stay intact. */
-export function sortedSearchProfiles(searches: readonly SavedSearch[], locale: Language): SavedSearch[] {
+export function sortedSearchProfiles(
+  searches: readonly SavedSearch[],
+  locale: Language,
+): SavedSearch[] {
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
-  return [...searches].sort((left, right) => collator.compare(left.name, right.name)
-    || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
+  return [...searches].sort(
+    (left, right) =>
+      collator.compare(left.name, right.name) ||
+      (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
+  );
 }
 
 /** Menu actions bind the exact name, never a shifting array position. */
@@ -50,5 +56,5 @@ export function saveSearchProfile(
   const saved = { name, query: copySearchProfileQuery(query) };
   const index = searches.findIndex((search) => search.name === name);
   if (index < 0) return [...searches, saved];
-  return searches.map((search, position) => position === index ? saved : search);
+  return searches.map((search, position) => (position === index ? saved : search));
 }

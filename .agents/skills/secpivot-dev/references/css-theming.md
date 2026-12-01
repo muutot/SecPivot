@@ -16,20 +16,31 @@ the existing ViewportMenuShell pattern so fixed deeper menus escape clipping.
 No new palette/font/token/row style is added. Nested keyboard/pointer ownership,
 long/narrow/liquid/resize previews remain delegated; see docs/NESTED-CONTEXT-MENUS.md.
 
-Search-profile138 development (unverified): dialog/menu sort display copies
+Native advanced-search130–138 bounded composite verification is complete; see
+docs/NATIVE-ADVANCED-SEARCH-VERIFICATION.md for frozen source, retained failures
+and dependency-closure reuse. Coverage is1077 distinct frontend tests,1416 fully
+exercised non-provider native tests, ACL2, seven complete command groups and24
+actual-component scenes. One full verify remains red;28 final stages have passing
+current/source-matched evidence. Original68 public official vectors retain57
+agreements/11 differences; full native/.NET/SprEngine and platform parity remain
+open. The History factory flattens nested bodies, so nested-history depth65 was
+not exercised. No broad TODO is checked. Earlier130–138 notes below describe
+this bounded implementation, not later139–150 development.
+
+Search-profile138 verified bounded implementation: dialog/menu sort display copies
 through one locale-aware numeric comparator; persisted order and exact-name
 identity remain independent. Shared MenuItem labels wrap long unbroken names
 inside the existing viewport constraints, adding no token or dimension. See
- docs/SEARCH-PROFILE-PRESENTATION.md; actual narrow/theme regression is delegated.
-Advanced-search133–135 development (unverified): keyword/tag conditions enforce
+docs/SEARCH-PROFILE-PRESENTATION.md; actual narrow/theme regression passes in the130–138 composite.
+Advanced-search133–135 verified bounded implementation: keyword/tag conditions enforce
 4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
 under Exclude. The dialog explains failures and disables/guards Apply without
 writing options or replacing the current filter. Native has its separate bounded
 engine gate; public JS regex has no new CPU deadline. Existing note/warn/Button
-primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this next
-batch is outside frozen103–129 and its earlier inverted-regex-failure oracle.
+primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this batch
+is sealed independently of the historical103–129 inverted-regex-failure oracle.
 
-Native advanced-search130–132 theme gate (development, unverified): Password
+Native advanced-search130–132 theme gate (bounded composite verified): Password
 scope and history/reference toggles reuse the existing compact RadioGroup,
 wrapping toggles, settings-note and disabled footer Button. No CSS/token/font or
 metric is added. Native-aware all selection has eleven concrete scopes; browser

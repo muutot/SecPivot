@@ -404,7 +404,8 @@ impl Dereferencer<'_, '_, '_> {
             ]
             .contains(part)
         }) {
-            let value = self.compile_entry(entry, entry.get(FIELD_URL).unwrap_or_default(), depth + 1)?;
+            let value =
+                self.compile_entry(entry, entry.get(FIELD_URL).unwrap_or_default(), depth + 1)?;
             return Ok(Some(url_special(&value, part)));
         }
         if !upper.starts_with("REF:") {

@@ -20,7 +20,8 @@ globalThis.__TAURI_INTERNALS__ = {
 };
 const { appSettings, normalizeSettings, DEFAULT_GENERAL_SETTINGS } =
   await import("../src/lib/services/settings.ts");
-const { prepareAdvancedSearch } = await import("../src/lib/utils/entry-search.ts");
+const { prepareAdvancedSearch, requiresNativeAdvancedSearch } =
+  await import("../src/lib/utils/entry-search.ts");
 const { buildVaultTreeIndex, collectGroups, buildSearchGroupPathIndex, buildSearchGroupTagIndex } =
   await import("../src/lib/utils/tree.ts");
 const { buildToolbarMenuItems } = await import("../src/lib/utils/menu-items.ts");
@@ -127,7 +128,8 @@ function fixture(t) {
     exports: {},
     require(name) {
       if (name === "svelte/internal/client") return client;
-      if (name === "$lib/utils/entry-search") return { prepareAdvancedSearch };
+      if (name === "$lib/utils/entry-search")
+        return { prepareAdvancedSearch, requiresNativeAdvancedSearch };
       if (name === "$lib/utils/tree")
         return { buildSearchGroupPathIndex, buildSearchGroupTagIndex };
       throw new Error("Unexpected compiled import " + name);
@@ -243,6 +245,7 @@ function fixture(t) {
     toggleFromMenu() {
       const context = {
         appSettings,
+        handleSearchMenuAction: () => false,
         get settings() {
           return client.get(settings);
         },
