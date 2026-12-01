@@ -4,6 +4,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc, Mutex,
 };
+use zeroize::Zeroize;
 
 mod config {
     pub const RECENT_FILES_MAX: usize = 12;
@@ -550,7 +551,64 @@ mod vault {
                 .collect()
         }
     }
+    pub mod export_destination {
+        pub fn resolve_destination(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+            if crate::EXPORT_DESTINATION_FAIL.load(crate::Ordering::Acquire) {
+                Err("EXPORT_DESTINATION_INVALID".into())
+            } else {
+                Ok(path.to_owned())
+            }
+        }
+        pub fn refuse_open_sources(
+            path: &std::path::Path,
+            reserved: &[std::path::PathBuf],
+        ) -> Result<(), String> {
+            if reserved.iter().any(|item| item == path) {
+                Err("EXPORT_DESTINATION_IS_OPEN_DATABASE".into())
+            } else {
+                Ok(())
+            }
+        }
+    }
+    pub fn read_keyfile(
+        path: Option<&std::path::Path>,
+    ) -> Result<Option<crate::ObservedExportBytes>, String> {
+        if path.is_none() {
+            return Ok(None);
+        }
+        crate::EXPORT_KEYFILE_READS.fetch_add(1, crate::Ordering::Release);
+        if crate::EXPORT_KEYFILE_FAIL.load(crate::Ordering::Acquire) {
+            return Err("synthetic-keyfile-read-refusal".into());
+        }
+        if let Some(hook) = crate::EXPORT_READ_HOOK.lock().unwrap().take() {
+            hook();
+        }
+        Ok(Some(crate::ObservedExportBytes(vec![83; 32])))
+    }
     pub mod file_io {
+        pub fn write_named(
+            path: &std::path::Path,
+            bytes: &[u8],
+            _label: &str,
+        ) -> Result<(), String> {
+            let app = super::CURRENT_APP.lock().unwrap().as_ref().unwrap().clone();
+            assert!(app
+                .state::<crate::Mutex<super::VaultSession>>()
+                .try_lock()
+                .is_err());
+            if let Some(hook) = app.0.write_hook.lock().unwrap().take() {
+                hook();
+            }
+            if app.0.fail_write.load(crate::Ordering::Acquire) {
+                return Err("synthetic-write-refusal".into());
+            }
+            let root = std::env::var("SECPIVOT_FIXTURE_DIR").unwrap();
+            assert!(path.starts_with(root));
+            std::fs::write(path, bytes).map_err(|_| "synthetic-write-refusal".to_owned())?;
+            app.0.writes.fetch_add(1, crate::Ordering::Release);
+            Ok(())
+        }
+
         pub fn read(_path: &std::path::Path, _label: &str) -> Result<Vec<u8>, String> {
             Err("synthetic-local-read-disabled".into())
         }
@@ -962,6 +1020,22 @@ mod commands {
                 .unwrap()
                 .push("clear-owned-copy".into());
             Ok(())
+        }
+    }
+    pub mod credentials { /* EXPORT_CREDENTIALS_SOURCE */
+    }
+    pub mod entries {
+        pub use super::exports::ExportResult;
+    }
+    pub mod encrypted_export {
+        /* ENCRYPTED_EXPORT_COMMAND_SOURCE */
+        pub fn observed_key(keyfile: Option<String>) -> ExportKey {
+            ExportKey {
+                password: super::credentials::VaultPassword::new(crate::ObservedPassword(
+                    "synthetic-output-only".into(),
+                )),
+                keyfile,
+            }
         }
     }
     pub mod vault_open { /* VAULT_OPEN_SOURCE */
@@ -2508,4 +2582,544 @@ fn actual_scoped_export_wire_rejects_invalid_discriminators_and_unknown_fields()
     ] {
         assert!(serde_json::from_value::<vault::XmlExportScope>(value).is_err());
     }
+}
+
+// The complete encrypted command executes with observed owned payload types.
+static EXPORT_PASSWORD_DROPS: AtomicUsize = AtomicUsize::new(0);
+static EXPORT_KEYFILE_READS: AtomicUsize = AtomicUsize::new(0);
+static EXPORT_KEYFILE_DROPS: AtomicUsize = AtomicUsize::new(0);
+static EXPORT_KEYFILE_FAIL: AtomicBool = AtomicBool::new(false);
+static EXPORT_DESTINATION_FAIL: AtomicBool = AtomicBool::new(false);
+static EXPORT_RESERVED: Mutex<Vec<std::path::PathBuf>> = Mutex::new(Vec::new());
+static EXPORT_READ_HOOK: Mutex<Option<Box<dyn FnOnce() + Send>>> = Mutex::new(None);
+struct ObservedPassword(String);
+impl ObservedPassword {
+    fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+impl zeroize::Zeroize for ObservedPassword {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+impl Drop for ObservedPassword {
+    fn drop(&mut self) {
+        assert!(
+            self.0.is_empty(),
+            "owned command password must be wiped before its payload drops"
+        );
+        EXPORT_PASSWORD_DROPS.fetch_add(1, Ordering::Release);
+    }
+}
+impl<'de> serde::Deserialize<'de> for commands::credentials::VaultPassword<ObservedPassword> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        <String as serde::Deserialize>::deserialize(d)
+            .map(|value| Self::new(ObservedPassword(value)))
+    }
+}
+struct ObservedExportBytes(Vec<u8>);
+impl std::ops::Deref for ObservedExportBytes {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        &self.0
+    }
+}
+impl zeroize::Zeroize for ObservedExportBytes {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+impl Drop for ObservedExportBytes {
+    fn drop(&mut self) {
+        assert!(
+            self.0.is_empty(),
+            "acquired output keyfile must be wiped before owned payload drop"
+        );
+        EXPORT_KEYFILE_DROPS.fetch_add(1, Ordering::Release);
+    }
+}
+impl vault::VaultSession {
+    pub fn export_scoped_kdbx_content(
+        &mut self,
+        scope: &vault::XmlExportScope,
+        parents: bool,
+        output: Option<(&str, Option<&[u8]>)>,
+    ) -> Result<Vec<u8>, String> {
+        let kind = match scope {
+            vault::XmlExportScope::All {} => "all".into(),
+            vault::XmlExportScope::Group { uuid } => format!("group:{uuid}"),
+            vault::XmlExportScope::Entries { uuids } => format!("entries:{}", uuids.join(",")),
+        };
+        self.scoped_preparations.push((kind, parents));
+        if let Some((password, keyfile)) = output {
+            assert!(
+                !password.is_empty() || keyfile.is_some(),
+                "synthetic separate key must have a component"
+            );
+            if let Some(bytes) = keyfile {
+                assert!(bytes == [83; 32]);
+            }
+        }
+        if let Some(hook) = self.preparation_hook.take() {
+            hook();
+        }
+        if self.change_during_preparation {
+            self.revision += 1;
+        }
+        Ok(b"synthetic-encrypted-output".to_vec())
+    }
+}
+impl vault::VaultSessions {
+    pub fn with_export_session<T>(
+        &self,
+        active: &mut vault::VaultSession,
+        id: &str,
+        operation: impl FnOnce(&mut vault::VaultSession, &[std::path::PathBuf]) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let reserved = EXPORT_RESERVED.lock().unwrap().clone();
+        let mut parked = self.parked.lock().unwrap();
+        let target = if self.active_id().as_deref() == Some(id) {
+            active
+        } else {
+            parked.get_mut(id).ok_or("EXPORT_CANCELLED")?
+        };
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            operation(target, &reserved)
+        }))
+        .unwrap_or_else(|_| Err("EXPORT_KDBX_FAILED".into()))
+    }
+}
+fn encrypted_fixture() -> tauri::AppHandle {
+    let app = fixture_app();
+    EXPORT_PASSWORD_DROPS.store(0, Ordering::Release);
+    EXPORT_KEYFILE_READS.store(0, Ordering::Release);
+    EXPORT_KEYFILE_DROPS.store(0, Ordering::Release);
+    EXPORT_KEYFILE_FAIL.store(false, Ordering::Release);
+    EXPORT_DESTINATION_FAIL.store(false, Ordering::Release);
+    EXPORT_RESERVED.lock().unwrap().clear();
+    *EXPORT_READ_HOOK.lock().unwrap() = None;
+    app
+}
+fn encrypted_key(with_file: bool) -> commands::encrypted_export::ExportKey {
+    commands::encrypted_export::observed_key(
+        with_file.then(|| export_path("synthetic-output.keyx")),
+    )
+}
+async fn encrypted_file(
+    app: &tauri::AppHandle,
+    path: String,
+    scope: vault::XmlExportScope,
+    key: Option<commands::encrypted_export::ExportKey>,
+) -> Result<commands::exports::ExportResult, String> {
+    commands::encrypted_export::export_kdbx(
+        app.clone(),
+        app.state(),
+        app.state(),
+        app.state(),
+        Some("synthetic-A".into()),
+        path,
+        scope,
+        key,
+    )
+    .await
+}
+fn key_policy(app: &tauri::AppHandle, own: bool) {
+    app.state::<config::ConfigStore>()
+        .value
+        .lock()
+        .unwrap()
+        .database
+        .export_master_key_spec = own;
+}
+async fn source_captured(app: &tauri::AppHandle) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while app
+        .state::<Mutex<vault::VaultSession>>()
+        .lock()
+        .unwrap()
+        .source_reads
+        .load(Ordering::Acquire)
+        == 0
+    {
+        assert!(std::time::Instant::now() < deadline);
+        tokio::task::yield_now().await;
+    }
+}
+#[test]
+fn actual_encrypted_export_all_group_entries_parent_flags_and_output_keys_run_complete_command() {
+    runtime().block_on(async {
+        for own in [false, true] {
+            for parents in [false, true] {
+                for scope in [
+                    vault::XmlExportScope::All {},
+                    vault::XmlExportScope::Group {
+                        uuid: "synthetic-group".into(),
+                    },
+                    vault::XmlExportScope::Entries {
+                        uuids: vec!["synthetic-B".into(), "synthetic-A".into()],
+                    },
+                ] {
+                    let app = encrypted_fixture();
+                    key_policy(&app, own);
+                    app.state::<config::ConfigStore>()
+                        .value
+                        .lock()
+                        .unwrap()
+                        .database
+                        .export_parent_groups = parents;
+                    let path = export_path("encrypted-valid.kdbx");
+                    let output =
+                        encrypted_file(&app, path.clone(), scope, own.then(|| encrypted_key(true)))
+                            .await
+                            .unwrap();
+                    assert!(!output.post_action_failed);
+                    assert!(std::fs::read(&path).unwrap() == b"synthetic-encrypted-output");
+                    assert_eq!(app.0.writes.load(Ordering::Acquire), 1);
+                    assert_eq!(
+                        app.state::<Mutex<vault::VaultSession>>()
+                            .lock()
+                            .unwrap()
+                            .scoped_preparations
+                            .len(),
+                        1
+                    );
+                    assert_eq!(
+                        EXPORT_PASSWORD_DROPS.load(Ordering::Acquire),
+                        usize::from(own)
+                    );
+                    assert_eq!(
+                        EXPORT_KEYFILE_READS.load(Ordering::Acquire),
+                        usize::from(own)
+                    );
+                    assert_eq!(
+                        EXPORT_KEYFILE_DROPS.load(Ordering::Acquire),
+                        usize::from(own)
+                    );
+                }
+            }
+        }
+    });
+}
+#[test]
+fn actual_encrypted_export_policy_destination_and_selected_keyfile_refuse_before_keyfile_read() {
+    runtime().block_on(async {
+        for mode in ["policy", "destination", "open", "keyfile"] {
+            let app = encrypted_fixture();
+            key_policy(&app, mode != "policy");
+            let path = export_path("reserved-encrypted.kdbx");
+            if mode == "destination" {
+                EXPORT_DESTINATION_FAIL.store(true, Ordering::Release);
+            }
+            if mode == "open" {
+                EXPORT_RESERVED.lock().unwrap().push(path.clone().into());
+            }
+            let key = commands::encrypted_export::observed_key(Some(if mode == "keyfile" {
+                path.clone()
+            } else {
+                export_path("synthetic-output.keyx")
+            }));
+            let result = encrypted_file(&app, path, vault::XmlExportScope::All {}, Some(key)).await;
+            assert!(result.is_err());
+            assert_eq!(EXPORT_KEYFILE_READS.load(Ordering::Acquire), 0);
+            assert_eq!(EXPORT_KEYFILE_DROPS.load(Ordering::Acquire), 0);
+            assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 1);
+            assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+            assert!(app.0.actions.lock().unwrap().is_empty());
+        }
+    });
+}
+#[test]
+fn actual_encrypted_export_unpolled_future_and_wire_unknown_field_drop_owned_password() {
+    let app = encrypted_fixture();
+    key_policy(&app, true);
+    let future = commands::encrypted_export::export_kdbx(
+        app.clone(),
+        app.state(),
+        app.state(),
+        app.state(),
+        Some("synthetic-A".into()),
+        export_path("unpolled.kdbx"),
+        vault::XmlExportScope::All {},
+        Some(encrypted_key(true)),
+    );
+    drop(future);
+    assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 1);
+    assert_eq!(EXPORT_KEYFILE_READS.load(Ordering::Acquire), 0);
+    let result = serde_json::from_str::<commands::encrypted_export::ExportKey>(
+        "{\"password\":\"synthetic-only\",\"keyfile\":null,\"unexpected\":true}",
+    );
+    assert!(result.is_err());
+    assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 2);
+}
+#[test]
+fn actual_encrypted_export_keyfile_refusal_preparation_panic_and_failed_write_clear_owned_credentials(
+) {
+    runtime().block_on(async {
+        for mode in ["keyfile", "panic", "write"] {
+            let app = encrypted_fixture();
+            key_policy(&app, true);
+            if mode == "keyfile" {
+                EXPORT_KEYFILE_FAIL.store(true, Ordering::Release);
+            }
+            if mode == "panic" {
+                app.state::<Mutex<vault::VaultSession>>()
+                    .lock()
+                    .unwrap()
+                    .preparation_hook = Some(Box::new(|| panic!("synthetic-preparation-panic")));
+            }
+            if mode == "write" {
+                app.0.fail_write.store(true, Ordering::Release);
+            }
+            let path = export_path("failed-encrypted-existing.kdbx");
+            std::fs::write(&path, b"synthetic-before-write").unwrap();
+            assert!(encrypted_file(
+                &app,
+                path.clone(),
+                vault::XmlExportScope::All {},
+                Some(encrypted_key(true))
+            )
+            .await
+            .is_err());
+            assert!(std::fs::read(&path).unwrap() == b"synthetic-before-write");
+            assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 1);
+            assert_eq!(
+                EXPORT_KEYFILE_DROPS.load(Ordering::Acquire),
+                usize::from(mode != "keyfile")
+            );
+            assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+            assert!(app.0.actions.lock().unwrap().is_empty());
+        }
+    });
+}
+#[test]
+fn actual_encrypted_export_policy_or_source_changes_at_keyfile_and_preparation_boundaries_refuse_write(
+) {
+    runtime().block_on(async {
+        for mode in ["read-policy", "prepare-policy", "prepare-source"] {
+            let app = encrypted_fixture();
+            key_policy(&app, true);
+            let cloned = app.clone();
+            if mode == "read-policy" {
+                *EXPORT_READ_HOOK.lock().unwrap() =
+                    Some(Box::new(move || key_policy(&cloned, false)));
+            } else if mode == "prepare-policy" {
+                app.state::<Mutex<vault::VaultSession>>()
+                    .lock()
+                    .unwrap()
+                    .preparation_hook = Some(Box::new(move || key_policy(&cloned, false)));
+            } else {
+                app.state::<Mutex<vault::VaultSession>>()
+                    .lock()
+                    .unwrap()
+                    .change_during_preparation = true;
+            }
+            assert!(encrypted_file(
+                &app,
+                export_path("boundary-refusal.kdbx"),
+                vault::XmlExportScope::All {},
+                Some(encrypted_key(true))
+            )
+            .await
+            .is_err());
+            assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 1);
+            assert_eq!(EXPORT_KEYFILE_DROPS.load(Ordering::Acquire), 1);
+            assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+        }
+    });
+}
+#[test]
+fn actual_encrypted_export_queued_policy_source_aba_and_caller_abort_refuse_before_keyfile_acquisition(
+) {
+    runtime().block_on(async {
+        for mode in [
+            "policy", "parent", "lifetime", "revision", "hash", "aba", "abort",
+        ] {
+            let app = encrypted_fixture();
+            key_policy(&app, true);
+            let entered = Arc::new(AtomicBool::new(false));
+            let (sync_send, sync_receive) = std::sync::mpsc::channel();
+            let enter = entered.clone();
+            let blocker = tokio::task::spawn_blocking(move || {
+                enter.store(true, Ordering::Release);
+                sync_receive.recv().unwrap();
+            });
+            while !entered.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+            let cloned = app.clone();
+            let pending = tokio::spawn(async move {
+                encrypted_file(
+                    &cloned,
+                    export_path("queued-encrypted.kdbx"),
+                    vault::XmlExportScope::All {},
+                    Some(encrypted_key(true)),
+                )
+                .await
+            });
+            source_captured(&app).await;
+            match mode {
+                "policy" => key_policy(&app, false),
+                "parent" => {
+                    app.state::<config::ConfigStore>()
+                        .value
+                        .lock()
+                        .unwrap()
+                        .database
+                        .export_parent_groups = true
+                }
+                "lifetime" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .history_lifetime = uuid::Uuid::new_v4()
+                }
+                "revision" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .revision += 1
+                }
+                "hash" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .hash = [29; 32]
+                }
+                "aba" => {
+                    app.state::<vault::VaultSessions>().switch("synthetic-B");
+                    app.state::<vault::VaultSessions>().switch("synthetic-A");
+                }
+                "abort" => {
+                    pending.abort();
+                }
+                _ => unreachable!(),
+            }
+            if mode == "abort" {
+                assert!(pending.await.unwrap_err().is_cancelled());
+                sync_send.send(()).unwrap();
+                blocker.await.unwrap();
+            } else {
+                sync_send.send(()).unwrap();
+                blocker.await.unwrap();
+                assert!(pending.await.unwrap().is_err());
+            }
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            while EXPORT_PASSWORD_DROPS.load(Ordering::Acquire) == 0 {
+                assert!(std::time::Instant::now() < deadline);
+                tokio::task::yield_now().await;
+            }
+            assert_eq!(EXPORT_KEYFILE_READS.load(Ordering::Acquire), 0);
+            assert_eq!(EXPORT_KEYFILE_DROPS.load(Ordering::Acquire), 0);
+            assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+        }
+    });
+}
+#[test]
+fn actual_encrypted_export_abort_after_worker_starts_clears_acquired_keyfile_and_refuses_publication(
+) {
+    runtime().block_on(async {
+        let app = encrypted_fixture();
+        key_policy(&app, true);
+        let entered = Arc::new(AtomicBool::new(false));
+        let (send, receive) = std::sync::mpsc::channel();
+        let enter = entered.clone();
+        app.state::<Mutex<vault::VaultSession>>()
+            .lock()
+            .unwrap()
+            .preparation_hook = Some(Box::new(move || {
+            enter.store(true, Ordering::Release);
+            receive.recv().unwrap();
+        }));
+        let cloned = app.clone();
+        let pending = tokio::spawn(async move {
+            encrypted_file(
+                &cloned,
+                export_path("aborted-started.kdbx"),
+                vault::XmlExportScope::All {},
+                Some(encrypted_key(true)),
+            )
+            .await
+        });
+        while !entered.load(Ordering::Acquire) {
+            tokio::task::yield_now().await;
+        }
+        pending.abort();
+        assert!(pending.await.unwrap_err().is_cancelled());
+        send.send(()).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while EXPORT_PASSWORD_DROPS.load(Ordering::Acquire) == 0 {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(EXPORT_KEYFILE_READS.load(Ordering::Acquire), 1);
+        assert_eq!(EXPORT_KEYFILE_DROPS.load(Ordering::Acquire), 1);
+        assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+    });
+}
+#[test]
+fn actual_encrypted_export_credentials_drop_before_post_actions_and_action_failures_preserve_success(
+) {
+    runtime().block_on(async {
+        for fail in [false, true] {
+            let app = encrypted_fixture();
+            key_policy(&app, true);
+            {
+                let config = app.state::<config::ConfigStore>();
+                let mut value = config.value.lock().unwrap();
+                value.database.export_post_open = true;
+                value.database.export_post_show = true;
+            }
+            app.0.fail_open.store(fail, Ordering::Release);
+            *app.0.opener_hook.lock().unwrap() = Some(Box::new(|| {
+                assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 1);
+                assert_eq!(EXPORT_KEYFILE_DROPS.load(Ordering::Acquire), 1);
+            }));
+            let result = encrypted_file(
+                &app,
+                export_path("post-encrypted.kdbx"),
+                vault::XmlExportScope::All {},
+                Some(encrypted_key(true)),
+            )
+            .await
+            .unwrap();
+            assert_eq!(result.post_action_failed, fail);
+            assert_eq!(app.0.writes.load(Ordering::Acquire), 1);
+            assert_eq!(
+                *app.0.actions.lock().unwrap(),
+                vec!["open-path", "reveal-path"]
+            );
+        }
+    });
+}
+#[test]
+fn actual_encrypted_export_password_only_uses_no_keyfile_read_and_policy_requires_matching_key_presence(
+) {
+    runtime().block_on(async {
+        let app = encrypted_fixture();
+        key_policy(&app, true);
+        let result = encrypted_file(
+            &app,
+            export_path("password-only-encrypted.kdbx"),
+            vault::XmlExportScope::All {},
+            Some(encrypted_key(false)),
+        )
+        .await
+        .unwrap();
+        assert!(!result.post_action_failed);
+        assert_eq!(EXPORT_KEYFILE_READS.load(Ordering::Acquire), 0);
+        assert_eq!(EXPORT_KEYFILE_DROPS.load(Ordering::Acquire), 0);
+        assert_eq!(EXPORT_PASSWORD_DROPS.load(Ordering::Acquire), 1);
+        let app = encrypted_fixture();
+        key_policy(&app, true);
+        assert!(encrypted_file(
+            &app,
+            export_path("missing-key.kdbx"),
+            vault::XmlExportScope::All {},
+            None
+        )
+        .await
+        .is_err());
+        assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+    });
 }

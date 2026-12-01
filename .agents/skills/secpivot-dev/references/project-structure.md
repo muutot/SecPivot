@@ -1,3 +1,12 @@
+Encrypted88-90 composite verification is complete; see
+`docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
+The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command
+selectors38/30, official KeePassLib32 and actual-component previews26. Initial
+failures and affected continuation remain recorded; no second full verify was
+run. Synthetic symlink/8.3 availability, native WebView/OS/provider, foreign
+metadata and process-memory limits remain open. The two command slice changes
+borrow the selected keyfile path without changing admission or credential scope.
+
 Vault legacy reload/download/merge convenience wrappers and their needed vault re-exports are cfg(test) adapters. Runtime commands use captured authorized file variants. RemoteRefreshJob.storage is test-only and its session initializer uses the same cfg; RemoteRead owns runtime transport.
 
 # Project Structure and Runtime Surfaces

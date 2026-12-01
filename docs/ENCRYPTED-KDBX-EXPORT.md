@@ -1,4 +1,13 @@
-# Encrypted KDBX export (88–90 development, unverified)
+Encrypted88-90 composite verification is complete; see
+`docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
+The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command
+selectors38/30, official KeePassLib32 and actual-component previews26. Initial
+failures and affected continuation remain recorded; no second full verify was
+run. Synthetic symlink/8.3 availability, native WebView/OS/provider, foreign
+metadata and process-memory limits remain open. The two command slice changes
+borrow the selected keyfile path without changing admission or credential scope.
+
+# Encrypted KDBX export (88–90 combined coverage)
 
 The desktop export menu adds an encrypted KeePass KDBX file. The dialog uses
 the same captured whole-database, current browse-group subtree and selected-entry
@@ -78,15 +87,17 @@ and current saved preferences. An action failure reports an exported file with
 failed follow-up, rather than a failed export. Native failures use content-free
 categories in this dialog.
 
-## Required evidence
+## Verification and remaining evidence
 
-Development is pending the sole verification agent's combined check: config
+The sole verification agent completed the combined check: config
 load/save/normalization, native KDBX reopen with session/password/keyfile keys,
 complete source invariance, scope/resources and invalid-input atomic refusal,
 destination reservations, complete command credential/caller-worker controls,
 production frontend cancellation and menu behavior, official KeePassLib reopen,
-and actual shared-component theme/320px rendering. Existing XML evidence must
-remain frozen; retained checks apply only to identical supporting source bytes.
+and actual shared-component theme/320px rendering. The exact source hashes,
+retained failures and conditional symlink/8.3 limits are recorded in
+`ENCRYPTED-KDBX-EXPORT-VERIFICATION.md`. Existing XML evidence remains frozen;
+retained checks apply only to identical supporting source bytes.
 Real Windows/WebView/selector/opener behavior, Android/provider output, full
 cross-client metadata semantics and process-memory erasure remain unverified.
-No broad TODO is closed by this development overlay.
+No broad TODO is closed by this bounded verification.

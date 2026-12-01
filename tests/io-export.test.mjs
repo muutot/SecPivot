@@ -133,6 +133,7 @@ async function fixture(file, name, agent = "Android") {
     fileReloadApplying,
     $fileReloadApplying: false,
     xmlExportDraft: null,
+    kdbxExportDraft: null,
     browseGroup: null,
     selection: { selectedUuids: [] },
     treeIndex: { groupByUuid: new Map(), entryByUuid: new Map() },

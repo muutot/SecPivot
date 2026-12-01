@@ -1,3 +1,12 @@
+Encrypted88-90 composite verification is complete; see
+`docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
+The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command
+selectors38/30, official KeePassLib32 and actual-component previews26. Initial
+failures and affected continuation remain recorded; no second full verify was
+run. Synthetic symlink/8.3 availability, native WebView/OS/provider, foreign
+metadata and process-memory limits remain open. The two command slice changes
+borrow the selected keyfile path without changing admission or credential scope.
+
 43–84批代码和测试按功能拆分为本地提交，合入使用 `git cherry-pick`。统一验证的首次失败日志和修复后受影响检查分别保留，不能称为一次完整检查全通过；完整命令覆盖以最终验证记录为准。旧段落中的待验范围按当时源码保留，真实Windows/WebView、主题窄屏、Android/provider与完整官方语义缺口继续保持部分完成。
 
 窗口最小化锁定及原生系统锁定（82–84批，开发待验）：官方 Security.WorkspaceLocking.LockOnWindowMinimize=false 映射 security.lockOnWindowMinimize，TS/Rust严格布尔、旧配置false默认和保存回退接通；锁定页复用共享开关，Windows主窗口hook实际安装才启用，浏览器/移动禁用。Windows只在WM_SIZE进入最小化的状态边沿请求完整工作区锁定，重复最小化/普通尺寸变化/恢复不触发；与focus-loss增强和最小化到托盘开关独立。WndProc仅用try_lock捕获最多1024个有界非秘密ID/lifetime和保存策略，忙碌/关闭/原生对话框时跳过；两秒初始准入期限拒绝旧排队事件，保存/提示期间不再按该期限取消，但保存策略及全工作区身份在快照前和最终wipe复核。一个原生worker拥有整次保存/放弃/取消及错误提示寿命，取消或保存失败保留工作区；前端background-system-lock只设置pending并复核当前原生拓扑，不发锁命令或剪贴板/窗口动作，重挂载补查。复制后、输入后及锁定后的最小化标记持有至实际主线程队列执行完毕，已准入自动填充也阻止窗口自动事件锁定。原生空闲和系统锁定共用受空工作区守卫的自有剪贴板清理、已捕获路径凭据处理和当前最小化/退出策略；系统事件按非timed锁处理，避免误用ExitInsteadOfLockingAfterTime。后台/对话框只读取非秘密标量而不克隆远程配置，真正原生对话框回调拥有focus lease。本批纳入统一编译、合成边界与配置往返检查；主题/窄屏和实际平台验收仍待完成；真实Windows/WTS/WebView/挂起时序与完整跨平台/官方策略仍缺证据，不保证挂起/注销前完成密钥清理。

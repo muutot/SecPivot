@@ -196,17 +196,29 @@ describe("buildToolbarMenuItems", () => {
   });
 
   it("offers import and export as cascades with every source exactly once", () => {
-    const items = buildToolbarMenuItems({ detailVisible: true, busy: false, ...zh });
-    const byId = Object.fromEntries(items.map((item) => [item.id, item]));
+    for (const canExportKdbx of [undefined, false, true]) {
+      const items = buildToolbarMenuItems({
+        detailVisible: true,
+        busy: false,
+        canExportKdbx,
+        ...zh,
+      });
+      const byId = Object.fromEntries(items.map((item) => [item.id, item]));
+      assert.equal(items.filter((item) => item.id === "import").length, 1);
+      assert.equal(items.filter((item) => item.id === "export").length, 1);
 
-    const importIds = byId["import"].children.map((child) => child.id);
-    assert.equal(importIds.length, 5);
-    assert.ok(importIds.includes("import-1password") && importIds.includes("import-1pux"));
-    assert.deepEqual([...new Set(importIds)], importIds);
+      const importIds = byId["import"].children.map((child) => child.id);
+      assert.equal(importIds.length, 5);
+      assert.ok(importIds.includes("import-1password") && importIds.includes("import-1pux"));
+      assert.deepEqual([...new Set(importIds)], importIds);
 
-    const exportIds = byId["export"].children.map((child) => child.id);
-    assert.equal(exportIds.length, 3);
-    assert.deepEqual([...new Set(exportIds)], exportIds);
+      const exportIds = byId["export"].children.map((child) => child.id);
+      assert.deepEqual(exportIds, ["export-csv", "export-xml", "export-kdbx", "export-emergency"]);
+      assert.deepEqual([...new Set(exportIds)], exportIds);
+      for (const child of byId["export"].children) {
+        assert.equal(Boolean(child.disabled), child.id === "export-kdbx" && !canExportKdbx);
+      }
+    }
   });
 
   it("renders English labels for the en locale", () => {

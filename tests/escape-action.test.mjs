@@ -61,6 +61,7 @@ const surfaces = [
   "remoteConflict",
   "emergencyExportOpen",
   "xmlExportDraft",
+  "kdbxExportDraft",
   "dbMetaOpen",
   "dbSettingsOpen",
   "similarOpen",
@@ -190,7 +191,7 @@ test("menus, modal and page surfaces, native close, reload, edits and busy opera
   assert.deepEqual(f.calls, []);
 });
 test("maintenance confirmation, import status and XML export draft retain Escape until dismissed", async () => {
-  for (const key of ["maintenancePrompt", "importStatus", "xmlExportDraft"]) {
+  for (const key of ["maintenancePrompt", "importStatus", "xmlExportDraft", "kdbxExportDraft"]) {
     for (const action of ["lock", "minimize", "minimizeToTray", "exit"]) {
       const f = fixture(action);
       f.context[key] = { id: Symbol("synthetic-owner"), busy: false };

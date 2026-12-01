@@ -1,3 +1,12 @@
+Encrypted88-90 composite verification is complete; see
+`docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
+The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command
+selectors38/30, official KeePassLib32 and actual-component previews26. Initial
+failures and affected continuation remain recorded; no second full verify was
+run. Synthetic symlink/8.3 availability, native WebView/OS/provider, foreign
+metadata and process-memory limits remain open. The two command slice changes
+borrow the selected keyfile path without changing admission or credential scope.
+
 43–84批代码和测试按功能拆分为本地提交，合入使用 `git cherry-pick`。统一验证的首次失败日志和修复后受影响检查分别保留，不能称为一次完整检查全通过；完整命令覆盖以最终验证记录为准。旧段落中的待验范围按当时源码保留，真实Windows/WebView、主题窄屏、Android/provider与完整官方语义缺口继续保持部分完成。
 
 键盘布局第64–66批已开发并纳入43–84批统一整合，平台验收仍待完成：官方 AutoTypeAdjustKeyboardLayout=true 映射 integration.autoTypeAdjustKeyboardLayout，TS严格布尔/保存回退、Rust旧配置true默认及只读标量getter、主窗口实际Windows能力与自动填充页共享双语开关已接通。官方关闭该选项仍按目标HKL映射按键，只跳过发送线程切换；撤回此前“只激活worker HKL会是无效开关”的判断。锁定Enigo按键映射/Unicode文字保留，新增原生 LayoutGuard 仅在实际发送worker捕获/切换/恢复自己的HKL，flags=0、不改进程或目标窗口语言。每个输入标量/特殊键前读取当前保存偏好；同一已捕获HWND/PID/thread/标题校验后读取目标布局，null/失效/切换失败拒绝输入。实际变化才走可取消1ms等待，再校验worker与同一目标布局；发送期间布局改变在下一输入边界更新。关闭偏好停止后续切换，已切换线程在完成/取消/错误/unwind时按仍拥有的当前布局条件恢复原布局。主窗口/picker/OTP/全局和既有延时/完成动作使用同一守卫，TCATO WM_CHAR不依赖本选项；其他平台保留输入行为且能力false。没有vendor补丁、依赖更改或主线程checks；旧配置/重载、真实生产body的合成Win32/layout/失败/恢复/取消回归、三主题320px、实际Windows/WebView/HKL/IME/输入均待统一验证。完整SprEngine、modifier/IME策略、非Windows布局适配、官方客户端互操作和进程内存擦除仍未完成或未验证。

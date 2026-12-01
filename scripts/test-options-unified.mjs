@@ -154,6 +154,7 @@ const bodies = [
     [
       "export_post_preferences",
       "export_parent_groups",
+      "encrypted_export_preferences",
       "autotype_window_preferences",
       "native_dialog_english",
       "native_lock_preferences",
@@ -175,6 +176,14 @@ const bodies = [
       .replaceAll("std::env::current_exe()", "crate::synthetic::current_exe()"),
   ],
   ["EXPORT_SOURCE", exportsSource.slice(exportsStart, exportsEnd)],
+  ["EXPORT_CREDENTIALS_SOURCE", production(read("src-tauri/src/commands/credentials.rs"))],
+  [
+    "ENCRYPTED_EXPORT_COMMAND_SOURCE",
+    production(read("src-tauri/src/commands/export_kdbx.rs")).replace(
+      "password: VaultPassword,",
+      "password: VaultPassword<crate::ObservedPassword>,",
+    ),
+  ],
   [
     "XML_EXPORT_SCOPE_SOURCE",
     scopedSource

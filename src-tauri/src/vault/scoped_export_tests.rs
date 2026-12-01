@@ -190,7 +190,7 @@ fn export(session: &VaultSession, scope: &XmlExportScope, parents: bool) -> XmlF
     quick_xml::de::from_str(&text).unwrap()
 }
 
-fn fixture() -> VaultSession {
+pub(super) fn fixture() -> VaultSession {
     let mut db = Database::new_with_root_id(group_id(1));
     db.root_mut().name = "Synthetic root".into();
     db.meta.database_name = Some("Synthetic scoped export".into());

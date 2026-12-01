@@ -83,7 +83,10 @@ pub(crate) async fn export_kdbx(
                     .and_then(|key| key.keyfile.as_deref())
                     .map(PathBuf::from);
                 if let Some(keyfile) = selected_keyfile.as_ref() {
-                    vault::export_destination::refuse_open_sources(&path, &[keyfile.clone()])?;
+                    vault::export_destination::refuse_open_sources(
+                        &path,
+                        std::slice::from_ref(keyfile),
+                    )?;
                 }
                 // Acquisition follows destination and source admission. Only
                 // requested output keyfile bytes are read, bounded and guarded.
@@ -115,7 +118,7 @@ pub(crate) async fn export_kdbx(
                 if let Some(keyfile) = selected_keyfile.as_ref() {
                     vault::export_destination::refuse_open_sources(
                         &final_path,
-                        &[keyfile.clone()],
+                        std::slice::from_ref(keyfile),
                     )?;
                 }
                 vault::file_io::write_named(&final_path, &bytes, "加密导出")?;
