@@ -47,6 +47,9 @@ function fixture() {
       return buildEntryRowOffsets(this.rows, this.rowHeight);
     },
     lastFocusedIndex: 0,
+    screenReaderEnabled: false,
+    focusGeneration: 0,
+    searchPending: false,
     rows: ["A", "B"].map((uuid) => ({ kind: "entry", entry: { uuid } })),
     onselectentry: (entry) => selected.push(entry.uuid),
     onselectall: () => all++,

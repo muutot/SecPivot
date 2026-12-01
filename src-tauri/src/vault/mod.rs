@@ -143,6 +143,8 @@ pub(crate) use self::persist::{
     prepare_remote_open_captured, read_keyfile, read_remote_file, write_attachment_file,
     write_csv_file, RemoteMergeError,
 };
+#[cfg(test)]
+pub(crate) use self::persist::{persist_remote_merge, persist_remote_refresh, prepare_local_open};
 
 /// Virtual root group id used by the frontend; maps to the DB root group.
 pub const ROOT_GROUP_UUID: &str = "root";

@@ -15,6 +15,13 @@ const sessions = new Map();
 let active = null;
 let sequence = 0;
 const pending = [];
+const admissions = new Map();
+function admitted(command) {
+  const queued = pending.find((item) => item.command === command);
+  return queued
+    ? Promise.resolve(queued)
+    : new Promise((resolve) => admissions.set(command, resolve));
+}
 let deferRefresh = false;
 let closeFails = false;
 let deferTabsOnce = false;
@@ -106,7 +113,12 @@ globalThis.__TAURI_INTERNALS__ = {
       default:
         return Promise.reject(new Error(`Unexpected synthetic command: ${command}`));
     }
-    return new Promise((resolve) => pending.push({ command, sessionId: args.sessionId, resolve }));
+    return new Promise((resolve) => {
+      const item = { command, sessionId: args.sessionId, resolve };
+      pending.push(item);
+      admissions.get(command)?.(item);
+      admissions.delete(command);
+    });
   },
 };
 const { vault } = await import("../src/lib/services/vault.ts");
@@ -316,10 +328,13 @@ test("uncached listed sessions can be activated then correctly invalidated on cl
 test("late remote replacement cannot reintroduce a closed session", async () => {
   const id = await fixture();
   deferRemote = true;
+  const arrival = admitted("refresh_remote_vault");
   const outcome = Promise.allSettled([vault.refreshRemote()]);
+  const delivered = await arrival;
+  assert.equal(delivered.sessionId, id);
   deferRemote = false;
   await vault.closeAll();
-  pending[0].resolve(snapshot(id, 99));
+  delivered.resolve(snapshot(id, 99));
   assert.equal((await outcome)[0].status, "rejected");
   assert.equal(vault.get(), null);
 });

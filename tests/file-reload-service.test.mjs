@@ -12,6 +12,21 @@ let active = null,
   deferApply = false,
   deferRead = false;
 const copy = (value) => structuredClone(value);
+const admissions = new Map();
+function deferResult(command, args, result) {
+  return new Promise((resolve) => {
+    const item = { command, args, resolve, result };
+    pending.push(item);
+    admissions.get(command)?.(item);
+    admissions.delete(command);
+  });
+}
+function admitted(command) {
+  const queued = pending.find((item) => item.command === command);
+  return queued
+    ? Promise.resolve(queued)
+    : new Promise((resolve) => admissions.set(command, resolve));
+}
 globalThis.__TAURI_INTERNALS__ = {
   invoke: async (command, args = {}) => {
     if (command === "set_config") return args.config;
@@ -55,14 +70,12 @@ globalThis.__TAURI_INTERNALS__ = {
     }
     if (command === "get_vault_state") {
       const state = copy(sessions.get(args.sessionId) ?? null);
-      if (deferRead)
-        return new Promise((resolve) => pending.push({ command, args, resolve, result: state }));
+      if (deferRead) return deferResult(command, args, state);
       return state;
     }
     if (command === "reload_changed_vault") {
       const result = { status: "ready", token: "synthetic-token", state: null };
-      if (deferPrepare)
-        return new Promise((resolve) => pending.push({ command, args, resolve, result }));
+      if (deferPrepare) return deferResult(command, args, result);
       return result;
     }
     if (command === "apply_changed_vault") {
@@ -71,8 +84,7 @@ globalThis.__TAURI_INTERNALS__ = {
       state.databaseName = "synthetic external version";
       sessions.set(args.sessionId, state);
       const result = { status: "reloaded", token: null, state };
-      if (deferApply)
-        return new Promise((resolve) => pending.push({ command, args, resolve, result }));
+      if (deferApply) return deferResult(command, args, result);
       return result;
     }
     throw new Error("Unexpected synthetic command " + command);
@@ -122,8 +134,10 @@ test("the commit lease spans native IPC and is released on closed-session refusa
 test("a closed preparation never returns a usable candidate", async () => {
   await reset();
   deferPrepare = true;
+  const arrival = admitted("reload_changed_vault");
   const preparing = Promise.allSettled([vault.prepareChangedFile()]);
-  const delivered = pending.shift();
+  const delivered = await arrival;
+  assert.equal(pending.shift(), delivered);
   await vault.closeAll();
   delivered.resolve(delivered.result);
   const [result] = await preparing;

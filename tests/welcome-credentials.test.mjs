@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isVaultOpenCancelled } from "../src/lib/utils/vault-open-cancelled.ts";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
@@ -33,6 +34,7 @@ function fixture(name, command, password = "", keyfilePath = "synthetic.key") {
     return body[0];
   });
   const context = vm.createContext({
+    isVaultOpenCancelled,
     path: "synthetic.kdbx",
     remoteKey: "synthetic.kdbx",
     remoteMode: "memory",

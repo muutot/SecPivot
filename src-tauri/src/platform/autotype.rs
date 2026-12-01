@@ -627,10 +627,10 @@ impl ReplaySession {
             .state::<crate::config::ConfigStore>()
             .autotype_adjust_keyboard_layout()
             .map_err(AutotypeError::Policy)?;
-        if layout.prepare(adjust, self.initial_focus.as_ref())? {
-            if !self.wait_guarded(Duration::from_millis(1), current)? {
-                return Ok(false);
-            }
+        if layout.prepare(adjust, self.initial_focus.as_ref())?
+            && !self.wait_guarded(Duration::from_millis(1), current)?
+        {
+            return Ok(false);
         }
         if !layout.current(self.initial_focus.as_ref()) {
             return Ok(false);

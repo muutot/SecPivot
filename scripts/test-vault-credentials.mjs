@@ -21,6 +21,20 @@ function readSource(path) {
 }
 const lock = readSource("src-tauri/Cargo.lock");
 const preparationSource = readSource("src-tauri/src/vault/persist.rs");
+const openFileSource = readSource("src-tauri/src/vault/open_file.rs")
+  .replaceAll("\r\n", "\n")
+  .replace(/^\/\/!.*\n/gm, "")
+  .replaceAll("super::helpers::probe_vault_bytes", "super::probe_vault_bytes");
+const openAdmissionSource = readSource("src-tauri/src/commands/vault_open.rs").replaceAll(
+  "\r\n",
+  "\n",
+);
+const openAdmissionEnd = openAdmissionSource.indexOf("static DIALOG_SLOT:");
+assert(openAdmissionEnd > 0, "complete captured-open ownership module");
+const openAdmission = openAdmissionSource
+  .slice(0, openAdmissionEnd)
+  .replace(/^\/\/!.*\n/gm, "")
+  .replaceAll("tauri::", "crate::tauri::");
 const preparedAlias = preparationSource.match(/^pub\(crate\) type PreparedKeyfile = [^;]+;/m);
 const preparedGuarded = Boolean(preparedAlias);
 if (preparedGuarded) {
@@ -53,7 +67,9 @@ const handlers = [
   parameterTypes.push(parameters[0][1]);
   // Only the password parameter's type is substituted. Its safe destructor
   // observes clearing while still alive; all production control flow is retained.
-  return original.replace(/\bpassword: (String|VaultPassword),/, "password: ObservedPassword,");
+  return original
+    .replace(/\bpassword: (String|VaultPassword),/, "password: ObservedPassword,")
+    .replaceAll("super::vault_open::", "crate::vault_open::");
 });
 assert.equal(new Set(parameterTypes).size, 1, "All four password boundaries must agree");
 const guarded = parameterTypes[0] === "VaultPassword";
@@ -175,8 +191,10 @@ for (const marker of ["// PREPARED_KEYFILE_TYPE", "// PREPARATION_FUNCTIONS"]) {
 }
 const preparationFunctions = [
   "prepare_local_open",
+  "prepare_local_open_captured",
   "prepare_local_create",
   "prepare_remote_open",
+  "prepare_remote_open_captured",
   "prepare_remote_create",
 ].map((name) => {
   const matches = [
@@ -191,30 +209,36 @@ const preparationModule = preparationFixture
     "use chrono::{SubsecRound, Utc};\n" + (preparedGuarded ? "use zeroize::Zeroizing;" : ""),
   )
   .replace("// PREPARED_KEYFILE_TYPE", keyfileType)
+  .replace("// OPEN_FILE_SOURCE", openFileSource)
   .replace("// PREPARATION_FUNCTIONS", preparationFunctions.join("\n\n"));
 const jobFixture = readFileSync(
   join(root, "tests/fixtures/persistence-job-credentials.rs"),
   "utf8",
 );
-const jobDeclarations = ["SaveJob", "RemoteRefreshJob", "RemoteMergeJob"].map((name) => {
-  const matches = [
-    ...preparationSource.matchAll(new RegExp(`^pub\\(crate\\) struct ${name} \\{[^]*?^}`, "gm")),
-  ];
-  assert.equal(matches.length, 1, `Missing complete production ${name}`);
-  return matches[0][0]
-    .replaceAll("pub password: String,", "pub password: ObservedString,")
-    .replaceAll("pub password: Zeroizing<String>,", "pub password: Zeroizing<ObservedString>,")
-    .replaceAll("pub keyfile: Option<Vec<u8>>,", "pub keyfile: Option<ObservedBytes>,")
-    .replaceAll(
-      "pub keyfile: Zeroizing<Option<Vec<u8>>>,",
-      "pub keyfile: Zeroizing<Option<ObservedBytes>>,",
-    );
-});
+const jobDeclarations = ["SaveJob", "RemoteRead", "RemoteRefreshJob", "RemoteMergeJob"].map(
+  (name) => {
+    const matches = [
+      ...preparationSource.matchAll(new RegExp(`^pub\\(crate\\) struct ${name} \\{[^]*?^}`, "gm")),
+    ];
+    assert.equal(matches.length, 1, `Missing complete production ${name}`);
+    return matches[0][0]
+      .replaceAll("pub password: String,", "pub password: ObservedString,")
+      .replaceAll("pub password: Zeroizing<String>,", "pub password: Zeroizing<ObservedString>,")
+      .replaceAll("pub keyfile: Option<Vec<u8>>,", "pub keyfile: Option<ObservedBytes>,")
+      .replaceAll(
+        "pub keyfile: Zeroizing<Option<Vec<u8>>>,",
+        "pub keyfile: Zeroizing<Option<ObservedBytes>>,",
+      );
+  },
+);
 const jobConsumers = [
   "persist_save",
   "persist_save_with_db",
+  "read_remote_file",
   "persist_remote_refresh",
+  "persist_remote_refresh_captured",
   "persist_remote_merge",
+  "persist_remote_merge_captured",
 ].map((name) => {
   const matches = [
     ...preparationSource.matchAll(new RegExp(`^pub\\(crate\\) fn ${name}\\([^]*?^}`, "gm")),
@@ -242,6 +266,7 @@ const jobModule = jobFixture
       )
       .join("\n\n"),
   )
+  .replace("// OPEN_FILE_SOURCE", openFileSource)
   .replace("// PERSISTENCE_CONSUMERS", jobConsumers.join("\n\n"))
   .replace(
     "// JOB_FACTORIES",
@@ -276,19 +301,31 @@ try {
     join(workspace, "lib.rs"),
     fixture
       .replace("// PRODUCTION_HANDLERS", handlers.join("\n\n"))
+      .replace("// OPEN_FILE_SOURCE", openFileSource)
+      .replace("// OPEN_ADMISSION_SOURCE", openAdmission)
       .replace("// PASSWORD_IMPLEMENTATION", implementation)
       .replace("// PASSWORD_TYPE", passwordType)
       .replace("// REGISTRY_OPEN", registryMatches[0][0])
       .replace("// PREPARED_KEYFILE_TYPE", keyfileType) +
       `\nmod master_change {\n${masterModule}\n}\nmod keyfile_replacement {\n${replacementModule}\n}\nmod keyfile_preparation {\n${preparationModule}\n}\nmod persistence_jobs {\n${jobModule}\n}\nmod crypto { pub fn sha256_bytes(_: &[u8]) -> [u8; 32] { [0; 32] } }\n`,
   );
+  const nativeCargo = readSource("src-tauri/Cargo.toml");
+  const vendor = (name) => {
+    const relative = new RegExp(name + '\\s*=\\s*\\{[^}]*path\\s*=\\s*"([^" ]+)"').exec(
+      nativeCargo,
+    )?.[1];
+    assert(relative, "repository vendor dependency " + name);
+    return resolve(root, "src-tauri", relative).replaceAll("\\", "/");
+  };
   writeFileSync(
     join(workspace, "Cargo.toml"),
     `[package]\nname = "secpivot-credential-fixture"\nversion = "0.0.0"\nedition = "2021"\n` +
       `[lib]\npath = "lib.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\n` +
       `serde = "=${version("serde")}"\nserde_json = "=${version("serde_json")}"\n` +
       `chrono = "=${version("chrono")}"\n` +
-      `tokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\n`,
+      `keepass = { path = "${vendor("keepass")}" }\n` +
+      `tokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\n` +
+      `[patch.crates-io]\nquick-xml = { path = "${vendor("quick-xml")}" }\n`,
   );
   // Cargo may prune the private copy, but shared packages start at the exact
   // repository lock versions instead of picking newer cached transitive crates.

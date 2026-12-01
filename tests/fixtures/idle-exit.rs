@@ -47,6 +47,26 @@ mod config {
                 })
             }
         }
+        pub fn native_lock_preferences(
+            &self,
+            timed: bool,
+        ) -> Result<(bool, bool, bool, bool), String> {
+            let config = self.get()?;
+            let exiting = config.security.always_exit_instead_of_locking
+                || timed && config.security.exit_instead_of_locking_after_time;
+            Ok((
+                config.security.auto_save_on_close,
+                !exiting && config.rpc.keep_session_after_lock,
+                config.security.remember_password,
+                config.security.minimize_after_locking,
+            ))
+        }
+        pub fn native_dialog_english(&self) -> Result<bool, String> {
+            self.get().map(|config| config.general.language == "en")
+        }
+        pub fn try_system_lock_preferences(&self) -> Option<u8> {
+            self.system_lock_preferences().ok()
+        }
         pub fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
             if self.fail.load(Ordering::SeqCst) {
                 return Err("synthetic-config-refusal".into());
@@ -223,6 +243,15 @@ mod vault {
         pub fn quick_find_closing(&self) -> bool {
             self.is_closing()
         }
+        pub fn try_workspace_lock_origins(
+            &self,
+            _: &VaultSession,
+        ) -> Option<Vec<(String, uuid::Uuid)>> {
+            if self.fail.load(Ordering::Acquire) {
+                return None;
+            }
+            self.origins.try_lock().ok().map(|origins| origins.clone())
+        }
         pub fn workspace_lock_origins(
             &self,
             _active: &VaultSession,
@@ -380,7 +409,8 @@ mod tauri {
             assert!([
                 "workspace-lock-request",
                 "background-idle-lock",
-                "background-idle-capability"
+                "background-idle-capability",
+                "background-system-lock"
             ]
             .contains(&name));
             if self.0.emit_fail.load(Ordering::SeqCst) {
@@ -410,6 +440,12 @@ mod tauri {
     }
     pub struct Hwnd(pub crate::fake_windows::HWND);
     impl WebviewWindow {
+        pub fn is_minimized(&self) -> Result<bool, ()> {
+            Ok(self.app.0.minimized.load(Ordering::SeqCst) != 0)
+        }
+        pub fn run_on_main_thread(&self, action: impl FnOnce() + Send + 'static) -> Result<(), ()> {
+            self.app.run_on_main_thread(action)
+        }
         pub fn is_visible(&self) -> Result<bool, ()> {
             Ok(self.app.0.visible.load(Ordering::SeqCst))
         }
@@ -543,6 +579,14 @@ mod fake_windows {
 }
 mod system_lock {
     // PRODUCTION_SYSTEM_LOCK
+    // The non-desktop selector has no native minimize capability. Desktop
+    // selectors retain the complete production helper and activity lifetime.
+    #[cfg(not(feature = "fixture-desktop"))]
+    pub(crate) fn minimize_automatically(
+        _window: &crate::tauri::WebviewWindow,
+    ) -> Result<(), String> {
+        Err("WINDOW_ACTION_UNAVAILABLE".into())
+    }
     pub(crate) fn fixture_ticket(app: &crate::tauri::AppHandle) -> String {
         let state = app.state::<SystemLockState>();
         state.supported.store(7, Ordering::Release);
@@ -554,6 +598,7 @@ mod system_lock {
             .unwrap()
             .clone();
         *state.ticket.lock().unwrap() = Some(Ticket {
+            created_at: std::time::Instant::now(),
             id: id.clone(),
             reasons: 7,
             origins,
@@ -599,6 +644,7 @@ mod system_lock {
             let app = make_app();
             let state = app.state::<SystemLockState>();
             *state.ticket.lock().unwrap() = Some(Ticket {
+                created_at: std::time::Instant::now(),
                 id: "synthetic-ticket".into(),
                 reasons: 1,
                 origins: vec![],
@@ -622,6 +668,7 @@ mod system_lock {
                         state.supported.store(supported, Ordering::Release);
                         config.enabled.store(enabled, Ordering::Release);
                         let ticket = Ticket {
+                            created_at: std::time::Instant::now(),
                             id: "synthetic".into(),
                             reasons,
                             origins: origins.clone(),
@@ -637,6 +684,7 @@ mod system_lock {
             state.supported.store(7, Ordering::Release);
             config.enabled.store(7, Ordering::Release);
             let ticket = Ticket {
+                created_at: std::time::Instant::now(),
                 id: "synthetic".into(),
                 reasons: 7,
                 origins,
@@ -676,13 +724,37 @@ mod system_lock {
             notify(&app, 1);
             notify(&app, 2);
             notify(&app, 4);
-            drop(held);
-            crate::settle_worker().await;
             let state = app.state::<SystemLockState>();
-            let ticket = state.ticket.lock().unwrap();
-            assert!(ticket.is_some());
-            assert_eq!(ticket.as_ref().unwrap().reasons & 7, 7);
-            assert_eq!(app.0.events.lock().unwrap().len(), 1);
+            assert!(state.ticket.lock().unwrap().is_none());
+            assert!(app.0.events.lock().unwrap().is_empty());
+            assert!(!state.queued.load(Ordering::Acquire));
+            drop(held);
+            notify(&app, 7);
+            notify(&app, 2);
+            notify(&app, 4);
+            assert!(state.queued.load(Ordering::Acquire));
+            crate::settle_worker().await;
+            assert!(state.ticket.lock().unwrap().is_none());
+            let events = app.0.events.lock().unwrap();
+            assert_eq!(events.len(), 2);
+            assert_eq!(events[0]["phase"], "closing");
+            assert_eq!(events[1]["phase"], "closed");
+            assert_eq!(
+                events[1]["closedSessionIds"],
+                serde_json::json!(["synthetic-owner"])
+            );
+            assert_eq!(
+                app.state::<crate::commands::CloseControl>()
+                    .prompts
+                    .load(Ordering::Acquire),
+                1
+            );
+            assert!(app
+                .state::<crate::vault::VaultSessions>()
+                .origins
+                .lock()
+                .unwrap()
+                .is_empty());
             assert!(!state.queued.load(Ordering::Acquire));
         }
         #[cfg(feature = "fixture-windows")]
@@ -864,6 +936,7 @@ mod commands {
         }
     }
     pub mod vault_close {
+        use crate::tauri_plugin_dialog::{DialogExt, MessageDialogKind};
         use crate::{
             config::ConfigStore,
             vault::{
@@ -872,10 +945,16 @@ mod commands {
             },
         };
         use std::sync::{atomic::Ordering, Mutex};
+        // PRODUCTION_CLOSE_SYSTEM_NATIVE
+        // PRODUCTION_BACKGROUND_FINISH
+        // PRODUCTION_BACKGROUND_FAILURE
         // PRODUCTION_CLOSE_SYSTEM_ADAPTER
         // PRODUCTION_CLOSE_IDLE_ADAPTER
         pub struct DialogActivity;
         impl DialogActivity {
+            pub fn is_active() -> bool {
+                false
+            }
             pub fn new(_: crate::tauri::AppHandle) -> Self {
                 Self
             }
@@ -1105,6 +1184,9 @@ mod commands {
 mod platform {
     pub mod autotype {
         pub fn cancel_replay() {}
+        pub fn window_state_auto_blocked() -> bool {
+            false
+        }
     }
     pub mod credential {
         pub static FORGOTTEN: std::sync::atomic::AtomicUsize =

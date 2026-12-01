@@ -8598,6 +8598,11 @@ fn missing_keyfile_path_is_rejected() {
     let dir = TempDir::new().unwrap();
     let missing = dir.path().join("nope.key");
     let path = dir.path().join("x.kdbx");
+    let mut source = VaultSession::default();
+    source
+        .create(&path, "pw", "Aes", "Aes256", "None", None)
+        .unwrap();
+    source.close();
     let err = VaultSession::default()
         .open(&path, "pw", Some(&missing))
         .unwrap_err();
@@ -10557,7 +10562,7 @@ fn remote_opens_database_under_any_key_name() {
         .unwrap();
     assert_eq!(state.path, "s3://vaults/backup-noext");
 
-    // A non-database object under any key name fails at parse with a clear error.
+    // A non-database object under any key name fails fixed-header admission.
     storage.seed("vaults/notes", b"not a kdbx at all".to_vec());
     let err = session
         .open_remote(
@@ -10571,7 +10576,7 @@ fn remote_opens_database_under_any_key_name() {
             DEFAULT_BACKUP_TEMPLATE,
         )
         .unwrap_err();
-    assert!(err.contains("无法打开数据库"));
+    assert_eq!(err, crate::vault::open_file::VERSION_INVALID);
 }
 
 #[test]
@@ -15101,7 +15106,7 @@ fn remote_merge_completion_rejects_newer_local_edits() {
 #[test]
 fn remote_merge_pre_persist_errors_do_not_trigger_read_only() {
     let dir = TempDir::new().unwrap();
-    let (storage, _) = seed_remote_storage(&dir);
+    let (storage, seed_path) = seed_remote_storage(&dir);
     let local = dir.path().join("local");
     let mut session = VaultSession::default();
     session
@@ -15117,21 +15122,43 @@ fn remote_merge_pre_persist_errors_do_not_trigger_read_only() {
         )
         .unwrap();
 
-    // A malformed download fails before the upload/persistence phase. Three
-    // retries must not degrade the session to read-only.
-    storage.put("vaults/seed.kdbx", &[7u8; 32]).unwrap();
-    for _ in 0..3 {
-        let err = match persist_remote_merge(session.prepare_remote_merge().unwrap()) {
-            Ok(_) => panic!("malformed remote bytes unexpectedly merged"),
-            Err(err) => err,
-        };
-        if err.persist_failure {
-            session.note_save_failure();
+    let revision = session.revision;
+    let save_failures = session.save_failures;
+    let state = serde_json::to_value(session.state().unwrap()).unwrap();
+    // Unsupported fixed headers and supported headers with a missing payload
+    // fail at different stages before upload. Three retries of each must not
+    // degrade the session or replace its live contents.
+    let supported_header_only = std::fs::read(seed_path).unwrap()[..12].to_vec();
+    for (bytes, expected_error) in [
+        (vec![7u8; 32], crate::vault::open_file::VERSION_INVALID),
+        (
+            supported_header_only,
+            concat!(
+                "无法打开数据库: Unexpected end of file while parsing outer header；",
+                "若文件损坏，可在 KeePass 中导出为 XML 后通过「导入 XML」恢复"
+            ),
+        ),
+    ] {
+        storage.put("vaults/seed.kdbx", &bytes).unwrap();
+        for _ in 0..3 {
+            let err = match persist_remote_merge(session.prepare_remote_merge().unwrap()) {
+                Ok(_) => panic!("malformed remote bytes unexpectedly merged"),
+                Err(err) => err,
+            };
+            if err.persist_failure {
+                session.note_save_failure();
+            }
+            assert!(!err.persist_failure);
+            assert_eq!(err.message, expected_error);
+            assert_eq!(session.revision, revision);
+            assert_eq!(session.save_failures, save_failures);
+            assert_eq!(
+                serde_json::to_value(session.state().unwrap()).unwrap(),
+                state
+            );
+            assert_eq!(storage.get("vaults/seed.kdbx").unwrap(), bytes);
         }
-        assert!(!err.persist_failure);
-        assert!(
-            err.message.contains("无法打开数据库") || err.message.contains("密码或密钥文件错误")
-        );
+        assert!(!session.is_read_only());
     }
     assert!(!session.is_read_only());
 }

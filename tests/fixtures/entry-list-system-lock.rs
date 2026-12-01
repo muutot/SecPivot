@@ -31,6 +31,13 @@ mod config {
         }
         // Existing system-lock cases use the disabled idle/exit defaults and
         // retain the same injected configuration refusal.
+        pub fn native_lock_preferences(
+            &self,
+            _timed: bool,
+        ) -> Result<(bool, bool, bool, bool), String> {
+            self.get()?;
+            Ok((false, false, false, false))
+        }
         pub fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
             self.get()?;
             Ok((0, false, false))
@@ -288,6 +295,17 @@ mod tauri {
         pub fn app_handle(&self) -> &AppHandle {
             &self.app
         }
+        pub fn minimize(&self) -> Result<(), String> {
+            Ok(())
+        }
+        pub fn run_on_main_thread(
+            &self,
+            task: impl FnOnce() + Send + 'static,
+        ) -> Result<(), String> {
+            self.app
+                .run_on_main_thread(task)
+                .map_err(|_| "synthetic-dispatch-refusal".into())
+        }
         pub fn hwnd(&self) -> Result<Hwnd, ()> {
             Ok(Hwnd(1usize as crate::fake_windows::HWND))
         }
@@ -401,6 +419,7 @@ mod system_lock {
             id: id.clone(),
             reasons: 7,
             origins,
+            created_at: std::time::Instant::now(),
         });
         id
     }
@@ -446,6 +465,7 @@ mod system_lock {
                 id: "synthetic-ticket".into(),
                 reasons: 1,
                 origins: vec![],
+                created_at: std::time::Instant::now(),
             });
             assert!(take(&app, "foreign").is_none());
             assert!(state.ticket.lock().unwrap().is_some());
@@ -469,6 +489,7 @@ mod system_lock {
                             id: "synthetic".into(),
                             reasons,
                             origins: origins.clone(),
+                            created_at: std::time::Instant::now(),
                         };
                         assert_eq!(
                             ticket.current(&app, &vaults, &active.lock().unwrap()),
@@ -484,6 +505,7 @@ mod system_lock {
                 id: "synthetic".into(),
                 reasons: 7,
                 origins,
+                created_at: std::time::Instant::now(),
             };
             vaults.origins.lock().unwrap()[0].1 = uuid::Uuid::new_v4();
             assert!(!ticket.current(&app, &vaults, &active.lock().unwrap()));

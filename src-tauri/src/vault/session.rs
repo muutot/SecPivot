@@ -721,6 +721,7 @@ impl VaultSession {
             .as_ref()
             .ok_or_else(|| "当前会话不是远程数据库".to_owned())?;
         Ok(RemoteRefreshJob {
+            #[cfg(test)]
             storage: remote.storage.clone(),
             key: remote.key.clone(),
             password: Zeroizing::new(self.require_password()?.to_owned()),

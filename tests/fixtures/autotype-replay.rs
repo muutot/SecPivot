@@ -47,6 +47,22 @@ mod tauri {
     pub struct WebviewWindow(AppHandle);
     pub struct Hwnd(pub *mut std::ffi::c_void);
     impl WebviewWindow {
+        pub fn label(&self) -> &str {
+            "main"
+        }
+        pub fn app_handle(&self) -> &AppHandle {
+            &self.0
+        }
+        pub fn set_always_on_top(&self, topmost: bool) -> Result<(), ()> {
+            if crate::picker_ui(|ui| ui.config_fail) {
+                return Err(());
+            }
+            crate::input(|state| state.topmost = topmost);
+            Ok(())
+        }
+        pub fn emit(&self, event: &str, payload: impl serde::Serialize) -> Result<(), ()> {
+            self.0.emit_to("main", event, payload)
+        }
         pub fn hwnd(&self) -> Result<Hwnd, ()> {
             Ok(Hwnd(300usize as *mut std::ffi::c_void))
         }
@@ -98,6 +114,20 @@ mod config {
     #[derive(Default)]
     pub struct ConfigStore(pub Mutex<(u64, AutoTypeSafetySettings)>);
     impl ConfigStore {
+        pub fn autotype_adjust_keyboard_layout(&self) -> Result<bool, String> {
+            if crate::picker_ui(|ui| ui.config_fail) {
+                Err("synthetic-config-refusal".into())
+            } else {
+                Ok(true)
+            }
+        }
+        pub fn autotype_window_preferences(&self) -> Result<(bool, bool), String> {
+            if crate::picker_ui(|ui| ui.config_fail) {
+                Err("synthetic-config-refusal".into())
+            } else {
+                Ok((false, false))
+            }
+        }
         pub fn autotype_inter_key_delay(&self) -> Result<i32, String> {
             if crate::picker_ui(|ui| ui.config_fail) {
                 return Err("synthetic-config-refusal".into());
@@ -143,11 +173,31 @@ mod vault {
         pub parked: HashMap<String, VaultSession>,
     }
     #[derive(Default)]
+    pub struct SessionEndSignal(pub AtomicBool);
+    impl SessionEndSignal {
+        pub fn is_pending(&self) -> bool {
+            !self.0.load(std::sync::atomic::Ordering::Acquire)
+        }
+    }
+    #[derive(Default)]
     pub struct VaultSessions {
         pub closing: AtomicBool,
         pub inner: Mutex<Inner>,
+        pub active_end: std::sync::Arc<SessionEndSignal>,
     }
     impl VaultSessions {
+        pub fn is_closing(&self) -> bool {
+            self.closing.load(std::sync::atomic::Ordering::Acquire)
+        }
+        pub fn active_id(&self) -> Option<String> {
+            (!self.is_closing()).then(|| "synthetic-active".into())
+        }
+        pub fn watch_active_end(
+            &self,
+            _: impl FnOnce() + Send + 'static,
+        ) -> std::sync::Arc<SessionEndSignal> {
+            self.active_end.clone()
+        }
         // PRODUCTION_ORIGIN_CURRENT
     }
     pub mod autotype_matching {
@@ -176,6 +226,8 @@ struct InputState {
     disabled: bool,
     iconic: bool,
     process_override: Option<u32>,
+    keyboard_layout: usize,
+    topmost: bool,
 }
 #[derive(Default)]
 struct PickerUi {
@@ -277,6 +329,20 @@ mod windows_sys {
         pub mod UI {
             pub mod Input {
                 pub mod KeyboardAndMouse {
+                    pub unsafe fn GetKeyboardLayout(_: u32) -> *mut std::ffi::c_void {
+                        crate::input(|state| state.keyboard_layout as _)
+                    }
+                    pub unsafe fn ActivateKeyboardLayout(
+                        layout: *mut std::ffi::c_void,
+                        flags: u32,
+                    ) -> *mut std::ffi::c_void {
+                        assert_eq!(flags, 0);
+                        crate::input(|state| {
+                            let previous = state.keyboard_layout;
+                            state.keyboard_layout = layout as usize;
+                            previous as _
+                        })
+                    }
                     pub unsafe fn IsWindowEnabled(_: *mut std::ffi::c_void) -> i32 {
                         crate::input(|state| i32::from(!state.disabled))
                     }
@@ -298,6 +364,37 @@ mod windows_sys {
                 use crate::{input, run_hook};
                 use std::ffi::c_void;
                 pub const GW_HWNDNEXT: u32 = 2;
+                pub const GWL_EXSTYLE: i32 = -20;
+                pub const GWL_STYLE: i32 = -16;
+                pub const WS_DISABLED: u32 = 0x08000000;
+                pub const WS_EX_NOACTIVATE: u32 = 0x08000000;
+                pub const WS_EX_TOOLWINDOW: u32 = 0x80;
+                pub const WS_EX_TOPMOST: u32 = 0x8;
+                pub unsafe fn GetShellWindow() -> *mut c_void {
+                    std::ptr::null_mut()
+                }
+                pub unsafe fn GetWindowLongW(_: *mut c_void, index: i32) -> i32 {
+                    input(|state| {
+                        if index == GWL_STYLE && state.disabled {
+                            WS_DISABLED as i32
+                        } else if index == GWL_EXSTYLE && state.topmost {
+                            WS_EX_TOPMOST as i32
+                        } else {
+                            0
+                        }
+                    })
+                }
+                pub unsafe fn GetClassNameW(
+                    _: *mut c_void,
+                    output: *mut u16,
+                    capacity: i32,
+                ) -> i32 {
+                    let name = "SyntheticClass".encode_utf16().collect::<Vec<_>>();
+                    assert!(capacity as usize > name.len());
+                    std::ptr::copy_nonoverlapping(name.as_ptr(), output, name.len());
+                    *output.add(name.len()) = 0;
+                    name.len() as i32
+                }
                 pub const WM_CHAR: u32 = 0x102;
                 pub unsafe fn GetForegroundWindow() -> *mut c_void {
                     input(|s| s.foreground as *mut c_void)
@@ -386,6 +483,11 @@ mod windows_sys {
     }
 }
 
+mod system_lock {
+    pub fn minimize_automatically(window: &crate::tauri::WebviewWindow) -> Result<(), ()> {
+        window.unminimize()
+    }
+}
 mod platform {
     pub mod autotype {
         // The generator embeds the current parser/REF, comments, values,
@@ -401,6 +503,8 @@ mod platform {
         mod tcato_destination { // PRODUCTION_TCATO_DESTINATION
         }
         pub(crate) use tcato_destination::{capture_tcato_destination, TcatoDestination};
+        mod drop_to_back { // PRODUCTION_EXACT_HANDOFF
+        }
         mod entry_menu { // PRODUCTION_MENU_FOCUS
         }
         pub(crate) use entry_menu::{entry_menu_popup_foreground_allowed, EntryMenuFocus};
@@ -470,6 +574,7 @@ mod tests {
             }
         });
         *INPUT.lock().unwrap() = Some(InputState {
+            keyboard_layout: 0x409,
             foreground: 200,
             title: "Synthetic window".into(),
             windows: vec![(100, true), (200, true)],
@@ -805,12 +910,12 @@ mod tests {
     #[test]
     fn parked_origin_survives_switch_then_is_permanently_revoked_when_closed() {
         let app = app();
-        let mut session = bound(&app);
         let source = app
             .state::<Mutex<vault::VaultSession>>()
             .lock()
             .unwrap()
             .clone();
+        let source_origin = source.autotype_origin();
         app.state::<vault::VaultSessions>()
             .inner
             .lock()
@@ -821,6 +926,8 @@ mod tests {
             .lock()
             .unwrap()
             .history_lifetime = uuid::Uuid::from_u128(2);
+        let mut session = ReplaySession::new(&app).unwrap();
+        session.bind_source(source_origin);
         assert!(session.is_current());
         app.state::<vault::VaultSessions>()
             .inner

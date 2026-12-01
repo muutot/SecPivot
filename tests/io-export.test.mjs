@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { register } from "node:module";
-import test from "node:test";
+import test, { after } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
@@ -13,10 +13,43 @@ Object.defineProperty(globalThis, "navigator", {
   value: { userAgent: "Android" },
 });
 let respond;
+let setup = false;
+const configurationCalls = [];
+const syntheticState = {
+  path: "C:/synthetic/synthetic.kdbx",
+  fileName: "synthetic.kdbx",
+  revision: 1,
+  dirty: false,
+  readOnly: false,
+  root: { uuid: "root", name: "", children: [], entries: [] },
+  customIcons: {},
+};
 const calls = [];
 globalThis.__TAURI_INTERNALS__ = {
   invoke: (command, args) => {
+    if (command === "set_config") {
+      configurationCalls.push({ command, args });
+      return Promise.resolve(structuredClone(args.config));
+    }
+    if (setup) {
+      if (command === "close_all_vaults" || command === "clear_saved_credential")
+        return Promise.resolve();
+      if (command === "open_vault")
+        return Promise.resolve({ sessionId: "owner", state: structuredClone(syntheticState) });
+      if (command === "list_sessions")
+        return Promise.resolve([
+          {
+            sessionId: "owner",
+            path: syntheticState.path,
+            fileName: syntheticState.fileName,
+            dirty: false,
+          },
+        ]);
+      throw new Error("Unexpected synthetic setup command " + command);
+    }
     calls.push({ command, args });
+    if (["export_csv", "export_xml", "export_emergency_sheet"].includes(command))
+      return Promise.resolve(respond(command, args)).then(() => ({ postActionFailed: false }));
     return respond(command, args);
   },
 };
@@ -24,6 +57,8 @@ const { save } = await import("@tauri-apps/plugin-dialog");
 const { invoke } = await import("@tauri-apps/api/core");
 const io = await import("../src/lib/services/io.ts");
 const { vault } = await import("../src/lib/services/vault.ts");
+const { appSettings } = await import("../src/lib/services/settings.ts");
+after(() => appSettings.destroy());
 const { SessionViewGuard, KeyedViewGuard, awaitCurrentView } =
   await import("../src/lib/utils/session-state.ts");
 
@@ -46,7 +81,18 @@ const cases = [
 ];
 
 async function fixture(file, name, agent = "Android") {
+  setup = true;
+  try {
+    await vault.closeAll();
+    await vault.open(syntheticState.path, "synthetic-only");
+    await appSettings.flush(true);
+  } finally {
+    setup = false;
+  }
+  assert.equal(vault.getActiveSessionId(), "owner");
+  assert(vault.getSessionEpoch("owner"));
   calls.length = 0;
+  configurationCalls.length = 0;
   navigator.userAgent = agent;
   const source = await readFile(new URL(`../src/${file}`, import.meta.url), "utf8");
   const match = source.match(new RegExp(`^  async function ${name}\\([^]*?^  \\}`, "m"));
@@ -190,7 +236,9 @@ test("emergency export snapshots password opt-in before the native picker", asyn
   context.emergencyIncludePasswords = false;
   release({ uri: "content://synthetic/document/42" });
   await pending;
-  assert.equal(calls[1].args.includePasswords, true);
+  const write = calls.find((call) => call.command === "export_emergency_sheet");
+  assert.ok(write);
+  assert.equal(write.args.includePasswords, true);
 });
 
 test("vault creation retains the KDBX MIME default", async () => {

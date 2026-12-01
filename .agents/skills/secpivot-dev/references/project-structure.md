@@ -1,3 +1,5 @@
+Vault legacy reload/download/merge convenience wrappers and their needed vault re-exports are cfg(test) adapters. Runtime commands use captured authorized file variants. RemoteRefreshJob.storage is test-only and its session initializer uses the same cfg; RemoteRead owns runtime transport.
+
 # Project Structure and Runtime Surfaces
 
 43–60 integration retains25–30 tray flags/defaults/strict boolean normalization and the nonsecret TrayPreferences getter. tray_preferences is a compatibility facade to the one tray_settings runtime; the earlier500ms observer is replaced by one Windows visibility hook. The original prepare_hide/finish_hide reservation, configuration-read refusal and successful-only cache are retained, without a mutex across Tauri APIs. These extensions and all43–60 feature behavior remain pending unified verification.

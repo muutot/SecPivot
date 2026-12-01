@@ -66,7 +66,9 @@ for (const [marker, body] of [
   ["// PRODUCTION_ENTRY_LIST_COMMAND", command],
   [
     "// PRODUCTION_CLOSE_SYSTEM_ADAPTER",
-    functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_system"),
+    functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_system") +
+      "\n" +
+      functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_system_native"),
   ],
   [
     "// PRODUCTION_CLOSE_ALL_COMMAND",
@@ -98,7 +100,10 @@ try {
     join(workspace, "Cargo.toml"),
     `[package]\nname = "secpivot-list-system-lock-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[features]\nfixture-windows = []\nfixture-desktop = []\n[dependencies]\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
-  for (const args of [["--features", "fixture-windows,fixture-desktop"], []]) {
+  // Native Windows attempts now execute in test:options-unified with the
+  // complete current worker, modal callbacks and cleanup bodies. This retained
+  // suite covers entry projection and cross-platform ticket/close adapters.
+  for (const args of [["--features", "fixture-desktop"], []]) {
     const result = spawnSync(
       "cargo",
       [

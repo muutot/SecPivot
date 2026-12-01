@@ -680,7 +680,10 @@ test("URL copy toggle and minimize-after-lock reach real behavior", async () => 
   // The click path routes through the sensitive copy (lock-after-copy and
   // timed clear apply), and locking minimizes via the Tauri window API.
   assert.match(detail, /copyUrlsInsteadOfOpening/);
-  assert.match(detail, /void copyValue\(entry\.url, true\)/);
+  assert.match(
+    detail,
+    /const url = entry\.url;[\s\S]*?if \(!url \|\| !view \|\| !sessionId\) return;[\s\S]*?if \(s\.general\.copyUrlsInsteadOfOpening\) \{\s*void copyValue\(url, true\);\s*return;/,
+  );
   assert.match(security, /security\.minimizeAfterLocking/);
   assert.match(security, /getCurrentWindow\(\)\.minimize\(\)/);
 });

@@ -1,3 +1,5 @@
+Captured remote refresh jobs retain password/keyfile guards for admitted parsing, but their unused transport Arc is test-only. Runtime transport belongs to RemoteRead before authorization. Legacy test wrappers preserve existing cleanup assertions and cannot bypass captured-file authorization in production. The layout synchronization guard keeps its one-millisecond cancelable wait conditional on an actual layout change.
+
 Committed remote upload completion checks the live session lifetime through
 VaultSession::has_lifetime, while read preparation retains the stricter source
 revision and base-hash binding. Reload chooses merge from has_unsaved_changes

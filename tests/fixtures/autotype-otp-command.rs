@@ -81,6 +81,15 @@ mod platform {
                     state.cancelled_before
                 })
             }
+            pub fn prepare_window(
+                &mut self,
+                window: &crate::tauri::WebviewWindow,
+            ) -> Result<(), ()> {
+                if !self.is_current() {
+                    return Err(());
+                }
+                window.minimize()
+            }
             pub fn bind_source(&mut self, revision: u64) {
                 let mut state = crate::controls().lock().unwrap();
                 state.events.push("bind");

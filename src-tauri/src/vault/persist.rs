@@ -120,6 +120,7 @@ pub(crate) fn read_remote_file(
 }
 
 pub(crate) struct RemoteRefreshJob {
+    #[cfg(test)]
     pub storage: Arc<dyn RemoteStorage>,
     pub key: String,
     pub password: Zeroizing<String>,
@@ -496,6 +497,7 @@ pub(crate) fn persist_change(
 
 /// Download, decrypt and optionally mirror the latest remote database. Runs
 /// entirely outside the session lock; cloned secrets are always zeroized.
+#[cfg(test)]
 pub(crate) fn persist_remote_refresh(job: RemoteRefreshJob) -> Result<RemoteRefreshResult, String> {
     let file = read_remote_file(RemoteRead {
         storage: job.storage.clone(),
@@ -531,6 +533,7 @@ pub(crate) fn persist_remote_refresh_captured(
 /// Download, decrypt, merge and upload a remote database outside the session
 /// lock. The downloaded bytes are the conflict base, so a racing write still
 /// returns `REMOTE_CHANGED`.
+#[cfg(test)]
 pub(crate) fn persist_remote_merge(
     job: RemoteMergeJob,
 ) -> Result<RemoteMergeResult, RemoteMergeError> {

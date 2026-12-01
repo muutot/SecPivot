@@ -24,8 +24,19 @@ for (const name of [
   "timing",
   "replay",
   "safety",
+  "layout",
+  "window",
 ]) {
-  const marker = ["comments", "metadata", "paths", "values", "picking", "timing"].includes(name)
+  const marker = [
+    "comments",
+    "metadata",
+    "paths",
+    "values",
+    "picking",
+    "timing",
+    "layout",
+    "window",
+  ].includes(name)
     ? `pub(crate) mod ${name};`
     : `mod ${name};`;
   assert.equal(autotype.split(marker).length, 2);
@@ -64,6 +75,10 @@ const destination = read("src-tauri/src/platform/focus/tcato_destination.rs").re
   "",
 );
 const menuFocus = read("src-tauri/src/platform/focus/entry_menu.rs").replace(/^\/\/!.*\n/gm, "");
+const handoff = stripTests(read("src-tauri/src/platform/focus/drop_to_back.rs")).replace(
+  /^\/\/!.*\n/gm,
+  "",
+);
 const registry = read("src-tauri/src/vault/sessions.rs");
 const originStart = registry.indexOf("pub(crate) fn autotype_origin_current(");
 const originEnd = registry.indexOf("\n    pub(crate) fn entry_menu_action_allowed", originStart);
@@ -94,6 +109,7 @@ for (const [marker, source] of [
   ["// PRODUCTION_TCATO", tcato],
   ["// PRODUCTION_TCATO_DESTINATION", destination],
   ["// PRODUCTION_MENU_FOCUS", menuFocus],
+  ["// PRODUCTION_EXACT_HANDOFF", handoff],
   ["// PRODUCTION_ORIGIN_CURRENT", origin],
   ["// PRODUCTION_ORIGIN_CAPTURE", capture],
   ["// PRODUCTION_OWNED_CLEANUP", cleanup],

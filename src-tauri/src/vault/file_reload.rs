@@ -175,6 +175,7 @@ pub(crate) fn check_file(ticket: &FileCheck) -> Result<Option<ChangedFile>, Stri
     Ok((hash != ticket.hash).then_some(ChangedFile { bytes, hash }))
 }
 
+#[cfg(test)]
 pub(crate) fn reload_file(job: ReloadJob) -> Result<ReloadedFile, String> {
     reload_file_admitted(job, || Ok(()))
 }
@@ -270,6 +271,7 @@ impl VaultSession {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn prepare_file_reload(
         &self,
         ticket: &FileCheck,

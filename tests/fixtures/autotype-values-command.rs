@@ -489,6 +489,7 @@ mod platform {
         pub struct ReplaySession {
             pub app: tauri::AppHandle,
             pub origin: Option<(uuid::Uuid, u64)>,
+            pub initial_title: Option<String>,
         }
         impl ReplaySession {
             pub fn new(app: &tauri::AppHandle) -> Result<Self, AutotypeError> {
@@ -499,12 +500,25 @@ mod platform {
                 Ok(Self {
                     app: app.clone(),
                     origin: None,
+                    initial_title: crate::platform::focus::foreground_external_window_title(),
                 })
             }
             pub fn is_current(&mut self) -> bool {
                 record(&self.app.controls, "check_replay");
                 let controls = self.app.controls.lock().unwrap();
                 !controls.precancel && !controls.cancelled
+            }
+            pub fn captured_window_title(&self) -> Option<&str> {
+                self.initial_title.as_deref()
+            }
+            pub fn prepare_window(
+                &mut self,
+                window: &tauri::WebviewWindow,
+            ) -> Result<(), AutotypeError> {
+                if !self.is_current() {
+                    return Err(AutotypeError);
+                }
+                window.minimize().map_err(|_| AutotypeError)
             }
             pub fn bind_source(&mut self, origin: (uuid::Uuid, u64)) {
                 record(&self.app.controls, "bind");

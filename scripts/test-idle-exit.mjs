@@ -39,15 +39,22 @@ windows = windows.replace(
   "use crate::fake_windows::{HWND, LPARAM, LRESULT, WPARAM, SetWindowSubclass, RemoveWindowSubclass, DefSubclassProc, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification};",
 );
 assert.equal(core.split("mod windows;").length, 2);
+const systemWorker = readFileSync(join(root, "src-tauri/src/system_lock/worker.rs"), "utf8")
+  .replaceAll("\r\n", "\n")
+  .replace(/^\/\/!.*\n/gm, "");
+assert.equal(core.split("mod worker;").length, 2);
 const systemLock = adapt(
-  core.replace("mod windows;", `mod windows {\n${windows}\n// PRODUCTION_WINDOWS_TESTS\n}`),
+  core
+    .replace("mod windows;", `mod windows {\n${windows}\n// PRODUCTION_WINDOWS_TESTS\n}`)
+    .replace("mod worker;", `mod worker {\n${systemWorker}\n}`),
 );
 const command = adapt(readFileSync(join(root, "src-tauri/src/commands/entry_list.rs"), "utf8"));
 // These two complete adapter bodies contain no string-literal braces. Preserve
 // their signatures and admission closures; only platform/API roots adapt.
 function functionSource(path, name) {
   const source = readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
-  const start = source.indexOf(`pub(crate) async fn ${name}(`);
+  const match = new RegExp(`pub\\(crate\\) (?:async )?fn ${name}\\(`).exec(source);
+  const start = match?.index ?? -1;
   assert(start >= 0);
   const brace = source.indexOf("{", start);
   let depth = 1,
@@ -67,6 +74,18 @@ let fixture = readFileSync(join(root, "tests/fixtures/idle-exit.rs"), "utf8").re
 for (const [marker, body] of [
   ["// PRODUCTION_SYSTEM_LOCK", systemLock],
   ["// PRODUCTION_ENTRY_LIST_COMMAND", command],
+  [
+    "// PRODUCTION_CLOSE_SYSTEM_NATIVE",
+    functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_system_native"),
+  ],
+  [
+    "// PRODUCTION_BACKGROUND_FINISH",
+    functionSource("src-tauri/src/commands/vault_close.rs", "finish_background_lock"),
+  ],
+  [
+    "// PRODUCTION_BACKGROUND_FAILURE",
+    functionSource("src-tauri/src/commands/vault_close.rs", "show_background_lock_failure"),
+  ],
   [
     "// PRODUCTION_CLOSE_SYSTEM_ADAPTER",
     functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_system"),

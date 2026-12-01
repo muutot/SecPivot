@@ -1,3 +1,5 @@
+The runtime reload/download/merge entry points use captured authorized bytes and admitted consumers. The legacy reload_file/prepare_file_reload and persist_remote_refresh/persist_remote_merge wrappers compile only under cfg(test), preserving domain and ownership fixtures. vault re-exports prepare_local_open and the two legacy remote consumers only under cfg(test). RemoteRefreshJob stores its transport Arc only in tests; runtime transport ownership stays in RemoteRead before secret preparation.
+
 Source-read command boundaries use the nonsecret VaultSession::has_unsaved_changes
 and has_lifetime getters. The latter compares only the live lifetime for an
 already committed remote upload; it does not require the captured revision or

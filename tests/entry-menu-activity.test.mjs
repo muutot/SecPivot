@@ -54,6 +54,10 @@ function fixture(characterLease = null) {
     },
     invoke: (command, args) => {
       if (command === "char_picker_focus_lease") return Promise.resolve(characterLease);
+      if (command === "autotype_focus_lease") {
+        assert.equal(args.sessionId, get(activeId));
+        return Promise.resolve(null);
+      }
       assert.equal(command, "entry_menu_focus_lease");
       return new Promise((resolve, reject) => requests.push({ args, resolve, reject }));
     },
@@ -214,6 +218,16 @@ test("native close TCATO capture or disabled focus-lock settings do not request 
 
 test("cleanup owns pending native event listeners and clears focus recheck timers", async () => {
   const f = fixture();
+  assert.deepEqual(
+    [...f.events.keys()].sort(),
+    [
+      "autotype-focus-lease",
+      "entry-menu-focus-lease",
+      "tcato-overlay-open",
+      "tcato-overlay-close",
+      "vault-close-dialog",
+    ].sort(),
+  );
   f.blur();
   f.requests[0].resolve({ id: "synthetic-lease", remainingMs: 120000 });
   await settle();
@@ -222,7 +236,8 @@ test("cleanup owns pending native event listeners and clears focus recheck timer
   assert.equal(f.listeners.size, 0);
   assert.equal(f.events.size, 0);
   assert.equal(f.timers.size, 0);
-  assert.equal(f.stopped(), 4);
+  assert.deepEqual([...f.events.keys()].sort(), []);
+  assert.equal(f.stopped(), 5);
 });
 
 test("current character selection lease preserves focus lock only until native revalidation refuses it", async () => {

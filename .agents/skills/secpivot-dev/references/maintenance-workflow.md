@@ -1,5 +1,15 @@
 # Maintenance Workflow
 
+Current open fixtures preserve complete capture/authorization bodies. A local
+file/probe refusal or remote get refusal before keyfile acquisition must observe
+zero keyfile reads and zero keyfile drops; later failures retain the read-and-wipe
+oracles. OpenGuard busy refusal happens before worker admission. The command
+password guard still clears on return; a worker-observation flag is not evidence
+that the incoming command password never existed. Native system dispatch uses
+try_lock and refuses a busy active slot immediately. Burst checks observe one
+owned close attempt with closing/closed notifications and released queue state,
+rather than expecting a busy request to wait and leave a renderer ticket.
+
 Credential fixtures follow the local-open triple `(Database, PreparedKeyfile,
 [u8;32])` and complete_save_as's PersistOutcome argument. Their observed owned
 credential payloads and production bodies stay intact; baseline hashes/pending
@@ -337,3 +347,16 @@ validates its created root and Cargo remains serial. Keep failed test-oracle
 assumptions with their correction: masked fields generate no projection cell;
 reserved otp is absent from generic public custom fields. Successful checks
 are reused only with matching supporting implementation/test bytes.
+
+`npm run test:options-unified` executes the current Auto-Type window/layout,
+accessibility projection, local file-open confirmation/sharing, URL command and
+export policy, and system-minimize lock control flows with synthetic platform
+boundaries. It runs in the complete `npm run verify` milestone alongside current
+frontend behavior and native domain tests. The disposable offline fixture copies
+the committed Cargo lock and uses the shared target with one Cargo job. It sends
+no real keys, launches no external program, and accesses no shared clipboard,
+provider, user vault or credentials. Declared groups become evidence only after
+the corresponding selector passes; they do not prove native WebView or OS/client
+interoperability. Preserve the earlier failed logs and rerun only affected checks
+after a repair. Integrate completed features as reviewed local commits followed
+by `git cherry-pick`; run the full gate once for the assembled source version.

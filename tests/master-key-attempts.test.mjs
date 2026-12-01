@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isVaultOpenCancelled } from "../src/lib/utils/vault-open-cancelled.ts";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { after, test } from "node:test";
@@ -121,6 +122,7 @@ function fixture(kind, limit = 3) {
     cleanups = [];
   const context = {
     exports: {},
+    isVaultOpenCancelled,
     openAttempts: new MasterKeyAttempts(),
     settings,
     appSettings: {},

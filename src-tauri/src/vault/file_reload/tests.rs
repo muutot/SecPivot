@@ -192,12 +192,15 @@ fn damaged_or_new_key_files_never_replace_the_live_database_or_degrade_saving() 
         }
         let ticket = session.prepare_file_check().unwrap();
         let changed = check_file(&ticket).unwrap().unwrap();
-        assert_eq!(
-            reload_file(session.prepare_file_reload(&ticket, changed).unwrap())
-                .err()
-                .unwrap(),
-            INVALID
-        );
+        let prepared = session.prepare_file_reload(&ticket, changed);
+        if new_key {
+            assert_eq!(reload_file(prepared.unwrap()).err().unwrap(), INVALID);
+        } else {
+            assert_eq!(
+                prepared.err().unwrap(),
+                crate::vault::open_file::VERSION_INVALID
+            );
+        }
         assert_eq!(session.revision, revision);
         assert_eq!(session.state().unwrap().unwrap().root.children.len(), 1);
         assert_eq!(session.save_failures, 0);

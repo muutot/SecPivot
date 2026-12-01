@@ -8,17 +8,28 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = readFileSync(join(root, "src-tauri/src/platform/focus/entry_menu.rs"), "utf8")
   .replaceAll("\r\n", "\n")
+  .replace(/^\/\/!.*\n/gm, "")
   .replaceAll("windows_sys::", "crate::windows_sys::")
   .replaceAll("tauri::", "crate::tauri::")
   .replaceAll('target_os = "windows"', 'feature = "windows-fixture"');
 const fixture = readFileSync(join(root, "tests/fixtures/entry-menu-focus.rs"), "utf8");
 assert.equal(fixture.split("// PRODUCTION_ENTRY_MENU_FOCUS").length, 2);
+const handoff = readFileSync(join(root, "src-tauri/src/platform/focus/drop_to_back.rs"), "utf8")
+  .replaceAll("\r\n", "\n")
+  .replace(/^\/\/!.*\n/gm, "")
+  .replaceAll("windows_sys::", "crate::windows_sys::")
+  .replaceAll("tauri::", "crate::tauri::")
+  .replaceAll('target_os = "windows"', 'feature = "windows-fixture"')
+  .replace("#[cfg(test)]\nmod tests;", "");
+assert.equal(fixture.split("// PRODUCTION_EXACT_HANDOFF").length, 2);
 const temporaryRoot = realpathSync(tmpdir());
 const workspace = mkdtempSync(join(temporaryRoot, "secpivot-entry-menu-focus-"));
 try {
   writeFileSync(
     join(workspace, "fixture.rs"),
-    fixture.replace("// PRODUCTION_ENTRY_MENU_FOCUS", source),
+    fixture
+      .replace("// PRODUCTION_ENTRY_MENU_FOCUS", source)
+      .replace("// PRODUCTION_EXACT_HANDOFF", handoff),
   );
   writeFileSync(
     join(workspace, "Cargo.toml"),
@@ -34,7 +45,7 @@ try {
       "--manifest-path",
       join(workspace, "Cargo.toml"),
       "--target-dir",
-      join(root, "src-tauri/target"),
+      process.env.CARGO_TARGET_DIR ?? join(root, "src-tauri/target"),
       "--lib",
       "--",
       "--test-threads=1",

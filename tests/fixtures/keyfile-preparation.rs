@@ -32,6 +32,7 @@ enum Fault {
 struct Observation {
     fault: Fault,
     drops: AtomicUsize,
+    reads: AtomicUsize,
     cleared: AtomicBool,
     started: tokio::sync::Notify,
     dropped: tokio::sync::Notify,
@@ -54,6 +55,7 @@ fn setup(fault: Fault) -> Arc<Observation> {
     let result = Arc::new(Observation {
         fault,
         drops: AtomicUsize::new(0),
+        reads: AtomicUsize::new(0),
         cleared: AtomicBool::new(false),
         started: tokio::sync::Notify::new(),
         dropped: tokio::sync::Notify::new(),
@@ -110,7 +112,7 @@ struct Storage;
 impl RemoteStorage for Storage {
     fn get(&self, _: &str) -> Result<Vec<u8>, String> {
         fail(Fault::Get)?;
-        Ok(vec![1, 2, 3])
+        Ok(crate::synthetic_vault_bytes())
     }
     fn put(&self, _: &str, _: &[u8]) -> Result<(), String> {
         fail(Fault::Put)
@@ -152,7 +154,7 @@ impl Database {
 mod file_io {
     pub fn read(_: &std::path::Path, _: &str) -> Result<Vec<u8>, String> {
         super::fail(super::Fault::File)?;
-        Ok(vec![1, 2, 3])
+        Ok(crate::synthetic_vault_bytes())
     }
 }
 struct Probe {
@@ -209,6 +211,9 @@ fn remote_key_basename(key: &str) -> String {
 fn write_local_copy(_: &Path, _: &str, _: &[u8], _: usize, _: &str) -> Result<(), String> {
     fail(Fault::Mirror)
 }
+mod open_file {
+    // OPEN_FILE_SOURCE
+}
 mod persist {
     use super::*;
     type PreparedRemote = (Database, PreparedKeyfile, String, PersistOutcome);
@@ -216,6 +221,7 @@ mod persist {
         if path.is_none() {
             return Ok(None);
         }
+        current().reads.fetch_add(1, Ordering::SeqCst);
         fail(Fault::Read)?;
         let observation = current();
         let bytes = ObservedBytes {
@@ -254,21 +260,18 @@ fn run(preparation: Preparation, has_keyfile: bool) -> Result<PreparedKeyfile, S
     let path = Path::new("synthetic.kdbx");
     let keyfile = has_keyfile.then_some(Path::new("synthetic.key"));
     match preparation {
-        Preparation::LocalOpen => {
-            persist::prepare_local_open(path, "synthetic-only", keyfile).map(|(_, keyfile, _)| keyfile)
-        }
-        Preparation::LocalCreate => {
-            persist::prepare_local_create(
-                path,
-                "synthetic-only",
-                "Aes",
-                "Aes256",
-                "None",
-                keyfile,
-                &config::LocalBackupSettings,
-            )
-            .map(|(_, keyfile, _)| keyfile)
-        }
+        Preparation::LocalOpen => persist::prepare_local_open(path, "synthetic-only", keyfile)
+            .map(|(_, keyfile, _)| keyfile),
+        Preparation::LocalCreate => persist::prepare_local_create(
+            path,
+            "synthetic-only",
+            "Aes",
+            "Aes256",
+            "None",
+            keyfile,
+            &config::LocalBackupSettings,
+        )
+        .map(|(_, keyfile, _)| keyfile),
         Preparation::RemoteOpen => persist::prepare_remote_open(
             Arc::new(Storage),
             "synthetic.kdbx",
@@ -338,8 +341,19 @@ fn preparation_refusals_clear_successfully_read_keyfiles() {
         for fault in faults {
             let observation = setup(*fault);
             assert!(run(preparation, true).is_err());
-            if !cleared(&observation) {
-                failures.push((preparation, *fault));
+            let before_keyfile = matches!(
+                (preparation, *fault),
+                (Preparation::LocalOpen, Fault::File | Fault::Probe)
+                    | (Preparation::RemoteOpen, Fault::Get)
+            );
+            if before_keyfile {
+                assert_eq!(observation.reads.load(Ordering::SeqCst), 0);
+                assert_eq!(observation.drops.load(Ordering::SeqCst), 0);
+            } else {
+                assert_eq!(observation.reads.load(Ordering::SeqCst), 1);
+                if !cleared(&observation) {
+                    failures.push((preparation, *fault));
+                }
             }
         }
     }

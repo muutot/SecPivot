@@ -54,6 +54,7 @@ test("legacy integration config loads an empty global template without changing 
   assert.deepEqual(normalizeSettings({ integration }, DEFAULT_APP_SETTINGS).integration, {
     ...integration,
     autoTypeInterKeyDelay: -1,
+    autoTypeAdjustKeyboardLayout: true,
     autoTypeSafety: DEFAULT_APP_SETTINGS.integration.autoTypeSafety,
     autoTypeMatching: DEFAULT_APP_SETTINGS.integration.autoTypeMatching,
     searchKeyFiles: true,

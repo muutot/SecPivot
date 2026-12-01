@@ -4,33 +4,33 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { writable } from "svelte/store";
 
 const source = readFileSync("src/lib/services/system-lock.ts", "utf8");
 const js = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
 }).outputText;
 const settle = async () => {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
+  for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 function fixture() {
+  const settings = writable({ security: {}, rpc: {}, appearance: {} });
   const f = {
     native: true,
-    active: "synthetic-owner",
-    state: {},
-    clearOnLock: true,
-    calls: [],
-    errors: [],
-    cleared: 0,
+    mobile: false,
+    pending: [],
+    reconciled: [],
     subscriptions: 0,
     removed: 0,
-    waiting: [],
+    flushes: 0,
+    flushFail: false,
+    reconcileFail: false,
   };
   let resolveListen;
   const modules = {
-    "svelte/store": { get: () => ({ security: { clearOnLock: f.clearOnLock } }) },
     "@tauri-apps/api/event": {
       listen: (name, callback) => {
-        assert.equal(name, "workspace-lock-request");
+        assert.equal(name, "background-system-lock");
         f.subscriptions++;
         f.callback = callback;
         return new Promise((resolve, reject) => {
@@ -39,200 +39,168 @@ function fixture() {
         });
       },
     },
-    "$lib/services/vault": { vault: { get: () => f.state, getActiveSessionId: () => f.active } },
-    "$lib/services/security": {
-      lockVault: (options) => {
-        f.calls.push(options);
-        return new Promise((resolve, reject) =>
-          f.waiting.push({
-            resolve: () => {
-              f.active = null;
-              f.state = null;
-              resolve();
-            },
-            reject,
-          }),
-        );
+    "$lib/services/vault": {
+      setNativeVaultClosePending: (id, pending) => f.pending.push([id, pending]),
+      reconcileNativeWorkspace: async (ids) => {
+        f.reconciled.push(ids === undefined ? undefined : [...ids]);
+        if (f.reconcileFail) throw new Error("synthetic-unavailable");
       },
     },
-    "$lib/services/vault-close": { reportCloseError: (...args) => f.errors.push(args) },
-    "$lib/services/settings": { appSettings: {}, isTauriRuntime: () => f.native },
-    "$lib/utils/clipboard": { clearClipboard: async () => f.cleared++ },
+    "$lib/services/settings": {
+      appSettings: {
+        subscribe: settings.subscribe,
+        flush: async (strict) => {
+          assert.equal(strict, true);
+          f.flushes++;
+          if (f.flushFail) throw new Error("synthetic-write-refusal");
+        },
+      },
+      isTauriRuntime: () => f.native,
+      isMobile: () => f.mobile,
+    },
   };
   const context = vm.createContext({
     exports: {},
     require: (name) => {
-      assert(name in modules);
+      assert(name in modules, "unexpected action module " + name);
       return modules[name];
     },
   });
   vm.runInContext(js, context);
   f.install = context.exports.installSystemLock;
   f.ready = () => resolveListen(() => f.removed++);
-  f.event = (requestId) => f.callback({ payload: { requestId } });
+  f.event = (payload) => f.callback({ payload });
+  f.settings = settings;
   return f;
 }
-
-test("browser runtime never installs a native system-lock listener", () => {
-  const f = fixture();
-  f.native = false;
-  f.install()();
-  assert.equal(f.subscriptions, 0);
+test("browser and mobile runtimes never subscribe to native system lock", () => {
+  for (const mode of ["native", "mobile"]) {
+    const f = fixture();
+    f[mode] = mode === "mobile";
+    f.install()();
+    assert.equal(f.subscriptions, 0);
+    assert.equal(f.flushes, 0);
+  }
 });
-
-test("only UUIDv4 requests enter the current native save/discard/cancel lock", async () => {
+test("actual system listener consumes native phases and non UUID session topology without issuing a lock", async () => {
   const f = fixture(),
-    stop = f.install();
+    stop = f.install(),
+    requestId = randomUUID();
   f.ready();
-  for (const invalid of [
-    null,
-    undefined,
-    "",
-    1,
-    {},
-    "synthetic",
-    "00000000-0000-1000-8000-000000000000",
-  ])
-    f.event(invalid);
-  assert.equal(f.calls.length, 0);
-  const token = randomUUID();
-  f.event(token);
-  assert.equal(f.calls.length, 1);
-  assert.equal(f.calls[0].systemLockToken, token);
-  assert.equal(f.calls[0].preserveClipboard, true);
-  assert.equal(f.calls[0].whenCurrent(), true);
-  f.waiting[0].resolve();
   await settle();
-  assert.equal(f.cleared, 1);
+  assert.deepEqual(f.reconciled, [undefined]);
+  f.reconciled.length = 0;
+  f.event({ requestId, phase: "closing", closedSessionIds: [] });
+  assert.deepEqual(f.pending, [[requestId, true]]);
+  const ids = ["remote-slot:non-uuid", "本地会话 A", randomUUID()];
+  f.event({ requestId, phase: "closed", closedSessionIds: ids });
+  await settle();
+  assert.deepEqual(f.pending.at(-1), [requestId, false]);
+  assert.deepEqual(f.reconciled, [ids]);
+  const retained = randomUUID();
+  f.event({ requestId: retained, phase: "closing", closedSessionIds: [] });
+  f.event({ requestId: retained, phase: "retained", closedSessionIds: [] });
+  await settle();
+  assert.deepEqual(f.reconciled.at(-1), []);
   stop();
   await settle();
   assert.equal(f.removed, 1);
 });
-
-test("cancelled, stale and failed native locks preserve the current copy and report owned errors", async () => {
-  for (const marker of ["VAULT_CLOSE_CANCELLED:", "SYSTEM_LOCK_STALE", "synthetic-save-failure"]) {
-    const f = fixture(),
-      stop = f.install();
-    f.ready();
-    f.event(randomUUID());
-    f.waiting[0].reject(marker);
-    await settle();
-    assert.equal(f.active, "synthetic-owner");
-    assert.equal(f.cleared, 0);
-    assert.deepEqual(f.errors, [[marker, true]]);
-    stop();
-    await settle();
-  }
+test("actual system listener rejects malformed phases and native metadata before publication", async () => {
+  const f = fixture(),
+    stop = f.install(),
+    requestId = randomUUID();
+  for (const payload of [
+    null,
+    undefined,
+    {},
+    { requestId: "synthetic", phase: "closing", closedSessionIds: [] },
+    { requestId, phase: "closing", closedSessionIds: ["already-closed"] },
+    { requestId, phase: "unknown", closedSessionIds: [] },
+    ...[
+      null,
+      {},
+      [""],
+      ["control\u0000id"],
+      ["x".repeat(129)],
+      Array.from({ length: 1025 }, () => "id"),
+    ].map((closedSessionIds) => ({ requestId, phase: "closed", closedSessionIds })),
+  ])
+    f.event(payload);
+  assert.equal(f.pending.length, 0);
+  assert.equal(f.reconciled.length, 0);
+  stop();
+  f.ready();
+  await settle();
+  assert.equal(f.removed, 1);
 });
-
-test("disabled clearing and a still-open workspace never clear after a resolved lock", async () => {
+test("actual system listener bounds pending attempts and clears only its own active phases on disposal", async () => {
   const f = fixture(),
     stop = f.install();
-  f.ready();
-  f.clearOnLock = false;
-  f.event(randomUUID());
-  f.waiting[0].resolve();
-  await settle();
-  assert.equal(f.cleared, 0);
+  const ids = Array.from({ length: 17 }, () => randomUUID());
+  for (const requestId of ids) f.event({ requestId, phase: "closing", closedSessionIds: [] });
+  assert.equal(f.pending.length, 16);
+  f.event({ requestId: ids[0], phase: "retained", closedSessionIds: [] });
   stop();
+  for (const id of ids.slice(0, 16))
+    assert(f.pending.some(([pendingId, active]) => pendingId === id && active === false));
+  assert(!f.pending.some(([id]) => id === ids[16]));
+  const count = f.pending.length;
+  f.event({ requestId: randomUUID(), phase: "closing", closedSessionIds: [] });
+  assert.equal(f.pending.length, count);
+  f.ready();
+  await settle();
+  assert.equal(f.removed, 1);
+});
+test("actual system listener strictly flushes only changed native policy signatures", async () => {
+  const f = fixture(),
+    stop = f.install();
+  assert.equal(f.flushes, 1);
+  f.settings.update((value) => ({ ...value, appearance: { theme: "dark" } }));
+  assert.equal(f.flushes, 1);
+  for (const field of [
+    "lockOnWindowMinimize",
+    "lockOnSessionSwitch",
+    "lockOnSuspend",
+    "lockOnRemoteControlChange",
+    "autoSaveOnClose",
+    "clearOnLock",
+    "minimizeAfterLocking",
+    "rememberPassword",
+    "alwaysExitInsteadOfLocking",
+  ]) {
+    const before = f.flushes;
+    f.settings.update((value) => ({ ...value, security: { ...value.security, [field]: true } }));
+    assert.equal(f.flushes, before + 1);
+  }
+  f.flushFail = true;
+  f.settings.update((value) => ({ ...value, rpc: { keepSessionAfterLock: true } }));
+  await settle();
+  stop();
+  const before = f.flushes;
+  f.settings.update((value) => ({ ...value, security: { lockOnWindowMinimize: false } }));
+  assert.equal(f.flushes, before);
+  f.ready();
+  await settle();
+});
+test("actual system listener reconciles remount and safely handles registration or native query refusal", async () => {
+  const f = fixture(),
+    stop = f.install();
+  f.reconcileFail = true;
+  f.ready();
+  await settle();
+  assert.equal(f.reconciled.length, 1);
+  f.event({ requestId: randomUUID(), phase: "closed", closedSessionIds: ["provider-slot"] });
+  await settle();
+  assert.deepEqual(f.reconciled.at(-1), ["provider-slot"]);
+  stop();
+  await settle();
   const g = fixture(),
     end = g.install();
-  g.ready();
-  g.event(randomUUID());
-  // A later workspace can open before the native promise settles.
-  g.waiting[0].resolve();
-  g.active = "synthetic-new-workspace";
-  g.state = {};
+  g.rejectListen(new Error("synthetic-listen-refusal"));
   await settle();
-  assert.equal(g.cleared, 0);
   end();
-});
-
-test("bursts keep one running lock and coalesce pending notifications to the latest ticket", async () => {
-  const f = fixture(),
-    stop = f.install();
-  f.ready();
-  const tokens = [randomUUID(), randomUUID(), randomUUID()];
-  for (const token of tokens) f.event(token);
-  assert.equal(f.calls.length, 1);
-  f.waiting[0].reject("SYSTEM_LOCK_STALE");
   await settle();
-  assert.equal(f.calls.length, 2);
-  assert.equal(f.calls[1].systemLockToken, tokens[2]);
-  f.waiting[1].resolve();
-  await settle();
-  assert.equal(f.cleared, 1);
-  stop();
-  await settle();
-});
-
-test("disposal invalidates in-flight admission and suppresses later clipboard/error publication", async () => {
-  for (const failed of [false, true]) {
-    const f = fixture(),
-      stop = f.install();
-    f.event(randomUUID());
-    stop();
-    assert.equal(f.calls[0].whenCurrent(), false);
-    f.ready();
-    if (failed) f.waiting[0].reject("synthetic-late-failure");
-    else f.waiting[0].resolve();
-    await settle();
-    assert.equal(f.cleared, 0);
-    assert.equal(f.errors.length, 0);
-    assert.equal(f.removed, 1);
-    f.event(randomUUID());
-    assert.equal(f.calls.length, 1);
-  }
-});
-
-test("empty workspace notifications and listener registration failures are harmless", async () => {
-  const f = fixture(),
-    stop = f.install();
-  f.active = null;
-  f.state = null;
-  f.event(randomUUID());
-  assert.equal(f.calls.length, 0);
-  f.rejectListen(new Error("synthetic-listen-refusal"));
-  await settle();
-  stop();
-  await settle();
-  assert.equal(f.errors.length, 0);
-  assert.equal(f.cleared, 0);
-});
-
-test("system lock remains mounted for the main layout and passes its ticket through the ordinary lock", async () => {
-  const layout = readFileSync("src/routes/+layout.svelte", "utf8");
-  assert.match(layout, /installSystemLock\(\)/);
-  const security = readFileSync("src/lib/services/security.ts", "utf8");
-  const ast = ts.createSourceFile("security.ts", security, ts.ScriptTarget.Latest, true);
-  const declaration = ast.statements.find(
-    (node) => ts.isFunctionDeclaration(node) && node.name?.text === "lockVault",
-  );
-  assert(declaration);
-  let cleared = 0;
-  const calls = [];
-  const context = vm.createContext({
-    get: () => ({ security: { clearOnLock: true, minimizeAfterLocking: false } }),
-    appSettings: {},
-    isTauriRuntime: () => true,
-    clearClipboard: async () => cleared++,
-    vault: { closeAll: async (...args) => calls.push(args) },
-  });
-  vm.runInContext(
-    ts.transpileModule(declaration.getText(ast).replace(/^export /, ""), {
-      compilerOptions: { target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    context,
-  );
-  const current = () => true,
-    token = randomUUID();
-  await context.lockVault({
-    preserveClipboard: true,
-    whenCurrent: current,
-    systemLockToken: token,
-  });
-  assert.equal(cleared, 0);
-  assert.equal(calls[0][0], current);
-  assert.equal(calls[0][1], undefined);
-  assert.equal(calls[0][2], token);
+  assert.equal(g.reconciled.length, 0);
+  assert.match(readFileSync("src/routes/+layout.svelte", "utf8"), /installSystemLock\(\)/);
 });

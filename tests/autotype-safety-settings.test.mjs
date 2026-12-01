@@ -102,7 +102,13 @@ function panelHarness({ native = true, mobile = false, invoke, flush } = {}) {
     (node) => ts.isExpressionStatement(node) && ts.isCallExpression(node.expression),
   );
   const lifecycle = ["$effect", "onDestroy"].map((name) => {
-    const node = calls.find((node) => node.expression.expression.getText(ast) === name);
+    const node = calls.find(
+      (node) =>
+        node.expression.expression.getText(ast) === name &&
+        (name !== "$effect" ||
+          (node.getText(ast).includes("savedFilters") &&
+            node.getText(ast).includes("safety.abortOnWindows"))),
+    );
     assert(node, name);
     return node.getText(ast);
   });

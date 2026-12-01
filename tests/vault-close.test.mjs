@@ -338,6 +338,6 @@ test("native close dialogs suppress focus lock and pending listener cleanup rema
   assert.equal(locks, 1);
   stop();
   await Promise.resolve();
-  assert.equal(removed, 4);
+  assert.equal(removed, 5);
   assert.equal(listeners.size, 0);
 });

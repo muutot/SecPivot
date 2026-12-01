@@ -70,6 +70,7 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
     const requests = [];
     const context = {
       copyWindowSupported: false,
+      autoTypeWindowSupported: false,
       trayCapabilities: { showOnlyIfTrayed: false, grayIcon: false, singleClickDefault: false },
       isTauriRuntime: () => native,
       isMobile: () => mobile,
@@ -93,12 +94,13 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
       grayIcon: false,
       singleClickDefault: false,
     });
+    assert.equal(h.context.autoTypeWindowSupported, false);
     h.dispose();
   }
   const h = harness(true, false);
   assert.deepEqual(
-    h.requests.map((x) => x.command),
-    ["copy_window_action_supported", "tray_icon_capabilities"],
+    h.requests.map((x) => x.command).sort(),
+    ["copy_window_action_supported", "tray_icon_capabilities", "autotype_window_supported"].sort(),
   );
   for (const x of h.requests)
     x.resolve(
@@ -112,6 +114,7 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
     grayIcon: true,
     singleClickDefault: true,
   });
+  assert.equal(h.context.autoTypeWindowSupported, true);
   h.dispose();
   const late = harness(true, false);
   late.dispose();
@@ -127,6 +130,7 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
     grayIcon: false,
     singleClickDefault: false,
   });
+  assert.equal(late.context.autoTypeWindowSupported, false);
   const failed = harness(true, false);
   for (const x of failed.requests) x.reject(new Error("synthetic capability refusal"));
   await new Promise((resolve) => setImmediate(resolve));
@@ -135,6 +139,7 @@ test("actual tray capability effect rejects browser/mobile/failure and late unmo
     grayIcon: false,
     singleClickDefault: false,
   });
+  assert.equal(failed.context.autoTypeWindowSupported, false);
   failed.dispose();
   for (const capabilities of [
     { showOnlyIfTrayed: false, grayIcon: true, singleClickDefault: false },

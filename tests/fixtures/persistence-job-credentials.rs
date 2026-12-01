@@ -159,7 +159,7 @@ struct Storage;
 impl RemoteStorage for Storage {
     fn get(&self, _: &str) -> Result<Vec<u8>, String> {
         fail(Boundary::Get)?;
-        Ok(vec![1])
+        Ok(crate::synthetic_vault_bytes())
     }
 }
 #[derive(Clone)]
@@ -240,6 +240,12 @@ fn persist_snapshot(
 fn classify_open_error(error: String) -> String {
     error
 }
+fn validate_remote_key(key: &str) -> Result<String, String> {
+    if key != "synthetic.kdbx" {
+        return Err("synthetic key refused".into());
+    }
+    Ok(key.to_owned())
+}
 fn remote_key_basename(key: &str) -> String {
     key.into()
 }
@@ -253,6 +259,24 @@ mod merge {
         assert_eq!(left.marker, right.marker);
         Ok(left.clone())
     }
+}
+struct Probe {
+    kind: &'static str,
+    note: String,
+}
+fn probe_vault_bytes(_: &[u8]) -> Probe {
+    Probe {
+        kind: "kdbx",
+        note: String::new(),
+    }
+}
+mod file_io {
+    pub fn read(_: &std::path::Path, _: &str) -> Result<Vec<u8>, String> {
+        Ok(crate::synthetic_vault_bytes())
+    }
+}
+mod open_file {
+    // OPEN_FILE_SOURCE
 }
 mod persist {
     use super::*;
@@ -353,7 +377,9 @@ impl VaultSession {
     }
     // Local-backup selection is nonsecret and stubbed like the other target
     // boundaries; actual save-as credential ownership remains extracted.
-    fn local_save_target(&self, path: &Path) -> SaveTarget { SaveTarget::Local(path.to_path_buf()) }
+    fn local_save_target(&self, path: &Path) -> SaveTarget {
+        SaveTarget::Local(path.to_path_buf())
+    }
     // JOB_FACTORIES
 }
 #[derive(Clone, Copy, Debug)]

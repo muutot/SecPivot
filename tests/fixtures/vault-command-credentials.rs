@@ -37,6 +37,7 @@ struct Fixture {
     saw_password: AtomicBool,
     registry: Mutex<Option<Arc<Mutex<SessionsInner>>>>,
     track_keyfile: AtomicBool,
+    keyfile_reads: AtomicUsize,
     keyfile_drops: AtomicUsize,
     keyfile_cleared: AtomicBool,
     started: tokio::sync::Notify,
@@ -64,6 +65,7 @@ fn setup(fault: Fault) -> Arc<Fixture> {
         saw_password: AtomicBool::new(false),
         registry: Mutex::new(None),
         track_keyfile: AtomicBool::new(false),
+        keyfile_reads: AtomicUsize::new(0),
         keyfile_drops: AtomicUsize::new(0),
         keyfile_cleared: AtomicBool::new(false),
         started: tokio::sync::Notify::new(),
@@ -137,6 +139,9 @@ impl Drop for ObservedBytes {
 // PREPARED_KEYFILE_TYPE
 fn prepared_keyfile(path: Option<&Path>) -> PreparedKeyfile {
     let fixture = current();
+    if path.is_some() {
+        fixture.keyfile_reads.fetch_add(1, Ordering::SeqCst);
+    }
     path.is_some()
         .then(|| ObservedBytes {
             value: vec![4, 8, 12],
@@ -146,13 +151,27 @@ fn prepared_keyfile(path: Option<&Path>) -> PreparedKeyfile {
 }
 mod tauri {
     pub type State<'a, T> = &'a T;
-    pub type AppHandle = ();
+    pub trait Manager {}
+    impl Manager for AppHandle {}
+    #[derive(Clone)]
+    pub struct AppHandle(pub super::VaultSessions);
+    impl AppHandle {
+        pub fn state<T: std::any::Any + Send + Sync>(&self) -> std::sync::Arc<T> {
+            let value: std::sync::Arc<dyn std::any::Any + Send + Sync> =
+                std::sync::Arc::new(self.0.clone());
+            value
+                .downcast()
+                .ok()
+                .expect("synthetic registry managed state")
+        }
+    }
     pub mod async_runtime {
         pub use tokio::task::spawn_blocking;
     }
 }
-struct ConfigStore;
+pub(crate) struct ConfigStore;
 mod config {
+    pub(crate) use super::ConfigStore;
     #[derive(Clone, Default)]
     pub(crate) struct LocalBackupSettings;
 }
@@ -185,14 +204,24 @@ impl ConfigStore {
         ))
     }
 }
-fn make_storage(_: &RemoteConfig) -> Result<Arc<()>, String> {
+struct Storage;
+impl Storage {
+    fn get(&self, key: &str) -> Result<Vec<u8>, String> {
+        assert_eq!(key, "synthetic.kdbx");
+        Ok(synthetic_vault_bytes())
+    }
+}
+fn synthetic_vault_bytes() -> Vec<u8> {
+    vec![0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5, 1, 0, 4, 0]
+}
+fn make_storage(_: &RemoteConfig) -> Result<Arc<Storage>, String> {
     if current().fault == Fault::Transport {
         Err("synthetic transport error".into())
     } else {
-        Ok(Arc::new(()))
+        Ok(Arc::new(Storage))
     }
 }
-fn local_storage_dir(_: &(), _: &str) -> Result<PathBuf, String> {
+fn local_storage_dir(_: &tauri::AppHandle, _: &str) -> Result<PathBuf, String> {
     if current().fault == Fault::Directory {
         Err("synthetic directory error".into())
     } else {
@@ -202,7 +231,7 @@ fn local_storage_dir(_: &(), _: &str) -> Result<PathBuf, String> {
 fn normalize_backup_template(template: &str) -> String {
     template.to_owned()
 }
-fn apply_capture_guard(_: &(), _: &ConfigStore) {}
+fn apply_capture_guard(_: &tauri::AppHandle, _: &ConfigStore) {}
 #[derive(Clone, Copy)]
 struct RemoteMode;
 impl RemoteMode {
@@ -222,7 +251,7 @@ struct VaultOpenResult {
     state: VaultState,
 }
 #[derive(Default)]
-struct VaultSession {
+pub(crate) struct VaultSession {
     local_base_hash: Option<[u8; 32]>,
     local_backup: LocalBackupSettings,
     keyfile: Option<ObservedBytes>,
@@ -262,10 +291,27 @@ impl SessionsInner {
     }
 }
 #[derive(Default)]
-struct VaultSessions {
+pub(crate) struct SessionEndSignal(AtomicBool);
+impl SessionEndSignal {
+    fn is_pending(&self) -> bool {
+        !self.0.load(Ordering::Acquire)
+    }
+    fn finish(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+#[derive(Clone, Default)]
+pub(crate) struct VaultSessions {
     inner: Arc<Mutex<SessionsInner>>,
+    active_end: Arc<SessionEndSignal>,
 }
 impl VaultSessions {
+    fn is_closing(&self) -> bool {
+        false
+    }
+    fn watch_active_end(&self, _: impl FnOnce() + Send + 'static) -> Arc<SessionEndSignal> {
+        self.active_end.clone()
+    }
     async fn acquire_persistence_async(&self) -> Result<(), String> {
         let fixture = current();
         match fixture.fault {
@@ -295,7 +341,7 @@ impl VaultSession {
     fn adopt_remote(
         &mut self,
         _: (),
-        _: Arc<()>,
+        _: Arc<Storage>,
         _: &str,
         password: &str,
         keyfile: Option<ObservedBytes>,
@@ -331,6 +377,25 @@ fn adopt(password: &str) -> Result<VaultState, String> {
 }
 mod vault {
     use super::*;
+    pub(crate) use super::{SessionEndSignal, VaultSession, VaultSessions};
+    struct Probe {
+        kind: &'static str,
+        note: String,
+    }
+    fn probe_vault_bytes(_: &[u8]) -> Probe {
+        Probe {
+            kind: "kdbx",
+            note: String::new(),
+        }
+    }
+    mod file_io {
+        pub fn read(_: &std::path::Path, _: &str) -> Result<Vec<u8>, String> {
+            Ok(crate::synthetic_vault_bytes())
+        }
+    }
+    pub(crate) mod open_file {
+        // OPEN_FILE_SOURCE
+    }
     fn prepare(password: &str) -> Result<(), String> {
         let fixture = current();
         fixture
@@ -354,6 +419,17 @@ mod vault {
         }
         Ok(())
     }
+    pub fn prepare_local_open_captured(
+        _: open_file::AuthorizedOpenFile,
+        password: &str,
+        keyfile: Option<&Path>,
+        admitted: impl FnOnce() -> Result<(), String>,
+    ) -> Result<((), PreparedKeyfile, [u8; 32]), String> {
+        prepare(password)?;
+        let keyfile = prepared_keyfile(keyfile);
+        admitted()?;
+        Ok(((), keyfile, [0; 32]))
+    }
     pub fn prepare_local_open(
         _: &Path,
         password: &str,
@@ -374,8 +450,24 @@ mod vault {
         prepare(password)?;
         Ok(((), prepared_keyfile(keyfile), PersistOutcome))
     }
+    pub fn prepare_remote_open_captured(
+        _: open_file::AuthorizedOpenFile,
+        key: &str,
+        password: &str,
+        keyfile: Option<&Path>,
+        _: RemoteMode,
+        _: &Path,
+        _: usize,
+        _: &str,
+        admitted: impl FnOnce() -> Result<(), String>,
+    ) -> Result<((), PreparedKeyfile, String, ()), String> {
+        prepare(password)?;
+        let keyfile = prepared_keyfile(keyfile);
+        admitted()?;
+        Ok(((), keyfile, key.to_owned(), ()))
+    }
     pub fn prepare_remote_open(
-        _: Arc<()>,
+        _: Arc<Storage>,
         key: &str,
         password: &str,
         keyfile: Option<&Path>,
@@ -388,7 +480,7 @@ mod vault {
         Ok(((), prepared_keyfile(keyfile), key.to_owned(), ()))
     }
     pub fn prepare_remote_create(
-        _: Arc<()>,
+        _: Arc<Storage>,
         key: &str,
         password: &str,
         _: &str,
@@ -405,6 +497,31 @@ mod vault {
     }
 }
 
+mod remote {
+    pub mod backup {
+        pub fn validate_remote_key(key: &str) -> Result<String, String> {
+            if key != "synthetic.kdbx" {
+                return Err("synthetic key refused".into());
+            }
+            Ok(key.to_owned())
+        }
+    }
+}
+mod vault_open {
+    // OPEN_ADMISSION_SOURCE
+    // The native warning is an external seam. The actual captured input enforces
+    // older/current version only; newer inputs are refused without confirmation.
+    pub(crate) async fn authorize(
+        _: &crate::tauri::AppHandle,
+        _: &crate::ConfigStore,
+        vaults: &crate::VaultSessions,
+        origin: &OpenOrigin,
+        file: crate::vault::open_file::CapturedOpenFile,
+    ) -> Result<crate::vault::open_file::AuthorizedOpenFile, String> {
+        origin.ensure_current(vaults)?;
+        file.authorize(false)
+    }
+}
 // PASSWORD_IMPLEMENTATION
 // PASSWORD_TYPE
 // PRODUCTION_HANDLERS
@@ -441,7 +558,7 @@ fn invoke<'a>(
         .then(|| "synthetic.key".to_owned());
     match command {
         Command::LocalOpen => Box::pin(open_vault(
-            (),
+            tauri::AppHandle(vaults.clone()),
             config,
             vaults,
             session,
@@ -450,7 +567,7 @@ fn invoke<'a>(
             keyfile,
         )),
         Command::LocalCreate => Box::pin(create_vault(
-            (),
+            tauri::AppHandle(vaults.clone()),
             config,
             vaults,
             session,
@@ -464,7 +581,7 @@ fn invoke<'a>(
         Command::RemoteOpen => Box::pin(open_remote_vault(
             vaults,
             session,
-            (),
+            tauri::AppHandle(vaults.clone()),
             config,
             "webdav/synthetic".into(),
             "synthetic.kdbx".into(),
@@ -475,7 +592,7 @@ fn invoke<'a>(
         Command::RemoteCreate => Box::pin(create_remote_vault(
             vaults,
             session,
-            (),
+            tauri::AppHandle(vaults.clone()),
             config,
             "webdav/synthetic".into(),
             "synthetic.kdbx".into(),
@@ -597,7 +714,11 @@ async fn worker_panics_and_poisoned_adoption_clear_the_password() {
         for fault in [Fault::WorkerPanic, Fault::Poison] {
             let fixture = setup(fault);
             assert!(run(command, fixture.clone()).await.is_err());
-            assert!(fixture.saw_password.load(Ordering::SeqCst));
+            assert_eq!(
+                fixture.saw_password.load(Ordering::SeqCst),
+                !(fault == Fault::Poison
+                    && matches!(command, Command::LocalOpen | Command::RemoteOpen))
+            );
             if !dropped(&fixture).await {
                 failures.push((command, fault));
             }
@@ -673,8 +794,16 @@ async fn prepared_command_keyfiles_keep_adoption_and_cleanup_on_refusal() {
                 fault == Fault::None
             );
             assert!(dropped(&fixture).await);
-            if !keyfile_dropped(&fixture).await {
-                failures.push((command, fault));
+            if fault == Fault::Poison && matches!(command, Command::LocalOpen | Command::RemoteOpen)
+            {
+                assert!(!fixture.saw_password.load(Ordering::SeqCst));
+                assert_eq!(fixture.keyfile_reads.load(Ordering::SeqCst), 0);
+                assert_eq!(fixture.keyfile_drops.load(Ordering::SeqCst), 0);
+            } else {
+                assert_eq!(fixture.keyfile_reads.load(Ordering::SeqCst), 1);
+                if !keyfile_dropped(&fixture).await {
+                    failures.push((command, fault));
+                }
             }
         }
     }

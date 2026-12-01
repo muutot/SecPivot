@@ -57,6 +57,9 @@ function fixture(headerHeight, rowHeight, viewportHeight, count = 100) {
     viewportHeight,
     scrollTop: 0,
     lastFocusedIndex: 0,
+    screenReaderEnabled: false,
+    focusGeneration: 0,
+    searchPending: false,
     findNearestEntryIndex,
     findNextEntryIndex,
     selectedUuids: new Set(),
@@ -68,6 +71,9 @@ function fixture(headerHeight, rowHeight, viewportHeight, count = 100) {
     },
     get totalRowHeight() {
       return this.rowOffsets.at(-1);
+    },
+    get mountedRowHeight() {
+      return this.totalRowHeight;
     },
   };
   const table = {
