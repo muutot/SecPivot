@@ -291,6 +291,14 @@ export const zhCN = {
   "table.reorderOnly": "按住拖动调整顺序",
   "table.resizeColumn": "调整列宽",
   "settings.showCmdUriConfirmDialog": "执行网址命令前确认",
+  "settings.showRefPPlhConfirmDialog": "确认密码字段引用",
+  "settings.showRefPPlhConfirmDialogDesc":
+    "自动填充使用密码字段引用前询问。列表预览和只读查询不弹出确认。",
+  "passwordReference.title": "允许使用密码引用？",
+  "passwordReference.desc": "本次自动填充使用了密码字段引用。是否允许将引用的密码发送到已选目标？",
+  "passwordReference.hint": "允许仅对本次操作有效。取消将停止全部输入；引用表达式和密码保持私密。",
+  "passwordReference.allow": "允许本次操作",
+  "passwordReference.failed": "无法接受此次确认。请求过期时，请重新开始自动填充。",
   "settings.showCmdUriConfirmDialogDesc":
     "通过网址覆盖启动外部程序前询问。程序参数可能包含条目数据。",
   "settings.showDbOpenUnkVerDialog": "确认较新的数据库版本",

@@ -49,6 +49,7 @@ impl VaultSession {
             title: String::new(),
             url: String::new(),
             notes: String::new(),
+            password_reference_used: false,
         };
         if kind == AutoTypeOtpKind::Totp {
             return Ok((context, None));

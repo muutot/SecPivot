@@ -374,6 +374,15 @@ impl ConfigStore {
         )))
     }
 
+    /// Active reference confirmation reads one nonsecret saved policy scalar.
+    #[cfg(desktop)]
+    pub(crate) fn password_reference_confirmation(&self) -> Result<bool, String> {
+        self.config
+            .lock()
+            .map(|settings| settings.general.show_ref_p_plh_confirm_dialog)
+            .map_err(|_| "AUTOTYPE_POLICY_UNAVAILABLE".to_owned())
+    }
+
     /// Character selection reads only visibility flags and column presence;
     /// never clone the full configuration or any remote credentials.
     #[cfg(desktop)]

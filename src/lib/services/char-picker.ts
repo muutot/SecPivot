@@ -6,6 +6,7 @@ export interface CharPickerRequest {
   count: number;
   hidden: boolean;
   remainingMs: number;
+  kind?: "characters" | "passwordReference";
 }
 export interface CharPickerPreview {
   selected: string | null;
@@ -49,7 +50,9 @@ function valid(request: CharPickerRequest | null): request is CharPickerRequest 
     typeof request.id === "string" &&
     /^[a-f0-9-]{36}$/i.test(request.id) &&
     Number.isInteger(request.length) &&
-    request.length > 0 &&
+    (request.kind === "passwordReference"
+      ? request.length === 0 && request.count === 0 && request.hidden === true
+      : (request.kind === undefined || request.kind === "characters") && request.length > 0) &&
     request.length <= 4096 &&
     Number.isInteger(request.count) &&
     request.count >= 0 &&
@@ -139,6 +142,7 @@ export class CharPickerController {
     const request = this.state.request;
     if (
       !request ||
+      request.kind === "passwordReference" ||
       this.state.busy ||
       this.disposed ||
       indices.length > 4096 ||
@@ -218,7 +222,9 @@ export class CharPickerController {
       !request ||
       this.state.busy ||
       this.disposed ||
-      (request.count > 0 && this.state.indices.length !== request.count)
+      (request.count > 0 && this.state.indices.length !== request.count) ||
+      (request.kind === "passwordReference" &&
+        (this.state.indices.length !== 0 || !this.state.hidden))
     )
       return;
     const generation = this.generation;

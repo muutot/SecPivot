@@ -1,3 +1,13 @@
+Password-reference91–93 development (unverified): general.showRefPPlhConfirmDialog
+is true-default strict TS/Rust bool. ConfigStore.password_reference_confirmation
+reads only that scalar. AutotypeContext adds nonsecret password_reference_used,
+set by actual P/reference-chain compilation and preserved through existing
+fast paths/finalization. Native prompt Request adds serialized kind Characters /
+PasswordReference; confirmation requires zero length/count, hidden=true and
+empty-position explicit acceptance. Existing current/reply/cancel IPC owns it;
+preview is refused for confirmations. See docs/PASSWORD-REFERENCE-CONFIRMATION.md;
+all current context/fixture literals must retain their secret cleanup assertions.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command

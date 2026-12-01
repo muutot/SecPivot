@@ -104,10 +104,21 @@
 {#if pickerState.request}
   {@const request = pickerState.request}
   <ModalShell
-    title={t(lang, "charPicker.title")}
-    description={t(lang, request.count > 0 ? "charPicker.countDesc" : "charPicker.desc", {
-      count: request.count,
-    })}
+    title={t(
+      lang,
+      request.kind === "passwordReference" ? "passwordReference.title" : "charPicker.title",
+    )}
+    description={t(
+      lang,
+      request.kind === "passwordReference"
+        ? "passwordReference.desc"
+        : request.count > 0
+          ? "charPicker.countDesc"
+          : "charPicker.desc",
+      {
+        count: request.count,
+      },
+    )}
     size="small"
     scrollable
     showClose
@@ -116,50 +127,60 @@
   >
     {#snippet icon()}<AppIcon name="key" size={18} />{/snippet}
     {#snippet children()}
-      <div class="character-grid" role="group" aria-label={t(lang, "charPicker.source")}>
-        {#each Array.from({ length: request.length }, (_, index) => index) as index}
-          <div class="character-position">
-            <Button
-              variant="field"
-              disabled={pickerState.busy}
-              ariaLabel={t(lang, "charPicker.position", { count: index + 1 })}
-              onclick={() => void pick(index)}
-            >
-              {pickerState.source?.charAt(index) ?? "•"}
-            </Button>
-            <span>{index + 1}</span>
-          </div>
-        {/each}
-      </div>
-      <div class="selected-characters" bind:this={selectedField}>
-        <TextField
-          value={selected}
-          readonly
-          mono
-          size="control"
-          autocomplete="off"
-          spellcheck={false}
-          ariaLabel={t(lang, "charPicker.selected")}
-          onkeydown={editSelection}
-        />
-      </div>
-      <div class="character-tools">
-        <Button
-          variant="action"
-          disabled={pickerState.busy}
-          onclick={() => void controller?.setHidden(!pickerState.hidden)}
-        >
-          <AppIcon name={pickerState.hidden ? "eye" : "eye-off"} size={14} />
-          {t(lang, pickerState.hidden ? "charPicker.reveal" : "charPicker.hide")}
-        </Button>
-        <Button
-          variant="action"
-          disabled={pickerState.busy || pickerState.indices.length === 0}
-          onclick={() => void controller?.clear()}>{t(lang, "charPicker.clear")}</Button
-        >
-      </div>
-      <p class="settings-note">{t(lang, "charPicker.hint")}</p>
-      {#if pickerState.error}<Feedback inline message={t(lang, "charPicker.failed")} />{/if}
+      {#if request.kind === "passwordReference"}
+        <p class="settings-note">{t(lang, "passwordReference.hint")}</p>
+      {:else}
+        <div class="character-grid" role="group" aria-label={t(lang, "charPicker.source")}>
+          {#each Array.from({ length: request.length }, (_, index) => index) as index}
+            <div class="character-position">
+              <Button
+                variant="field"
+                disabled={pickerState.busy}
+                ariaLabel={t(lang, "charPicker.position", { count: index + 1 })}
+                onclick={() => void pick(index)}
+              >
+                {pickerState.source?.charAt(index) ?? "•"}
+              </Button>
+              <span>{index + 1}</span>
+            </div>
+          {/each}
+        </div>
+        <div class="selected-characters" bind:this={selectedField}>
+          <TextField
+            value={selected}
+            readonly
+            mono
+            size="control"
+            autocomplete="off"
+            spellcheck={false}
+            ariaLabel={t(lang, "charPicker.selected")}
+            onkeydown={editSelection}
+          />
+        </div>
+        <div class="character-tools">
+          <Button
+            variant="action"
+            disabled={pickerState.busy}
+            onclick={() => void controller?.setHidden(!pickerState.hidden)}
+          >
+            <AppIcon name={pickerState.hidden ? "eye" : "eye-off"} size={14} />
+            {t(lang, pickerState.hidden ? "charPicker.reveal" : "charPicker.hide")}
+          </Button>
+          <Button
+            variant="action"
+            disabled={pickerState.busy || pickerState.indices.length === 0}
+            onclick={() => void controller?.clear()}>{t(lang, "charPicker.clear")}</Button
+          >
+        </div>
+        <p class="settings-note">{t(lang, "charPicker.hint")}</p>
+      {/if}
+      {#if pickerState.error}<Feedback
+          inline
+          message={t(
+            lang,
+            request.kind === "passwordReference" ? "passwordReference.failed" : "charPicker.failed",
+          )}
+        />{/if}
     {/snippet}
     {#snippet actions()}
       <Button onclick={() => controller?.dismiss()}>{t(lang, "common.cancel")}</Button>
@@ -167,7 +188,11 @@
         variant="primary"
         disabled={pickerState.busy ||
           (request.count > 0 && pickerState.indices.length !== request.count)}
-        onclick={() => void controller?.confirm()}>{t(lang, "common.ok")}</Button
+        onclick={() => void controller?.confirm()}
+        >{t(
+          lang,
+          request.kind === "passwordReference" ? "passwordReference.allow" : "common.ok",
+        )}</Button
       >
     {/snippet}
   </ModalShell>

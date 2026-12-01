@@ -339,6 +339,7 @@ impl VaultSession {
             title: entry.get_title().unwrap_or_default().to_owned(),
             url: entry.get(FIELD_URL).unwrap_or_default().to_owned(),
             notes: entry.get(FIELD_NOTES).unwrap_or_default().to_owned(),
+            password_reference_used: false,
         })
     }
 
@@ -788,12 +789,15 @@ impl VaultSession {
         }
         // A password-only request never resolves the username or copies other
         // fields. The password resolver's terminal text remains literal.
+        let (password, password_reference_used) =
+            self.resolve_credential_with_password_reference(uuid, FIELD_PASSWORD)?;
         let context = AutotypeContext {
             username: String::new(),
-            password: self.resolve_credential(uuid, FIELD_PASSWORD)?,
+            password,
             title: String::new(),
             url: String::new(),
             notes: String::new(),
+            password_reference_used,
         };
         Ok((
             super::autotype_matching::PASSWORD_SEQUENCE.to_owned(),
@@ -839,12 +843,15 @@ impl VaultSession {
         if !entry_autotype_enabled(&entry) {
             return Err("条目自动填充已禁用".to_owned());
         }
+        let (username, password_reference_used) =
+            self.resolve_credential_with_password_reference(uuid, FIELD_USERNAME)?;
         let context = AutotypeContext {
-            username: self.resolve_credential(uuid, FIELD_USERNAME)?,
+            username,
             password: String::new(),
             title: String::new(),
             url: String::new(),
             notes: String::new(),
+            password_reference_used,
         };
         Ok((sequence.to_owned(), context))
     }
@@ -926,10 +933,22 @@ impl VaultSession {
     /// literal terminal text (including braces/commands) without executing it.
     /// Other reference formats retain their existing separate Auto-Type path.
     fn resolve_credential(&self, uuid: &str, field: &str) -> Result<String, String> {
+        self.resolve_credential_with_password_reference(uuid, field)
+            .map(|(value, _)| value)
+    }
+
+    /// The flag records only successfully followed P references. Passive
+    /// reads retain the existing no-dialog contract; replay consumes the flag.
+    pub(super) fn resolve_credential_with_password_reference(
+        &self,
+        uuid: &str,
+        field: &str,
+    ) -> Result<(String, bool), String> {
         let db = self.require_db()?;
         let mut id = parse_entry_id(uuid)?;
         let mut field = field;
         let mut visited = std::collections::HashSet::new();
+        let mut password_reference = false;
         for depth in 0..32 {
             if !visited.insert((id, field)) {
                 return Err("凭据字段引用存在循环或层级过深".into());
@@ -946,24 +965,24 @@ impl VaultSession {
             }
             let value = entry.get(field).unwrap_or_default();
             let Some(prefix) = value.get(..5) else {
-                return Ok(value.to_owned());
+                return Ok((value.to_owned(), password_reference));
             };
             if !prefix.eq_ignore_ascii_case("{REF:") {
-                return Ok(value.to_owned());
+                return Ok((value.to_owned(), password_reference));
             }
             let Some(inner) = value.get(5..).and_then(|v| v.strip_suffix('}')) else {
-                return Ok(value.to_owned());
+                return Ok((value.to_owned(), password_reference));
             };
             let Some((code, rest)) = inner.split_once('@') else {
-                return Ok(value.to_owned());
+                return Ok((value.to_owned(), password_reference));
             };
             let Some((search, target)) = rest.split_once(':') else {
-                return Ok(value.to_owned());
+                return Ok((value.to_owned(), password_reference));
             };
             if !search.eq_ignore_ascii_case("I")
                 || !(code.eq_ignore_ascii_case("U") || code.eq_ignore_ascii_case("P"))
             {
-                return Ok(value.to_owned());
+                return Ok((value.to_owned(), password_reference));
             }
             id = uuid::Uuid::parse_str(target)
                 .map(EntryId::from_uuid)
@@ -971,6 +990,7 @@ impl VaultSession {
             field = if code.eq_ignore_ascii_case("U") {
                 FIELD_USERNAME
             } else {
+                password_reference = true;
                 FIELD_PASSWORD
             };
         }

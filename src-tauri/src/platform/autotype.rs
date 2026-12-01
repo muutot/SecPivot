@@ -81,6 +81,8 @@ pub struct AutotypeContext {
     pub title: String,
     pub url: String,
     pub notes: String,
+    /// Actual compiled password references, never the reference text or value.
+    pub password_reference_used: bool,
 }
 
 impl zeroize::Zeroize for AutotypeContext {
@@ -90,6 +92,7 @@ impl zeroize::Zeroize for AutotypeContext {
         self.title.zeroize();
         self.url.zeroize();
         self.notes.zeroize();
+        self.password_reference_used = false;
     }
 }
 impl Drop for AutotypeContext {
@@ -448,6 +451,8 @@ pub(crate) struct ReplaySession {
     window_prepared: bool,
     initial_focus: Option<crate::platform::focus::EntryMenuFocus>,
     initial_context: Option<window::Context>,
+    password_reference_used: bool,
+    password_reference_approved: bool,
 }
 
 #[cfg(desktop)]
@@ -474,6 +479,8 @@ impl ReplaySession {
             window_prepared: false,
             initial_focus: crate::platform::focus::EntryMenuFocus::capture(),
             initial_context: window::Context::capture(app).ok(),
+            password_reference_used: false,
+            password_reference_approved: false,
         })
     }
 
@@ -700,6 +707,17 @@ impl ReplaySession {
         if !self.is_current() || !self.destination_current() {
             return Ok(false);
         }
+        if picking::prompt::supported()
+            && self.password_reference_used
+            && !self.password_reference_approved
+            && self
+                .app
+                .state::<crate::config::ConfigStore>()
+                .password_reference_confirmation()
+                .map_err(AutotypeError::Policy)?
+        {
+            return Ok(false);
+        }
         self.safety
             .check(&self.app.state::<crate::config::ConfigStore>())
             .map_err(AutotypeError::Policy)
@@ -877,6 +895,7 @@ pub(crate) fn run_sequence_admitted_with_prompt_guard(
         return Ok(());
     }
     let plan = zeroize::Zeroizing::new(picking::plan(sequence, ctx)?);
+    session.password_reference_used = ctx.password_reference_used;
     if !session.window_prepared {
         let main = session
             .app
@@ -897,6 +916,24 @@ pub(crate) fn run_sequence_admitted_with_prompt_guard(
             // KeePass captures expected focus when replay actually begins.
             session.begin();
             let mut picker = picking::prompt::PickerSession::new(&session.app, session.source);
+            if picking::prompt::supported() && session.password_reference_used {
+                let confirmation = session
+                    .app
+                    .state::<crate::config::ConfigStore>()
+                    .password_reference_confirmation();
+                match confirmation {
+                    Ok(true) => {
+                        match picker
+                            .confirm_password_reference(|| session.is_current() && prompt_current())
+                        {
+                            Ok(true) => session.password_reference_approved = true,
+                            _ => return,
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(_) => return,
+                }
+            }
             let result = picking::resolve(&plan, |spec| {
                 picker.choose(spec, || session.is_current() && prompt_current())
             });
@@ -942,6 +979,7 @@ mod tests {
             title: "GitHub".to_owned(),
             url: "https://github.com".to_owned(),
             notes: "primary account".to_owned(),
+            password_reference_used: false,
         }
     }
 

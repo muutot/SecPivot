@@ -1,5 +1,7 @@
 # SecPivot 未完成项 / 待决策项
 
+第91–93批密码字段引用确认开发待验：官方 UI.ShowRefPPlhConfirmDialog=true 映射 general.showRefPPlhConfirmDialog，TS/Rust默认/严格布尔/保存及显示页共享开关接通，按实际Windows能力门禁。编译仅在真实解析P引用或U/P凭据链经过P时记录非秘密flag，快路径/transform/字符选择来源共用；字段终值不再扫描。Windows已准入replay worker复用有期限且绑定来源/目标的native prompt board，一次操作确认，只发送随机ID/kind/零length/count/隐藏/期限，正文不带表达式或密码。拒绝/取消/锁/ABA/超时/第三方焦点停止全部输入，原目标恢复成功才输入；逐输入边界复核最新保存策略，晚开启而无批准停止后续输入。已有HOTP消费不回滚、不重试编译；普通读取/列表/导出不mass提示。其他平台保留原行为，完整Active URL/递归SprEngine/官方逐REF确认及inline不再提示未实现；统一源码/配置/完整body/取消/泄露/主题320px验证待唯一代理。详见 `docs/PASSWORD-REFERENCE-CONFIRMATION.md`。
+
 Encrypted88-90 combined verification completed: 992 frontend tests, 1382 ordinary native tests and ACL2, complete-command selectors38/30, official KeePassLib32 and actual-component previews26. Original failures remain; one full verify plus uncovered/affected continuation covers the final source. See `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md`. Symlink/8.3 conditional availability, real Windows/WebView/provider, foreign metadata and full process-memory limits remain open; broad TODO wording stays partial.
 
 第85–87批已完成综合验证，生产源码956文件核对无漂移，仅4个测试夹具修复：前端972项组合覆盖、原生1370项组合覆盖及ACL2项，原1369通过/1失败的Bitwarden官方对照用同一可执行文件隔离通过；忽略的合成artifact emitter不计执行覆盖。新增scoped11组前端/13组原生通过，完整生产body selector29+21组、官方KeePass2.59比较8项、真实组件26组合通过。只运行一次完整verify，失败原记录与受影响复验均保留；全部步骤通过组合覆盖，不称一次全绿。详见 `docs/SCOPED-XML-EXPORT-VERIFICATION.md`；真实平台/provider/完整外来元数据/跨客户端及进程擦除仍待验，不勾选完整XML TODO。

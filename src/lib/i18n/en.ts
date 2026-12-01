@@ -315,6 +315,17 @@ export const en: Record<I18nKey, string> = {
   "table.reorderOnly": "Drag to reorder",
   "table.resizeColumn": "Resize column",
   "settings.showCmdUriConfirmDialog": "Confirm URL command execution",
+  "settings.showRefPPlhConfirmDialog": "Confirm password field references",
+  "settings.showRefPPlhConfirmDialogDesc":
+    "Ask before Auto-Type uses a password field reference. List previews and passive reads do not prompt.",
+  "passwordReference.title": "Allow password references?",
+  "passwordReference.desc":
+    "This Auto-Type operation uses a password field reference. Allow the referenced password to be sent to the selected destination?",
+  "passwordReference.hint":
+    "Approval applies to this operation. Cancel stops all input; reference expressions and passwords stay private.",
+  "passwordReference.allow": "Allow this operation",
+  "passwordReference.failed":
+    "The confirmation could not be accepted. Restart Auto-Type if the request has expired.",
   "settings.showCmdUriConfirmDialogDesc":
     "Ask before a URL override starts an external program. Program arguments may contain entry data.",
   "settings.showDbOpenUnkVerDialog": "Confirm newer database versions",

@@ -24,6 +24,14 @@ pub(crate) struct Request {
     pub(crate) count: usize,
     pub(crate) hidden: bool,
     pub(crate) remaining_ms: u64,
+    pub(crate) kind: RequestKind,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum RequestKind {
+    Characters,
+    PasswordReference,
 }
 
 #[derive(serde::Serialize)]
@@ -177,6 +185,13 @@ pub(crate) fn reply(
     }
     let (_, reveal_source) = app.state::<ConfigStore>().char_picker_preferences()?;
     with_pending(app, Some(id), |pending| {
+        // A password-reference confirmation accepts only an explicit approval;
+        // it has no source or selectable positions and never offers a preview.
+        if pending.request.kind == RequestKind::PasswordReference
+            && (!accept || !indices.is_empty() || !hidden)
+        {
+            return Err(error());
+        }
         if !pending.choosing
             || pending.sender.is_none()
             || (pending.request.count > 0 && indices.len() > pending.request.count)
@@ -263,6 +278,22 @@ impl PickerSession {
     pub(crate) fn choose(
         &mut self,
         spec: &PickSpec,
+        when_current: impl FnMut() -> bool,
+    ) -> Result<Option<Vec<usize>>, AutotypeError> {
+        self.choose_prompt(Some(spec), when_current)
+    }
+
+    pub(crate) fn confirm_password_reference(
+        &mut self,
+        when_current: impl FnMut() -> bool,
+    ) -> Result<bool, AutotypeError> {
+        self.choose_prompt(None, when_current)
+            .map(|decision| decision.is_some())
+    }
+
+    fn choose_prompt(
+        &mut self,
+        spec: Option<&PickSpec>,
         mut when_current: impl FnMut() -> bool,
     ) -> Result<Option<Vec<usize>>, AutotypeError> {
         if !when_current() {
@@ -292,9 +323,14 @@ impl PickerSession {
         let id = uuid::Uuid::new_v4().to_string();
         let request = Request {
             id: id.clone(),
-            length: spec.source.encode_utf16().count(),
-            count: spec.count,
-            hidden: spec.hidden.unwrap_or(default_hidden),
+            length: spec.map_or(0, |spec| spec.source.encode_utf16().count()),
+            count: spec.map_or(0, |spec| spec.count),
+            hidden: spec.map_or(true, |spec| spec.hidden.unwrap_or(default_hidden)),
+            kind: if spec.is_some() {
+                RequestKind::Characters
+            } else {
+                RequestKind::PasswordReference
+            },
             remaining_ms: deadline
                 .saturating_duration_since(Instant::now())
                 .as_millis()
@@ -317,7 +353,9 @@ impl PickerSession {
                 origin,
                 focus,
                 deadline,
-                source: Zeroizing::new(spec.source.encode_utf16().collect()),
+                source: Zeroizing::new(
+                    spec.map_or_else(Vec::new, |spec| spec.source.encode_utf16().collect()),
+                ),
                 sender: Some(sender),
                 choosing: true,
             });

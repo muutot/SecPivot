@@ -304,6 +304,7 @@ export interface GeneralSettings {
   showDbOpenUnkVerDialog: boolean;
   /** KeePass UI.ShowCmdUriConfirmDialog; confirm an explicit URL command override. */
   showCmdUriConfirmDialog: boolean;
+  showRefPPlhConfirmDialog: boolean;
   dataEditorWordWrap: boolean;
   dataEditorFont: DataEditorFont;
   fontSizes: {

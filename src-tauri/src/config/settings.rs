@@ -457,6 +457,7 @@ pub struct GeneralSettings {
     pub show_db_open_unk_ver_dialog: bool,
     /// KeePass UI.ShowCmdUriConfirmDialog; only explicit overrides can launch commands.
     pub show_cmd_uri_confirm_dialog: bool,
+    pub show_ref_p_plh_confirm_dialog: bool,
     pub font_sizes: FontSizes,
     pub data_editor_word_wrap: bool,
     pub data_editor_font: DataEditorFont,
@@ -632,6 +633,7 @@ impl Default for GeneralSettings {
             optimize_for_screen_reader: false,
             show_db_open_unk_ver_dialog: true,
             show_cmd_uri_confirm_dialog: true,
+            show_ref_p_plh_confirm_dialog: true,
             font_sizes: FontSizes::default(),
             data_editor_word_wrap: true,
             data_editor_font: DataEditorFont::default(),

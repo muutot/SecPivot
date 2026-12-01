@@ -28,6 +28,7 @@ impl VaultSession {
         let mut time_code: Option<Zeroizing<String>> = None;
         let mut date_time: Option<autotype::metadata::SequenceTime> = None;
         let mut paths = autotype::paths::SequencePaths::default();
+        let mut password_reference_used = false;
         let expanded = autotype::values::expand_values_with_picks(&filtered, |name| {
             let upper = Zeroizing::new(name.to_ascii_uppercase());
             let field = match upper.as_str() {
@@ -40,12 +41,11 @@ impl VaultSession {
             };
             let value = if let Some(field) = field {
                 if field == FIELD_USERNAME || field == FIELD_PASSWORD {
-                    if field == FIELD_USERNAME {
-                        self.get_entry_username(uuid)
-                    } else {
-                        self.get_entry_password(uuid)
-                    }
-                    .map_err(|_| AutotypeError::Policy("AUTOTYPE_CREDENTIAL_INVALID".into()))?
+                    let (value, used) = self
+                        .resolve_credential_with_password_reference(uuid, field)
+                        .map_err(|_| AutotypeError::Policy("AUTOTYPE_CREDENTIAL_INVALID".into()))?;
+                    password_reference_used |= used;
+                    value
                 } else {
                     entry.get(field).unwrap_or_default().to_owned()
                 }
@@ -70,7 +70,10 @@ impl VaultSession {
                 let spec = autotype::parse_ref(&name[4..])?;
                 let mut found = None;
                 helpers::walk_ref_match(db.root(), bin, spec, &mut found, true);
-                found.ok_or_else(|| AutotypeError::Policy("AUTOTYPE_REFERENCE_MISSING".into()))?
+                let value = found
+                    .ok_or_else(|| AutotypeError::Policy("AUTOTYPE_REFERENCE_MISSING".into()))?;
+                password_reference_used |= spec.field.eq_ignore_ascii_case("P");
+                value
             } else if upper.starts_with("URL:") {
                 let Some(value) = autotype::metadata::url_component(
                     entry.get(FIELD_URL).unwrap_or_default(),
@@ -148,7 +151,14 @@ impl VaultSession {
         .map_err(|_| "AUTOTYPE_SEQUENCE_INVALID".to_owned())?;
         // Validate every key/token before callers minimize or start replay.
         let expanded = Zeroizing::new(expanded);
-        let context = AutotypeContext::default();
+        let context = AutotypeContext {
+            username: String::new(),
+            password: String::new(),
+            title: String::new(),
+            url: String::new(),
+            notes: String::new(),
+            password_reference_used,
+        };
         let validation = Zeroizing::new(
             autotype::values::expand_values(&expanded, |name| {
                 Ok(name.eq_ignore_ascii_case("HMACOTP").then(|| "0".to_owned()))

@@ -523,6 +523,7 @@ mod tests {
             title: "Example".into(),
             url: "https://user:pw@keepass.info:80/path/example.php?q=e&s=t".into(),
             notes: "note".into(),
+            password_reference_used: false,
         }
     }
 

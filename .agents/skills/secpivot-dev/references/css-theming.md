@@ -1,3 +1,9 @@
+Password-reference91–93 development (unverified): the confirmation branch reuses
+existing ModalShell/Button/Feedback/settings-note; Appearance Display reuses
+SettingToggleCard/shield. It adds no CSS, spacing metric, palette, font or token.
+Existing compact theme-token gate is applied; actual three-theme multilingual
+1280/320px component inspection is still pending.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command

@@ -9,6 +9,14 @@ borrow the selected keyfile path without changing admission or credential scope.
 
 # Settings Shell and Panel Patterns
 
+Password-reference91–93 development: Appearance Display adds the shared shield
+toggle for showRefPPlhConfirmDialog through change/updateGeneral, disabled until
+actual Windows Auto-Type capability. CharPickerPrompt renders a PasswordReference
+kind using existing ModalShell/Button/Feedback/settings-note, with a generic
+description and Cancel/Allow actions. This branch has no character grid, field,
+secret preview or reveal control. No CSS or new primitive is introduced. Current
+settings/prompt/body and three-theme bilingual1280/320px checks remain pending.
+
 Encrypted export88–90 development: DatabaseSettingsPanel exposes the saved
 false-default exportMasterKeySpec with SettingToggleCard/key and the existing
 updateDatabase path; browser/mobile disable it. KdbxExportDialog composes

@@ -603,6 +603,16 @@ TODOs remain partial. ExportMasterKeySpec is implemented separately in the
 
 ## Encrypted export and ExportMasterKeySpec (88–90 development, unverified)
 
+The91–93 development overlay additionally maps UI.ShowRefPPlhConfirmDialog=true
+to saved general.showRefPPlhConfirmDialog. Windows Active Auto-Type consumes an
+actual-resolver flag and requests one source/destination-bound generic approval
+through the existing bounded character-prompt board, without exposing reference
+queries or passwords. Passive reads do not prompt. Refusal cancels all input,
+which differs from official per-expression empty substitution/cache semantics;
+unsupported adapters retain existing behavior. Full production-body/config/
+official/three-theme/narrow verification is pending. See
+docs/PASSWORD-REFERENCE-CONFIRMATION.md for exact coverage and limitations.
+
 Defaults.ExportMasterKeySpec=false maps to database.exportMasterKeySpec.
 The desktop encrypted KDBX menu uses the XML scope/parent-group rules and
 supports the session key or a separately entered password/existing keyfile.

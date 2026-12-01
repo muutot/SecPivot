@@ -11,6 +11,16 @@ Vault legacy reload/download/merge convenience wrappers and their needed vault r
 
 # Project Structure and Runtime Surfaces
 
+Password-reference91–93 development: vault/security's credential resolver returns
+a value plus nonsecret P-reference-use flag to vault/autotype_values and the
+username/password fast paths. platform/autotype context/replay preserves that
+flag through preparation and worker input admission. picking/prompt shares its
+board/focus/deadline/cancel lifecycle with a distinct PasswordReference kind;
+CharPickerController validates/accepts only its empty hidden shape and the shared
+CharPickerPrompt renders generic confirmation controls. Appearance Display owns
+the saved true-default option and actual Windows capability gate. No new IPC,
+route, dependency or vendor patch is added; unified checks are pending.
+
 Encrypted export88–90 development: KdbxExportDialog owns transient output-key
 inputs and scope selection; page owns source/view/epoch/draft/picker admission
 and result messages. vault.exportKdbx owns copied wire scope/key and strict

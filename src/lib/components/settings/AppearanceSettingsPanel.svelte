@@ -820,6 +820,14 @@
   {#if section === "display"}
     <SettingToggleCard
       icon="shield"
+      label={t(lang, "settings.showRefPPlhConfirmDialog")}
+      description={t(lang, "settings.showRefPPlhConfirmDialogDesc")}
+      checked={general.showRefPPlhConfirmDialog}
+      disabled={!isTauriRuntime() || isMobile() || !autoTypeWindowSupported}
+      onchange={(checked) => change("showRefPPlhConfirmDialog", checked)}
+    />
+    <SettingToggleCard
+      icon="shield"
       label={t(lang, "settings.showCmdUriConfirmDialog")}
       description={t(lang, "settings.showCmdUriConfirmDialogDesc")}
       checked={general.showCmdUriConfirmDialog}

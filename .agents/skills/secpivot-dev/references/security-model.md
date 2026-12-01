@@ -1,3 +1,13 @@
+Password-reference91–93 development (unverified): only actual Active Auto-Type
+reference use triggers the Windows confirmation. The broker stores no expression
+or password for this kind and refuses previews. Its existing source/revision,
+120second deadline, exact target/focus restoration and lock/cancel/Drop gates
+apply. Worker approval covers one admitted operation; input boundaries stop if
+saved policy becomes enabled without approval. Passive reads retain no-dialog
+behavior; HOTP already consumed during preparation remains consumed on refusal,
+and no second compilation is performed. Other adapters retain existing behavior.
+This is not full recursive SprEngine, active URL or whole-process erasure evidence.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command
