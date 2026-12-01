@@ -4,6 +4,7 @@ use super::{escape_value, AutotypeError};
 use zeroize::Zeroizing;
 
 mod transforms;
+mod regex_replace;
 
 const MAX_EXPANDED_BYTES: usize = 256 * 1024;
 const MAX_PLACEHOLDERS: usize = 1024;
@@ -37,6 +38,7 @@ fn expand(
     let mut out = Zeroizing::new(String::with_capacity(sequence.len()));
     let mut chars = sequence.chars().peekable();
     let mut count = 0;
+    let mut replacement_budget = regex_replace::Budget::default();
     while let Some(ch) = chars.next() {
         match ch {
             '{' if chars.peek() == Some(&'{') => {
@@ -62,6 +64,16 @@ fn expand(
                             &mut chars,
                             &mut resolve,
                             &mut count,
+                        )?);
+                        closed = true;
+                        break;
+                    }
+                    if name.eq_ignore_ascii_case("T-REPLACE-RX:") {
+                        transformed = Some(regex_replace::read_value(
+                            &mut chars,
+                            &mut resolve,
+                            &mut count,
+                            &mut replacement_budget,
                         )?);
                         closed = true;
                         break;

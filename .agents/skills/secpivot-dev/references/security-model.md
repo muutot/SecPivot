@@ -1,3 +1,11 @@
+Auto-Type145 development (unverified): regex replacement parses complete source
+parameters before read-only field resolution, preserves terminal text escaping,
+and refuses HOTP/nested/key parameters. Pattern4096 bytes, regex/DFA size and
+nest/capture limits, plus shared1024 matches/16Mi work admission and256KiB output
+are finite counters, not CPU/heap/process-erasure proof. Owned strings zeroize;
+regex/framework temporary allocations are outside that claim. Braced template
+groups read no vault field. See docs/AUTOTYPE-REGEX-REPLACEMENT.md.
+
 Native-search142–144 development (unverified): main-only
 validate_advanced_search_query reuses Matcher::new without a vault read, with
 one worker-owned validation permit. A copied-query service timeout and exact

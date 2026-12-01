@@ -45,11 +45,14 @@ for (const name of [
     "",
   );
   if (name === "values") {
-    const transforms = stripTests(
-      read("src-tauri/src/platform/autotype/values/transforms.rs"),
-    ).replace(/^\/\/!.*\n/gm, "");
-    assert.equal(production.split("mod transforms;").length, 2);
-    production = production.replace("mod transforms;", `mod transforms {\n${transforms}\n}`);
+    for (const child of ["transforms", "regex_replace"]) {
+      const body = stripTests(
+        read(`src-tauri/src/platform/autotype/values/${child}.rs`),
+      ).replace(/^\/\/!.*\n/gm, "");
+      const declaration = `mod ${child};`;
+      assert.equal(production.split(declaration).length, 2);
+      production = production.replace(declaration, () => `mod ${child} {\n${body}\n}`);
+    }
   }
   if (name === "picking") {
     const prompt = read("src-tauri/src/platform/autotype/picking/prompt.rs").replace(

@@ -13,7 +13,7 @@ fn limit() -> AutotypeError {
     AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into())
 }
 
-fn part(
+pub(super) fn part(
     chars: &mut impl Iterator<Item = char>,
     separator: char,
 ) -> Result<Zeroizing<String>, AutotypeError> {
@@ -30,11 +30,7 @@ fn part(
     Err(invalid())
 }
 
-pub(super) fn read_value<I: Iterator<Item = char>>(
-    chars: &mut Peekable<I>,
-    resolve: &mut impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
-    count: &mut usize,
-) -> Result<String, AutotypeError> {
+pub(super) fn read_separator(chars: &mut impl Iterator<Item = char>) -> Result<char, AutotypeError> {
     let separator = chars.next().ok_or_else(invalid)?;
     if separator.is_ascii_alphanumeric()
         || separator.is_whitespace()
@@ -42,6 +38,15 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
     {
         return Err(invalid());
     }
+    Ok(separator)
+}
+
+pub(super) fn read_value<I: Iterator<Item = char>>(
+    chars: &mut Peekable<I>,
+    resolve: &mut impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+    count: &mut usize,
+) -> Result<String, AutotypeError> {
+    let separator = read_separator(chars)?;
     // Parse source parameters before resolving values: a field containing the
     // delimiter cannot change the conversion command or its parameter count.
     let source = part(chars, separator)?;
@@ -128,15 +133,57 @@ fn decode_hex(input: &str) -> Result<String, AutotypeError> {
     decoded_utf8(&out)
 }
 
-fn parameter_value(
+pub(super) fn parameter_value(
     source: &str,
     resolve: &mut impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
     count: &mut usize,
+) -> Result<Zeroizing<String>, AutotypeError> {
+    parameter(source, resolve, count, ParameterSyntax::Text)
+}
+
+pub(super) fn pattern_value(
+    source: &str,
+    resolve: &mut impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+    count: &mut usize,
+) -> Result<Zeroizing<String>, AutotypeError> {
+    parameter(source, resolve, count, ParameterSyntax::Regex)
+}
+
+pub(super) fn replacement_value(
+    source: &str,
+    resolve: &mut impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+    count: &mut usize,
+) -> Result<Zeroizing<String>, AutotypeError> {
+    parameter(source, resolve, count, ParameterSyntax::Replacement)
+}
+
+#[derive(Clone, Copy)]
+enum ParameterSyntax { Text, Regex, Replacement }
+
+fn parameter(
+    source: &str,
+    resolve: &mut impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+    count: &mut usize,
+    syntax: ParameterSyntax,
 ) -> Result<Zeroizing<String>, AutotypeError> {
     let mut out = Zeroizing::new(String::new());
     let mut chars = source.chars().peekable();
     while let Some(ch) = chars.next() {
         match ch {
+            '$' if matches!(syntax, ParameterSyntax::Replacement) && chars.peek() == Some(&'{') => {
+                // Braced replacement groups are source syntax, not vault
+                // placeholders. Ordinary {USERNAME}/{S:field}/REF still resolve.
+                chars.next();
+                out.push_str("${");
+                let mut closed = false;
+                for inner in chars.by_ref() {
+                    if inner == '{' { return Err(invalid()); }
+                    out.push(inner);
+                    if out.len() > MAX_EXPANDED_BYTES { return Err(limit()); }
+                    if inner == '}' { closed = true; break; }
+                }
+                if !closed { return Err(invalid()); }
+            }
             '{' if chars.peek() == Some(&'{') => {
                 chars.next();
                 out.push('{');
@@ -146,10 +193,6 @@ fn parameter_value(
                 out.push('}');
             }
             '{' => {
-                *count += 1;
-                if *count > MAX_PLACEHOLDERS {
-                    return Err(limit());
-                }
                 let mut name = Zeroizing::new(String::new());
                 let mut closed = false;
                 for inner in chars.by_ref() {
@@ -165,6 +208,20 @@ fn parameter_value(
                 if !closed || name.eq_ignore_ascii_case("HMACOTP") {
                     return Err(invalid());
                 }
+                // Retain regex repetition/property braces as pattern syntax;
+                // missing ordinary/custom/reference fields still refuse.
+                if matches!(syntax, ParameterSyntax::Regex)
+                    && ((!name.is_empty() && name.bytes().all(|ch| ch.is_ascii_digit() || ch == b','))
+                        || out.ends_with("\\p") || out.ends_with("\\P"))
+                {
+                    out.push('{');
+                    out.push_str(&name);
+                    out.push('}');
+                    if out.len() > MAX_EXPANDED_BYTES { return Err(limit()); }
+                    continue;
+                }
+                *count += 1;
+                if *count > MAX_PLACEHOLDERS { return Err(limit()); }
                 let value = Zeroizing::new(resolve(&name)?.ok_or_else(invalid)?);
                 if out.len().saturating_add(value.len()) > MAX_EXPANDED_BYTES {
                     return Err(limit());
