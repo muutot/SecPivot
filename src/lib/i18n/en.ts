@@ -1286,6 +1286,9 @@ export const en: Record<I18nKey, string> = {
   "search.noSaved": "No saved searches",
   "search.namePh": "Search name",
   "search.saveCurrent": "Save current conditions",
+  "search.updateCurrent": "Update saved search",
+  "search.profileSaveNote": "Saving a named search stores its keyword and tags in app settings. An exact existing name updates that search.",
+  "search.profileNameInvalid": "Use a name of up to 128 characters without NUL.",
   "search.clear": "Clear filters",
   "search.apply": "Apply",
   "search.rememberOptionsNote":

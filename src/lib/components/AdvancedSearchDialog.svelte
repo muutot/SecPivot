@@ -10,6 +10,7 @@
     advancedSearchInputError,
   } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
+  import { saveSearchProfile } from "$lib/utils/search-profiles";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import {
     DEFAULT_SEARCH_OPTIONS,
@@ -66,8 +67,11 @@
   const lang = $derived(settings.general.language);
   const savedSearches = $derived(settings.general.savedSearches);
   let saveName = $state("");
+  const profileNameInvalid = $derived(saveName.trim().length > 128 || saveName.includes("\0"));
+  const replacingProfile = $derived(savedSearches.some((search) => search.name === saveName.trim()));
 
   function loadSearch(search: SavedSearch): void {
+    saveName = search.name;
     text = search.query.text;
     field = search.query.field;
     const selection = normalizeSearchFieldSelection(search.query.fields);
@@ -88,8 +92,7 @@
   }
 
   function saveSearch(): void {
-    const name = saveName.trim();
-    if (!name) return;
+    if (nativeSelected && !nativeAvailable) return;
     const query: AdvancedSearchQuery = {
       text,
       field,
@@ -107,8 +110,10 @@
       tags,
       requireQualityCheck,
     };
-    appSettings.updateGeneral("savedSearches", [...savedSearches, { name, query }]);
-    saveName = "";
+    const next = saveSearchProfile(savedSearches, saveName, query);
+    if (!next) return;
+    appSettings.updateGeneral("savedSearches", next);
+    saveName = saveName.trim();
   }
 
   function deleteSearch(name: string): void {
@@ -375,6 +380,7 @@
     </div>
     <div class="block">
       <span class="label">{t(lang, "search.savedTitle")}</span>
+      <p class="settings-note">{t(lang, "search.profileSaveNote")}</p>
       {#each savedSearches as search (search.name)}
         <div class="saved-row">
           <span class="saved-name">{search.name}</span>
@@ -403,10 +409,14 @@
             }}
           />
         </div>
-        <button type="button" class="saved-action primary" onclick={saveSearch}>
-          {t(lang, "search.saveCurrent")}
+        <button type="button" class="saved-action primary" onclick={saveSearch}
+          disabled={!saveName.trim() || profileNameInvalid || Boolean(inputError) || (nativeSelected && !nativeAvailable)}>
+          {t(lang, replacingProfile ? "search.updateCurrent" : "search.saveCurrent")}
         </button>
       </div>
+      {#if profileNameInvalid}
+        <p class="settings-note warn">{t(lang, "search.profileNameInvalid")}</p>
+      {/if}
     </div>
   {/snippet}
   {#snippet actions()}

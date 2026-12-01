@@ -1,3 +1,9 @@
+Search-profile136 development (unverified): utils/search-profiles.ts owns copied
+finite query snapshots and exact-name save/replace. AdvancedSearchDialog loads
+the editable name, labels updates explicitly, rejects invalid names/queries and
+explains named keyword/tag persistence. Existing config duplicate normalization
+retains all legacy queries. No schema/IPC/CSS/token is added. See
+ docs/SEARCH-PROFILE-EDITING.md; batch verification is delegated.
 Native advanced-search130–132 development (unverified): current/named/last-used
 queries add false-default searchInHistory/derefData and finite password scope.
 advanced_search_entries/cancel_advanced_search are independent main-only commands;

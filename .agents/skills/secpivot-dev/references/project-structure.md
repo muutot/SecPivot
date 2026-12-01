@@ -1,3 +1,9 @@
+Search-profile136 development (unverified): utils/search-profiles.ts owns copied
+finite query snapshots and exact-name save/replace. AdvancedSearchDialog loads
+the editable name, labels updates explicitly, rejects invalid names/queries and
+explains named keyword/tag persistence. Existing config duplicate normalization
+retains all legacy queries. No schema/IPC/CSS/token is added. See
+ docs/SEARCH-PROFILE-EDITING.md; batch verification is delegated.
 Advanced-search133–135 development (unverified): keyword/tag conditions enforce
 4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
 under Exclude. The dialog explains failures and disables/guards Apply without
