@@ -1,4 +1,4 @@
-# Auto-Type regex replacement145 (development, unverified)
+# Auto-Type regex replacement145–146 (development, unverified)
 
 The native one-pass value compiler recognizes T-REPLACE-RX before ordinary
 placeholder scanning. Two source parameters delete every match; a third source
@@ -13,6 +13,10 @@ parameter supplies a replacement template. Examples:
 The first example removes the domain suffix, the second keeps the captured
 username, and the third demonstrates repetition braces and braced groups.
 These are implementation examples awaiting the designated batch verifier.
+The entry editor's existing localized conversion hint now also describes the
+two/three-parameter replacement, capture syntax and Rust regex limitation. It
+adds no control, CSS, theme token or settings preference. Actual long-hint
+rendering across themes, locales and narrow widths remains a batch check.
 
 ## Compilation and replacement
 

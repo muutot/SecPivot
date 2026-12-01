@@ -448,7 +448,7 @@ export const zhCN = {
   "editor.clearForeground": "清除前景色",
   "editor.autotypeEnabled": "启用自动填充",
   "editor.autotypeConversionHint":
-    "文本转换：{T-CONV:/{USERNAME}/upper/}，也支持 lower、base64、base64-dec、hex、hex-dec、uri、uri-dec。大小写采用不依赖区域的Unicode规则，解码结果必须是UTF-8。转换结果为普通文本；参数内不支持按键、嵌套转换或 HOTP。",
+    "文本转换：{T-CONV:/{USERNAME}/upper/}，也支持 lower、base64、base64-dec、hex、hex-dec、uri、uri-dec。大小写采用不依赖区域的Unicode规则，解码结果必须是UTF-8。正则替换：{T-REPLACE-RX:/{USERNAME}/@.*$/} 可删除域名；增加第三个参数即可替换匹配，$1 或 ${name} 引用捕获组。有界 Rust 正则不支持环视或反向引用。结果为普通文本；参数内不支持按键、嵌套转换或 HOTP。",
   "editor.defaultSequence": "默认序列",
   "editor.windowAssoc": "窗口关联",
   "editor.assocWindowPh": "窗口标题（* 通配）",

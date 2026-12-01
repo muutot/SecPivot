@@ -480,7 +480,7 @@ export const en: Record<I18nKey, string> = {
   "editor.clearForeground": "Clear foreground",
   "editor.autotypeEnabled": "Enable auto-type",
   "editor.autotypeConversionHint":
-    "Text conversion: {T-CONV:/{USERNAME}/upper/}; use lower, base64, base64-dec, hex, hex-dec, uri or uri-dec too. Case uses locale-independent Unicode; decoded data must be UTF-8. Results are literal text. Key tokens, nested conversions and HOTP inside parameters are unsupported.",
+    "Text conversion: {T-CONV:/{USERNAME}/upper/}; use lower, base64, base64-dec, hex, hex-dec, uri or uri-dec too. Case uses locale-independent Unicode; decoded data must be UTF-8. Regex replacement: {T-REPLACE-RX:/{USERNAME}/@.*$/} removes the domain; add a third parameter to replace matches, using $1 or ${name} for captures. Bounded Rust regex excludes lookaround and backreferences. Results are literal text. Key tokens, nested transforms and HOTP inside parameters are unsupported.",
   "editor.defaultSequence": "Default sequence",
   "editor.windowAssoc": "Window associations",
   "editor.assocWindowPh": "Window title (* wildcard)",

@@ -1,9 +1,11 @@
-Auto-Type145 development (unverified): values.rs recognizes T-REPLACE-RX;
+Auto-Type145–146 development (unverified): values.rs recognizes T-REPLACE-RX;
 values/regex_replace.rs owns optional replacement, .NET-style dollar templates
 and shared finite match/work admission. transforms.rs shares source parsing and
 distinguishes regex braces and braced capture tokens. Replay extraction includes
 both complete child modules. See docs/AUTOTYPE-REGEX-REPLACEMENT.md; no new IPC
-or settings, no product verification and no full .NET/SprEngine claim.
+or settings, no product verification and no full .NET/SprEngine claim. The existing
+entry-editor localized conversion hint adds replacement/capture examples and
+regex limitations without markup/CSS; long-hint runtime previews remain pending.
 
 Native-search142–144 development (unverified): main-only
 validate_advanced_search_query reuses Matcher::new without a vault read, with
