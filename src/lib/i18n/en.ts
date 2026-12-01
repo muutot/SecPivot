@@ -1245,6 +1245,8 @@ export const en: Record<I18nKey, string> = {
   "search.fieldUuid": "UUID",
   "search.fieldGroupName": "Group name",
   "search.fieldGroupPath": "Group path",
+  "search.multipleFields": "Combine field scopes",
+  "search.multipleFieldsNote": "Match any selected field scope. With none selected, a nonempty keyword matches nothing before inversion; other filters still apply.",
   "search.title": "Advanced search",
   "search.desc": "Filter the current view with combined conditions; invalid regex matches nothing",
   "search.scope": "Field scope",

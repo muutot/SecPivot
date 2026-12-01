@@ -1,28 +1,40 @@
 <script lang="ts" generics="T extends string">
   interface Props {
     value: T;
+    /** Optional checkbox-style selection sharing the existing choice chrome. */
+    multiple?: boolean;
+    values?: T[];
     options: readonly { value: T; label: string }[];
     ariaLabel: string;
     disabled?: boolean;
     size?: "control" | "compact";
     stretch?: boolean;
     onchange?: (value: T) => void;
+    onvalueschange?: (values: T[]) => void;
   }
 
   let {
     value = $bindable(),
+    multiple = false,
+    values = $bindable([]),
     options,
     ariaLabel,
     disabled = false,
     size = "control",
     stretch = true,
     onchange,
+    onvalueschange,
   }: Props = $props();
   const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 
   function select(next: T): void {
     value = next;
-    onchange?.(next);
+    if (multiple) {
+      values = values.includes(next) ? values.filter((item) => item !== next) : [...values, next];
+      onvalueschange?.(values);
+    } else {
+      onchange?.(next);
+    }
   }
 
   function handleKeydown(event: KeyboardEvent, index: number): void {
@@ -56,9 +68,10 @@
     }
     event.preventDefault();
     event.stopPropagation();
-    select(options[next].value);
+    if (multiple) value = options[next].value;
+    else select(options[next].value);
     (event.currentTarget as HTMLElement).parentElement
-      ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      ?.querySelectorAll<HTMLButtonElement>('[role="radio"], [role="checkbox"]')
       [next]?.focus();
   }
 </script>
@@ -67,17 +80,17 @@
   class="radio-group"
   class:compact={size === "compact"}
   class:content={!stretch}
-  role="radiogroup"
+  role={multiple ? "group" : "radiogroup"}
   aria-label={ariaLabel}
-  aria-orientation="horizontal"
+  aria-orientation={multiple ? undefined : "horizontal"}
 >
   {#each options as option, index (option.value)}
     <button
       type="button"
       class="radio-choice"
-      class:active={value === option.value}
-      role="radio"
-      aria-checked={value === option.value}
+      class:active={multiple ? values.includes(option.value) : value === option.value}
+      role={multiple ? "checkbox" : "radio"}
+      aria-checked={multiple ? values.includes(option.value) : value === option.value}
       tabindex={index === (selectedIndex < 0 ? 0 : selectedIndex) ? 0 : -1}
       {disabled}
       onclick={() => select(option.value)}

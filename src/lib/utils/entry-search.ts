@@ -4,6 +4,19 @@ export type SearchFieldScope =
   "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid" |
   "groupName" | "groupPath";
 
+export const SEARCH_FIELD_SCOPES: readonly SearchFieldScope[] = Object.freeze([
+  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath",
+]);
+const searchFieldScopes = new Set<string>(SEARCH_FIELD_SCOPES);
+
+/** Undefined keeps the legacy exclusive scope; an empty selection is deliberate. */
+export function normalizeSearchFieldSelection(value: unknown): SearchFieldScope[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return [...new Set(value.filter((field): field is SearchFieldScope =>
+    typeof field === "string" && field !== "all" && searchFieldScopes.has(field),
+  ))];
+}
+
 /** Public metadata from the candidate entry's actual parent group. */
 export interface SearchGroupContext {
   name: string;
@@ -15,6 +28,8 @@ export interface AdvancedSearchQuery {
   /** Text to match; empty disables the text rule. */
   text: string;
   field: SearchFieldScope;
+  /** Optional simultaneous public scopes; overrides field when present. */
+  fields?: SearchFieldScope[];
   /** Treat `text` as a regular expression (invalid regex matches nothing). */
   regex: boolean;
   /** KeePass CaseSensitive; defaults to case-insensitive matching. */
@@ -51,6 +66,7 @@ export function matchesAdvancedSearch(
  *  entry — the dominant cost on large vaults now that sort keys and search
  *  text are both memoized. */
 export interface PreparedAdvancedSearch {
+  readonly needsGroupPath: boolean;
   test(entry: VaultEntry, group?: SearchGroupContext): boolean;
 }
 
@@ -58,6 +74,7 @@ export function prepareAdvancedSearch(
   query: AdvancedSearchQuery,
   now: number = Date.now(),
 ): PreparedAdvancedSearch {
+  const fields = normalizeSearchFieldSelection(query.fields) ?? [query.field];
   const requiredTags = splitTags(query.tags);
   const text = query.text.trim();
   const caseSensitive = query.caseSensitive === true;
@@ -80,6 +97,7 @@ export function prepareAdvancedSearch(
         ? value.includes(text)
         : value.toLowerCase().includes(loweredText);
   return {
+    needsGroupPath: fields.includes("groupPath"),
     test(entry: VaultEntry, group?: SearchGroupContext): boolean {
       if (onlyExpired || excludeExpired) {
         const expires = entry.expires ? Date.parse(entry.expires) : NaN;
@@ -95,12 +113,15 @@ export function prepareAdvancedSearch(
       }
       if (text.length === 0) return true;
       if (patternInvalid) return query.exclude;
-      const fieldValue = entryFieldText(entry, query.field, group);
-      let matched = matchesText(fieldValue);
-      if (!matched && query.field === "uuid") {
+      // OR independent candidates, then invert once. Never join selected fields,
+      // so anchored patterns and phrases cannot cross their boundaries.
+      const matched = fields.some((scope) => {
+        const fieldValue = entryFieldText(entry, scope, group);
+        if (matchesText(fieldValue)) return true;
+        if (scope !== "uuid") return false;
         const compactUuid = fieldValue.replaceAll("-", "");
-        if (/^[0-9a-f]{32}$/i.test(compactUuid)) matched = matchesText(compactUuid.toUpperCase());
-      }
+        return /^[0-9a-f]{32}$/i.test(compactUuid) && matchesText(compactUuid.toUpperCase());
+      });
       return query.exclude ? !matched : matched;
     },
   };

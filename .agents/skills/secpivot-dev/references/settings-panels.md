@@ -1,3 +1,11 @@
+Advanced-search118–120 development (unverified): optional finite fields arrays
+combine public scopes with OR then one inversion. TS/Rust preserve legacy absent
+selection and explicit empty arrays. Prepared needsGroupPath controls lazy path
+construction; shared RadioGroup optional checkbox mode reuses all existing CSS.
+Remembered options still omit keyword/tag text. Apply/Cancel/Load/Reset and
+actual keyboard/config/legacy checks await one combined gate. See
+ docs/ADVANCED-SEARCH-FIELD-SELECTION.md; full official search remains open.
+
 Advanced-search115–117 development (unverified): the existing field RadioGroup
 adds bilingual Group name/Group path choices. Apply/Load/Reset/Clear use the
 same draft and finite saved-option pipeline; no settings page is added. Actual

@@ -1,4 +1,7 @@
-# Advanced-search options103–117 (development, unverified)
+# Advanced-search options103–120 (development, unverified)
+
+Combined public field selection118–120 is described in
+[ADVANCED-SEARCH-FIELD-SELECTION.md](ADVANCED-SEARCH-FIELD-SELECTION.md).
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -27,6 +30,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 | Field | Default | Values |
 | --- | --- | --- |
 | field | all | all/title/username/url/notes/tags/custom/uuid/groupName/groupPath |
+| fields | absent | optional finite concrete scope array; overrides field when present |
 | regex | false | boolean |
 | caseSensitive | false | boolean |
 | exclude | false | boolean |
@@ -186,7 +190,7 @@ case/exclusion/regex and other entry filters retain their existing contracts.
 The default all-fields scope does not include group metadata.
 
 useEntryFilter reads the current snapshot once and supplies one context per
-candidate group. Only an explicit groupPath query builds the separate cached
+candidate group. Only a query selecting groupPath builds the separate cached
 root-inclusive newline path index. A depth-first children walk preserves empty
 names and avoids entry-by-entry ancestor lookups; a replaced immutable snapshot
 root invalidates the WeakMap cache. Existing display paths, tree scope, search

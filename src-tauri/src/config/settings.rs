@@ -334,6 +334,8 @@ pub fn default_toolbar_sides() -> HashMap<String, String> {
 pub struct AdvancedSearchQuery {
     pub text: String,
     pub field: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fields: Option<Vec<String>>,
     pub regex: bool,
     pub case_sensitive: bool,
     pub exclude: bool,
@@ -350,6 +352,7 @@ impl Default for AdvancedSearchQuery {
         Self {
             text: String::new(),
             field: "all".into(),
+            fields: None,
             regex: false,
             case_sensitive: false,
             exclude: false,
@@ -375,6 +378,8 @@ pub struct SavedSearch {
 #[serde(rename_all = "camelCase", default)]
 pub struct LastUsedSearchOptions {
     pub field: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fields: Option<Vec<String>>,
     pub regex: bool,
     pub case_sensitive: bool,
     pub exclude: bool,
@@ -389,6 +394,7 @@ impl Default for LastUsedSearchOptions {
     fn default() -> Self {
         Self {
             field: "all".into(),
+            fields: None,
             regex: false,
             case_sensitive: false,
             exclude: false,
@@ -1883,6 +1889,19 @@ fn normalize_colors(mut colors: ThemeColors) -> ThemeColors {
     colors
 }
 
+fn valid_search_field(field: &str) -> bool {
+    matches!(field,
+        "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid"
+        | "groupName" | "groupPath")
+}
+
+fn normalize_search_fields(fields: &mut Option<Vec<String>>) {
+    if let Some(fields) = fields {
+        let mut seen = HashSet::new();
+        fields.retain(|field| field != "all" && valid_search_field(field) && seen.insert(field.clone()));
+    }
+}
+
 /// Keeps saved-search names non-empty and unique (mirrors
 /// `normalizeSavedSearches` in `src/lib/services/settings.ts`).
 fn normalize_saved_searches(searches: Vec<SavedSearch>) -> Vec<SavedSearch> {
@@ -1903,11 +1922,10 @@ fn normalize_saved_searches(searches: Vec<SavedSearch>) -> Vec<SavedSearch> {
                 suffix += 1;
             }
             saved.name = name;
-            match saved.query.field.as_str() {
-                "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid"
-                | "groupName" | "groupPath" => {}
-                _ => saved.query.field = "all".into(),
+            if !valid_search_field(&saved.query.field) {
+                saved.query.field = "all".into();
             }
+            normalize_search_fields(&mut saved.query.fields);
             saved
         })
         .collect()
@@ -2032,13 +2050,10 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
 
     config.general.entry_columns = normalize_entry_columns(config.general.entry_columns);
     config.general.saved_searches = normalize_saved_searches(config.general.saved_searches);
-    if !matches!(
-        config.general.last_used_search_options.field.as_str(),
-        "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid"
-        | "groupName" | "groupPath"
-    ) {
+    if !valid_search_field(&config.general.last_used_search_options.field) {
         config.general.last_used_search_options.field = "all".into();
     }
+    normalize_search_fields(&mut config.general.last_used_search_options.fields);
     config.general.group_separator_color = valid_hex(&config.general.group_separator_color, "");
     config.general.alternating_row_color = valid_hex(&config.general.alternating_row_color, "");
 

@@ -1,8 +1,10 @@
 import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-search";
+import { SEARCH_FIELD_SCOPES, normalizeSearchFieldSelection } from "$lib/utils/entry-search";
 
 /** Only finite field codes and switches; never contains search text or tags. */
 export interface LastUsedSearchOptions {
   field: SearchFieldScope;
+  fields?: SearchFieldScope[];
   regex: boolean;
   caseSensitive: boolean;
   exclude: boolean;
@@ -25,9 +27,7 @@ export const DEFAULT_SEARCH_OPTIONS: Readonly<LastUsedSearchOptions> = Object.fr
   requireQualityCheck: false,
 });
 
-const FIELDS = new Set([
-  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath",
-]);
+const FIELDS = new Set<string>(SEARCH_FIELD_SCOPES);
 
 export function normalizeSearchOptions(
   value: unknown,
@@ -39,13 +39,18 @@ export function normalizeSearchOptions(
     value && typeof value === "object" && !Array.isArray(value)
       ? (value as Record<string, unknown>)
       : {};
-  const bool = (key: Exclude<keyof LastUsedSearchOptions, "field">): boolean =>
+  const hasField = typeof source.field === "string" && FIELDS.has(source.field);
+  const fields = Object.hasOwn(source, "fields")
+    ? normalizeSearchFieldSelection(source.fields)
+    : hasField ? undefined : normalizeSearchFieldSelection(base.fields);
+  const bool = (key: Exclude<keyof LastUsedSearchOptions, "field" | "fields">): boolean =>
     typeof source[key] === "boolean" ? (source[key] as boolean) : base[key];
   return {
     field:
-      typeof source.field === "string" && FIELDS.has(source.field)
+      hasField
         ? (source.field as SearchFieldScope)
         : base.field,
+    ...(fields === undefined ? {} : { fields }),
     regex: bool("regex"),
     caseSensitive: bool("caseSensitive"),
     exclude: bool("exclude"),

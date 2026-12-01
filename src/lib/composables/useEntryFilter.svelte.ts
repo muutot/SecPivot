@@ -65,7 +65,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     const result: { entry: VaultEntry }[] = [];
     // Compile the advanced query once per derivation, not once per entry.
     const preparedAdvanced = advancedQuery ? prepareAdvancedSearch(advancedQuery) : null;
-    const groupPaths = advancedQuery?.field === "groupPath"
+    const groupPaths = preparedAdvanced?.needsGroupPath
       ? buildSearchGroupPathIndex(snapshot.root) : null;
     for (const group of subtree) {
       if (directGroup && group.uuid !== directGroup) continue;

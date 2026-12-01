@@ -1,6 +1,7 @@
 import { writable, get } from "svelte/store";
 import { normalizeListGrouping } from "$lib/utils/list-grouping";
 import { DEFAULT_SEARCH_OPTIONS, normalizeSearchOptions } from "$lib/utils/advanced-search-options";
+import { SEARCH_FIELD_SCOPES, normalizeSearchFieldSelection } from "$lib/utils/entry-search";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AppSettings,
@@ -722,9 +723,7 @@ function normalizeGeneratorProfiles(
   });
 }
 
-const SEARCH_FIELDS = new Set([
-  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath",
-]);
+const SEARCH_FIELDS = new Set<string>(SEARCH_FIELD_SCOPES);
 
 function normalizeSavedSearches(searches: SavedSearch[] | undefined): SavedSearch[] {
   const seen = new Set<string>();
@@ -741,11 +740,14 @@ function normalizeSavedSearches(searches: SavedSearch[] | undefined): SavedSearc
     }
     seen.add(name);
     const field = SEARCH_FIELDS.has(search.query?.field) ? search.query.field : "all";
+    const { fields: sourceFields, ...query } = search.query ?? {};
+    const fields = normalizeSearchFieldSelection(sourceFields);
     return {
       name,
       query: {
-        ...search.query,
+        ...query,
         field,
+        ...(fields === undefined ? {} : { fields }),
         text: search.query?.text ?? "",
         regex: Boolean(search.query?.regex),
         caseSensitive: search.query?.caseSensitive === true,

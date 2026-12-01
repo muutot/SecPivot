@@ -1166,6 +1166,8 @@ export const zhCN = {
   "search.fieldUuid": "UUID",
   "search.fieldGroupName": "分组名称",
   "search.fieldGroupPath": "分组路径",
+  "search.multipleFields": "组合字段范围",
+  "search.multipleFieldsNote": "匹配任一选中的字段范围。未选范围时，非空关键词在反选前不匹配条目；其他筛选条件仍生效。",
   "search.title": "高级搜索",
   "search.desc": "组合条件过滤当前视图；正则非法时视为不匹配",
   "search.scope": "字段范围",

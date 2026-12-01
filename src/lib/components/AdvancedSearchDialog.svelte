@@ -1,6 +1,7 @@
 <script lang="ts">
   import { get } from "svelte/store";
   import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-search";
+  import { normalizeSearchFieldSelection } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
   import { appSettings } from "$lib/services/settings";
   import {
@@ -28,6 +29,8 @@
   const captured = initialSearchQuery(initialQuery, get(appSettings).general.lastUsedSearchOptions);
   let text = $state(captured?.text ?? "");
   let field = $state<SearchFieldScope>(captured?.field ?? "all");
+  let multipleFields = $state(captured.fields !== undefined);
+  let fields = $state<SearchFieldScope[]>(captured.fields ?? []);
   let regex = $state(captured?.regex ?? false);
   let caseSensitive = $state(captured?.caseSensitive ?? false);
   let exclude = $state(captured?.exclude ?? false);
@@ -52,6 +55,9 @@
   function loadSearch(search: SavedSearch): void {
     text = search.query.text;
     field = search.query.field;
+    const selection = normalizeSearchFieldSelection(search.query.fields);
+    multipleFields = selection !== undefined;
+    fields = selection ?? [];
     regex = search.query.regex;
     caseSensitive = search.query.caseSensitive ?? false;
     exclude = search.query.exclude;
@@ -69,6 +75,7 @@
     const query: AdvancedSearchQuery = {
       text,
       field,
+      ...(multipleFields ? { fields: [...fields] } : {}),
       regex,
       caseSensitive,
       exclude,
@@ -103,10 +110,20 @@
     { value: "groupPath", labelKey: "search.fieldGroupPath" },
   ];
 
+  function toggleMultipleFields(): void {
+    multipleFields = !multipleFields;
+    if (multipleFields) {
+      fields = field === "all"
+        ? ["title", "username", "url", "notes", "tags", "custom"]
+        : [field];
+    }
+  }
+
   function apply(): void {
     const query: AdvancedSearchQuery = {
       text,
       field,
+      ...(multipleFields ? { fields: [...fields] } : {}),
       regex,
       caseSensitive,
       exclude,
@@ -124,6 +141,8 @@
 
   function resetOptions(): void {
     field = DEFAULT_SEARCH_OPTIONS.field;
+    multipleFields = false;
+    fields = [];
     regex = DEFAULT_SEARCH_OPTIONS.regex;
     caseSensitive = DEFAULT_SEARCH_OPTIONS.caseSensitive;
     exclude = DEFAULT_SEARCH_OPTIONS.exclude;
@@ -156,12 +175,28 @@
         size="compact"
         stretch={false}
         bind:value={field}
-        options={FIELD_OPTIONS.map((option) => ({
+        multiple={multipleFields}
+        bind:values={fields}
+        options={FIELD_OPTIONS.filter((option) => !multipleFields || option.value !== "all").map((option) => ({
           value: option.value,
           label: t(lang, option.labelKey),
         }))}
         ariaLabel={t(lang, "search.scope")}
       />
+      <div class="toggles keyword-options">
+        <button
+          type="button"
+          class="toggle"
+          class:active={multipleFields}
+          aria-pressed={multipleFields}
+          onclick={toggleMultipleFields}
+        >
+          {t(lang, "search.multipleFields")}
+        </button>
+      </div>
+      {#if multipleFields}
+        <p class="settings-note">{t(lang, "search.multipleFieldsNote")}</p>
+      {/if}
     </div>
     <div class="block">
       <span class="label">{t(lang, "search.keyword")}</span>
