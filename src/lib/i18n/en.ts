@@ -1243,6 +1243,8 @@ export const en: Record<I18nKey, string> = {
   "search.fieldTags": "Tags",
   "search.fieldCustom": "Custom fields",
   "search.fieldUuid": "UUID",
+  "search.fieldGroupName": "Group name",
+  "search.fieldGroupPath": "Group path",
   "search.title": "Advanced search",
   "search.desc": "Filter the current view with combined conditions; invalid regex matches nothing",
   "search.scope": "Field scope",

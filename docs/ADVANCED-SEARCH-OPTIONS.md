@@ -1,4 +1,4 @@
-# Advanced-search options103–114 (development, unverified)
+# Advanced-search options103–117 (development, unverified)
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -15,7 +15,7 @@ last search text during config serialization and restores it afterward.
 
 SecPivot remembers options on Apply, keeping Cancel and unmount free of writes.
 It additionally excludes tag-condition text from automatic persistence. Its
-current search scopes remain unchanged; complete KeePass SearchParameters,
+default all-fields scope remains unchanged; complete KeePass SearchParameters,
 multiple simultaneous field toggles, XPath/history/password/dereference modes,
 last-canceled-profile behavior and client interoperability are not claimed.
 Explicit named saved searches retain their existing deliberate Save behavior.
@@ -26,7 +26,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 
 | Field | Default | Values |
 | --- | --- | --- |
-| field | all | all/title/username/url/notes/tags/custom/uuid |
+| field | all | all/title/username/url/notes/tags/custom/uuid/groupName/groupPath |
 | regex | false | boolean |
 | caseSensitive | false | boolean |
 | exclude | false | boolean |
@@ -171,3 +171,36 @@ identities, anchored regex, case/exclude modes, invalid legacy identities, field
 isolation, old/default/fresh persisted configs and actual keyboard selection
 at1280/320px. Complete combined-field KeePass search and native WebView remain
 open.
+
+## Parent group name and full path115–117 (development, unverified)
+
+KeePass SearchParameters.SearchInGroupNames/SearchInGroupPaths default false.
+PwGroup.Search matches the entry's actual ParentGroup.Name and
+ParentGroup.GetFullPath("\n", true). GetFullPath preserves root and empty names;
+it is distinct from SecPivot's existing root-excluding display path.
+
+SecPivot adds groupName/groupPath to the explicit field RadioGroup. The prepared
+predicate accepts optional SearchGroupContext with the actual candidate group's
+public name and path. Missing context supplies empty text; field isolation,
+case/exclusion/regex and other entry filters retain their existing contracts.
+The default all-fields scope does not include group metadata.
+
+useEntryFilter reads the current snapshot once and supplies one context per
+candidate group. Only an explicit groupPath query builds the separate cached
+root-inclusive newline path index. A depth-first children walk preserves empty
+names and avoids entry-by-entry ancestor lookups; a replaced immutable snapshot
+root invalidates the WeakMap cache. Existing display paths, tree scope, search
+admission and recycle-bin exclusion are independent. No secret value or parent
+UUID is used to infer the path, and no new IPC or vault schema is added.
+
+Both TS field whitelists and native named-query/last-used normalization accept
+the new codes. The shared RadioGroup adds bilingual labels without CSS, tokens,
+metrics or a replacement primitive. The next combined gate must execute actual
+useEntryFilter and path utility for root/direct/nested entries, duplicate and
+empty names, stale parentUuid, snapshot rename/move replacement, scope/admission,
+newline anchored regex and case/exclude behavior. Verify ConfigStore reload,
+strict field fallback, Apply/Cancel/Load/Reset/Clear and actual three-theme,
+two-locale1280/320px selection/overflow. Legacy whole-composable fixtures need
+the buildSearchGroupPathIndex import seam while preserving their full bodies
+and assertions. Product checks and formatting remain with the sole verifier;
+native WebView and complete simultaneous-field KeePass search remain open.

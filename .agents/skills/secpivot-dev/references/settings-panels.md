@@ -1,3 +1,8 @@
+Advanced-search115–117 development (unverified): the existing field RadioGroup
+adds bilingual Group name/Group path choices. Apply/Load/Reset/Clear use the
+same draft and finite saved-option pipeline; no settings page is added. Actual
+keyboard/narrow rendering is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

@@ -1,3 +1,8 @@
+Search group metadata115–117 development (unverified) adds actual parent name
+and root-inclusive newline path scopes, independently of display paths. Finite
+TS/Rust persistence and shared UI are wired; runtime/interop evidence remains
+pending. See docs/ADVANCED-SEARCH-OPTIONS.md; no broad TODO is closed.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

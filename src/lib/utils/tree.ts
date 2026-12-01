@@ -16,6 +16,22 @@ export type GroupPathIndex = Map<string, Map<string, string>>;
  *  membership, and flat render lists so consumers do not rescan the same vault
  *  tree for each derived value or search keystroke. */
 const vaultTreeIndexes = new WeakMap<VaultGroup, VaultTreeIndex>();
+const searchGroupPathIndexes = new WeakMap<VaultGroup, Map<string, string>>();
+
+/** Lazily cache KeePass's root-inclusive newline path for explicit path search. */
+export function buildSearchGroupPathIndex(root: VaultGroup): Map<string, string> {
+  const cached = searchGroupPathIndexes.get(root);
+  if (cached) return cached;
+  const paths = new Map<string, string>();
+  const visit = (group: VaultGroup, parentPath: string | null): void => {
+    const path = parentPath === null ? group.name : `${parentPath}\n${group.name}`;
+    paths.set(group.uuid, path);
+    for (const child of group.children) visit(child, path);
+  };
+  visit(root, null);
+  searchGroupPathIndexes.set(root, paths);
+  return paths;
+}
 
 export function buildVaultTreeIndex(root: VaultGroup): VaultTreeIndex {
   const cached = vaultTreeIndexes.get(root);

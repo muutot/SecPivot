@@ -99,6 +99,8 @@
     { value: "tags", labelKey: "search.fieldTags" },
     { value: "custom", labelKey: "search.fieldCustom" },
     { value: "uuid", labelKey: "search.fieldUuid" },
+    { value: "groupName", labelKey: "search.fieldGroupName" },
+    { value: "groupPath", labelKey: "search.fieldGroupPath" },
   ];
 
   function apply(): void {

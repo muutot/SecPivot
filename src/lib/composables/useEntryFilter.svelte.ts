@@ -9,6 +9,7 @@
 
 import type { AdvancedSearchQuery } from "$lib/utils/entry-search";
 import { prepareAdvancedSearch } from "$lib/utils/entry-search";
+import { buildSearchGroupPathIndex } from "$lib/utils/tree";
 import type { VaultEntry, VaultGroup, VaultState } from "$lib/types/vault";
 
 export type EntryFilterOptions = {
@@ -50,7 +51,8 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
   }
 
   const filteredEntries = $derived.by((): { entry: VaultEntry }[] => {
-    if (!options.currentVault()) return [];
+    const snapshot = options.currentVault();
+    if (!snapshot) return [];
     const query = options.search().trim().toLowerCase();
     const advancedQuery = options.advancedQuery();
     const nativeIds = query && !advancedQuery ? options.quickFindEntryIds?.() : null;
@@ -63,12 +65,16 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     const result: { entry: VaultEntry }[] = [];
     // Compile the advanced query once per derivation, not once per entry.
     const preparedAdvanced = advancedQuery ? prepareAdvancedSearch(advancedQuery) : null;
+    const groupPaths = advancedQuery?.field === "groupPath"
+      ? buildSearchGroupPathIndex(snapshot.root) : null;
     for (const group of subtree) {
       if (directGroup && group.uuid !== directGroup) continue;
       // The snapshot resolves inheritance over the whole tree. Scope only
       // selects candidate groups and must not reinterpret explicit settings.
       if (searching && !group.enableSearching && advancedQuery?.ignoreGroupSearching !== true)
         continue;
+      const groupContext = preparedAdvanced
+        ? { name: group.name, path: groupPaths?.get(group.uuid) ?? "" } : undefined;
       for (const entry of group.entries) {
         if (excludeExpired) {
           const expires = entry.expires ? Date.parse(entry.expires) : NaN;
@@ -79,7 +85,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
           (nativeIds ? !nativeIds.has(entry.uuid) : !searchTextFor(entry).includes(query))
         )
           continue;
-        if (preparedAdvanced && !preparedAdvanced.test(entry)) continue;
+        if (preparedAdvanced && !preparedAdvanced.test(entry, groupContext)) continue;
         result.push({ entry });
       }
     }

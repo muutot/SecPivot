@@ -1,3 +1,10 @@
+Advanced-search115–117 development (unverified): groupName/groupPath are finite
+TS/Rust named-query and last-used field codes. PreparedAdvancedSearch.test takes
+optional public SearchGroupContext; useEntryFilter supplies actual parent-group
+metadata and lazily caches root-inclusive newline paths by snapshot-root identity.
+Default all-fields and existing display paths remain independent. See
+docs/ADVANCED-SEARCH-OPTIONS.md for contracts and pending combined evidence.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

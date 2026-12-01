@@ -1,3 +1,8 @@
+SearchInGroupNames/SearchInGroupPaths115–117 development (unverified): explicit
+groupName/groupPath scopes use actual parent metadata and root-inclusive newline
+paths. Native named/last-used codes persist; the all-fields default is unchanged.
+Combined evidence is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

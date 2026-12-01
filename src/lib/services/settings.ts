@@ -722,7 +722,9 @@ function normalizeGeneratorProfiles(
   });
 }
 
-const SEARCH_FIELDS = new Set(["all", "title", "username", "url", "notes", "tags", "custom", "uuid"]);
+const SEARCH_FIELDS = new Set([
+  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath",
+]);
 
 function normalizeSavedSearches(searches: SavedSearch[] | undefined): SavedSearch[] {
   const seen = new Set<string>();

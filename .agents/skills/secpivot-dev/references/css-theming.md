@@ -1,3 +1,8 @@
+Advanced-search115–117 theme gate (development, unverified): two bilingual
+field choices reuse AdvancedSearchDialog's wrapping RadioGroup. No CSS, metric,
+theme token, font or separate primitive is added. Actual themes/locale/narrow
+checks remain with the sole verifier; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

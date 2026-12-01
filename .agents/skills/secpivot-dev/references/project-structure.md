@@ -1,3 +1,9 @@
+Advanced-search115–117 development (unverified): tree.ts owns the separate lazy
+buildSearchGroupPathIndex; useEntryFilter passes actual group metadata to the
+prepared entry predicate. AdvancedSearchDialog exposes groupName/groupPath in
+the shared RadioGroup. No new route, IPC or display-path ownership is added.
+See docs/ADVANCED-SEARCH-OPTIONS.md; combined execution is pending.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

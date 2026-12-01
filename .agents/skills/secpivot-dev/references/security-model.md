@@ -1,3 +1,8 @@
+Advanced-search115–117 development (unverified): name/path search reads public
+group snapshot metadata only. New field codes are finite; remembered options
+still exclude keyword/tag text. No password fetch, provider/clipboard access,
+logging or vault mutation is introduced. See docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.

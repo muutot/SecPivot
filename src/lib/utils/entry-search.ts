@@ -1,7 +1,15 @@
 import type { VaultEntry } from "$lib/types/vault";
 
 export type SearchFieldScope =
-  "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid";
+  "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid" |
+  "groupName" | "groupPath";
+
+/** Public metadata from the candidate entry's actual parent group. */
+export interface SearchGroupContext {
+  name: string;
+  /** KeePass full path: includes root and uses newline separators. */
+  path: string;
+}
 
 export interface AdvancedSearchQuery {
   /** Text to match; empty disables the text rule. */
@@ -27,8 +35,12 @@ export interface AdvancedSearchQuery {
   requireQualityCheck?: boolean;
 }
 
-export function matchesAdvancedSearch(entry: VaultEntry, query: AdvancedSearchQuery): boolean {
-  return prepareAdvancedSearch(query).test(entry);
+export function matchesAdvancedSearch(
+  entry: VaultEntry,
+  query: AdvancedSearchQuery,
+  group?: SearchGroupContext,
+): boolean {
+  return prepareAdvancedSearch(query).test(entry, group);
 }
 
 /** Pre-compiled form of an advanced-search query: compile once, test many
@@ -39,7 +51,7 @@ export function matchesAdvancedSearch(entry: VaultEntry, query: AdvancedSearchQu
  *  entry — the dominant cost on large vaults now that sort keys and search
  *  text are both memoized. */
 export interface PreparedAdvancedSearch {
-  test(entry: VaultEntry): boolean;
+  test(entry: VaultEntry, group?: SearchGroupContext): boolean;
 }
 
 export function prepareAdvancedSearch(
@@ -68,7 +80,7 @@ export function prepareAdvancedSearch(
         ? value.includes(text)
         : value.toLowerCase().includes(loweredText);
   return {
-    test(entry: VaultEntry): boolean {
+    test(entry: VaultEntry, group?: SearchGroupContext): boolean {
       if (onlyExpired || excludeExpired) {
         const expires = entry.expires ? Date.parse(entry.expires) : NaN;
         const expired = Number.isFinite(expires) ? expires <= now : entry.expired === true;
@@ -83,7 +95,7 @@ export function prepareAdvancedSearch(
       }
       if (text.length === 0) return true;
       if (patternInvalid) return query.exclude;
-      const fieldValue = entryFieldText(entry, query.field);
+      const fieldValue = entryFieldText(entry, query.field, group);
       let matched = matchesText(fieldValue);
       if (!matched && query.field === "uuid") {
         const compactUuid = fieldValue.replaceAll("-", "");
@@ -94,8 +106,16 @@ export function prepareAdvancedSearch(
   };
 }
 
-function entryFieldText(entry: VaultEntry, scope: SearchFieldScope): string {
+function entryFieldText(
+  entry: VaultEntry,
+  scope: SearchFieldScope,
+  group?: SearchGroupContext,
+): string {
   switch (scope) {
+    case "groupName":
+      return group?.name ?? "";
+    case "groupPath":
+      return group?.path ?? "";
     case "uuid":
       return entry.uuid ?? "";
     case "title":

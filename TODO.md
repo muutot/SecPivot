@@ -1,3 +1,10 @@
+Advanced-search115–117 group-name/path development (unverified): explicit scopes
+search actual candidate parent name or root-inclusive newline full path, with a
+lazy immutable-snapshot cache and finite TS/Rust persistence. Default all-fields,
+display paths and selected/recycle-bin scope remain independent. Actual filtering,
+config reload and mounted UI evidence is pending; no broad TODO is checked.
+See docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search112 UUID scope development (unverified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.
