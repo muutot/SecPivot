@@ -64,6 +64,8 @@ export interface DatabaseDefaults {
   exportPostShow: boolean;
   /** KeePass Defaults.ExportParentGroups; preserve ancestors of scoped XML exports. */
   exportParentGroups: boolean;
+  /** KeePass Defaults.ExportMasterKeySpec; only applies to encrypted KDBX exports. */
+  exportMasterKeySpec: boolean;
 }
 
 export interface LocalBackupSettings {

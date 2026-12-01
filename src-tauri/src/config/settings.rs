@@ -953,6 +953,8 @@ pub struct DatabaseDefaults {
     pub export_post_show: bool,
     /// KeePass Defaults.ExportParentGroups; scoped XML hierarchy only.
     pub export_parent_groups: bool,
+    /// KeePass Defaults.ExportMasterKeySpec; choose a separate encrypted output key.
+    pub export_master_key_spec: bool,
 }
 
 impl Default for DatabaseDefaults {
@@ -970,6 +972,7 @@ impl Default for DatabaseDefaults {
             export_post_open: false,
             export_post_show: false,
             export_parent_groups: false,
+            export_master_key_spec: false,
         }
     }
 }

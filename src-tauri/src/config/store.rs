@@ -234,6 +234,21 @@ impl ConfigStore {
             .map_err(|_| "EXPORT_SETTINGS_UNAVAILABLE".to_owned())
     }
 
+    /// Encrypted export reads only policies, never saved provider credentials.
+    pub(crate) fn encrypted_export_preferences(&self) -> Result<(bool, bool, bool, bool), String> {
+        self.config
+            .lock()
+            .map(|settings| {
+                (
+                    settings.database.export_parent_groups,
+                    settings.database.export_master_key_spec,
+                    settings.database.export_post_open,
+                    settings.database.export_post_show,
+                )
+            })
+            .map_err(|_| "EXPORT_SETTINGS_UNAVAILABLE".to_owned())
+    }
+
     /// Idle/exit observers copy only three nonsecret policy scalars.
     pub(crate) fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
         let settings = self.config.lock().map_err(|_| "IDLE_LOCK_UNAVAILABLE")?;

@@ -338,6 +338,7 @@ export const DEFAULT_DATABASE_SETTINGS: DatabaseDefaults = {
   exportPostOpen: false,
   exportPostShow: false,
   exportParentGroups: false,
+  exportMasterKeySpec: false,
   duplication: { extendTitle: true, createFieldReferences: false, copyHistory: true },
   recycleBinCollapse: false,
   kdf: "Argon2id",
@@ -1386,6 +1387,10 @@ export function normalizeSettings(
       typeof d.exportPostOpen === "boolean" ? d.exportPostOpen : fallback.database.exportPostOpen,
     exportPostShow:
       typeof d.exportPostShow === "boolean" ? d.exportPostShow : fallback.database.exportPostShow,
+    exportMasterKeySpec:
+      typeof d.exportMasterKeySpec === "boolean"
+        ? d.exportMasterKeySpec
+        : fallback.database.exportMasterKeySpec,
     exportParentGroups:
       typeof d.exportParentGroups === "boolean"
         ? d.exportParentGroups

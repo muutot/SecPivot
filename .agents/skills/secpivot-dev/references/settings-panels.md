@@ -1,5 +1,14 @@
 # Settings Shell and Panel Patterns
 
+Encrypted export88–90 development: DatabaseSettingsPanel exposes the saved
+false-default exportMasterKeySpec with SettingToggleCard/key and the existing
+updateDatabase path; browser/mobile disable it. KdbxExportDialog composes
+ModalShell/Select/shared toggle cards/MasterPasswordFields/Button/Feedback for
+scope, parent policy and separate output key. Repeat-password behavior is shared;
+password/keyfile state is transient and cleared on close, disposal or disabling
+the key control. Existing compact tokens and wrapping controls remain. Actual
+settings/body/config and light/dark/custom/320px checks await the sole verifier.
+
 Keyboard layout batches64–66 development (unverified): Auto-Type settings adds a SettingToggleCard immediately after AutoTypeTimingCard, using keyboard icon and bilingual sending-thread layout text. Its initial capability isfalse and is shown only after autotype_layout_supported confirms Windows with a valid HKL; the promise honors disposal and IPC failure leaves it absent. Saved defaulttrue aligns official integration settings. Existing updateIntegration persistence supplies retry/write behavior. No new CSS/metrics/token or independent settings pattern is added. Actual current control/persistence/late capability/three-theme1280/320px checks await unified verification.
 
 Window actions batches61–63 development (unverified): Appearance Window adds minimizeAfterAutoType using the existing SettingToggleCard/minimize icon/updateGeneral path and bilingual text. It is shown only when the main-only native capability confirms Windows; browser/mobile/unsupported targets do not present a nonfunctional switch. The capability promise honors component disposal and remains false on IPC failure. Defaults remainfalse, and the description explains actual completion versus cancellation/failure. No CSS, size, spacing, palette or layout pattern is added. Actual settings/reload/failure/three-theme1280/320px validation awaits the unified queue.

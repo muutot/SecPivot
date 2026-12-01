@@ -292,23 +292,23 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 
 ## 7. AceDefaults（20 + 子对象）
 
-| 字段                                                         | 默认            | SecPivot                                                                                                                  |
-| ------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| NewEntryExpiresInDays                                        | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                            |
-| OptionsTabIndex                                              | 0               | ➖                                                                                                                        |
-| TanCharacters / TanExpiresOnUse                              | —               | ➖ TAN 不适用                                                                                                             |
-| FileSaveAsDirectory                                          | ""              | ⚠️ `database.fileSaveAsDirectory`：桌面数据库新建/另存为目录提示；空值系统默认，导出/附件/SAF独立；统一验证待做           |
-| RememberKeySources                                           | true            | ⚠️ `rememberPassword` 部分                                                                                                |
-| KeySources (AceKeyAssoc[])                                   | —               | ➖ 密钥源关联                                                                                                             |
-| CustomColors                                                 | ""              | ➖                                                                                                                        |
-| RecycleBinCollapse                                           | false           | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验                  |
-| Duplication（ExtendTitle/CreateFieldReferences/CopyHistory） | true/false/true | ⚠️ `database.duplication`：完整原生单条/批量复制、偏好与确认已实现；官方库84项/保存重开/回滚覆盖，真实 WebView/客户端待验 |
-| Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）         | —               | ❌ 打印系统不适用                                                                                                         |
-| ExportMasterKeySpec                                          | false           | ❌ 为需要密钥的导出格式选择输出主密钥；XML范围及HTML应急表不作为其完成证据。                                              |
-| ExportParentGroups                                           | false           | ⚠️ 85–87开发待验：database.exportParentGroups；原生XML按范围导出时保留仅通向所选内容的父组，默认关闭。                    |
-| ExportPostOpen                                               | false           | ⚠️ 79–81开发待验：database.exportPostOpen，成功写入后来源/保存偏好守卫的桌面打开；浏览器/移动禁用。                       |
-| ExportPostShow                                               | false           | ⚠️ 79–81开发待验：database.exportPostShow，成功写入后来源/保存偏好守卫的桌面显示文件；真实平台及统一检查待补。            |
-| WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix      | —               | ➖ Windows 收藏夹导出                                                                                                     |
+| 字段                                                         | 默认            | SecPivot                                                                                                                       |
+| ------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| NewEntryExpiresInDays                                        | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                                 |
+| OptionsTabIndex                                              | 0               | ➖                                                                                                                             |
+| TanCharacters / TanExpiresOnUse                              | —               | ➖ TAN 不适用                                                                                                                  |
+| FileSaveAsDirectory                                          | ""              | ⚠️ `database.fileSaveAsDirectory`：桌面数据库新建/另存为目录提示；空值系统默认，导出/附件/SAF独立；统一验证待做                |
+| RememberKeySources                                           | true            | ⚠️ `rememberPassword` 部分                                                                                                     |
+| KeySources (AceKeyAssoc[])                                   | —               | ➖ 密钥源关联                                                                                                                  |
+| CustomColors                                                 | ""              | ➖                                                                                                                             |
+| RecycleBinCollapse                                           | false           | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验                       |
+| Duplication（ExtendTitle/CreateFieldReferences/CopyHistory） | true/false/true | ⚠️ `database.duplication`：完整原生单条/批量复制、偏好与确认已实现；官方库84项/保存重开/回滚覆盖，真实 WebView/客户端待验      |
+| Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）         | —               | ❌ 打印系统不适用                                                                                                              |
+| ExportMasterKeySpec                                          | false           | ⚠️ 88–90开发待验：database.exportMasterKeySpec；原生加密KDBX范围导出可选择独立密码/已有keyfile，否则借用会话密钥；不修改原库。 |
+| ExportParentGroups                                           | false           | ⚠️ 85–87 XML与88–90加密KDBX开发：database.exportParentGroups；范围导出仅保留通向所选内容的父组，默认关闭；组合证据待收尾。     |
+| ExportPostOpen                                               | false           | ⚠️ 79–81开发待验：database.exportPostOpen，成功写入后来源/保存偏好守卫的桌面打开；浏览器/移动禁用。                            |
+| ExportPostShow                                               | false           | ⚠️ 79–81开发待验：database.exportPostShow，成功写入后来源/保存偏好守卫的桌面显示文件；真实平台及统一检查待补。                 |
+| WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix      | —               | ➖ Windows 收藏夹导出                                                                                                          |
 
 ---
 

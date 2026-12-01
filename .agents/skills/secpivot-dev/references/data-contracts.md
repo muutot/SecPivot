@@ -1,3 +1,14 @@
+Encrypted export88–90 development (unverified): database.exportMasterKeySpec
+has TS/Rust false defaults and strict TS bool normalization. The saved scalar
+getter encrypted_export_preferences returns parent/separate-key/open/show flags.
+Desktop export_kdbx accepts path, existing XmlExportScope, optional ExportKey and
+sessionId; guarded password plus optional keyfile path is present exactly when
+the saved key policy is true. It returns ExportResult{postActionFailed}. The
+service copies arrays/key shape before await and flushes(true). The native copy
+serializes KDBX4.1 using loaded cipher/KDF/compression without adopting source
+credentials or state; all/root preserves complete modeled data, subset uses the
+XML selection rules. Config/native/official/source-invariance checks are pending.
+
 The runtime reload/download/merge entry points use captured authorized bytes and admitted consumers. The legacy reload_file/prepare_file_reload and persist_remote_refresh/persist_remote_merge wrappers compile only under cfg(test), preserving domain and ownership fixtures. vault re-exports prepare_local_open and the two legacy remote consumers only under cfg(test). RemoteRefreshJob stores its transport Arc only in tests; runtime transport ownership stays in RemoteRead before secret preparation.
 
 Source-read command boundaries use the nonsecret VaultSession::has_unsaved_changes

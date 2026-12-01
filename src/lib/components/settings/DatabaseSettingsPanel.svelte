@@ -123,6 +123,14 @@
     onchange={(checked) => appSettings.updateDatabase("exportParentGroups", checked)}
   />
   <SettingToggleCard
+    icon="key"
+    label={t(lang, "database.exportMasterKeySpec")}
+    description={t(lang, "database.exportMasterKeySpecDesc")}
+    checked={s.database.exportMasterKeySpec}
+    disabled={!isTauriRuntime() || isMobile()}
+    onchange={(checked) => appSettings.updateDatabase("exportMasterKeySpec", checked)}
+  />
+  <SettingToggleCard
     icon="file"
     label={t(lang, "database.exportPostOpen")}
     description={t(lang, "database.exportPostOpenDesc")}
