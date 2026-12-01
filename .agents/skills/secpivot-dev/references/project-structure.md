@@ -1,3 +1,10 @@
+Tag159 development (unverified): utils/editable-tags.ts owns the browser's
+native-aligned comma/semicolon/Tab/fullwidth-comma parsing and canonical display.
+vault service create/import/full/batch/group edits reuse it; absent/undefined
+full-edit tags retain old values/hints, while explicit edits discard old tagNames.
+Existing editor/group localized hints add no markup/style/IPC. Combined native/
+browser/actual-component evidence is delegated; see docs/TAG-STORAGE-INTEGRITY.md.
+
 Context-menu156 development (unverified): captured click/hover re-admission
 requires the same current item object at its bounded path and enabled ancestors.
 Keyboard anchors match current IDs; entering parents rechecks source disabled/

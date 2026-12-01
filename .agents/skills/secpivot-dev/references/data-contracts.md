@@ -1,10 +1,13 @@
-Tag157–158 development (unverified): vendor to_xml refuses nonrepresentable modeled
+Tag157–159 development (unverified): vendor to_xml refuses nonrepresentable modeled
 group/current/history tags before output construction, preserving extant tag
 arrays and returning a fixed content-free save error. Delimiter/trim/singleton
 empty cases are explicit; normalization/remediation stays open. Native editable
 entry/batch/group tags share comma/semicolon/Tab/fullwidth-comma splitting,
 trim/empty omission and preserved order/duplicates; absent retains and empty
-clears. Existing DTO schemas and publication/rollback are unchanged. See
+clears. Browser create/import/full/batch/group paths reuse editable-tags.ts with
+canonical display and stale-hint removal on explicit edits; omitted/undefined
+full-edit tags retain their previous state. Existing DTO schemas and
+publication/rollback are unchanged. See
 docs/TAG-STORAGE-INTEGRITY.md; combined native/round-trip evidence is pending.
 
 Native-search142–144 development (unverified): main-only

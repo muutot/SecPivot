@@ -1,4 +1,4 @@
-# Tag storage integrity157–158 (development, unverified)
+# Tag storage integrity157–159 (development, unverified)
 
 The existing shared KDBX/PlainXml serializer now checks tag representability
 before cloning attachments or constructing its XML/protected-field copies.
@@ -35,6 +35,16 @@ tag. Absent input still retains stored tags; an explicit empty string clears.
 This prevents new editor text from constructing delimiter-bearing tags; it
 does not rewrite imported arrays, existing values or historical versions.
 
+Browser entry/create/import/full-edit/batch and group-edit paths use the same
+four delimiters through `editable-tags.ts` and retain the existing comma-space
+display format. Explicit edits discard stale native tagNames hints. Full entry
+edit now excludes tags from Object.assign so both omission and explicit
+undefined retain the old display value/hint, matching native optional input;
+an actual empty string clears both. Editor/group bilingual hints explain the
+expanded delimiters with existing controls. No CSS, surface or metrics change.
+JavaScript and Rust Unicode trim may differ; full cross-language whitespace
+normalization remains a separate limit.
+
 Only the already patched `format/xml_db/mod.rs` changes inside the published
 dependency; untouched upstream files, license and both Cargo locks are preserved.
 Patch/provenance metadata records the exact reviewed candidate bytes, pending
@@ -51,3 +61,7 @@ Full client/platform/provider behavior and automatic tag remediation remain open
 The158 edit parser needs real entry/batch/group creation, absent/clear, duplicate/
 space/Unicode/mixed-delimiter controls and actual native KDBX save/reopen, with
 history and failed-publication rollback. No broad TODO is checked from source.
+The159 browser service paths need independent create/import/full/batch/group,
+absent/undefined/clear and stale-hint controls. Actual long bilingual labels
+must remain contained in desktop/narrow/theme views; no browser preview proves
+native persistence, provider behavior or full Unicode trimming equivalence.

@@ -71,6 +71,7 @@ import type {
 } from "$lib/types/vault";
 import { copyBitwardenUriSettings } from "$lib/utils/bitwarden-uri-settings";
 import { copyLinkedFields } from "$lib/utils/linked-field-draft";
+import { editableTagDisplay } from "$lib/utils/editable-tags";
 import { ROOT_GROUP_NAME } from "$lib/types/vault";
 import { buildDemoVaultState } from "$lib/data/demo-vault";
 import { computeTotp } from "$lib/utils/totp";
@@ -1638,7 +1639,7 @@ export const vault: VaultStore = {
         password: input.password,
         url: input.url,
         notes: input.notes,
-        tags: input.tags,
+        tags: editableTagDisplay(input.tags),
         hasTotp: Boolean(input.totp),
         totp: input.totp || undefined,
         expires: input.expires || undefined,
@@ -1730,7 +1731,7 @@ export const vault: VaultStore = {
           password: input.password,
           url: input.url,
           notes: input.notes,
-          tags: input.tags,
+          tags: editableTagDisplay(input.tags),
           hasTotp: Boolean(input.totp),
           totp: input.totp || undefined,
           expires: input.expires || undefined,
@@ -1758,14 +1759,17 @@ export const vault: VaultStore = {
           // icon (custom favicons survive content-only edits), `null` clears
           // it. `Object.assign` would copy `icon: undefined` over the entry,
           // so the icon key is excluded from the merge and applied explicitly.
-          const { icon, ...rest } = input;
+          const { icon, tags, ...rest } = input;
           Object.assign(entry, rest, {
             groupUuid: input.groupUuid,
             hasTotp: Boolean(input.totp),
             modified: new Date().toISOString(),
           });
           // Browser edits carry display tags; discard any old native literal hint.
-          if (input.tags !== undefined) delete entry.tagNames;
+          if (tags !== undefined) {
+            entry.tags = editableTagDisplay(tags);
+            delete entry.tagNames;
+          }
           if (icon === null) entry.icon = undefined;
           else if (icon !== undefined) entry.icon = icon;
           return;
@@ -1836,7 +1840,7 @@ export const vault: VaultStore = {
           if (patch.clearColor) entry.color = undefined;
           else if (patch.color !== undefined) entry.color = patch.color || undefined;
           if (patch.tags !== undefined) {
-            entry.tags = patch.tags || undefined;
+            entry.tags = editableTagDisplay(patch.tags);
             delete entry.tagNames;
           }
           entry.modified = new Date().toISOString();
@@ -2408,7 +2412,7 @@ export const vault: VaultStore = {
       if (!group) throw new Error("group not found");
       if (meta.notes !== undefined) group.notes = meta.notes.trim() || undefined;
       if (meta.tags !== undefined) {
-        group.tags = meta.tags.trim() || undefined;
+        group.tags = editableTagDisplay(meta.tags);
         delete group.tagNames;
       }
       if (meta.enableSearching !== undefined) group.searchingSetting = meta.enableSearching;
