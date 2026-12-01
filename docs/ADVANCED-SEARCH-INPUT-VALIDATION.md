@@ -1,5 +1,10 @@
 # Advanced-search input validation133–135 (bounded composite verified)
 
+Development160–162 (unverified) adds a separate128 required-tag condition limit,
+quoted positive exact own-tag parsing and localized refusal before Apply/Save.
+See ADVANCED-SEARCH-TAG-CONDITIONS.md. The133–135 descriptions and frozen
+verification below retain their original input boundary and evidence.
+
 The dialog now validates its keyword and required-tag condition before Apply.
 Both inputs allow4096 UTF-16 units and reject NUL. Simple-term parsing retains
 its128-term limit; JavaScript regex syntax is checked with the selected case

@@ -1,3 +1,10 @@
+Tag-condition162 development (unverified): AdvancedSearchDialog labels the
+separate exact own-tag condition, includes a localized quoted example and
+shared wrapping note, and explains the128-condition refusal on the existing
+warning/invalid field. Existing Apply/Save guards retain failed drafts; no
+schema/CSS/setting is added. Actual theme/narrow/keyboard/state evidence remains
+pending. See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
+
 Native-search142–144 development (unverified): main-only
 validate_advanced_search_query reuses Matcher::new without a vault read, with
 one worker-owned validation permit. A copied-query service timeout and exact

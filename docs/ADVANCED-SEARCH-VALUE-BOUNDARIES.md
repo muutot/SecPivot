@@ -1,5 +1,11 @@
 # Public search value boundaries127–129 (bounded composite verified)
 
+Development157–162 (unverified) now refuses lossy tag serialization, aligns
+editable delimiters and adds positive quoted exact current-own-tag conditions.
+See TAG-STORAGE-INTEGRITY.md and ADVANCED-SEARCH-TAG-CONDITIONS.md. This overlay
+does not change Tags keyword-scope normalization or the sealed127–129 evidence
+below; its old delimiter-loss observations remain historical facts.
+
 Bounded103–129 composite verification is complete. See
 [ADVANCED-SEARCH-VERIFICATION.md](ADVANCED-SEARCH-VERIFICATION.md) for exact frozen
 source/receipts,1061 distinct frontend tests,1405 fully exercised non-provider

@@ -1,3 +1,10 @@
+Tag-condition162 theme gate (development, unverified): AdvancedSearchDialog
+reuses TextField's existing invalid ring and localized accessible name, plus
+settings-note/warn for exact-tag/quote/128-condition guidance. No scoped CSS,
+token, font, dimension or new control is introduced. Mounted bilingual themes/
+narrow and refusal/recovery evidence is delegated; see
+docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
+
 Menu154 theme gate (development, unverified): MenuItem underlines one validated
 ASCII mnemonic with inherited text markup; label content/wrapping, all row
 metrics and colors remain shared. ContextMenu assigns keys per enabled level;

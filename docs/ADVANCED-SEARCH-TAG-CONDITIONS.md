@@ -1,4 +1,4 @@
-# Exact tag conditions160–161 (development, unverified)
+# Exact tag conditions160–162 (development, unverified)
 
 The separate Tags condition requires every positive tag to equal one current
 entry tag, with case-sensitive ordinal equality. Double quotes group multiword
@@ -38,6 +38,14 @@ The existing64KiB-per-tag and shared work/byte/deadline/cancellation guards appl
 the128-condition cap also applies when keyword text is empty or regex is enabled.
 Only matching IDs and source revision are returned. No history/ancestor tag can
 satisfy this condition, and no secret read/write, provider or input is added.
+
+The dialog now labels these as Required tags and uses a localized quoted example
+and shared wrapping settings-note to explain exact own-tag/case/128-condition
+semantics. Too many conditions use the existing warning and TextField invalid
+ring, with Apply and named Save retaining their actual input refusal. The field
+has its own localized accessible name. No CSS, theme token, font, row metric or
+replacement primitive is introduced; actual themes/narrow/accessibility evidence
+is part of the pending combined gate.
 
 The next combined verifier must cover literal/native and legacy/browser sources,
 authoritative empty hints, multiword/punctuation/non-ASCII-space tags, quote

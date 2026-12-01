@@ -1,3 +1,9 @@
+Tag-condition162 development (unverified): AdvancedSearchDialog uses localized
+Required tags, quoted placeholder/accessible name and the existing shared note,
+warning and invalid TextField. Actual Apply/Save input gates retain the draft
+on excess conditions. No CSS/setting/IPC; matching and mounted evidence are
+pending. See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
+
 Tag-condition161 development (unverified): vault/advanced_search.rs owns the
 native positive quoted-tag parser in Matcher::new and exact borrowed current
 tag comparison; validate_native_advanced_search uses the same admission without
@@ -8,7 +14,7 @@ Tag-condition160 development (unverified): utils/tag-conditions.ts owns quoted
 positive128-condition/4096-unit parsing and authoritative own-tag metadata with
 legacy editor-display fallback. entry-search.ts prepares it once and compares
 exact tags independently of keyword modes. No UI/CSS/IPC change in this unit;
-native/dialog integration and combined evidence remain pending. See
+native/dialog integration is connected in161–162; combined evidence is pending. See
 docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
 
 Tag159 development (unverified): utils/editable-tags.ts owns the browser's

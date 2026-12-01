@@ -374,7 +374,7 @@
           {t(lang, termsInvalid ? "search.termsInvalid" : "search.termsNote")}
         </p>
       {/if}
-      {#if inputError && inputError !== "terms"}
+      {#if inputError && inputError !== "terms" && inputError !== "tags"}
         <p class="settings-note warn">
           {t(lang, inputError === "regex" ? "search.regexInvalid" : "search.inputLimitInvalid")}
         </p>
@@ -382,7 +382,15 @@
     </div>
     <div class="block">
       <span class="label">{t(lang, "search.tagsLabel")}</span>
-      <TextField bind:value={tags} placeholder="work dev" />
+      <TextField
+        bind:value={tags}
+        placeholder={t(lang, "search.tagsPlaceholder")}
+        ariaLabel={t(lang, "search.tagsLabel")}
+        invalid={inputError === "tags"}
+      />
+      <p class="settings-note" class:warn={inputError === "tags"}>
+        {t(lang, inputError === "tags" ? "search.tagsInvalid" : "search.tagsNote")}
+      </p>
     </div>
     <div class="block">
       <div class="toggles">

@@ -10,7 +10,7 @@ positive quoted conditions and reads literal own tagNames, including empty hints
 legacy display fallback uses editable-tag separators. Exact equality replaces
 old whitespace-split actual tags. Entry search validates128 conditions before
 Apply and fails closed under inversion. No query/schema/persistence change;
-native and dialog follow-up remain pending. See
+native and localized dialog integration are connected in161–162. See
 docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; batch verification is delegated.
 
 Tag157–159 development (unverified): vendor to_xml refuses nonrepresentable modeled
