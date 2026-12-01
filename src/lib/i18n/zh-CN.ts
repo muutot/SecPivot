@@ -3,6 +3,9 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "autoType.adjustKeyboardLayout": "匹配目标键盘布局",
+  "autoType.adjustKeyboardLayoutDesc":
+    "发送时临时使用目标窗口的键盘布局，结束后恢复发送线程的原布局",
   "autoType.interKeyDelay": "自动填充间隔（毫秒）",
   "autoType.interKeyDelayDesc":
     "-1 使用 KeePass 默认值（35 毫秒）；0 使用 1 毫秒。更改从下次自动填充或 TCATO 注入开始生效。",

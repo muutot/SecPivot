@@ -1357,6 +1357,9 @@ pub struct IntegrationSettings {
         deserialize_with = "deserialize_autotype_inter_key_delay"
     )]
     pub auto_type_inter_key_delay: i32,
+    /// KeePass sender-thread adjustment; target key mapping stays independent.
+    #[serde(default = "default_true")]
+    pub auto_type_adjust_keyboard_layout: bool,
     /// KeePass drive-root keyfile suggestions, without reading key contents.
     #[serde(default = "default_true")]
     pub search_key_files: bool,
@@ -1379,6 +1382,7 @@ impl Default for IntegrationSettings {
             auto_type_matching: AutoTypeMatchingSettings::default(),
             auto_type_safety: AutoTypeSafetySettings::default(),
             auto_type_inter_key_delay: -1,
+            auto_type_adjust_keyboard_layout: true,
             check_hot_keys: true,
             search_key_files: true,
             search_key_files_on_removable_media: false,

@@ -748,6 +748,8 @@ pub fn run() {
             #[cfg(desktop)]
             commands::autotype_window_supported,
             #[cfg(desktop)]
+            commands::autotype_layout_supported,
+            #[cfg(desktop)]
             commands::autotype_focus_lease,
             #[cfg(desktop)]
             commands::auto_type_otp,

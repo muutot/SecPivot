@@ -406,6 +406,7 @@ export const DEFAULT_FAVICON_SETTINGS: FaviconSettings = {
 
 export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
   autoTypeInterKeyDelay: -1,
+  autoTypeAdjustKeyboardLayout: true,
   autoTypeSafety: {
     allowInterleaved: false,
     cancelOnWindowChange: false,
@@ -1442,6 +1443,10 @@ export function normalizeSettings(
   }
 
   const integration: IntegrationSettings = {
+    autoTypeAdjustKeyboardLayout:
+      typeof source.integration?.autoTypeAdjustKeyboardLayout === "boolean"
+        ? source.integration.autoTypeAdjustKeyboardLayout
+        : (fallback.integration?.autoTypeAdjustKeyboardLayout ?? true),
     autoTypeInterKeyDelay: normalizeAutoTypeInterKeyDelay(
       source.integration?.autoTypeInterKeyDelay,
       fallback.integration?.autoTypeInterKeyDelay ?? -1,

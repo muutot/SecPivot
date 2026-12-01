@@ -245,6 +245,14 @@ impl ConfigStore {
             | (u8::from(settings.security.lock_on_remote_control_change) << 2))
     }
 
+    /// Each input boundary copies only the current keyboard layout policy flag.
+    pub(crate) fn autotype_adjust_keyboard_layout(&self) -> Result<bool, String> {
+        self.config
+            .lock()
+            .map(|settings| settings.integration.auto_type_adjust_keyboard_layout)
+            .map_err(|_| "AUTOTYPE_POLICY_UNAVAILABLE".to_owned())
+    }
+
     /// Window execution reads only two nonsecret flags, never remote credentials.
     pub(crate) fn autotype_window_preferences(&self) -> Result<(bool, bool), String> {
         self.config

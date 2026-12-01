@@ -51,6 +51,8 @@ use tauri::Manager;
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
 #[cfg(desktop)]
+pub(crate) mod layout;
+#[cfg(desktop)]
 mod replay;
 #[cfg(desktop)]
 mod safety;
@@ -569,6 +571,7 @@ impl ReplaySession {
                 if target.is_none() {
                     return Err(AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()));
                 }
+                self.initial_focus = target;
                 self.window = prepared;
             }
             if !self.destination_current() || !self.is_current() {
@@ -601,6 +604,32 @@ impl ReplaySession {
         if let Some(window) = self.window.as_ref() {
             window.finish();
         }
+    }
+
+    /// Official adjustment is read at every input boundary. Enigo still maps
+    /// named keys using the target layout whether adjustment is on or off.
+    fn sync_keyboard_layout(
+        &mut self,
+        layout: &mut layout::LayoutGuard,
+        current: &impl Fn() -> bool,
+    ) -> Result<bool, AutotypeError> {
+        if !current() || !self.check()? {
+            return Ok(false);
+        }
+        let adjust = self
+            .app
+            .state::<crate::config::ConfigStore>()
+            .autotype_adjust_keyboard_layout()
+            .map_err(AutotypeError::Policy)?;
+        if layout.prepare(adjust, self.initial_focus.as_ref())? {
+            if !self.wait_guarded(Duration::from_millis(1), current)? {
+                return Ok(false);
+            }
+        }
+        if !layout.current(self.initial_focus.as_ref()) {
+            return Ok(false);
+        }
+        Ok(current() && self.check()?)
     }
 
     /// A nonsecret scalar snapshot; saved changes apply to the next replay.
@@ -717,6 +746,7 @@ fn execute_tokens_guarded(
         return Ok(ReplayOutcome::Cancelled);
     }
     let mut clock = session.replay_clock()?;
+    let mut layout = layout::LayoutGuard::new()?;
     let mut enigo = Enigo::new(&Settings::default())
         .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_UNAVAILABLE".into()))?;
     for token in tokens {
@@ -735,6 +765,9 @@ fn execute_tokens_guarded(
                         clock.mark_delay();
                     }
                     if !current() || !session.check()? {
+                        return Ok(ReplayOutcome::Cancelled);
+                    }
+                    if !session.sync_keyboard_layout(&mut layout, &current)? {
                         return Ok(ReplayOutcome::Cancelled);
                     }
                     let end = chars.peek().map_or(text.len(), |(end, _)| *end);
@@ -760,6 +793,9 @@ fn execute_tokens_guarded(
                     clock.mark_delay();
                 }
                 if !current() || !session.check()? {
+                    return Ok(ReplayOutcome::Cancelled);
+                }
+                if !session.sync_keyboard_layout(&mut layout, &current)? {
                     return Ok(ReplayOutcome::Cancelled);
                 }
                 clock.mark_input();

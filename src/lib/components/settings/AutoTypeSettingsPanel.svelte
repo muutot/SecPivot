@@ -16,6 +16,20 @@
   }
   let { onclose, showHeader = true }: Props = $props();
   const lang = $derived($appSettings.general.language);
+  let layoutSupported = $state(false);
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("autotype_layout_supported")
+        .then((supported) => {
+          if (!disposed) layoutSupported = supported;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
   const options = $derived($appSettings.integration.autoTypeMatching);
   const keys = [
     "matchTitle",
@@ -101,6 +115,15 @@
 
 <div class="settings-scroll">
   <AutoTypeTimingCard />
+  {#if layoutSupported}
+    <SettingToggleCard
+      icon="keyboard"
+      label={t(lang, "autoType.adjustKeyboardLayout")}
+      description={t(lang, "autoType.adjustKeyboardLayoutDesc")}
+      checked={$appSettings.integration.autoTypeAdjustKeyboardLayout}
+      onchange={(checked) => appSettings.updateIntegration("autoTypeAdjustKeyboardLayout", checked)}
+    />
+  {/if}
   <AutoTypePickerColumns />
   <SettingToggleCard
     icon="keyboard"

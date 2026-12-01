@@ -71,6 +71,25 @@ impl EntryMenuFocus {
         }
     }
 
+    /// The target HKL is metadata from the captured thread, never a request to
+    /// alter the target application's input language or process-wide layout.
+    pub(crate) fn keyboard_layout(&self) -> Option<usize> {
+        #[cfg(target_os = "windows")]
+        {
+            use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
+            if !self.is_current() {
+                return None;
+            }
+            // SAFETY: Query only for the captured, validated thread identity.
+            let layout = unsafe { GetKeyboardLayout(self.thread) as usize };
+            (layout != 0 && self.is_current()).then_some(layout)
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            None
+        }
+    }
+
     /// Popup ownership can activate main. Restore only the captured window,
     /// and refuse to steal focus after the user has chosen another application.
     pub(crate) fn restore(&self, main: &tauri::WebviewWindow) -> bool {

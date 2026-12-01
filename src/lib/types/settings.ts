@@ -496,6 +496,8 @@ export interface IntegrationSettings {
   autoTypeSafety: AutoTypeSafetySettings;
   /** -1: official 35ms default; global 0: 1ms. Inline DELAY=0 stays zero. */
   autoTypeInterKeyDelay: number;
+  /** KeePass sender-thread keyboard layout adjustment, default enabled on Windows. */
+  autoTypeAdjustKeyboardLayout: boolean;
   /** KeePass drive-root keyfile suggestions; never selects or opens a file. */
   searchKeyFiles: boolean;
   /** Include removable drive roots; effective only while search is enabled. */

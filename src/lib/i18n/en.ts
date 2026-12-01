@@ -5,6 +5,9 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "autoType.adjustKeyboardLayout": "Match target keyboard layout",
+  "autoType.adjustKeyboardLayoutDesc":
+    "Temporarily use the target keyboard layout in the sending thread, then restore its original layout",
   "autoType.interKeyDelay": "Auto-Type interval (ms)",
   "autoType.interKeyDelayDesc":
     "-1 uses the KeePass default (35 ms); 0 uses 1 ms. Changes apply to the next Auto-Type or TCATO injection.",

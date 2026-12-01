@@ -16,6 +16,12 @@ pub(crate) fn autotype_window_supported(main: tauri::WebviewWindow) -> Result<bo
 }
 
 #[tauri::command]
+pub(crate) fn autotype_layout_supported(main: tauri::WebviewWindow) -> Result<bool, String> {
+    main_only(&main)?;
+    Ok(crate::platform::autotype::layout::supported())
+}
+
+#[tauri::command]
 pub(crate) fn autotype_focus_lease(
     main: tauri::WebviewWindow,
     app: tauri::AppHandle,
