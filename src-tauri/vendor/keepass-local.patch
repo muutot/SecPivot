@@ -1391,13 +1391,26 @@ index b6594f71..2601b52a 100644
 +    pub master_key_change_force_once: Option<bool>,
 +
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..49e8ac9c 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
-@@ -25 +25,32 @@
+@@ -25 +25,46 @@
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
 +
 +impl History {
++    /// Retain snapshots by their original index without cloning or flattening
++    /// surviving bodies. Callers precompute bounded decisions and reindex the
++    /// owning entry's attachment references after removal.
++    pub fn retain_indices(&mut self, mut keep: impl FnMut(usize) -> bool) -> usize {
++        let before = self.entries.len();
++        let mut index = 0;
++        self.entries.retain(|_| {
++            let retained = keep(index);
++            index += 1;
++            retained
++        });
++        before - self.entries.len()
++    }
++
 +    /// Visit only tag metadata, preserving snapshot order and nested histories.
 +    /// An error leaves earlier visits applied; callers own candidate rollback
 +    /// and must bound the history tree before mutation.
@@ -1428,7 +1441,7 @@ index 5ef7d761..49e8ac9c 100644
 +pub use icon::{
 +    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon,
 +};
-@@ -34,0 +66,135 @@
+@@ -34,0 +80,135 @@
 +#[cfg(test)]
 +mod duplication_tests {
 +    use super::*;
@@ -1564,15 +1577,15 @@ index 5ef7d761..49e8ac9c 100644
 +    }
 +}
 +
-@@ -36 +202 @@
+@@ -36 +216 @@
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +217,4 @@
+@@ -50,0 +231,4 @@
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
 +
-@@ -63,0 +234,90 @@
+@@ -63,0 +248,90 @@
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -1663,7 +1676,7 @@ index 5ef7d761..49e8ac9c 100644
 +    }
 +}
 +
-@@ -64,0 +325,498 @@
+@@ -64,0 +339,498 @@
 +    /// Parse validated unencrypted inner XML with its prepared binary pool.
 +    /// Protected strings must be literal UTF-8 encoded as Base64 by the caller,
 +    /// not stream ciphertext. The caller owns format/resource validation.
@@ -2162,11 +2175,11 @@ index 5ef7d761..49e8ac9c 100644
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +850 @@
+@@ -91,0 +864 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -109,0 +869 @@
+@@ -109,0 +883 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -141,0 +902,316 @@
+@@ -141,0 +916,316 @@
 +    }
 +
 +    /// Rebuild one entry's current/historical reverse references and collect
@@ -2483,7 +2496,7 @@ index 5ef7d761..49e8ac9c 100644
 +            map.insert(id, dest_id);
 +        }
 +        map
-@@ -266,0 +1343,95 @@
+@@ -266,0 +1357,95 @@
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -2579,7 +2592,7 @@ index 5ef7d761..49e8ac9c 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1458,21 @@
+@@ -286,0 +1472,21 @@
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -2601,7 +2614,7 @@ index 5ef7d761..49e8ac9c 100644
 +        parent.groups = next;
 +        Ok(())
 +    }
-@@ -287,0 +1480,349 @@
+@@ -287,0 +1494,349 @@
 +
 +fn remap_import_references(text: &str, ids: &HashMap<Uuid, Uuid>) -> zeroize::Zeroizing<String> {
 +    let mut output = zeroize::Zeroizing::new(String::new());

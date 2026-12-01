@@ -24,6 +24,20 @@ pub use group::{
 pub use history::History;
 
 impl History {
+    /// Retain snapshots by their original index without cloning or flattening
+    /// surviving bodies. Callers precompute bounded decisions and reindex the
+    /// owning entry's attachment references after removal.
+    pub fn retain_indices(&mut self, mut keep: impl FnMut(usize) -> bool) -> usize {
+        let before = self.entries.len();
+        let mut index = 0;
+        self.entries.retain(|_| {
+            let retained = keep(index);
+            index += 1;
+            retained
+        });
+        before - self.entries.len()
+    }
+
     /// Visit only tag metadata, preserving snapshot order and nested histories.
     /// An error leaves earlier visits applied; callers own candidate rollback
     /// and must bound the history tree before mutation.

@@ -1,3 +1,9 @@
+History-retention169 development (unverified): the existing vendor types/mod.rs
+patch adds History::retain_indices, removing membership without cloning or
+flattening retained bodies. Bounded age planning, owning-entry attachment
+reindex and candidate publication follow170–171. Other upstream files are
+unchanged; see docs/OLD-HISTORY-MAINTENANCE.md.
+
 Tag-view167 development (unverified): nullable tagEntryIds distinguishes inactive
 from active-empty/refused tag views. The page binds exact names to current
 view/epoch without query/config serialization or remembered-option writes.

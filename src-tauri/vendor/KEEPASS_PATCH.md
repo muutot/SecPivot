@@ -60,6 +60,10 @@ Only these upstream files are changed:
   History::from_entries
   constructs an ordered snapshot list once and strips nested histories, avoiding
   repeated front insertion in the first-party history union.
+  Development169 adds History::retain_indices for index-only in-place history
+  membership removal, preserving retained bodies/order/nesting without cloning.
+  First-party bounded planning and attachment reindex/publication remain required;
+  old-history age maintenance follows170–171 and unified evidence is pending.
   Development163 adds History::try_visit_tags_mut: an iterative tag-only visitor
   preserves snapshot order and existing nested history trees, without exposing
   fields/binaries or reconstructing snapshots through the flattening factory.

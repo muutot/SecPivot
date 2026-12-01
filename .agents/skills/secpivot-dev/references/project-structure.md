@@ -1,3 +1,9 @@
+History-retention169 development (unverified): the existing vendor types/mod.rs
+patch adds History::retain_indices, removing membership without cloning or
+flattening retained bodies. Bounded age planning, owning-entry attachment
+reindex and candidate publication follow170–171. Other upstream files are
+unchanged; see docs/OLD-HISTORY-MAINTENANCE.md.
+
 Tag-view168 development (unverified): toolbar Find adds exact-tag count/check
 children and a disabled empty/refusal row. AppToolbar shares its placeholder,
 accessible name and clear button with the transient tag label; page status uses
