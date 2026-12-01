@@ -3,6 +3,9 @@ import type { AdvancedSearchQuery } from "$lib/utils/entry-search";
 import { advancedSearchInputError } from "$lib/utils/entry-search";
 import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
 
+/** Search range is transient page state, never part of a persisted profile. */
+export type SearchProfileRange = "current" | "database" | "selectedGroup";
+
 /** Snapshot the complete supported query without sharing a mutable scope array. */
 export function copySearchProfileQuery(query: AdvancedSearchQuery): AdvancedSearchQuery {
   return { ...normalizeSearchOptions(query), text: query.text, tags: query.tags ?? "" };

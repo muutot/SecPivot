@@ -10,7 +10,7 @@
     advancedSearchInputError,
   } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
-  import { saveSearchProfile, sortedSearchProfiles } from "$lib/utils/search-profiles";
+  import { saveSearchProfile, sortedSearchProfiles, type SearchProfileRange } from "$lib/utils/search-profiles";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import {
     DEFAULT_SEARCH_OPTIONS,
@@ -26,16 +26,20 @@
   interface Props {
     initialQuery?: AdvancedSearchQuery | null;
     initialProfile?: SavedSearch | null;
-    onapply: (query: AdvancedSearchQuery) => void;
+    initialRange?: SearchProfileRange;
+    selectedGroupName?: string | null;
+    onapply: (query: AdvancedSearchQuery, range: SearchProfileRange) => boolean | void;
     onclear: () => void;
     onclose: () => void;
   }
 
-  let { initialQuery = null, initialProfile = null, onapply, onclear, onclose }: Props = $props();
+  let { initialQuery = null, initialProfile = null, initialRange = "current", selectedGroupName = null, onapply, onclear, onclose }: Props = $props();
 
   // The dialog is mounted per open, so the query is captured once.
   // svelte-ignore state_referenced_locally
   const captured = initialSearchQuery(initialProfile?.query ?? initialQuery, get(appSettings).general.lastUsedSearchOptions);
+  // svelte-ignore state_referenced_locally
+  let range = $state<SearchProfileRange>(initialRange);
   let text = $state(captured?.text ?? "");
   let field = $state<SearchFieldScope>(captured?.field ?? "all");
   let multipleFields = $state(captured.fields !== undefined);
@@ -173,8 +177,8 @@
       tags,
       requireQualityCheck,
     };
+    if (onapply(query, range) === false) return;
     appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
-    onapply(query);
     onclose();
   }
 
@@ -211,6 +215,20 @@
   {onclose}
 >
   {#snippet children()}
+    <div class="block">
+      <span class="label">{t(lang, "search.range")}</span>
+      <RadioGroup size="compact" stretch={false} bind:value={range}
+        options={[
+          { value: "current", label: t(lang, "search.rangeCurrent") },
+          { value: "database", label: t(lang, "search.rangeDatabase") },
+          ...(selectedGroupName === null ? [] : [{ value: "selectedGroup", label: t(lang, "search.rangeSelectedGroup") }]),
+        ]}
+        ariaLabel={t(lang, "search.range")} />
+      {#if range === "selectedGroup" && selectedGroupName !== null}
+        <p class="settings-note">{t(lang, "search.rangeGroupName", { name: selectedGroupName })}</p>
+      {/if}
+      <p class="settings-note">{t(lang, "search.rangeNote")}</p>
+    </div>
     <div class="block">
       <span class="label">{t(lang, "search.scope")}</span>
       <RadioGroup

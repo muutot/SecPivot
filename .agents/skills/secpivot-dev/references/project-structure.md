@@ -1,3 +1,8 @@
+Advanced-search139 development (unverified): transient current/database/selected
+-group ranges stay outside saved query/config schemas. Shared dialog choices
+apply only after the page accepts the captured existing group; refusal keeps the
+draft and last-used options. See docs/ADVANCED-SEARCH-RANGES.md. This next work
+is outside the frozen130–138 batch; no CSS/token is added.
 Search-profile138 development (unverified): dialog/menu sort display copies
 through one locale-aware numeric comparator; persisted order and exact-name
 identity remain independent. Shared MenuItem labels wrap long unbroken names

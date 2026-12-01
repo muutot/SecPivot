@@ -20,7 +20,7 @@
   import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
   import type { EntryColumnState, Language, EntryDuplicationSettings } from "$lib/types/settings";
   import type { SavedSearch } from "$lib/types/settings";
-  import { copySearchProfileQuery, findSearchProfileAction } from "$lib/utils/search-profiles";
+  import { copySearchProfileQuery, findSearchProfileAction, type SearchProfileRange } from "$lib/utils/search-profiles";
   import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
   import { advancedSearchInputError } from "$lib/utils/entry-search";
   import ColumnConfigMenu, {
@@ -209,6 +209,8 @@
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
   let advancedSearchOpen = $state(false);
   let advancedSearchProfile = $state<SavedSearch | null>(null);
+  let advancedSearchRange = $state<SearchProfileRange>("current");
+  let advancedSearchGroupUuid = $state<string | null>(null);
   let selectedGroup = $state<string | null>(null);
   /** Tree selection can follow a result without changing the list's browse scope. */
   let browseGroup = $state<string | null>(null);
@@ -567,6 +569,7 @@
       closeContextMenu();
       advancedSearchOpen = false;
       advancedSearchProfile = null;
+      advancedSearchGroupUuid = null;
       layout.mobileNavOpen = false;
       emergencyIncludePasswords = false;
       if (isTauriRuntime()) void invoke("close_tcato_overlay").catch(() => {});
@@ -3063,10 +3066,28 @@
     else if (id === "db-settings") dbSettingsOpen = true;
   }
 
-  function openAdvancedSearch(profile: SavedSearch | null = null): void {
+  function openAdvancedSearch(profile: SavedSearch | null = null, range: SearchProfileRange = "current"): void {
     if (!currentVault || busy || $fileReloadApplying || isVaultClosePending() || isCommandSurfaceOpen()) return;
+    const groupUuid = selectedGroup && treeIndex?.groupByUuid.has(selectedGroup) ? selectedGroup : null;
+    if (range === "selectedGroup" && groupUuid === null) return;
+    advancedSearchGroupUuid = groupUuid;
+    advancedSearchRange = range;
     advancedSearchProfile = profile ? { name: profile.name, query: copySearchProfileQuery(profile.query) } : null;
     advancedSearchOpen = true;
+  }
+
+  function applyAdvancedSearchRange(query: AdvancedSearchQuery, range: SearchProfileRange, groupUuid: string | null): boolean {
+    if (!currentVault || busy || $fileReloadApplying || isVaultClosePending()) return false;
+    if (advancedSearchInputError(query) || (!isTauriRuntime() && requiresNativeAdvancedSearch(query))) return false;
+    if (range !== "current" && range !== "database" && range !== "selectedGroup") return false;
+    if (range === "selectedGroup" && (!groupUuid || !treeIndex?.groupByUuid.has(groupUuid))) return false;
+    if (range !== "current") {
+      browseGroup = range === "database" ? null : groupUuid;
+      selectedGroup = browseGroup;
+    }
+    search = "";
+    advancedQuery = copySearchProfileQuery(query);
+    return true;
   }
 
   function handleSearchMenuAction(id: string): boolean {
@@ -3574,9 +3595,11 @@
   <AdvancedSearchDialog
     initialQuery={advancedQuery}
     initialProfile={advancedSearchProfile}
-    onapply={(query) => (advancedQuery = query)}
+    initialRange={advancedSearchRange}
+    selectedGroupName={advancedSearchGroupUuid ? treeIndex?.groupByUuid.get(advancedSearchGroupUuid)?.name ?? null : null}
+    onapply={(query, range) => applyAdvancedSearchRange(query, range, advancedSearchGroupUuid)}
     onclear={() => (advancedQuery = null)}
-    onclose={() => { advancedSearchOpen = false; advancedSearchProfile = null; }}
+    onclose={() => { advancedSearchOpen = false; advancedSearchProfile = null; advancedSearchGroupUuid = null; }}
   />
 {/if}
 
