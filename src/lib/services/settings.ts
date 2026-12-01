@@ -231,6 +231,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   entryListShowDerefData: false,
   entryListShowDerefDataAsync: false,
   entryListShowDerefDataAndRefs: true,
+  optimizeForScreenReader: false,
   dataEditorWordWrap: true,
   dataEditorFont: { ...DEFAULT_DATA_EDITOR_FONT },
   fontSizes: { base: 14, secondary: 11, cardTitle: 13, cardPreview: 11 },
@@ -988,6 +989,10 @@ export function normalizeSettings(
       typeof g.showDbMaintenanceResultsDialog === "boolean"
         ? g.showDbMaintenanceResultsDialog
         : fallback.general.showDbMaintenanceResultsDialog,
+    optimizeForScreenReader:
+      typeof g.optimizeForScreenReader === "boolean"
+        ? g.optimizeForScreenReader
+        : fallback.general.optimizeForScreenReader,
     dataEditorWordWrap:
       typeof g.dataEditorWordWrap === "boolean"
         ? g.dataEditorWordWrap

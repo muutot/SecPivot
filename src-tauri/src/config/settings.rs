@@ -452,6 +452,8 @@ pub struct GeneralSettings {
     pub density: DensitySettings,
     #[serde(default = "default_true")]
     pub show_descriptions: bool,
+    /// KeePass UI.OptimizeForScreenReader; manual false does not disable detected readers.
+    pub optimize_for_screen_reader: bool,
     pub font_sizes: FontSizes,
     pub data_editor_word_wrap: bool,
     pub data_editor_font: DataEditorFont,
@@ -624,6 +626,7 @@ impl Default for GeneralSettings {
             custom_themes: Vec::new(),
             density: DensitySettings::default(),
             show_descriptions: true,
+            optimize_for_screen_reader: false,
             font_sizes: FontSizes::default(),
             data_editor_word_wrap: true,
             data_editor_font: DataEditorFont::default(),

@@ -288,6 +288,8 @@ export interface GeneralSettings {
   entryListShowDerefData: boolean;
   entryListShowDerefDataAsync: boolean;
   entryListShowDerefDataAndRefs: boolean;
+  /** KeePass UI.OptimizeForScreenReader; system detection is an independent OR. */
+  optimizeForScreenReader: boolean;
   dataEditorWordWrap: boolean;
   dataEditorFont: DataEditorFont;
   fontSizes: {

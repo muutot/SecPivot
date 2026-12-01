@@ -11,6 +11,9 @@
   } from "$lib/utils/entry-row-layout";
   import { columnLabel } from "$lib/services/columns.svelte";
   import { appSettings } from "$lib/services/settings";
+  import { accessibility } from "$lib/services/accessibility";
+  import { accessibleEntryPages, accessiblePageForIndex } from "$lib/utils/accessible-entry-pages";
+  import Button from "$lib/components/templates/action/Button.svelte";
   import { t } from "$lib/i18n";
   import type { DisplayRow } from "$lib/utils/display-rows";
   import {
@@ -270,6 +273,7 @@
     };
   });
 
+  let entryPagesEl = $state<HTMLElement>();
   let entryHeadEl = $state<HTMLElement>();
   let entryListEl = $state<HTMLDivElement>();
   let entryTableEl = $state<HTMLDivElement>();
@@ -290,6 +294,13 @@
   const renderedGridCols = $derived(manualGridCols ?? autoGridCols ?? entryGridCols);
   const zebraOddIndices = $derived(zebraRowIndices(rows));
   let lastFocusedIndex = $state(0);
+  let accessiblePageIndex = $state(0);
+  let focusGeneration = 0;
+  const screenReaderEnabled = $derived($accessibility.enabled);
+  const accessiblePages = $derived(screenReaderEnabled ? accessibleEntryPages(rows) : []);
+  const accessiblePage = $derived(
+    accessiblePages[Math.min(accessiblePageIndex, Math.max(0, accessiblePages.length - 1))],
+  );
 
   $effect(() => {
     void rows;
@@ -315,10 +326,51 @@
   const separatorHeight = $derived(Math.max(14, Math.round(rowHeight / 2)));
   const rowOffsets = $derived(buildEntryRowOffsets(rows, rowHeight));
   const totalRowHeight = $derived(rowOffsets[rows.length]);
-  const headerHeight = $derived(narrow && !mobileColumns ? 0 : (entryHeadEl?.offsetHeight ?? 0));
-  const virtualRange = $derived(
-    entryRowRange(rowOffsets, scrollTop, viewportHeight - headerHeight, VIRTUAL_OVERSCAN),
+  const headerHeight = $derived(
+    (narrow && !mobileColumns ? 0 : (entryHeadEl?.offsetHeight ?? 0)) +
+      (screenReaderEnabled ? (entryPagesEl?.offsetHeight ?? 0) : 0),
   );
+  const virtualRange = $derived(
+    screenReaderEnabled
+      ? { start: accessiblePage?.start ?? 0, end: accessiblePage?.end ?? 0 }
+      : entryRowRange(rowOffsets, scrollTop, viewportHeight - headerHeight, VIRTUAL_OVERSCAN),
+  );
+  const mountedRowHeight = $derived(
+    screenReaderEnabled
+      ? rowOffsets[virtualRange.end] - rowOffsets[virtualRange.start]
+      : totalRowHeight,
+  );
+  const accessibleGroups = $derived.by(() => {
+    const labels = new Map<string, string>();
+    if (!screenReaderEnabled) return labels;
+    let group = accessiblePage?.groupLabel ?? "";
+    for (let index = virtualRange.start; index < virtualRange.end; index += 1) {
+      const row = rows[index];
+      if (row.kind === "group") group = row.label;
+      else labels.set(row.entry.uuid, group);
+    }
+    return labels;
+  });
+
+  $effect(() => {
+    const sourceRows = rows;
+    const sourceMode = screenReaderEnabled;
+    untrack(() => {
+      const active = typeof document === "undefined" ? null : document.activeElement;
+      const recoverFocus =
+        typeof HTMLElement !== "undefined" &&
+        active instanceof HTMLElement &&
+        entryTableEl?.contains(active) &&
+        active.closest(".entry-row") !== null;
+      focusGeneration += 1;
+      hideRevealedPassword();
+      visiblePasswords.clear();
+      const anchor = Math.max(0, Math.min(rows.length - 1, lastFocusedIndex));
+      accessiblePageIndex = sourceMode ? accessiblePageForIndex(accessiblePages, anchor) : 0;
+      if (recoverFocus)
+        void focusRowAt(anchor, 1, () => rows === sourceRows && screenReaderEnabled === sourceMode);
+    });
+  });
   const virtualRows = $derived(rows.slice(virtualRange.start, virtualRange.end));
   $effect(() => {
     const entries = virtualRows.flatMap((row) => (row.kind === "entry" ? [row.entry] : []));
@@ -333,13 +385,15 @@
     void s.security.hidePasswordsMain;
     untrack(hideRevealedPassword);
   });
-  const topSpacerHeight = $derived(rowOffsets[virtualRange.start]);
+  const topSpacerHeight = $derived(screenReaderEnabled ? 0 : rowOffsets[virtualRange.start]);
   /** Entry-only ordinals for `aria-posinset`: separators are visual, so the
    *  announced position counts focusable options, not physical rows. */
   const entryOrdinals = $derived(
     entryPositions(rows, (row) => (row.kind === "entry" ? row.entry.uuid : null)),
   );
-  const bottomSpacerHeight = $derived(totalRowHeight - rowOffsets[virtualRange.end]);
+  const bottomSpacerHeight = $derived(
+    screenReaderEnabled ? 0 : totalRowHeight - rowOffsets[virtualRange.end],
+  );
 
   let projectionState = $state<EntryListProjectionState>({ values: new Map(), pending: new Set() });
   const projection = new EntryListValuesController({
@@ -435,7 +489,7 @@
 
   $effect(() => {
     const table = entryTableEl;
-    const maxScrollTop = Math.max(0, totalRowHeight + headerHeight - viewportHeight);
+    const maxScrollTop = Math.max(0, mountedRowHeight + headerHeight - viewportHeight);
     if (!table) return;
     const nextScrollTop = Math.min(table.scrollTop, maxScrollTop);
     if (table.scrollTop !== nextScrollTop) table.scrollTop = nextScrollTop;
@@ -464,6 +518,7 @@
   let endColumnGesture: (() => void) | null = null;
 
   onDestroy(() => {
+    focusGeneration += 1;
     endColumnGesture?.();
     endColumnGesture = null;
   });
@@ -601,6 +656,10 @@
   function handleListScroll(event: Event): void {
     const container = event.currentTarget as HTMLDivElement;
     const nextScrollTop = container.scrollTop;
+    if (screenReaderEnabled) {
+      scrollTop = nextScrollTop;
+      return;
+    }
     const nextRange = entryRowRange(
       rowOffsets,
       nextScrollTop,
@@ -629,28 +688,72 @@
     if (rows.length === 0 || !entryTableEl || !whenCurrent()) return;
     const sourceRows = rows;
     const sourceTable = entryTableEl;
-    let targetIndex = Math.max(0, Math.min(rows.length - 1, index));
-    const resolved = findNearestEntryIndex(rows, targetIndex, direction);
-    if (resolved === null) return;
-    targetIndex = resolved;
-    const itemTop = rowOffsets[targetIndex];
-    const itemBottom = rowOffsets[targetIndex + 1];
-    const visibleHeight = Math.max(0, (viewportHeight || entryTableEl.clientHeight) - headerHeight);
-    let nextScrollTop = entryTableEl.scrollTop;
-    if (itemTop < nextScrollTop) {
-      nextScrollTop = itemTop;
-    } else if (itemBottom > nextScrollTop + visibleHeight) {
-      nextScrollTop = itemBottom - visibleHeight;
+    const sourceMode = screenReaderEnabled;
+    const generation = ++focusGeneration;
+    const current = (): boolean =>
+      generation === focusGeneration &&
+      whenCurrent() &&
+      rows === sourceRows &&
+      entryTableEl === sourceTable &&
+      screenReaderEnabled === sourceMode;
+    const targetIndex = findNearestEntryIndex(
+      rows,
+      Math.max(0, Math.min(rows.length - 1, index)),
+      direction,
+    );
+    if (targetIndex === null) return;
+    if (sourceMode) {
+      const targetPage = accessiblePageForIndex(accessiblePages, targetIndex);
+      if (targetPage !== accessiblePageIndex) {
+        hideRevealedPassword();
+        visiblePasswords.clear();
+        accessiblePageIndex = targetPage;
+        entryTableEl.scrollTop = 0;
+        scrollTop = 0;
+      }
+      await tick();
+      if (!current()) return;
     }
-
-    entryTableEl.scrollTop = nextScrollTop;
+    const pageTop = sourceMode ? rowOffsets[virtualRange.start] : 0;
+    const itemTop = rowOffsets[targetIndex] - pageTop;
+    const itemBottom = rowOffsets[targetIndex + 1] - pageTop;
+    const visibleHeight = Math.max(0, (viewportHeight || sourceTable.clientHeight) - headerHeight);
+    let nextScrollTop = sourceTable.scrollTop;
+    if (itemTop < nextScrollTop) nextScrollTop = itemTop;
+    else if (itemBottom > nextScrollTop + visibleHeight) nextScrollTop = itemBottom - visibleHeight;
+    sourceTable.scrollTop = nextScrollTop;
     scrollTop = nextScrollTop;
     lastFocusedIndex = targetIndex;
     await tick();
-    if (!whenCurrent() || rows !== sourceRows || entryTableEl !== sourceTable) return;
-    entryTableEl
-      ?.querySelector<HTMLElement>(`[data-entry-index="${targetIndex}"]`)
+    if (!current()) return;
+    sourceTable
+      .querySelector<HTMLElement>(`[data-entry-index="${targetIndex}"]`)
       ?.focus({ preventScroll: true });
+  }
+
+  function changeAccessiblePage(direction: 1 | -1): void {
+    if (searchPending) return;
+    const page = accessiblePages[accessiblePageIndex + direction];
+    if (page) void focusRowAt(page.start, 1);
+  }
+
+  function accessibleRowLabel(entry: VaultEntry): string | undefined {
+    if (!screenReaderEnabled) return undefined;
+    return [
+      projectedText(entry, "title") || t(lang, "common.untitled"),
+      accessibleGroups.get(entry.uuid),
+      entry.expired ? t(lang, "table.expired") : "",
+      selectedUuids.has(entry.uuid) ? t(lang, "table.selected") : "",
+      t(lang, "table.openEntryHint"),
+    ]
+      .filter(Boolean)
+      .join(" — ");
+  }
+
+  function accessibleActionLabel(entry: VaultEntry, action: string): string {
+    return screenReaderEnabled
+      ? action + " — " + (projectedText(entry, "title") || t(lang, "common.untitled"))
+      : action;
   }
 
   /** Focus current quick-find results, including the empty list. */
@@ -702,6 +805,19 @@
       onselectall();
       return;
     }
+    if (
+      screenReaderEnabled &&
+      (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      onentrycontextmenu(new MouseEvent("contextmenu"), entry, {
+        x: rect.left + Math.min(24, rect.width / 2),
+        y: rect.top + Math.min(24, rect.height / 2),
+      });
+      return;
+    }
     // Inline controls keep their own activation/navigation. In particular,
     // native button Enter must not also select the surrounding entry row.
     if (event.target !== event.currentTarget) return;
@@ -741,6 +857,32 @@
   }
 </script>
 
+{#snippet entryTitle(entry: VaultEntry)}
+  {#if screenReaderEnabled}
+    <button
+      class="entry-title-button"
+      type="button"
+      aria-label={accessibleActionLabel(entry, t(lang, "table.openEntry"))}
+      onclick={(event) => {
+        event.stopPropagation();
+        onselectentry(entry);
+      }}
+    >
+      <span class="entry-row-title" title={entry.expired ? t(lang, "table.expired") : undefined}>
+        {projectedText(entry, "title") || t(lang, "common.untitled")}{#if entry.expired}
+          <span class="expired-flag">{t(lang, "table.expired")}</span>
+        {/if}
+      </span>
+    </button>
+  {:else}
+    <span class="entry-row-title" title={entry.expired ? t(lang, "table.expired") : undefined}>
+      {projectedText(entry, "title") || t(lang, "common.untitled")}{#if entry.expired}
+        <span class="expired-flag">{t(lang, "table.expired")}</span>
+      {/if}
+    </span>
+  {/if}
+{/snippet}
+
 <div
   class="entry-table"
   class:show-cols={mobileColumns}
@@ -752,9 +894,35 @@
   bind:this={entryTableEl}
   onscroll={handleListScroll}
 >
+  {#if screenReaderEnabled}
+    <nav
+      class="entry-list-pages"
+      aria-label={t(lang, "table.accessiblePages")}
+      bind:this={entryPagesEl}
+    >
+      <Button
+        variant="action"
+        disabled={searchPending || accessiblePageIndex === 0}
+        onclick={() => changeAccessiblePage(-1)}>{t(lang, "table.previousPage")}</Button
+      >
+      <span role="status" aria-live="polite" aria-atomic="true">
+        {t(lang, "table.entryPage", {
+          first: accessiblePage?.firstEntry ?? 0,
+          last: accessiblePage?.lastEntry ?? 0,
+          total: entryCount,
+          selected: selectedUuids.size,
+        })}
+      </span>
+      <Button
+        variant="action"
+        disabled={searchPending || accessiblePageIndex >= accessiblePages.length - 1}
+        onclick={() => changeAccessiblePage(1)}>{t(lang, "table.nextPage")}</Button
+      >
+    </nav>
+  {/if}
   <div
     class="entry-table-head"
-    role="row"
+    role={screenReaderEnabled ? "group" : "row"}
     tabindex="-1"
     oncontextmenu={(event) => oncolumncontextmenu(event, eventPoint(event))}
     onpointerdown={(e) => startPress(e, (event, point) => oncolumncontextmenu(event, point))}
@@ -782,6 +950,13 @@
             if (col.sortable) oncyclesort(col.id);
           }}
           title={col.sortable ? t(lang, "table.sortCycle") : t(lang, "table.reorderOnly")}
+          aria-label={screenReaderEnabled
+            ? columnLabel(lang, col.id, col.label) +
+              (sortCol === col.id
+                ? " — " +
+                  t(lang, sortDir === "asc" ? "table.sortAscending" : "table.sortDescending")
+                : "")
+            : undefined}
         >
           <span class="head-label">{columnLabel(lang, col.id, col.label)}</span>
           {#if sortCol === col.id}
@@ -800,13 +975,14 @@
     <div class="head-actions"></div>
   </div>
 
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (Both list modes retain the quick-find focus destination.) -->
   <div
     class="entry-list"
-    role="listbox"
+    role={screenReaderEnabled ? "list" : "listbox"}
     aria-label={t(lang, "table.listLabel")}
-    aria-multiselectable="true"
+    aria-multiselectable={screenReaderEnabled ? undefined : true}
     aria-busy={searchPending}
-    tabindex="-1"
+    tabindex={screenReaderEnabled ? 0 : -1}
     bind:this={entryListEl}
     oncontextmenu={(event) => onblankcontextmenu(event, eventPoint(event))}
     onpointerdown={(e) => startPress(e, (event, point) => onblankcontextmenu(event, point))}
@@ -855,6 +1031,7 @@
             ></span>
           </div>
         {:else}
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (Accessible list items receive programmatic focus; option mode remains keyboard navigable.) -->
           <div
             class="entry-row"
             class:selected={selectedUuids.has(row.entry.uuid)}
@@ -863,11 +1040,12 @@
             style:--row-color={row.entry.color ?? "transparent"}
             style:--row-fg={row.entry.foregroundColor}
             data-entry-index={rowIndex}
-            role="option"
-            aria-selected={selectedUuids.has(row.entry.uuid)}
+            role={screenReaderEnabled ? "listitem" : "option"}
+            aria-label={accessibleRowLabel(row.entry)}
+            aria-selected={screenReaderEnabled ? undefined : selectedUuids.has(row.entry.uuid)}
             aria-posinset={entryOrdinals.get(row.entry.uuid) ?? rowIndex + 1}
             aria-setsize={entryCount}
-            tabindex="0"
+            tabindex={screenReaderEnabled ? -1 : 0}
             draggable="true"
             onfocus={() => (lastFocusedIndex = rowIndex)}
             ondragstart={(event) => startEntryDrag(event, row.entry)}
@@ -904,14 +1082,7 @@
             </span>
             <span class="mobile-entry-summary">
               <span class="entry-row-main">
-                <span
-                  class="entry-row-title"
-                  title={row.entry.expired ? t(lang, "table.expired") : undefined}
-                  >{projectedText(row.entry, "title") ||
-                    t(lang, "common.untitled")}{#if row.entry.expired}
-                    <span class="expired-flag">{t(lang, "table.expired")}</span>
-                  {/if}</span
-                >
+                {@render entryTitle(row.entry)}
                 {#if showDescriptions}
                   {@const description = projectedDescription(row.entry)}
                   {#if description}
@@ -924,14 +1095,7 @@
               {#if col.id === "title"}
                 <span class="entry-row-col col-title">
                   <div class="entry-row-main">
-                    <span
-                      class="entry-row-title"
-                      title={row.entry.expired ? t(lang, "table.expired") : undefined}
-                      >{projectedText(row.entry, "title") ||
-                        t(lang, "common.untitled")}{#if row.entry.expired}
-                        <span class="expired-flag">{t(lang, "table.expired")}</span>
-                      {/if}</span
-                    >
+                    {@render entryTitle(row.entry)}
                     {#if showDescriptions}
                       {@const description = projectedDescription(row.entry)}
                       {#if description}
@@ -957,6 +1121,13 @@
                   role="button"
                   tabindex="0"
                   title={revealed ? t(lang, "table.hidePassword") : t(lang, "table.showPassword")}
+                  aria-label={screenReaderEnabled
+                    ? accessibleActionLabel(
+                        row.entry,
+                        t(lang, revealed ? "table.hidePassword" : "table.showPassword"),
+                      )
+                    : undefined}
+                  aria-pressed={screenReaderEnabled ? revealed : undefined}
                   onclick={(event) => {
                     event.stopPropagation();
                     void toggleRevealPassword(row.entry);
@@ -997,9 +1168,10 @@
                 class="row-btn"
                 class:star-active={row.entry.favorite}
                 title={row.entry.favorite ? t(lang, "menu.unfavorite") : t(lang, "menu.favorite")}
-                aria-label={row.entry.favorite
-                  ? t(lang, "menu.unfavorite")
-                  : t(lang, "menu.favorite")}
+                aria-label={accessibleActionLabel(
+                  row.entry,
+                  row.entry.favorite ? t(lang, "menu.unfavorite") : t(lang, "menu.favorite"),
+                )}
                 onclick={(event) => {
                   event.stopPropagation();
                   onfavorite(row.entry);
@@ -1010,7 +1182,7 @@
               <button
                 class="row-btn"
                 title={t(lang, "menu.copyUsername")}
-                aria-label={t(lang, "menu.copyUsername")}
+                aria-label={accessibleActionLabel(row.entry, t(lang, "menu.copyUsername"))}
                 onclick={(event) => {
                   event.stopPropagation();
                   oncopyusername(row.entry);
@@ -1021,7 +1193,7 @@
               <button
                 class="row-btn"
                 title={t(lang, "menu.copyPassword")}
-                aria-label={t(lang, "menu.copyPassword")}
+                aria-label={accessibleActionLabel(row.entry, t(lang, "menu.copyPassword"))}
                 onclick={(event) => {
                   event.stopPropagation();
                   oncopypassword(row.entry);
@@ -1044,6 +1216,30 @@
 </div>
 
 <style>
+  .entry-list-pages {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px 6px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: var(--font-size-secondary, 11px);
+  }
+
+  .entry-title-button {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
   .entry-table {
     display: flex;
     flex-direction: column;

@@ -498,3 +498,11 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 7. ✅ **URL overrides**：全局模板、内置/自定义协议规则与原生打开链路已接入。**Auto-Type inter-key delay** 已因当前 Windows 后端不支持列入不实现项，不再作为占位开关的待办。
 
 不建议实现：Policy 强制策略（会把个人用户锁死）、Secure desktop（高风险高成本）、纯 UI 无行为的占位开关。
+
+## 读屏优化（67–69，开发封存待验证）
+
+KeePass UI.OptimizeForScreenReader 的默认 false 与系统 SPI_GETSCREENREADER 的独立 OR 已接入。SecPivot 外观显示页复用 SettingToggleCard；检测到系统读屏时说明强制有效状态，手动开关仍保存原偏好。失败查询不覆盖最近的成功观察，native只对main返回 bool/null，不修改系统设置。非Windows/浏览器/移动端仅手动模式。
+
+Web原生增强采用100条稳定分页，避免窗口虚拟化让读屏缺失离屏条目。保留原列与顺序、选择、拖动、遮蔽/显式显示、原操作和焦点来源守卫；分隔行不计数，跨页中间组仍提供上下文。当前页使用 list/listitem 与原生打开按钮，让原收藏/复制按钮在可访问树中可达。分页状态仅播报条目/选择数量；名称使用已显示标题/分组，未添加密码/OTP实时播报。箭头/Home/End/Quick Find 自动切页，迟到的焦点回复按rows/table/mode/generation拒绝。
+
+这是尚未统一验证的开发结果。真实Narrator/NVDA/WebView、Windows状态更新、Android/TalkBack和大库表现未证明；完整KeePass窗口控件排序/其他表面无障碍仍需独立对照。

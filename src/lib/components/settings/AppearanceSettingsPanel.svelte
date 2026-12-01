@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appSettings, isHexColor, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { invoke } from "@tauri-apps/api/core";
+  import { accessibility } from "$lib/services/accessibility";
   import { t } from "$lib/i18n";
   import type {
     EscapeAction,
@@ -818,6 +819,15 @@
 
   {#if section === "display"}
     <DataEditorSettings />
+    <SettingToggleCard
+      icon="eye"
+      label={t(lang, "settings.optimizeForScreenReader")}
+      description={$accessibility.systemActive
+        ? t(lang, "settings.optimizeForScreenReaderDetected")
+        : t(lang, "settings.optimizeForScreenReaderDesc")}
+      checked={general.optimizeForScreenReader}
+      onchange={(checked) => change("optimizeForScreenReader", checked)}
+    />
     {#each entryListDerefKeys as key}
       <SettingToggleCard
         icon="link"

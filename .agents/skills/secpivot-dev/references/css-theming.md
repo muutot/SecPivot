@@ -801,3 +801,7 @@ Six actual-component previews cover light/dark/custom at1280/320px, all eight
 flag combinations, real Space toggles, synthetic persistence and containment.
 Native grayscale derives only from the existing RGBA asset with alpha retained.
 Real Windows/WebView/tray lifecycle remains unverified.
+
+## Stable accessibility entry pages
+
+The67–69 theme-token gate reuses SettingToggleCard/Toggle and action Button. EntryTable's small entry-list-pages strip uses existing --border-color, --text-secondary and --font-size-secondary; compact3px/6px padding and4px gap allow wrapping at narrow widths. The entry-title-button resets native chrome to transparent/inherited typography inside the existing title structure, preserving descriptions, columns, density, selection and global focus outline. Effective screen-reader mode renders a stable100-entry list with exposed native actions; normal virtual-window rendering stays on the same rows and styles. No new theme token aliases or palette literals are added. Actual three-theme/320px and accessibility-tree preview is pending unified verification.

@@ -646,6 +646,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_config,
             commands::tray_preferences_supported,
+            commands::screen_reader_active,
             commands::validate_autotype_abort_windows,
             #[cfg(desktop)]
             window_search::consume_window_search_focus,

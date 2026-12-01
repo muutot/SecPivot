@@ -15,6 +15,7 @@ mod char_picker;
 #[cfg(desktop)]
 pub(crate) use self::char_picker::*;
 
+pub(crate) mod accessibility;
 #[cfg(desktop)]
 mod autotype_otp;
 #[cfg(desktop)]
@@ -52,6 +53,7 @@ pub(crate) mod window;
 #[cfg(desktop)]
 pub(crate) mod window_copy;
 
+pub(crate) use self::accessibility::*;
 #[cfg(desktop)]
 pub(crate) use self::autotype_otp::*;
 #[cfg(desktop)]

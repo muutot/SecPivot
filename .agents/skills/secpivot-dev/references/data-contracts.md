@@ -2817,3 +2817,7 @@ refuses. No file, provider, generic environment, command or new IPC is introduce
 The existing windows-sys0.59 Shell feature is enabled; both locks stay unchanged.
 
 Fixed25–30 composite evidence covers885 frontend tests (883/885 initially;673 affected checks pass with35 unchanged dependency-closure files retained),1316 native tests (1315/1316 initially; the original100ms URI oracle passes alone),ACL2,20 complete-production synthetic tray/path controls,132 real KeePassLib lexical projections and6 actual-component theme/width previews. Type/build/contracts, relevant fixtures and Clippy pass. Retained failures are not represented as a single green verify. Real Windows/WebView/tray/system-folder/input, Android/provider, full SprEngine and process erasure remain unverified.
+
+## Screen-reader preference and observation
+
+GeneralSettings.optimizeForScreenReader / native optimize_for_screen_reader defaults false. The TS normalizer accepts only boolean and preserves the caller fallback for missing/malformed input; native container defaults preserve older configs. It follows the existing general settings save/reload path. screen_reader_active accepts the injected main WebviewWindow only, returns Result<Option<bool>,String>, and reads one Windows SPI_GETSCREENREADER BOOL with flags0. Null means unsupported/failed observation, not false. No detected state is persisted. services/accessibility.ts combines the saved manual preference OR last successful observation while subscribed. These67–69 changes are developed, not yet batch-verified.
