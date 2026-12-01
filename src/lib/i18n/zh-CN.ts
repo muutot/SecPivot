@@ -42,7 +42,22 @@ export const zhCN = {
   "database.exportPostShowDesc":
     "在桌面文件管理器中定位已完成的本地导出文件。取消或失败的导出不会打开。",
   "page.exportPostActionFailed": "文件已导出，但打开或显示文件失败。",
-  "database.exportParentGroups": "XML 导出包含父分组",
+  "database.exportParentGroups": "按范围导出包含父分组",
+  "database.exportMasterKeySpec": "指定独立的导出主密钥",
+  "database.exportMasterKeySpecDesc":
+    "加密 KDBX 导出可为副本选择密码或已有密钥文件；关闭时沿用当前数据库的密钥。",
+  "menu.exportKdbx": "导出加密 KeePass KDBX",
+  "kdbxExport.description":
+    "将所选内容导出为加密 KDBX4 副本，保留当前数据库及其凭据。使用独立密钥文件时，请保留该文件以重新打开副本。",
+  "kdbxExport.password": "导出密码",
+  "kdbxExport.keyfileFailed": "无法选择导出密钥文件。",
+  "kdbxExport.exported": "已导出加密 KDBX",
+  "kdbxExport.openDestination":
+    "请选择其他目标。导出不能覆盖已打开的数据库、本地镜像或所选导出密钥文件。",
+  "kdbxExport.invalidDestination":
+    "请选择现有文件夹内的普通本地文件，此导出不支持符号链接或文档 URI。",
+  "kdbxExport.invalidKey": "导出密码或密钥文件无法使用，未写入输出文件。",
+  "kdbxExport.failed": "加密导出失败，当前数据库及其密钥已保留。",
   "database.exportParentGroupsDesc": "保留所导出分组或条目的完整路径；父分组只包含所选内容。",
   "exportScope.label": "导出范围",
   "exportScope.all": "整个数据库",

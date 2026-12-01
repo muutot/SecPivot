@@ -46,7 +46,23 @@ export const en: Record<I18nKey, string> = {
   "database.exportPostShowDesc":
     "Reveal a completed local export in the desktop file manager. Cancelled or failed exports do not open it.",
   "page.exportPostActionFailed": "The file was exported, but opening or showing it failed.",
-  "database.exportParentGroups": "Include parent groups in XML exports",
+  "database.exportParentGroups": "Include parent groups in scoped exports",
+  "database.exportMasterKeySpec": "Choose a separate export master key",
+  "database.exportMasterKeySpecDesc":
+    "For encrypted KDBX exports, choose a password or existing keyfile for the output copy. Otherwise use the open database's current key.",
+  "menu.exportKdbx": "Export encrypted KeePass KDBX",
+  "kdbxExport.description":
+    "Export the selected content as an encrypted KDBX4 copy. The open database and its credentials are preserved. Keep any chosen output keyfile to reopen the copy.",
+  "kdbxExport.password": "Export password",
+  "kdbxExport.keyfileFailed": "Could not select the export keyfile.",
+  "kdbxExport.exported": "Encrypted KDBX exported",
+  "kdbxExport.openDestination":
+    "Choose another destination. An export cannot replace an open database, its local mirror or the selected output keyfile.",
+  "kdbxExport.invalidDestination":
+    "Choose a regular local file in an existing folder. Symbolic links and document URIs are not supported for this export.",
+  "kdbxExport.invalidKey":
+    "The export password or keyfile could not be used. No output was written.",
+  "kdbxExport.failed": "Encrypted export failed. The open database and its key were preserved.",
   "database.exportParentGroupsDesc":
     "Preserve the path to the exported groups or entries. Parent groups include only the selected content.",
   "exportScope.label": "Export scope",

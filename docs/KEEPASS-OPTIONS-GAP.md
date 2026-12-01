@@ -589,4 +589,21 @@ as a local privacy enhancement; metadata and literal references retain the
 limits documented in `SCOPED-XML-EXPORT.md`. View/epoch/settings/worker guards
 refuse stale or cancelled preparation. Native, production frontend, official
 oracle and visual checks are pending unified validation. Broad XML/platform
-TODOs remain partial. ExportMasterKeySpec remains independent and unimplemented.
+TODOs remain partial. ExportMasterKeySpec is implemented separately in the
+88–90 development overlay below and remains unverified.
+
+## Encrypted export and ExportMasterKeySpec (88–90 development, unverified)
+
+Defaults.ExportMasterKeySpec=false maps to database.exportMasterKeySpec.
+The desktop encrypted KDBX menu uses the XML scope/parent-group rules and
+supports the session key or a separately entered password/existing keyfile.
+Passwords remain transient; native uses the guarded command type and copies
+the database for KDBX4.1 serialization, preserving loaded cipher/KDF/compression
+and changing only the output copy's key-change timestamp. Open local database,
+SaveLocal mirror and selected output-keyfile destinations are reserved under
+the active/registry locks through writing. Caller/source/settings guards precede
+keyfile acquisition, KDF and publication; output credentials drop before saved
+post-export actions. Complete production-body, config, native/source-invariance,
+official reopen and theme/narrow checks are pending the sole verifier. This
+does not complete real platform/provider, foreign metadata or full client
+semantics. See docs/ENCRYPTED-KDBX-EXPORT.md for the exact contract.

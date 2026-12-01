@@ -1,3 +1,10 @@
+Encrypted export88–90 development (unverified): KdbxExportDialog reuses the
+existing ModalShell, Select, SettingToggleCard, MasterPasswordFields, Button and
+Feedback. Scoped layout uses canonical8px/6px gaps and shared text-secondary /
+font-size-secondary tokens, with wrapping keyfile controls. The database option
+adds no CSS. Theme-token reuse has been reviewed; actual multilingual three-theme
+1280/320px rendering is pending the sole verifier.
+
 Keyboard layout batches64–66 development (unverified): the Auto-Type option uses the canonical SettingToggleCard/keyboard icon, existing compact label/description and shared toggle. It adds no CSS, metrics, palette, font or theme token. Native capability controls availability. Theme-token reuse has been applied; actual light/dark/custom1280/320px component rendering remains pending and source markup alone is not proof.
 
 Window actions batches61–63 development (unverified): the new Appearance Window option reuses SettingToggleCard with its existing minimize icon, label, wrapping description and toggle. No scoped CSS, theme token, metric, font or surface is introduced. Preserve the compact existing panel hierarchy during integration. Canonical shared control reuse is the theme-token gate; actual light/dark/custom1280/320px component inspection remains pending and cannot be inferred from source reuse.

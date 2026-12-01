@@ -1,6 +1,12 @@
 import { writable, get } from "svelte/store";
 import { invoke } from "@tauri-apps/api/core";
-import { isAndroid, isTauriRuntime, appSettings, RECENT_FILES_MAX } from "$lib/services/settings";
+import {
+  isAndroid,
+  isMobile,
+  isTauriRuntime,
+  appSettings,
+  RECENT_FILES_MAX,
+} from "$lib/services/settings";
 import type {
   VaultState,
   QuickFindResult,
@@ -236,6 +242,12 @@ interface VaultStore {
     includePasswords?: boolean,
     whenCurrent?: () => boolean,
     scope?: import("$lib/types/vault").XmlExportScope,
+  ) => Promise<{ postActionFailed: boolean }>;
+  exportKdbx: (
+    path: string,
+    scope: import("$lib/types/vault").XmlExportScope,
+    key: { password: string; keyfile: string | null } | null,
+    whenCurrent?: () => boolean,
   ) => Promise<{ postActionFailed: boolean }>;
   restoreEntryVersion: (uuid: string, selection: HistorySelection) => Promise<VaultState>;
   totpCode: (uuid: string) => Promise<TotpCode>;
@@ -1899,6 +1911,42 @@ export const vault: VaultStore = {
     );
     if (!admitted()) throw new Error("EXPORT_CANCELLED");
     return result;
+  },
+
+  async exportKdbx(
+    path: string,
+    scope: import("$lib/types/vault").XmlExportScope,
+    key: { password: string; keyfile: string | null } | null,
+    whenCurrent?: () => boolean,
+  ): Promise<{ postActionFailed: boolean }> {
+    if (!isTauriRuntime() || isMobile()) throw browserUnsupported("menu.exportKdbx");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const exportScope =
+      scope.kind === "entries" ? { ...scope, uuids: [...scope.uuids] } : { ...scope };
+    let outputKey = key ? { password: key.password, keyfile: key.keyfile } : null;
+    const admitted = () =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
+    try {
+      if (!admitted()) throw new Error("EXPORT_CANCELLED");
+      await appSettings.flush(true);
+      if (!admitted()) throw new Error("EXPORT_CANCELLED");
+      const result = await invokeSession<{ postActionFailed: boolean }>(
+        "export_kdbx",
+        { path, scope: exportScope, key: outputKey },
+        sessionId,
+      );
+      if (!admitted()) throw new Error("EXPORT_CANCELLED");
+      return result;
+    } finally {
+      if (outputKey) {
+        outputKey.password = "";
+        outputKey.keyfile = null;
+      }
+      outputKey = null;
+    }
   },
 
   async copyEntriesExchange(uuids: string[], encrypt: boolean): Promise<number> {

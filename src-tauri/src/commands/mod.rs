@@ -28,6 +28,8 @@ mod credentials;
 pub(crate) mod entries;
 pub(crate) mod entry_list;
 pub(crate) mod entry_save;
+#[cfg(desktop)]
+pub(crate) mod export_kdbx;
 pub(crate) mod favicon;
 pub(crate) mod groups;
 pub(crate) mod history_properties;
@@ -66,6 +68,8 @@ pub(crate) use self::credential::*;
 pub(crate) use self::entries::*;
 pub(crate) use self::entry_list::*;
 pub(crate) use self::entry_save::*;
+#[cfg(desktop)]
+pub(crate) use self::export_kdbx::*;
 pub(crate) use self::favicon::*;
 pub(crate) use self::groups::*;
 pub(crate) use self::history_properties::*;

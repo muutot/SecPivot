@@ -2,6 +2,17 @@ Vault legacy reload/download/merge convenience wrappers and their needed vault r
 
 # Project Structure and Runtime Surfaces
 
+Encrypted export88–90 development: KdbxExportDialog owns transient output-key
+inputs and scope selection; page owns source/view/epoch/draft/picker admission
+and result messages. vault.exportKdbx owns copied wire scope/key and strict
+settings flush. commands/export_kdbx owns guarded IPC/password/worker admission
+and post actions; vault/encrypted_export owns key/database-copy serialization,
+export_destination owns local path reservations, and sessions.with_export_session
+holds active/registry locks for all open source/mirror paths through writing.
+Vendor types/mod.rs shares consuming copy cleanup for XML and KDBX. No new
+dependency or mobile command is introduced. Unified verification is pending;
+see docs/ENCRYPTED-KDBX-EXPORT.md for limitations.
+
 43–60 integration retains25–30 tray flags/defaults/strict boolean normalization and the nonsecret TrayPreferences getter. tray_preferences is a compatibility facade to the one tray_settings runtime; the earlier500ms observer is replaced by one Windows visibility hook. The original prepare_hide/finish_hide reservation, configuration-read refusal and successful-only cache are retained, without a mutex across Tauri APIs. These extensions and all43–60 feature behavior remain pending unified verification.
 
 System-lock batches82–84 development (unverified): system_lock/worker.rs owns

@@ -207,6 +207,8 @@ export function buildBlankMenuItems({
 
 /** Options for {@link buildToolbarMenuItems}. */
 export type ToolbarMenuInput = {
+  /** Encrypted native export is available only in the desktop window. */
+  canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
   detailVisible: boolean;
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
@@ -250,10 +252,16 @@ function importItems(locale: Language): ContextMenuItem[] {
 }
 
 /** Export targets as a cascade child list of the toolbar ⋯ menu. */
-function exportItems(locale: Language): ContextMenuItem[] {
+function exportItems(locale: Language, canExportKdbx: boolean): ContextMenuItem[] {
   return [
     { id: "export-csv", label: t(locale, "menu.exportCsv"), icon: "download" },
     { id: "export-xml", label: t(locale, "menu.exportXml"), icon: "download" },
+    {
+      id: "export-kdbx",
+      label: t(locale, "menu.exportKdbx"),
+      icon: "lock",
+      disabled: !canExportKdbx,
+    },
     { id: "export-emergency", label: t(locale, "menu.exportEmergency"), icon: "download" },
   ];
 }
@@ -262,6 +270,7 @@ function exportItems(locale: Language): ContextMenuItem[] {
  *  maintenance and settings. When `toolbarItems` is provided, items pinned
  *  to the toolbar (true) are omitted from the overflow to avoid duplication. */
 export function buildToolbarMenuItems({
+  canExportKdbx = false,
   detailVisible,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
@@ -336,7 +345,7 @@ export function buildToolbarMenuItems({
       id: "export",
       label: t(locale, "menu.export"),
       icon: "download",
-      children: exportItems(locale),
+      children: exportItems(locale, canExportKdbx),
     },
     { id: "expired-entries", label: t(locale, "menu.expired"), icon: "clock" },
     { id: "large-entries", label: t(locale, "menu.largeEntries"), icon: "database" },

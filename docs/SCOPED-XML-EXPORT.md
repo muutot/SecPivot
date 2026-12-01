@@ -77,7 +77,8 @@ the intended validation, alongside native synthetic KDBX, production frontend
 handlers, config persistence, cancellation and theme/narrow-window rendering.
 
 `Defaults.ExportMasterKeySpec` requests a separate output master key for export
-formats that support encryption. It is independent and remains unimplemented.
+formats that support encryption. It is independent and is now connected in the
+unverified encrypted KDBX development overlay; see `ENCRYPTED-KDBX-EXPORT.md`.
 Real Windows/WebView selectors, Android/provider output, full foreign metadata
 semantics and complete cross-client interoperability remain open. Keep the
 existing broad XML TODO partial until its entire wording has evidence.

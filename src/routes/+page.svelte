@@ -111,6 +111,7 @@
   import FileReloadMonitor from "$lib/components/FileReloadMonitor.svelte";
   import BitwardenImportSettingsDialog from "$lib/components/BitwardenImportSettingsDialog.svelte";
   import XmlExportDialog from "$lib/components/XmlExportDialog.svelte";
+  import KdbxExportDialog from "$lib/components/KdbxExportDialog.svelte";
   import type { XmlExportScope } from "$lib/types/vault";
   import LockScreen from "$lib/components/LockScreen.svelte";
   import GroupTree from "$lib/components/GroupTree.svelte";
@@ -249,12 +250,15 @@
     busy: boolean;
   }
   let xmlExportDraft = $state<XmlExportDraft | null>(null);
+  let kdbxExportDraft = $state<XmlExportDraft | null>(null);
   $effect(() => {
     void currentVault;
     void currentVaultEpoch;
     void $vaultClosePending;
     const draft = xmlExportDraft;
     if (draft && !xmlExportCurrent(draft)) xmlExportDraft = null;
+    const encryptedDraft = kdbxExportDraft;
+    if (encryptedDraft && !kdbxExportCurrent(encryptedDraft)) kdbxExportDraft = null;
   });
   let bitwardenPrompt = $state<{
     view: SessionViewToken;
@@ -474,6 +478,7 @@
       }
       if (!value) {
         xmlExportDraft = null;
+        kdbxExportDraft = null;
         selection.selectedEntry = null;
         selection.selectedUuids = new Set();
         selection.selectionAnchor = null;
@@ -499,6 +504,7 @@
       activeSessionId = value;
       sessionView.activate(value);
       xmlExportDraft = null;
+      kdbxExportDraft = null;
       finishBitwardenPrompt(null);
       const view = sessionView.capture();
       if (view) void notifyExpiredEntries(view);
@@ -598,6 +604,7 @@
       if (windowResizeTimer) clearTimeout(windowResizeTimer);
       sessionView.activate(null);
       xmlExportDraft = null;
+      kdbxExportDraft = null;
       finishBitwardenPrompt(null);
     };
   });
@@ -1300,7 +1307,8 @@
       busy ||
       $fileReloadApplying ||
       isVaultClosePending() ||
-      xmlExportDraft
+      xmlExportDraft ||
+      kdbxExportDraft
     )
       return;
     const view = sessionView.capture();
@@ -1413,6 +1421,112 @@
         return;
       if (whenCurrent())
         flash(t(settings.general.language, "page.exportFailed", { e: String(e) }), "error");
+    }
+  }
+
+  function handleExportKdbx(): void {
+    if (
+      !currentVault ||
+      busy ||
+      $fileReloadApplying ||
+      isVaultClosePending() ||
+      xmlExportDraft ||
+      kdbxExportDraft ||
+      isTcatoOverlay ||
+      !isTauriRuntime() ||
+      isMobile()
+    )
+      return;
+    const view = sessionView.capture();
+    if (!view) return;
+    kdbxExportDraft = {
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      groupUuid: browseGroup && treeIndex?.groupByUuid.has(browseGroup) ? browseGroup : null,
+      selectedUuids: [...selection.selectedUuids].filter((uuid) =>
+        treeIndex?.entryByUuid.has(uuid),
+      ),
+      fileName: currentVault.fileName,
+      busy: false,
+    };
+  }
+
+  function kdbxExportCurrent(draft: XmlExportDraft): boolean {
+    return (
+      kdbxExportDraft === draft &&
+      Boolean(currentVault) &&
+      !isTcatoOverlay &&
+      sessionView.isCurrent(draft.view) &&
+      vault.getSessionEpoch(draft.view.sessionId) === draft.epoch &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isVaultClosePending()
+    );
+  }
+
+  function closeKdbxExport(draft = kdbxExportDraft): void {
+    if (draft && draft === kdbxExportDraft && !draft.busy) kdbxExportDraft = null;
+  }
+
+  async function confirmKdbxExport(
+    scope: XmlExportScope,
+    key: { password: string; keyfile: string | null } | null,
+    draft = kdbxExportDraft,
+  ): Promise<void> {
+    let ownsBusy = false;
+    try {
+      if (!draft || draft.busy || !kdbxExportCurrent(draft)) return;
+      if (scope.kind === "group" && scope.uuid !== draft.groupUuid) return;
+      if (
+        scope.kind === "entries" &&
+        (scope.uuids.length === 0 ||
+          scope.uuids.length > 4096 ||
+          scope.uuids.length !== draft.selectedUuids.length ||
+          scope.uuids.some((uuid, index) => uuid !== draft.selectedUuids[index]))
+      )
+        return;
+      draft.busy = true;
+      ownsBusy = true;
+      const picked = await awaitCurrentView(sessionView, draft.view, () =>
+        pickSaveFile({
+          defaultPath: (draft.fileName.replace(/\.kdbx$/i, "") || "secpivot") + "-export.kdbx",
+          filters: [
+            { name: t(settings.general.language, "welcome.filterKdbx"), extensions: ["kdbx"] },
+          ],
+        }),
+      );
+      if (!picked.current || !picked.value || !kdbxExportCurrent(draft)) return;
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.exportKdbx(String(picked.value), scope, key, () => kdbxExportCurrent(draft)),
+      );
+      if (!kdbxExportCurrent(draft)) return;
+      flash(
+        t(
+          settings.general.language,
+          result.postActionFailed ? "page.exportPostActionFailed" : "kdbxExport.exported",
+        ),
+        result.postActionFailed ? "error" : "success",
+      );
+    } catch (error) {
+      const code = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+      if (code === "EXPORT_CANCELLED") return;
+      if (draft && kdbxExportCurrent(draft)) {
+        const message =
+          code === "EXPORT_DESTINATION_IS_OPEN_DATABASE"
+            ? "kdbxExport.openDestination"
+            : code === "EXPORT_DESTINATION_INVALID"
+              ? "kdbxExport.invalidDestination"
+              : code === "EXPORT_KEY_INVALID" || code === "EXPORT_KEYFILE_FAILED"
+                ? "kdbxExport.invalidKey"
+                : "kdbxExport.failed";
+        flash(t(settings.general.language, message), "error");
+      }
+    } finally {
+      if (key) {
+        key.password = "";
+        key.keyfile = null;
+      }
+      if (ownsBusy && draft && kdbxExportDraft === draft) kdbxExportDraft = null;
     }
   }
 
@@ -2070,6 +2184,7 @@
       remoteConflict !== null ||
       emergencyExportOpen ||
       xmlExportDraft !== null ||
+      kdbxExportDraft !== null ||
       dbMetaOpen ||
       dbSettingsOpen ||
       similarOpen ||
@@ -2719,6 +2834,8 @@
 
   const toolbarMenuItems = $derived<ContextMenuItem[]>(
     buildToolbarMenuItems({
+      canExportKdbx:
+        isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
@@ -2893,6 +3010,7 @@
     else if (id === "refresh") void vault.refresh();
     else if (id === "export-csv") void handleExportCsv();
     else if (id === "export-xml") void handleExportXml();
+    else if (id === "export-kdbx") handleExportKdbx();
     else if (id === "export-emergency") emergencyExportOpen = true;
     else if (id === "db-settings") dbSettingsOpen = true;
   }
@@ -2923,6 +3041,7 @@
     else if (id === "import-1pux") void handleImportOnePux();
     else if (id === "export-csv") void handleExportCsv();
     else if (id === "export-xml") void handleExportXml();
+    else if (id === "export-kdbx") handleExportKdbx();
     else if (id === "export-emergency") emergencyExportOpen = true;
     else if (id === "expired-entries") expiredOpen = true;
     else if (id === "large-entries") largeOpen = true;
@@ -2954,6 +3073,16 @@
       busy={draft.busy}
       onconfirm={(scope) => void confirmXmlExport(scope, draft)}
       onclose={() => closeXmlExport(draft)}
+    />
+  {/each}
+  {#each kdbxExportDraft ? [kdbxExportDraft] : [] as draft (draft)}
+    <KdbxExportDialog
+      groupUuid={draft.groupUuid}
+      selectedUuids={draft.selectedUuids}
+      busy={draft.busy}
+      whenCurrent={() => kdbxExportCurrent(draft)}
+      onconfirm={(scope, key) => confirmKdbxExport(scope, key, draft)}
+      onclose={() => closeKdbxExport(draft)}
     />
   {/each}
 {/if}

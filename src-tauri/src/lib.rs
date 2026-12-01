@@ -800,6 +800,8 @@ pub fn run() {
             commands::cancel_hibp,
             commands::export_csv,
             commands::export_xml,
+            #[cfg(desktop)]
+            commands::export_kdbx,
             commands::export_emergency_sheet,
             commands::download_favicons,
             commands::cancel_favicons,
