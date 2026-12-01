@@ -1,3 +1,8 @@
+Context-menu149 development (unverified): optional separatorBefore renders a
+noninteractive per-level divider, omitted before the first row. Profile Open
+actions follow the official Find/Open separation. Keys/dispatch exclude separators;
+shared border/spacing tokens are retained. Evidence awaits the combined batch.
+
 Search-profile148 development (unverified): menu-items.ts groups four scoped
 Find/Open actions beneath one naturally sorted named parent, plus a disabled
 empty-list row. Leaf JSON-name identities and page dispatch/source/range gates

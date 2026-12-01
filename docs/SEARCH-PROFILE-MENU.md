@@ -26,7 +26,8 @@ viewport clamping and scrolling; no independent profile menu or CSS/token is add
 The official pinned `MainForm_Functions.UpdateFindProfilesMenu` / PerformSearchMenu
 has database-wide and selected-group Find/Open actions. This implementation
 now provides all four operation/range combinations under each profile name.
-Official Windows separators/access-key assignment remain explicit differences.
+Find/Open now have the official separator; automatic Windows access-key assignment
+remains an explicit difference.
 
 Actual mounted page/menu/dialog actions, invalid/refusal/deletion/reorder,
 native controller handoff, settings reload and themes/narrow layout are delegated

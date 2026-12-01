@@ -313,6 +313,7 @@ export function buildToolbarMenuItems({
               id: searchProfileAction(profile.name, action),
               label: t(locale, `search.${action}`),
               icon: opening ? "sliders" : "search",
+              separatorBefore: action === "openDatabase",
               disabled: !canSearch || busy || (inGroup && !canSearchSelectedGroup)
                 || (!opening && (Boolean(advancedSearchInputError(profile.query))
                   || (!nativeSearchAvailable && requiresNativeAdvancedSearch(profile.query)))),

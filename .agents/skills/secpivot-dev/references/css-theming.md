@@ -1,3 +1,8 @@
+Context-menu149 theme gate (development, unverified): noninteractive separators
+use existing4px vertical spacing and1px semantic border-color, without menu-row
+chrome, a palette or new tokens. Find/Open grouping retains all dimensions and
+keyboard ownership; actual theme/narrow/scroll inspection remains pending.
+
 Search-profile148 theme gate (development, unverified): named profile parents,
 four concise localized child actions and a disabled empty row use the shared
 recursive ContextMenu/MenuItem. No markup-specific CSS/token/font/metric is added;

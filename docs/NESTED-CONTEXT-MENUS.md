@@ -1,10 +1,13 @@
-# Nested context menus147 (development, unverified)
+# Nested context menus147/149 (development, unverified)
 
 ContextMenu now renders its children recursively through one shared MenuItem
 snippet, with one expanded index path. Each level retains the existing labels,
 checked/destructive/disabled state and icons. Parent clicks toggle their own
 child level; only leaves dispatch. At the eighth row depth, further child
 parents are disabled instead of dispatching an incomplete parent action.
+Optional separatorBefore renders a noninteractive separator before any row
+except the first at its level. It never enters keyboard row selection or
+dispatch, and uses the existing4px compact spacing and semantic border token.
 
 Each open menu remains a descendant of the original ViewportMenuShell, so the
 existing capture keyboard handler, outside-click/focus boundaries, Tab behavior

@@ -17,6 +17,8 @@
     disabled?: boolean;
     /** Defined for a checkable menu item, including its unchecked state. */
     checked?: boolean;
+    /** Noninteractive separator before this row, omitted for the first row. */
+    separatorBefore?: boolean;
     /** Cascade child list; a parent item toggles its submenu instead of
      *  dispatching an action. */
     children?: ContextMenuItem[];
@@ -196,6 +198,9 @@
 
 {#snippet rows(list: ContextMenuItem[], ancestors: number[])}
     {#each list as item, index (item.id)}
+      {#if item.separatorBefore && index > 0}
+        <div class="submenu-divider" role="separator"></div>
+      {/if}
       {@const path = [...ancestors, index]}
       {@const hasChildren = Boolean(item.children?.length) && path.length < maxDepth}
       {@const isExpanded = hasChildren && expanded(path)}
@@ -265,6 +270,11 @@
 <style>
   .submenu-anchor {
     position: relative;
+  }
+
+  .submenu-divider {
+    margin: 4px 0;
+    border-top: 1px solid var(--border-color);
   }
 
   .submenu {

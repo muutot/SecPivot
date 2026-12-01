@@ -1,4 +1,4 @@
-# Search profile topology148 (development, unverified)
+# Search profile topology148–149 (development, unverified)
 
 More → Advanced search now presents each saved profile as one naturally sorted
 named parent, followed by its four child actions: Find in database, Find in
@@ -17,8 +17,9 @@ disables the profile parent. No query, selected UUID, scope schema, IPC or actio
 semantics changes. The old flat/current-view identities remain dispatch-compatible.
 
 Menu rows retain the existing wrapping MenuItem, icons, source-copy ordering,
-viewport constraints and theme tokens. The official Windows separator and
-access-key assignment are not implemented by this topology change. Recursive
+viewport constraints and theme tokens. A noninteractive separator between Find
+and Open mirrors the official action grouping. Automatic Windows access-key
+assignment remains unimplemented. Recursive
 renderer keyboard/pointer/scroll ownership is described in
 NESTED-CONTEXT-MENUS.md; native Windows/WebView behavior remains unverified.
 
