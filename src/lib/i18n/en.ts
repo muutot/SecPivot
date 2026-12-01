@@ -1258,6 +1258,8 @@ export const en: Record<I18nKey, string> = {
   "search.nativeValuesNote": "Native search includes protected custom values and selected history. Expansion can match indirectly referenced passwords; only entry IDs return. Regex uses bounded Rust syntax (no lookaround or backreferences). Historical group context follows the current containing group.",
   "search.nativeUnavailable": "Password, history and reference expansion require the native app. This preview cannot run these searches.",
   "search.nativeAdvancedFailed": "Advanced search could not complete. Check regex syntax, shorten the query, or retry.",
+  "search.regexInvalid": "The regular expression is invalid. Correct it before applying the search.",
+  "search.inputLimitInvalid": "Keyword and tag conditions allow up to 4096 characters each and cannot contain NUL.",
   "search.fieldNamesNote": "Search original standard names (for example, UserName) and visible custom field names. Internal metadata names are excluded.",
   "search.multipleFields": "Combine field scopes",
   "search.multipleFieldsNote": "Match any selected field scope. With none selected, a nonempty keyword matches nothing before inversion; other filters still apply.",

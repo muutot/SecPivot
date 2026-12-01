@@ -94,6 +94,23 @@ export function requiresNativeAdvancedSearch(query: AdvancedSearchQuery): boolea
     || (normalizeSearchFieldSelection(query.fields) ?? [query.field]).includes("password");
 }
 
+export type AdvancedSearchInputError = "limit" | "terms" | "regex";
+
+/** Validate the draft before Apply; native regex has an additional engine gate. */
+export function advancedSearchInputError(query: Pick<AdvancedSearchQuery,
+  "text" | "tags" | "regex" | "matchAllTerms" | "caseSensitive">): AdvancedSearchInputError | null {
+  const tags = query.tags ?? "";
+  if (query.text.length > 4096 || query.text.includes("\0") || tags.length > 4096 || tags.includes("\0"))
+    return "limit";
+  if (query.matchAllTerms === true && !query.regex && parseAdvancedSearchTerms(query.text) === null)
+    return "terms";
+  if (query.regex && query.text.trim()) {
+    try { new RegExp(query.text.trim(), query.caseSensitive === true ? "" : "i"); }
+    catch { return "regex"; }
+  }
+  return null;
+}
+
 export function matchesAdvancedSearch(
   entry: VaultEntry,
   query: AdvancedSearchQuery,
@@ -121,6 +138,8 @@ export function prepareAdvancedSearch(
 ): PreparedAdvancedSearch {
   const useTerms = query.matchAllTerms === true && !query.regex;
   const nativeOnly = requiresNativeAdvancedSearch(query);
+  const inputLimitInvalid = query.text.length > 4096 || query.text.includes("\0")
+    || (query.tags ?? "").length > 4096 || (query.tags ?? "").includes("\0");
   const fields: readonly SearchFieldScope[] = normalizeSearchFieldSelection(query.fields)
     ?? (useTerms && query.field === "all" ? DEFAULT_PUBLIC_SEARCH_FIELDS : [query.field]);
   const parsedTerms = useTerms ? parseAdvancedSearchTerms(query.text) : null;
@@ -155,6 +174,7 @@ export function prepareAdvancedSearch(
     test(entry: VaultEntry, group?: SearchGroupContext): boolean {
       // Unsupported preview must fail closed, including an inverted query.
       if (nativeOnly) return false;
+      if (inputLimitInvalid || patternInvalid) return false;
       if (onlyExpired || excludeExpired) {
         const expires = entry.expires ? Date.parse(entry.expires) : NaN;
         const expired = Number.isFinite(expires) ? expires <= now : entry.expired === true;
@@ -182,7 +202,6 @@ export function prepareAdvancedSearch(
         return query.exclude ? !matched : matched;
       }
       if (text.length === 0) return true;
-      if (patternInvalid) return query.exclude;
       // OR independent candidates, then invert once. Never join selected fields,
       // so anchored patterns and phrases cannot cross their boundaries.
       const matched = fields.some((scope) =>

@@ -7,6 +7,7 @@
     normalizeSearchFieldSelection,
     parseAdvancedSearchTerms,
     requiresNativeAdvancedSearch,
+    advancedSearchInputError,
   } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
@@ -53,6 +54,7 @@
   let tags = $state(captured?.tags ?? "");
   let requireQualityCheck = $state(captured?.requireQualityCheck ?? false);
   const termsInvalid = $derived(matchAllTerms && !regex && parseAdvancedSearchTerms(text) === null);
+  const inputError = $derived(advancedSearchInputError({ text, tags, regex, matchAllTerms, caseSensitive }));
 
   let settings = $state(get(appSettings));
   $effect(() => {
@@ -147,6 +149,7 @@
   }
 
   function apply(): void {
+    if (inputError || (nativeSelected && !nativeAvailable)) return;
     const query: AdvancedSearchQuery = {
       text,
       field,
@@ -287,10 +290,13 @@
           {t(lang, "search.exclude")}
         </button>
       </div>
-      {#if matchAllTerms && !regex}
+      {#if matchAllTerms && !regex && inputError !== "limit"}
         <p class="settings-note" class:warn={termsInvalid}>
           {t(lang, termsInvalid ? "search.termsInvalid" : "search.termsNote")}
         </p>
+      {/if}
+      {#if inputError && inputError !== "terms"}
+        <p class="settings-note warn">{t(lang, inputError === "regex" ? "search.regexInvalid" : "search.inputLimitInvalid")}</p>
       {/if}
     </div>
     <div class="block">
@@ -408,7 +414,7 @@
       {t(lang, "search.clear")}
     </Button>
     <Button onclick={onclose}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" disabled={nativeSelected && !nativeAvailable} onclick={apply}>{t(lang, "search.apply")}</Button>
+    <Button variant="primary" disabled={Boolean(inputError) || (nativeSelected && !nativeAvailable)} onclick={apply}>{t(lang, "search.apply")}</Button>
   {/snippet}
 </ModalShell>
 

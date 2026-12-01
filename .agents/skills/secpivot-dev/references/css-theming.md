@@ -1,3 +1,11 @@
+Advanced-search133–135 development (unverified): keyword/tag conditions enforce
+4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
+under Exclude. The dialog explains failures and disables/guards Apply without
+writing options or replacing the current filter. Native has its separate bounded
+engine gate; public JS regex has no new CPU deadline. Existing note/warn/Button
+primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this next
+batch is outside frozen103–129 and its earlier inverted-regex-failure oracle.
+
 Native advanced-search130–132 theme gate (development, unverified): Password
 scope and history/reference toggles reuse the existing compact RadioGroup,
 wrapping toggles, settings-note and disabled footer Button. No CSS/token/font or

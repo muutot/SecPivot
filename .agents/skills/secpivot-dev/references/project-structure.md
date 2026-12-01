@@ -1,3 +1,11 @@
+Advanced-search133–135 development (unverified): keyword/tag conditions enforce
+4096 UTF-16 units and NUL refusal; terms retain128. Invalid JS regex refuses even
+under Exclude. The dialog explains failures and disables/guards Apply without
+writing options or replacing the current filter. Native has its separate bounded
+engine gate; public JS regex has no new CPU deadline. Existing note/warn/Button
+primitives add no CSS/token. See docs/ADVANCED-SEARCH-INPUT-VALIDATION.md; this next
+batch is outside frozen103–129 and its earlier inverted-regex-failure oracle.
+
 Native advanced-search130–132 development: vault/advanced_search.rs owns the
 read-only ID matcher; commands/advanced_search.rs owns independent main admission
 and cancellation. services/advanced-search.ts composes the shared debounce owner;
