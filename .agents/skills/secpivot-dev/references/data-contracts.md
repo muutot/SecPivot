@@ -1,3 +1,12 @@
+Display fonts94-96 development (unverified): general.standardFont and
+passwordFont use DisplayFont{enabled,family,size,bold,italic}, with independent
+false/default/0/false/false defaults in TS/Rust. Strict booleans, code-owned
+families and zero/8-20px normalization use the existing settings save/load path.
+settings-bootstrap applies standard base-size precedence and independent
+password tokens without extra IPC or vault/credential schema fields. Native
+old-config/load and actual bootstrap/normalizer checks are pending. See
+docs/DISPLAY-FONT-SETTINGS.md for override and platform limits.
+
 Password-reference91–93 bounded verification is complete: strict serde types,
 old/default policy, false/true fresh save/load and normalized bad-file fallback
 are covered. The complete current prompt/replay selectors pass; no wire secrets

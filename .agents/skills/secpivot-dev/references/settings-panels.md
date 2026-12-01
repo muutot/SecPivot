@@ -1,3 +1,11 @@
+Display fonts94-96 development (unverified): Appearance Layout adds two
+independent DisplayFontSettings cards before existing density/size controls.
+Each reuses setting-card/heading/row, Select, Toggle, fixed nonsecret text sample
+and action Button; no new scoped CSS. Disabled overrides retain choices, Reset
+clears only that font. Enabled explicit standard size disables only the existing
+base slider. All families are local code-owned stacks and sizes remain8-20px.
+Actual themes/narrow windows, persistence and computed styles are still pending.
+
 Password-reference91–93 bounded verification is complete: actual persisted
 true/false policy and30 mounted settings/prompt scenarios pass. Shared compact
 controls retain theme/narrow layout; real native WebView remains open. See

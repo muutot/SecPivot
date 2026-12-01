@@ -1,3 +1,11 @@
+Display fonts94-96 development (unverified): only nonsecret font flags,
+family codes and compact numeric sizes persist. Family mapping reuses code-owned
+local CSS stacks, with no arbitrary font URL/CSS or network font fetch. Password
+presentation markers never add reads, reveal plaintext, change masks, write the
+clipboard or modify vault bytes. The font-card sample is fixed nonsecret text;
+master/entry/remote/protected fields retain existing credential lifetime behavior.
+See docs/DISPLAY-FONT-SETTINGS.md for pending combined and platform evidence.
+
 Password-reference91–93 bounded verification is complete: reference detection,
 HOTP consumption, source/ABA/expiry/focus/cancel, input-boundary policy and
 no-preview controls pass using synthetic seams. Native credential tests now

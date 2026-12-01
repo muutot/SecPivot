@@ -278,6 +278,16 @@ export interface CustomTheme {
 export type EscapeAction = "none" | "lock" | "minimize" | "minimizeToTray" | "exit";
 export type ListGroupingMode = "auto" | "on" | "off";
 
+/** Optional compact UI/password presentation using code-owned local stacks. */
+export interface DisplayFont {
+  enabled: boolean;
+  family: "default" | "mono" | "sans" | "serif";
+  /** Zero follows the existing UI base size; explicit values are compact px. */
+  size: number;
+  bold: boolean;
+  italic: boolean;
+}
+
 /** Local text-attachment presentation; zero size inherits the UI text size. */
 export interface DataEditorFont {
   family: "default" | "mono" | "sans" | "serif";
@@ -307,6 +317,8 @@ export interface GeneralSettings {
   showRefPPlhConfirmDialog: boolean;
   dataEditorWordWrap: boolean;
   dataEditorFont: DataEditorFont;
+  standardFont: DisplayFont;
+  passwordFont: DisplayFont;
   fontSizes: {
     base: number;
     secondary: number;

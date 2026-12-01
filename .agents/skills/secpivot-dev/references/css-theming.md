@@ -1,3 +1,11 @@
+Display fonts94-96 development (unverified): --font-standard contains the
+unchanged original root stack, and --font-password defaults to existing
+--font-mono. Three password size/weight/style tokens apply only when the document
+password-font attribute enables marked text nodes. The input/textarea/span
+selector outweighs scoped mono/control styles without !important. Shared font
+cards add no scoped CSS, spacing or palette. Disabled overrides restore original
+styles; actual multilingual three-theme1280/320px computed-font evidence is pending.
+
 Password-reference91–93 bounded verification is complete:30 actual-component
 scenarios cover three themes/two languages and1280/320px with inspected compact
 layout and no observed overflow. Native WebView remains open; exact receipts and

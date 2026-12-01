@@ -23,7 +23,8 @@
   --danger-color: #e85d5d;
   --warning-color: #e2c05d;
   --scrollbar-color: #858585;
-  font-family:
+  font-family: var(--font-standard);
+  --font-standard:
     "Cascadia Code",
     "SFMono-Regular",
     Inter,
@@ -47,6 +48,7 @@
   --font-size-cardTitle: 13px;
   --font-size-cardPreview: 11px;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-password: var(--font-mono);
   --settings-page-title-size: 18px;
   --settings-heading-size: var(--font-size-cardTitle, 13px);
   --settings-description-size: var(--font-size-secondary, 11px);
@@ -64,6 +66,13 @@
 
 * {
   box-sizing: border-box;
+}
+
+:root[data-password-font="true"] :is(input, textarea, span).password-font {
+  font-family: var(--font-password);
+  font-size: var(--font-password-size);
+  font-weight: var(--font-password-weight);
+  font-style: var(--font-password-style);
 }
 
 :root[data-theme="light"] {

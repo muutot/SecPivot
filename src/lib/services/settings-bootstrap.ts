@@ -1,6 +1,7 @@
 import { get } from "svelte/store";
 import { appSettings, isTauriRuntime, selectThemeColors } from "$lib/services/settings";
 import { applyThemeColors } from "$lib/utils/theme";
+import { applyDisplayFonts } from "$lib/utils/display-font";
 
 export function applySettingsToDocument(): void {
   const s = get(appSettings);
@@ -22,13 +23,14 @@ export function applySettingsToDocument(): void {
 
   const root = document.documentElement;
   root.dataset.theme = s.general.theme;
-  root.style.setProperty("--font-size-base", `${s.general.fontSizes.base}px`);
+  const baseSize = applyDisplayFonts(root, s.general.standardFont, s.general.passwordFont, s.general.fontSizes.base);
+  root.style.setProperty("--font-size-base", `${baseSize}px`);
   root.style.setProperty("--font-size-secondary", `${s.general.fontSizes.secondary}px`);
   root.style.setProperty("--font-size-cardTitle", `${s.general.fontSizes.cardTitle}px`);
   root.style.setProperty("--font-size-cardPreview", `${s.general.fontSizes.cardPreview}px`);
   root.style.setProperty("--settings-heading-size", `var(--font-size-cardTitle, 13px)`);
   root.style.setProperty("--settings-description-size", `var(--font-size-secondary, 11px)`);
-  root.style.fontSize = `${s.general.fontSizes.base}px`;
+  root.style.fontSize = `${baseSize}px`;
   root.dataset.windowEffect = s.general.windowEffect;
 
   if (s.general.theme === "light") {

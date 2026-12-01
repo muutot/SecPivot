@@ -28,6 +28,7 @@ import { KEYBOARD_ACTIONS } from "$lib/services/keyboard";
 import { LatestPersistQueue } from "$lib/utils/latest-persist-queue";
 import { normalizeMasterKeyTries } from "$lib/utils/master-key-attempts";
 import { DEFAULT_DATA_EDITOR_FONT, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
+import { DEFAULT_DISPLAY_FONT, normalizeDisplayFont } from "$lib/utils/display-font";
 import { normalizeDatabaseSaveDirectory } from "$lib/utils/database-save-path";
 import {
   DEFAULT_AUTOTYPE_CTX_FLAGS,
@@ -237,6 +238,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   showRefPPlhConfirmDialog: true,
   dataEditorWordWrap: true,
   dataEditorFont: { ...DEFAULT_DATA_EDITOR_FONT },
+  standardFont: { ...DEFAULT_DISPLAY_FONT },
+  passwordFont: { ...DEFAULT_DISPLAY_FONT },
   fontSizes: { base: 14, secondary: 11, cardTitle: 13, cardPreview: 11 },
   windowEffect: "off",
   windowOpacity: 100,
@@ -1018,6 +1021,8 @@ export function normalizeSettings(
         ? g.dataEditorWordWrap
         : fallback.general.dataEditorWordWrap,
     dataEditorFont: normalizeDataEditorFont(g.dataEditorFont, fallback.general.dataEditorFont),
+    standardFont: normalizeDisplayFont(g.standardFont, fallback.general.standardFont),
+    passwordFont: normalizeDisplayFont(g.passwordFont, fallback.general.passwordFont),
     showImportStatusDialog:
       typeof g.showImportStatusDialog === "boolean" ? g.showImportStatusDialog : false,
     showAdvAutoTypeCommands:

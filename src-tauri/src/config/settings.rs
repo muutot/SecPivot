@@ -126,6 +126,23 @@ pub struct FontSizes {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+pub struct DisplayFont {
+    pub enabled: bool,
+    pub family: String,
+    /// Zero follows the UI base size; explicit compact values are pixels.
+    pub size: i32,
+    pub bold: bool,
+    pub italic: bool,
+}
+
+impl Default for DisplayFont {
+    fn default() -> Self {
+        Self { enabled: false, family: "default".into(), size: 0, bold: false, italic: false }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct DataEditorFont {
     pub family: String,
     /// Zero follows the shared secondary UI text size; explicit values are px.
@@ -461,6 +478,8 @@ pub struct GeneralSettings {
     pub font_sizes: FontSizes,
     pub data_editor_word_wrap: bool,
     pub data_editor_font: DataEditorFont,
+    pub standard_font: DisplayFont,
+    pub password_font: DisplayFont,
     pub window_effect: String,
     pub window_opacity: i32,
     /// Keep the main window above other windows (KeePass Interface option).
@@ -637,6 +656,8 @@ impl Default for GeneralSettings {
             font_sizes: FontSizes::default(),
             data_editor_word_wrap: true,
             data_editor_font: DataEditorFont::default(),
+            standard_font: DisplayFont::default(),
+            password_font: DisplayFont::default(),
             window_effect: "off".into(),
             window_opacity: 100,
             always_on_top: false,
@@ -1918,6 +1939,12 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         *preset = normalize_colors(std::mem::take(preset));
     }
     config.general.font_sizes.base = clamp_i32(config.general.font_sizes.base, 11, 20, 14);
+    for font in [&mut config.general.standard_font, &mut config.general.password_font] {
+        if !matches!(font.family.as_str(), "default" | "mono" | "sans" | "serif") {
+            font.family = "default".into();
+        }
+        if font.size != 0 && !(8..=20).contains(&font.size) { font.size = 0; }
+    }
     config.general.data_editor_font.family = match config.general.data_editor_font.family.as_str() {
         "default" | "mono" | "sans" | "serif" => config.general.data_editor_font.family,
         _ => "default".into(),

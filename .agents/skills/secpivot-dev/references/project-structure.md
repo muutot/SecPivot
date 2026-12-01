@@ -1,3 +1,12 @@
+Display fonts94-96 development (unverified): utils/display-font.ts reuses
+attachment font normalization/family mapping and owns compact UI overrides.
+settings/DisplayFontSettings.svelte composes shared controls for standard/password
+cards in Appearance Layout; services/settings-bootstrap.ts applies both through
+the existing subscription. TextField has an explicit passwordFont presentation
+flag retained during reveal; master/editor/detail/table/history password nodes
+share its marker. Domain data, OTP/code/attachment font ownership stays unchanged.
+See docs/DISPLAY-FONT-SETTINGS.md; combined verification is pending.
+
 Password-reference91–93 bounded verification is complete. The final changes
 include new native/frontend/replay coverage, an equivalent prompt Clippy fix
 and cfg(test)-only credential opt-in. No new production module is added by
