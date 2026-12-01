@@ -1,4 +1,4 @@
-# Advanced-search options103–111 (development, unverified)
+# Advanced-search options103–114 (development, unverified)
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -26,7 +26,7 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 
 | Field | Default | Values |
 | --- | --- | --- |
-| field | all | all/title/username/url/notes/tags/custom |
+| field | all | all/title/username/url/notes/tags/custom/uuid |
 | regex | false | boolean |
 | caseSensitive | false | boolean |
 | exclude | false | boolean |
@@ -147,3 +147,27 @@ disabled/enabled descendants, direct/All/subtree scopes, false/string/true
 admission, empty/current advanced conditions and unchanged Quick Find behavior,
 plus strict persistence and actual dialog interactions. Its legacy saved-search
 handler fixture additionally needs the ignoreGroupSearching draft binding.
+
+## UUID field scope112 (development, unverified)
+
+KeePass SearchParameters.SearchInUuids defaults false and PwGroup.Search matches
+PwEntry.Uuid.ToHexString. SecPivot adds UUID to the existing exclusive field
+RadioGroup rather than expanding the default all-fields scope. This only reads
+the public snapshot identity and does not open a vault or resolve field values.
+
+The prepared matcher first tests the original displayed identity. If it does
+not match, a32-hex identity after removing hyphens also uses its uppercase compact
+form. These are separate matching candidates, preserving anchored regex
+semantics; the original displayed dashed form is an enhancement. Invalid
+non-UUID legacy/demo identities keep only their original text. The existing
+case-sensitive, exclusion and all other filters still apply. The text/regex
+matcher is prepared once and allocates no candidate array for ordinary fields.
+
+Both TS field whitelists and native named-query/last-used normalization accept
+uuid; existing default all remains unchanged. The shared scope RadioGroup adds
+a bilingual UUID choice with its original keyboard/wrapping behavior and no
+CSS/token change. The next combined gate must cover raw/dashed/compact/uppercase
+identities, anchored regex, case/exclude modes, invalid legacy identities, field
+isolation, old/default/fresh persisted configs and actual keyboard selection
+at1280/320px. Complete combined-field KeePass search and native WebView remain
+open.

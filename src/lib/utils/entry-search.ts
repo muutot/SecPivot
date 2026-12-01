@@ -1,6 +1,7 @@
 import type { VaultEntry } from "$lib/types/vault";
 
-export type SearchFieldScope = "all" | "title" | "username" | "url" | "notes" | "tags" | "custom";
+export type SearchFieldScope =
+  "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid";
 
 export interface AdvancedSearchQuery {
   /** Text to match; empty disables the text rule. */
@@ -60,6 +61,12 @@ export function prepareAdvancedSearch(
     }
   }
   const loweredText = text.toLowerCase();
+  const matchesText = (value: string): boolean =>
+    pattern
+      ? pattern.test(value)
+      : caseSensitive
+        ? value.includes(text)
+        : value.toLowerCase().includes(loweredText);
   return {
     test(entry: VaultEntry): boolean {
       if (onlyExpired || excludeExpired) {
@@ -77,11 +84,11 @@ export function prepareAdvancedSearch(
       if (text.length === 0) return true;
       if (patternInvalid) return query.exclude;
       const fieldValue = entryFieldText(entry, query.field);
-      const matched = pattern
-        ? pattern.test(fieldValue)
-        : caseSensitive
-          ? fieldValue.includes(text)
-          : fieldValue.toLowerCase().includes(loweredText);
+      let matched = matchesText(fieldValue);
+      if (!matched && query.field === "uuid") {
+        const compactUuid = fieldValue.replaceAll("-", "");
+        if (/^[0-9a-f]{32}$/i.test(compactUuid)) matched = matchesText(compactUuid.toUpperCase());
+      }
       return query.exclude ? !matched : matched;
     },
   };
@@ -89,6 +96,8 @@ export function prepareAdvancedSearch(
 
 function entryFieldText(entry: VaultEntry, scope: SearchFieldScope): string {
   switch (scope) {
+    case "uuid":
+      return entry.uuid ?? "";
     case "title":
       return entry.title ?? "";
     case "username":

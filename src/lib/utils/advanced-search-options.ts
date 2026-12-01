@@ -25,7 +25,7 @@ export const DEFAULT_SEARCH_OPTIONS: Readonly<LastUsedSearchOptions> = Object.fr
   requireQualityCheck: false,
 });
 
-const FIELDS = new Set(["all", "title", "username", "url", "notes", "tags", "custom"]);
+const FIELDS = new Set(["all", "title", "username", "url", "notes", "tags", "custom", "uuid"]);
 
 export function normalizeSearchOptions(
   value: unknown,

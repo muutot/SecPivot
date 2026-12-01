@@ -1,3 +1,10 @@
+Advanced-search112 UUID scope development (unverified): an explicit UUID radio
+scope searches the public entry identity, including its original form and a
+validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.
+All-fields default and candidate group policy remain unchanged. TS/Rust named
+query and last-used field whitelists accept uuid; no secret fetch or new IPC.
+Actual scope/config/format matching evidence is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search109 group admission development (unverified): false-default
 ignoreGroupSearching inversely maps KeePass RespectEntrySearchingDisabled.
 Only an explicitly applied advanced query can include search-disabled groups

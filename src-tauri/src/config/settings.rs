@@ -1904,7 +1904,7 @@ fn normalize_saved_searches(searches: Vec<SavedSearch>) -> Vec<SavedSearch> {
             }
             saved.name = name;
             match saved.query.field.as_str() {
-                "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" => {}
+                "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid" => {}
                 _ => saved.query.field = "all".into(),
             }
             saved
@@ -2033,7 +2033,7 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
     config.general.saved_searches = normalize_saved_searches(config.general.saved_searches);
     if !matches!(
         config.general.last_used_search_options.field.as_str(),
-        "all" | "title" | "username" | "url" | "notes" | "tags" | "custom"
+        "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid"
     ) {
         config.general.last_used_search_options.field = "all".into();
     }

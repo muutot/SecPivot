@@ -1242,6 +1242,7 @@ export const en: Record<I18nKey, string> = {
   "search.fieldNotes": "Notes",
   "search.fieldTags": "Tags",
   "search.fieldCustom": "Custom fields",
+  "search.fieldUuid": "UUID",
   "search.title": "Advanced search",
   "search.desc": "Filter the current view with combined conditions; invalid regex matches nothing",
   "search.scope": "Field scope",

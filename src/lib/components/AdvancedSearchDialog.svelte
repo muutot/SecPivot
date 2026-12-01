@@ -98,6 +98,7 @@
     { value: "notes", labelKey: "search.fieldNotes" },
     { value: "tags", labelKey: "search.fieldTags" },
     { value: "custom", labelKey: "search.fieldCustom" },
+    { value: "uuid", labelKey: "search.fieldUuid" },
   ];
 
   function apply(): void {

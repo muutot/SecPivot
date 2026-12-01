@@ -1163,6 +1163,7 @@ export const zhCN = {
   "search.fieldNotes": "备注",
   "search.fieldTags": "标签",
   "search.fieldCustom": "自定义字段",
+  "search.fieldUuid": "UUID",
   "search.title": "高级搜索",
   "search.desc": "组合条件过滤当前视图；正则非法时视为不匹配",
   "search.scope": "字段范围",

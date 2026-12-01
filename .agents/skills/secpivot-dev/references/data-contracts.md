@@ -1,3 +1,10 @@
+Advanced-search112 UUID scope development (unverified): an explicit UUID radio
+scope searches the public entry identity, including its original form and a
+validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.
+All-fields default and candidate group policy remain unchanged. TS/Rust named
+query and last-used field whitelists accept uuid; no secret fetch or new IPC.
+Actual scope/config/format matching evidence is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+
 Advanced-search109 group admission development (unverified): false-default
 ignoreGroupSearching inversely maps KeePass RespectEntrySearchingDisabled.
 Only an explicitly applied advanced query can include search-disabled groups
@@ -22,7 +29,7 @@ not complete .NET InvariantCulture/Regex compatibility. No protected-value read
 or search text persistence is added. See docs/ADVANCED-SEARCH-OPTIONS.md.
 
 Advanced-search103-105 development (unverified): general.lastUsedSearchOptions
-stores only field (all/title/username/url/notes/tags/custom) plus strict booleans
+stores only field (all/title/username/url/notes/tags/custom/uuid) plus strict booleans
 regex/exclude/onlyExpired/onlyFavorites/requireQualityCheck. TS/Rust defaults
 are all/false. Old config container defaults remain; TS normalizes a caller
 fallback and whitelists properties, native invalid field resets to all and
