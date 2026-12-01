@@ -1,4 +1,5 @@
 import type { VaultEntry } from "$lib/types/vault";
+import { parseTagConditions, tagConditionNames } from "$lib/utils/tag-conditions";
 
 export type SearchFieldScope =
   | "all"
@@ -113,7 +114,7 @@ export interface AdvancedSearchQuery {
   derefData?: boolean;
   /** Keep only favorites. */
   onlyFavorites?: boolean;
-  /** Require every listed tag (comma/space separated) to be present. */
+  /** Require every exact own tag; quotes preserve multiword tags and separators. */
   tags?: string;
   /** When true, entries with `qualityCheck === false` are excluded. */
   requireQualityCheck?: boolean;
@@ -128,7 +129,7 @@ export function requiresNativeAdvancedSearch(query: AdvancedSearchQuery): boolea
   );
 }
 
-export type AdvancedSearchInputError = "limit" | "terms" | "regex";
+export type AdvancedSearchInputError = "limit" | "terms" | "tags" | "regex";
 
 /** Validate the draft before Apply; native regex has an additional engine gate. */
 export function advancedSearchInputError(
@@ -142,6 +143,7 @@ export function advancedSearchInputError(
     tags.includes("\0")
   )
     return "limit";
+  if (parseTagConditions(tags) === null) return "tags";
   if (query.matchAllTerms === true && !query.regex && parseAdvancedSearchTerms(query.text) === null)
     return "terms";
   if (query.regex && query.text.trim()) {
@@ -190,7 +192,7 @@ export function prepareAdvancedSearch(
     normalizeSearchFieldSelection(query.fields) ??
     (useTerms && query.field === "all" ? DEFAULT_PUBLIC_SEARCH_FIELDS : [query.field]);
   const parsedTerms = useTerms ? parseAdvancedSearchTerms(query.text) : null;
-  const requiredTags = splitTags(query.tags);
+  const requiredTags = parseTagConditions(query.tags ?? "");
   const text = query.text.trim();
   const caseSensitive = query.caseSensitive === true;
   const terms = parsedTerms
@@ -223,7 +225,7 @@ export function prepareAdvancedSearch(
     test(entry: VaultEntry, group?: SearchGroupContext): boolean {
       // Unsupported preview must fail closed, including an inverted query.
       if (nativeOnly) return false;
-      if (inputLimitInvalid || patternInvalid) return false;
+      if (inputLimitInvalid || patternInvalid || requiredTags === null) return false;
       if (onlyExpired || excludeExpired) {
         const expires = entry.expires ? Date.parse(entry.expires) : NaN;
         const expired = Number.isFinite(expires) ? expires <= now : entry.expired === true;
@@ -233,8 +235,8 @@ export function prepareAdvancedSearch(
       if (query.onlyFavorites && !entry.favorite) return false;
       if (query.requireQualityCheck && entry.qualityCheck === false) return false;
       if (requiredTags.length > 0) {
-        const entryTags = splitTags(entry.tags ?? "");
-        if (!requiredTags.every((tag) => entryTags.includes(tag))) return false;
+        const entryTags = new Set(tagConditionNames(entry));
+        if (!requiredTags.every((tag) => entryTags.has(tag))) return false;
       }
       if (useTerms) {
         if (!terms) return false; // Budget/invalid-input refusal is never inverted.
@@ -351,9 +353,3 @@ function entryFieldText(
   }
 }
 
-function splitTags(value: string | undefined): string[] {
-  return (value ?? "")
-    .split(/[\s,，]+/)
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-}

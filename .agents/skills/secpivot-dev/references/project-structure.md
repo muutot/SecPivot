@@ -1,3 +1,10 @@
+Tag-condition160 development (unverified): utils/tag-conditions.ts owns quoted
+positive128-condition/4096-unit parsing and authoritative own-tag metadata with
+legacy editor-display fallback. entry-search.ts prepares it once and compares
+exact tags independently of keyword modes. No UI/CSS/IPC change in this unit;
+native/dialog integration and combined evidence remain pending. See
+docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
+
 Tag159 development (unverified): utils/editable-tags.ts owns the browser's
 native-aligned comma/semicolon/Tab/fullwidth-comma parsing and canonical display.
 vault service create/import/full/batch/group edits reuse it; absent/undefined
