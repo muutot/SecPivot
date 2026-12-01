@@ -12,6 +12,8 @@ export interface LastUsedSearchOptions {
   onlyExpired: boolean;
   excludeExpired: boolean;
   ignoreGroupSearching: boolean;
+  searchInHistory: boolean;
+  derefData: boolean;
   onlyFavorites: boolean;
   requireQualityCheck: boolean;
 }
@@ -25,6 +27,8 @@ export const DEFAULT_SEARCH_OPTIONS: Readonly<LastUsedSearchOptions> = Object.fr
   onlyExpired: false,
   excludeExpired: false,
   ignoreGroupSearching: false,
+  searchInHistory: false,
+  derefData: false,
   onlyFavorites: false,
   requireQualityCheck: false,
 });
@@ -60,6 +64,8 @@ export function normalizeSearchOptions(
     onlyExpired: bool("onlyExpired"),
     excludeExpired: bool("excludeExpired"),
     ignoreGroupSearching: bool("ignoreGroupSearching"),
+    searchInHistory: bool("searchInHistory"),
+    derefData: bool("derefData"),
     onlyFavorites: bool("onlyFavorites"),
     requireQualityCheck: bool("requireQualityCheck"),
   };

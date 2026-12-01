@@ -759,6 +759,8 @@ function normalizeSavedSearches(searches: SavedSearch[] | undefined): SavedSearc
         onlyExpired: Boolean(search.query?.onlyExpired),
         excludeExpired: search.query?.excludeExpired === true,
         ignoreGroupSearching: search.query?.ignoreGroupSearching === true,
+        searchInHistory: search.query?.searchInHistory === true,
+        derefData: search.query?.derefData === true,
         onlyFavorites: Boolean(search.query?.onlyFavorites),
         tags: search.query?.tags ?? "",
         requireQualityCheck: Boolean(search.query?.requireQualityCheck),

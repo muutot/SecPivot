@@ -343,6 +343,8 @@ pub struct AdvancedSearchQuery {
     pub only_expired: bool,
     pub exclude_expired: bool,
     pub ignore_group_searching: bool,
+    pub search_in_history: bool,
+    pub deref_data: bool,
     pub only_favorites: bool,
     pub tags: String,
     pub require_quality_check: bool,
@@ -361,6 +363,8 @@ impl Default for AdvancedSearchQuery {
             only_expired: false,
             exclude_expired: false,
             ignore_group_searching: false,
+            search_in_history: false,
+            deref_data: false,
             only_favorites: false,
             tags: String::new(),
             require_quality_check: false,
@@ -389,6 +393,8 @@ pub struct LastUsedSearchOptions {
     pub only_expired: bool,
     pub exclude_expired: bool,
     pub ignore_group_searching: bool,
+    pub search_in_history: bool,
+    pub deref_data: bool,
     pub only_favorites: bool,
     pub require_quality_check: bool,
 }
@@ -405,6 +411,8 @@ impl Default for LastUsedSearchOptions {
             only_expired: false,
             exclude_expired: false,
             ignore_group_searching: false,
+            search_in_history: false,
+            deref_data: false,
             only_favorites: false,
             require_quality_check: false,
         }
@@ -1896,7 +1904,7 @@ fn normalize_colors(mut colors: ThemeColors) -> ThemeColors {
 fn valid_search_field(field: &str) -> bool {
     matches!(field,
         "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid"
-        | "groupName" | "groupPath" | "fieldNames")
+        | "groupName" | "groupPath" | "fieldNames" | "password")
 }
 
 fn normalize_search_fields(fields: &mut Option<Vec<String>>) {

@@ -1,3 +1,10 @@
+Native advanced-search130–132 development: vault/advanced_search.rs owns the
+read-only ID matcher; commands/advanced_search.rs owns independent main admission
+and cancellation. services/advanced-search.ts composes the shared debounce owner;
+page/useEntryFilter consume guarded native IDs for password/history/deref queries.
+The quick_find.rs resolver accepts borrowed historical Entry bodies. See
+ docs/NATIVE-ADVANCED-SEARCH.md; combined verification remains pending.
+
 Search127–129 development: entry-search owns independent public value/tag
 candidates; tree.ts owns the lazy snapshot-root inherited-tag index; useEntryFilter
 passes group tags only when prepared.needsGroupTags is true. Dialog selection

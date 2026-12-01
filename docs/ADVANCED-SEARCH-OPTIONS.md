@@ -1,3 +1,7 @@
+The130–132 next batch adds native Password scope, Search history and Expand
+field references; see docs/NATIVE-ADVANCED-SEARCH.md. This development is outside
+the frozen103–129 verification version and remains unverified.
+
 # Advanced-search options103–129 (development, unverified)
 
 Combined public field selection118–120 is described in

@@ -2,10 +2,10 @@ import type { VaultEntry } from "$lib/types/vault";
 
 export type SearchFieldScope =
   "all" | "title" | "username" | "url" | "notes" | "tags" | "custom" | "uuid" |
-  "groupName" | "groupPath" | "fieldNames";
+  "groupName" | "groupPath" | "fieldNames" | "password";
 
 export const SEARCH_FIELD_SCOPES: readonly SearchFieldScope[] = Object.freeze([
-  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath", "fieldNames",
+  "all", "title", "username", "url", "notes", "tags", "custom", "uuid", "groupName", "groupPath", "fieldNames", "password",
 ]);
 const searchFieldScopes = new Set<string>(SEARCH_FIELD_SCOPES);
 export const DEFAULT_PUBLIC_SEARCH_FIELDS: readonly SearchFieldScope[] = Object.freeze([
@@ -76,12 +76,22 @@ export interface AdvancedSearchQuery {
   excludeExpired?: boolean;
   /** Inverse of KeePass RespectEntrySearchingDisabled; explicit advanced search only. */
   ignoreGroupSearching?: boolean;
+  /** Native session-only history values; never read from the masked snapshot. */
+  searchInHistory?: boolean;
+  /** Read-only native standard/custom/URL/REF expansion, including indirect passwords. */
+  derefData?: boolean;
   /** Keep only favorites. */
   onlyFavorites?: boolean;
   /** Require every listed tag (comma/space separated) to be present. */
   tags?: string;
   /** When true, entries with `qualityCheck === false` are excluded. */
   requireQualityCheck?: boolean;
+}
+
+/** Extensions require native matching even for an empty keyword. */
+export function requiresNativeAdvancedSearch(query: AdvancedSearchQuery): boolean {
+  return query.searchInHistory === true || query.derefData === true
+    || (normalizeSearchFieldSelection(query.fields) ?? [query.field]).includes("password");
 }
 
 export function matchesAdvancedSearch(
@@ -110,6 +120,7 @@ export function prepareAdvancedSearch(
   now: number = Date.now(),
 ): PreparedAdvancedSearch {
   const useTerms = query.matchAllTerms === true && !query.regex;
+  const nativeOnly = requiresNativeAdvancedSearch(query);
   const fields: readonly SearchFieldScope[] = normalizeSearchFieldSelection(query.fields)
     ?? (useTerms && query.field === "all" ? DEFAULT_PUBLIC_SEARCH_FIELDS : [query.field]);
   const parsedTerms = useTerms ? parseAdvancedSearchTerms(query.text) : null;
@@ -142,6 +153,8 @@ export function prepareAdvancedSearch(
     needsGroupPath: fields.includes("groupPath"),
     needsGroupTags: fields.includes("tags"),
     test(entry: VaultEntry, group?: SearchGroupContext): boolean {
+      // Unsupported preview must fail closed, including an inverted query.
+      if (nativeOnly) return false;
       if (onlyExpired || excludeExpired) {
         const expires = entry.expires ? Date.parse(entry.expires) : NaN;
         const expired = Number.isFinite(expires) ? expires <= now : entry.expired === true;
@@ -232,6 +245,8 @@ function entryFieldText(
   group?: SearchGroupContext,
 ): string {
   switch (scope) {
+    case "password":
+      return "";
     case "groupName":
       return group?.name ?? "";
     case "groupPath":

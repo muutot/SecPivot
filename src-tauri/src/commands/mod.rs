@@ -40,6 +40,7 @@ pub(crate) mod maintenance;
 #[cfg(desktop)]
 pub(crate) mod qrcode;
 pub(crate) mod quick_find;
+pub(crate) mod advanced_search;
 pub(crate) mod remote;
 #[cfg(desktop)]
 pub(crate) mod tcato;
@@ -80,6 +81,7 @@ pub(crate) use self::maintenance::*;
 #[cfg(desktop)]
 pub(crate) use self::qrcode::*;
 pub(crate) use self::quick_find::*;
+pub(crate) use self::advanced_search::*;
 pub(crate) use self::remote::*;
 #[cfg(desktop)]
 pub(crate) use self::tcato::*;

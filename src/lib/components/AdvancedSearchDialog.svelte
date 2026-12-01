@@ -6,9 +6,10 @@
     SEARCH_FIELD_SCOPES,
     normalizeSearchFieldSelection,
     parseAdvancedSearchTerms,
+    requiresNativeAdvancedSearch,
   } from "$lib/utils/entry-search";
   import type { SavedSearch } from "$lib/types/settings";
-  import { appSettings } from "$lib/services/settings";
+  import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import {
     DEFAULT_SEARCH_OPTIONS,
     initialSearchQuery,
@@ -43,6 +44,11 @@
   let onlyExpired = $state(captured?.onlyExpired ?? false);
   let excludeExpired = $state(captured?.excludeExpired ?? false);
   let ignoreGroupSearching = $state(captured?.ignoreGroupSearching ?? false);
+  let searchInHistory = $state(captured.searchInHistory ?? false);
+  let derefData = $state(captured.derefData ?? false);
+  const nativeAvailable = isTauriRuntime();
+  const nativeSelected = $derived(requiresNativeAdvancedSearch({ text, field,
+    ...(multipleFields ? { fields } : {}), regex, exclude, searchInHistory, derefData }));
   let onlyFavorites = $state(captured?.onlyFavorites ?? false);
   let tags = $state(captured?.tags ?? "");
   let requireQualityCheck = $state(captured?.requireQualityCheck ?? false);
@@ -72,6 +78,8 @@
     onlyExpired = search.query.onlyExpired ?? false;
     excludeExpired = search.query.excludeExpired ?? false;
     ignoreGroupSearching = search.query.ignoreGroupSearching ?? false;
+    searchInHistory = search.query.searchInHistory === true;
+    derefData = search.query.derefData === true;
     onlyFavorites = search.query.onlyFavorites ?? false;
     tags = search.query.tags ?? "";
     requireQualityCheck = search.query.requireQualityCheck ?? false;
@@ -91,6 +99,8 @@
       onlyExpired,
       excludeExpired,
       ignoreGroupSearching,
+      searchInHistory,
+      derefData,
       onlyFavorites,
       tags,
       requireQualityCheck,
@@ -118,6 +128,7 @@
     { value: "groupName", labelKey: "search.fieldGroupName" },
     { value: "groupPath", labelKey: "search.fieldGroupPath" },
     { value: "fieldNames", labelKey: "search.fieldNames" },
+    { value: "password", labelKey: "search.fieldPassword" },
   ];
 
   function toggleMultipleFields(): void {
@@ -131,7 +142,7 @@
 
   function selectFieldScopes(selection: "all" | "default" | "none"): void {
     fields = selection === "all"
-      ? SEARCH_FIELD_SCOPES.filter((scope) => scope !== "all")
+      ? SEARCH_FIELD_SCOPES.filter((scope) => scope !== "all" && (nativeAvailable || scope !== "password"))
       : selection === "default" ? [...DEFAULT_PUBLIC_SEARCH_FIELDS] : [];
   }
 
@@ -147,6 +158,8 @@
       onlyExpired,
       excludeExpired,
       ignoreGroupSearching,
+      searchInHistory,
+      derefData,
       onlyFavorites,
       tags,
       requireQualityCheck,
@@ -167,6 +180,8 @@
     onlyExpired = DEFAULT_SEARCH_OPTIONS.onlyExpired;
     excludeExpired = DEFAULT_SEARCH_OPTIONS.excludeExpired;
     ignoreGroupSearching = DEFAULT_SEARCH_OPTIONS.ignoreGroupSearching;
+    searchInHistory = DEFAULT_SEARCH_OPTIONS.searchInHistory;
+    derefData = DEFAULT_SEARCH_OPTIONS.derefData;
     onlyFavorites = DEFAULT_SEARCH_OPTIONS.onlyFavorites;
     requireQualityCheck = DEFAULT_SEARCH_OPTIONS.requireQualityCheck;
   }
@@ -195,7 +210,8 @@
         bind:value={field}
         multiple={multipleFields}
         bind:values={fields}
-        options={FIELD_OPTIONS.filter((option) => !multipleFields || option.value !== "all").map((option) => ({
+        options={FIELD_OPTIONS.filter((option) => (!multipleFields || option.value !== "all")
+          && (nativeAvailable || option.value !== "password")).map((option) => ({
           value: option.value,
           label: t(lang, option.labelKey),
         }))}
@@ -226,7 +242,7 @@
         </div>
         <p class="settings-note">{t(lang, "search.multipleFieldsNote")}</p>
       {/if}
-      {#if multipleFields ? fields.includes("custom") : field === "custom"}
+      {#if !nativeSelected && (multipleFields ? fields.includes("custom") : field === "custom")}
         <p class="settings-note">{t(lang, "search.customValuesNote")}</p>
       {/if}
       {#if multipleFields ? fields.includes("tags") : field === "tags"}
@@ -283,6 +299,16 @@
     </div>
     <div class="block">
       <div class="toggles">
+        <button type="button" class="toggle" class:active={searchInHistory}
+          aria-pressed={searchInHistory} disabled={!nativeAvailable}
+          onclick={() => (searchInHistory = !searchInHistory)}>
+          {t(lang, "search.searchInHistory")}
+        </button>
+        <button type="button" class="toggle" class:active={derefData}
+          aria-pressed={derefData} disabled={!nativeAvailable}
+          onclick={() => (derefData = !derefData)}>
+          {t(lang, "search.derefData")}
+        </button>
         <button
           type="button"
           class="toggle"
@@ -335,6 +361,9 @@
       </div>
     </div>
     <div class="block">
+      {#if nativeSelected || !nativeAvailable}
+        <p class="settings-note">{t(lang, nativeAvailable ? "search.nativeValuesNote" : "search.nativeUnavailable")}</p>
+      {/if}
       <p class="settings-note">{t(lang, "search.rememberOptionsNote")}</p>
       <Button variant="field" onclick={resetOptions}>{t(lang, "search.resetOptions")}</Button>
     </div>
@@ -379,7 +408,7 @@
       {t(lang, "search.clear")}
     </Button>
     <Button onclick={onclose}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" onclick={apply}>{t(lang, "search.apply")}</Button>
+    <Button variant="primary" disabled={nativeSelected && !nativeAvailable} onclick={apply}>{t(lang, "search.apply")}</Button>
   {/snippet}
 </ModalShell>
 

@@ -10,6 +10,7 @@ import {
 import type {
   VaultState,
   QuickFindResult,
+  NativeAdvancedSearchResult,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
   EntryListValuesResult,
@@ -128,6 +129,8 @@ interface VaultStore {
   ) => Promise<EntryListValuesResult>;
   cancelEntryListValues: (requestId: string) => Promise<void>;
   quickFind: (query: string, revision: number, requestId: string) => Promise<QuickFindResult>;
+  advancedSearch: (query: import("$lib/utils/entry-search").AdvancedSearchQuery, revision: number, requestId: string) => Promise<NativeAdvancedSearchResult>;
+  cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
   maintainDatabase: (
@@ -951,6 +954,20 @@ export const vault: VaultStore = {
   },
   async cancelQuickFind(requestId): Promise<void> {
     if (isTauriRuntime()) await backendInvoke("cancel_quick_find", { requestId });
+  },
+  async advancedSearch(query, revision, requestId): Promise<NativeAdvancedSearchResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featDbSettings");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const result = await backendInvoke<NativeAdvancedSearchResult>("advanced_search_entries", {
+      sessionId, query, revision, requestId,
+    });
+    if (currentSessionEpoch(sessionId) !== epoch || result.revision !== revision)
+      throw new Error("ADVANCED_SEARCH_STALE");
+    return result;
+  },
+  async cancelAdvancedSearch(requestId): Promise<void> {
+    if (isTauriRuntime()) await backendInvoke("cancel_advanced_search", { requestId });
   },
   async databaseMaintenanceOffer(expectedRevision) {
     if (!isTauriRuntime()) throw browserUnsupported("maintenance.title");

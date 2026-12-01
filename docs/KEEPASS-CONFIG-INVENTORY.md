@@ -1,3 +1,9 @@
+SearchParameters130–132 development (unverified): SearchInPasswords is an
+explicit password scope; SearchInHistory and read-only data transformation map
+to query.searchInHistory/derefData and finite last-used switches. Native matching
+returns IDs only. Complete .NET regex/SprEngine/historical group and platform
+parity remains open; see docs/NATIVE-ADVANCED-SEARCH.md.
+
 Search127–129 development (unverified): SearchInOther/SearchInTags are mapped to
 independent public custom values and own/inherited tag candidates. Native
 tagNames retains literal boundaries; all/default/none actions reuse existing

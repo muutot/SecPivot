@@ -1,3 +1,11 @@
+Native advanced-search130–132 development (unverified): Search history and
+Expand field references are false-default saved query/last-used switches; Password
+is a finite explicit scope. Apply/Save/Load/Reset carry them; Cancel remains local.
+Native-only notes explain protected candidates, indirect password matches and
+bounded Rust regex/current historical-group context. Browser disables native
+modes and refuses unsupported Apply. Shared controls add no CSS. See
+ docs/NATIVE-ADVANCED-SEARCH.md.
+
 Search127–129 development: multiple-field all/default/none actions create fresh
 draft arrays, preserving keyword/tag conditions and filter switches. Existing
 Save/Apply/Cancel boundaries carry the selection; no config field is added.

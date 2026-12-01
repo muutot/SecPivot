@@ -8,7 +8,7 @@
 //! tracks the page's runes. Extracted from `+page.svelte`.
 
 import type { AdvancedSearchQuery } from "$lib/utils/entry-search";
-import { prepareAdvancedSearch } from "$lib/utils/entry-search";
+import { prepareAdvancedSearch, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { buildSearchGroupPathIndex, buildSearchGroupTagIndex } from "$lib/utils/tree";
 import type { VaultEntry, VaultGroup, VaultState } from "$lib/types/vault";
 
@@ -29,6 +29,8 @@ export type EntryFilterOptions = {
   quickFindExcludeExpired?: () => boolean;
   /** Native Quick Find only supplies IDs; null selects the public demo filter. */
   quickFindEntryIds?: () => ReadonlySet<string> | null;
+  /** Native extensions supply IDs; absent/pending/unsupported always match none. */
+  advancedEntryIds?: () => ReadonlySet<string> | null;
 };
 
 export type EntryFilter = {
@@ -55,6 +57,9 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     if (!snapshot) return [];
     const query = options.search().trim().toLowerCase();
     const advancedQuery = options.advancedQuery();
+    const nativeAdvanced = advancedQuery && requiresNativeAdvancedSearch(advancedQuery);
+    const advancedIds = nativeAdvanced ? options.advancedEntryIds?.() : null;
+    if (nativeAdvanced && !advancedIds) return [];
     const nativeIds = query && !advancedQuery ? options.quickFindEntryIds?.() : null;
     const excludeExpired = Boolean(query && !advancedQuery && options.quickFindExcludeExpired?.());
     const now = excludeExpired ? Date.now() : 0;
@@ -64,7 +69,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
       !searching && !options.showEntriesOfSubGroups?.() ? options.selectedGroup?.() : null;
     const result: { entry: VaultEntry }[] = [];
     // Compile the advanced query once per derivation, not once per entry.
-    const preparedAdvanced = advancedQuery ? prepareAdvancedSearch(advancedQuery) : null;
+    const preparedAdvanced = advancedQuery && !nativeAdvanced ? prepareAdvancedSearch(advancedQuery) : null;
     const groupPaths = preparedAdvanced?.needsGroupPath
       ? buildSearchGroupPathIndex(snapshot.root) : null;
     const groupTags = preparedAdvanced?.needsGroupTags
@@ -79,6 +84,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
         ? { name: group.name, path: groupPaths?.get(group.uuid) ?? "", tags: groupTags?.get(group.uuid) }
         : undefined;
       for (const entry of group.entries) {
+        if (nativeAdvanced && !advancedIds?.has(entry.uuid)) continue;
         if (excludeExpired) {
           const expires = entry.expires ? Date.parse(entry.expires) : NaN;
           if (Number.isFinite(expires) ? expires <= now : entry.expired === true) continue;

@@ -32,6 +32,7 @@
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
   import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
+  import { NativeAdvancedSearchController, type NativeAdvancedSearchContext } from "$lib/services/advanced-search";
   import type { EntryListProjectionContext } from "$lib/services/entry-list-values";
   import { useEntryEditor } from "$lib/composables/useEntryEditor.svelte";
   import { buildDisplayRows, type DisplayRow } from "$lib/utils/display-rows";
@@ -154,7 +155,7 @@
     SessionViewGuard,
     type SessionViewToken,
   } from "$lib/utils/session-state";
-  import { matchesAdvancedSearch, type AdvancedSearchQuery } from "$lib/utils/entry-search";
+  import { requiresNativeAdvancedSearch, type AdvancedSearchQuery } from "$lib/utils/entry-search";
   import Button from "$lib/components/templates/action/Button.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import {
@@ -797,6 +798,35 @@
     });
   });
   onDestroy(() => quickFind.dispose());
+  let nativeAdvancedState = $state.raw<QuickFindState>({ entryIds: null, pending: false, error: false });
+  const nativeAdvancedSearch = new NativeAdvancedSearchController({
+    query: async (context, requestId, whenCurrent) => {
+      if (!whenCurrent()) throw new Error("ADVANCED_SEARCH_STALE");
+      return vault.callInSession(context.sessionId, () =>
+        vault.advancedSearch(context.query, context.revision, requestId),
+      );
+    },
+    cancel: (requestId) => vault.cancelAdvancedSearch(requestId),
+    publish: (state) => { nativeAdvancedState = state; },
+  });
+  const nativeAdvancedContext = $derived.by((): NativeAdvancedSearchContext | null => {
+    const source = currentVault;
+    const sessionId = currentVaultSessionId;
+    const epoch = currentVaultEpoch;
+    const query = advancedQuery;
+    const view = sessionView.capture();
+    if (!isTauriRuntime() || isTcatoOverlay || !source || !sessionId || !epoch || !query
+      || !requiresNativeAdvancedSearch(query) || !view || view.sessionId !== sessionId
+      || busy || $fileReloadApplying || $vaultClosePending) return null;
+    return {
+      sessionId, epoch, revision: source.revision, query,
+      whenCurrent: () => sessionView.isCurrent(view) && currentVault === source
+        && currentVaultSessionId === sessionId && vault.getSessionEpoch(sessionId) === epoch
+        && advancedQuery === query && !busy && !get(fileReloadApplying) && !isVaultClosePending(),
+    };
+  });
+  $effect(() => { nativeAdvancedSearch.update(nativeAdvancedContext); });
+  onDestroy(() => nativeAdvancedSearch.dispose());
   const listValuesContext = $derived.by((): EntryListProjectionContext | null => {
     const source = currentVault;
     const sessionId = currentVaultSessionId;
@@ -834,6 +864,10 @@
     if (quickFindState.error)
       flash(t(settings.general.language, "search.quickFindFailed"), "error");
   });
+  $effect(() => {
+    if (nativeAdvancedState.error)
+      flash(t(settings.general.language, "search.nativeAdvancedFailed"), "error");
+  });
   const entryFilter = useEntryFilter({
     currentVault: () => currentVault,
     selectedSubtree: () => selectedSubtree,
@@ -841,6 +875,11 @@
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
+    advancedEntryIds: () => {
+      const context = nativeAdvancedContext;
+      return context && nativeAdvancedSearch.matches(context)
+        ? (nativeAdvancedState.entryIds ?? emptyQuickFindIds) : emptyQuickFindIds;
+    },
     quickFindExcludeExpired: () => settings.general.quickFindExcludeExpired,
     quickFindEntryIds: () => {
       if (!isTauriRuntime() || isTcatoOverlay) return null;
@@ -3226,8 +3265,8 @@
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
-            searchActive={Boolean(search)}
-            searchPending={quickFindState.pending}
+            searchActive={Boolean(search || advancedQuery)}
+            searchPending={quickFindState.pending || nativeAdvancedState.pending}
             mobileColumns={settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
             zebra={settings.general.alternatingRowColors}

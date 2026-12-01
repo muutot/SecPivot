@@ -312,6 +312,11 @@ export interface VaultState {
 }
 
 /** Native Quick Find returns identifiers, never passwords or expanded fields. */
+export interface NativeAdvancedSearchResult {
+  revision: number;
+  entryIds: string[];
+}
+
 export interface QuickFindResult {
   revision: number;
   options: {

@@ -105,6 +105,8 @@ pub(crate) mod open_file;
 mod options_integration_tests;
 mod persist;
 mod quick_find;
+mod advanced_search;
+pub(crate) use advanced_search::{AdvancedSearchRequest, NativeAdvancedSearchResult};
 pub(crate) use entry_list::{EntryListDerefOptions, EntryListValuesResult};
 pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};
 mod encrypted_export;

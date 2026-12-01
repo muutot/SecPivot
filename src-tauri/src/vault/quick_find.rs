@@ -2,7 +2,7 @@
 use super::{
     helpers, VaultSession, FIELD_NOTES, FIELD_PASSWORD, FIELD_URL, FIELD_USERNAME, RESERVED_FIELDS,
 };
-use keepass::db::{EntryId, GroupId, GroupRef};
+use keepass::db::{Entry, EntryId, GroupId, GroupRef};
 use keepass::Database;
 use std::time::{Duration, Instant};
 use zeroize::Zeroizing;
@@ -86,15 +86,15 @@ pub(crate) struct QuickFindResult {
     pub entry_ids: Vec<String>,
 }
 
-struct Budget<'a> {
-    deadline: Instant,
-    steps: usize,
-    bytes: usize,
-    cancelled: &'a dyn Fn() -> bool,
+pub(super) struct Budget<'a> {
+    pub(super) deadline: Instant,
+    pub(super) steps: usize,
+    pub(super) bytes: usize,
+    pub(super) cancelled: &'a dyn Fn() -> bool,
 }
 
 impl Budget<'_> {
-    fn step(&mut self, bytes: usize) -> Result<(), String> {
+    pub(super) fn step(&mut self, bytes: usize) -> Result<(), String> {
         if (self.cancelled)() {
             return Err(CANCELLED.to_owned());
         }
@@ -110,12 +110,13 @@ impl Budget<'_> {
     }
 }
 
-struct Row {
-    id: EntryId,
-    searchable: bool,
-    path: String,
-    group_name: String,
-    tags: Vec<String>,
+pub(super) struct Row {
+    pub(super) id: EntryId,
+    pub(super) searchable: bool,
+    pub(super) path: String,
+    pub(super) group_name: String,
+    pub(super) tags: Vec<String>,
+    pub(super) recycled: bool,
 }
 
 struct CollectionContext<'cancel, 'state> {
@@ -176,6 +177,7 @@ fn collect(
             path: path.clone(),
             group_name: group.name.clone(),
             tags,
+            recycled: false,
         });
     }
     for child in group.groups() {
@@ -287,20 +289,35 @@ impl Query {
     }
 }
 
-struct Dereferencer<'a, 'b> {
-    db: &'a Database,
-    rows: &'a [Row],
-    budget: &'b mut Budget<'a>,
-    stack: Vec<(EntryId, Zeroizing<String>)>,
+pub(super) struct Dereferencer<'db, 'state, 'cancel> {
+    pub(super) db: &'db Database,
+    pub(super) rows: &'db [Row],
+    pub(super) budget: &'state mut Budget<'cancel>,
+    pub(super) stack: Vec<(EntryId, Zeroizing<String>)>,
 }
 
-impl Dereferencer<'_, '_> {
+impl Dereferencer<'_, '_, '_> {
     fn compile(
         &mut self,
         owner: EntryId,
         text: &str,
         depth: usize,
     ) -> Result<Zeroizing<String>, String> {
+        let Some(entry) = self.db.entry(owner) else {
+            return Ok(Zeroizing::new(text.to_owned()));
+        };
+        self.compile_entry(&entry, text, depth)
+    }
+
+    // Historical self placeholders use the historical body; REF targets always
+    // resolve from the live database. Never install a global historical override.
+    pub(super) fn compile_entry(
+        &mut self,
+        entry: &Entry,
+        text: &str,
+        depth: usize,
+    ) -> Result<Zeroizing<String>, String> {
+        let owner = entry.id();
         self.budget.step(text.len())?;
         if depth >= 32 || text.len() > MAX_VALUE {
             return Err(LIMIT.to_owned());
@@ -321,7 +338,7 @@ impl Dereferencer<'_, '_> {
                 .any(|(id, key)| *id == owner && key.eq_ignore_ascii_case(token))
             {
                 self.stack.push((owner, Zeroizing::new(token.to_owned())));
-                let resolved = self.resolve(owner, token, depth)?;
+                let resolved = self.resolve(entry, token, depth)?;
                 self.stack.pop();
                 if let Some(value) = resolved {
                     out.push_str(&value);
@@ -345,13 +362,10 @@ impl Dereferencer<'_, '_> {
 
     fn resolve(
         &mut self,
-        owner: EntryId,
+        entry: &Entry,
         token: &str,
         depth: usize,
     ) -> Result<Option<Zeroizing<String>>, String> {
-        let Some(entry) = self.db.entry(owner) else {
-            return Ok(None);
-        };
         let upper = Zeroizing::new(token.to_ascii_uppercase());
         let field = match upper.as_str() {
             "TITLE" => Some("Title"),
@@ -363,7 +377,7 @@ impl Dereferencer<'_, '_> {
         };
         if let Some(field) = field {
             return self
-                .compile(owner, entry.get(field).unwrap_or_default(), depth + 1)
+                .compile_entry(entry, entry.get(field).unwrap_or_default(), depth + 1)
                 .map(Some);
         }
         if upper.starts_with("S:") {
@@ -379,7 +393,7 @@ impl Dereferencer<'_, '_> {
                 .iter()
                 .find(|(field, _)| field.eq_ignore_ascii_case(name))
             {
-                return self.compile(owner, value.get(), depth + 1).map(Some);
+                return self.compile_entry(entry, value.get(), depth + 1).map(Some);
             }
             return Ok(Some(Zeroizing::new(String::new())));
         }
@@ -390,7 +404,7 @@ impl Dereferencer<'_, '_> {
             ]
             .contains(part)
         }) {
-            let value = self.compile(owner, entry.get(FIELD_URL).unwrap_or_default(), depth + 1)?;
+            let value = self.compile_entry(entry, entry.get(FIELD_URL).unwrap_or_default(), depth + 1)?;
             return Ok(Some(url_special(&value, part)));
         }
         if !upper.starts_with("REF:") {
@@ -417,6 +431,9 @@ impl Dereferencer<'_, '_> {
         let reference_query = Query::new(needle, false)?;
         for row in self.rows {
             self.budget.step(0)?;
+            if row.recycled {
+                continue;
+            }
             let Some(target) = self.db.entry(row.id) else {
                 continue;
             };

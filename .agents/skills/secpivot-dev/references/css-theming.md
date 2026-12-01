@@ -1,3 +1,9 @@
+Native advanced-search130–132 theme gate (development, unverified): Password
+scope and history/reference toggles reuse the existing compact RadioGroup,
+wrapping toggles, settings-note and disabled footer Button. No CSS/token/font or
+metric is added. Native-aware all selection has eleven concrete scopes; browser
+public selection retains ten. See docs/NATIVE-ADVANCED-SEARCH.md.
+
 Search127–129 theme gate: all/default/none draft actions reuse shared field Buttons
 in the existing wrapping toggles container. Bilingual boundary notes reuse
 settings-note; no CSS, metric, palette, font or token is added. Actual appearance

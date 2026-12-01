@@ -1,3 +1,9 @@
+Advanced-search130–132 development (unverified): native password/history and
+read-only standard/S:/URL/REF search is wired through independent cancellation
+and current-source guards. Public-only modes remain separate. Partial native
+regex/resolver/history-group semantics are explicit, with no completion checkbox;
+see docs/NATIVE-ADVANCED-SEARCH.md. Verification is queued after103–129.
+
 Search127–129 development (unverified): public custom values and inherited tags
 match independently, with literal native tag metadata and all/default/none draft
 actions. Protected/history/dereference search and full official semantics remain

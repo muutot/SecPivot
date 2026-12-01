@@ -1,3 +1,12 @@
+Native advanced-search130–132 development (unverified): protected/current/history
+matching stays inside the loaded session and uses transient Zeroizing candidates;
+no field/password result is returned. CallerPermit remains on the async caller,
+so abandonment cancels its worker. Active lifetime/revision and view/epoch guards
+refuse queued/stale/ABA/late results. Read-only expansion can indirectly match
+passwords and is explicitly described. No macro/OTP/input/provider/clipboard or
+vault write is added. See docs/NATIVE-ADVANCED-SEARCH.md for bounded semantics,
+regex/history/linked differences and memory-erasure limits.
+
 Search127–129 development: explicit custom scope excludes protected/linked
 values and their masked empty placeholders, with no resolver/secret fetch.
 tagNames adds own nonsecret metadata only; search copies never mutate stored tags.

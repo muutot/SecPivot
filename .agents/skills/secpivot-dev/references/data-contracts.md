@@ -1,3 +1,10 @@
+Native advanced-search130–132 development (unverified): current/named/last-used
+queries add false-default searchInHistory/derefData and finite password scope.
+advanced_search_entries/cancel_advanced_search are independent main-only commands;
+NativeAdvancedSearchResult returns revision and IDs only. Actual source/view/epoch
+and caller-owned cancellation gate ID publication. Browser refuses native modes.
+See docs/NATIVE-ADVANCED-SEARCH.md; this is outside frozen103–129.
+
 Search127–129 development adds always-serialized own tagNames arrays on native
 entry/group DTOs, with optional legacy/browser TS hints. Search normalizes copies
 and resolves group ancestry from the complete snapshot. Explicit custom values

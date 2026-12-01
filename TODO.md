@@ -1,3 +1,13 @@
+Native advanced-search130–132 development (unverified): Password scope,
+Search history and read-only field-reference expansion now route to native
+session matching, with protected custom values, current/history terms and only
+revision/entry-ID replies. Independent caller-owned cancellation, active lifetime,
+page view/epoch/revision and fail-closed pending/error/unsupported paths are wired.
+TS/Rust named/last-used switches default false. See docs/NATIVE-ADVANCED-SEARCH.md.
+Combined checks are queued after frozen103–129; Rust/.NET regex/casing, complete
+SprEngine, historical group context, linked-alias and real platform gaps remain.
+No broad TODO is checked.
+
 Search127–129 development (unverified): independent public custom/tag candidates,
 literal native own-tag metadata with complete-tree inheritance, and multiple-field
 all/default/none draft actions are implemented. See

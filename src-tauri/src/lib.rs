@@ -540,6 +540,7 @@ pub fn run() {
             app.manage(idle_lock::IdleLockState::default());
             system_lock::install(app.handle());
             app.manage(commands::QuickFindState::default());
+            app.manage(commands::NativeAdvancedSearchState::default());
             app.manage(commands::EntryListValuesState::default());
             #[cfg(desktop)]
             app.manage(entry_menu::EntryMenuState::default());
@@ -667,6 +668,8 @@ pub fn run() {
             #[cfg(desktop)]
             hotkey_check::check_auto_type_hotkey,
             commands::quick_find_entries,
+            commands::advanced_search_entries,
+            commands::cancel_advanced_search,
             commands::entry_list_values,
             commands::cancel_entry_list_values,
             commands::cancel_quick_find,
