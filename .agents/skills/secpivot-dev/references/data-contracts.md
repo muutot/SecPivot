@@ -1,5 +1,7 @@
 # Data Contracts
 
+Character picker batches55–57 development (not a green gate): Character-picker desktop IPC: char_picker_supported()->bool; char_picker_current()->Request|null (id,length,count,hidden,remainingMs); char_picker_focus_lease()->{id,remainingMs}|null; char_picker_reply({id,indices,hidden,accept})->{selected:string|null,source:string|null}; char_picker_cancel({id})->void. All handlers require main. Events char-picker-request and char-picker-close carry only metadata/ID. Explicit reveal alone returns text, with source additionally requiring security.unhideButtonAlsoUnhidesSource=true. TS/Rust normalize the new opt-in boolean to false for missing/invalid input. ConfigStore.char_picker_preferences borrows only hiding and column-presence flags, never remote credentials. Source compilation retains deferred HOTP preparation/finalization behavior; cancel after consumption retains the unsaved counter state. Contracts/round trip and native/WebView execution await unified verification.
+
 ## Pending password visibility batch52–54
 
 The five security booleans are rememberHidingPasswordsMain=false, hidePasswordsMain=true, separateHidingSettings=false, hideInEntryWindow=true and unhideEmptyData=false. TS defaults/strict normalization and native container defaults/deserializers agree; malformed hide flags fail to true and malformed opt-in flags fail to false. Only booleans persist. Initial get_config/browser load forces hiding before publication unless remembering is enabled; ordinary setting writes do not reset an explicit View choice.

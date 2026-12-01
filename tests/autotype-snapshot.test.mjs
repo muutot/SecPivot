@@ -82,6 +82,12 @@ const { appSettings } = await import("../src/lib/services/settings.ts");
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
 const modules = new Map();
+const hidingExports = {};
+const hidingCode = ts.transpileModule(readFileSync("src/lib/utils/password-hiding.ts", "utf8"), {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+}).outputText;
+new Function("exports", hidingCode)(hidingExports);
+modules.set("$lib/utils/password-hiding", hidingExports);
 for (const name of [
   "i18n",
   "utils/password",

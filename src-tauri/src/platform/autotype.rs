@@ -34,6 +34,7 @@ use std::fmt;
 pub(crate) mod comments;
 pub(crate) mod metadata;
 pub(crate) mod paths;
+pub(crate) mod picking;
 pub(crate) mod values;
 #[cfg(desktop)]
 use std::time::Duration;
@@ -52,6 +53,7 @@ mod safety;
 #[cfg(desktop)]
 pub fn cancel_replay() {
     replay::coordinator().cancel();
+    picking::prompt::cancel_pending();
 }
 
 /// Values available for `{PLACEHOLDER}` substitution.
@@ -371,7 +373,12 @@ pub fn parse_sequence(
                 if !closed {
                     return Err(AutotypeError::UnclosedPlaceholder);
                 }
-                let resolved = if let Some(key) = SpecialKey::from_name(&name) {
+                let resolved = if picking::is_internal(&name) {
+                    // Validation of an interactive token does not select or expose
+                    // its source. Replay resolves the complete plan before input.
+                    let _spec = picking::decode(&name)?;
+                    Some(AutotypeToken::Text(String::new()))
+                } else if let Some(key) = SpecialKey::from_name(&name) {
                     Some(AutotypeToken::Key(key))
                 } else {
                     match name.to_ascii_uppercase().as_str() {
@@ -575,13 +582,26 @@ pub(crate) fn run_sequence_guarded(
 pub(crate) fn run_sequence_admitted(
     sequence: &str,
     ctx: &AutotypeContext,
-    mut session: ReplaySession,
+    session: ReplaySession,
     current: impl Fn() -> bool + Send + 'static,
 ) -> Result<(), AutotypeError> {
-    if !session.is_current() || !current() {
+    run_sequence_admitted_with_prompt_guard(sequence, ctx, session, current, || true)
+}
+
+/// Native menu callers keep their action/expiry guard active while the picker
+/// temporarily owns focus; the destination guard resumes before every input.
+#[cfg(desktop)]
+pub(crate) fn run_sequence_admitted_with_prompt_guard(
+    sequence: &str,
+    ctx: &AutotypeContext,
+    mut session: ReplaySession,
+    current: impl Fn() -> bool + Send + 'static,
+    prompt_current: impl Fn() -> bool + Send + 'static,
+) -> Result<(), AutotypeError> {
+    if !session.is_current() || !current() || !prompt_current() {
         return Ok(());
     }
-    let tokens = zeroize::Zeroizing::new(parse_sequence(sequence, ctx)?);
+    let plan = zeroize::Zeroizing::new(picking::plan(sequence, ctx)?);
     std::thread::Builder::new()
         .name("autotype-replay".into())
         .spawn(move || {
@@ -590,7 +610,26 @@ pub(crate) fn run_sequence_admitted(
             }
             // KeePass captures expected focus when replay actually begins.
             session.begin();
-            if execute_tokens_guarded(&tokens, &mut session, current).is_err() {
+            let mut picker = picking::prompt::PickerSession::new(&session.app, session.source);
+            let result = picking::resolve(&plan, |spec| {
+                picker.choose(spec, || session.is_current() && prompt_current())
+            });
+            let tokens = match result {
+                Ok(Some(tokens)) => zeroize::Zeroizing::new(tokens),
+                Ok(None) => return,
+                Err(_) => {
+                    eprintln!("auto-type character selection failed");
+                    return;
+                }
+            };
+            if !picker.restore(|| session.is_current() && prompt_current()) || !current() {
+                return;
+            }
+            if execute_tokens_guarded(&tokens, &mut session, || {
+                current() && picker.destination_current()
+            })
+            .is_err()
+            {
                 eprintln!("auto-type replay failed");
             }
         })

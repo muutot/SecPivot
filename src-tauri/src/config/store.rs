@@ -269,6 +269,26 @@ impl ConfigStore {
         )))
     }
 
+    /// Character selection reads only visibility flags and column presence;
+    /// never clone the full configuration or any remote credentials.
+    #[cfg(desktop)]
+    pub(crate) fn char_picker_preferences(&self) -> Result<(bool, bool), String> {
+        self.config
+            .lock()
+            .map(|config| {
+                (
+                    config.security.hide_passwords_main
+                        || !config
+                            .general
+                            .entry_columns
+                            .iter()
+                            .any(|column| column.id == "password" && column.visible),
+                    config.security.unhide_button_also_unhides_source,
+                )
+            })
+            .map_err(|_| "AUTOTYPE_CHARACTER_CONFIG_UNAVAILABLE".into())
+    }
+
     /// Hotkey warning queries never clone remote credentials or the full config.
     #[cfg(desktop)]
     pub(crate) fn hotkey_warning_settings(&self) -> Result<(bool, String), String> {

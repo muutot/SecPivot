@@ -1,8 +1,10 @@
 # KeePass Options ↔ SecPivot Settings Gap Analysis
 
+第55–57批字符选择器：原生 PICKCHARS / PICKCHARS:Field:options 与 legacy PICKPASSWORDCHARS 已开发；标准/自定义字段和来源内只读单次值展开、UTF-16位置/重复顺序、count优先于c、hide官方布尔别名、同占位符/id复用、conv=d/offset/fmt 的向下键布局均接入。真实输入前统一完成全部选择，取消整次输入；返回文本是终值，不可变成快捷键。主窗口请求/轮询只有随机ID、长度/数量/隐藏/期限，默认正文与所选字符留native；显式显示只回所选文本，来源还要求 security.unhideButtonAlsoUnhidesSource=true（官方默认false）。原生同来源寿命/修订/关闭、120秒期限、单个交互能力与目标身份检查，后台等待50ms轮询且不阻塞UI；条目菜单活动/来源检查独立于提示期间的焦点，恢复后逐字符严格校验原目标。锁/取消立即清broker来源，worker持有的计划在观察取消后Drop。共享ModalShell/Button/TextField支持位置选择、光标插入/替换、Backspace/Delete、清空及固定数量自动确认，安全→密码显示页共享开关双语且按Windows实际能力禁用。全部仍待合批验证；真实Windows/WebView/焦点/按键、配置重载、乱序/取消/锁与主题/320px证据尚缺，完整递归SprEngine/应用策略/非Windows焦点适配、任意编辑所选正文及单独UTF16代理项不据此完成。HOTP沿用准备阶段消费边界，后续选择取消不退回已消费状态。
+
 ## Password visibility development (52–54)
 
-第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。UnhideButtonAlsoUnhidesSource 属字符选择器，未添加无效开关。
+第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。该字符选择器开关已于55–57批开发，统一验证待做。
 
 第49–51批托盘三项已开发，待合批验证。AceTrayIcon三个false默认分别映射general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault，外观窗口页复用现有SettingToggleCard，无CSS。仅隐藏时显示由Windows独立窗口hook及实际能力控制；官方需自定义配置，本端提供开关。原生灰度仅改托盘RGBA且保留alpha。Windows默认双击，开启才单击释放，菜单显示始终强制显示；其他平台保持旧行为并禁用无法实现的切换。隐藏前先保证返回托盘可显示，失败不隐藏；普通托盘隐藏采用已有锁定偏好。消息回调只转交有界任务，实际主线程执行重读保存偏好/窗口可见性；晚到配置通知不回写旧状态。8组合/重载/点击/hook重入及失败、主线程图标/窗口、主题窄屏与真实平台均待统一验证。
 

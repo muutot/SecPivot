@@ -796,6 +796,9 @@ pub struct SecuritySettings {
     pub hide_in_entry_window: bool,
     #[serde(deserialize_with = "deserialize_system_lock_bool")]
     pub unhide_empty_data: bool,
+    /// KeePass AceHiding.UnhideButtonAlsoUnhidesSource, character picker only.
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub unhide_button_also_unhides_source: bool,
     /// KeePass AceSecurity.KeyTransformWeakWarning. Default on; the renderer
     /// warns before explicitly changing KDF costs or the master key.
     #[serde(default = "default_true")]
@@ -852,6 +855,7 @@ impl Default for SecuritySettings {
             separate_hiding_settings: false,
             hide_in_entry_window: true,
             unhide_empty_data: false,
+            unhide_button_also_unhides_source: false,
             key_transform_weak_warning: true,
             master_key_tries: 3,
             master_key_expiry_rec: String::new(),

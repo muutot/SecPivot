@@ -12,7 +12,24 @@ const MAX_PLACEHOLDERS: usize = 1024;
 /// the resolver, and replacement text is never scanned a second time.
 pub(crate) fn expand_values(
     sequence: &str,
+    resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+) -> Result<String, AutotypeError> {
+    expand(sequence, resolve, false)
+}
+
+/// Entry compilation alone can produce interactive native tokens. Later
+/// HOTP/validation passes preserve them without reinterpreting field values.
+pub(crate) fn expand_values_with_picks(
+    sequence: &str,
+    resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+) -> Result<String, AutotypeError> {
+    expand(sequence, resolve, true)
+}
+
+fn expand(
+    sequence: &str,
     mut resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+    allow_picks: bool,
 ) -> Result<String, AutotypeError> {
     if sequence.len() > MAX_EXPANDED_BYTES {
         return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
@@ -52,6 +69,30 @@ pub(crate) fn expand_values(
                 }
                 if !closed {
                     return Err(AutotypeError::UnclosedPlaceholder);
+                }
+                if allow_picks && super::picking::is_internal(&name) {
+                    return Err(AutotypeError::Policy(
+                        "AUTOTYPE_CHARACTER_SELECTION_INVALID".into(),
+                    ));
+                }
+                if transformed.is_none() {
+                    if let Some(request) = super::picking::request(&name)? {
+                        if !allow_picks {
+                            return Err(AutotypeError::Policy(
+                                "AUTOTYPE_CHARACTER_SELECTION_INVALID".into(),
+                            ));
+                        }
+                        let source = Zeroizing::new(resolve(&request.field)?.ok_or_else(|| {
+                            AutotypeError::Policy("AUTOTYPE_CHARACTER_SOURCE_MISSING".into())
+                        })?);
+                        let source = super::picking::compile_source(&source, &mut resolve)?;
+                        let token = Zeroizing::new(super::picking::encode(request, source)?);
+                        if out.len().saturating_add(token.len()) > MAX_EXPANDED_BYTES {
+                            return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+                        }
+                        out.push_str(&token);
+                        continue;
+                    }
                 }
                 let resolved = match transformed {
                     Some(value) => Some(value),

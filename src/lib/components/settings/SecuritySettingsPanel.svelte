@@ -21,6 +21,20 @@
   let s = $state($appSettings);
   let exitClipboardSupported = $state(false);
   let globalIdleSupported = $state(false);
+  let charPickerSupported = $state(false);
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("char_picker_supported")
+        .then((supported) => {
+          if (!disposed) charPickerSupported = supported === true;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
   $effect(() => {
     let disposed = false;
     if (isTauriRuntime() && !isMobile()) {
@@ -276,6 +290,14 @@
       description={t(lang, "security.unhideEmptyDataDesc")}
       checked={security.unhideEmptyData}
       onchange={(checked) => change("unhideEmptyData", checked)}
+    />
+    <SettingToggleCard
+      icon="eye"
+      label={t(lang, "security.unhideButtonAlsoUnhidesSource")}
+      description={t(lang, "security.unhideButtonAlsoUnhidesSourceDesc")}
+      checked={security.unhideButtonAlsoUnhidesSource}
+      disabled={!charPickerSupported}
+      onchange={(checked) => change("unhideButtonAlsoUnhidesSource", checked)}
     />
   {/if}
 

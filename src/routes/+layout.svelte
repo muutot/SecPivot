@@ -14,6 +14,7 @@
   import RpcSideChannelPrompt from "$lib/components/RpcSideChannelPrompt.svelte";
   import TipsHost from "$lib/components/TipsHost.svelte";
   import HotkeyConflictPrompt from "$lib/components/HotkeyConflictPrompt.svelte";
+  import CharPickerPrompt from "$lib/components/CharPickerPrompt.svelte";
   import { installSystemLock } from "$lib/services/system-lock";
   import { installGlobalIdleLock } from "$lib/services/global-idle-lock";
 
@@ -91,4 +92,5 @@
   <RpcSideChannelPrompt />
   <TipsHost />
   <HotkeyConflictPrompt />
+  <CharPickerPrompt />
 {/if}

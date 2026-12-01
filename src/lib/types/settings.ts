@@ -145,6 +145,7 @@ export interface SecuritySettings {
   separateHidingSettings: boolean;
   hideInEntryWindow: boolean;
   unhideEmptyData: boolean;
+  unhideButtonAlsoUnhidesSource: boolean;
   /** KeePass AceSecurity.KeyTransformWeakWarning, default on. */
   keyTransformWeakWarning: boolean;
   /** KeePass AceSecurity.MasterKeyTries: attempts per credential prompt, default 3. */

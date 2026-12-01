@@ -766,7 +766,11 @@ async fn perform(
         Prepared::Type(sequence, context) => {
             let focus = focus.ok_or("ENTRY_MENU_TARGET_UNAVAILABLE")?;
             let guarded_app = app.clone();
-            crate::platform::autotype::run_sequence_admitted(
+            let prompt_app = app.clone();
+            let prompt_owner = target.session_id.clone();
+            let prompt_origin = target.origin;
+            let prompt_activity = activity.id;
+            crate::platform::autotype::run_sequence_admitted_with_prompt_guard(
                 &sequence,
                 &context.0,
                 replay.take().ok_or("ENTRY_MENU_EXECUTION_FAILED")?,
@@ -787,6 +791,18 @@ async fn perform(
                             &target.session_id,
                             target.origin,
                         )
+                },
+                move || {
+                    if !action_activity_current(&prompt_app, prompt_activity) {
+                        return false;
+                    }
+                    let active = prompt_app.state::<Mutex<VaultSession>>();
+                    let Ok(active) = active.lock() else {
+                        return false;
+                    };
+                    let vaults = prompt_app.state::<VaultSessions>();
+                    vaults.entry_menu_action_allowed()
+                        && vaults.entry_menu_origin_current(&active, &prompt_owner, prompt_origin)
                 },
             )
             .map_err(|_| "ENTRY_MENU_EXECUTION_FAILED".to_owned())?;

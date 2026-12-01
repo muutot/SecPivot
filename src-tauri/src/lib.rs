@@ -745,6 +745,16 @@ pub fn run() {
             #[cfg(desktop)]
             commands::auto_type_otp,
             #[cfg(desktop)]
+            commands::char_picker_supported,
+            #[cfg(desktop)]
+            commands::char_picker_current,
+            #[cfg(desktop)]
+            commands::char_picker_focus_lease,
+            #[cfg(desktop)]
+            commands::char_picker_reply,
+            #[cfg(desktop)]
+            commands::char_picker_cancel,
+            #[cfg(desktop)]
             commands::autotype_pick,
             #[cfg(desktop)]
             commands::open_tcato_overlay,

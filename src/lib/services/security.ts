@@ -404,10 +404,26 @@ export function installFocusLock(): () => void {
       generation++;
       void lockVaultAutomatically();
     }, 1000);
-    void invoke<{ id: string; remainingMs: number } | null>("entry_menu_focus_lease", {
-      sessionId,
-    })
-      .catch(() => null)
+    void Promise.all([
+      invoke<{ id: string; remainingMs: number } | null>("entry_menu_focus_lease", {
+        sessionId,
+      }).catch(() => null),
+      invoke<{ id: string; remainingMs: number } | null>("char_picker_focus_lease").catch(
+        () => null,
+      ),
+    ])
+      .then(
+        (leases) =>
+          leases.find(
+            (lease) =>
+              lease &&
+              typeof lease.id === "string" &&
+              lease.id.length > 0 &&
+              Number.isFinite(lease.remainingMs) &&
+              lease.remainingMs > 0 &&
+              lease.remainingMs <= 120_000,
+          ) ?? null,
+      )
       .then((lease) => {
         if (!current()) return;
         if (timer !== undefined) clearTimeout(timer);

@@ -3,6 +3,21 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "security.unhideButtonAlsoUnhidesSource": "显示所选字符时也显示来源字符",
+  "security.unhideButtonAlsoUnhidesSourceDesc":
+    "Windows 字符选择器中，取消隐藏所选字符时，同时显示来源按钮上的字符。默认关闭。",
+  "charPicker.title": "选择字符",
+  "charPicker.desc": "按目标要求的顺序选择来源位置。",
+  "charPicker.countDesc": "选择 {count} 个字符，达到数量后自动确认。",
+  "charPicker.source": "来源字符位置",
+  "charPicker.position": "第 {count} 个位置",
+  "charPicker.selected": "已选字符",
+  "charPicker.reveal": "显示所选字符",
+  "charPicker.hide": "隐藏所选字符",
+  "charPicker.clear": "清空",
+  "charPicker.hint":
+    "可重复选择位置。在结果中移动光标或选中一段，可插入、替换或删除字符。取消将停止整次自动填充。",
+  "charPicker.failed": "字符选择失败，请检查位置，或取消后重试。",
   "database.saveDirectory": "数据库默认保存目录",
   "database.saveDirectoryDesc":
     "用于桌面数据库新建和另存为。清空并应用可恢复系统默认；移动端使用文档选择器。",

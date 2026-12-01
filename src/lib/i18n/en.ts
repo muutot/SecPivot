@@ -5,6 +5,22 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "security.unhideButtonAlsoUnhidesSource": "Reveal source characters with the selection",
+  "security.unhideButtonAlsoUnhidesSourceDesc":
+    "Windows character picker: revealing the selected characters also reveals the source buttons. Off by default.",
+  "charPicker.title": "Select characters",
+  "charPicker.desc": "Select source positions in the order required by the destination.",
+  "charPicker.countDesc":
+    "Select {count} characters. The selection is accepted automatically at this count.",
+  "charPicker.source": "Source character positions",
+  "charPicker.position": "Position {count}",
+  "charPicker.selected": "Selected characters",
+  "charPicker.reveal": "Reveal selection",
+  "charPicker.hide": "Hide selection",
+  "charPicker.clear": "Clear",
+  "charPicker.hint":
+    "Positions can repeat. Move or select the cursor range in the result to insert, replace or delete characters. Cancel stops this entire auto-type operation.",
+  "charPicker.failed": "Character selection failed. Check the positions or cancel and try again.",
   "database.saveDirectory": "Default database save folder",
   "database.saveDirectoryDesc":
     "Used for desktop database creation and Save As. Clear and apply to restore the system default; mobile uses its document picker.",

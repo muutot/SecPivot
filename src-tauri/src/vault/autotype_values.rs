@@ -28,7 +28,7 @@ impl VaultSession {
         let mut time_code: Option<Zeroizing<String>> = None;
         let mut date_time: Option<autotype::metadata::SequenceTime> = None;
         let mut paths = autotype::paths::SequencePaths::default();
-        let expanded = autotype::values::expand_values(&filtered, |name| {
+        let expanded = autotype::values::expand_values_with_picks(&filtered, |name| {
             let upper = Zeroizing::new(name.to_ascii_uppercase());
             let field = match upper.as_str() {
                 "USERNAME" | "USER" => Some(FIELD_USERNAME),

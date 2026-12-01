@@ -1,5 +1,6 @@
 # KeePass 2.x 完整配置清单 ↔ SecPivot 对照（源码级穷举）
 
+第55–57批字符选择器：原生 PICKCHARS / PICKCHARS:Field:options 与 legacy PICKPASSWORDCHARS 已开发；标准/自定义字段和来源内只读单次值展开、UTF-16位置/重复顺序、count优先于c、hide官方布尔别名、同占位符/id复用、conv=d/offset/fmt 的向下键布局均接入。真实输入前统一完成全部选择，取消整次输入；返回文本是终值，不可变成快捷键。主窗口请求/轮询只有随机ID、长度/数量/隐藏/期限，默认正文与所选字符留native；显式显示只回所选文本，来源还要求 security.unhideButtonAlsoUnhidesSource=true（官方默认false）。原生同来源寿命/修订/关闭、120秒期限、单个交互能力与目标身份检查，后台等待50ms轮询且不阻塞UI；条目菜单活动/来源检查独立于提示期间的焦点，恢复后逐字符严格校验原目标。锁/取消立即清broker来源，worker持有的计划在观察取消后Drop。共享ModalShell/Button/TextField支持位置选择、光标插入/替换、Backspace/Delete、清空及固定数量自动确认，安全→密码显示页共享开关双语且按Windows实际能力禁用。全部仍待合批验证；真实Windows/WebView/焦点/按键、配置重载、乱序/取消/锁与主题/320px证据尚缺，完整递归SprEngine/应用策略/非Windows焦点适配、任意编辑所选正文及单独UTF16代理项不据此完成。HOTP沿用准备阶段消费边界，后续选择取消不退回已消费状态。
 第49–51批托盘三项待合批验证：general.trayShowOnlyIfTrayed/trayGrayIcon/traySingleClickDefault全部严格布尔、TS/Rust默认false，与AceTrayIcon一致。ShowOnlyIfTrayedEx官方不在Options对话框，本端增加窗口页开关；Windows原生可见性hook及实际支持门禁，隐藏前保证返回托盘可显示。GrayIcon只改托盘并保留alpha，回关恢复原图标。Windows默认从本端旧单击改为官方双击，开启SingleClickDefault才单击释放；其他平台保持旧行为并禁用该开关。三项真实运行、保存重载/设置交错、主题窄屏与独立官方对照待验。
 
 第46–48批待统一验证：LockAfterTime继续映射security.autoLockMinutes，现有默认5分钟、0禁用与0–240分钟不变，和官方默认0秒保留差异。桌面原生应用空闲计时独立于Windows系统输入；活动租约只含UUID/原生寿命且已过期活动不续期。主renderer仅上报真实操作，最多每秒一次，无周期心跳；原生能力/IPC失效恢复影子剩余期限。关闭仍允许保存/放弃/取消，真正OS挂起和未完成确认不保证同步擦除；移动端原生后台仍未实现。
@@ -194,9 +195,9 @@ ShowOnlyIfTrayedEx 官方仅配置文件可用，本端设置卡片是增强。�
 
 ### AceHiding（5）
 
-RememberHidingPasswordsMain ⚠️ 主窗口隐藏/启动及新库重置偏好 · SeparateHidingSettings ⚠️ 编辑器独立初始化 · HideInEntryWindow ⚠️ 关闭/取消记非秘密显示选择 · UnhideEmptyData ⚠️ 主窗口空密码/直接空自定义字段提示 —— 第52–54批已开发，统一/真实平台验证待做。UnhideButtonAlsoUnhidesSource ❌ 字符选择器尚无对应行为。
+RememberHidingPasswordsMain ⚠️ 主窗口隐藏/启动及新库重置偏好 · SeparateHidingSettings ⚠️ 编辑器独立初始化 · HideInEntryWindow ⚠️ 关闭/取消记非秘密显示选择 · UnhideEmptyData ⚠️ 主窗口空密码/直接空自定义字段提示 —— 第52–54批已开发，统一/真实平台验证待做。UnhideButtonAlsoUnhidesSource ⚠️ 字符选择器显式显示来源，官方默认false；55–57批已开发、统一验证待做。
 
-第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。UnhideButtonAlsoUnhidesSource 属字符选择器，未添加无效开关。
+第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。该字符选择器开关已于55–57批开发，统一验证待做。
 
 ### AceFont（5，×4 处引用）
 

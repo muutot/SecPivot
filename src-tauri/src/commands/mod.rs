@@ -6,6 +6,11 @@ use crate::vault::{VaultSession, VaultSessions};
 use std::sync::Mutex;
 
 #[cfg(desktop)]
+mod char_picker;
+#[cfg(desktop)]
+pub(crate) use self::char_picker::*;
+
+#[cfg(desktop)]
 mod autotype_otp;
 #[cfg(desktop)]
 pub(crate) mod bridge;

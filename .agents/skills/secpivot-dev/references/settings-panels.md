@@ -1,5 +1,7 @@
 # Settings Shell and Panel Patterns
 
+Character picker batches55–57 development (not a green gate): Security Passwords adds the canonical SettingToggleCard for unhideButtonAlsoUnhidesSource (false default), tied to the actual native Windows capability. It affects character-picker source reveal only. CharPickerPrompt composes ModalShell, Button, TextField and Feedback, with position buttons, editable cursor range via read-only result, deletion and fixed-count automatic confirmation. Escape/close cancellation remains available during IPC; request generation rejects late revealed replies. Source reveal is cleared immediately when its preference turns off. No secret title/ARIA/config/log value is introduced. Theme/narrow-window and IPC state checks await unified verification.
+
 ## Pending password display section (52–54)
 
 Security adds a Password display secondary section (passwords), separate from Master key. It contains four existing SettingToggleCard controls: rememberHidingPasswordsMain, separateHidingSettings, hideInEntryWindow and unhideEmptyData. The entry-window hide switch is disabled while separate settings are off; More→View owns the current hidePasswordsMain choice. Types and SettingsDialog section routing agree, labels/descriptions are bilingual. Reuse the existing eye/eye-off icon and shared card/shell tokens; this batch adds no CSS or token spelling. Actual component/theme/320px and keyboard verification remain pending.

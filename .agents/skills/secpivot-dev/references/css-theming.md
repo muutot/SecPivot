@@ -1,3 +1,5 @@
+Character picker batches55–57 development (not a green gate): CharPickerPrompt reuses ModalShell/Button field and action variants/TextField/Feedback and existing settings-note chrome. Its only scoped CSS is the30px auto-fill position grid,6px/4px gaps,240px scroll cap,10px result/action spacing and flex wrapping. Labels reuse --font-size-secondary and --text-muted; no palette, font stack, surface or theme token is added. The source-reveal setting uses SettingToggleCard without CSS. Actual light/dark/custom/320px rendering remains unverified.
+
 # Project-wide UI Style and Theming
 
 The fixed37–42 composite gate covers911 source files and915 frontend tests

@@ -316,6 +316,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   separateHidingSettings: false,
   hideInEntryWindow: true,
   unhideEmptyData: false,
+  unhideButtonAlsoUnhidesSource: false,
   keyTransformWeakWarning: true,
   masterKeyTries: 3,
   masterKeyExpiryRec: "",
@@ -1300,6 +1301,7 @@ export function normalizeSettings(
     separateHidingSettings: asBool(s.separateHidingSettings, false),
     hideInEntryWindow: asBool(s.hideInEntryWindow, true),
     unhideEmptyData: asBool(s.unhideEmptyData, false),
+    unhideButtonAlsoUnhidesSource: asBool(s.unhideButtonAlsoUnhidesSource, false),
     keyTransformWeakWarning: asBool(
       s.keyTransformWeakWarning,
       fallback.security.keyTransformWeakWarning,
