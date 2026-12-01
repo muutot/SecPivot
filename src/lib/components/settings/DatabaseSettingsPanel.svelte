@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appSettings } from "$lib/services/settings";
+  import { appSettings, isTauriRuntime, isMobile } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import type { Cipher, Compression, Kdf, PasswordGeneratorSettings } from "$lib/types/settings";
   import AppIcon from "$lib/components/AppIcon.svelte";
@@ -114,6 +114,22 @@
 
 <div class="settings-scroll">
   <DatabaseSaveDirectoryCard />
+  <SettingToggleCard
+    icon="file"
+    label={t(lang, "database.exportPostOpen")}
+    description={t(lang, "database.exportPostOpenDesc")}
+    checked={s.database.exportPostOpen}
+    disabled={!isTauriRuntime() || isMobile()}
+    onchange={(checked) => appSettings.updateDatabase("exportPostOpen", checked)}
+  />
+  <SettingToggleCard
+    icon="folder"
+    label={t(lang, "database.exportPostShow")}
+    description={t(lang, "database.exportPostShowDesc")}
+    checked={s.database.exportPostShow}
+    disabled={!isTauriRuntime() || isMobile()}
+    onchange={(checked) => appSettings.updateDatabase("exportPostShow", checked)}
+  />
   <SettingToggleCard
     icon="file"
     label={t(lang, "database.showImportStatus")}

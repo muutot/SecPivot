@@ -1859,3 +1859,7 @@ is introduced in this extension. Unified verification is queued after70–72.
 ## Command URL confirmation development (76–78)
 
 commands/url_open.rs now owns async source-bound URL execution, policy re-admission, OwnedOverrideContext and LaunchTarget cleanup. commands/vault_open.rs exposes confirm_url_command through the existing native modal primitive. platform/url_override.rs provides compile_entry_url_reviewed and its existing compatibility wrapper plus owned expansion/parser cleanup. services/vault.ts and EntryDetail capture source/view before settings flush; cancelled or stale operations never use the plain opener fallback. Shared display settings and bilingual labels expose the true-default desktop preference.76–78 is a bounded unverified overlay, not a live platform completion claim.
+
+## Export post actions development (79–81)
+
+commands/entries.rs owns the common source-bound export_prepared_file and three existing async export commands. config/store.rs adds the nonsecret export_post_preferences getter. services/vault.ts centralizes exportText IPC and page CSV/XML/HTML handlers retain their picker/confirmation/view guards with separate post-action feedback. DatabaseSettingsPanel exposes shared persisted controls; serializers and browser downloads retain existing behavior. The79–81 overlay is unverified and must merge base→source after76 corrections, preserving the openEntryUrl interface fix.

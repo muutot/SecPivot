@@ -1223,12 +1223,17 @@
 
   async function handleExportCsv(): Promise<void> {
     if (!currentVault) return;
-    if (!window.confirm(t(settings.general.language, "page.exportCsvConfirm"))) return;
     const view = sessionView.capture();
     if (!view) return;
+    if (
+      !window.confirm(t(settings.general.language, "page.exportCsvConfirm")) ||
+      !sessionView.isCurrent(view)
+    )
+      return;
     const { sessionId } = view;
     const fileName = currentVault.fileName;
     try {
+      let postActionFailed = false;
       if (isTauriRuntime()) {
         const picked = await awaitCurrentView(sessionView, view, () =>
           pickSaveFile({
@@ -1239,10 +1244,10 @@
           }),
         );
         if (!picked.current || !picked.value) return;
-        await invoke("export_csv", {
-          sessionId,
-          path: String(picked.value),
-        });
+        const result = await vault.callInSession(sessionId, () =>
+          vault.exportText("csv", String(picked.value), false, () => sessionView.isCurrent(view)),
+        );
+        postActionFailed = result.postActionFailed;
       } else {
         if (!sessionView.isCurrent(view)) return;
         downloadTextFile(
@@ -1251,8 +1256,17 @@
           "text/csv;charset=utf-8",
         );
       }
-      if (sessionView.isCurrent(view)) flash(t(settings.general.language, "page.exportedCsv"));
+      if (sessionView.isCurrent(view)) {
+        if (postActionFailed)
+          flash(t(settings.general.language, "page.exportPostActionFailed"), "error");
+        else flash(t(settings.general.language, "page.exportedCsv"));
+      }
     } catch (e) {
+      if (
+        String(e) === "EXPORT_CANCELLED" ||
+        (e instanceof Error && e.message === "EXPORT_CANCELLED")
+      )
+        return;
       if (sessionView.isCurrent(view))
         flash(t(settings.general.language, "page.exportFailed", { e: String(e) }), "error");
     }
@@ -1260,12 +1274,17 @@
 
   async function handleExportXml(): Promise<void> {
     if (!currentVault) return;
-    if (!window.confirm(t(settings.general.language, "page.exportXmlConfirm"))) return;
     const view = sessionView.capture();
     if (!view) return;
+    if (
+      !window.confirm(t(settings.general.language, "page.exportXmlConfirm")) ||
+      !sessionView.isCurrent(view)
+    )
+      return;
     const { sessionId } = view;
     const fileName = currentVault.fileName;
     try {
+      let postActionFailed = false;
       if (isTauriRuntime()) {
         const picked = await awaitCurrentView(sessionView, view, () =>
           pickSaveFile({
@@ -1276,10 +1295,10 @@
           }),
         );
         if (!picked.current || !picked.value) return;
-        await invoke("export_xml", {
-          sessionId,
-          path: String(picked.value),
-        });
+        const result = await vault.callInSession(sessionId, () =>
+          vault.exportText("xml", String(picked.value), false, () => sessionView.isCurrent(view)),
+        );
+        postActionFailed = result.postActionFailed;
       } else {
         if (!sessionView.isCurrent(view)) return;
         downloadTextFile(
@@ -1288,8 +1307,17 @@
           "text/xml;charset=utf-8",
         );
       }
-      if (sessionView.isCurrent(view)) flash(t(settings.general.language, "page.exportedXml"));
+      if (sessionView.isCurrent(view)) {
+        if (postActionFailed)
+          flash(t(settings.general.language, "page.exportPostActionFailed"), "error");
+        else flash(t(settings.general.language, "page.exportedXml"));
+      }
     } catch (e) {
+      if (
+        String(e) === "EXPORT_CANCELLED" ||
+        (e instanceof Error && e.message === "EXPORT_CANCELLED")
+      )
+        return;
       if (sessionView.isCurrent(view))
         flash(t(settings.general.language, "page.exportFailed", { e: String(e) }), "error");
     }
@@ -1311,15 +1339,22 @@
         }),
       );
       if (!picked.current || !picked.value) return;
-      await invoke("export_emergency_sheet", {
-        sessionId,
-        path: String(picked.value),
-        includePasswords,
-      });
+      const result = await vault.callInSession(sessionId, () =>
+        vault.exportText("html", String(picked.value), includePasswords, () =>
+          sessionView.isCurrent(view),
+        ),
+      );
       if (!sessionView.isCurrent(view)) return;
       emergencyExportOpen = false;
-      flash(t(settings.general.language, "page.emergencyExported"));
+      if (result.postActionFailed)
+        flash(t(settings.general.language, "page.exportPostActionFailed"), "error");
+      else flash(t(settings.general.language, "page.emergencyExported"));
     } catch (e) {
+      if (
+        String(e) === "EXPORT_CANCELLED" ||
+        (e instanceof Error && e.message === "EXPORT_CANCELLED")
+      )
+        return;
       if (sessionView.isCurrent(view))
         flash(
           t(settings.general.language, "page.emergencyExportFailed", { e: String(e) }),

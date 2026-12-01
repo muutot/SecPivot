@@ -230,6 +230,12 @@ interface VaultStore {
   ) => Promise<WebsiteRuleSet | null>;
   deleteEntryHistory: (uuid: string, selection: HistorySelection) => Promise<VaultState>;
   getEntryStorage: (uuid: string) => Promise<EntryStorage>;
+  exportText: (
+    kind: "csv" | "xml" | "html",
+    path: string,
+    includePasswords?: boolean,
+    whenCurrent?: () => boolean,
+  ) => Promise<{ postActionFailed: boolean }>;
   restoreEntryVersion: (uuid: string, selection: HistorySelection) => Promise<VaultState>;
   totpCode: (uuid: string) => Promise<TotpCode>;
   getEntryPassword: (uuid: string) => Promise<string>;
@@ -1851,6 +1857,37 @@ export const vault: VaultStore = {
       return result;
     }
     return { handled: false };
+  },
+
+  async exportText(
+    kind: "csv" | "xml" | "html",
+    path: string,
+    includePasswords = false,
+    whenCurrent?: () => boolean,
+  ): Promise<{ postActionFailed: boolean }> {
+    if (!isTauriRuntime()) throw browserUnsupported("menu.exportCsv");
+    const commands = { csv: "export_csv", xml: "export_xml", html: "export_emergency_sheet" };
+    const command = commands[kind];
+    if (!command) throw new Error("EXPORT_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = () =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("EXPORT_CANCELLED");
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("EXPORT_CANCELLED");
+    const result = await invokeSession<{ postActionFailed: boolean }>(
+      command,
+      {
+        path,
+        ...(kind === "html" ? { includePasswords: includePasswords === true } : {}),
+      },
+      sessionId,
+    );
+    if (!admitted()) throw new Error("EXPORT_CANCELLED");
+    return result;
   },
 
   async copyEntriesExchange(uuids: string[], encrypt: boolean): Promise<number> {

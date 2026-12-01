@@ -58,6 +58,10 @@ export interface DatabaseDefaults {
   fileExtension: string;
   /** KeePass Defaults.FileSaveAsDirectory; desktop database picker hints only. */
   fileSaveAsDirectory: string;
+  /** KeePass Defaults.ExportPostOpen; local desktop exports only. */
+  exportPostOpen: boolean;
+  /** KeePass Defaults.ExportPostShow; reveal a completed local desktop export. */
+  exportPostShow: boolean;
 }
 
 export interface LocalBackupSettings {

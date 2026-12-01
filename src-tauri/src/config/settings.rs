@@ -943,6 +943,10 @@ pub struct DatabaseDefaults {
     /// KeePass Defaults.FileSaveAsDirectory; database picker hint only.
     #[serde(deserialize_with = "deserialize_database_save_directory")]
     pub file_save_as_directory: String,
+    /// KeePass Defaults.ExportPostOpen; never inferred from export format.
+    pub export_post_open: bool,
+    /// KeePass Defaults.ExportPostShow; local desktop paths only.
+    pub export_post_show: bool,
 }
 
 impl Default for DatabaseDefaults {
@@ -957,6 +961,8 @@ impl Default for DatabaseDefaults {
             generator_profiles: Vec::new(),
             file_extension: "kdbx".into(),
             file_save_as_directory: String::new(),
+            export_post_open: false,
+            export_post_show: false,
         }
     }
 }

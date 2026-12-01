@@ -2,12 +2,18 @@
 //! security report, CSV export, CSV/XML import file reader (extracted from
 //! commands.rs).
 
-use super::with_vault_session;
+#[cfg(desktop)]
+use super::vault_open::OpenGuard;
+use super::vault_open::OperationGuard;
+use super::{with_resolved_vault_session, with_vault_session};
+use crate::config::ConfigStore;
 use crate::vault;
 use crate::vault::{EntryStorage, SecurityReport, VaultSession, VaultSessions};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
+#[cfg(desktop)]
+use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 use zeroize::Zeroize;
 
@@ -413,65 +419,216 @@ pub(crate) fn get_entry_storage(
     )
 }
 
-/// Export all entries as CSV to a user-picked path (passwords resolved server-side).
+/// A successful file write remains successful if an optional desktop action fails.
+#[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub post_action_failed: bool,
+}
+
+#[derive(Clone, Copy)]
+enum ExportFormat {
+    Csv,
+    Xml,
+    Html { include_passwords: bool },
+}
+const EXPORT_CANCELLED: &str = "EXPORT_CANCELLED";
+fn export_cancelled(_: String) -> String {
+    EXPORT_CANCELLED.to_owned()
+}
+
+async fn export_prepared_file(
+    app: tauri::AppHandle,
+    config: &ConfigStore,
+    vaults: &VaultSessions,
+    session: &Mutex<VaultSession>,
+    session_id: Option<&str>,
+    path: String,
+    format: ExportFormat,
+) -> Result<ExportResult, String> {
+    #[cfg(desktop)]
+    let active_guard = OpenGuard::capture(vaults, session).map_err(export_cancelled)?;
+    #[cfg(desktop)]
+    let active_origin = active_guard.origin();
+    let guard = OperationGuard::new();
+    let requested = config.export_post_preferences()?;
+    // Queue only a nonsecret source identity; no plaintext waits for a worker.
+    let (resolved_id, source) =
+        with_resolved_vault_session(vaults, session, session_id, |target| {
+            target.source_read_origin()
+        })?;
+    let origin = guard.bind(resolved_id.clone(), source);
+    #[cfg(desktop)]
+    {
+        active_origin
+            .ensure_current(vaults)
+            .map_err(export_cancelled)?;
+        if vaults.active_id().as_deref() != Some(resolved_id.as_str()) {
+            return Err(EXPORT_CANCELLED.into());
+        }
+    }
+    origin.ensure_current(&app).map_err(export_cancelled)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let vaults = app.state::<VaultSessions>();
+        let session = app.state::<Mutex<VaultSession>>();
+        // Build, write and clear plaintext inside the actual worker's source
+        // lock. A queued/abandoned worker holds only nonsecret source metadata.
+        with_vault_session(
+            vaults.inner(),
+            session.inner(),
+            Some(&resolved_id),
+            |target| {
+                origin.ensure_target(target).map_err(export_cancelled)?;
+                if vaults.is_closing() {
+                    return Err(EXPORT_CANCELLED.into());
+                }
+                #[cfg(desktop)]
+                active_origin
+                    .ensure_current(vaults.inner())
+                    .map_err(export_cancelled)?;
+                let content = zeroize::Zeroizing::new(match format {
+                    ExportFormat::Csv => target.export_csv_content()?,
+                    ExportFormat::Xml => target.export_xml_content()?,
+                    ExportFormat::Html { include_passwords } => {
+                        target.emergency_sheet_content(include_passwords)?
+                    }
+                });
+                // Cancellation during preparation refuses the write; the owned
+                // content clears before this closure releases the source lock.
+                origin.ensure_target(target).map_err(export_cancelled)?;
+                #[cfg(desktop)]
+                active_origin
+                    .ensure_current(vaults.inner())
+                    .map_err(export_cancelled)?;
+                let written = vault::write_csv_file(&path, &content);
+                drop(content);
+                written
+            },
+        )?;
+        #[cfg(desktop)]
+        let post_action_failed = with_vault_session(
+            vaults.inner(),
+            session.inner(),
+            Some(&resolved_id),
+            |target| {
+                if origin.ensure_target(target).is_err()
+                    || active_origin.ensure_current(vaults.inner()).is_err()
+                {
+                    return Ok(false);
+                }
+                let config = app.state::<ConfigStore>();
+                let latest = config.export_post_preferences()?;
+                if !(requested.0 && latest.0 || requested.1 && latest.1) {
+                    return Ok(false);
+                }
+                // The desktop actions only address a completed local regular
+                // file, never content:// or another URI/provider destination.
+                if !Path::new(&path).is_absolute() {
+                    return Ok(true);
+                }
+                let destination =
+                    std::fs::canonicalize(&path).map_err(|_| "无法定位已导出的文件".to_owned())?;
+                if !destination.is_file() {
+                    return Ok(true);
+                }
+                let mut failed = false;
+                if requested.0
+                    && config.export_post_preferences()?.0
+                    && origin.ensure_target(target).is_ok()
+                    && active_origin.ensure_current(vaults.inner()).is_ok()
+                {
+                    let Some(local_path) = destination.to_str() else {
+                        return Ok(true);
+                    };
+                    failed |= app.opener().open_path(local_path, None::<&str>).is_err();
+                }
+                if requested.1
+                    && config.export_post_preferences()?.1
+                    && origin.ensure_target(target).is_ok()
+                    && active_origin.ensure_current(vaults.inner()).is_ok()
+                {
+                    failed |= app.opener().reveal_item_in_dir(&destination).is_err();
+                }
+                Ok(failed)
+            },
+        )
+        .unwrap_or(true);
+        #[cfg(not(desktop))]
+        let post_action_failed = {
+            let _ = requested;
+            false
+        };
+        Ok(ExportResult { post_action_failed })
+    })
+    .await
+    .map_err(|_| "导出任务内部错误".to_owned())?
+}
+
+/// Export CSV to a user-picked destination; plaintext stays native.
 #[tauri::command]
-pub(crate) fn export_csv(
+pub(crate) async fn export_csv(
+    app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     path: String,
-) -> Result<(), String> {
-    // Build the payload under the lock, write the file outside it.
-    let content = with_vault_session(
+) -> Result<ExportResult, String> {
+    export_prepared_file(
+        app,
+        config.inner(),
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.export_csv_content(),
-    )?;
-    let content = zeroize::Zeroizing::new(content);
-    vault::write_csv_file(&path, &content)
+        path,
+        ExportFormat::Csv,
+    )
+    .await
 }
 
-/// Export a self-contained HTML emergency sheet. `include_passwords` embeds
-/// plaintext passwords and must only be set after an explicit user choice
-/// (the UI shows a warning).
+/// HTML may contain passwords only after the existing explicit UI choice.
 #[tauri::command]
-pub(crate) fn export_emergency_sheet(
+pub(crate) async fn export_emergency_sheet(
+    app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     path: String,
     include_passwords: bool,
-) -> Result<(), String> {
-    // Build the payload under the lock, write the file outside it.
-    let content = with_vault_session(
+) -> Result<ExportResult, String> {
+    export_prepared_file(
+        app,
+        config.inner(),
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.emergency_sheet_content(include_passwords),
-    )?;
-    let content = zeroize::Zeroizing::new(content);
-    vault::write_csv_file(&path, &content)
+        path,
+        ExportFormat::Html { include_passwords },
+    )
+    .await
 }
 
-/// Export all entries as a KeePass 2.x XML file (passwords resolved
-/// server-side, escaped PlainXml with ProtectInMemory for protected fields).
+/// Full KeePass PlainXml export retains the existing serializer and payload.
 #[tauri::command]
-pub(crate) fn export_xml(
+pub(crate) async fn export_xml(
+    app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     path: String,
-) -> Result<(), String> {
-    // Build the payload under the lock, write the file outside it.
-    let content = with_vault_session(
+) -> Result<ExportResult, String> {
+    export_prepared_file(
+        app,
+        config.inner(),
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.export_xml_content(),
-    )?;
-    let content = zeroize::Zeroizing::new(content);
-    vault::write_csv_file(&path, &content)
+        path,
+        ExportFormat::Xml,
+    )
+    .await
 }
 
 /// Read a user-picked UTF-8 CSV/XML/JSON/1PIF file. Document URIs use the

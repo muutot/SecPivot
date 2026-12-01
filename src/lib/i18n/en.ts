@@ -39,6 +39,13 @@ export const en: Record<I18nKey, string> = {
   "database.saveDirectoryInvalid":
     "Enter an absolute local folder, or clear it to use the system default.",
   "database.saveDirectoryFailed": "Could not apply or choose the folder. Please try again.",
+  "database.exportPostOpen": "Open files after exporting",
+  "database.exportPostOpenDesc":
+    "Open a completed local export in its default application. Unencrypted files can contain passwords and attachments.",
+  "database.exportPostShow": "Show files after exporting",
+  "database.exportPostShowDesc":
+    "Reveal a completed local export in the desktop file manager. Cancelled or failed exports do not open it.",
+  "page.exportPostActionFailed": "The file was exported, but opening or showing it failed.",
   "database.showImportStatus": "Show import status",
   "database.showImportStatusDesc":
     "Show a status window while reading, parsing and importing. Off by default.",

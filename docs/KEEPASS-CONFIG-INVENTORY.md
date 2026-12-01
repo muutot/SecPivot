@@ -138,6 +138,10 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
 | ListSorting (ListSorter)                 | —                | ✅ `sortCol/sortDir`                                                                                                                                                                    |
 | ListGrouping (Auto/On/Off)               | Auto             | ⚠ 本批迁移/分组truth table、page/list预览通过；真实树/菜单/官方完整oracle待验                                                                                                           |
 | ShowEntriesOfSubGroups                   | false            | ⚠️ `general.showEntriesOfSubGroups`：More → View 复选菜单/外观显示开关、直属/子树浏览与配置重载已接入；真实 WebView/跨平台待验                                                          |
+| --------------------------------------   | -------          | ------------------------------------------------------------------------------------------------------------------------------                                                          |
+| EntryListShowDerefData                   | false            | ⚠️ general.entryListShowDerefData 已接入原生公开字段解析、可见行缓存与显示页；受保护值遮蔽。此前❌过时，真实平台边界保留。                                                              |
+| EntryListShowDerefDataAsync              | false            | ⚠️ general.entryListShowDerefDataAsync 已接入后台解析/等待显示；真实平台边界保留。                                                                                                      |
+| EntryListShowDerefDataAndRefs            | true             | ⚠️ general.entryListShowDerefDataAndRefs 已接入结果与原文显示；官方真实默认true，此前合并行false不准确。                                                                                |
 
 ### AceColumnType 枚举（22 种列类型）
 
@@ -169,7 +173,7 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 | ShowCmdPlhConfirmDialog | true | ❌（{CMD:...} 占位符确认） |
 | ShowRefPPlhConfirmDialog | true | ❌（{REF:P@...} 确认） |
 | ShowDbMntncResultsDialog | true | ⚠ 本批native域/KDBX/worker3与实际结果偏好预览通过；独立官方oracle/WebView待验 |
-| ShowEmSheetDialog | true | ❌ |
+| ShowEmSheetDialog | true | ➖ 官方主密钥纸质应急备份推荐，属于既有纸质/keyfile排除决定；本端HTML凭据导出不是该功能。 |
 | ShowDbOpenUnkVerDialog | true | ⚠️ `general.showDbOpenUnkVerDialog`：70–75批已开发同源原生开库/重载/刷新/合并确认；默认No，确认前不复制凭据，版本决定/解析/镜像复用输入，合并明确目标格式。重载同密文明确拒绝有界抑制；全部待合批及完整平台验证。 |
 | ToolStripRenderer | "" | ➖ |
 | TreeViewShowLines | false | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验 |
@@ -177,11 +181,11 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
 | DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | — | ➖ 窗口位置缓存 |
 | DataEditorFont (AceFont) | — | ⚠ 受限本机字体/字号/粗斜体通过配置/文本预览；完整AceFont/富文本未实现 |
 | DataEditorWordWrap | true | ⚠ 本批配置/双入口/长行/字节不变/主题窄屏预览通过；WebView/provider待验 |
-| AutoTypeCtxFlags | Default | ⚠ `general.autoTypeCtxFlags`：默认0x2b；128mask重载、raw有界元数据/重要注释及三主题窄屏键盘预览通过；密码位、官方REF编译和WebView待验 |
+| AutoTypeCtxFlags | Default | ⚠️ general.autoTypeCtxFlags 已有0x2b默认/规范化/配置重载测试、实际选择器列与共享列设置；真实平台边界保留。；此前整合证据：⚠ `general.autoTypeCtxFlags`：默认0x2b；128mask重载、raw有界元数据/重要注释及三主题窄屏键盘预览通过；密码位、官方REF编译和WebView待验 |
 | AutoTypeCtxColumnWidths | "" | ➖ |
 | UIFlags（13 位标志） | None | ❌ 管理强制 UI 状态（个人版不适用） |
 | KeyCreationFlags / KeyPromptFlags（16 位标志） | None | ❌ 密钥 UI 强制状态 |
-| ShowAdvAutoTypeCommands | false | ⚠ `general.showAdvAutoTypeCommands`：8配方/2种类官方顺序、原生OTP/回滚/遮蔽/KDBX和来源发布通过；完整SprEngine/真实菜单与OS输入待验；19–24保存序列OTP/14日期/9HTTP(S)分量终值编译、原生事务与15完整命令控制通过；官方literal对照与URI/custom差异保留 |
+| ShowAdvAutoTypeCommands | false | ⚠️ general.showAdvAutoTypeCommands 已接入菜单生成及自动填充页开关；真实平台及完整SprEngine边界保留。；此前整合证据：⚠ `general.showAdvAutoTypeCommands`：8配方/2种类官方顺序、原生OTP/回滚/遮蔽/KDBX和来源发布通过；完整SprEngine/真实菜单与OS输入待验；19–24保存序列OTP/14日期/9HTTP(S)分量终值编译、原生事务与15完整命令控制通过；官方literal对照与URI/custom差异保留 |
 | SecureDesktopPlaySound | true | ➖ 安全桌面不适用 |
 
 ### AceTrayIcon（3）
@@ -286,20 +290,22 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 
 ## 7. AceDefaults（20 + 子对象）
 
-| 字段                                                                       | 默认            | SecPivot                                                                                                                  |
-| -------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| NewEntryExpiresInDays                                                      | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                            |
-| OptionsTabIndex                                                            | 0               | ➖                                                                                                                        |
-| TanCharacters / TanExpiresOnUse                                            | —               | ➖ TAN 不适用                                                                                                             |
-| FileSaveAsDirectory                                                        | ""              | ⚠️ `database.fileSaveAsDirectory`：桌面数据库新建/另存为目录提示；空值系统默认，导出/附件/SAF独立；统一验证待做           |
-| RememberKeySources                                                         | true            | ⚠️ `rememberPassword` 部分                                                                                                |
-| KeySources (AceKeyAssoc[])                                                 | —               | ➖ 密钥源关联                                                                                                             |
-| CustomColors                                                               | ""              | ➖                                                                                                                        |
-| RecycleBinCollapse                                                         | false           | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验                  |
-| Duplication（ExtendTitle/CreateFieldReferences/CopyHistory）               | true/false/true | ⚠️ `database.duplication`：完整原生单条/批量复制、偏好与确认已实现；官方库84项/保存重开/回滚覆盖，真实 WebView/客户端待验 |
-| Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）                       | —               | ❌ 打印系统不适用                                                                                                         |
-| ExportMasterKeySpec / ExportParentGroups / ExportPostOpen / ExportPostShow | false           | ❌ 导出细节                                                                                                               |
-| WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix                    | —               | ➖ Windows 收藏夹导出                                                                                                     |
+| 字段                                                         | 默认            | SecPivot                                                                                                                  |
+| ------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| NewEntryExpiresInDays                                        | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                            |
+| OptionsTabIndex                                              | 0               | ➖                                                                                                                        |
+| TanCharacters / TanExpiresOnUse                              | —               | ➖ TAN 不适用                                                                                                             |
+| FileSaveAsDirectory                                          | ""              | ⚠️ `database.fileSaveAsDirectory`：桌面数据库新建/另存为目录提示；空值系统默认，导出/附件/SAF独立；统一验证待做           |
+| RememberKeySources                                           | true            | ⚠️ `rememberPassword` 部分                                                                                                |
+| KeySources (AceKeyAssoc[])                                   | —               | ➖ 密钥源关联                                                                                                             |
+| CustomColors                                                 | ""              | ➖                                                                                                                        |
+| RecycleBinCollapse                                           | false           | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验                  |
+| Duplication（ExtendTitle/CreateFieldReferences/CopyHistory） | true/false/true | ⚠️ `database.duplication`：完整原生单条/批量复制、偏好与确认已实现；官方库84项/保存重开/回滚覆盖，真实 WebView/客户端待验 |
+| Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）         | —               | ❌ 打印系统不适用                                                                                                         |
+| ExportMasterKeySpec / ExportParentGroups                     | false           | ❌ 独立导出能力，79–81后续动作不作为其完成证据。                                                                          |
+| ExportPostOpen                                               | false           | ⚠️ 79–81开发待验：database.exportPostOpen，成功写入后来源/保存偏好守卫的桌面打开；浏览器/移动禁用。                       |
+| ExportPostShow                                               | false           | ⚠️ 79–81开发待验：database.exportPostShow，成功写入后来源/保存偏好守卫的桌面显示文件；真实平台及统一检查待补。            |
+| WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix      | —               | ➖ Windows 收藏夹导出                                                                                                     |
 
 ---
 

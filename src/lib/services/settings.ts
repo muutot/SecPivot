@@ -334,6 +334,8 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
 
 export const DEFAULT_DATABASE_SETTINGS: DatabaseDefaults = {
   fileSaveAsDirectory: "",
+  exportPostOpen: false,
+  exportPostShow: false,
   duplication: { extendTitle: true, createFieldReferences: false, copyHistory: true },
   recycleBinCollapse: false,
   kdf: "Argon2id",
@@ -1374,6 +1376,10 @@ export function normalizeSettings(
   const database: DatabaseDefaults = {
     ...fallback.database,
     ...(typeof d === "object" ? d : {}),
+    exportPostOpen:
+      typeof d.exportPostOpen === "boolean" ? d.exportPostOpen : fallback.database.exportPostOpen,
+    exportPostShow:
+      typeof d.exportPostShow === "boolean" ? d.exportPostShow : fallback.database.exportPostShow,
     duplication: {
       extendTitle:
         typeof d.duplication?.extendTitle === "boolean"

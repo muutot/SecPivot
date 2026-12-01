@@ -213,6 +213,19 @@ impl ConfigStore {
         })
     }
 
+    /// Export actions read only two saved flags, never remote credentials.
+    pub(crate) fn export_post_preferences(&self) -> Result<(bool, bool), String> {
+        self.config
+            .lock()
+            .map(|settings| {
+                (
+                    settings.database.export_post_open,
+                    settings.database.export_post_show,
+                )
+            })
+            .map_err(|_| "EXPORT_SETTINGS_UNAVAILABLE".to_owned())
+    }
+
     /// Idle/exit observers copy only three nonsecret policy scalars.
     pub(crate) fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
         let settings = self.config.lock().map_err(|_| "IDLE_LOCK_UNAVAILABLE")?;

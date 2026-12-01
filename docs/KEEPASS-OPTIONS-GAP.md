@@ -475,7 +475,7 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 | TCATO summon hotkey                               | ✅ `keyboard.tcatoSummonGlobal`（KeePass 双通道混淆对等）                                                                                                                                                                                |
 | Browser integration                               | ✅ `bridge` (KeePassHttp) / `rpc` (KeePassRPC)                                                                                                                                                                                           |
 | URL overrides                                     | ✅ `integration.urlOverrideEnabled` / `urlOverride`（单一全局模板）/ `builtInOverridesEnabled`（27 内置）/ `customOverrides`；桌面 `open_entry_url`：条目模板优先于启用的全局模板，展开后匹配一次内置/自定义协议规则；开关仅控制全局模板 |
-| Auto-Type inter-key delay / abort-on-window       | ❌ 未实现（KeePass.config.xml-only 高级项）                                                                                                                                                                                              |
+| Auto-Type inter-key delay / abort-on-window       | ⚠️ 延时第58–60批已开发autoTypeInterKeyDelay标量和实际回放等待，待统一验收；abortOnWindows已有原生校验/消费，真实输入与完整官方语义仍待验证。                                                                                             |
 
 ### Advanced（高级）
 
@@ -496,7 +496,7 @@ Minimize、MinimizeToTray、Exit 与官方 AceMainWindow/ProcessCmdKey 对齐。
 4. ✅ **Auto-save after edit**（本批完成）：`security.autoSaveAfterEdit` 默认 false，编辑/新增成功后调用页面守卫的 `vault.save()`，失败保留脏状态可手动重试。
 5. ✅ **Lock on minimize to tray**（本批完成）：`security.lockOnMinimizeToTray` 默认 false，隐藏到托盘时复用 `tray-lock` 事件锁定，UI 依赖 minimizeToTray 开关。
 6. ⚠️ **Drop to background after copy**：默认关闭配置、外观窗口设置与条目/OTP 复制已接入。敏感复制先完成保存与锁定，取消/失败不退后台；代次、超时与会话守卫拒绝旧动作。Windows 原生调用为最佳努力，真实 WebView/共享剪贴板与其他平台仍待验证。
-7. ✅ **URL overrides**：全局模板、内置/自定义协议规则与原生打开链路已接入。**Auto-Type inter-key delay** 已因当前 Windows 后端不支持列入不实现项，不再作为占位开关的待办。
+7. ✅ **URL overrides**：全局模板、内置/自定义协议规则与原生打开链路已接入。**Auto-Type inter-key delay** 第58–60批使用实际可取消回放等待开发，统一验收待做；旧“Windows不支持所以不实现”结论过时。
 
 不建议实现：Policy 强制策略（会把个人用户锁死）、Secure desktop（高风险高成本）、纯 UI 无行为的占位开关。
 
@@ -556,3 +556,19 @@ the destination format is used and unknown source features may be lost when
 the newer remote file is replaced. No save support or forced read-only change
 is added. Source/caller guards, worker-owned write permits, bounded explicit
 decline suppression and quiet cancellation are developed, not verified.
+
+## Export post actions (79–81 development, unverified)
+
+Official AceDefaults.ExportPostOpen and ExportPostShow default false. The database
+page exposes both with shared toggles, disabled for browser/mobile. CSV/XML/HTML
+keep their existing serializers and explicit plaintext confirmation. Only a
+successful write can open or reveal its canonical regular file; source/caller/
+active-end and captured-AND-latest preferences gate every action. Opening failure
+reports an exported file with a post-action warning, preserving write success.
+The worker queues no plaintext: construction, cancellation recheck, write and
+owned cleanup run under the addressed source lock. Started I/O completes before
+close acquires that lock. Native file/provider/framework copies are not covered.
+Source/config/worker checks and actual themes/320px await unified verification.
+Real Windows/WebView/selector/provider/process behavior remains unverified.
+ExportParentGroups, ExportMasterKeySpec and the official master-key emergency-print
+recommendation remain separate; SecPivot HTML credential export does not close them.

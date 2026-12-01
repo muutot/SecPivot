@@ -672,3 +672,7 @@ layout, keyboard and default-button behavior still require unified validation.
 ## Command URL confirmation development (76–78)
 
 AppearanceSettingsPanel display section uses the existing shield SettingToggleCard for general.showCmdUriConfirmDialog. Desktop runtime enables it; browser/mobile disable it. English/Chinese text explains external execution and possible entry data in program arguments. Reuse existing change/persistence flow and strict boolean normalization; the actual URL operation uses flush(true) and saved native policy. No new CSS/layout/primitives. The native prompt keeps expanded arguments out of text and provides field-independent program metadata when available. Do not claim the official expanded-details or inline opt-out checkbox. Old-config, current-body, themes and320px evidence remain pending with the unified76–78 batch.
+
+## Export post actions development (79–81)
+
+DatabaseSettingsPanel reuses the existing file/folder SettingToggleCard pair for database.exportPostOpen/exportPostShow, false by default and disabled outside desktop. English/Chinese descriptions explain that unencrypted exports can contain passwords/attachments. Existing updateDatabase persistence is used; exportText flush(true) makes the saved native preferences authoritative. No new CSS, layout primitive or theme token. Verify old settings, persistence, disabled controls and light/dark/custom320px together before acceptance.

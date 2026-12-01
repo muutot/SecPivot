@@ -35,6 +35,13 @@ export const zhCN = {
   "database.saveDirectoryBrowse": "选择目录",
   "database.saveDirectoryInvalid": "请输入绝对本地目录，或清空以使用系统默认。",
   "database.saveDirectoryFailed": "无法应用或选择目录，请重试。",
+  "database.exportPostOpen": "导出后打开文件",
+  "database.exportPostOpenDesc":
+    "使用默认应用打开已完成的本地导出文件。未加密文件可能包含密码和附件。",
+  "database.exportPostShow": "导出后显示文件",
+  "database.exportPostShowDesc":
+    "在桌面文件管理器中定位已完成的本地导出文件。取消或失败的导出不会打开。",
+  "page.exportPostActionFailed": "文件已导出，但打开或显示文件失败。",
   "database.showImportStatus": "显示导入状态",
   "database.showImportStatusDesc": "在读取、解析和导入期间显示状态窗口；默认关闭。",
   "io.importStatusTitle": "正在导入",

@@ -819,3 +819,7 @@ layout, keyboard and default-button behavior still require unified validation.
 ## Command URL confirmation development (76–78)
 
 The76–78 command-URL preference reuses SettingToggleCard/shield and the existing display section. No new semantic token, CSS declaration or primitive was introduced; EntryDetail changes are script-only and native confirmation uses the shared native dialog. Actual light/dark/custom and320px settings/component checks belong to the verifier; implementation alone is not visual evidence.
+
+## Export post actions development (79–81)
+
+The79–81 database controls use existing SettingToggleCard file/folder icons and settings-scroll placement. No style declaration, token or component primitive changes; page changes are script-only. Shared compact spacing and semantic tokens are retained. This is a source structural statement; actual light/dark/custom and320px rendering awaits the sole verifier.
