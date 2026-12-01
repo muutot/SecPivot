@@ -301,6 +301,8 @@ export interface GeneralSettings {
   /** Keep the main window above other windows (KeePass Interface option).
    *  Applied live through the Tauri `set_always_on_top` command. */
   alwaysOnTop: boolean;
+  /** KeePass MainWindow.MinimizeAfterAutoType; after completed replay, Windows only. */
+  minimizeAfterAutoType: boolean;
   /** Unhandled plain Escape in the main window; KeePass default is lock. */
   escapeAction: EscapeAction;
   /** KeePass MainWindow.DropToBackAfterClipboardCopy; Windows, default off. */

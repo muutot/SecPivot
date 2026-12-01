@@ -460,6 +460,8 @@ pub struct GeneralSettings {
     /// Keep the main window above other windows (KeePass Interface option).
     #[serde(default)]
     pub always_on_top: bool,
+    /// KeePass MainWindow.MinimizeAfterAutoType; completed Windows replay only.
+    pub minimize_after_auto_type: bool,
     /// KeePass MainWindow.EscAction; default lock, normalized to five actions.
     pub escape_action: String,
     /// KeePass MainWindow.DropToBackAfterClipboardCopy, Windows only.
@@ -628,6 +630,7 @@ impl Default for GeneralSettings {
             window_effect: "off".into(),
             window_opacity: 100,
             always_on_top: false,
+            minimize_after_auto_type: false,
             escape_action: "lock".into(),
             drop_to_back_after_clipboard_copy: false,
             minimize_after_clipboard_copy: false,

@@ -189,6 +189,9 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
     let Ok(mut replay) = platform::autotype::ReplaySession::new(app) else {
         return;
     };
+    if replay.captured_window_title() != Some(window_title.as_str()) {
+        return;
+    }
     let action = {
         let mut session = match session.lock() {
             Ok(session) => session,
@@ -742,6 +745,10 @@ pub fn run() {
             commands::update_entry_autotype,
             #[cfg(desktop)]
             commands::auto_type,
+            #[cfg(desktop)]
+            commands::autotype_window_supported,
+            #[cfg(desktop)]
+            commands::autotype_focus_lease,
             #[cfg(desktop)]
             commands::auto_type_otp,
             #[cfg(desktop)]

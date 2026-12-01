@@ -2,6 +2,8 @@
 
 - [~] 自动填充延时与 TCATO 后台输入（58–60批）：`integration.autoTypeInterKeyDelay=-1` 已接入 TS/Rust、旧配置默认、严格数值规范化、标量原生读取及共享设置卡。负值规范化为 -1，最大 i32；全局 -1 采用官方 35ms，0 为 1ms。`{DELAY X}` 单次等待、`{DELAY=X}` 后续间隔（含真零）在全部输入前解析/校验，标准/custom/REF 和字符选择结果仍为终值，不从字段执行延时。等待扣除上次输入/等待后的已用时间，首个输入不附加间隔；低于100ms的间隔对Tab保留官方额外等待。普通/全局/菜单/OTP沿用绑定回放，TCATO 在准备前捕获 Windows HWND/PID/thread 和接收窗口，再用后台worker发送；排队、等待和每个Unicode标量之间拒绝接收窗口失效/第三方焦点/来源变化，取消立即唤醒、其他守卫最多50ms轮询。UTF-16 surrogate pair保持连续，已发消息不能撤销。主线程未运行任何tests/check/build/Cargo，全部等待固定队列合批验证；真实Windows/WebView/输入、计时精度与非Windows原生接收目标守卫仍缺证据，完整modifier/SprEngine/.NET数值方言并未声明对齐。
 
+- [~] 窗口动作第61–63批已开发，尚未整合或统一验证：general.minimizeAfterAutoType=false 对应官方 MainWindow.MinimizeAfterAutoType。Windows 普通/选择器/OTP/全局输入改为交接到确切目标而不提前最小化；枚举选中窗口在激活前绑定 HWND/PID/thread/有界标题，交接失败或第三窗口出现时拒绝，不重选。外部目标在 ReplaySession 准入时捕获，匹配只使用同次捕获标题。原生活动标签寿命/修订和结束信号从准入保留，HOTP准备消费只更新同寿命预期修订；A→B→A、替换/关闭/来源变化不复活。焦点租约在激活前登记，最多32条、120秒，只返回随机ID/剩余时间；主窗口与确切目标可被查询认可，第三窗口拒绝。事件仅使旧查询失效，renderer保留1秒IPC截止和250ms原生复核。实际 Completed 且输入/来源/目标最终守卫通过才按最新保存偏好最小化；取消/错误/线程排队成功均不算完成。临时TopMost清除和显式设置/恢复共用原生写门禁及修订，避免覆盖新意图。非Windows仍保留既有提前最小化回退，能力返回false且不显示新开关；完整非Windows交接适配未实现。主线程未运行checks；配置旧文件/保存重载、原生安全/锁与picker/HOTP/并发、源码合同及三主题320px、真实Windows/WebView/焦点/输入均待验。AutoTypeAdjustKeyboardLayout、完整SprEngine/.NET方言和进程内存擦除仍未完成或未验证。
+
 - [~] 第55–57批字符选择器：原生 PICKCHARS / PICKCHARS:Field:options 与 legacy PICKPASSWORDCHARS 已开发；标准/自定义字段和来源内只读单次值展开、UTF-16位置/重复顺序、count优先于c、hide官方布尔别名、同占位符/id复用、conv=d/offset/fmt 的向下键布局均接入。真实输入前统一完成全部选择，取消整次输入；返回文本是终值，不可变成快捷键。主窗口请求/轮询只有随机ID、长度/数量/隐藏/期限，默认正文与所选字符留native；显式显示只回所选文本，来源还要求 security.unhideButtonAlsoUnhidesSource=true（官方默认false）。原生同来源寿命/修订/关闭、120秒期限、单个交互能力与目标身份检查，后台等待50ms轮询且不阻塞UI；条目菜单活动/来源检查独立于提示期间的焦点，恢复后逐字符严格校验原目标。锁/取消立即清broker来源，worker持有的计划在观察取消后Drop。共享ModalShell/Button/TextField支持位置选择、光标插入/替换、Backspace/Delete、清空及固定数量自动确认，安全→密码显示页共享开关双语且按Windows实际能力禁用。全部仍待合批验证；真实Windows/WebView/焦点/按键、配置重载、乱序/取消/锁与主题/320px证据尚缺，完整递归SprEngine/应用策略/非Windows焦点适配、任意编辑所选正文及单独UTF16代理项不据此完成。HOTP沿用准备阶段消费边界，后续选择取消不退回已消费状态。
 
 - [~] 第52–54批密码显示：security.rememberHidingPasswordsMain=false、hidePasswordsMain=true、separateHidingSettings=false、hideInEntryWindow=true、unhideEmptyData=false 严格布尔/旧配置默认已开发。More→View→隐藏密码控制主窗口，启动配置发布前及新库打开时按 remember 偏好重置；设置路由返回/已开库切换不重置。取消隐藏只并发读取当前渲染密码行（最多4个读取并发），值不进入快照/配置；隐藏/滚动/条目对象替换/旧来源回复/销毁丢弃缓存。编辑器初始跟随主窗口及密码列可见性，开启 separate 时使用独立偏好；关闭含取消只记布尔，失效来源不回写。安全设置新增“密码显示”页，4个共享开关无新增CSS/token。空密码用既有hasPassword，自定义空值用native emptyCustomFields字段名提示；无效/linked未知不报空，受保护正文继续遮蔽。实际读取代次、设置加载与路由/多库/取消、空值/linked、主题/窄屏及统一验证待做；历史差异/历史受保护空值、完整官方客户端/WebView互操作仍待验。UnhideButtonAlsoUnhidesSource 的实际选择流程与设置已于55–57批开发，仍待统一验证。
@@ -151,11 +153,9 @@
 
 ## 四、明确不实现（仅存档，勿当待办）
 
-以下为已决策的排除项，仅在此留痕，避免被误读为遗漏：
+以下为已决策的排除项，仅在此留痕，避免被误读为遗漏。旧按键间隔与填充后最小化排除已被本轮58–63批开发取代，仍以各自部分完成条目的待验证证据为准：
 
 - 管理强制策略的实际 enforcement（个人库不适用）
 - 打印系统、TAN 视图、插件缓存内部状态、Rect/DPI 等纯内部状态缓存
 - `{CMD:...}` 占位符执行与确认、通用宏系统（安全与维护成本）
-- Auto-Type 按键间隔（enigo 0.6 仅 Linux X11 支持，Windows 做即假开关）
-- MinimizeAfterAutoType（当前最小化是焦点交接机制，改为可选有打错目标窗口风险）
 - 全局空闲锁的 WebView 内检测（不可靠，需要系统级事件）

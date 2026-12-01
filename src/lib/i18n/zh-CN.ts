@@ -638,6 +638,8 @@ export const zhCN = {
   "settings.trayOnlyIfHidden": "仅在主窗口隐藏时显示托盘",
   "settings.trayOnlyIfHiddenDesc":
     "Windows：主窗口可见时隐藏托盘图标，收起窗口前先恢复托盘图标；最小化到任务栏时仍隐藏托盘。",
+  "settings.minimizeAfterAutoType": "自动填充后最小化",
+  "settings.minimizeAfterAutoTypeDesc": "全部输入完成后最小化主窗口；取消或失败时保持窗口状态",
   "settings.escapeAction": "Esc 按键操作",
   "settings.dropAfterCopy": "复制后退后台",
   "settings.minimizeAfterCopy": "复制后最小化",

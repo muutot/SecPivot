@@ -1237,7 +1237,7 @@ pub(crate) fn auto_type(
     let status = if !replay.is_current() {
         vault::AutoTypeOtpStatus::Cancelled
     } else if let Some(window) = app.get_webview_window("main") {
-        if window.minimize().is_err()
+        if replay.prepare_window(&window).is_err()
             || autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).is_err()
         {
             vault::AutoTypeOtpStatus::Failed
@@ -1287,7 +1287,7 @@ pub(crate) fn autotype_pick(
     let status = if !replay.is_current() {
         vault::AutoTypeOtpStatus::Cancelled
     } else if let Some(window) = app.get_webview_window("main") {
-        if window.minimize().is_err()
+        if replay.prepare_window(&window).is_err()
             || autotype::run_sequence_admitted(&expanded, &ctx, replay, || true).is_err()
         {
             vault::AutoTypeOtpStatus::Failed

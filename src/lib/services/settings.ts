@@ -237,6 +237,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   windowEffect: "off",
   windowOpacity: 100,
   alwaysOnTop: false,
+  minimizeAfterAutoType: false,
   escapeAction: "lock",
   dropToBackAfterClipboardCopy: false,
   minimizeAfterClipboardCopy: false,
@@ -1082,6 +1083,10 @@ export function normalizeSettings(
       typeof (g as unknown as Record<string, unknown>).alwaysOnTop === "boolean"
         ? ((g as unknown as Record<string, unknown>).alwaysOnTop as boolean)
         : (fallback.general.alwaysOnTop ?? false),
+    minimizeAfterAutoType:
+      typeof g.minimizeAfterAutoType === "boolean"
+        ? g.minimizeAfterAutoType
+        : (fallback.general.minimizeAfterAutoType ?? false),
     autoReloadChangedFiles:
       typeof g.autoReloadChangedFiles === "boolean"
         ? g.autoReloadChangedFiles

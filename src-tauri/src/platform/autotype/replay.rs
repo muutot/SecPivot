@@ -56,6 +56,19 @@ impl ReplayPermit {
             .is_ok_and(|state| state.cancelled == self.epoch)
     }
 
+    /// A non-owning epoch observer cannot resurrect cancelled focus leases.
+    /// It does not increment/decrement the coordinator's admitted active count.
+    pub(super) fn cancellation_probe(&self) -> Arc<dyn Fn() -> bool + Send + Sync> {
+        let coordinator = Arc::clone(&self.coordinator);
+        let epoch = self.epoch;
+        Arc::new(move || {
+            coordinator
+                .state
+                .lock()
+                .is_ok_and(|state| state.cancelled == epoch)
+        })
+    }
+
     /// Close wakes the startup wait immediately so queued secret tokens can be
     /// released. No lock survives the wait into a keyboard/focus operation.
     pub(super) fn wait(&self, delay: Duration) -> bool {

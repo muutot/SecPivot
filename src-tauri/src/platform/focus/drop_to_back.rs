@@ -117,6 +117,68 @@ pub(crate) fn drop_main_to_back_if(
     }
 }
 
+/// Auto-Type binds a selected window before activation; unlike the cosmetic
+/// drop action, it requires the exact destination to remain current afterwards.
+#[cfg(target_os = "windows")]
+pub(super) fn handoff_target_if(
+    main: &tauri::WebviewWindow,
+    current: impl Fn() -> bool,
+    mut bind: impl FnMut(&super::EntryMenuFocus) -> bool,
+) -> Result<Option<super::EntryMenuFocus>, String> {
+    let origin = main.hwnd().map_err(|_| "WINDOW_ACTION_UNAVAILABLE")?.0 as usize;
+    let api = native::Windows;
+    let own_process = std::process::id();
+    if origin == 0
+        || api.foreground() != origin
+        || !current()
+        || api
+            .info(origin)
+            .is_none_or(|info| info.process_id != own_process)
+    {
+        return Ok(None);
+    }
+    let mut seen = std::collections::HashSet::from([origin]);
+    let mut previous = origin;
+    for _ in 0..MAX_WINDOWS {
+        let candidate = api.next(previous);
+        if candidate == 0 || !seen.insert(candidate) {
+            return Ok(None);
+        }
+        previous = candidate;
+        let Some(info) = api
+            .info(candidate)
+            .filter(|info| info.eligible(own_process))
+        else {
+            continue;
+        };
+        let Some(focus) = super::EntryMenuFocus::capture_window(candidate) else {
+            return Ok(None);
+        };
+        if api.info(candidate) != Some(info)
+            || !focus.valid()
+            || api.foreground() != origin
+            || !current()
+            || !bind(&focus)
+        {
+            return Ok(None);
+        }
+        // Binding may publish a native focus lease. Recheck the original main
+        // and exact candidate after that callback, before the only OS request.
+        if api.info(candidate) != Some(info)
+            || !focus.valid()
+            || api.foreground() != origin
+            || !current()
+            || !api.activate(candidate)
+            || !focus.is_current()
+            || !current()
+        {
+            return Ok(None);
+        }
+        return Ok(Some(focus));
+    }
+    Ok(None)
+}
+
 #[cfg(target_os = "windows")]
 mod native {
     use super::{WindowApi, WindowInfo};

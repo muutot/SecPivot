@@ -37,7 +37,7 @@ pub(crate) fn auto_type_otp(
     let status = if !replay.is_current() {
         AutoTypeOtpStatus::Cancelled
     } else if let Some(window) = app.get_webview_window("main") {
-        if window.minimize().is_err()
+        if replay.prepare_window(&window).is_err()
             || autotype::run_sequence_admitted("{PASSWORD}", &context, replay, || true).is_err()
         {
             AutoTypeOtpStatus::Failed

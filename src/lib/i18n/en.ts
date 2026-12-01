@@ -678,6 +678,9 @@ export const en: Record<I18nKey, string> = {
   "settings.trayOnlyIfHidden": "Show tray icon only while the window is hidden",
   "settings.trayOnlyIfHiddenDesc":
     "Windows: hide the tray icon while the main window is visible. Hiding the window restores the tray icon first; minimizing to the taskbar keeps it hidden.",
+  "settings.minimizeAfterAutoType": "Minimize after Auto-Type",
+  "settings.minimizeAfterAutoTypeDesc":
+    "Minimize the main window after all input completes; cancelled or failed replay keeps it open",
   "settings.escapeAction": "Escape key action",
   "settings.dropAfterCopy": "Drop to back after copying",
   "settings.minimizeAfterCopy": "Minimize after copying",

@@ -43,6 +43,7 @@
 
   let s = $state($appSettings);
   let copyWindowSupported = $state(false);
+  let autoTypeWindowSupported = $state(false);
   let trayCapabilities = $state({
     showOnlyIfTrayed: false,
     grayIcon: false,
@@ -51,6 +52,11 @@
   $effect(() => {
     let disposed = false;
     if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("autotype_window_supported")
+        .then((supported) => {
+          if (!disposed) autoTypeWindowSupported = supported;
+        })
+        .catch(() => {});
       void invoke<boolean>("copy_window_action_supported")
         .then((supported) => {
           if (!disposed) copyWindowSupported = supported;
@@ -1125,6 +1131,16 @@
           </div>
         </div>
       </section>
+    {/if}
+
+    {#if autoTypeWindowSupported}
+      <SettingToggleCard
+        icon="minimize"
+        label={t(lang, "settings.minimizeAfterAutoType")}
+        description={t(lang, "settings.minimizeAfterAutoTypeDesc")}
+        checked={general.minimizeAfterAutoType}
+        onchange={(checked) => change("minimizeAfterAutoType", checked)}
+      />
     {/if}
 
     <SettingToggleCard

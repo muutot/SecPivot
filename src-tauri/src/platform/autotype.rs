@@ -54,11 +54,14 @@ use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 mod replay;
 #[cfg(desktop)]
 mod safety;
+#[cfg(desktop)]
+pub(crate) mod window;
 
 /// Cancels every currently admitted replay without resetting older requests.
 #[cfg(desktop)]
 pub fn cancel_replay() {
     replay::coordinator().cancel();
+    window::cancel_all();
     picking::prompt::cancel_pending();
 }
 
@@ -433,6 +436,10 @@ pub(crate) struct ReplaySession {
     safety: safety::SafetyGuard,
     source: Option<(uuid::Uuid, u64)>,
     source_cancelled: bool,
+    window: Option<window::ReplayWindow>,
+    window_prepared: bool,
+    initial_focus: Option<crate::platform::focus::EntryMenuFocus>,
+    initial_context: Option<window::Context>,
 }
 
 #[cfg(desktop)]
@@ -455,33 +462,145 @@ impl ReplaySession {
             safety: safety::SafetyGuard::new(safety::foreground_snapshot()),
             source: None,
             source_cancelled: false,
+            window: None,
+            window_prepared: false,
+            initial_focus: crate::platform::focus::EntryMenuFocus::capture(),
+            initial_context: window::Context::capture(app).ok(),
         })
     }
 
     /// Bind while the preparation's active/registry locks still own this vault.
     pub(crate) fn bind_source(&mut self, origin: (uuid::Uuid, u64)) {
+        if let Some(context) = self.initial_context.as_mut() {
+            context.bind_source(origin);
+        }
         self.source = Some(origin);
     }
 
     pub(crate) fn is_current(&mut self) -> bool {
-        if self.source_cancelled || !self.permit.current() {
+        if self.source_cancelled
+            || !self.permit.current()
+            || self
+                .window
+                .as_ref()
+                .is_some_and(|window| !window.context_current())
+        {
             return false;
         }
         if let Some(origin) = self.source {
-            let active = self
-                .app
-                .state::<std::sync::Mutex<crate::vault::VaultSession>>();
-            let current = active.lock().is_ok_and(|active| {
-                self.app
-                    .state::<crate::vault::VaultSessions>()
-                    .autotype_origin_current(&active, origin)
-            });
+            let current = self
+                .initial_context
+                .as_ref()
+                .is_some_and(|context| context.current(&self.app, origin));
             if !current {
                 self.source_cancelled = true;
                 return false;
             }
         }
         self.permit.current()
+    }
+
+    /// Windows follows official previous-window handoff, without pre-minimize.
+    /// Other adapters retain their existing minimize fallback and advertise no
+    /// support for the new post-replay setting.
+    pub(crate) fn prepare_window(
+        &mut self,
+        main: &tauri::WebviewWindow,
+    ) -> Result<(), AutotypeError> {
+        if self.window_prepared {
+            return Ok(());
+        }
+        if main.label() != "main" || !self.is_current() {
+            return Err(AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()));
+        }
+        #[cfg(target_os = "windows")]
+        {
+            if let Some(focus) = self.initial_focus.clone() {
+                // Admission already captured the external target. Never adopt
+                // a different foreground after entry preparation finishes.
+                let topmost = Some(window::TopmostGuard::prepare(main)?);
+                if !focus.is_current() {
+                    return Err(AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()));
+                }
+                self.window = Some(window::ReplayWindow::prepare(
+                    main,
+                    &self.app,
+                    self.source,
+                    self.initial_context.clone(),
+                    focus,
+                    self.permit.cancellation_probe(),
+                    topmost,
+                )?);
+            } else {
+                let mut topmost = Some(window::TopmostGuard::prepare(main)?);
+                let app = self.app.clone();
+                let source = self.source;
+                let context = self.initial_context.clone();
+                let live = self.permit.cancellation_probe();
+                let mut prepared = None;
+                let current = || {
+                    live()
+                        && !app.state::<crate::vault::VaultSessions>().is_closing()
+                        && source.is_none_or(|origin| {
+                            context
+                                .as_ref()
+                                .is_some_and(|context| context.current(&app, origin))
+                        })
+                };
+                let target =
+                    crate::platform::focus::EntryMenuFocus::handoff_from(main, current, |focus| {
+                        match window::ReplayWindow::prepare(
+                            main,
+                            &app,
+                            source,
+                            context.clone(),
+                            focus.clone(),
+                            std::sync::Arc::clone(&live),
+                            topmost.take(),
+                        ) {
+                            Ok(window) => {
+                                prepared = Some(window);
+                                true
+                            }
+                            Err(_) => false,
+                        }
+                    })
+                    .map_err(AutotypeError::Policy)?;
+                if target.is_none() {
+                    return Err(AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()));
+                }
+                self.window = prepared;
+            }
+            if !self.destination_current() || !self.is_current() {
+                self.window = None;
+                return Err(AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()));
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            main.minimize()
+                .map_err(|_| AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()))?;
+        }
+        self.window_prepared = true;
+        self.begin();
+        Ok(())
+    }
+
+    /// Matching may use only the title captured with this admitted destination.
+    pub(crate) fn captured_window_title(&self) -> Option<&str> {
+        self.initial_focus
+            .as_ref()
+            .map(|focus| focus.title.as_str())
+    }
+    fn destination_current(&self) -> bool {
+        self.window
+            .as_ref()
+            .is_none_or(|window| window.destination_current())
+    }
+    fn finish_window(&self) {
+        if let Some(window) = self.window.as_ref() {
+            window.finish();
+        }
     }
 
     /// A nonsecret scalar snapshot; saved changes apply to the next replay.
@@ -543,7 +662,7 @@ impl ReplaySession {
     }
 
     pub(crate) fn check(&mut self) -> Result<bool, AutotypeError> {
-        if !self.is_current() {
+        if !self.is_current() || !self.destination_current() {
             return Ok(false);
         }
         self.safety
@@ -578,7 +697,14 @@ pub(crate) fn execute_tokens_admitted(
     tokens: &[AutotypeToken],
     session: &mut ReplaySession,
 ) -> Result<(), AutotypeError> {
-    execute_tokens_guarded(tokens, session, || true)
+    execute_tokens_guarded(tokens, session, || true).map(|_| ())
+}
+
+#[cfg(desktop)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ReplayOutcome {
+    Completed,
+    Cancelled,
 }
 
 #[cfg(desktop)]
@@ -586,16 +712,16 @@ fn execute_tokens_guarded(
     tokens: &[AutotypeToken],
     session: &mut ReplaySession,
     current: impl Fn() -> bool,
-) -> Result<(), AutotypeError> {
+) -> Result<ReplayOutcome, AutotypeError> {
     if !current() || !session.check()? {
-        return Ok(());
+        return Ok(ReplayOutcome::Cancelled);
     }
     let mut clock = session.replay_clock()?;
     let mut enigo = Enigo::new(&Settings::default())
         .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_UNAVAILABLE".into()))?;
     for token in tokens {
         if !current() || !session.check()? {
-            return Ok(());
+            return Ok(ReplayOutcome::Cancelled);
         }
         match token {
             AutotypeToken::Text(text) => {
@@ -604,12 +730,12 @@ fn execute_tokens_guarded(
                 while let Some((start, scalar)) = chars.next() {
                     if let Some(delay) = clock.before_input() {
                         if !session.wait_guarded(clock.remaining(delay), &current)? {
-                            return Ok(());
+                            return Ok(ReplayOutcome::Cancelled);
                         }
                         clock.mark_delay();
                     }
                     if !current() || !session.check()? {
-                        return Ok(());
+                        return Ok(ReplayOutcome::Cancelled);
                     }
                     let end = chars.peek().map_or(text.len(), |(end, _)| *end);
                     clock.mark_input();
@@ -619,7 +745,7 @@ fn execute_tokens_guarded(
                     if scalar == '\t' {
                         if let Some(delay) = clock.after_tab() {
                             if !session.wait_guarded(clock.remaining(delay), &current)? {
-                                return Ok(());
+                                return Ok(ReplayOutcome::Cancelled);
                             }
                             clock.mark_delay();
                         }
@@ -629,12 +755,12 @@ fn execute_tokens_guarded(
             AutotypeToken::Key(key) => {
                 if let Some(delay) = clock.before_input() {
                     if !session.wait_guarded(clock.remaining(delay), &current)? {
-                        return Ok(());
+                        return Ok(ReplayOutcome::Cancelled);
                     }
                     clock.mark_delay();
                 }
                 if !current() || !session.check()? {
-                    return Ok(());
+                    return Ok(ReplayOutcome::Cancelled);
                 }
                 clock.mark_input();
                 enigo
@@ -643,7 +769,7 @@ fn execute_tokens_guarded(
                 if *key == SpecialKey::Tab {
                     if let Some(delay) = clock.after_tab() {
                         if !session.wait_guarded(clock.remaining(delay), &current)? {
-                            return Ok(());
+                            return Ok(ReplayOutcome::Cancelled);
                         }
                         clock.mark_delay();
                     }
@@ -652,14 +778,14 @@ fn execute_tokens_guarded(
             AutotypeToken::Delay(ms) => {
                 let delay = Duration::from_millis(u64::from(*ms));
                 if !session.wait_guarded(clock.remaining(delay), &current)? {
-                    return Ok(());
+                    return Ok(ReplayOutcome::Cancelled);
                 }
                 clock.mark_delay();
             }
             AutotypeToken::SetDelay(ms) => clock.set_delay(*ms),
         }
     }
-    Ok(())
+    Ok(ReplayOutcome::Completed)
 }
 
 #[cfg(desktop)]
@@ -709,10 +835,21 @@ pub(crate) fn run_sequence_admitted_with_prompt_guard(
         return Ok(());
     }
     let plan = zeroize::Zeroizing::new(picking::plan(sequence, ctx)?);
+    if !session.window_prepared {
+        let main = session
+            .app
+            .get_webview_window("main")
+            .ok_or_else(|| AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()))?;
+        session.prepare_window(&main)?;
+    }
     std::thread::Builder::new()
         .name("autotype-replay".into())
         .spawn(move || {
-            if !session.permit.wait(Duration::from_millis(1500)) || !current() {
+            if !session.permit.wait(Duration::from_millis(1500))
+                || !session.is_current()
+                || !session.destination_current()
+                || !current()
+            {
                 return;
             }
             // KeePass captures expected focus when replay actually begins.
@@ -732,12 +869,17 @@ pub(crate) fn run_sequence_admitted_with_prompt_guard(
             if !picker.restore(|| session.is_current() && prompt_current()) || !current() {
                 return;
             }
-            if execute_tokens_guarded(&tokens, &mut session, || {
+            match execute_tokens_guarded(&tokens, &mut session, || {
                 current() && picker.destination_current()
-            })
-            .is_err()
-            {
-                eprintln!("auto-type replay failed");
+            }) {
+                Ok(ReplayOutcome::Completed) => {
+                    if current() && picker.destination_current() && session.check().unwrap_or(false)
+                    {
+                        session.finish_window();
+                    }
+                }
+                Ok(ReplayOutcome::Cancelled) => {}
+                Err(_) => eprintln!("auto-type replay failed"),
             }
         })
         .map_err(|_| AutotypeError::Input("AUTOTYPE_THREAD_UNAVAILABLE".into()))?;

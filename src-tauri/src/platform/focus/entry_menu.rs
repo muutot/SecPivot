@@ -15,33 +15,47 @@ impl EntryMenuFocus {
     pub(crate) fn capture() -> Option<Self> {
         #[cfg(target_os = "windows")]
         {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{
-                GetForegroundWindow, GetWindowThreadProcessId,
-            };
-            // SAFETY: Win32 validates opaque handles; no pointer is dereferenced.
-            unsafe {
-                let hwnd = GetForegroundWindow();
-                let mut process = 0;
-                let thread = GetWindowThreadProcessId(hwnd, &mut process);
-                if thread == 0 || process == 0 || process == std::process::id() {
-                    return None;
-                }
-                let title = read_title(hwnd as usize)?;
-                if GetForegroundWindow() != hwnd {
-                    return None;
-                }
-                Some(Self {
-                    window: hwnd as usize,
-                    process,
-                    thread,
-                    title,
-                })
-            }
+            use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+            // SAFETY: Query only; the opaque HWND is never dereferenced.
+            let window = unsafe { GetForegroundWindow() as usize };
+            let focus = Self::capture_window(window)?;
+            focus.is_current().then_some(focus)
         }
         #[cfg(not(target_os = "windows"))]
         {
             None
         }
+    }
+
+    /// Capture the enumerated destination before activation, retaining its
+    /// exact HWND/process/thread/title identity across the handoff.
+    #[cfg(target_os = "windows")]
+    pub(super) fn capture_window(window: usize) -> Option<Self> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        let mut process = 0;
+        // SAFETY: Read-only identity query and live output.
+        let thread = unsafe { GetWindowThreadProcessId(window as _, &mut process) };
+        if window == 0 || thread == 0 || process == 0 || process == std::process::id() {
+            return None;
+        }
+        let focus = Self {
+            window,
+            process,
+            thread,
+            title: read_title(window)?,
+        };
+        focus.valid().then_some(focus)
+    }
+
+    /// Install native metadata before activating the exact selected window.
+    /// Refusal never retries, re-enumerates or substitutes a new foreground.
+    #[cfg(target_os = "windows")]
+    pub(crate) fn handoff_from(
+        main: &tauri::WebviewWindow,
+        current: impl Fn() -> bool,
+        bind: impl FnMut(&Self) -> bool,
+    ) -> Result<Option<Self>, String> {
+        super::drop_to_back::handoff_target_if(main, current, bind)
     }
 
     pub(crate) fn is_current(&self) -> bool {
@@ -89,7 +103,7 @@ impl EntryMenuFocus {
     }
 
     #[cfg(target_os = "windows")]
-    fn valid(&self) -> bool {
+    pub(super) fn valid(&self) -> bool {
         use windows_sys::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
         use windows_sys::Win32::UI::WindowsAndMessaging::{
             GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,

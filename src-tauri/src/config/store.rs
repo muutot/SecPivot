@@ -245,6 +245,19 @@ impl ConfigStore {
             | (u8::from(settings.security.lock_on_remote_control_change) << 2))
     }
 
+    /// Window execution reads only two nonsecret flags, never remote credentials.
+    pub(crate) fn autotype_window_preferences(&self) -> Result<(bool, bool), String> {
+        self.config
+            .lock()
+            .map(|settings| {
+                (
+                    settings.general.minimize_after_auto_type,
+                    settings.general.always_on_top,
+                )
+            })
+            .map_err(|_| "AUTOTYPE_WINDOW_UNAVAILABLE".to_owned())
+    }
+
     /// Copy one saved timing scalar; replay never clones remote credentials.
     pub(crate) fn autotype_inter_key_delay(&self) -> Result<i32, String> {
         self.config

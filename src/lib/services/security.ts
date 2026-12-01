@@ -408,6 +408,9 @@ export function installFocusLock(): () => void {
       invoke<{ id: string; remainingMs: number } | null>("entry_menu_focus_lease", {
         sessionId,
       }).catch(() => null),
+      invoke<{ id: string; remainingMs: number } | null>("autotype_focus_lease", {
+        sessionId,
+      }).catch(() => null),
       invoke<{ id: string; remainingMs: number } | null>("char_picker_focus_lease").catch(
         () => null,
       ),
@@ -460,6 +463,7 @@ export function installFocusLock(): () => void {
   let stopClose: Promise<UnlistenFn> | undefined;
   let stopCloseDialog: Promise<UnlistenFn> | undefined;
   let stopEntryMenu: Promise<UnlistenFn> | undefined;
+  let stopAutoType: Promise<UnlistenFn> | undefined;
   if (isTauriRuntime()) {
     stopOpen = listen("tcato-overlay-open", () => {
       setTcatoOverlayOpen(true);
@@ -469,6 +473,10 @@ export function installFocusLock(): () => void {
     });
     stopCloseDialog = listen<boolean>("vault-close-dialog", (event) => {
       nativeCloseDialogActivity.setConfirmed(event.payload);
+    });
+    stopAutoType = listen<{ id: string; active: boolean }>("autotype-focus-lease", () => {
+      // Events invalidate stale replies; only the native query grants a lease.
+      checkBlur();
     });
     stopEntryMenu = listen<{ id: string; active: boolean }>("entry-menu-focus-lease", () => {
       // Both start and release invalidate an older in-flight reply. Events are
@@ -489,6 +497,7 @@ export function installFocusLock(): () => void {
     void stopClose?.then((fn) => fn());
     void stopCloseDialog?.then((fn) => fn());
     void stopEntryMenu?.then((fn) => fn());
+    void stopAutoType?.then((fn) => fn());
     nativeCloseDialogActivity.setConfirmed(false);
   };
 }
