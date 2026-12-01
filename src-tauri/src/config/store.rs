@@ -226,6 +226,14 @@ impl ConfigStore {
             .map_err(|_| "EXPORT_SETTINGS_UNAVAILABLE".to_owned())
     }
 
+    /// Scope projection reads one saved flag without cloning credentials.
+    pub(crate) fn export_parent_groups(&self) -> Result<bool, String> {
+        self.config
+            .lock()
+            .map(|settings| settings.database.export_parent_groups)
+            .map_err(|_| "EXPORT_SETTINGS_UNAVAILABLE".to_owned())
+    }
+
     /// Idle/exit observers copy only three nonsecret policy scalars.
     pub(crate) fn idle_lock_preferences(&self) -> Result<(u32, bool, bool), String> {
         let settings = self.config.lock().map_err(|_| "IDLE_LOCK_UNAVAILABLE")?;

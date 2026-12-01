@@ -326,6 +326,7 @@ mod synthetic {
 
 mod vault {
     use super::*;
+    /* XML_EXPORT_SCOPE_SOURCE */
     pub struct SessionEndSignal {
         pending: AtomicBool,
         callback: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -352,6 +353,7 @@ mod vault {
         pub override_url: Option<String>,
         pub preparation_hook: Option<Box<dyn FnOnce() + Send>>,
         pub change_during_preparation: bool,
+        pub scoped_preparations: Vec<(String, bool)>,
     }
     impl Default for VaultSession {
         fn default() -> Self {
@@ -365,6 +367,7 @@ mod vault {
                 override_url: None,
                 preparation_hook: None,
                 change_during_preparation: false,
+                scoped_preparations: Vec::new(),
             }
         }
     }
@@ -405,6 +408,19 @@ mod vault {
         }
         pub fn export_xml_content(&mut self) -> Result<String, String> {
             self.prepare("xml")
+        }
+        pub fn export_scoped_xml_content(
+            &mut self,
+            scope: &XmlExportScope,
+            parents: bool,
+        ) -> Result<String, String> {
+            let selection = match scope {
+                XmlExportScope::All {} => "all".to_owned(),
+                XmlExportScope::Group { uuid } => format!("group:{uuid}"),
+                XmlExportScope::Entries { uuids } => format!("entries:{}", uuids.join(",")),
+            };
+            self.scoped_preparations.push((selection, parents));
+            self.prepare("xml-scoped")
         }
         pub fn emergency_sheet_content(&mut self, include: bool) -> Result<String, String> {
             self.prepare(if include {
@@ -2040,6 +2056,7 @@ async fn export_file(
                 app.state::<Mutex<vault::VaultSession>>(),
                 Some("synthetic-A".into()),
                 path,
+                None,
             )
             .await
         }
@@ -2255,4 +2272,234 @@ fn actual_export_queued_or_running_caller_abort_never_writes_prepared_plaintext(
             assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
         }
     });
+}
+
+async fn scoped_export_file(
+    app: &tauri::AppHandle,
+    path: String,
+    scope: vault::XmlExportScope,
+) -> Result<commands::exports::ExportResult, String> {
+    commands::exports::export_xml(
+        app.clone(),
+        app.state::<config::ConfigStore>(),
+        app.state::<vault::VaultSessions>(),
+        app.state::<Mutex<vault::VaultSession>>(),
+        Some("synthetic-A".into()),
+        path,
+        Some(scope),
+    )
+    .await
+}
+
+#[test]
+fn actual_scoped_exports_forward_selection_and_saved_parent_flag_without_changing_legacy_export() {
+    runtime().block_on(async {
+        for parents in [false, true] {
+            for kind in 0..3 {
+                let app = fixture_app();
+                app.state::<config::ConfigStore>()
+                    .value
+                    .lock()
+                    .unwrap()
+                    .database
+                    .export_parent_groups = parents;
+                let (scope, expected) = match kind {
+                    0 => (vault::XmlExportScope::All {}, "all"),
+                    1 => (
+                        vault::XmlExportScope::Group {
+                            uuid: "synthetic-group".into(),
+                        },
+                        "group:synthetic-group",
+                    ),
+                    _ => (
+                        vault::XmlExportScope::Entries {
+                            uuids: vec!["synthetic-entry-B".into(), "synthetic-entry-A".into()],
+                        },
+                        "entries:synthetic-entry-B,synthetic-entry-A",
+                    ),
+                };
+                let path = export_path(&format!("scoped-{kind}-{parents}.xml"));
+                assert!(
+                    !scoped_export_file(&app, path.clone(), scope)
+                        .await
+                        .unwrap()
+                        .post_action_failed
+                );
+                assert_eq!(
+                    std::fs::read_to_string(path).unwrap(),
+                    "synthetic-xml-scoped"
+                );
+                assert_eq!(app.0.writes.load(Ordering::Acquire), 1);
+                assert_eq!(
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .scoped_preparations,
+                    [(expected.to_owned(), parents)]
+                );
+                export_file(
+                    &app,
+                    1,
+                    export_path(&format!("legacy-{kind}-{parents}.xml")),
+                )
+                .await
+                .unwrap();
+                assert_eq!(
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .scoped_preparations
+                        .len(),
+                    1
+                );
+            }
+        }
+    });
+}
+
+#[test]
+fn actual_scoped_export_parent_flag_changes_before_worker_or_during_preparation_refuse_write() {
+    runtime().block_on(async {
+        for initially in [false, true] {
+            for queued in [false, true] {
+                let app = fixture_app();
+                app.state::<config::ConfigStore>()
+                    .value
+                    .lock()
+                    .unwrap()
+                    .database
+                    .export_parent_groups = initially;
+                let (send, receive) = std::sync::mpsc::channel();
+                let entered = Arc::new(AtomicBool::new(false));
+                let worker = if queued {
+                    let entered = entered.clone();
+                    Some(tokio::task::spawn_blocking(move || {
+                        entered.store(true, Ordering::Release);
+                        receive.recv().unwrap();
+                    }))
+                } else {
+                    let cloned = app.clone();
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .preparation_hook = Some(Box::new(move || {
+                        cloned
+                            .state::<config::ConfigStore>()
+                            .value
+                            .lock()
+                            .unwrap()
+                            .database
+                            .export_parent_groups = !initially;
+                    }));
+                    None
+                };
+                if queued {
+                    while !entered.load(Ordering::Acquire) {
+                        tokio::task::yield_now().await;
+                    }
+                }
+                let path = export_path(&format!("scoped-policy-{initially}-{queued}.xml"));
+                let task_path = path.clone();
+                let cloned = app.clone();
+                let task = tokio::spawn(async move {
+                    scoped_export_file(
+                        &cloned,
+                        task_path,
+                        vault::XmlExportScope::Group {
+                            uuid: "synthetic-group".into(),
+                        },
+                    )
+                    .await
+                });
+                if queued {
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+                    while app
+                        .state::<vault::VaultSessions>()
+                        .signals
+                        .lock()
+                        .unwrap()
+                        .is_empty()
+                    {
+                        assert!(std::time::Instant::now() < deadline);
+                        tokio::task::yield_now().await;
+                    }
+                    app.state::<config::ConfigStore>()
+                        .value
+                        .lock()
+                        .unwrap()
+                        .database
+                        .export_parent_groups = !initially;
+                    send.send(()).unwrap();
+                    worker.unwrap().await.unwrap();
+                }
+                let error = task.await.unwrap().unwrap_err();
+                assert_eq!(error, "EXPORT_CANCELLED");
+                assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+                assert!(!std::path::Path::new(&path).exists());
+                assert!(app.0.actions.lock().unwrap().is_empty());
+                assert_eq!(
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .scoped_preparations
+                        .len(),
+                    usize::from(!queued)
+                );
+            }
+        }
+    });
+}
+
+#[test]
+fn actual_scoped_export_source_change_during_preparation_and_write_failure_do_not_launch_actions() {
+    runtime().block_on(async {
+        for source_changed in [false, true] {
+            let app = fixture_app();
+            app.state::<Mutex<vault::VaultSession>>()
+                .lock()
+                .unwrap()
+                .change_during_preparation = source_changed;
+            app.0.fail_write.store(!source_changed, Ordering::Release);
+            {
+                let config = app.state::<config::ConfigStore>();
+                let mut value = config.value.lock().unwrap();
+                value.database.export_post_open = true;
+                value.database.export_post_show = true;
+            }
+            assert!(scoped_export_file(
+                &app,
+                export_path(&format!("scoped-source-{source_changed}.xml")),
+                vault::XmlExportScope::Entries {
+                    uuids: vec!["synthetic-entry".into()]
+                }
+            )
+            .await
+            .is_err());
+            assert_eq!(
+                app.state::<Mutex<vault::VaultSession>>()
+                    .lock()
+                    .unwrap()
+                    .scoped_preparations
+                    .len(),
+                1
+            );
+            assert!(app.0.actions.lock().unwrap().is_empty());
+            if source_changed {
+                assert_eq!(app.0.writes.load(Ordering::Acquire), 0);
+            }
+        }
+    });
+}
+
+#[test]
+fn actual_scoped_export_wire_rejects_invalid_discriminators_and_unknown_fields() {
+    for value in [
+        serde_json::json!({}),
+        serde_json::json!({"kind":"unknown"}),
+        serde_json::json!({"kind":"all","extra":true}),
+        serde_json::json!({"kind":"group","uuid":"synthetic-group","uuids":[]}),
+        serde_json::json!({"kind":"entries","uuids":"synthetic-entry"}),
+    ] {
+        assert!(serde_json::from_value::<vault::XmlExportScope>(value).is_err());
+    }
 }

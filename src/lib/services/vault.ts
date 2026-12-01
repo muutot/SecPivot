@@ -235,6 +235,7 @@ interface VaultStore {
     path: string,
     includePasswords?: boolean,
     whenCurrent?: () => boolean,
+    scope?: import("$lib/types/vault").XmlExportScope,
   ) => Promise<{ postActionFailed: boolean }>;
   restoreEntryVersion: (uuid: string, selection: HistorySelection) => Promise<VaultState>;
   totpCode: (uuid: string) => Promise<TotpCode>;
@@ -1864,11 +1865,20 @@ export const vault: VaultStore = {
     path: string,
     includePasswords = false,
     whenCurrent?: () => boolean,
+    scope?: import("$lib/types/vault").XmlExportScope,
   ): Promise<{ postActionFailed: boolean }> {
     if (!isTauriRuntime()) throw browserUnsupported("menu.exportCsv");
     const commands = { csv: "export_csv", xml: "export_xml", html: "export_emergency_sheet" };
     const command = commands[kind];
     if (!command) throw new Error("EXPORT_CANCELLED");
+    if (scope && kind !== "xml") throw new Error("EXPORT_CANCELLED");
+    // Snapshot mutable selection arrays before persistence yields control.
+    const exportScope =
+      scope?.kind === "entries"
+        ? { ...scope, uuids: [...scope.uuids] }
+        : scope
+          ? { ...scope }
+          : undefined;
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const admitted = () =>
@@ -1883,6 +1893,7 @@ export const vault: VaultStore = {
       {
         path,
         ...(kind === "html" ? { includePasswords: includePasswords === true } : {}),
+        ...(exportScope ? { scope: exportScope } : {}),
       },
       sessionId,
     );

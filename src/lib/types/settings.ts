@@ -62,6 +62,8 @@ export interface DatabaseDefaults {
   exportPostOpen: boolean;
   /** KeePass Defaults.ExportPostShow; reveal a completed local desktop export. */
   exportPostShow: boolean;
+  /** KeePass Defaults.ExportParentGroups; preserve ancestors of scoped XML exports. */
+  exportParentGroups: boolean;
 }
 
 export interface LocalBackupSettings {

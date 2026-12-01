@@ -426,11 +426,15 @@ pub struct ExportResult {
     pub post_action_failed: bool,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum ExportFormat {
     Csv,
-    Xml,
-    Html { include_passwords: bool },
+    Xml {
+        scope: Option<vault::XmlExportScope>,
+    },
+    Html {
+        include_passwords: bool,
+    },
 }
 const EXPORT_CANCELLED: &str = "EXPORT_CANCELLED";
 fn export_cancelled(_: String) -> String {
@@ -452,6 +456,12 @@ async fn export_prepared_file(
     let active_origin = active_guard.origin();
     let guard = OperationGuard::new();
     let requested = config.export_post_preferences()?;
+    let scoped_xml = matches!(&format, ExportFormat::Xml { scope: Some(_) });
+    let parent_groups = if scoped_xml {
+        config.export_parent_groups()?
+    } else {
+        false
+    };
     // Queue only a nonsecret source identity; no plaintext waits for a worker.
     let (resolved_id, source) =
         with_resolved_vault_session(vaults, session, session_id, |target| {
@@ -488,7 +498,13 @@ async fn export_prepared_file(
                     .map_err(export_cancelled)?;
                 let content = zeroize::Zeroizing::new(match format {
                     ExportFormat::Csv => target.export_csv_content()?,
-                    ExportFormat::Xml => target.export_xml_content()?,
+                    ExportFormat::Xml { scope: None } => target.export_xml_content()?,
+                    ExportFormat::Xml { scope: Some(scope) } => {
+                        if app.state::<ConfigStore>().export_parent_groups()? != parent_groups {
+                            return Err(EXPORT_CANCELLED.into());
+                        }
+                        target.export_scoped_xml_content(&scope, parent_groups)?
+                    }
                     ExportFormat::Html { include_passwords } => {
                         target.emergency_sheet_content(include_passwords)?
                     }
@@ -500,6 +516,10 @@ async fn export_prepared_file(
                 active_origin
                     .ensure_current(vaults.inner())
                     .map_err(export_cancelled)?;
+                if scoped_xml && app.state::<ConfigStore>().export_parent_groups()? != parent_groups
+                {
+                    return Err(EXPORT_CANCELLED.into());
+                }
                 let written = vault::write_csv_file(&path, &content);
                 drop(content);
                 written
@@ -618,6 +638,7 @@ pub(crate) async fn export_xml(
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
     path: String,
+    scope: Option<vault::XmlExportScope>,
 ) -> Result<ExportResult, String> {
     export_prepared_file(
         app,
@@ -626,7 +647,7 @@ pub(crate) async fn export_xml(
         session.inner(),
         session_id.as_deref(),
         path,
-        ExportFormat::Xml,
+        ExportFormat::Xml { scope },
     )
     .await
 }

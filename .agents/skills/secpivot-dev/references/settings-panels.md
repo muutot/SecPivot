@@ -681,3 +681,13 @@ AppearanceSettingsPanel display section uses the existing shield SettingToggleCa
 ## Export post actions development (79–81)
 
 DatabaseSettingsPanel reuses the existing file/folder SettingToggleCard pair for database.exportPostOpen/exportPostShow, false by default and disabled outside desktop. English/Chinese descriptions explain that unencrypted exports can contain passwords/attachments. Existing updateDatabase persistence is used; exportText flush(true) makes the saved native preferences authoritative. No new CSS, layout primitive or theme token. Verify old settings, persistence, disabled controls and light/dark/custom320px together before acceptance.
+
+## XML export parent groups (85–87 development)
+
+DatabaseSettingsPanel and XmlExportDialog share the persisted
+`database.exportParentGroups` false default and SettingToggleCard/folder icon.
+Database settings disable it outside desktop; the dialog disables it for All
+or while exporting. Scope Select, ModalShell, Button and inline Feedback reuse
+existing primitives. The entry option is withheld above4096 selections with
+an explicit explanation. There is no new theme token or settings primitive;
+actual component/theme/narrow rendering awaits unified verification.

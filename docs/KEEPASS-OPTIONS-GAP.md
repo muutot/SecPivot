@@ -577,3 +577,16 @@ Source/config/worker checks and actual themes/320px await unified verification.
 Real Windows/WebView/selector/provider/process behavior remains unverified.
 ExportParentGroups, ExportMasterKeySpec and the official master-key emergency-print
 recommendation remain separate; SecPivot HTML credential export does not close them.
+
+## XML scope and ExportParentGroups (85–87 development, unverified)
+
+Defaults.ExportParentGroups=false now maps to persisted
+`database.exportParentGroups` and desktop XML scope selection. The current
+browsing group includes descendants; explicit entries retain source order.
+Ancestor shells include only selected paths, with full selected current/history
+fields, attachments and icons. Out-of-scope bookkeeping/tombstones are omitted
+as a local privacy enhancement; metadata and literal references retain the
+limits documented in `SCOPED-XML-EXPORT.md`. View/epoch/settings/worker guards
+refuse stale or cancelled preparation. Native, production frontend, official
+oracle and visual checks are pending unified validation. Broad XML/platform
+TODOs remain partial. ExportMasterKeySpec remains independent and unimplemented.

@@ -2910,3 +2910,16 @@ general.showCmdUriConfirmDialog maps UI.ShowCmdUriConfirmDialog with a true defa
 ## Export post actions development (79–81)
 
 database.exportPostOpen/exportPostShow map the official false defaults in TS/Rust, with strict TS boolean/caller fallback after raw spreads and native bool serde/container defaults. ConfigStore.export_post_preferences reads only two saved flags. Existing export_csv/export_xml/export_emergency_sheet become async with unchanged renderer arguments and a camelCase {postActionFailed:boolean} reply. services/vault.exportText owns strict settings flush, source epoch and optional view admission; EXPORT_CANCELLED is terminal and silent. A failed optional action does not turn a successful write into export failure. Tests/load/save/restart and current-body checks are pending.
+
+## Scoped XML export (85–87 development, pending unified verification)
+
+`database.exportParentGroups` is a strict persisted TS/Rust boolean, default
+false. ConfigStore::export_parent_groups reads only this scalar. `export_xml`
+accepts optional `XmlExportScope` tagged All/Group/Entries with camelCase names
+and unknown-field refusal; omitted scope retains existing whole-database calls.
+`vault.exportText` accepts scope only for XML, snapshots the UUID array before
+any await and strictly flushes current settings before native admission.
+`vault/scoped_export.rs` validates the scope and calls the vendor subset/PlainXml
+APIs. All/root reuse complete export; subsets retain required current/history
+resources and metadata with out-of-scope bookkeeping removed. See
+`docs/SCOPED-XML-EXPORT.md` for exact scope, data and platform limits.

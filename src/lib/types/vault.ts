@@ -817,3 +817,6 @@ export interface RemoteObject {
 export type RemoteMode = "memory" | "local";
 
 export const ROOT_GROUP_NAME = "Root";
+/** Explicit native XML scope; IDs are captured when the export dialog opens. */
+export type XmlExportScope =
+  { kind: "all" } | { kind: "group"; uuid: string } | { kind: "entries"; uuids: string[] };

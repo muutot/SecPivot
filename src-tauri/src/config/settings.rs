@@ -951,6 +951,8 @@ pub struct DatabaseDefaults {
     pub export_post_open: bool,
     /// KeePass Defaults.ExportPostShow; local desktop paths only.
     pub export_post_show: bool,
+    /// KeePass Defaults.ExportParentGroups; scoped XML hierarchy only.
+    pub export_parent_groups: bool,
 }
 
 impl Default for DatabaseDefaults {
@@ -967,6 +969,7 @@ impl Default for DatabaseDefaults {
             file_save_as_directory: String::new(),
             export_post_open: false,
             export_post_show: false,
+            export_parent_groups: false,
         }
     }
 }

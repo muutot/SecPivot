@@ -40,6 +40,13 @@ match; after a failure, rerun the affected checks. Keep independently reviewable
 commit units and run the complete gate at integration milestones, without
 repeating it for every option or small implementation step.
 
+The user explicitly permits intermediate commits to depend on later commits
+in the same batch; correctness is required for the final assembled version.
+Keep logical commit boundaries and cherry-pick source commits for integration.
+The primary agent develops and integrates, the designated verification agent
+runs product checks, and a separate repair agent fixes reported failures.
+Do not duplicate product builds or test commands on the primary thread.
+
 1. Read `SKILL.md` and this workflow.
 2. Inspect status, `git log --oneline -10`, `TODO.md`, and the exact files in scope.
 3. Read the routing-table references fully before editing a subsystem.

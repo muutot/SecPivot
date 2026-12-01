@@ -143,12 +143,17 @@ const exportsStart = exportsSource.indexOf(
 );
 const exportsEnd = exportsSource.indexOf("/// Read a user-picked", exportsStart);
 assert(exportsStart >= 0 && exportsEnd > exportsStart);
+const scopedSource = read("src-tauri/src/vault/scoped_export.rs");
+const scopeStart = scopedSource.indexOf("#[derive(Clone, Debug, Deserialize)]");
+const scopeEnd = scopedSource.indexOf("impl VaultSession", scopeStart);
+assert(scopeStart >= 0 && scopeEnd > scopeStart);
 const bodies = [
   ["SETTINGS_SOURCE", settings],
   [
     "CONFIG_SCALARS",
     [
       "export_post_preferences",
+      "export_parent_groups",
       "autotype_window_preferences",
       "native_dialog_english",
       "native_lock_preferences",
@@ -170,6 +175,12 @@ const bodies = [
       .replaceAll("std::env::current_exe()", "crate::synthetic::current_exe()"),
   ],
   ["EXPORT_SOURCE", exportsSource.slice(exportsStart, exportsEnd)],
+  [
+    "XML_EXPORT_SCOPE_SOURCE",
+    scopedSource
+      .slice(scopeStart, scopeEnd)
+      .replace("Debug, Deserialize", "Debug, serde::Deserialize"),
+  ],
   ["DIALOG_ACTIVITY_SOURCE", activity],
   [
     "CLOSE_PROMPT_SOURCE",

@@ -304,7 +304,8 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅ 
 | RecycleBinCollapse                                           | false           | ⚠️ `database.recycleBinCollapse`：新建/替换回收站折叠偏好已接入，旧配置与保存重载覆盖；真实 WebView 待验                  |
 | Duplication（ExtendTitle/CreateFieldReferences/CopyHistory） | true/false/true | ⚠️ `database.duplication`：完整原生单条/批量复制、偏好与确认已实现；官方库84项/保存重开/回滚覆盖，真实 WebView/客户端待验 |
 | Print（约 20 项：Layout/Include*/Color*/Fonts/Sort）         | —               | ❌ 打印系统不适用                                                                                                         |
-| ExportMasterKeySpec / ExportParentGroups                     | false           | ❌ 独立导出能力，79–81后续动作不作为其完成证据。                                                                          |
+| ExportMasterKeySpec                                          | false           | ❌ 为需要密钥的导出格式选择输出主密钥；XML范围及HTML应急表不作为其完成证据。                                              |
+| ExportParentGroups                                           | false           | ⚠️ 85–87开发待验：database.exportParentGroups；原生XML按范围导出时保留仅通向所选内容的父组，默认关闭。                    |
 | ExportPostOpen                                               | false           | ⚠️ 79–81开发待验：database.exportPostOpen，成功写入后来源/保存偏好守卫的桌面打开；浏览器/移动禁用。                       |
 | ExportPostShow                                               | false           | ⚠️ 79–81开发待验：database.exportPostShow，成功写入后来源/保存偏好守卫的桌面显示文件；真实平台及统一检查待补。            |
 | WinFavsBaseFolderName / FileNamePrefix / FileNameSuffix      | —               | ➖ Windows 收藏夹导出                                                                                                     |
