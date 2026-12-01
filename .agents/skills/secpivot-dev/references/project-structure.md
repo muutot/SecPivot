@@ -1,3 +1,9 @@
+Tag-condition161 development (unverified): vault/advanced_search.rs owns the
+native positive quoted-tag parser in Matcher::new and exact borrowed current
+tag comparison; validate_native_advanced_search uses the same admission without
+database access. Existing request/worker/IDs-only reply ownership is retained.
+See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; combined evidence remains pending.
+
 Tag-condition160 development (unverified): utils/tag-conditions.ts owns quoted
 positive128-condition/4096-unit parsing and authoritative own-tag metadata with
 legacy editor-display fallback. entry-search.ts prepares it once and compares

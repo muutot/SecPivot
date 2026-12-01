@@ -1,4 +1,4 @@
-# Exact tag conditions160 (development, unverified)
+# Exact tag conditions160–161 (development, unverified)
 
 The separate Tags condition requires every positive tag to equal one current
 entry tag, with case-sensitive ordinal equality. Double quotes group multiword
@@ -29,11 +29,22 @@ now require complete equality. No stored tags or query/config schema are changed
 Named searches still explicitly persist query text, while automatic remembered
 options still omit it. The157–159 storage/edit changes remain separately unverified.
 
+Native Matcher::new now prepares the same positive quoted conditions before
+any database access, so the existing validation command uses the identical
+admission. Parsed conditions use owned Zeroizing strings, including partial
+parse failures. Session matching compares borrowed current-entry tags through
+a bounded4096-member set without splitting, copying or normalizing stored tags.
+The existing64KiB-per-tag and shared work/byte/deadline/cancellation guards apply;
+the128-condition cap also applies when keyword text is empty or regex is enabled.
+Only matching IDs and source revision are returned. No history/ancestor tag can
+satisfy this condition, and no secret read/write, provider or input is added.
+
 The next combined verifier must cover literal/native and legacy/browser sources,
 authoritative empty hints, multiword/punctuation/non-ASCII-space tags, quote
 concatenation/unclosed quotes, literal hyphens/backslashes, all delimiters,
 128/129 conditions and4096/4097 UTF-16 units including supplementary characters,
-NUL, inversion and independent keyword case/regex/terms behavior. Native matching
-and complete validation/command/config/draft/UI paths are still pending. Full
+NUL, inversion and independent keyword case/regex/terms behavior. Native matching,
+parse-error cleanup and complete validation/command/config/draft/UI evidence
+are still pending. Full
 official/platform/provider behavior and tag storage remediation remain open;
 no broad TODO is checked.

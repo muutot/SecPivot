@@ -6,6 +6,7 @@ use super::{
 };
 use crate::config::AdvancedSearchQuery;
 use keepass::db::{Entry, GroupId, GroupRef};
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -46,6 +47,36 @@ pub(crate) struct NativeAdvancedSearchResult {
 
 fn js_trim(value: &str) -> &str {
     value.trim_matches(|ch: char| (ch.is_whitespace() && ch != '\u{0085}') || ch == '\u{feff}')
+}
+
+/// Positive exact-tag conditions; quote grouping never enables negation or escapes.
+fn parse_tag_conditions(value: &str) -> Result<Vec<Zeroizing<String>>, String> {
+    if value.encode_utf16().count() > 4096 || value.contains('\0') {
+        return Err(INVALID.into());
+    }
+    let mut tags = Vec::new();
+    let mut pending = Zeroizing::new(String::new());
+    let mut quoted = false;
+    let push = |pending: &mut Zeroizing<String>, tags: &mut Vec<Zeroizing<String>>| {
+        if !pending.is_empty() {
+            if tags.len() >= 128 {
+                return Err(LIMIT.to_owned());
+            }
+            tags.push(std::mem::replace(pending, Zeroizing::new(String::new())));
+        }
+        Ok(())
+    };
+    for ch in value.chars() {
+        if ch == '"' {
+            quoted = !quoted;
+        } else if !quoted && matches!(ch, ' ' | '\t' | '\r' | '\n' | ',' | ';' | '，') {
+            push(&mut pending, &mut tags)?;
+        } else {
+            pending.push(ch);
+        }
+    }
+    push(&mut pending, &mut tags)?;
+    Ok(tags)
 }
 
 fn collect(
@@ -123,6 +154,7 @@ struct Term {
 }
 struct Matcher {
     terms: Vec<Term>,
+    required_tags: Vec<Zeroizing<String>>,
     pattern: Option<regex::Regex>,
     case_sensitive: bool,
     active: bool,
@@ -149,6 +181,7 @@ impl Matcher {
         {
             return Err(INVALID.into());
         }
+        let required_tags = parse_tag_conditions(&query.tags)?;
         let text = js_trim(&query.text);
         let pattern = if query.regex && !text.is_empty() {
             Some(
@@ -214,6 +247,7 @@ impl Matcher {
         let active = pattern.is_some() || !terms.is_empty();
         Ok(Self {
             terms,
+            required_tags,
             pattern,
             case_sensitive: query.case_sensitive,
             active,
@@ -423,11 +457,6 @@ impl VaultSession {
                     vec![query.field.as_str()]
                 }
             });
-        let required_tags: Vec<&str> = query
-            .tags
-            .split(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '，'))
-            .filter(|tag| !tag.is_empty())
-            .collect();
         let now = chrono::Utc::now().naive_utc();
         let mut entry_ids = Vec::new();
         for row in &rows {
@@ -447,24 +476,27 @@ impl VaultSession {
             {
                 continue;
             }
-            if !required_tags.is_empty() {
-                let mut actual = Vec::new();
+            if !matcher.required_tags.is_empty() {
+                if entry.tags.len() > 4096 {
+                    return Err(LIMIT.into());
+                }
+                let mut actual = HashSet::new();
                 for raw in &entry.tags {
                     resolver.budget.step(raw.len())?;
                     if raw.len() > MAX_VALUE {
                         return Err(LIMIT.into());
                     }
-                    for tag in raw
-                        .split(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '，'))
-                        .filter(|tag| !tag.is_empty())
-                    {
-                        if actual.len() >= 4096 {
-                            return Err(LIMIT.into());
-                        }
-                        actual.push(tag);
+                    actual.insert(raw.as_str());
+                }
+                let mut all_present = true;
+                for tag in &matcher.required_tags {
+                    resolver.budget.step(tag.len())?;
+                    if !actual.contains(tag.as_str()) {
+                        all_present = false;
+                        break;
                     }
                 }
-                if !required_tags.iter().all(|tag| actual.contains(tag)) {
+                if !all_present {
                     continue;
                 }
             }

@@ -1,3 +1,11 @@
+Tag-condition161 development (unverified): native validation/matching share
+quoted positive128-condition parsing before database access; owned parsed text
+zeroizes on success/error drop. Exact borrowed own-tag sets retain per-tag and
+shared work/byte/deadline/cancellation bounds without tag mutation or extra
+secret reads, writes, IPC payloads or logs. IDs/revision remain the only search
+reply. Full memory-erasure/platform proof stays open. See
+docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; evidence is delegated to the verifier.
+
 Tag157 development (unverified): the shared vendor to_xml checks group/current/
 nested-history tags before owned serialization copies, refusing delimiter/trim/
 singleton-empty reload loss with a content-free error and no source mutation.

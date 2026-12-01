@@ -1,3 +1,10 @@
+Tag-condition161 development (unverified): native Matcher::new prepares the same
+quoted positive128-tag conditions before vault access, including validation.
+Native matching compares exact borrowed own tags through a4096-member bounded
+set with existing64KiB-value and shared budgets; no actual-tag splitting or
+normalization occurs. Current/history/inherited keyword scopes remain separate.
+See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; unified evidence remains pending.
+
 Tag-condition160 development (unverified): tag-conditions.ts parses bounded
 positive quoted conditions and reads literal own tagNames, including empty hints;
 legacy display fallback uses editable-tag separators. Exact equality replaces
