@@ -146,6 +146,8 @@ export interface VaultEntry {
   expires?: string;
   expired?: boolean;
   tags?: string;
+  /** Literal native entry tags; authoritative even when empty. */
+  tagNames?: string[];
   favorite?: boolean;
   /** KeePass per-entry password-quality check flag. When false, the entry is
    * excluded from the security report's weak-password findings. */
@@ -265,6 +267,8 @@ export interface VaultGroup {
   notes?: string;
   /** KeePass group tags, comma-separated. Read-only for now. */
   tags?: string;
+  /** Literal native group tags, without ancestor tags; empty is authoritative. */
+  tagNames?: string[];
   /** KeePass group expand flag — persisted via `set_group_expanded` or the
    * batch `set_groups_expanded` command so the tree restores its open state. */
   isExpanded: boolean;

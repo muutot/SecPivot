@@ -1,9 +1,14 @@
+Search127–129 development adds always-serialized own tagNames arrays on native
+entry/group DTOs, with optional legacy/browser TS hints. Search normalizes copies
+and resolves group ancestry from the complete snapshot. Explicit custom values
+exclude protected/linked placeholders. See docs/ADVANCED-SEARCH-VALUE-BOUNDARIES.md.
+
 Advanced-search124–126 development (unverified): fieldNames searches independent
 present standard/visible custom names. Native stringFieldNames metadata is sorted
 and authoritative even when empty; projection reads keys only and retains value
 masking. TS/Rust finite scopes and shared compact UI carry the new code. Internal
 reserved/empty custom names remain excluded. See docs/ADVANCED-SEARCH-FIELD-NAMES.md;
-this source is outside the103–120 freeze and awaits the next combined gate.
+this source is scheduled in the103–126 unified verification batch.
 
 Advanced-search121–123 development (unverified): false-default matchAllTerms
 adds bounded quoted/negative AND terms over public scopes; regex keeps the whole
@@ -11,7 +16,7 @@ pattern. TS/Rust last-used/named contracts and actual dialog draft actions carry
 the flag, without automatic keyword/tag persistence. Parser uses four official
 ASCII separators and quote grouping;4096 UTF-16 units/128 terms/NUL refusal are
 explicit limits. No CSS/token is added. See docs/ADVANCED-SEARCH-TERMS.md;
-this work is outside the103–120 freeze and awaits a later combined gate.
+this work is scheduled in the103–126 unified verification batch.
 
 Advanced-search118–120 development (unverified): optional finite fields arrays
 combine public scopes with OR then one inversion. TS/Rust preserve legacy absent

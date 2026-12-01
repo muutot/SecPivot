@@ -1740,6 +1740,8 @@ export const vault: VaultStore = {
             hasTotp: Boolean(input.totp),
             modified: new Date().toISOString(),
           });
+          // Browser edits carry display tags; discard any old native literal hint.
+          if (input.tags !== undefined) delete entry.tagNames;
           if (icon === null) entry.icon = undefined;
           else if (icon !== undefined) entry.icon = icon;
           return;
@@ -1809,7 +1811,10 @@ export const vault: VaultStore = {
           else if (patch.icon !== undefined) entry.icon = patch.icon;
           if (patch.clearColor) entry.color = undefined;
           else if (patch.color !== undefined) entry.color = patch.color || undefined;
-          if (patch.tags !== undefined) entry.tags = patch.tags || undefined;
+          if (patch.tags !== undefined) {
+            entry.tags = patch.tags || undefined;
+            delete entry.tagNames;
+          }
           entry.modified = new Date().toISOString();
         }
       }
@@ -2378,7 +2383,10 @@ export const vault: VaultStore = {
       const group = findGroup(draft.root, uuid);
       if (!group) throw new Error("group not found");
       if (meta.notes !== undefined) group.notes = meta.notes.trim() || undefined;
-      if (meta.tags !== undefined) group.tags = meta.tags.trim() || undefined;
+      if (meta.tags !== undefined) {
+        group.tags = meta.tags.trim() || undefined;
+        delete group.tagNames;
+      }
       if (meta.enableSearching !== undefined) group.searchingSetting = meta.enableSearching;
     });
     state.set(applyBackendState(result));

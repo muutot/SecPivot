@@ -24,8 +24,9 @@ The new projection never calls value.get or resolves linked values; existing
 snapshot reads and masking are unchanged. No password, OTP seed, field value,
 history, keyfile or master key is added to the DTO. The array is always serialized,
 even when empty, so a native entry with no eligible keys cannot fall back to
-invented standard names. Full snapshots and entry deltas use the same build_entry
-owner. TS declares it optional for older/browser snapshots.
+invented standard names. Full snapshots use build_entry. Lightweight favorite/
+group-expansion deltas retain the existing snapshot metadata; they do not carry
+rebuilt entries. TS declares it optional for older/browser snapshots.
 
 Legacy/browser fallback infers canonical standard names only from own public
 title/username/password/URL/notes properties and existing customFields names.
@@ -56,10 +57,11 @@ Reset/Clear/Cancel retain existing draft and persistence ownership.
 
 ## Pending combined verification
 
-This source is outside the103–120 freeze and joins terms121–123 in the next batch.
+This source joins terms121–123 in the103–126 unified verification batch.
 The sole verifier should exercise native present/missing/empty standard fields,
 protected/linked/custom names, internal reserved keys, empty custom names,
-stable sorting and authoritative empty arrays in actual full/delta serialization.
+stable sorting and authoritative empty arrays in full serialization, and existing
+metadata preservation when applying lightweight favorite/group-expansion deltas.
 Check that no new values enter serialized snapshots and actual native save/reopen
 preserves presence. Compare eligible native keys against the independent official
 client, with excluded internal/empty-name cases recorded as differences.

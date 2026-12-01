@@ -91,6 +91,7 @@ pub(crate) fn build_group_tree(db: &Database) -> VaultGroup {
         searching_setting: root_ref.enable_searching,
         notes: root_ref.notes.clone(),
         tags: (!root_ref.tags.is_empty()).then(|| root_ref.tags.join(", ")),
+        tag_names: root_ref.tags.clone(),
         is_expanded: root_ref.is_expanded,
         custom_data: custom_data_entries(&root_ref.custom_data),
         autotype: group_autotype_config(&root_ref),
@@ -146,6 +147,7 @@ fn build_group(
         searching_setting: group.enable_searching,
         notes: group.notes.clone(),
         tags: (!group.tags.is_empty()).then(|| group.tags.join(", ")),
+        tag_names: group.tags.clone(),
         is_expanded: group.is_expanded,
         custom_data: custom_data_entries(&group.custom_data),
         autotype: group_autotype_config(group),
@@ -253,6 +255,7 @@ pub(crate) fn build_entry(entry: &EntryRef<'_>, group_uuid: &str) -> VaultEntry 
         } else {
             Some(entry.tags.join(", "))
         },
+        tag_names: entry.tags.clone(),
         favorite: entry.get(FIELD_FAVORITE) == Some(FIELD_FAVORITE_TRUE),
         has_website_rules: entry.fields.contains_key(super::FIELD_WEBSITE_RULES),
         color: entry.background_color.as_ref().map(ToString::to_string),

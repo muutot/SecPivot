@@ -9,7 +9,7 @@
 
 import type { AdvancedSearchQuery } from "$lib/utils/entry-search";
 import { prepareAdvancedSearch } from "$lib/utils/entry-search";
-import { buildSearchGroupPathIndex } from "$lib/utils/tree";
+import { buildSearchGroupPathIndex, buildSearchGroupTagIndex } from "$lib/utils/tree";
 import type { VaultEntry, VaultGroup, VaultState } from "$lib/types/vault";
 
 export type EntryFilterOptions = {
@@ -67,6 +67,8 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     const preparedAdvanced = advancedQuery ? prepareAdvancedSearch(advancedQuery) : null;
     const groupPaths = preparedAdvanced?.needsGroupPath
       ? buildSearchGroupPathIndex(snapshot.root) : null;
+    const groupTags = preparedAdvanced?.needsGroupTags
+      ? buildSearchGroupTagIndex(snapshot.root) : null;
     for (const group of subtree) {
       if (directGroup && group.uuid !== directGroup) continue;
       // The snapshot resolves inheritance over the whole tree. Scope only
@@ -74,7 +76,8 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
       if (searching && !group.enableSearching && advancedQuery?.ignoreGroupSearching !== true)
         continue;
       const groupContext = preparedAdvanced
-        ? { name: group.name, path: groupPaths?.get(group.uuid) ?? "" } : undefined;
+        ? { name: group.name, path: groupPaths?.get(group.uuid) ?? "", tags: groupTags?.get(group.uuid) }
+        : undefined;
       for (const entry of group.entries) {
         if (excludeExpired) {
           const expires = entry.expires ? Date.parse(entry.expires) : NaN;

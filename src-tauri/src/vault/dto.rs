@@ -103,6 +103,8 @@ pub struct VaultEntry {
     pub expired: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<String>,
+    /// Literal entry tags for search; serialized even when empty.
+    pub tag_names: Vec<String>,
     /// Built-in KeePass icon index (0-68); absent = default icon.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
@@ -210,6 +212,8 @@ pub struct VaultGroup {
     /// with entry tags. Read-only for now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<String>,
+    /// Literal own tags for search; ancestor tags are resolved over the snapshot.
+    pub tag_names: Vec<String>,
     /// KeePass group expand flag (`Group.is_expanded`). Persisted by
     /// `set_group_expanded` / `set_groups_expanded` so the tree restores its
     /// open state across sessions.

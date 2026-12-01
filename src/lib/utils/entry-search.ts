@@ -52,6 +52,8 @@ export interface SearchGroupContext {
   name: string;
   /** KeePass full path: includes root and uses newline separators. */
   path: string;
+  /** Individual tags of the parent group and its ancestors. */
+  tags?: readonly string[];
 }
 
 export interface AdvancedSearchQuery {
@@ -99,6 +101,7 @@ export function matchesAdvancedSearch(
  *  text are both memoized. */
 export interface PreparedAdvancedSearch {
   readonly needsGroupPath: boolean;
+  readonly needsGroupTags: boolean;
   test(entry: VaultEntry, group?: SearchGroupContext): boolean;
 }
 
@@ -137,6 +140,7 @@ export function prepareAdvancedSearch(
         : value.toLowerCase().includes(loweredText);
   return {
     needsGroupPath: fields.includes("groupPath"),
+    needsGroupTags: fields.includes("tags"),
     test(entry: VaultEntry, group?: SearchGroupContext): boolean {
       if (onlyExpired || excludeExpired) {
         const expires = entry.expires ? Date.parse(entry.expires) : NaN;
@@ -155,19 +159,8 @@ export function prepareAdvancedSearch(
         if (terms.length === 0) return true;
         const candidates: string[] = [];
         for (const scope of fields) {
-          if (scope === "fieldNames") {
-            for (const name of entryStringFieldNames(entry)) {
-              candidates.push(caseSensitive ? name : name.toLowerCase());
-            }
-            continue;
-          }
-          const value = entryFieldText(entry, scope, group);
-          candidates.push(caseSensitive ? value : value.toLowerCase());
-          if (scope === "uuid") {
-            const compactUuid = value.replaceAll("-", "");
-            if (/^[0-9a-f]{32}$/i.test(compactUuid)) {
-              candidates.push(caseSensitive ? compactUuid.toUpperCase() : compactUuid.toLowerCase());
-            }
+          for (const value of entryFieldCandidates(entry, scope, group)) {
+            candidates.push(caseSensitive ? value : value.toLowerCase());
           }
         }
         const matched = terms.every((term) =>
@@ -179,17 +172,40 @@ export function prepareAdvancedSearch(
       if (patternInvalid) return query.exclude;
       // OR independent candidates, then invert once. Never join selected fields,
       // so anchored patterns and phrases cannot cross their boundaries.
-      const matched = fields.some((scope) => {
-        if (scope === "fieldNames") return entryStringFieldNames(entry).some(matchesText);
-        const fieldValue = entryFieldText(entry, scope, group);
-        if (matchesText(fieldValue)) return true;
-        if (scope !== "uuid") return false;
-        const compactUuid = fieldValue.replaceAll("-", "");
-        return /^[0-9a-f]{32}$/i.test(compactUuid) && matchesText(compactUuid.toUpperCase());
-      });
+      const matched = fields.some((scope) =>
+        entryFieldCandidates(entry, scope, group).some(matchesText),
+      );
       return query.exclude ? !matched : matched;
     },
   };
+}
+
+/** Keep native tag boundaries and normalize search copies like KeePass tags. */
+export function searchTagNames(value: { tagNames?: string[]; tags?: string }): string[] {
+  const source = Array.isArray(value.tagNames)
+    ? value.tagNames.filter((tag): tag is string => typeof tag === "string")
+    : (value.tags ?? "").split(/[,，]+/);
+  return [...new Set(source.map((tag) => tag.trim().replace(/[,;]/g, ".")).filter(Boolean))];
+}
+
+/** Explicit scopes match independent values, including anchored patterns. */
+function entryFieldCandidates(
+  entry: VaultEntry,
+  scope: SearchFieldScope,
+  group?: SearchGroupContext,
+): string[] {
+  if (scope === "fieldNames") return entryStringFieldNames(entry);
+  if (scope === "tags") return [...searchTagNames(entry), ...(group?.tags ?? [])];
+  if (scope === "custom") {
+    return (entry.customFields ?? [])
+      .filter((field) => field.protected !== true
+        && !entry.linkedFields?.links.some((link) => link.name === field.name))
+      .map((field) => field.value);
+  }
+  const value = entryFieldText(entry, scope, group);
+  if (scope !== "uuid") return [value];
+  const compact = value.replaceAll("-", "");
+  return /^[0-9a-f]{32}$/i.test(compact) ? [value, compact.toUpperCase()] : [value];
 }
 
 /** Legacy browser snapshots can only infer names of their existing public keys. */

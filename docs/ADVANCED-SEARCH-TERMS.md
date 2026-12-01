@@ -55,7 +55,9 @@ Actual keyboard, three-theme and320px behavior is pending the sole verifier.
 
 ## Pending combined evidence
 
-This work is outside the103–120 freeze and belongs to a subsequent unified batch.
+This work is scheduled with field-name matching in the103–126 unified batch.
+Independent custom/tag candidates are a later127–129 development overlay; see
+ADVANCED-SEARCH-VALUE-BOUNDARIES.md for the change to the original projection above.
 The sole verifier should compare the independent official term helper with an
 explicit corpus: four separators, NBSP/other whitespace, empty/adjacent/unclosed
 quotes, concatenated quoted segments, literal backslashes, lone/double/quoted

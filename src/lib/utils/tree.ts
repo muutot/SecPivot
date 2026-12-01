@@ -1,4 +1,5 @@
 import type { VaultEntry, VaultGroup } from "$lib/types/vault";
+import { searchTagNames } from "$lib/utils/entry-search";
 
 export interface VaultTreeIndex {
   groups: VaultGroup[];
@@ -17,6 +18,22 @@ export type GroupPathIndex = Map<string, Map<string, string>>;
  *  tree for each derived value or search keystroke. */
 const vaultTreeIndexes = new WeakMap<VaultGroup, VaultTreeIndex>();
 const searchGroupPathIndexes = new WeakMap<VaultGroup, Map<string, string>>();
+const searchGroupTagIndexes = new WeakMap<VaultGroup, Map<string, readonly string[]>>();
+
+/** Snapshot identity invalidates inherited tags; selected subtrees never redefine ancestry. */
+export function buildSearchGroupTagIndex(root: VaultGroup): Map<string, readonly string[]> {
+  const cached = searchGroupTagIndexes.get(root);
+  if (cached) return cached;
+  const tags = new Map<string, readonly string[]>();
+  const visit = (group: VaultGroup, inherited: readonly string[]): void => {
+    const current = [...inherited, ...searchTagNames(group)];
+    tags.set(group.uuid, current);
+    for (const child of group.children) visit(child, current);
+  };
+  visit(root, []);
+  searchGroupTagIndexes.set(root, tags);
+  return tags;
+}
 
 /** Lazily cache KeePass's root-inclusive newline path for explicit path search. */
 export function buildSearchGroupPathIndex(root: VaultGroup): Map<string, string> {

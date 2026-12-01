@@ -77,6 +77,6 @@ the existing named-search assertions while supplying new draft bindings/imports.
 Inspect actual dialog/RadioGroup mode switch, keyboard focus/checkbox toggles,
 Apply/Cancel/Load/Save/Reset/Clear and external settings during a mounted draft.
 Include original single-mode consumers and three themes/two locales1280/320px.
-Run one103–120 combined gate with the test-isolation repair when integrated;
+Run one103–126 combined gate with the test-isolation repair when integrated;
 Root does not run product checks or formatting. Native WebView, full official
 SearchParameters and platform performance remain open; no broad TODO is checked.

@@ -1,11 +1,14 @@
-# Advanced-search options103–126 (development, unverified)
+# Advanced-search options103–129 (development, unverified)
 
 Combined public field selection118–120 is described in
 [ADVANCED-SEARCH-FIELD-SELECTION.md](ADVANCED-SEARCH-FIELD-SELECTION.md).
 Opt-in quoted/negative terms121–123 are described in
-[ADVANCED-SEARCH-TERMS.md](ADVANCED-SEARCH-TERMS.md); they are outside the103–120 freeze.
+[ADVANCED-SEARCH-TERMS.md](ADVANCED-SEARCH-TERMS.md), scheduled in the103–126 combined batch.
 Field-name metadata/matching124–126 is described in
-[ADVANCED-SEARCH-FIELD-NAMES.md](ADVANCED-SEARCH-FIELD-NAMES.md), also outside that freeze.
+[ADVANCED-SEARCH-FIELD-NAMES.md](ADVANCED-SEARCH-FIELD-NAMES.md), in that same batch.
+Independent public custom/tag values and selection actions127–129 are described
+in [ADVANCED-SEARCH-VALUE-BOUNDARIES.md](ADVANCED-SEARCH-VALUE-BOUNDARIES.md),
+pending a later combined batch.
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;

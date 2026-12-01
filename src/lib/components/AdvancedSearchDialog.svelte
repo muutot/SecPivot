@@ -3,6 +3,7 @@
   import type { AdvancedSearchQuery, SearchFieldScope } from "$lib/utils/entry-search";
   import {
     DEFAULT_PUBLIC_SEARCH_FIELDS,
+    SEARCH_FIELD_SCOPES,
     normalizeSearchFieldSelection,
     parseAdvancedSearchTerms,
   } from "$lib/utils/entry-search";
@@ -128,6 +129,12 @@
     }
   }
 
+  function selectFieldScopes(selection: "all" | "default" | "none"): void {
+    fields = selection === "all"
+      ? SEARCH_FIELD_SCOPES.filter((scope) => scope !== "all")
+      : selection === "default" ? [...DEFAULT_PUBLIC_SEARCH_FIELDS] : [];
+  }
+
   function apply(): void {
     const query: AdvancedSearchQuery = {
       text,
@@ -206,7 +213,24 @@
         </button>
       </div>
       {#if multipleFields}
+        <div class="toggles keyword-options">
+          <Button variant="field" onclick={() => selectFieldScopes("all")}>
+            {t(lang, "search.selectAllScopes")}
+          </Button>
+          <Button variant="field" onclick={() => selectFieldScopes("default")}>
+            {t(lang, "search.defaultScopes")}
+          </Button>
+          <Button variant="field" onclick={() => selectFieldScopes("none")}>
+            {t(lang, "search.clearScopes")}
+          </Button>
+        </div>
         <p class="settings-note">{t(lang, "search.multipleFieldsNote")}</p>
+      {/if}
+      {#if multipleFields ? fields.includes("custom") : field === "custom"}
+        <p class="settings-note">{t(lang, "search.customValuesNote")}</p>
+      {/if}
+      {#if multipleFields ? fields.includes("tags") : field === "tags"}
+        <p class="settings-note">{t(lang, "search.tagValuesNote")}</p>
       {/if}
       {#if multipleFields ? fields.includes("fieldNames") : field === "fieldNames"}
         <p class="settings-note">{t(lang, "search.fieldNamesNote")}</p>
