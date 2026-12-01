@@ -67,7 +67,7 @@ export interface OnePuxCounts {
 }
 
 export interface FileReloadResult {
-  status: "disabled" | "busy" | "unchanged" | "ready" | "reloaded" | "merged";
+  status: "disabled" | "busy" | "unchanged" | "versionDeclined" | "ready" | "reloaded" | "merged";
   token: string | null;
   state: VaultState | null;
 }

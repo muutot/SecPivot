@@ -5,8 +5,10 @@ use crate::remote::RemoteStorage;
 use keepass::Database;
 use serde::Serialize;
 use std::{
+    collections::VecDeque,
     path::PathBuf,
-    sync::{Arc, OnceLock},
+    sync::{Arc, Mutex, OnceLock},
+    time::{Duration, Instant},
 };
 use zeroize::Zeroizing;
 
@@ -46,11 +48,78 @@ pub(crate) struct ChangedFile {
     hash: [u8; 32],
 }
 
+impl ChangedFile {
+    pub(crate) fn into_captured(
+        self,
+    ) -> Result<(super::open_file::CapturedOpenFile, [u8; 32]), String> {
+        Ok((
+            super::open_file::CapturedOpenFile::new(self.bytes)?,
+            self.hash,
+        ))
+    }
+}
+pub(crate) struct AuthorizedChangedFile {
+    file: super::open_file::AuthorizedOpenFile,
+    hash: [u8; 32],
+}
+impl AuthorizedChangedFile {
+    pub(crate) fn new(file: super::open_file::AuthorizedOpenFile, hash: [u8; 32]) -> Self {
+        Self { file, hash }
+    }
+}
+
+/// Bounded native-only ciphertext decisions. No path, key or credential is kept.
+struct VersionDecline {
+    lifetime: uuid::Uuid,
+    hash: [u8; 32],
+    at: Instant,
+}
+static VERSION_DECLINES: OnceLock<Mutex<VecDeque<VersionDecline>>> = OnceLock::new();
+impl FileCheck {
+    pub(crate) fn version_declined(&self, hash: [u8; 32]) -> bool {
+        let mut records = VERSION_DECLINES
+            .get_or_init(|| Mutex::new(VecDeque::new()))
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        records.retain(|row| {
+            row.at.elapsed() < Duration::from_secs(30 * 60)
+                && (row.lifetime != self.lifetime || row.hash == hash)
+        });
+        records
+            .iter()
+            .any(|row| row.lifetime == self.lifetime && row.hash == hash)
+    }
+    pub(crate) fn remember_version_decline(&self, hash: [u8; 32]) {
+        let mut records = VERSION_DECLINES
+            .get_or_init(|| Mutex::new(VecDeque::new()))
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        records.retain(|row| {
+            row.at.elapsed() < Duration::from_secs(30 * 60) && row.lifetime != self.lifetime
+        });
+        records.push_back(VersionDecline {
+            lifetime: self.lifetime,
+            hash,
+            at: Instant::now(),
+        });
+        while records.len() > 128 {
+            records.pop_front();
+        }
+    }
+    pub(crate) fn forget_version_decline(&self) {
+        let mut records = VERSION_DECLINES
+            .get_or_init(|| Mutex::new(VecDeque::new()))
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        records.retain(|row| row.lifetime != self.lifetime);
+    }
+}
+
 pub(crate) struct ReloadJob {
     password: Zeroizing<String>,
     keyfile: Zeroizing<Option<Vec<u8>>>,
     local: Option<Database>,
-    changed: ChangedFile,
+    changed: AuthorizedChangedFile,
 }
 
 pub(crate) struct ReloadedFile {
@@ -65,6 +134,7 @@ pub(crate) enum ReloadStatus {
     Disabled,
     Busy,
     Unchanged,
+    VersionDeclined,
     Ready,
     Reloaded,
     Merged,
@@ -106,9 +176,17 @@ pub(crate) fn check_file(ticket: &FileCheck) -> Result<Option<ChangedFile>, Stri
 }
 
 pub(crate) fn reload_file(job: ReloadJob) -> Result<ReloadedFile, String> {
+    reload_file_admitted(job, || Ok(()))
+}
+pub(crate) fn reload_file_admitted(
+    job: ReloadJob,
+    admitted: impl FnOnce() -> Result<(), String>,
+) -> Result<ReloadedFile, String> {
     let key = build_database_key(&job.password, job.keyfile.as_deref())
         .map_err(|_| INVALID.to_owned())?;
-    let external = Database::parse(&job.changed.bytes, key).map_err(|_| INVALID.to_owned())?;
+    let external =
+        Database::parse(job.changed.file.bytes(), key).map_err(|_| INVALID.to_owned())?;
+    admitted()?;
     let merged = job.local.is_some();
     let db = match job.local {
         Some(local) => {
@@ -196,6 +274,15 @@ impl VaultSession {
         &self,
         ticket: &FileCheck,
         changed: ChangedFile,
+    ) -> Result<ReloadJob, String> {
+        let (file, hash) = changed.into_captured()?;
+        let file = file.authorize(false)?;
+        self.prepare_file_reload_authorized(ticket, AuthorizedChangedFile::new(file, hash))
+    }
+    pub(crate) fn prepare_file_reload_authorized(
+        &self,
+        ticket: &FileCheck,
+        changed: AuthorizedChangedFile,
     ) -> Result<ReloadJob, String> {
         self.validate_file_check(ticket)?;
         Ok(ReloadJob {

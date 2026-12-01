@@ -1,5 +1,6 @@
 <script lang="ts">
   import { initializePasswordHiding } from "$lib/services/password-hiding";
+  import { isVaultOpenCancelled } from "$lib/utils/vault-open-cancelled";
   import { onMount, onDestroy, tick, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { get } from "svelte/store";
@@ -1159,6 +1160,10 @@
       }
     } catch (e) {
       if (!sessionView.isCurrent(view)) return;
+      if (isVaultOpenCancelled(e)) {
+        remoteConflict = message;
+        return;
+      }
       flash(t(settings.general.language, "editor.opFailed", { e: String(e) }), "error");
     } finally {
       if (sessionView.isCurrent(view) && busyOperations.isCurrent(operation)) busy = false;

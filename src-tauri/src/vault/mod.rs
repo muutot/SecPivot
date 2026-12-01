@@ -138,9 +138,10 @@ pub(crate) use self::helpers::{entry_match_urls, kprpc_matches_url, parse_entry_
 #[cfg(desktop)]
 pub(crate) use self::hosts::{persist_rpc_write, RpcWriteJob};
 pub(crate) use self::persist::{
-    persist_change, persist_remote_merge, persist_remote_refresh, persist_save,
+    persist_change, persist_remote_merge_captured, persist_remote_refresh_captured, persist_save,
     persist_save_with_db, prepare_local_create, prepare_local_open_captured, prepare_remote_create,
-    prepare_remote_open_captured, read_keyfile, write_attachment_file, write_csv_file,
+    prepare_remote_open_captured, read_keyfile, read_remote_file, write_attachment_file,
+    write_csv_file, RemoteMergeError,
 };
 
 /// Virtual root group id used by the frontend; maps to the DB root group.

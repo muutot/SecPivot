@@ -6,6 +6,7 @@ use std::path::Path;
 use zeroize::Zeroizing;
 
 pub(crate) const CANCELLED: &str = "VAULT_OPEN_CANCELLED:";
+pub(crate) const DECLINED: &str = "VAULT_OPEN_CANCELLED: newer-version-declined";
 pub(crate) const VERSION_INVALID: &str =
     "VAULT_VERSION_UNSUPPORTED: 数据库版本不受支持或文件头无效";
 

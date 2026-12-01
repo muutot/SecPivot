@@ -1,3 +1,8 @@
+Source-read command boundaries use the nonsecret VaultSession::has_unsaved_changes
+and has_lifetime getters. The latter compares only the live lifetime for an
+already committed remote upload; it does not require the captured revision or
+base hash to remain unchanged. Private session fields remain private.
+
 # Data Contracts
 
 43–60 integration retains25–30 tray flags/defaults/strict boolean normalization and the nonsecret TrayPreferences getter. tray_preferences is a compatibility facade to the one tray_settings runtime; the earlier500ms observer is replaced by one Windows visibility hook. The original prepare_hide/finish_hide reservation, configuration-read refusal and successful-only cache are retained, without a mutex across Tauri APIs. These extensions and all43–60 feature behavior remain pending unified verification.
@@ -2858,5 +2863,24 @@ actions; platform default-focus behavior is still unverified.
 This is development evidence only. Config round-trip, real disposable KDBX,
 caller/worker abort, exact-byte mirror, existing credential fixtures, UI previews,
 actual IPC/Windows/WebView/provider and full client semantics remain unverified.
-External reload/remote refresh/merge still use their existing parsers and are
-the next policy integration surface; do not infer coverage from this open path.
+Batches73–75 now connect external reload/remote refresh/merge to the same
+version policy. Their new integration remains unverified; see the update below.
+
+## Version-gated refresh, merge and reload (73–75 development, unverified)
+
+reload_changed_vault now injects AppHandle; refresh_remote_vault and
+merge_remote_vault inject AppHandle and ConfigStore. Renderer argument names
+remain unchanged. services/vault.ts captures session ID/epoch before strict
+flush(true), rechecks the epoch, then invokes. FileReloadResult.status gains
+versionDeclined, a non-error automatic-reload refusal with no candidate token.
+Only the exact native newer-version-declined result is remembered; cancellation
+and dialog failure remain VAULT_OPEN_CANCELLED without password feedback.
+Remote UI cancellation restores its captured conflict choice on the current view.
+
+RemoteRead holds storage/key only. CapturedOpenFile is authorized before
+prepare_remote_refresh/merge or prepare_file_reload_authorized copies secrets.
+The captured bytes are parsed once and reused for the mirror/conflict base;
+existing conditional-write conflict probes may read remote bytes independently.
+Successful merge completion uses lifetime admission and the existing
+complete_remote_merge stale-revision policy, acknowledging its uploaded base
+without replacing newer edits. All new contract and runtime evidence is pending.

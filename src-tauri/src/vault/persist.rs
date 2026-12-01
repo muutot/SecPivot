@@ -104,6 +104,21 @@ pub(crate) struct SaveJob {
 
 /// Snapshot needed to download and replace a remote session without holding
 /// the registry lock across transport I/O or KDF parsing.
+pub(crate) struct RemoteRead {
+    pub storage: Arc<dyn RemoteStorage>,
+    pub key: String,
+}
+pub(crate) fn read_remote_file(
+    source: RemoteRead,
+) -> Result<super::open_file::CapturedOpenFile, String> {
+    let key = validate_remote_key(&source.key)?;
+    let bytes = source
+        .storage
+        .get(&key)
+        .map_err(|e| format!("下载远程最新版本失败: {e}"))?;
+    super::open_file::CapturedOpenFile::new(bytes)
+}
+
 pub(crate) struct RemoteRefreshJob {
     pub storage: Arc<dyn RemoteStorage>,
     pub key: String,
@@ -482,17 +497,26 @@ pub(crate) fn persist_change(
 /// Download, decrypt and optionally mirror the latest remote database. Runs
 /// entirely outside the session lock; cloned secrets are always zeroized.
 pub(crate) fn persist_remote_refresh(job: RemoteRefreshJob) -> Result<RemoteRefreshResult, String> {
-    let data = job
-        .storage
-        .get(&job.key)
-        .map_err(|e| format!("下载远程最新版本失败: {e}"))?;
+    let file = read_remote_file(RemoteRead {
+        storage: job.storage.clone(),
+        key: job.key.clone(),
+    })?
+    .authorize(false)?;
+    persist_remote_refresh_captured(job, file, || Ok(()))
+}
+pub(crate) fn persist_remote_refresh_captured(
+    job: RemoteRefreshJob,
+    file: super::open_file::AuthorizedOpenFile,
+    admitted: impl FnOnce() -> Result<(), String>,
+) -> Result<RemoteRefreshResult, String> {
     let db_key = build_database_key(&job.password, job.keyfile.as_deref())?;
-    let db = Database::parse(&data, db_key).map_err(classify_open_error)?;
+    let db = Database::parse(file.bytes(), db_key).map_err(classify_open_error)?;
+    admitted()?;
     if job.mode == RemoteMode::SaveLocal {
         write_local_copy(
             &job.local_dir,
             &remote_key_basename(&job.key),
-            &data,
+            file.bytes(),
             job.backup_count,
             &job.backup_template,
         )
@@ -500,7 +524,7 @@ pub(crate) fn persist_remote_refresh(job: RemoteRefreshJob) -> Result<RemoteRefr
     }
     Ok(RemoteRefreshResult {
         db,
-        base_hash: crate::crypto::sha256_bytes(&data),
+        base_hash: crate::crypto::sha256_bytes(file.bytes()),
     })
 }
 
@@ -510,18 +534,35 @@ pub(crate) fn persist_remote_refresh(job: RemoteRefreshJob) -> Result<RemoteRefr
 pub(crate) fn persist_remote_merge(
     job: RemoteMergeJob,
 ) -> Result<RemoteMergeResult, RemoteMergeError> {
+    let file = read_remote_file(RemoteRead {
+        storage: job.storage.clone(),
+        key: job.key.clone(),
+    })
+    .and_then(|file| file.authorize(false))
+    .map_err(|message| RemoteMergeError {
+        message,
+        persist_failure: false,
+    })?;
+    persist_remote_merge_captured(job, file, || Ok(()))
+}
+pub(crate) fn persist_remote_merge_captured(
+    job: RemoteMergeJob,
+    file: super::open_file::AuthorizedOpenFile,
+    mut admitted: impl FnMut() -> Result<(), String>,
+) -> Result<RemoteMergeResult, RemoteMergeError> {
     let db_key = build_database_key(&job.password, job.keyfile.as_deref()).map_err(|message| {
         RemoteMergeError {
             message,
             persist_failure: false,
         }
     })?;
-    let data = job.storage.get(&job.key).map_err(|e| RemoteMergeError {
-        message: format!("下载远程最新版本失败: {e}"),
-        persist_failure: false,
-    })?;
-    let remote_db = Database::parse(&data, db_key.clone()).map_err(|e| RemoteMergeError {
-        message: classify_open_error(e),
+    let remote_db =
+        Database::parse(file.bytes(), db_key.clone()).map_err(|e| RemoteMergeError {
+            message: classify_open_error(e),
+            persist_failure: false,
+        })?;
+    admitted().map_err(|message| RemoteMergeError {
+        message,
         persist_failure: false,
     })?;
     let merged = super::merge::merge_databases(&job.local_db, &remote_db).map_err(|message| {
@@ -530,6 +571,10 @@ pub(crate) fn persist_remote_merge(
             persist_failure: false,
         }
     })?;
+    admitted().map_err(|message| RemoteMergeError {
+        message,
+        persist_failure: false,
+    })?;
     let target = SaveTarget::Remote {
         storage: job.storage.clone(),
         key: job.key.clone(),
@@ -537,7 +582,7 @@ pub(crate) fn persist_remote_merge(
         local_dir: job.local_dir.clone(),
         backup_count: job.backup_count,
         backup_template: job.backup_template.clone(),
-        base_hash: crate::crypto::sha256_bytes(&data),
+        base_hash: crate::crypto::sha256_bytes(file.bytes()),
     };
     let base_hash = persist_snapshot(&merged, &db_key, &target, false).map_err(|message| {
         let persist_failure = !message.starts_with(REMOTE_CHANGED_MARKER);

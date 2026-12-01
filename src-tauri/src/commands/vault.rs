@@ -556,54 +556,119 @@ pub(crate) async fn save_vault(
 /// Prepare an external-change candidate without changing the live database.
 #[tauri::command]
 pub(crate) async fn reload_changed_vault(
+    app: tauri::AppHandle,
     config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: String,
 ) -> Result<vault::file_reload::FileReloadResult, String> {
-    use vault::file_reload::{self, FileReloadResult, ReloadStatus};
+    use super::vault_open::{OperationGuard, SourcePurpose};
+    use vault::file_reload::{self, AuthorizedChangedFile, FileReloadResult, ReloadStatus};
     if !config.get()?.general.auto_reload_changed_files {
         return Ok(FileReloadResult::status(ReloadStatus::Disabled));
     }
-    let Some(_persistence) = vaults.try_acquire_persistence() else {
+    let Some(persistence) = vaults.try_acquire_persistence() else {
         return Ok(FileReloadResult::status(ReloadStatus::Busy));
     };
     let Some(worker) = file_reload::try_worker() else {
         return Ok(FileReloadResult::status(ReloadStatus::Busy));
     };
-    let ticket = {
+    let guard = OperationGuard::new();
+    let (ticket, origin, merge_in_memory) = {
         let mut active = session.lock().map_err(|_| file_reload::STALE.to_owned())?;
         vaults.with_session_mut(&mut active, Some(&session_id), |target| {
+            let source = target.source_read_origin()?;
             target.pending_file_reload = None;
-            target.prepare_file_check()
+            Ok((
+                target.prepare_file_check()?,
+                guard.bind(session_id.clone(), source),
+                target.has_unsaved_changes(),
+            ))
         })?
     };
+    // Reading or asking the user must not prevent a pending lock/close/save.
+    drop(persistence);
+    origin.ensure_current(&app)?;
     let (ticket, changed, worker) = tauri::async_runtime::spawn_blocking(move || {
         let changed = file_reload::check_file(&ticket);
         (ticket, changed, worker)
     })
     .await
     .map_err(|_| "FILE_RELOAD_UNAVAILABLE: 外部文件检查任务失败".to_owned())?;
+    origin.ensure_current(&app)?;
+    if !config.get()?.general.auto_reload_changed_files {
+        return Ok(FileReloadResult::status(ReloadStatus::Disabled));
+    }
     let Some(changed) = changed? else {
         return Ok(FileReloadResult::status(ReloadStatus::Unchanged));
+    };
+    let (file, hash) = changed.into_captured()?;
+    if file.newer_version().is_some() && config.get()?.general.show_db_open_unk_ver_dialog {
+        if ticket.version_declined(hash) {
+            return Ok(FileReloadResult::status(ReloadStatus::VersionDeclined));
+        }
+    } else {
+        ticket.forget_version_decline();
+    }
+    let purpose = if merge_in_memory {
+        SourcePurpose::ReloadMerge
+    } else {
+        SourcePurpose::Read
+    };
+    let file =
+        match super::vault_open::authorize_source(&app, &config, &origin, file, purpose).await {
+            Ok(file) => file,
+            Err(error) if error == vault::open_file::DECLINED => {
+                origin.ensure_current(&app)?;
+                ticket.remember_version_decline(hash);
+                return Ok(FileReloadResult::status(ReloadStatus::VersionDeclined));
+            }
+            Err(error) => return Err(error),
+        };
+    if !config.get()?.general.auto_reload_changed_files {
+        return Ok(FileReloadResult::status(ReloadStatus::Disabled));
+    }
+    let Some(persistence) = vaults.try_acquire_persistence() else {
+        return Ok(FileReloadResult::status(ReloadStatus::Busy));
     };
     let job = {
         let mut active = session.lock().map_err(|_| file_reload::STALE.to_owned())?;
         vaults.with_session_mut(&mut active, Some(&session_id), |target| {
-            target.prepare_file_reload(&ticket, changed)
+            origin.ensure_target(target)?;
+            target.prepare_file_reload_authorized(&ticket, AuthorizedChangedFile::new(file, hash))
         })?
     };
-    let result = tauri::async_runtime::spawn_blocking(move || {
+    let app_for_work = app.clone();
+    let origin_for_work = origin.clone();
+    let (result, _persistence) = tauri::async_runtime::spawn_blocking(move || {
         let _worker = worker;
-        file_reload::reload_file(job)
+        let admitted = || {
+            origin_for_work.ensure_current(&app_for_work)?;
+            if app_for_work
+                .state::<ConfigStore>()
+                .get()?
+                .general
+                .auto_reload_changed_files
+            {
+                Ok(())
+            } else {
+                Err(vault::open_file::CANCELLED.to_owned())
+            }
+        };
+        let result = admitted().and_then(|()| file_reload::reload_file_admitted(job, admitted));
+        // The actual worker owns the write gate even when its caller is aborted.
+        (result, persistence)
     })
     .await
-    .map_err(|_| "FILE_RELOAD_UNAVAILABLE: 外部文件重载任务失败".to_owned())??;
+    .map_err(|_| "FILE_RELOAD_UNAVAILABLE: 外部文件重载任务失败".to_owned())?;
+    let result = result?;
     if !config.get()?.general.auto_reload_changed_files {
         return Ok(FileReloadResult::status(ReloadStatus::Disabled));
     }
+    origin.ensure_current(&app)?;
     let mut active = session.lock().map_err(|_| file_reload::STALE.to_owned())?;
     vaults.with_session_mut(&mut active, Some(&session_id), |target| {
+        origin.ensure_target(target)?;
         target.stage_file_reload(ticket, result)
     })
 }
@@ -636,23 +701,46 @@ pub(crate) fn apply_changed_vault(
 /// session (discards local unsaved edits). Only for remote sessions.
 #[tauri::command]
 pub(crate) async fn refresh_remote_vault(
+    app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
 ) -> Result<VaultState, String> {
-    let _persistence = vaults.acquire_persistence_async().await?;
-    let (session_id, job) = {
-        let mut active = session.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
-        vaults.with_resolved_session_mut(&mut active, session_id.as_deref(), |target| {
-            target.prepare_remote_refresh()
-        })?
-    };
-    let revision = job.revision;
-    let result = tauri::async_runtime::spawn_blocking(move || vault::persist_remote_refresh(job))
+    use super::vault_open::{OperationGuard, SourcePurpose};
+    let guard = OperationGuard::new();
+    let (session_id, (source, read)) =
+        with_resolved_vault_session(&vaults, &session, session_id.as_deref(), |target| {
+            Ok((target.source_read_origin()?, target.prepare_remote_read()?))
+        })?;
+    let origin = guard.bind(session_id.clone(), source);
+    origin.ensure_current(&app)?;
+    let file = tauri::async_runtime::spawn_blocking(move || vault::read_remote_file(read))
         .await
-        .map_err(|e| format!("远程刷新任务异常: {e}"))??;
-    let mut active = session.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
-    vaults.with_session_mut(&mut active, Some(&session_id), |target| {
+        .map_err(|_| "远程读取任务异常".to_owned())??;
+    let file =
+        super::vault_open::authorize_source(&app, &config, &origin, file, SourcePurpose::Read)
+            .await?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    let job = with_vault_session(&vaults, &session, Some(&session_id), |target| {
+        origin.ensure_target(target)?;
+        target.prepare_remote_refresh()
+    })?;
+    let revision = job.revision;
+    let app_for_work = app.clone();
+    let origin_for_work = origin.clone();
+    let (result, _persistence) = tauri::async_runtime::spawn_blocking(move || {
+        let admitted = || origin_for_work.ensure_current(&app_for_work);
+        let result =
+            admitted().and_then(|()| vault::persist_remote_refresh_captured(job, file, admitted));
+        (result, persistence)
+    })
+    .await
+    .map_err(|_| "远程刷新任务异常".to_owned())?;
+    let result = result?;
+    origin.ensure_current(&app)?;
+    with_vault_session(&vaults, &session, Some(&session_id), |target| {
+        origin.ensure_target(target)?;
         target.complete_remote_refresh(revision, result)
     })
 }
@@ -662,37 +750,67 @@ pub(crate) async fn refresh_remote_vault(
 /// the merged database back and adopt it. Only for remote sessions.
 #[tauri::command]
 pub(crate) async fn merge_remote_vault(
+    app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: Option<String>,
 ) -> Result<VaultState, String> {
-    let _persistence = vaults.acquire_persistence_async().await?;
-    let (session_id, job) = {
-        let mut active = session.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
-        vaults.with_resolved_session_mut(&mut active, session_id.as_deref(), |target| {
-            target.prepare_remote_merge()
-        })?
-    };
-    let revision = job.revision;
-    let persisted = tauri::async_runtime::spawn_blocking(move || vault::persist_remote_merge(job))
+    use super::vault_open::{OperationGuard, SourcePurpose};
+    let guard = OperationGuard::new();
+    let (session_id, (source, read)) =
+        with_resolved_vault_session(&vaults, &session, session_id.as_deref(), |target| {
+            Ok((
+                target.source_read_origin()?,
+                target.prepare_remote_merge_read()?,
+            ))
+        })?;
+    let origin = guard.bind(session_id.clone(), source);
+    origin.ensure_current(&app)?;
+    let file = tauri::async_runtime::spawn_blocking(move || vault::read_remote_file(read))
         .await
-        .map_err(|e| format!("远程合并任务异常: {e}"))?;
+        .map_err(|_| "远程读取任务异常".to_owned())??;
+    let file =
+        super::vault_open::authorize_source(&app, &config, &origin, file, SourcePurpose::Merge)
+            .await?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    let job = with_vault_session(&vaults, &session, Some(&session_id), |target| {
+        origin.ensure_target(target)?;
+        target.prepare_remote_merge()
+    })?;
+    let revision = job.revision;
+    let app_for_work = app.clone();
+    let origin_for_work = origin.clone();
+    let (persisted, _persistence) = tauri::async_runtime::spawn_blocking(move || {
+        let admitted = || origin_for_work.ensure_current(&app_for_work);
+        let result = match admitted() {
+            Ok(()) => vault::persist_remote_merge_captured(job, file, admitted),
+            Err(message) => Err(vault::RemoteMergeError {
+                message,
+                persist_failure: false,
+            }),
+        };
+        (result, persistence)
+    })
+    .await
+    .map_err(|_| "远程合并任务异常".to_owned())?;
     let result = match persisted {
         Ok(result) => result,
-        Err(e) => {
-            if e.persist_failure {
-                if let Ok(mut active) = session.lock() {
-                    let _ = vaults.with_session_mut(&mut active, Some(&session_id), |target| {
-                        target.note_save_failure();
-                        Ok(())
-                    });
-                }
+        Err(error) => {
+            if error.persist_failure {
+                let _ = with_vault_session(&vaults, &session, Some(&session_id), |target| {
+                    origin.ensure_lifetime(target)?;
+                    target.note_save_failure();
+                    Ok(())
+                });
             }
-            return Err(e.message);
+            return Err(error.message);
         }
     };
-    let mut active = session.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
-    vaults.with_session_mut(&mut active, Some(&session_id), |target| {
+    // Upload already committed. Preserve the existing policy: acknowledge its
+    // base hash on the same lifetime even when newer edits prevent DB adoption.
+    with_vault_session(&vaults, &session, Some(&session_id), |target| {
+        origin.ensure_lifetime(target)?;
         target.complete_remote_merge(revision, result)
     })
 }

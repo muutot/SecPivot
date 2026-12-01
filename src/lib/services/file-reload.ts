@@ -1,3 +1,4 @@
+import { isVaultOpenCancelled } from "$lib/utils/vault-open-cancelled";
 import type { FileReloadResult } from "$lib/types/vault";
 
 const blockers = new Set<() => boolean>();
@@ -79,6 +80,10 @@ export class FileReloadController {
         this.#host.result(result.status);
       }
     } catch (error) {
+      if (isVaultOpenCancelled(error)) {
+        this.#lastError = "";
+        return;
+      }
       if (current() && String(error) !== this.#lastError) {
         this.#lastError = String(error);
         this.#host.error(error);

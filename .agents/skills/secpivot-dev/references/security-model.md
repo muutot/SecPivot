@@ -1,3 +1,8 @@
+Committed remote upload completion checks the live session lifetime through
+VaultSession::has_lifetime, while read preparation retains the stricter source
+revision and base-hash binding. Reload chooses merge from has_unsaved_changes
+without creating a vault snapshot or copying credential material.
+
 # Security Model
 
 43–60 integration retains25–30 tray flags/defaults/strict boolean normalization and the nonsecret TrayPreferences getter. tray_preferences is a compatibility facade to the one tray_settings runtime; the earlier500ms observer is replaced by one Windows visibility hook. The original prepare_hide/finish_hide reservation, configuration-read refusal and successful-only cache are retained, without a mutex across Tauri APIs. These extensions and all43–60 feature behavior remain pending unified verification.
@@ -2007,5 +2012,25 @@ actions; platform default-focus behavior is still unverified.
 This is development evidence only. Config round-trip, real disposable KDBX,
 caller/worker abort, exact-byte mirror, existing credential fixtures, UI previews,
 actual IPC/Windows/WebView/provider and full client semantics remain unverified.
-External reload/remote refresh/merge still use their existing parsers and are
-the next policy integration surface; do not infer coverage from this open path.
+Batches73–75 now connect external reload/remote refresh/merge to the same
+version policy. Their new integration remains unverified; see the update below.
+
+## Captured source operations (73–75 development, unverified)
+
+OperationGuard owns a caller-cancellation flag; worker clones are views.
+OperationOrigin binds the resolved ID, native UUID lifetime, revision and exact
+sync-base hash. The addressed source may remain parked, while close/replacement,
+revision/base changes or caller cancellation refuse before KDF and before
+merge/mirror/upload. Persistence permits are released before read/confirmation,
+then owned by the actual worker and returned with its result through adoption.
+Cancellation cannot retract I/O already begun; its gate stays held until it ends.
+Post-upload completion retains the existing same-lifetime stale-edit policy.
+
+Automatic-reload decisions retain only a ciphertext hash/native lifetime/time,
+at most128 records for30 minutes. Different bytes or disabled confirmation
+invalidate a remembered decline. Native dialog failure, Cancel or stale source
+never count as a user decline. Windows approves only IDYES, rejects only IDNO;
+other results cancel. Other platforms distinguish explicit labels from Cancel.
+Merge warnings describe possible loss of unknown source features and replacement
+using the target format. Dirty-file reload has its own in-memory-merge warning
+and describes replacement on a later save, rather than claiming an upload now. True desktop/OS/provider and fixture checks are pending.

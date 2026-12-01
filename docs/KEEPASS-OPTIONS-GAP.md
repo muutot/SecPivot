@@ -543,5 +543,15 @@ actions; platform default-focus behavior is still unverified.
 This is development evidence only. Config round-trip, real disposable KDBX,
 caller/worker abort, exact-byte mirror, existing credential fixtures, UI previews,
 actual IPC/Windows/WebView/provider and full client semantics remain unverified.
-External reload/remote refresh/merge still use their existing parsers and are
-the next policy integration surface; do not infer coverage from this open path.
+Batches73–75 now connect external reload/remote refresh/merge to the same
+version policy. Their new integration remains unverified; see the update below.
+
+## Newer-version source operations (73–75 development, unverified)
+
+The existing true-default ShowDbOpenUnkVerDialog preference also gates changed
+files, remote refresh and remote merge. Confirmation refers to one captured
+encrypted input before credential cloning/KDF. Merge specifically warns that
+the destination format is used and unknown source features may be lost when
+the newer remote file is replaced. No save support or forced read-only change
+is added. Source/caller guards, worker-owned write permits, bounded explicit
+decline suppression and quiet cancellation are developed, not verified.

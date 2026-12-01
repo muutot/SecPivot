@@ -1840,5 +1840,18 @@ actions; platform default-focus behavior is still unverified.
 This is development evidence only. Config round-trip, real disposable KDBX,
 caller/worker abort, exact-byte mirror, existing credential fixtures, UI previews,
 actual IPC/Windows/WebView/provider and full client semantics remain unverified.
-External reload/remote refresh/merge still use their existing parsers and are
-the next policy integration surface; do not infer coverage from this open path.
+Batches73–75 now connect external reload/remote refresh/merge to the same
+version policy. Their new integration remains unverified; see the update below.
+
+## Source version policy extension (73–75 development, unverified)
+
+commands/vault_open.rs additionally owns OperationGuard/OperationOrigin and
+SourcePurpose-specific read/merge confirmation text. commands/vault.rs wires
+the three source commands to it; vault/session.rs captures credential-free
+RemoteRead and source identity before preparing jobs. vault/persist.rs consumes
+authorized captured files with pre-write admission; vault/file_reload.rs owns
+authorized reload input, candidate staging and bounded ciphertext-decline state.
+services/vault.ts flushes settings before each source command; services/file-reload.ts
+silences native cancellation; routes/+page.svelte restores remote conflict
+selection on cancellation. No markup, CSS, theme token or new settings card
+is introduced in this extension. Unified verification is queued after70–72.

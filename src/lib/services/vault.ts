@@ -968,6 +968,8 @@ export const vault: VaultStore = {
     if (!isTauriRuntime()) return { status: "disabled", token: null, state: null };
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    await appSettings.flush(true);
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
     const result = await backendInvoke<FileReloadResult>("reload_changed_vault", { sessionId });
     if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
     return result;
@@ -1393,6 +1395,8 @@ export const vault: VaultStore = {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featRemoteRefresh");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    await appSettings.flush(true);
+    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
     const result = await invokeSession<VaultState>("refresh_remote_vault", {}, sessionId);
     const replaced =
       currentSessionEpoch(sessionId) === epoch
@@ -1406,7 +1410,7 @@ export const vault: VaultStore = {
    *  UUID + last-modified, persisting the merged result back. Remote only. */
   async mergeRemote(): Promise<VaultState> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featRemoteMerge");
-    const result = await invokeSessionState("merge_remote_vault");
+    const result = await invokeSessionState("merge_remote_vault", {}, true);
     await refreshTabs();
     return result;
   },

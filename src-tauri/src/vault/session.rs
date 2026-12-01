@@ -83,6 +83,15 @@ impl VaultSession {
         self.db.is_some()
     }
 
+    pub(crate) fn has_unsaved_changes(&self) -> bool {
+        self.dirty
+    }
+
+    /// Compare only the live session lifetime after an upload has committed.
+    pub(crate) fn has_lifetime(&self, lifetime: Uuid) -> bool {
+        self.is_open() && self.history_lifetime == lifetime
+    }
+
     /// Nonsecret identity for delayed copy-window admission; no vault snapshot
     /// or credential needs to cross the renderer boundary.
     #[cfg(desktop)]
@@ -682,6 +691,30 @@ impl VaultSession {
 
     /// Capture the remote target and cloned key material for a lock-free
     /// download-and-replace operation.
+    /// Nonsecret binding for a captured read; includes the actual sync base.
+    pub(crate) fn source_read_origin(&self) -> Result<(uuid::Uuid, u64, [u8; 32]), String> {
+        self.require_db()?;
+        let hash = match &self.remote {
+            Some(remote) => remote.base_hash,
+            None => self.local_base_hash.ok_or(super::open_file::CANCELLED)?,
+        };
+        Ok((self.history_lifetime, self.revision, hash))
+    }
+    /// Capture no password, keyfile or decrypted database before a prompt.
+    pub(crate) fn prepare_remote_read(&self) -> Result<super::persist::RemoteRead, String> {
+        let remote = self.remote.as_ref().ok_or("当前会话不是远程数据库")?;
+        Ok(super::persist::RemoteRead {
+            storage: remote.storage.clone(),
+            key: remote.key.clone(),
+        })
+    }
+
+    /// Refuse a read-only merge before transport, without cloning credentials.
+    pub(crate) fn prepare_remote_merge_read(&self) -> Result<super::persist::RemoteRead, String> {
+        self.ensure_writable()?;
+        self.prepare_remote_read()
+    }
+
     pub(crate) fn prepare_remote_refresh(&self) -> Result<RemoteRefreshJob, String> {
         let remote = self
             .remote
