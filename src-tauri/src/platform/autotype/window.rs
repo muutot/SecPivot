@@ -316,7 +316,7 @@ impl ReplayWindow {
         };
         if minimize && self.context_current() && self.destination_current() {
             if let Some(main) = self.app.get_webview_window("main") {
-                let _ = main.minimize();
+                let _ = crate::system_lock::minimize_automatically(&main);
             }
         }
     }

@@ -1,6 +1,7 @@
 //! Main-thread subclass observes messages while preserving the original WndProc.
 
-use super::{message_reason, notify, SystemLockState, REMOTE, SESSION, SUSPEND};
+use super::{message_reason, notify, SystemLockState, REMOTE, SESSION, SUSPEND, WINDOW_MINIMIZE};
+use std::cell::Cell;
 use std::sync::atomic::Ordering;
 use tauri::Manager;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -21,9 +22,12 @@ unsafe extern "system" {
 
 const SUBCLASS_ID: usize = 0x53504c4b;
 const WM_NCDESTROY: u32 = 0x0082;
+const WM_SIZE: u32 = 0x0005;
+const SIZE_MINIMIZED: usize = 1;
 struct Hook {
     app: tauri::AppHandle,
     registered: bool,
+    minimized: Cell<bool>,
 }
 
 pub(super) fn install(app: &tauri::AppHandle) {
@@ -36,6 +40,7 @@ pub(super) fn install(app: &tauri::AppHandle) {
     let hook = Box::new(Hook {
         app: app.clone(),
         registered: false,
+        minimized: Cell::new(window.is_minimized().unwrap_or(false)),
     });
     let raw = Box::into_raw(hook);
     // SAFETY: setup runs on the HWND's owning main thread. The installed
@@ -48,7 +53,7 @@ pub(super) fn install(app: &tauri::AppHandle) {
         let registered = WTSRegisterSessionNotification(hwnd.0, 0) != 0; // this session only
         (*raw).registered = registered;
         app.state::<SystemLockState>().supported.store(
-            SUSPEND | if registered { SESSION | REMOTE } else { 0 },
+            SUSPEND | WINDOW_MINIMIZE | if registered { SESSION | REMOTE } else { 0 },
             Ordering::Release,
         );
     }
@@ -86,7 +91,7 @@ unsafe fn process_message(
             .state::<SystemLockState>()
             .supported
             .store(0, Ordering::Release);
-        if let Ok(mut pending) = hook.app.state::<SystemLockState>().ticket.lock() {
+        if let Ok(mut pending) = hook.app.state::<SystemLockState>().ticket.try_lock() {
             pending.take();
         }
         unsafe {
@@ -99,6 +104,18 @@ unsafe fn process_message(
             return result;
         }
     }
-    notify(&hook.app, message_reason(message, wparam));
+    let reasons = if message == WM_SIZE {
+        let minimized = wparam == SIZE_MINIMIZED;
+        // Store the edge before any reentrant resize or native close prompt.
+        let previous = hook.minimized.replace(minimized);
+        if minimized && !previous {
+            WINDOW_MINIMIZE
+        } else {
+            0
+        }
+    } else {
+        message_reason(message, wparam)
+    };
+    notify(&hook.app, reasons);
     unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
 }

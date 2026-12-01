@@ -1040,6 +1040,9 @@ export const zhCN = {
   "security.lockAfterAction": "复制后自动锁定",
   "security.lockAfterActionDesc": "复制密码后立即锁定数据库",
   "security.lockOnFocusLoss": "失去焦点时锁定",
+  "security.lockOnWindowMinimize": "窗口最小化时锁定",
+  "security.lockOnWindowMinimizeDesc":
+    "Windows 主窗口进入最小化状态时锁定所有打开的数据库。未保存修改可选择保存、放弃或取消；与最小化到托盘独立。",
   "security.lockOnSessionSwitch": "Windows 会话变化时锁定",
   "security.lockOnSessionSwitchDesc":
     "Windows 锁屏、注销或切换用户时请求锁定全部数据库；保存或确认可能延迟锁定。",

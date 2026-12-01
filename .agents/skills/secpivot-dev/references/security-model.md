@@ -85,15 +85,26 @@ sources/text use Zeroizing;250ms/200k steps/8MiB/512 cache entries/4096 fields/
 Native cancellation/revision and renderer source/epoch/view/policy guard replies.
 Root/alias/REF cycles use destination-field frames without repeating suffixes.
 
-System notifications request asynchronous locking; key removal before suspend/
-logoff is not guaranteed. WndProc reads no credentials or foreign payload and
-waits on neither config/vault nor WebView. One worker coalesces supported reasons
-and captures at most1024 nonsecret workspace identities. Single-use main
-admission requires the same enabled/supported ticket reason plus exact current
-IDs/lifetimes before snapshots and wipe. Policy read failure, replacement or a
-new session refuses. Save/discard/cancel remains authoritative. Clipboard is
-preserved during admission and cleared only after success by existing ownership.
-Hook teardown drops tickets/support; actual WTS/OS behavior is still unverified.
+System-lock batches82–84 development (unverified): WndProc uses only try_lock
+and bounded ID/lifetime/policy snapshots, with no credential read, foreign
+payload dereference or WebView emission. Busy writers, native dialogs and
+already-closing workspaces are skipped. The minimize edge is remembered before
+reentrancy; automatic window state changes and admitted replay suppress only
+minimize-origin locks. A worker owns the full native close/prompt lifecycle,
+checks the original complete workspace and saved policy before snapshots and
+wipe, and does not expire an admitted prompt. New/replaced lifetimes refuse old
+requests; tab switching within the same complete workspace is not a replacement.
+Save/Discard/Cancel remains authoritative; failed saves retain sessions and
+successful earlier saves remain durable. Cleanup/credentials/window/exit actions
+are admitted only against a still-empty workspace. System events are non-timed
+locks. UI notification and remount use actual current topology, so a late event
+cannot erase a different newly opened session. Actual dialog callback ownership
+survives caller abort. Automatic minimize leases survive Wry's queued setter
+until the subsequent main-thread task, with no additional action/source queue.
+Actual Windows/WTS/WebView, blocked renderer editing, OS suspend/logoff timing
+and complete official interaction policies still lack verification; native
+requests do not guarantee key removal before suspend/logoff. Development used
+no user vault/provider/shared clipboard/input or external process.
 
 The fixed31–36 composite gate covers899 source files,906 passing frontend tests,1330 native tests through retained whole-suite results and affected8/unchanged isolated URI1 continuation, plus ACL2. Fourteen new native groups cover config/list/workspace identities.29 complete-production synthetic groups cover list commands, system tickets/hooks and close adapters;36 actual-component previews cover three themes at1280/320px. Failed runs and corrected test-oracle assumptions remain recorded; this is not one green verify. Real Windows/WTS/WebView/clipboard/input, other-platform listeners, full SprEngine/.NET Uri and process erasure remain unverified.
 

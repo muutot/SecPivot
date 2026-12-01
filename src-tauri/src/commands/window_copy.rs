@@ -89,7 +89,9 @@ impl CopyWindowPermit {
                         .unwrap_or(false)
                 }
                 CopyWindowAction::Minimize => {
-                    window.label() == "main" && self.is_valid() && window.minimize().is_ok()
+                    window.label() == "main"
+                        && self.is_valid()
+                        && crate::system_lock::minimize_automatically(window).is_ok()
                 }
             }
         });

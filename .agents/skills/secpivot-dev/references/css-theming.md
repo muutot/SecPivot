@@ -48,6 +48,13 @@ cards and narrow table ellipses. Native WebView/OS behavior remains separate.
 
 The fixed31–36 composite gate covers899 source files,906 passing frontend tests,1330 native tests through retained whole-suite results and affected8/unchanged isolated URI1 continuation, plus ACL2. Fourteen new native groups cover config/list/workspace identities.29 complete-production synthetic groups cover list commands, system tickets/hooks and close adapters;36 actual-component previews cover three themes at1280/320px. Failed runs and corrected test-oracle assumptions remain recorded; this is not one green verify. Real Windows/WTS/WebView/clipboard/input, other-platform listeners, full SprEngine/.NET Uri and process erasure remain unverified.
 
+System-lock batches82–84 development (unverified): The fourth event option
+extends the existing systemLockKeys list and canonical SettingToggleCard/lock
+icon/disabled behavior. The panel template and scoped CSS remain byte-identical
+to its baseline; no token, metric, palette, font or layout is introduced.
+Actual light/dark/custom1280/320px wrapping and capability-state rendering
+remain part of the sole verifier's later combined gate.
+
 Fixed batches4–12 are verified as a composite gate with retained failures and affected/remaining continuation. Frontend coverage combines744 unchanged successes,109 repaired-file checks and5 new picker checks (858); native1274 first ran1272 pass/2 fail, then the unchanged100ms URI oracle passed in isolation. The old zero-second clipboard test attempted a Windows binary-read API and returned Err; no contents were logged or persisted. It now requires explicit LIVE opt-in and returns a skip without it; that skip is not clipboard behavior evidence. Quick Find affected3, ACL2, contract, Clippy and final formatting pass.66 actual-component synthetic previews cover11 surfaces in three themes at1280/320px. Actual Windows/WebView, OS focus/input/clipboard, Android/provider and independent complete official semantics remain partial.
 
 Text-preview preferences reuse ModalShell/headerActions/Button/Select/

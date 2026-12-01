@@ -67,6 +67,12 @@ pub fn cancel_replay() {
     picking::prompt::cancel_pending();
 }
 
+/// Replay owns automatic window changes from admission through completion.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_state_auto_blocked() -> bool {
+    replay::coordinator().window_state_auto_blocked()
+}
+
 /// Values available for `{PLACEHOLDER}` substitution.
 #[derive(Debug, Clone, Default)]
 pub struct AutotypeContext {
@@ -581,7 +587,7 @@ impl ReplaySession {
         }
         #[cfg(not(target_os = "windows"))]
         {
-            main.minimize()
+            crate::system_lock::minimize_automatically(main)
                 .map_err(|_| AutotypeError::Policy("AUTOTYPE_WINDOW_UNAVAILABLE".into()))?;
         }
         self.window_prepared = true;

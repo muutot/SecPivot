@@ -11,16 +11,18 @@ use std::sync::{
     atomic::{AtomicU8, Ordering},
     Mutex,
 };
-#[cfg(target_os = "windows")]
-use tauri::Emitter;
+use std::time::{Duration, Instant};
 use tauri::Manager;
 
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(target_os = "windows")]
+mod worker;
 
 const SESSION: u8 = 1;
 const SUSPEND: u8 = 2;
 const REMOTE: u8 = 4;
+const WINDOW_MINIMIZE: u8 = 8;
 
 #[derive(Clone, Copy, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,29 +30,22 @@ pub(crate) struct SystemLockCapabilities {
     session_switch: bool,
     suspend: bool,
     remote_control_change: bool,
+    window_minimize: bool,
 }
 
 pub(crate) struct Ticket {
     id: String,
     reasons: u8,
     origins: Vec<(String, uuid::Uuid)>,
+    created_at: Instant,
 }
 
 #[derive(Default)]
 pub(crate) struct SystemLockState {
     supported: AtomicU8,
     #[cfg(target_os = "windows")]
-    pending_reasons: AtomicU8,
-    #[cfg(target_os = "windows")]
     queued: AtomicBool,
     ticket: Mutex<Option<Ticket>>,
-}
-
-#[cfg(target_os = "windows")]
-#[derive(Clone, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct LockRequest {
-    request_id: String,
 }
 
 /// Only the supported Windows messages cause a lock request. Unlock, login,
@@ -90,10 +85,22 @@ pub(crate) fn system_lock_capabilities(window: tauri::WebviewWindow) -> SystemLo
         session_switch: flags & SESSION != 0,
         suspend: flags & SUSPEND != 0,
         remote_control_change: flags & REMOTE != 0,
+        window_minimize: flags & WINDOW_MINIMIZE != 0,
     }
 }
 
 impl Ticket {
+    /// Only initial admission expires. An admitted native Save/Discard/Cancel
+    /// transaction may take longer and still rechecks policy and lifetimes.
+    pub(crate) fn ready(&self) -> bool {
+        self.created_at.elapsed() < Duration::from_secs(2)
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(crate) fn window_minimize_only(&self) -> bool {
+        self.reasons == WINDOW_MINIMIZE
+    }
+
     pub(crate) fn current(
         &self,
         app: &tauri::AppHandle,
@@ -130,84 +137,44 @@ pub(crate) fn take(app: &tauri::AppHandle, request_id: &str) -> Option<Ticket> {
 
 #[cfg(target_os = "windows")]
 fn notify(app: &tauri::AppHandle, reasons: u8) {
-    let Some(state) = app.try_state::<SystemLockState>() else {
-        return;
-    };
-    if reasons == 0 || reasons & state.supported.load(Ordering::Acquire) == 0 {
-        return;
+    // This call is made by the HWND's owning thread. Admission only uses
+    // bounded nonsecret snapshots and try_lock; events are emitted by run().
+    worker::dispatch(app, reasons);
+}
+
+#[cfg(desktop)]
+static WINDOW_ACTIVITY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+#[cfg(desktop)]
+struct WindowStateActivity;
+#[cfg(desktop)]
+impl WindowStateActivity {
+    fn new() -> Self {
+        WINDOW_ACTIVITY.fetch_add(1, Ordering::AcqRel);
+        Self
     }
-    state.pending_reasons.fetch_or(reasons, Ordering::AcqRel);
-    if state.queued.swap(true, Ordering::AcqRel) {
-        return;
+}
+#[cfg(desktop)]
+impl Drop for WindowStateActivity {
+    fn drop(&mut self) {
+        WINDOW_ACTIVITY.fetch_sub(1, Ordering::AcqRel);
     }
-    let app = app.clone();
-    // Never wait on vault/config locks or emit WebView events in the WndProc.
-    // At most one worker snapshots pending reasons; burst notifications coalesce.
-    tauri::async_runtime::spawn(async move {
-        let worker_app = app.clone();
-        let result = tokio::task::spawn_blocking(move || {
-            let state = worker_app.state::<SystemLockState>();
-            loop {
-                let reasons = state.pending_reasons.swap(0, Ordering::AcqRel);
-                if reasons == 0 {
-                    state.queued.store(false, Ordering::Release);
-                    if state.pending_reasons.load(Ordering::Acquire) != 0
-                        && !state.queued.swap(true, Ordering::AcqRel)
-                    {
-                        continue;
-                    }
-                    return;
-                }
-                let allowed = worker_app
-                    .state::<ConfigStore>()
-                    .system_lock_preferences()
-                    .unwrap_or(0)
-                    & state.supported.load(Ordering::Acquire)
-                    & reasons;
-                if allowed == 0 {
-                    continue;
-                }
-                let vaults = worker_app.state::<VaultSessions>();
-                let active = worker_app.state::<Mutex<VaultSession>>();
-                let Ok(active) = active.lock() else {
-                    continue;
-                };
-                if vaults.is_closing() {
-                    continue;
-                }
-                let Ok(origins) = vaults.workspace_lock_origins(&active) else {
-                    continue;
-                };
-                if origins.is_empty() {
-                    continue;
-                }
-                drop(active);
-                let request = LockRequest {
-                    request_id: uuid::Uuid::new_v4().to_string(),
-                };
-                let Ok(mut ticket) = state.ticket.lock() else {
-                    continue;
-                };
-                *ticket = Some(Ticket {
-                    id: request.request_id.clone(),
-                    reasons: allowed,
-                    origins,
-                });
-                drop(ticket);
-                if worker_app
-                    .emit_to("main", "workspace-lock-request", request.clone())
-                    .is_err()
-                {
-                    let _ = take(&worker_app, &request.request_id);
-                }
-            }
-        })
-        .await;
-        // Successful drain may already have handed ownership to a newer worker.
-        if result.is_err() {
-            app.state::<SystemLockState>()
-                .queued
-                .store(false, Ordering::Release);
-        }
-    });
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn window_state_auto_blocked() -> bool {
+    WINDOW_ACTIVITY.load(Ordering::Acquire) != 0
+        || crate::platform::autotype::window_state_auto_blocked()
+}
+
+/// Wry handles setters immediately on its main thread, and otherwise queues
+/// them on one event proxy. Keep the lease until the subsequent task executes,
+/// including when the caller returns before the queued WM_SIZE is delivered.
+#[cfg(desktop)]
+pub(crate) fn minimize_automatically(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let activity = WindowStateActivity::new();
+    window.minimize().map_err(|_| "WINDOW_ACTION_UNAVAILABLE")?;
+    window
+        .run_on_main_thread(move || drop(activity))
+        .map_err(|_| "WINDOW_ACTION_UNAVAILABLE".to_owned())
 }

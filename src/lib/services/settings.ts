@@ -308,6 +308,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   clipboardClearOnExit: true,
   lockAfterAction: false,
   lockOnFocusLoss: false,
+  lockOnWindowMinimize: false,
   lockOnSessionSwitch: false,
   lockOnSuspend: false,
   lockOnRemoteControlChange: false,
@@ -1305,6 +1306,10 @@ export function normalizeSettings(
     ),
     lockAfterAction: asBool(s.lockAfterAction, fallback.security.lockAfterAction),
     lockOnFocusLoss: asBool(s.lockOnFocusLoss, fallback.security.lockOnFocusLoss),
+    lockOnWindowMinimize: asBool(
+      s.lockOnWindowMinimize,
+      fallback.security.lockOnWindowMinimize ?? false,
+    ),
     lockOnSessionSwitch:
       typeof s.lockOnSessionSwitch === "boolean"
         ? s.lockOnSessionSwitch

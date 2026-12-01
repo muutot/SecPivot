@@ -1,64 +1,80 @@
-import { get } from "svelte/store";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { vault } from "$lib/services/vault";
-import { lockVault } from "$lib/services/security";
-import { reportCloseError } from "$lib/services/vault-close";
-import { appSettings, isTauriRuntime } from "$lib/services/settings";
-import { clearClipboard } from "$lib/utils/clipboard";
+import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
+import { reconcileNativeWorkspace, setNativeVaultClosePending } from "$lib/services/vault";
 
-/** Main-layout lifetime: settings navigation retains native system locks.
- * Native admission checks saved preferences and every originating session. */
+type SystemNotification = {
+  requestId: string;
+  phase: "closing" | "closed" | "retained";
+  closedSessionIds: string[];
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const sessionId = (id: unknown): id is string =>
+  typeof id === "string" && id.length > 0 && id.length <= 128 && !/[\u0000-\u001f\u007f]/.test(id);
+
+/** Native system/minimize locking survives WebView suspension. This listener
+ * synchronizes sessions and policy; it performs no lock, clipboard or OS action. */
 export function installSystemLock(): () => void {
-  if (!isTauriRuntime()) return () => {};
+  if (!isTauriRuntime() || isMobile()) return () => {};
   let disposed = false;
-  let running = false;
-  let pending: string | null = null;
-
-  async function drain(): Promise<void> {
-    if (running || disposed) return;
-    running = true;
-    try {
-      while (!disposed && pending) {
-        const token = pending;
-        pending = null;
-        if (!vault.get() && !vault.getActiveSessionId()) continue;
-        try {
-          // A refused/stale ticket must not clear the current workspace's copy.
-          await lockVault({
-            preserveClipboard: true,
-            systemLockToken: token,
-            whenCurrent: () => !disposed,
-          });
-          if (!disposed && !vault.getActiveSessionId() && get(appSettings).security.clearOnLock) {
-            await clearClipboard();
-          }
-        } catch (error) {
-          if (!disposed) reportCloseError(error, true);
-        }
-      }
-    } finally {
-      running = false;
-    }
-  }
-
-  const stop: Promise<UnlistenFn> = listen<{ requestId: string }>(
-    "workspace-lock-request",
-    (event) => {
-      const token = event.payload?.requestId;
+  let signature = "";
+  const requests = new Set<string>();
+  const stop: Promise<UnlistenFn> = listen<SystemNotification>(
+    "background-system-lock",
+    ({ payload }) => {
       if (
         disposed ||
-        typeof token !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)
+        !payload ||
+        typeof payload.requestId !== "string" ||
+        !uuid.test(payload.requestId) ||
+        !Array.isArray(payload.closedSessionIds) ||
+        payload.closedSessionIds.length > 1024 ||
+        !payload.closedSessionIds.every(sessionId)
       )
         return;
-      pending = token;
-      void drain();
+      if (payload.phase === "closing") {
+        if (payload.closedSessionIds.length !== 0 || requests.size >= 16) return;
+        requests.add(payload.requestId);
+        setNativeVaultClosePending(payload.requestId, true);
+      } else if (payload.phase === "closed" || payload.phase === "retained") {
+        requests.delete(payload.requestId);
+        setNativeVaultClosePending(payload.requestId, false);
+        // The existing topology queue queries current native sessions. A delayed
+        // event cannot wipe a different session opened after the originating close.
+        void reconcileNativeWorkspace(
+          payload.phase === "closed" ? payload.closedSessionIds : [],
+        ).catch(() => {});
+      }
     },
   );
   void stop.catch(() => {});
+  const stopSettings = appSettings.subscribe((settings) => {
+    const next = JSON.stringify([
+      settings.security.lockOnWindowMinimize,
+      settings.security.lockOnSessionSwitch,
+      settings.security.lockOnSuspend,
+      settings.security.lockOnRemoteControlChange,
+      settings.security.autoSaveOnClose,
+      settings.security.clearOnLock,
+      settings.security.minimizeAfterLocking,
+      settings.security.rememberPassword,
+      settings.security.alwaysExitInsteadOfLocking,
+      settings.rpc.keepSessionAfterLock,
+    ]);
+    if (disposed || signature === next) return;
+    signature = next;
+    void appSettings.flush(true).catch(() => {});
+  });
+  // Remount after a native close reconciles even when its events were missed.
+  void stop
+    .then(() => {
+      if (!disposed) return reconcileNativeWorkspace();
+    })
+    .catch(() => {});
   return () => {
     disposed = true;
-    pending = null;
+    stopSettings();
+    for (const id of requests) setNativeVaultClosePending(id, false);
+    requests.clear();
     void stop.then((unlisten) => unlisten()).catch(() => {});
   };
 }

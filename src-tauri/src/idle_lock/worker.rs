@@ -154,7 +154,7 @@ impl Attempt {
                 if !error.starts_with(crate::vault::close::CANCELLED)
                     && !error.starts_with(crate::vault::close::BUSY)
                 {
-                    show_failure(&self.app).await;
+                    crate::commands::vault_close::show_background_lock_failure(&self.app).await;
                 }
             }
         }
@@ -162,12 +162,11 @@ impl Attempt {
     }
 
     async fn close(&self) -> Result<(), String> {
-        let keep_rpc = {
-            let settings = self.app.state::<crate::config::ConfigStore>().get()?;
-            let exiting = settings.security.always_exit_instead_of_locking
-                || settings.security.exit_instead_of_locking_after_time;
-            !exiting && settings.rpc.keep_session_after_lock
-        };
+        let keep_rpc = self
+            .app
+            .state::<crate::config::ConfigStore>()
+            .native_lock_preferences(true)?
+            .1;
         let paths = {
             let active = self
                 .app
@@ -183,53 +182,7 @@ impl Attempt {
         };
         crate::commands::vault_close::close_workspace_for_idle(&self.app, &self.id, keep_rpc)
             .await?;
-        // Post-close ownership/credential cleanup runs only while the complete
-        // workspace is still empty. Opening takes the same active/registry locks.
-        {
-            let active = self
-                .app
-                .state::<std::sync::Mutex<crate::vault::VaultSession>>();
-            if let Ok(active) = active.try_lock() {
-                self.app
-                    .state::<crate::vault::VaultSessions>()
-                    .with_empty_workspace(&active, || {
-                        let _ = crate::commands::clipboard::clear_our_copy_on_lock(&self.app);
-                        if self
-                            .app
-                            .state::<crate::config::ConfigStore>()
-                            .get()
-                            .is_ok_and(|settings| !settings.security.remember_password)
-                        {
-                            for path in &paths {
-                                let _ = crate::platform::credential::forget(path);
-                            }
-                        }
-                    });
-            };
-        }
-        if !crate::exit::request_after_lock(&self.app, true) {
-            let app = self.app.clone();
-            let action_app = app.clone();
-            let _ = app.run_on_main_thread(move || {
-                let Ok(settings) = action_app.state::<crate::config::ConfigStore>().get() else {
-                    return;
-                };
-                if !settings.security.minimize_after_locking {
-                    return;
-                }
-                let active = action_app.state::<std::sync::Mutex<crate::vault::VaultSession>>();
-                let Ok(active) = active.try_lock() else {
-                    return;
-                };
-                action_app
-                    .state::<crate::vault::VaultSessions>()
-                    .with_empty_workspace(&active, || {
-                        if let Some(window) = action_app.get_webview_window("main") {
-                            let _ = window.minimize();
-                        }
-                    });
-            });
-        }
+        crate::commands::vault_close::finish_background_lock(&self.app, &paths, true);
         Ok(())
     }
 }
@@ -248,36 +201,4 @@ impl Drop for Attempt {
             }
         }
     }
-}
-
-#[cfg(desktop)]
-async fn show_failure(app: &tauri::AppHandle) {
-    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-    let english = app
-        .state::<crate::config::ConfigStore>()
-        .get()
-        .is_ok_and(|settings| settings.general.language == "en");
-    let message = if english {
-        "Could not lock the databases. Sessions remain open; review your changes and try again."
-    } else {
-        "无法锁定数据库。会话仍保持打开，请检查修改后重试。"
-    };
-    let activity = crate::commands::vault_close::DialogActivity::new(app.clone());
-    let mut dialog = app
-        .dialog()
-        .message(message)
-        .title("SecPivot")
-        .kind(MessageDialogKind::Error);
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-        dialog = dialog.parent(&window);
-    }
-    let (send, receive) = tokio::sync::oneshot::channel();
-    dialog.show_with_result(move |_| {
-        let _ = send.send(());
-    });
-    let _ = receive.await;
-    drop(activity);
 }

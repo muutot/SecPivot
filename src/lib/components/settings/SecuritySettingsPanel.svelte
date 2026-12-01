@@ -52,8 +52,10 @@
     sessionSwitch: false,
     suspend: false,
     remoteControlChange: false,
+    windowMinimize: false,
   });
   const systemLockKeys = [
+    { key: "lockOnWindowMinimize", capability: "windowMinimize" },
     { key: "lockOnSessionSwitch", capability: "sessionSwitch" },
     { key: "lockOnSuspend", capability: "suspend" },
     { key: "lockOnRemoteControlChange", capability: "remoteControlChange" },
@@ -63,7 +65,13 @@
     if (isTauriRuntime() && !isMobile()) {
       void invoke<typeof systemLockCapabilities>("system_lock_capabilities")
         .then((supported) => {
-          if (!disposed) systemLockCapabilities = supported;
+          if (!disposed)
+            systemLockCapabilities = {
+              sessionSwitch: supported?.sessionSwitch === true,
+              suspend: supported?.suspend === true,
+              remoteControlChange: supported?.remoteControlChange === true,
+              windowMinimize: supported?.windowMinimize === true,
+            };
         })
         .catch(() => {});
     }

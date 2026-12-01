@@ -48,13 +48,18 @@ Appearance Display's three list reference SettingToggleCards default
 false/false/true. Dependents disable until enabled; browser mode disables all
 three. Descriptions explain public masking, background original text, pending
 ellipses and appended references. Updates use updateGeneral; native reads first
-strictly flush saved preferences. Security Lock's three cards default off and
-use updateSecurity. Per-event system_lock_capabilities gates support: WTS refusal
-disables session/remote while a power hook may retain suspend support. Unsupported
-platform/browser controls disable. These are asynchronous lock requests; save
-confirmation may complete after resume.36 actual-component synthetic previews
-cover all eight stored masks, Display dependencies, Security support7/2/0, three
-themes and1280/320px containment. UI/IPC seams do not prove real WTS/WebView.
+strictly flush saved preferences.
+
+System-lock batches82–84 development (unverified): Security > Lock reuses the
+existing systemLockKeys/SettingToggleCard list for four independent event flags,
+including lockOnWindowMinimize. Defaults are false. Strict capability decoding
+requires actual main HWND installation; WTS failure disables session/remote
+while suspend/minimize can remain supported. Browser/mobile are disabled.
+Descriptions distinguish actual minimized state, focus loss and tray hiding,
+and keep Save/Discard/Cancel explicit. Native policy flush and current-session
+reconciliation remain on the main-layout lifetime. No template/CSS/token or
+control metric changed; actual three-theme1280/320px rendering, config reload
+and full native lifecycle are queued for the sole verifier.
 
 The fixed31–36 composite gate covers899 source files,906 passing frontend tests,1330 native tests through retained whole-suite results and affected8/unchanged isolated URI1 continuation, plus ACL2. Fourteen new native groups cover config/list/workspace identities.29 complete-production synthetic groups cover list commands, system tickets/hooks and close adapters;36 actual-component previews cover three themes at1280/320px. Failed runs and corrected test-oracle assumptions remain recorded; this is not one green verify. Real Windows/WTS/WebView/clipboard/input, other-platform listeners, full SprEngine/.NET Uri and process erasure remain unverified.
 

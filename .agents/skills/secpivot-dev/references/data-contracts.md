@@ -90,15 +90,31 @@ custom fields and known OTP seeds remain masked; reserved otp is absent from the
 public custom-field DTO and expands to empty. No projection cell is needed for
 a masked/nonreference field. REF @P stays literal; @O reads public values only.
 
-System-lock security fields default false and preserve TS explicit fallback.
-system_lock_capabilities is main-only and reflects actual registration.
-workspace-lock-request carries only UUIDv4 requestId. close_all_vaults accepts
-optional systemLockToken, mutually exclusive with copyWindowToken. take consumes
-only the matching current ticket once. Admission requires a common
-(ticket reasons & supported reasons & enabled saved reasons) bit and the exact
-complete workspace IDs/history lifetimes before snapshots and final wipe.
-Saved revisions may advance through the existing close transaction. The service
-and lockVault preserve clipboard through admission and clear only after success.
+System-lock batches82–84 development (unverified): security.lockOnWindowMinimize
+joins lockOnSessionSwitch/lockOnSuspend/lockOnRemoteControlChange with strict
+false defaults. ConfigStore.system_lock_preferences copies four bits; the
+Windows try_system_lock_preferences never waits or clones AppConfig. Main-only
+system_lock_capabilities returns {sessionSwitch,suspend,remoteControlChange,
+windowMinimize} from actual hook/WTS installation. Native-lock and dialog scalar
+getters avoid copying remote credentials. HWND admission captures <=1024 bounded
+nonsecret IDs/lifetimes before queuing, with a two-second initial deadline.
+The native worker invokes close_workspace_for_system_native(app,token,keep_rpc).
+The existing close_all_vaults.systemLockToken wrapper remains single-use and
+cannot coexist with copyWindowToken. Initial and final admission compare the
+complete open workspace, supported saved reasons and original lifetimes; the
+ordinary close transaction separately checks edits/saves. A prompt can outlive
+the initial deadline. Native background-system-lock emits only
+{requestId:UUIDv4,phase:closing|closed|retained,closedSessionIds:string[]}.
+services/system-lock.ts performs pending/topology reconciliation and strict
+policy flush, without lock/clipboard/window calls; IDs may be bounded non-UUID
+registry identifiers. Remount reconciles missed notifications. Shared
+finish_background_lock(app,paths,timed) uses empty-workspace admission for
+owned clipboard/credential cleanup and current minimize/exit policy. System
+events use timed=false; idle workers use timed=true. The native dialog callback
+owns DialogActivity even if its awaiting caller is aborted. Queue reservation
+and Attempt Drop release busy/ticket state after cancellation/error/unwind.
+All current helper bodies, old adapters and fixture dependency closures need
+the sole verifier's combined gate; no tests were run by the developer.
 
 The fixed31–36 composite gate covers899 source files,906 passing frontend tests,1330 native tests through retained whole-suite results and affected8/unchanged isolated URI1 continuation, plus ACL2. Fourteen new native groups cover config/list/workspace identities.29 complete-production synthetic groups cover list commands, system tickets/hooks and close adapters;36 actual-component previews cover three themes at1280/320px. Failed runs and corrected test-oracle assumptions remain recorded; this is not one green verify. Real Windows/WTS/WebView/clipboard/input, other-platform listeners, full SprEngine/.NET Uri and process erasure remain unverified.
 

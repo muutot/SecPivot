@@ -128,6 +128,8 @@ export interface SecuritySettings {
   clipboardClearOnExit: boolean;
   lockAfterAction: boolean;
   lockOnFocusLoss: boolean;
+  /** KeePass LockOnWindowMinimize; independent of focus loss and tray hiding. */
+  lockOnWindowMinimize: boolean;
   lockOnSessionSwitch: boolean;
   lockOnSuspend: boolean;
   lockOnRemoteControlChange: boolean;

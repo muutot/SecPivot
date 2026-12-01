@@ -774,6 +774,9 @@ pub struct SecuritySettings {
     pub clipboard_clear_on_exit: bool,
     pub lock_after_action: bool,
     pub lock_on_focus_loss: bool,
+    /// KeePass AceSecurity.LockOnWindowMinimize, distinct from tray hiding.
+    #[serde(deserialize_with = "deserialize_system_lock_bool")]
+    pub lock_on_window_minimize: bool,
     #[serde(deserialize_with = "deserialize_system_lock_bool")]
     pub lock_on_session_switch: bool,
     #[serde(deserialize_with = "deserialize_system_lock_bool")]
@@ -854,6 +857,7 @@ impl Default for SecuritySettings {
             clipboard_clear_on_exit: true,
             lock_after_action: false,
             lock_on_focus_loss: false,
+            lock_on_window_minimize: false,
             lock_on_session_switch: false,
             lock_on_suspend: false,
             lock_on_remote_control_change: false,

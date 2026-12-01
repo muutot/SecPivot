@@ -1107,6 +1107,9 @@ export const en: Record<I18nKey, string> = {
   "security.lockAfterAction": "Lock after copy",
   "security.lockAfterActionDesc": "Lock immediately after copying a password",
   "security.lockOnFocusLoss": "Lock on focus loss",
+  "security.lockOnWindowMinimize": "Lock when the window is minimized",
+  "security.lockOnWindowMinimizeDesc":
+    "Lock all open databases when the Windows main window enters its minimized state. Unsaved changes use Save, Discard or Cancel. Independent of minimizing to the tray.",
   "security.lockOnSessionSwitch": "Lock on Windows session changes",
   "security.lockOnSessionSwitchDesc":
     "Request a workspace lock when Windows locks, logs off or switches users. Saving or confirmation may delay locking.",

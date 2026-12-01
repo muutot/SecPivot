@@ -2,6 +2,24 @@
 
 43–60 integration retains25–30 tray flags/defaults/strict boolean normalization and the nonsecret TrayPreferences getter. tray_preferences is a compatibility facade to the one tray_settings runtime; the earlier500ms observer is replaced by one Windows visibility hook. The original prepare_hide/finish_hide reservation, configuration-read refusal and successful-only cache are retained, without a mutex across Tauri APIs. These extensions and all43–60 feature behavior remain pending unified verification.
 
+System-lock batches82–84 development (unverified): system_lock/worker.rs owns
+nonblocking source admission, one native attempt, ticket reservation and
+background-system-lock phases. system_lock/windows.rs observes a Cell-backed
+WM_SIZE transition and existing WTS/power messages. system_lock.rs owns four
+capabilities and queued automatic-minimize activity. commands/vault_close.rs
+adds the native adapter, shared finish_background_lock/failure helpers and
+dialog callback lifetime. idle_lock/worker.rs reuses those cleanup/failure
+helpers with timed=true; system worker uses false. ConfigStore adds scalar and
+try policy readers; VaultSessions adds a bounded try workspace snapshot.
+autotype replay/root/window and copy-window call sites use the real coordinator
+observer or automatic-state lease without changing their source/action queues.
+services/system-lock.ts reconciles current native topology without issuing
+locks. The Security Lock list adds the false-default option through its shared
+primitive. Integrate only base-to-source deltas after43–81, preserving the
+43–60 repair,76 contract correction, current fixtures and user's dependency
+state. New helpers require direct fixture execution, never cleanup stubs that
+would falsely claim coverage. Source is frozen for verification, not a green gate.
+
 Keyboard layout batches64–66 development (unverified): platform/autotype/layout.rs owns thread-local capture/conditional adjustment/restore and actual Windows capability. EntryMenuFocus.keyboard_layout provides a bounded identity-checked target-thread query. ReplaySession.sync_keyboard_layout reads the scalar native flag, waits only after actual changes and preserves the final source/destination guards. execute_tokens_guarded creates LayoutGuard inside the worker and calls synchronization at every Unicode scalar/named-key boundary. prepare_window retains the exact handoff result in initial_focus for layout queries; it never captures a replacement foreground. commands/autotype_window.rs/lib.rs add the main-only layout capability. AutoTypeSettingsPanel composes the shared toggle. No Enigo vendor/lock/dependency patch is introduced. Integrate only recorded base-to-source deltas after61–63 and preserve all37/55/58 lifecycle and parser changes.
 
 Window actions batches61–63 development (unverified): platform/autotype/window.rs owns captured active lifetimes, bounded metadata focus leases, replay-completion window actions and serialized topmost guards. commands/autotype_window.rs provides main-only support/query IPC; commands/mod.rs/lib.rs register it by base-to-source delta. platform/focus/entry_menu.rs adds exact pre-activation capture/handoff, and drop_to_back.rs adds a bound-target Auto-Type path while preserving the existing cosmetic action API. Both focus files are now changed owned files, no longer byte-preserved supporting files. Ordinary/picker commands in commands/vault.rs and advanced OTP in autotype_otp.rs use prepare_window; private ReplayOutcome distinguishes cancellation from actual completion. services/security.ts adds native Auto-Type lease queries/events alongside menu/character picker; Appearance Window owns the new shared toggle. The commands/vault.rs supplemental baseline uses integrated046 to preserve19–24 state/status/HOTP; config.rs and replay.rs have separate supplemental baselines. Integration must preserve37 vault close changes,55 character-picker registration and all other feature deltas. No whole-file replacement.

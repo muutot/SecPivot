@@ -20,7 +20,7 @@ pub(crate) async fn prompt(
     request: ClosePrompt,
 ) -> Result<CloseDecision, String> {
     let activity = DialogActivity::new(app.clone());
-    let english = app.state::<ConfigStore>().get()?.general.language == "en";
+    let english = app.state::<ConfigStore>().native_dialog_english()?;
     let (save, discard, cancel, text) = if english {
         (
             "Save",
@@ -71,6 +71,11 @@ pub(crate) async fn prompt(
 static DIALOG_COUNT: Mutex<usize> = Mutex::new(0);
 pub(crate) struct DialogActivity(tauri::AppHandle);
 impl DialogActivity {
+    #[cfg(target_os = "windows")]
+    pub(crate) fn is_active() -> bool {
+        DIALOG_COUNT.try_lock().map_or(true, |count| *count != 0)
+    }
+
     pub(crate) fn new(app: tauri::AppHandle) -> Self {
         let mut count = DIALOG_COUNT
             .lock()
@@ -164,28 +169,131 @@ pub(crate) async fn close_workspace_for_system(
     if window.label() != "main" {
         return Err(crate::vault::close::CANCELLED.into());
     }
+    close_workspace_for_system_native(app, token, keep_rpc).await
+}
+
+/// Native system events use the same admitted close without a renderer command.
+pub(crate) async fn close_workspace_for_system_native(
+    app: &tauri::AppHandle,
+    token: &str,
+    keep_rpc: bool,
+) -> Result<(), String> {
     let ticket = crate::system_lock::take(app, token).ok_or(crate::vault::close::CANCELLED)?;
-    #[cfg(desktop)]
-    crate::platform::autotype::cancel_replay();
-    let config = app.state::<ConfigStore>().get()?;
+    let auto_save = app.state::<ConfigStore>().native_lock_preferences(false)?.0;
     let vaults = app.state::<VaultSessions>();
+    let mut admitted = false;
     crate::vault::close::close_with_save_admitted(
         &vaults,
         &app.state::<Mutex<VaultSession>>(),
         CloseTarget::All { keep_rpc },
-        config.security.auto_save_on_close,
+        auto_save,
         |request| prompt(app.clone(), request),
         |active| {
-            if ticket.current(app, &vaults, active) {
-                Ok(())
-            } else {
-                Err(crate::vault::close::CANCELLED.into())
+            if !admitted {
+                if !ticket.ready() {
+                    return Err(crate::vault::close::CANCELLED.into());
+                }
+                #[cfg(target_os = "windows")]
+                if DialogActivity::is_active()
+                    || ticket.window_minimize_only()
+                        && crate::system_lock::window_state_auto_blocked()
+                {
+                    return Err(crate::vault::close::CANCELLED.into());
+                }
             }
+            if !ticket.current(app, &vaults, active) {
+                return Err(crate::vault::close::CANCELLED.into());
+            }
+            #[cfg(desktop)]
+            if !admitted {
+                crate::platform::autotype::cancel_replay();
+            }
+            admitted = true;
+            Ok(())
         },
     )
     .await?;
     super::vault::cleanup_closed_workspace(app);
     Ok(())
+}
+
+/// Clear owned clipboard/credentials and apply current lock policy only while
+/// the complete workspace is still empty. System locks are not timed locks.
+#[cfg(desktop)]
+pub(crate) fn finish_background_lock(app: &tauri::AppHandle, paths: &[String], timed: bool) {
+    {
+        let active_state = app.state::<Mutex<VaultSession>>();
+        if let Ok(active) = active_state.try_lock() {
+            app.state::<VaultSessions>()
+                .with_empty_workspace(&active, || {
+                    let _ = super::clipboard::clear_our_copy_on_lock(app);
+                    if app
+                        .state::<ConfigStore>()
+                        .native_lock_preferences(timed)
+                        .is_ok_and(|(_, _, remember, _)| !remember)
+                    {
+                        for path in paths {
+                            let _ = crate::platform::credential::forget(path);
+                        }
+                    }
+                });
+        };
+    }
+    if !crate::exit::request_after_lock(app, timed) {
+        let action_app = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if !action_app
+                .state::<ConfigStore>()
+                .native_lock_preferences(timed)
+                .is_ok_and(|(_, _, _, minimize)| minimize)
+            {
+                return;
+            }
+            let active_state = action_app.state::<Mutex<VaultSession>>();
+            let Ok(active) = active_state.try_lock() else {
+                return;
+            };
+            action_app
+                .state::<VaultSessions>()
+                .with_empty_workspace(&active, || {
+                    if let Some(window) = action_app.get_webview_window("main") {
+                        let _ = crate::system_lock::minimize_automatically(&window);
+                    }
+                });
+        });
+    }
+}
+
+#[cfg(desktop)]
+pub(crate) async fn show_background_lock_failure(app: &tauri::AppHandle) {
+    let english = app
+        .state::<ConfigStore>()
+        .native_dialog_english()
+        .unwrap_or(false);
+    let message = if english {
+        "Could not lock the databases. Sessions remain open; review your changes and try again."
+    } else {
+        "无法锁定数据库。会话仍保持打开，请检查修改后重试。"
+    };
+    let activity = DialogActivity::new(app.clone());
+    let mut dialog = app
+        .dialog()
+        .message(message)
+        .title("SecPivot")
+        .kind(MessageDialogKind::Error);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        dialog = dialog.parent(&window);
+    }
+    let (send, receive) = tokio::sync::oneshot::channel();
+    dialog.show_with_result(move |_| {
+        // The actual native dialog owns the focus lease, including caller abort.
+        let _activity = activity;
+        let _ = send.send(());
+    });
+    let _ = receive.await;
 }
 
 #[cfg(desktop)]

@@ -40,6 +40,14 @@ impl ReplayCoordinator {
         })
     }
 
+    /// Main-thread WM_SIZE must never wait for a replay's coordinator lock.
+    #[cfg(target_os = "windows")]
+    pub(super) fn window_state_auto_blocked(&self) -> bool {
+        self.state
+            .try_lock()
+            .map_or(true, |state| state.active != 0)
+    }
+
     pub(super) fn cancel(&self) {
         if let Ok(mut state) = self.state.lock() {
             state.cancelled = state.cancelled.wrapping_add(1);

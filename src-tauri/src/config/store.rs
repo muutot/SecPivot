@@ -250,12 +250,52 @@ impl ConfigStore {
         Ok(settings.security.clear_on_lock)
     }
 
-    /// System observers copy only three nonsecret policy flags.
+    /// System observers copy only four nonsecret policy flags.
     pub(crate) fn system_lock_preferences(&self) -> Result<u8, String> {
         let settings = self.config.lock().map_err(|_| "SYSTEM_LOCK_UNAVAILABLE")?;
         Ok(u8::from(settings.security.lock_on_session_switch)
             | (u8::from(settings.security.lock_on_suspend) << 1)
-            | (u8::from(settings.security.lock_on_remote_control_change) << 2))
+            | (u8::from(settings.security.lock_on_remote_control_change) << 2)
+            | (u8::from(settings.security.lock_on_window_minimize) << 3))
+    }
+
+    /// The main-thread message observer never waits for a configuration writer.
+    #[cfg(target_os = "windows")]
+    pub(crate) fn try_system_lock_preferences(&self) -> Option<u8> {
+        let settings = self.config.try_lock().ok()?;
+        Some(
+            u8::from(settings.security.lock_on_session_switch)
+                | (u8::from(settings.security.lock_on_suspend) << 1)
+                | (u8::from(settings.security.lock_on_remote_control_change) << 2)
+                | (u8::from(settings.security.lock_on_window_minimize) << 3),
+        )
+    }
+
+    /// Native lock workflows copy policy scalars, never AppConfig or remote keys.
+    /// Tuple: auto-save, retain RPC, remember password, minimize after locking.
+    pub(crate) fn native_lock_preferences(
+        &self,
+        timed: bool,
+    ) -> Result<(bool, bool, bool, bool), String> {
+        let settings = self
+            .config
+            .lock()
+            .map_err(|_| "LOCK_SETTINGS_UNAVAILABLE")?;
+        let exiting = settings.security.always_exit_instead_of_locking
+            || timed && settings.security.exit_instead_of_locking_after_time;
+        Ok((
+            settings.security.auto_save_on_close,
+            !exiting && settings.rpc.keep_session_after_lock,
+            settings.security.remember_password,
+            settings.security.minimize_after_locking,
+        ))
+    }
+
+    pub(crate) fn native_dialog_english(&self) -> Result<bool, String> {
+        self.config
+            .lock()
+            .map(|settings| settings.general.language == "en")
+            .map_err(|_| "LOCK_SETTINGS_UNAVAILABLE".to_owned())
     }
 
     /// Each input boundary copies only the current keyboard layout policy flag.

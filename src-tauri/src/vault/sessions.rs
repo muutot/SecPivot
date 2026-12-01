@@ -159,6 +159,39 @@ impl VaultSessions {
         origins.sort_unstable_by(|a, b| a.0.cmp(&b.0));
         Ok(origins)
     }
+    /// WndProc admission skips a busy registry instead of waiting. The active
+    /// mutex is already held; bound allocation before copying any session IDs.
+    #[cfg(target_os = "windows")]
+    pub(crate) fn try_workspace_lock_origins(
+        &self,
+        active: &VaultSession,
+    ) -> Option<Vec<(String, uuid::Uuid)>> {
+        let inner = self.inner.try_lock().ok()?;
+        if inner.parked.len() > 1024 {
+            return None;
+        }
+        let mut origins = Vec::with_capacity(inner.parked.len() + 1);
+        if let Some(id) = inner.active_id.as_ref().filter(|_| active.is_open()) {
+            if id.is_empty() || id.len() > 128 {
+                return None;
+            }
+            origins.push((id.clone(), active.history_lifetime));
+        }
+        for (id, session) in &inner.parked {
+            if session.is_open() {
+                if id.is_empty() || id.len() > 128 {
+                    return None;
+                }
+                origins.push((id.clone(), session.history_lifetime));
+            }
+        }
+        if origins.len() > 1024 {
+            return None;
+        }
+        origins.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        Some(origins)
+    }
+
     /// Input origins remain valid in either the active or parked slot. The
     /// caller holds the active mutex, and any close admission stops input.
     #[cfg(desktop)]
