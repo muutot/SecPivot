@@ -1,9 +1,19 @@
-# Public search value boundaries127–129 (development, unverified)
+# Public search value boundaries127–129 (bounded composite verified)
+
+Bounded103–129 composite verification is complete. See
+[ADVANCED-SEARCH-VERIFICATION.md](ADVANCED-SEARCH-VERIFICATION.md) for exact frozen
+source/receipts,1061 distinct frontend tests,1405 fully exercised non-provider
+native tests,24 actual-component scenes and68 official search cases with11
+explicit differences. One full verify remains red; source-matched continuation
+is recorded separately. Native WebView/platform and full official search remain
+open. The scope lists below record the implemented and exercised design; their
+original preparation requirements are historical, not outstanding product gates.
+No broad TODO is checked.
 
 Explicit Custom field values and Tags scopes match each available value
 independently. The dialog also provides Select all scopes, Default scopes and
 Clear selection actions in its existing multiple-field mode. These changes
-await a combined verification batch after103–126; no broad TODO is checked.
+are covered by the103–129 composite; no broad TODO is checked.
 
 ## Official source and matching
 
@@ -32,6 +42,10 @@ tag contains punctuation or spaces. Search copies trim surrounding whitespace,
 replace ASCII comma/semicolon with dot and remove empty/exact-duplicate tags,
 following the official normalization shape without mutating stored data. JS
 trim/case/regex and .NET behavior may differ; full Unicode collation is not claimed.
+Only representable tags have verified KDBX round-trip. The vendor writer joins
+with semicolon; its reader splits semicolon/comma/Tab and trims. Tags containing
+these delimiters or surrounding whitespace can lose their individual stored
+boundaries on reopen. Literal in-memory DTOs do not repair this existing loss.
 An explicit empty native array overrides display-text fallback. Older/browser
 snapshots split the existing display string on comma/fullwidth comma; this
 fallback cannot reconstruct a delimiter inside a lost individual tag. Browser
@@ -64,19 +78,20 @@ the existing field variant and wrapping toggles container. Existing settings-not
 text explains custom/public and inherited-tag boundaries. No CSS, spacing metric,
 palette, font, theme token or separate control primitive is introduced.
 
-## Pending evidence
+## Verified combined scope
 
-The sole verifier should cover literal own/parent/root tags, subtree ancestry,
-snapshot replacement/cache reuse, empty arrays versus old display fallback,
-punctuation/space/empty/duplicate normalization and native DTO/KDBX save-reopen.
-Exercise individual custom values versus names, missing/empty/protected/linked
-values, anchored patterns and phrases, cross-value AND/negative terms, one global
-inversion and preserved legacy all behavior. Preserve original assertions when
-adapting complete filter/store fixtures to the new imports and context.
+Tests cover literal own/parent/root tags, subtree ancestry, snapshot replacement/
+cache reuse, empty arrays versus old display fallback, punctuation/space/empty/
+duplicate normalization and native DTO serialization. Actual KDBX save/reopen
+covers only representable tags, with delimiter/trim loss retained as a limitation.
+Individual custom-value/name checks cover missing/empty/protected/linked values,
+anchored patterns and phrases, cross-value AND/negative terms, one global
+inversion and preserved legacy all behavior. Complete filter/store fixtures keep
+the original assertions with the required imports and context.
 
-Actual dialog tests should exercise all/default/none actions, fresh selection
-arrays, dormant single-selector cursor, Save/Load/Apply/Cancel/Reset and unchanged
-keyword/tags/switches. Browser entry/batch/group edits must invalidate old tag
-hints without publishing stale metadata. Inspect three themes, both languages
-and320px width with the actual components. Native WebView, complete protected/
-history/dereference search and large real-vault performance remain open.
+Actual dialog tests exercise all/default/none actions, fresh selection arrays,
+dormant single-selector cursor, Save/Load/Apply/Cancel/Reset and unchanged keyword/
+tags/switches. Browser entry/batch/group tests verify tag edits discard stale
+native hints. Actual-component checks cover three themes, both languages and
+1280/320px widths. Native WebView, complete protected/history/dereference search
+and large real-vault performance remain open.

@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { register } from "node:module";
 
-import { buildEntryCounts, totalExcludingBin } from "../src/lib/utils/tree.ts";
+register("./lib-alias-loader.mjs", new URL("./helpers/", import.meta.url));
+const { buildEntryCounts, totalExcludingBin } = await import("../src/lib/utils/tree.ts");
 
 const leafEntry = (uuid) => ({ uuid });
 

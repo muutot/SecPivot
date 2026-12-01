@@ -146,12 +146,17 @@ test("contract CLI retains Rust-only drift detection", () => {
     /pub struct AdvancedSearchQuery \{/,
     "pub struct AdvancedSearchQuery {\n    pub wrong_real_member: bool,",
   );
-  assertDrift(runContract({ [RUST]: source }), "Rust-only keys missing from TS types", "wrongRealMember");
+  assertDrift(
+    runContract({ [RUST]: source }),
+    "Rust-only keys missing from TS types",
+    "wrongRealMember",
+  );
 });
 
 for (const path of ["src/lib/types/settings.ts", "src/lib/types/theme.ts"]) {
   test(`contract CLI still scans all settings DTOs in ${path}`, () => {
-    const source = SOURCES.get(path) + "\ninterface ContractExtraDto {\n  extraDtoMember: boolean;\n}\n";
+    const source =
+      SOURCES.get(path) + "\ninterface ContractExtraDto {\n  extraDtoMember: boolean;\n}\n";
     assertDrift(
       runContract({ [path]: source }),
       "TS-only keys missing from Rust config",
@@ -168,14 +173,21 @@ test("contract CLI refuses a missing top-level query interface", () => {
   );
   const result = runContract({ [SEARCH]: source });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /Expected exactly one top-level AdvancedSearchQuery interface.*found 0/);
+  assert.match(
+    result.stderr,
+    /Expected exactly one top-level AdvancedSearchQuery interface.*found 0/,
+  );
 });
 
 test("contract CLI refuses ambiguous top-level query declarations", () => {
-  const source = SOURCES.get(SEARCH) + "\nexport interface AdvancedSearchQuery { extra: string; }\n";
+  const source =
+    SOURCES.get(SEARCH) + "\nexport interface AdvancedSearchQuery { extra: string; }\n";
   const result = runContract({ [SEARCH]: source });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /Expected exactly one top-level AdvancedSearchQuery interface.*found 2/);
+  assert.match(
+    result.stderr,
+    /Expected exactly one top-level AdvancedSearchQuery interface.*found 2/,
+  );
 });
 
 test("contract CLI refuses unsupported query members instead of silently dropping them", () => {
@@ -186,5 +198,8 @@ test("contract CLI refuses unsupported query members instead of silently droppin
   );
   const result = runContract({ [SEARCH]: source });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /Unsupported settings member in AdvancedSearchQuery: method\(\): void;/);
+  assert.match(
+    result.stderr,
+    /Unsupported settings member in AdvancedSearchQuery: method\(\): void;/,
+  );
 });

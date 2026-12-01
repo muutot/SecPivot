@@ -1,4 +1,14 @@
-# Search field names124–126 (development, unverified)
+# Search field names124–126 (bounded composite verified)
+
+Bounded103–129 composite verification is complete. See
+[ADVANCED-SEARCH-VERIFICATION.md](ADVANCED-SEARCH-VERIFICATION.md) for exact frozen
+source/receipts,1061 distinct frontend tests,1405 fully exercised non-provider
+native tests,24 actual-component scenes and68 official search cases with11
+explicit differences. One full verify remains red; source-matched continuation
+is recorded separately. Native WebView/platform and full official search remain
+open. The scope lists below record the implemented and exercised design; their
+original preparation requirements are historical, not outstanding product gates.
+No broad TODO is checked.
 
 An explicit Field names scope searches actual present standard and visible custom
 field names. It works as an exclusive scope or with combined public scopes and
@@ -55,21 +65,20 @@ the existing exclusive/checkbox mode, focus handling and wrapping. No CSS,
 dimension, font, palette, theme token, route or command is added. Apply/Save/Load/
 Reset/Clear/Cancel retain existing draft and persistence ownership.
 
-## Pending combined verification
+## Verified combined scope
 
-This source joins terms121–123 in the103–126 unified verification batch.
-The sole verifier should exercise native present/missing/empty standard fields,
-protected/linked/custom names, internal reserved keys, empty custom names,
-stable sorting and authoritative empty arrays in full serialization, and existing
-metadata preservation when applying lightweight favorite/group-expansion deltas.
-Check that no new values enter serialized snapshots and actual native save/reopen
-preserves presence. Compare eligible native keys against the independent official
-client, with excluded internal/empty-name cases recorded as differences.
+This source is covered with terms121–123 in the103–129 composite verification.
+Native tests exercise present/missing/empty standard fields, protected/linked/
+custom names, internal reserved keys, empty custom names, stable sorting and
+always-serialized empty arrays. Snapshot checks confirm that no new values enter
+the DTO and actual native save/reopen preserves eligible key presence. Lightweight
+favorite/group-expansion deltas retain existing entries and metadata. The
+independent official corpus records internal/empty-name exclusions as differences.
 
-Execute actual prepared/useEntryFilter matching for anchored name regex,
-per-name phrase isolation, case/exclude/term mixtures, legacy fallback and field
-isolation. Verify strict named/last-used field-array persistence, defaults,
-Apply/Cancel/Load/Reset/Clear and actual dialog keyboard/theme/locale1280/320px.
-Preserve all old fixture assertions when updating public DTO seams. Native
-WebView/complete official strings and performance remain open; no broad TODO
-is checked. Root does not run product checks or formatting.
+Actual prepared/useEntryFilter tests cover anchored name regex, per-name phrase
+isolation, case/exclude/term mixtures, legacy fallback and field isolation.
+Frontend/native tests exercise strict named/last-used arrays, defaults, reload
+and array ownership. Mounted dialog checks cover Apply/Cancel/Load/Save/Reset/
+Clear and keyboard/theme/locale behavior at1280/320px. Existing fixture assertions
+remain, with completed public DTO/import seams. Native WebView, complete official
+strings and real-vault performance remain open; no broad TODO is checked.

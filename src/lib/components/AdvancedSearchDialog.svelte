@@ -144,9 +144,7 @@
   function toggleMultipleFields(): void {
     multipleFields = !multipleFields;
     if (multipleFields) {
-      fields = field === "all"
-        ? [...DEFAULT_PUBLIC_SEARCH_FIELDS]
-        : [field];
+      fields = field === "all" ? [...DEFAULT_PUBLIC_SEARCH_FIELDS] : [field];
     }
   }
 

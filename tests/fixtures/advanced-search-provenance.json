@@ -1,0 +1,61 @@
+{
+  "receipt": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\receipt.json",
+    "sha256": "0f64a5d391a743d78a1e49a8e8e38b947d3223127a69773ef6b46916f8f206e5"
+  },
+  "createdAt": "2026-12-01T19:19:38.715Z",
+  "cases": 18,
+  "compatible": 11,
+  "differences": [
+    "canonical-composition",
+    "sharp-s-collation",
+    "dotted-i",
+    "cross-field-phrase",
+    "uuid-dashed",
+    "custom-name-projection",
+    "individual-tag-projection"
+  ],
+  "library": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-library.dll",
+    "sha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0"
+  },
+  "source": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\oracle.cs",
+    "sha256": "206e5fef59b185bdd4f066f0266975e6a557cba98014627a4e0d96a70fdea9a8"
+  },
+  "executable": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\oracle.exe",
+    "sha256": "b222db8bffb8b47b5a19b351e87c4fae44f52890b5ccd02439c13b3e2ccfbec1"
+  },
+  "input": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\input.json",
+    "sha256": "9e31112a2750cafc2538e0b43c5bfdfe758e5ed19743c7500eb861ad504f92ce"
+  },
+  "output": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\output.json",
+    "sha256": "48ea85e2849d59d370bfc4a1fd436cbf4e685c3b8c0413c7a526771ea74c78d5"
+  },
+  "compileLog": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\compile.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "runLog": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-120-official-20261202-v2\\run.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "officialSources": [
+    {
+      "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePassLib\\PwGroup.Search.cs",
+      "sha256": "ec2741f60e02dd1e04b5ba4c966d8194ab300f7824f08c48a8923f1756897734"
+    },
+    {
+      "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePassLib\\PwDefs.cs",
+      "sha256": "f001e953267196364b51b65db229d174f5d0a7c06206d363ee7afd1f62e30aa6"
+    },
+    {
+      "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePassLib\\PwGroup.cs",
+      "sha256": "1836977793c3f634bb94e2d3cd2b669f709ae0519bd80a0761b565ed245066d2"
+    }
+  ],
+  "boundary": "Actual complete public KeePassLib PwGroup.SearchEntries against original DLL, synthetic public entries/groups and explicit SearchParameters. No method extraction/identity seams, passwords, user vault, provider, clipboard or OS input. Native expectations independently fixed. Current JS collation, simple literal phrase, UUID dashed, custom-name and joined-tag projections differ explicitly; expiry capture and .NET Regex dialect are bounded separately."
+}

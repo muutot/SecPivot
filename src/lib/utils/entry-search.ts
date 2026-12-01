@@ -9,15 +9,25 @@ export const SEARCH_FIELD_SCOPES: readonly SearchFieldScope[] = Object.freeze([
 ]);
 const searchFieldScopes = new Set<string>(SEARCH_FIELD_SCOPES);
 export const DEFAULT_PUBLIC_SEARCH_FIELDS: readonly SearchFieldScope[] = Object.freeze([
-  "title", "username", "url", "notes", "tags", "custom",
+  "title",
+  "username",
+  "url",
+  "notes",
+  "tags",
+  "custom",
 ]);
 
 /** Undefined keeps the legacy exclusive scope; an empty selection is deliberate. */
 export function normalizeSearchFieldSelection(value: unknown): SearchFieldScope[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  return [...new Set(value.filter((field): field is SearchFieldScope =>
-    typeof field === "string" && field !== "all" && searchFieldScopes.has(field),
-  ))];
+  return [
+    ...new Set(
+      value.filter(
+        (field): field is SearchFieldScope =>
+          typeof field === "string" && field !== "all" && searchFieldScopes.has(field),
+      ),
+    ),
+  ];
 }
 
 export interface AdvancedSearchTerm {
@@ -146,10 +156,12 @@ export function prepareAdvancedSearch(
   const requiredTags = splitTags(query.tags);
   const text = query.text.trim();
   const caseSensitive = query.caseSensitive === true;
-  const terms = parsedTerms?.map((term) => ({
-    ...term,
-    text: caseSensitive ? term.text : term.text.toLowerCase(),
-  })).sort((left, right) => right.text.length - left.text.length);
+  const terms = parsedTerms
+    ?.map((term) => ({
+      ...term,
+      text: caseSensitive ? term.text : term.text.toLowerCase(),
+    }))
+    .sort((left, right) => right.text.length - left.text.length);
   const onlyExpired = query.onlyExpired === true;
   const excludeExpired = query.excludeExpired === true;
   let pattern: RegExp | null = null;
@@ -196,8 +208,8 @@ export function prepareAdvancedSearch(
             candidates.push(caseSensitive ? value : value.toLowerCase());
           }
         }
-        const matched = terms.every((term) =>
-          candidates.some((value) => value.includes(term.text)) !== term.negative,
+        const matched = terms.every(
+          (term) => candidates.some((value) => value.includes(term.text)) !== term.negative,
         );
         return query.exclude ? !matched : matched;
       }
@@ -230,8 +242,11 @@ function entryFieldCandidates(
   if (scope === "tags") return [...searchTagNames(entry), ...(group?.tags ?? [])];
   if (scope === "custom") {
     return (entry.customFields ?? [])
-      .filter((field) => field.protected !== true
-        && !entry.linkedFields?.links.some((link) => link.name === field.name))
+      .filter(
+        (field) =>
+          field.protected !== true &&
+          !entry.linkedFields?.links.some((link) => link.name === field.name),
+      )
       .map((field) => field.value);
   }
   const value = entryFieldText(entry, scope, group);
@@ -251,9 +266,9 @@ function entryStringFieldNames(entry: VaultEntry): string[] {
     ...(Object.hasOwn(entry, "password") ? ["Password"] : []),
     ...(Object.hasOwn(entry, "url") ? ["URL"] : []),
     ...(Object.hasOwn(entry, "notes") ? ["Notes"] : []),
-    ...(entry.customFields ?? []).map((field) => field.name).filter((name) =>
-      typeof name === "string" && name.length > 0,
-    ),
+    ...(entry.customFields ?? [])
+      .map((field) => field.name)
+      .filter((name) => typeof name === "string" && name.length > 0),
   ];
   return [...new Set(names)];
 }

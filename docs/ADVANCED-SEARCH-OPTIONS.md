@@ -10,17 +10,27 @@ The130–132 next batch adds native Password scope, Search history and Expand
 field references; see docs/NATIVE-ADVANCED-SEARCH.md. This development is outside
 the frozen103–129 verification version and remains unverified.
 
-# Advanced-search options103–129 (development, unverified)
+# Advanced-search options103–129 (bounded composite verified)
+
+Bounded103–129 composite verification is complete. See
+[ADVANCED-SEARCH-VERIFICATION.md](ADVANCED-SEARCH-VERIFICATION.md) for exact frozen
+source/receipts,1061 distinct frontend tests,1405 fully exercised non-provider
+native tests,24 actual-component scenes and68 official search cases with11
+explicit differences. One full verify remains red; source-matched continuation
+is recorded separately. Native WebView/platform and full official search remain
+open. The scope lists below record the implemented and exercised design; their
+original preparation requirements are historical, not outstanding product gates.
+No broad TODO is checked.
 
 Combined public field selection118–120 is described in
 [ADVANCED-SEARCH-FIELD-SELECTION.md](ADVANCED-SEARCH-FIELD-SELECTION.md).
 Opt-in quoted/negative terms121–123 are described in
-[ADVANCED-SEARCH-TERMS.md](ADVANCED-SEARCH-TERMS.md), scheduled in the103–126 combined batch.
+[ADVANCED-SEARCH-TERMS.md](ADVANCED-SEARCH-TERMS.md), verified in the103–129 composite batch.
 Field-name metadata/matching124–126 is described in
-[ADVANCED-SEARCH-FIELD-NAMES.md](ADVANCED-SEARCH-FIELD-NAMES.md), in that same batch.
+[ADVANCED-SEARCH-FIELD-NAMES.md](ADVANCED-SEARCH-FIELD-NAMES.md), verified in that same batch.
 Independent public custom/tag values and selection actions127–129 are described
 in [ADVANCED-SEARCH-VALUE-BOUNDARIES.md](ADVANCED-SEARCH-VALUE-BOUNDARIES.md),
-pending a later combined batch.
+verified in the same103–129 composite batch.
 
 Advanced search restores the last applied field scope and filter switches when
 opened without an active query. An existing current-view query always wins;
@@ -38,7 +48,7 @@ last search text during config serialization and restores it afterward.
 SecPivot remembers options on Apply, keeping Cancel and unmount free of writes.
 It additionally excludes tag-condition text from automatic persistence. Its
 default all-fields scope remains unchanged; complete KeePass SearchParameters,
-multiple simultaneous field toggles, XPath/history/password/dereference modes,
+XPath/history/password/dereference modes,
 last-canceled-profile behavior and client interoperability are not claimed.
 Explicit named saved searches retain their existing deliberate Save behavior.
 
@@ -46,19 +56,19 @@ Explicit named saved searches retain their existing deliberate Save behavior.
 
 `general.lastUsedSearchOptions` contains only:
 
-| Field | Default | Values |
-| --- | --- | --- |
-| field | all | all/title/username/url/notes/tags/custom/uuid/groupName/groupPath/fieldNames |
-| fields | absent | optional finite concrete scope array; overrides field when present |
-| regex | false | boolean |
-| matchAllTerms | false | boolean; dormant while regex is enabled |
-| caseSensitive | false | boolean |
-| exclude | false | boolean |
-| onlyExpired | false | boolean |
-| excludeExpired | false | boolean |
-| ignoreGroupSearching | false | boolean |
-| onlyFavorites | false | boolean |
-| requireQualityCheck | false | boolean |
+| Field                | Default | Values                                                                       |
+| -------------------- | ------- | ---------------------------------------------------------------------------- |
+| field                | all     | all/title/username/url/notes/tags/custom/uuid/groupName/groupPath/fieldNames |
+| fields               | absent  | optional finite concrete scope array; overrides field when present           |
+| regex                | false   | boolean                                                                      |
+| matchAllTerms        | false   | boolean; dormant while regex is enabled                                      |
+| caseSensitive        | false   | boolean                                                                      |
+| exclude              | false   | boolean                                                                      |
+| onlyExpired          | false   | boolean                                                                      |
+| excludeExpired       | false   | boolean                                                                      |
+| ignoreGroupSearching | false   | boolean                                                                      |
+| onlyFavorites        | false   | boolean                                                                      |
+| requireQualityCheck  | false   | boolean                                                                      |
 
 TS utilities construct fresh whitelisted objects and normalize strict booleans
 with a normalized caller fallback. Unknown properties, including text/tags,
@@ -86,21 +96,19 @@ A bilingual note explains automatic retention and its text boundary. Reset uses
 the shared field Button inside the existing block; the note uses settings-note.
 No CSS, token, color, density, font or modal/focus implementation changes.
 
-## Required combined evidence
+## Verified combined scope
 
-The designated verifier should exercise defaults/old-config reload, strict
+The designated verifier exercised defaults/old-config reload, strict
 bool/field fallback, fresh object ownership, unknown text/tags stripping,
 ConfigStore save/reopen and the actual frontend store across reload/storage
-updates. Verify current query precedence, no automatic active filter, Apply,
+updates. Checks cover current query precedence, no automatic active filter, Apply,
 Cancel, named Load, draft Reset and Clear without keyword/tag persistence.
-Inspect actual mounted dialog controls in three themes, both locales and
+Actual mounted-dialog controls are covered in three themes, both locales and
 1280/320px, including keyboard focus/Escape and existing named-search actions.
-Run the next unified integration gate with neighboring settings work; do not
-repeat a build for individual switches. Product checks and formatting remain
-pending the sole verifier. Native WebView and complete KeePass search semantics
+The combined gate and affected continuation were used without per-switch builds. Product checks and final formatting have source-matched composite evidence. Native WebView and complete KeePass search semantics
 remain open; no broad TODO is checked from the new config field alone.
 
-## Case-sensitive matching106 (development, unverified)
+## Case-sensitive matching106 (bounded composite verified)
 
 The official SearchForm switches ComparisonMode between InvariantCulture and
 InvariantCultureIgnoreCase. SecPivot adds a false-default caseSensitive flag to
@@ -115,12 +123,12 @@ bilingual labels. Named Load/Save, Apply and local Reset all carry the flag. No
 new CSS/token, password read, backend matching command or automatic query-text
 persistence is introduced. JavaScript casing/code-unit/regular-expression
 semantics differ from complete .NET invariant collation/Regex; those differences
-remain explicit. The next combined gate must cover plain/regex case modes,
+remain explicit. The combined scope covers plain/regex case modes,
 empty/invalid/exclude behavior, Unicode boundaries, legacy defaults, native
-reload and actual UI controls. The existing saved-search handler fixture needs
-the new caseSensitive draft binding while retaining all its prior assertions.
+reload and actual UI controls. The complete saved-search handler fixture supplies caseSensitive and retains
+its original assertions.
 
-## Exclude expired107 (development, unverified)
+## Exclude expired107 (bounded composite verified)
 
 KeePass SearchParameters.ExcludeExpired defaults false; PwGroup.Search captures
 one UTC instant and excludes enabled expiry dates at or before it. SecPivot
@@ -141,13 +149,13 @@ labels. Turning either expiration mode on clears the other. A deliberately
 contradictory saved/programmatic query preserves both true values and returns no
 entries until changed; normalization does not silently rewrite filter intent.
 Load/Save/Apply/Reset/Clear and native config round-trips carry the new switch.
-The next combined gate must cover exact-boundary/offset/future/invalid/missing
+The combined scope covers exact-boundary/offset/future/invalid/missing
 dates, stale flags, contradictory/empty queries, independent Quick Find settings,
 strict defaults/normalization and actual narrow UI keyboard/toggle interactions.
-The saved-search handler fixture must supply excludeExpired along with
-caseSensitive without removing or weakening any previous assertion.
+The complete saved-search handler fixture supplies excludeExpired and
+caseSensitive while retaining the original behavior controls.
 
-## Explicit search-disabled group admission109 (development, unverified)
+## Explicit search-disabled group admission109 (bounded composite verified)
 
 KeePass SearchForm's Ignore group settings checkbox inversely sets
 SearchParameters.RespectEntrySearchingDisabled (default true). PwGroup.Search
@@ -166,13 +174,13 @@ Text/case/expiration/quality/tag filters continue to apply after admission.
 The compact toggle row reuses existing chrome with bilingual labels and
 aria-pressed. Load/Save/Apply/local Reset/Clear and native config round-trips
 carry the switch; no automatic active query, secret read, new IPC or CSS is
-added. The next batch should execute actual useEntryFilter against inherited
+added. The combined scope exercises actual useEntryFilter against inherited
 disabled/enabled descendants, direct/All/subtree scopes, false/string/true
 admission, empty/current advanced conditions and unchanged Quick Find behavior,
-plus strict persistence and actual dialog interactions. Its legacy saved-search
-handler fixture additionally needs the ignoreGroupSearching draft binding.
+with strict persistence and actual dialog interactions. Its complete saved-search
+handler fixture supplies the ignoreGroupSearching draft binding.
 
-## UUID field scope112 (development, unverified)
+## UUID field scope112 (bounded composite verified)
 
 KeePass SearchParameters.SearchInUuids defaults false and PwGroup.Search matches
 PwEntry.Uuid.ToHexString. SecPivot adds UUID to the existing exclusive field
@@ -190,13 +198,12 @@ matcher is prepared once and allocates no candidate array for ordinary fields.
 Both TS field whitelists and native named-query/last-used normalization accept
 uuid; existing default all remains unchanged. The shared scope RadioGroup adds
 a bilingual UUID choice with its original keyboard/wrapping behavior and no
-CSS/token change. The next combined gate must cover raw/dashed/compact/uppercase
+CSS/token change. The combined scope covers raw/dashed/compact/uppercase
 identities, anchored regex, case/exclude modes, invalid legacy identities, field
 isolation, old/default/fresh persisted configs and actual keyboard selection
-at1280/320px. Complete combined-field KeePass search and native WebView remain
-open.
+at1280/320px. Full hidden-value KeePass search and native WebView remain open.
 
-## Parent group name and full path115–117 (development, unverified)
+## Parent group name and full path115–117 (bounded composite verified)
 
 KeePass SearchParameters.SearchInGroupNames/SearchInGroupPaths default false.
 PwGroup.Search matches the entry's actual ParentGroup.Name and
@@ -219,12 +226,12 @@ UUID is used to infer the path, and no new IPC or vault schema is added.
 
 Both TS field whitelists and native named-query/last-used normalization accept
 the new codes. The shared RadioGroup adds bilingual labels without CSS, tokens,
-metrics or a replacement primitive. The next combined gate must execute actual
+metrics or a replacement primitive. The combined scope executes actual
 useEntryFilter and path utility for root/direct/nested entries, duplicate and
 empty names, stale parentUuid, snapshot rename/move replacement, scope/admission,
-newline anchored regex and case/exclude behavior. Verify ConfigStore reload,
+newline anchored regex and case/exclude behavior. Checks cover ConfigStore reload,
 strict field fallback, Apply/Cancel/Load/Reset/Clear and actual three-theme,
-two-locale1280/320px selection/overflow. Legacy whole-composable fixtures need
-the buildSearchGroupPathIndex import seam while preserving their full bodies
-and assertions. Product checks and formatting remain with the sole verifier;
-native WebView and complete simultaneous-field KeePass search remain open.
+two-locale1280/320px selection/overflow. Complete composable fixtures supply
+the buildSearchGroupPathIndex import seam and preserve their full bodies.
+Product checks and final formatting have sealed composite evidence;
+native WebView and full official search semantics remain open.

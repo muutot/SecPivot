@@ -42,7 +42,9 @@ function tsKeys(path, interfaceName) {
         !typescript.isPropertySignature(member) ||
         (!typescript.isIdentifier(member.name) && !typescript.isStringLiteral(member.name))
       ) {
-        throw new Error(`Unsupported settings member in ${interfaceName}: ${member.getText(source)}`);
+        throw new Error(
+          `Unsupported settings member in ${interfaceName}: ${member.getText(source)}`,
+        );
       }
       keys.add(member.name.text);
     }

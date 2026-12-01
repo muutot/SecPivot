@@ -71,9 +71,11 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     // Compile the advanced query once per derivation, not once per entry.
     const preparedAdvanced = advancedQuery && !nativeAdvanced ? prepareAdvancedSearch(advancedQuery) : null;
     const groupPaths = preparedAdvanced?.needsGroupPath
-      ? buildSearchGroupPathIndex(snapshot.root) : null;
+      ? buildSearchGroupPathIndex(snapshot.root)
+      : null;
     const groupTags = preparedAdvanced?.needsGroupTags
-      ? buildSearchGroupTagIndex(snapshot.root) : null;
+      ? buildSearchGroupTagIndex(snapshot.root)
+      : null;
     for (const group of subtree) {
       if (directGroup && group.uuid !== directGroup) continue;
       // The snapshot resolves inheritance over the whole tree. Scope only
@@ -81,7 +83,11 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
       if (searching && !group.enableSearching && advancedQuery?.ignoreGroupSearching !== true)
         continue;
       const groupContext = preparedAdvanced
-        ? { name: group.name, path: groupPaths?.get(group.uuid) ?? "", tags: groupTags?.get(group.uuid) }
+        ? {
+            name: group.name,
+            path: groupPaths?.get(group.uuid) ?? "",
+            tags: groupTags?.get(group.uuid),
+          }
         : undefined;
       for (const entry of group.entries) {
         if (nativeAdvanced && !advancedIds?.has(entry.uuid)) continue;

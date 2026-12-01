@@ -30,6 +30,8 @@ function fixture(values = ["Aes", "Argon2", "Argon2id"]) {
     value: values[0],
     options: values.map((value) => ({ value, label: value })),
     disabled: false,
+    multiple: false,
+    values: [],
     onchange: (value) => changes.push(value),
   };
   runInNewContext(js, context);
@@ -123,4 +125,25 @@ test("disabled, empty and singleton radio groups have bounded navigation", () =>
   single.press("ArrowLeft");
   assert.equal(single.context.value, "Only");
   assert.deepEqual(single.focus, [0]);
+});
+
+test("multiple choices move focus without selecting and emit only fresh checkbox changes", () => {
+  const f = fixture();
+  f.context.multiple = true;
+  const initial = ["Aes"];
+  f.context.values = initial;
+  const changes = [];
+  f.context.onvalueschange = (values) => changes.push([...values]);
+  f.press("ArrowRight", 0);
+  f.press("End", 1);
+  f.press("Home", 2);
+  assert.deepEqual(f.focus, [1, 2, 0]);
+  assert.deepEqual(f.changes, []);
+  assert.deepEqual(changes, []);
+  assert.deepEqual(f.context.values, ["Aes"]);
+  f.context.select("Argon2");
+  f.context.select("Aes");
+  assert.deepEqual(changes, [["Aes", "Argon2"], ["Argon2"]]);
+  assert.deepEqual(initial, ["Aes"]);
+  assert.deepEqual(f.changes, []);
 });

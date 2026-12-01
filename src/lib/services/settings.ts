@@ -1897,7 +1897,10 @@ export const appSettings: AppSettingsStore = {
         [key]: key === "savedSearches" ? normalizeSavedSearches(value as SavedSearch[]) : value,
       };
       if (key === "lastUsedSearchOptions") {
-        general.lastUsedSearchOptions = normalizeSearchOptions(value, s.general.lastUsedSearchOptions);
+        general.lastUsedSearchOptions = normalizeSearchOptions(
+          value,
+          s.general.lastUsedSearchOptions,
+        );
       }
       if (key === "recentFilesMax" || key === "recentFiles" || key === "recentFileNames") {
         general.recentFilesMax = normalizeRecentFilesMax(

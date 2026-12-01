@@ -42,13 +42,19 @@ test("field scopes search only their intended values", () => {
     ["url", "github.com/acme"],
     ["notes", "deployment"],
     ["tags", "critical"],
-    ["custom", "account id:zx-42"],
+    ["custom", "zx-42"],
+    ["fieldNames", "account id"],
+    ["all", "account id:zx-42"],
     ["all", "zx-42"],
   ]) {
     assert.equal(matchesAdvancedSearch(target, query({ field, text })), true, `${field} match`);
   }
 
   assert.equal(matchesAdvancedSearch(target, query({ field: "title", text: "Alice.Dev" })), false);
+  assert.equal(
+    matchesAdvancedSearch(target, query({ field: "custom", text: "account id:zx-42" })),
+    false,
+  );
   assert.equal(
     matchesAdvancedSearch(target, query({ field: "custom", text: "deployment" })),
     false,

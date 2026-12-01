@@ -11,57 +11,67 @@ NativeAdvancedSearchResult returns revision and IDs only. Actual source/view/epo
 and caller-owned cancellation gate ID publication. Browser refuses native modes.
 See docs/NATIVE-ADVANCED-SEARCH.md; this is outside frozen103–129.
 
-Search127–129 development adds always-serialized own tagNames arrays on native
+Advanced-search103–129 bounded composite verification is complete; see
+docs/ADVANCED-SEARCH-VERIFICATION.md for frozen source and retained failures.
+1061 distinct frontend tests,1405 fully exercised non-provider native tests,
+24 actual-component scenes and68 official search cases (57 agree/11 differences)
+are covered. All13 worker guards pass in the ordinary parallel suite; production
+CPU/queue behavior is unproved. One full verify remains red;27 final stages have
+source-matched success evidence. Tag delimiter/trim round-trip, hidden-value/full
+.NET/SprEngine and native WebView/platform limits remain open. No broad TODO is
+checked. Earlier103–129 preparation notes describe the now-exercised scope.
+
+Search127–129 verified implementation adds always-serialized own tagNames arrays on native
 entry/group DTOs, with optional legacy/browser TS hints. Search normalizes copies
 and resolves group ancestry from the complete snapshot. Explicit custom values
 exclude protected/linked placeholders. See docs/ADVANCED-SEARCH-VALUE-BOUNDARIES.md.
 
-Advanced-search124–126 development (unverified): fieldNames searches independent
+Advanced-search124–126 verification (bounded composite verified): fieldNames searches independent
 present standard/visible custom names. Native stringFieldNames metadata is sorted
 and authoritative even when empty; projection reads keys only and retains value
 masking. TS/Rust finite scopes and shared compact UI carry the new code. Internal
 reserved/empty custom names remain excluded. See docs/ADVANCED-SEARCH-FIELD-NAMES.md;
-this source is scheduled in the103–126 unified verification batch.
+this source is included in the sealed103–129 composite.
 
-Advanced-search121–123 development (unverified): false-default matchAllTerms
+Advanced-search121–123 verification (bounded composite verified): false-default matchAllTerms
 adds bounded quoted/negative AND terms over public scopes; regex keeps the whole
 pattern. TS/Rust last-used/named contracts and actual dialog draft actions carry
 the flag, without automatic keyword/tag persistence. Parser uses four official
 ASCII separators and quote grouping;4096 UTF-16 units/128 terms/NUL refusal are
 explicit limits. No CSS/token is added. See docs/ADVANCED-SEARCH-TERMS.md;
-this work is scheduled in the103–126 unified verification batch.
+this work is included in the sealed103–129 composite.
 
-Advanced-search118–120 development (unverified): optional finite fields arrays
+Advanced-search118–120 verification (bounded composite verified): optional finite fields arrays
 combine public scopes with OR then one inversion. TS/Rust preserve legacy absent
 selection and explicit empty arrays. Prepared needsGroupPath controls lazy path
 construction; shared RadioGroup optional checkbox mode reuses all existing CSS.
 Remembered options still omit keyword/tag text. Apply/Cancel/Load/Reset and
-actual keyboard/config/legacy checks await one combined gate. See
- docs/ADVANCED-SEARCH-FIELD-SELECTION.md; full official search remains open.
+actual keyboard/config/legacy checks have bounded composite evidence. See
+docs/ADVANCED-SEARCH-FIELD-SELECTION.md; full official search remains open.
 
-Advanced-search115–117 development (unverified): groupName/groupPath are finite
+Advanced-search115–117 verification (bounded composite verified): groupName/groupPath are finite
 TS/Rust named-query and last-used field codes. PreparedAdvancedSearch.test takes
 optional public SearchGroupContext; useEntryFilter supplies actual parent-group
 metadata and lazily caches root-inclusive newline paths by snapshot-root identity.
 Default all-fields and existing display paths remain independent. See
-docs/ADVANCED-SEARCH-OPTIONS.md for contracts and pending combined evidence.
+docs/ADVANCED-SEARCH-OPTIONS.md for contracts and sealed combined evidence.
 
-Advanced-search112 UUID scope development (unverified): an explicit UUID radio
+Advanced-search112 UUID scope verification (bounded composite verified): an explicit UUID radio
 scope searches the public entry identity, including its original form and a
 validated32-hex uppercase form (KeePass ToHexString), preserving regex anchors.
 All-fields default and candidate group policy remain unchanged. TS/Rust named
 query and last-used field whitelists accept uuid; no secret fetch or new IPC.
-Actual scope/config/format matching evidence is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+Actual scope/config/matching evidence is recorded; see docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Advanced-search109 group admission development (unverified): false-default
+Advanced-search109 group admission verification (bounded composite verified): false-default
 ignoreGroupSearching inversely maps KeePass RespectEntrySearchingDisabled.
 Only an explicitly applied advanced query can include search-disabled groups
 within the already selected subtree; ordinary browsing, Quick Find, Auto-Type,
 recycle-bin scope and group settings remain unchanged. TS/Rust named queries,
 finite last-used options and actual shared dialog controls carry the switch.
-Combined inheritance/runtime evidence is pending; see docs/ADVANCED-SEARCH-OPTIONS.md.
+Combined inheritance/component evidence is recorded; see docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Advanced-search107 expiration development (unverified): excludeExpired is a
+Advanced-search107 expiration verification (bounded composite verified): excludeExpired is a
 false-default current/named query and last-used option, independent of Quick
 Find. Prepared filtering captures one current instant, uses a valid expires
 value with <= boundary and otherwise the legacy snapshot flag; onlyExpired
@@ -69,21 +79,20 @@ shares that predicate. UI activation of either expiration mode clears the
 other, while forged contradictory queries match nothing. Existing query/draft
 persistence boundaries remain. See docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Advanced-search106 case mode development (unverified): caseSensitive defaults
+Advanced-search106 case mode verification (bounded composite verified): caseSensitive defaults
 false in current/named queries and finite last-used options on TS/Rust. Actual
 prepared text/regex matching uses the chosen case mode; UI, Load/Save/Apply and
 local Reset are connected. This uses existing JavaScript text/regex semantics,
 not complete .NET InvariantCulture/Regex compatibility. No protected-value read
 or search text persistence is added. See docs/ADVANCED-SEARCH-OPTIONS.md.
 
-Advanced-search103-105 development (unverified): general.lastUsedSearchOptions
-stores only field (all/title/username/url/notes/tags/custom/uuid) plus strict booleans
-regex/exclude/onlyExpired/onlyFavorites/requireQualityCheck. TS/Rust defaults
-are all/false. Old config container defaults remain; TS normalizes a caller
-fallback and whitelists properties, native invalid field resets to all and
-wrong JSON types are serde errors. updateGeneral normalizes atomically before
-publishing/persisting. Search text/tags never enter this new settings object.
-See docs/ADVANCED-SEARCH-OPTIONS.md; save/reload checks are pending.
+Advanced-search103–129 verified contract: general.lastUsedSearchOptions contains
+only the finite legacy field code, optional fresh concrete fields array, and
+regex/matchAllTerms/caseSensitive/exclude/onlyExpired/excludeExpired/
+ignoreGroupSearching/onlyFavorites/requireQualityCheck booleans. The default is
+exclusive all with false flags; text/tag conditions are never saved automatically.
+TS strict normalization and native container defaults/save/reload are exercised.
+See docs/ADVANCED-SEARCH-VERIFICATION.md for exact source and limits.
 
 Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
 exercised non-provider native tests, 11 new native groups and 36 actual-component

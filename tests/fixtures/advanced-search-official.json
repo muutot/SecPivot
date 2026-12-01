@@ -1,0 +1,580 @@
+{
+  "cases": [
+    {
+      "name": "ascii-ignore",
+      "query": {
+        "text": "alpha",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "Alpha",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "ascii-case",
+      "query": {
+        "text": "alpha",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "Alpha",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "regex-ignore",
+      "query": {
+        "text": "^alpha$",
+        "field": "all",
+        "fields": ["title"],
+        "regex": true,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "Alpha",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "regex-case",
+      "query": {
+        "text": "^alpha$",
+        "field": "all",
+        "fields": ["title"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "Alpha",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "accent-ignore",
+      "query": {
+        "text": "é",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "É",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "canonical-composition",
+      "query": {
+        "text": "é",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "é",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "sharp-s-collation",
+      "query": {
+        "text": "STRASSE",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "Straße",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "dotted-i",
+      "query": {
+        "text": "i",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "İ",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": false,
+      "compatible": false
+    },
+    {
+      "name": "separate-or",
+      "query": {
+        "text": "two",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "cross-field-phrase",
+      "query": {
+        "text": "one two",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "isolated-regex",
+      "query": {
+        "text": "^one two$",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": true,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "root-inclusive-empty-path",
+      "query": {
+        "text": "^Root\\nSame\\n$",
+        "field": "all",
+        "fields": ["groupPath"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "empty-parent-name",
+      "query": {
+        "text": "^$",
+        "field": "all",
+        "fields": ["groupName"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "uuid-compact",
+      "query": {
+        "text": "^0123456789ABCDEF0123456789ABCDEF$",
+        "field": "all",
+        "fields": ["uuid"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "uuid-dashed",
+      "query": {
+        "text": "^01234567-89ab-cdef-0123-456789abcdef$",
+        "field": "all",
+        "fields": ["uuid"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": false,
+      "compatible": false
+    },
+    {
+      "name": "custom-name-projection",
+      "query": {
+        "text": "^Public:Delta$",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": false,
+      "compatible": false
+    },
+    {
+      "name": "individual-tag-projection",
+      "query": {
+        "text": "^Work,Blue$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": true,
+      "officialExpected": false,
+      "compatible": false
+    },
+    {
+      "name": "empty-field-selection",
+      "query": {
+        "text": "one",
+        "field": "all",
+        "fields": [],
+        "regex": false,
+        "caseSensitive": false,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "Work,Blue",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          }
+        ]
+      },
+      "group": {
+        "name": "",
+        "path": "Root\nSame\n"
+      },
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    }
+  ]
+}

@@ -1,4 +1,14 @@
-# Combined search field scopes118–120 (development, unverified)
+# Combined search field scopes118–120 (bounded composite verified)
+
+Bounded103–129 composite verification is complete. See
+[ADVANCED-SEARCH-VERIFICATION.md](ADVANCED-SEARCH-VERIFICATION.md) for exact frozen
+source/receipts,1061 distinct frontend tests,1405 fully exercised non-provider
+native tests,24 actual-component scenes and68 official search cases with11
+explicit differences. One full verify remains red; source-matched continuation
+is recorded separately. Native WebView/platform and full official search remain
+open. The scope lists below record the implemented and exercised design; their
+original preparation requirements are historical, not outstanding product gates.
+No broad TODO is checked.
 
 The advanced-search dialog can explicitly combine its existing public field
 scopes. The existing exclusive selector and all-fields default remain available.
@@ -15,8 +25,7 @@ public scopes, then applies its existing text inversion once to the whole match.
 
 Each selected scope retains its existing text projection. Title/username/URL/
 notes/group name/path are independent candidates; UUID retains separate raw and
-validated uppercase compact candidates. Custom fields and tags retain the
-existing scope projections. Selected scopes are never concatenated together,
+validated uppercase compact candidates. The127–129 overlay uses separate public custom values and own/inherited tags. Selected scopes are never concatenated together,
 so regex anchors and phrases cannot match across their boundaries. This does
 not claim complete official per-tag/per-custom-value/field-name semantics.
 The default legacy all-fields projection is unchanged.
@@ -66,17 +75,18 @@ The mode button uses the dialog's existing compact toggle row and aria-pressed;
 the explanatory text uses settings-note. No CSS declarations, metrics, palette,
 font, theme aliases or replacement choice primitive are added.
 
-## Pending combined verification
+## Verified combined scope
 
-The sole verifier should cover actual prepared predicates and useEntryFilter for
-OR/inversion, isolated anchors/phrases, UUID/group path mixtures, zero/one/many
-selections, empty/invalid regex and unchanged legacy queries. Exercise strict
-normalization, array ownership, caller fallback and actual settings/native reload,
-including old config, null/invalid/unknown/duplicate/empty selections. Preserve
-the existing named-search assertions while supplying new draft bindings/imports.
-Inspect actual dialog/RadioGroup mode switch, keyboard focus/checkbox toggles,
-Apply/Cancel/Load/Save/Reset/Clear and external settings during a mounted draft.
-Include original single-mode consumers and three themes/two locales1280/320px.
-Run one103–126 combined gate with the test-isolation repair when integrated;
-Root does not run product checks or formatting. Native WebView, full official
-SearchParameters and platform performance remain open; no broad TODO is checked.
+Actual prepared predicates and useEntryFilter tests cover OR/inversion, isolated
+anchors/phrases, UUID/group path mixtures, zero/one/many selections, empty/invalid
+regex and unchanged legacy queries. Strict normalization, array ownership,
+caller fallback and frontend/native reload cover old config and null/invalid/
+unknown/duplicate/empty selections. Complete named-search fixtures retain their
+existing assertions with the required draft bindings/imports.
+
+Actual dialog/RadioGroup checks cover mode switches, keyboard focus/checkbox
+toggles, Apply/Cancel/Load/Save/Reset/Clear and external settings during a mounted
+draft. Original single-mode consumers and three themes/two locales1280/320px are
+included. One103–129 gate plus affected continuation includes the test-isolation
+repair. Native WebView, full official SearchParameters and platform performance
+remain open; no broad TODO is checked.

@@ -1,0 +1,54 @@
+{
+  "receipt": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\receipt.json",
+    "sha256": "262206df0cb15bb59d7873ca3abf7c26cf618a9e249f0a480a5a6f7ef35435b8"
+  },
+  "createdAt": "2026-12-01T19:56:32.077Z",
+  "cases": 20,
+  "parsers": 15,
+  "compatible": 18,
+  "differences": ["custom-protected-difference", "custom-linked-difference"],
+  "library": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-library.dll",
+    "sha256": "fd8d1a905c61405530e2800c6945ac1c13ac0ccd8319231568019315c6e988b0"
+  },
+  "source": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\oracle.cs",
+    "sha256": "661e8fba3990e7d535055cc5117e2b40eafe7c07621cc4da47c602a863544558"
+  },
+  "executable": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\oracle.exe",
+    "sha256": "dcb8b30c13293c1df07722a7d8ef9fd3cd2326c5a52a063f0bcc2810741a84b5"
+  },
+  "input": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\input.json",
+    "sha256": "3a02a022c0ddf81ca0e123617fc2e623e8823abb5f5ffce45c470dae97372176"
+  },
+  "output": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\output.json",
+    "sha256": "c9ec9af2d92ecead2a6e6015e96294dd9a2aa463e0901183c22e187a5857362f"
+  },
+  "compileLog": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\compile.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "runLog": {
+    "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\advanced-search-103-129-official-20261202-v1\\run.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "officialSources": [
+    {
+      "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePassLib\\PwGroup.Search.cs",
+      "sha256": "ec2741f60e02dd1e04b5ba4c966d8194ab300f7824f08c48a8923f1756897734"
+    },
+    {
+      "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePassLib\\PwDefs.cs",
+      "sha256": "f001e953267196364b51b65db229d174f5d0a7c06206d363ee7afd1f62e30aa6"
+    },
+    {
+      "path": "B:\\Program\\Project\\Open\\SecPivot\\.workbuddy\\todo-verification\\xml-official-source\\KeePass2.x-VS2022\\KeePassLib\\Utility\\StrUtil.cs",
+      "sha256": "4571a3385350b5241b09cfe4af63d13161b58e0ecd8feb008c76f6adda5fbc79"
+    }
+  ],
+  "boundary": "Actual original DLL public SearchEntries and StrUtil.SplitSearchTerms; synthetic public field keys plus protected synthetic sentinel values, no user vault/provider/clipboard/OS input. Native expected results and parser vectors fixed independently. Budget limits and internal/empty-name domain exclusions remain explicit differences. Existing 18-vector and 30-vector source/receipts retained separately. Protected/linked public-value exclusions are explicit differences; group tags are tested via the original complete ancestry search."
+}

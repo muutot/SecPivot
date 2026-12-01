@@ -1,0 +1,1460 @@
+{
+  "cases": [
+    {
+      "name": "custom-value",
+      "query": {
+        "text": "Delta",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "custom-name",
+      "query": {
+        "text": "Public",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "custom-name-value",
+      "query": {
+        "text": "^Public:Delta$",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "custom-public-empty",
+      "query": {
+        "text": "^$",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "custom-protected-difference",
+      "query": {
+        "text": "synthetic-private-value",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "custom-linked-difference",
+      "query": {
+        "text": "synthetic-alias-value",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "custom-phrase-isolation",
+      "query": {
+        "text": "\"one two\"",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "First",
+            "value": "one"
+          },
+          {
+            "name": "Second",
+            "value": "two"
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["First", "one", false],
+        ["Second", "two", false]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "custom-value-and",
+      "query": {
+        "text": "one two -missing",
+        "field": "all",
+        "fields": ["custom"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "First",
+            "value": "one"
+          },
+          {
+            "name": "Second",
+            "value": "two"
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["First", "one", false],
+        ["Second", "two", false]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-one",
+      "query": {
+        "text": "^Work$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-joined-anchor",
+      "query": {
+        "text": "^Work,Blue$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "tags-cross-phrase",
+      "query": {
+        "text": "\"Work Blue\"",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "tags-and",
+      "query": {
+        "text": "Work Blue",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-negative",
+      "query": {
+        "text": "Work -Blue",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "tags-root",
+      "query": {
+        "text": "^RootTag$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-parent",
+      "query": {
+        "text": "^ParentTag$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-space-value",
+      "query": {
+        "text": "^two words$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-normalized-punctuation",
+      "query": {
+        "text": "^a.b.c$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "tags-empty",
+      "query": {
+        "text": "^$",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "",
+        "tagNames": [],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "tags-case-sensitive",
+      "query": {
+        "text": "work",
+        "field": "all",
+        "fields": ["tags"],
+        "regex": false,
+        "caseSensitive": true,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "mixed-custom-tags",
+      "query": {
+        "text": "Delta RootTag Blue -missing",
+        "field": "all",
+        "fields": ["custom", "tags"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "",
+        "notes": "",
+        "url": "",
+        "tags": "Work,Blue,a,b;c,two words",
+        "tagNames": ["Work", "Blue", "a,b;c", "two words"],
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty public",
+            "value": ""
+          },
+          {
+            "name": "Private",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "linkedFields": {
+          "version": 1,
+          "links": [
+            {
+              "name": "Linked alias",
+              "target": {
+                "kind": "field",
+                "name": "Password"
+              }
+            }
+          ]
+        },
+        "stringFieldNames": ["Empty public", "Linked alias", "Private", "Public", "Title"]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["Public", "Delta", false],
+        ["Empty public", "", false],
+        ["Private", "synthetic-private-value", true],
+        ["Linked alias", "synthetic-alias-value", true]
+      ],
+      "group": {
+        "name": "Parent",
+        "path": "Root\nParent",
+        "tags": ["RootTag", "ParentTag"]
+      },
+      "rootTags": ["RootTag"],
+      "parentTags": ["ParentTag"],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    }
+  ],
+  "parsers": [
+    {
+      "text": "",
+      "tokens": []
+    },
+    {
+      "text": " \t\r\n",
+      "tokens": []
+    },
+    {
+      "text": "one two\tthree\rfour\nfive",
+      "tokens": ["one", "two", "three", "four", "five"]
+    },
+    {
+      "text": "one two three",
+      "tokens": ["one two three"]
+    },
+    {
+      "text": "\"\" \"one two\"",
+      "tokens": ["one two"]
+    },
+    {
+      "text": "ab\" cd\"ef \"unclosed rest",
+      "tokens": ["ab cdef", "unclosed rest"]
+    },
+    {
+      "text": "\" leading trailing \"",
+      "tokens": [" leading trailing "]
+    },
+    {
+      "text": "\"a\"\"b\" \\path",
+      "tokens": ["ab", "\\path"]
+    },
+    {
+      "text": "- -- -one \"-two three\"",
+      "tokens": ["-", "--", "-one", "-two three"]
+    },
+    {
+      "text": "-😀 😀",
+      "tokens": ["-😀", "😀"]
+    },
+    {
+      "text": "one\\\"two three",
+      "tokens": ["one\\two three"]
+    },
+    {
+      "text": "one\u000b two\fthree",
+      "tokens": ["one\u000b", "two\fthree"]
+    },
+    {
+      "text": "\"a\tb\rc\nd\"",
+      "tokens": ["a\tb\rc\nd"]
+    },
+    {
+      "text": "\"\"\"\"",
+      "tokens": []
+    },
+    {
+      "text": "x\" \"\" \"y",
+      "tokens": ["x  y"]
+    }
+  ]
+}

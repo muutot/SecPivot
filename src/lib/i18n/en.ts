@@ -1243,8 +1243,10 @@ export const en: Record<I18nKey, string> = {
   "search.fieldNotes": "Notes",
   "search.fieldTags": "Tags",
   "search.fieldCustom": "Custom field values",
-  "search.customValuesNote": "Match each public custom value independently. Protected or linked values are excluded; use Field names to search names.",
-  "search.tagValuesNote": "Match each entry tag and inherited group tag independently. Phrases cannot cross tag boundaries.",
+  "search.customValuesNote":
+    "Match each public custom value independently. Protected or linked values are excluded; use Field names to search names.",
+  "search.tagValuesNote":
+    "Match each entry tag and inherited group tag independently. Phrases cannot cross tag boundaries.",
   "search.selectAllScopes": "Select all scopes",
   "search.defaultScopes": "Default scopes",
   "search.clearScopes": "Clear selection",
@@ -1262,10 +1264,13 @@ export const en: Record<I18nKey, string> = {
   "search.inputLimitInvalid": "Keyword and tag conditions allow up to 4096 characters each and cannot contain NUL.",
   "search.fieldNamesNote": "Search original standard names (for example, UserName) and visible custom field names. Internal metadata names are excluded.",
   "search.multipleFields": "Combine field scopes",
-  "search.multipleFieldsNote": "Match any selected field scope. With none selected, a nonempty keyword matches nothing before inversion; other filters still apply.",
+  "search.multipleFieldsNote":
+    "Match any selected field scope. With none selected, a nonempty keyword matches nothing before inversion; other filters still apply.",
   "search.matchAllTerms": "Match all terms",
-  "search.termsNote": 'Combine words across selected scopes, quote phrases ("work account"), or exclude terms (-old). Regular expressions use the whole pattern.',
-  "search.termsInvalid": "Term search allows up to 4096 characters and 128 terms, without NUL characters. Invalid input matches nothing, including inverted searches.",
+  "search.termsNote":
+    'Combine words across selected scopes, quote phrases ("work account"), or exclude terms (-old). Regular expressions use the whole pattern.',
+  "search.termsInvalid":
+    "Term search allows up to 4096 characters and 128 terms, without NUL characters. Invalid input matches nothing, including inverted searches.",
   "search.title": "Advanced search",
   "search.desc": "Filter the current view with combined conditions; invalid regex matches nothing",
   "search.scope": "Field scope",

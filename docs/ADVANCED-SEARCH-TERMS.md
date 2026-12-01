@@ -1,4 +1,14 @@
-# Quoted and negative search terms121–123 (development, unverified)
+# Quoted and negative search terms121–123 (bounded composite verified)
+
+Bounded103–129 composite verification is complete. See
+[ADVANCED-SEARCH-VERIFICATION.md](ADVANCED-SEARCH-VERIFICATION.md) for exact frozen
+source/receipts,1061 distinct frontend tests,1405 fully exercised non-provider
+native tests,24 actual-component scenes and68 official search cases with11
+explicit differences. One full verify remains red; source-matched continuation
+is recorded separately. Native WebView/platform and full official search remain
+open. The scope lists below record the implemented and exercised design; their
+original preparation requirements are historical, not outstanding product gates.
+No broad TODO is checked.
 
 Match all terms adds an explicit advanced-search mode for words, quoted phrases
 and negative terms. It defaults false, retaining legacy literal/regex behavior.
@@ -24,8 +34,7 @@ even if the saved matchAllTerms flag is true.
 
 When term mode uses legacy all, it expands the six original public scopes into
 independent candidates; quoted phrases cannot bridge title/username/URL/notes
-boundaries. Explicit selections override field. Tags/custom retain the existing
-scope projections rather than full official per-tag/per-custom-string semantics.
+boundaries. Explicit selections override field. The127–129 overlay uses independent public custom values and individual inherited tags.
 UUID preserves raw and validated uppercase compact candidates, and selected
 group paths retain root/newline behavior. Password/history/dereference reads
 and complete .NET collation remain outside this implementation.
@@ -51,23 +60,24 @@ Regex disables this toggle while preserving its dormant flag for later use.
 The existing settings-note explains phrases/negative terms; its warn variant
 shows budget/input refusal. No CSS, dimensions, fonts, tokens or new primitive
 are added. Shared RadioGroup/default public scope constants retain ownership.
-Actual keyboard, three-theme and320px behavior is pending the sole verifier.
+Actual keyboard, three-theme and320px component checks pass in the composite.
 
-## Pending combined evidence
+## Verified combined scope
 
-This work is scheduled with field-name matching in the103–126 unified batch.
-Independent custom/tag candidates are a later127–129 development overlay; see
-ADVANCED-SEARCH-VALUE-BOUNDARIES.md for the change to the original projection above.
-The sole verifier should compare the independent official term helper with an
-explicit corpus: four separators, NBSP/other whitespace, empty/adjacent/unclosed
-quotes, concatenated quoted segments, literal backslashes, lone/double/quoted
-hyphens, supplementary characters and leading/trailing quoted spaces. Execute
-actual prepared matching for cross-scope AND/negative absence, phrase boundaries,
-case/UUID/group paths, empty selections/terms, one global inversion and unchanged
-regex/legacy behavior. Cover4096/4097 units,128/129 terms and NUL refusal with
-inversion, expiry/favorite/tag/quality and group admission still enforced.
-Verify strict old/new frontend/native configuration reload, Save/Load/Apply/
-Cancel/Reset/Clear and no automatic text/tag persistence. Preserve full existing
-handler bodies/assertions when adding matchAllTerms and helper import seams.
-No broad TODO is checked; actual native WebView, complete official search and
-performance under large real vaults remain open.
+This work is covered with field-name matching in the103–129 composite.
+Independent custom/tag candidates are the verified127–129 overlay; see
+ADVANCED-SEARCH-VALUE-BOUNDARIES.md for the change to the original projection.
+The independent official term helper corpus covers four separators, NBSP/other
+whitespace, empty/adjacent/unclosed quotes, concatenated quoted segments, literal
+backslashes, lone/double/quoted hyphens, supplementary characters and leading/
+trailing quoted spaces.
+
+Actual prepared matching covers cross-scope AND/negative absence, phrase
+boundaries, case/UUID/group paths, empty selections/terms, one global inversion
+and unchanged regex/legacy behavior. Tests cover4096/4097 units,128/129 terms
+and NUL refusal with inversion, with expiry/favorite/tag/quality and group
+admission still enforced. Frontend/native checks exercise strict old/new reload,
+Save/Load/Apply/Cancel/Reset/Clear and automatic text/tag omission. Complete
+handler bodies and original assertions retain the required matchAllTerms/import
+bindings. No broad TODO is checked; native WebView, complete official search
+and performance under large real vaults remain open.

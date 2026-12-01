@@ -1,3 +1,13 @@
+Advanced-search103–129 bounded composite verification is complete; see
+docs/ADVANCED-SEARCH-VERIFICATION.md for frozen source and retained failures.
+1061 distinct frontend tests,1405 fully exercised non-provider native tests,
+24 actual-component scenes and68 official search cases (57 agree/11 differences)
+are covered. All13 worker guards pass in the ordinary parallel suite; production
+CPU/queue behavior is unproved. One full verify remains red;27 final stages have
+source-matched success evidence. Tag delimiter/trim round-trip, hidden-value/full
+.NET/SprEngine and native WebView/platform limits remain open. No broad TODO is
+checked. Earlier103–129 preparation notes describe the now-exercised scope.
+
 Recent/text 97–102 bounded composite verification: frontend 1013, 1399 fully
 exercised non-provider native tests, 11 new native groups and 36 actual-component
 scenarios. Official casing 84 retains 18 explicit differences. The only full

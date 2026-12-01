@@ -1,0 +1,1725 @@
+{
+  "cases": [
+    {
+      "name": "terms-and",
+      "query": {
+        "text": "one two",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-negative-absent",
+      "query": {
+        "text": "one -missing",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-negative-present",
+      "query": {
+        "text": "one -two",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "terms-only-negative",
+      "query": {
+        "text": "-missing",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-quoted-cross-boundary",
+      "query": {
+        "text": "\"one two\"",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "terms-empty",
+      "query": {
+        "text": "\"\"",
+        "field": "all",
+        "fields": [],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-empty-selection-positive",
+      "query": {
+        "text": "one",
+        "field": "all",
+        "fields": [],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "terms-empty-selection-negative",
+      "query": {
+        "text": "-one",
+        "field": "all",
+        "fields": [],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-lone-hyphen",
+      "query": {
+        "text": "-",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "-",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [["Title", "-", false]],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-double-hyphen",
+      "query": {
+        "text": "--",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-quoted-negative",
+      "query": {
+        "text": "\"-two\"",
+        "field": "all",
+        "fields": ["title", "notes"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "terms-unclosed",
+      "query": {
+        "text": "\"one two",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one two",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [["Title", "one two", false]],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-literal-nbsp",
+      "query": {
+        "text": "one two",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one two",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [["Title", "one two", false]],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-literal-backslash",
+      "query": {
+        "text": "a\\b",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "a\\b",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [["Title", "a\\b", false]],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-preserved-spaces",
+      "query": {
+        "text": "\" one \"",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": " one ",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [["Title", " one ", false]],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-supplementary",
+      "query": {
+        "text": "😀 -missing",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "😀",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [["Title", "😀", false]],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-case-sensitive",
+      "query": {
+        "text": "ONE",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": true,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "terms-regex-precedence",
+      "query": {
+        "text": "^one$",
+        "field": "all",
+        "fields": ["title"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "terms-budget-4097",
+      "query": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        [
+          "Title",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          false
+        ]
+      ],
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "terms-budget-129",
+      "query": {
+        "text": "one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one one",
+        "field": "all",
+        "fields": ["title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "names-password-present",
+      "query": {
+        "text": "^Password$",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "names-empty-protected",
+      "query": {
+        "text": "^Empty protected$",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "names-linked",
+      "query": {
+        "text": "^Linked alias$",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "names-values-excluded",
+      "query": {
+        "text": "synthetic-private-password",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "names-phrase-isolation",
+      "query": {
+        "text": "\"Title UserName\"",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "names-and",
+      "query": {
+        "text": "Title UserName",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "names-mixed-and",
+      "query": {
+        "text": "Title one -missing",
+        "field": "all",
+        "fields": ["fieldNames", "title"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": [
+          "Empty protected",
+          "Linked alias",
+          "Notes",
+          "Password",
+          "Public",
+          "Title",
+          "URL",
+          "UserName"
+        ]
+      },
+      "strings": [
+        ["Title", "one", false],
+        ["UserName", "Beta", false],
+        ["Notes", "two", false],
+        ["URL", "https://public.invalid", false],
+        ["Password", "synthetic-private-password", true],
+        ["Public", "Delta", false],
+        ["Empty protected", "", true],
+        ["Linked alias", "synthetic-private-alias", true]
+      ],
+      "nativeExpected": true,
+      "officialExpected": true,
+      "compatible": true
+    },
+    {
+      "name": "names-authoritative-empty",
+      "query": {
+        "text": "Title",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": false,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": []
+      },
+      "strings": [],
+      "nativeExpected": false,
+      "officialExpected": false,
+      "compatible": true
+    },
+    {
+      "name": "names-internal-difference",
+      "query": {
+        "text": "^SecPivot.Favorite$",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": []
+      },
+      "strings": [["SecPivot.Favorite", "true", false]],
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    },
+    {
+      "name": "names-empty-key-difference",
+      "query": {
+        "text": "^$",
+        "field": "all",
+        "fields": ["fieldNames"],
+        "regex": true,
+        "caseSensitive": false,
+        "matchAllTerms": true,
+        "exclude": false
+      },
+      "entry": {
+        "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+        "title": "one",
+        "username": "Beta",
+        "notes": "two",
+        "url": "https://public.invalid",
+        "tags": "",
+        "customFields": [
+          {
+            "name": "Public",
+            "value": "Delta"
+          },
+          {
+            "name": "Empty protected",
+            "value": "",
+            "protected": true
+          },
+          {
+            "name": "Linked alias",
+            "value": "",
+            "protected": true
+          }
+        ],
+        "stringFieldNames": []
+      },
+      "strings": [["", "", false]],
+      "nativeExpected": false,
+      "officialExpected": true,
+      "compatible": false
+    }
+  ],
+  "parsers": [
+    {
+      "text": "",
+      "tokens": []
+    },
+    {
+      "text": " \t\r\n",
+      "tokens": []
+    },
+    {
+      "text": "one two\tthree\rfour\nfive",
+      "tokens": ["one", "two", "three", "four", "five"]
+    },
+    {
+      "text": "one two three",
+      "tokens": ["one two three"]
+    },
+    {
+      "text": "\"\" \"one two\"",
+      "tokens": ["one two"]
+    },
+    {
+      "text": "ab\" cd\"ef \"unclosed rest",
+      "tokens": ["ab cdef", "unclosed rest"]
+    },
+    {
+      "text": "\" leading trailing \"",
+      "tokens": [" leading trailing "]
+    },
+    {
+      "text": "\"a\"\"b\" \\path",
+      "tokens": ["ab", "\\path"]
+    },
+    {
+      "text": "- -- -one \"-two three\"",
+      "tokens": ["-", "--", "-one", "-two three"]
+    },
+    {
+      "text": "-😀 😀",
+      "tokens": ["-😀", "😀"]
+    },
+    {
+      "text": "one\\\"two three",
+      "tokens": ["one\\two three"]
+    },
+    {
+      "text": "one\u000b two\fthree",
+      "tokens": ["one\u000b", "two\fthree"]
+    },
+    {
+      "text": "\"a\tb\rc\nd\"",
+      "tokens": ["a\tb\rc\nd"]
+    },
+    {
+      "text": "\"\"\"\"",
+      "tokens": []
+    },
+    {
+      "text": "x\" \"\" \"y",
+      "tokens": ["x  y"]
+    }
+  ]
+}

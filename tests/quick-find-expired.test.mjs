@@ -20,6 +20,8 @@ globalThis.__TAURI_INTERNALS__ = {
 const { appSettings, normalizeSettings, DEFAULT_GENERAL_SETTINGS } =
   await import("../src/lib/services/settings.ts");
 const { prepareAdvancedSearch } = await import("../src/lib/utils/entry-search.ts");
+const { buildSearchGroupPathIndex, buildSearchGroupTagIndex } =
+  await import("../src/lib/utils/tree.ts");
 after(() => appSettings.destroy());
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -56,7 +58,10 @@ function fixture(t) {
     Date: SearchDate,
     require(name) {
       if (name === "svelte/internal/client") return client;
-      if (name === "$lib/utils/entry-search") return { prepareAdvancedSearch };
+      if (name === "$lib/utils/entry-search")
+        return { prepareAdvancedSearch: (query) => prepareAdvancedSearch(query, NOW) };
+      if (name === "$lib/utils/tree")
+        return { buildSearchGroupPathIndex, buildSearchGroupTagIndex };
       throw new Error("Unexpected compiled import " + name);
     },
   });
@@ -142,11 +147,28 @@ test("blank browsing and advanced expiration searches remain independent", (t) =
     exclude: false,
     onlyExpired: true,
   });
-  assert.deepEqual([...f.ids()], ["future", "legacy-expired"]);
+  assert.deepEqual([...f.ids()], ["past", "boundary", "offset", "legacy-expired"]);
   f.enabled(false);
-  assert.deepEqual([...f.ids()], ["future", "legacy-expired"]);
+  assert.deepEqual([...f.ids()], ["past", "boundary", "offset", "legacy-expired"]);
   f.advanced({ text: "boundary", field: "title", regex: false, exclude: false });
   assert.deepEqual([...f.ids()], ["boundary"]);
+  // Legacy snapshots without a date still use their existing expiry flags.
+  f.replace({
+    root: {
+      uuid: "root",
+      enableSearching: true,
+      children: [],
+      entries: [row("future", { expired: true }), row("legacy-expired", { expired: true })],
+    },
+  });
+  f.advanced({
+    text: "synthetic",
+    field: "title",
+    regex: false,
+    exclude: false,
+    onlyExpired: true,
+  });
+  assert.deepEqual([...f.ids()], ["future", "legacy-expired"]);
 });
 test("search-disabled groups and replacement/close boundaries keep their existing semantics", (t) => {
   const f = fixture(t);

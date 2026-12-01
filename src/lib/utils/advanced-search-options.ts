@@ -48,14 +48,13 @@ export function normalizeSearchOptions(
   const hasField = typeof source.field === "string" && FIELDS.has(source.field);
   const fields = Object.hasOwn(source, "fields")
     ? normalizeSearchFieldSelection(source.fields)
-    : hasField ? undefined : normalizeSearchFieldSelection(base.fields);
+    : hasField
+      ? undefined
+      : normalizeSearchFieldSelection(base.fields);
   const bool = (key: Exclude<keyof LastUsedSearchOptions, "field" | "fields">): boolean =>
     typeof source[key] === "boolean" ? (source[key] as boolean) : base[key];
   return {
-    field:
-      hasField
-        ? (source.field as SearchFieldScope)
-        : base.field,
+    field: hasField ? (source.field as SearchFieldScope) : base.field,
     ...(fields === undefined ? {} : { fields }),
     regex: bool("regex"),
     matchAllTerms: bool("matchAllTerms"),

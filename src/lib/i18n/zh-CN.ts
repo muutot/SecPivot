@@ -1164,7 +1164,8 @@ export const zhCN = {
   "search.fieldNotes": "备注",
   "search.fieldTags": "标签",
   "search.fieldCustom": "自定义字段值",
-  "search.customValuesNote": "分别匹配每个公开自定义字段值，不检索受保护或关联值；搜索名称请选“字段名称”。",
+  "search.customValuesNote":
+    "分别匹配每个公开自定义字段值，不检索受保护或关联值；搜索名称请选“字段名称”。",
   "search.tagValuesNote": "分别匹配条目标签及继承的分组标签，短语不会跨标签匹配。",
   "search.selectAllScopes": "全选范围",
   "search.defaultScopes": "默认范围",
@@ -1183,10 +1184,13 @@ export const zhCN = {
   "search.inputLimitInvalid": "关键词和标签条件各最多 4096 个字符，且不能包含 NUL。",
   "search.fieldNamesNote": "搜索原始标准字段名称（如 UserName）及可见自定义字段名称，不包含内部元数据名称。",
   "search.multipleFields": "组合字段范围",
-  "search.multipleFieldsNote": "匹配任一选中的字段范围。未选范围时，非空关键词在反选前不匹配条目；其他筛选条件仍生效。",
+  "search.multipleFieldsNote":
+    "匹配任一选中的字段范围。未选范围时，非空关键词在反选前不匹配条目；其他筛选条件仍生效。",
   "search.matchAllTerms": "匹配全部词项",
-  "search.termsNote": '在所选范围中组合词项，用引号保留短语（"工作账户"），或用负词排除（-旧）。正则使用完整表达式。',
-  "search.termsInvalid": "词项搜索最多允许 4096 个字符、128 个词项，且不能包含空字符。无效输入不匹配条目，反选也不例外。",
+  "search.termsNote":
+    '在所选范围中组合词项，用引号保留短语（"工作账户"），或用负词排除（-旧）。正则使用完整表达式。',
+  "search.termsInvalid":
+    "词项搜索最多允许 4096 个字符、128 个词项，且不能包含空字符。无效输入不匹配条目，反选也不例外。",
   "search.title": "高级搜索",
   "search.desc": "组合条件过滤当前视图；正则非法时视为不匹配",
   "search.scope": "字段范围",

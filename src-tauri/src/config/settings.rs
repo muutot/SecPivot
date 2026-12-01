@@ -1910,7 +1910,9 @@ fn valid_search_field(field: &str) -> bool {
 fn normalize_search_fields(fields: &mut Option<Vec<String>>) {
     if let Some(fields) = fields {
         let mut seen = HashSet::new();
-        fields.retain(|field| field != "all" && valid_search_field(field) && seen.insert(field.clone()));
+        fields.retain(|field| {
+            field != "all" && valid_search_field(field) && seen.insert(field.clone())
+        });
     }
 }
 
