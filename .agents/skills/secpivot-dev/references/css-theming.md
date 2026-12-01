@@ -1,3 +1,9 @@
+Recent-database97-99 development (unverified): General composes the shared
+card/heading/row/note, numeric TextField and action Button with the existing96px
+numeric wrapper. Welcome adds a field Button below recent rows and a bounded
+240px/32vh scroll wrapper with the existing6px gap/scrollbar token. Row chrome,
+palette and tokens remain; actual themes/narrow preview is pending.
+
 Display fonts94-96 development (unverified): --font-standard contains the
 unchanged original root stack, and --font-password defaults to existing
 --font-mono. Three password size/weight/style tokens apply only when the document

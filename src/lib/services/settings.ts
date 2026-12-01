@@ -258,6 +258,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   showAdvAutoTypeCommands: false,
   autoTypeCtxFlags: DEFAULT_AUTOTYPE_CTX_FLAGS,
   recentFiles: [],
+  recentFilesMax: RECENT_FILES_MAX,
   recentFileNames: {},
   windowWidth: 1100,
   windowHeight: 720,
@@ -483,17 +484,26 @@ function validHex(value: string, fallback: string): string {
   return typeof value === "string" && (value === "" || isHexColor(value)) ? value : fallback;
 }
 
+/** Compact configurable capacity; invalid values preserve a valid caller fallback. */
+export function normalizeRecentFilesMax(value: unknown, fallback = RECENT_FILES_MAX): number {
+  const valid = (candidate: unknown): candidate is number =>
+    typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 0 && candidate <= 100;
+  return valid(value) ? value : valid(fallback) ? fallback : RECENT_FILES_MAX;
+}
+
 /** Trim, dedup (keep first occurrence), and cap the recent-files list. */
-export function normalizeRecentFiles(files: unknown): string[] {
-  if (!Array.isArray(files)) return [];
+export function normalizeRecentFiles(files: unknown, maxItemCount = RECENT_FILES_MAX): string[] {
+  const capacity = normalizeRecentFilesMax(maxItemCount);
+  if (!Array.isArray(files) || capacity === 0) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const file of files) {
-    const trimmed = String(file).trim();
+    if (typeof file !== "string") continue;
+    const trimmed = file.trim();
     if (!trimmed || seen.has(trimmed)) continue;
     seen.add(trimmed);
     out.push(trimmed);
-    if (out.length >= RECENT_FILES_MAX) break;
+    if (out.length >= capacity) break;
   }
   return out;
 }
@@ -980,7 +990,8 @@ export function normalizeSettings(
     g.showGroupSeparators,
     fallback.general.listGrouping,
   );
-  const recentFiles = normalizeRecentFiles(g.recentFiles);
+  const recentFilesMax = normalizeRecentFilesMax(g.recentFilesMax, fallback.general.recentFilesMax);
+  const recentFiles = normalizeRecentFiles(g.recentFiles, recentFilesMax);
   const general: GeneralSettings = {
     ...fallback.general,
     ...(typeof g === "object" ? g : {}),
@@ -1295,6 +1306,7 @@ export function normalizeSettings(
         ? ((g as unknown as Record<string, unknown>).copyUrlsInsteadOfOpening as boolean)
         : (fallback.general.copyUrlsInsteadOfOpening ?? false),
     entryColumns: normalizeEntryColumns(g.entryColumns, fallback.general.entryColumns),
+    recentFilesMax,
     recentFiles,
     recentFileNames: normalizeRecentFileNames(g.recentFileNames, recentFiles),
     language:
@@ -1860,13 +1872,18 @@ export const appSettings: AppSettingsStore = {
   },
 
   updateGeneral(key, value): void {
-    settings.update((s) => ({
-      ...s,
-      general: {
+    settings.update((s) => {
+      const general = {
         ...s.general,
         [key]: key === "savedSearches" ? normalizeSavedSearches(value as SavedSearch[]) : value,
-      },
-    }));
+      };
+      if (key === "recentFilesMax" || key === "recentFiles" || key === "recentFileNames") {
+        general.recentFilesMax = normalizeRecentFilesMax(general.recentFilesMax, s.general.recentFilesMax);
+        general.recentFiles = normalizeRecentFiles(general.recentFiles, general.recentFilesMax);
+        general.recentFileNames = normalizeRecentFileNames(general.recentFileNames, general.recentFiles);
+      }
+      return { ...s, general };
+    });
     schedulePersist();
   },
 

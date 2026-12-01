@@ -1,3 +1,9 @@
+Recent-database97-99 development (unverified): RecentFilesSettings.svelte owns
+the General numeric draft/count/clear card. VaultWelcome composes the shared
+Clear button; both update the same recentFiles store field. services/settings.ts
+owns capacity/atomic path-name normalization; vault.ts's rememberRecent uses it.
+No native command/module is added. See docs/RECENT-DATABASE-SETTINGS.md.
+
 Display fonts94-96 development (unverified): utils/display-font.ts reuses
 attachment font normalization/family mapping and owns compact UI overrides.
 settings/DisplayFontSettings.svelte composes shared controls for standard/password

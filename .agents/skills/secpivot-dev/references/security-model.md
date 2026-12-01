@@ -1,3 +1,10 @@
+Recent-database97-99 development (unverified): capacity/clear affect configured
+recent paths/names only. They never delete vault files, read/forget credentials,
+release provider grants, change sessions or master keys. Zero disables future
+recent additions while preserving remember-last independently. This is not
+complete history erasure; disk write/provider/runtime evidence is pending.
+See docs/RECENT-DATABASE-SETTINGS.md.
+
 Display fonts94-96 development (unverified): only nonsecret font flags,
 family codes and compact numeric sizes persist. Family mapping reuses code-owned
 local CSS stacks, with no arbitrary font URL/CSS or network font fetch. Password

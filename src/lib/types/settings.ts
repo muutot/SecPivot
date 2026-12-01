@@ -353,6 +353,8 @@ export interface GeneralSettings {
   showAdvAutoTypeCommands: boolean;
   /** Supported AceAutoTypeCtxFlags; title mandatory, password column excluded. */
   autoTypeCtxFlags: number;
+  /** Recent database capacity; zero disables recording. */
+  recentFilesMax: number;
   recentFiles: string[];
   /** Readable display names for recent-file paths without a usable file name (Android content URIs). */
   recentFileNames: Record<string, string>;

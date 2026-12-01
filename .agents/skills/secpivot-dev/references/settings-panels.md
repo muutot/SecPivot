@@ -1,3 +1,11 @@
+Recent-database97-99 development (unverified): General adds RecentFilesSettings
+after Remember last. The numeric0-100 draft persists only valid integers; invalid
+drafts use the shared warning note. Count/Clear reflects actual retained paths.
+External replacement refreshes draft; Welcome uses the shared field Button for
+Clear and existing busy state outside a bounded list scroll wrapper. No control
+CSS/token is added. Unified visual and
+persistence verification remains pending; see docs/RECENT-DATABASE-SETTINGS.md.
+
 Display fonts94-96 development (unverified): Appearance Layout adds two
 independent DisplayFontSettings cards before existing density/size controls.
 Each reuses setting-card/heading/row, Select, Toggle, fixed nonsecret text sample

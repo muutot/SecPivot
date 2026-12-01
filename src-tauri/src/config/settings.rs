@@ -514,6 +514,8 @@ pub struct GeneralSettings {
     /// Supported AceAutoTypeCtxFlags; the password column is excluded.
     #[serde(deserialize_with = "deserialize_autotype_ctx_flags")]
     pub auto_type_ctx_flags: u32,
+    /// KeePass AceMru.MaxItemCount; zero disables recent database recording.
+    pub recent_files_max: i32,
     pub recent_files: Vec<String>,
     /// Display names for recent entries whose path has no readable file name
     /// (Android `content://` document URIs). Keyed by the recent-file path.
@@ -674,6 +676,7 @@ impl Default for GeneralSettings {
             show_import_status_dialog: false,
             show_adv_auto_type_commands: false,
             auto_type_ctx_flags: DEFAULT_AUTOTYPE_CTX_FLAGS,
+            recent_files_max: RECENT_FILES_MAX as i32,
             recent_files: Vec::new(),
             recent_file_names: std::collections::HashMap::new(),
             window_width: 1100,
@@ -1986,12 +1989,14 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         normalize_url_overrides(std::mem::take(&mut config.integration.custom_overrides));
 
     let recent = std::mem::take(&mut config.general.recent_files);
+    config.general.recent_files_max =
+        clamp_i32(config.general.recent_files_max, 0, 100, RECENT_FILES_MAX as i32);
     let mut seen = std::collections::HashSet::new();
     config.general.recent_files = recent
         .into_iter()
         .map(|p| p.trim().to_owned())
         .filter(|p| !p.is_empty() && seen.insert(p.clone()))
-        .take(RECENT_FILES_MAX)
+        .take(config.general.recent_files_max as usize)
         .collect();
 
     let recent_set: std::collections::HashSet<String> =
