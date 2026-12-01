@@ -25,9 +25,51 @@ export function attachMenuKeyboard(
   let restore = true;
   let restoringFocus = false;
   let closing = false;
+  let prefix = "";
+  let prefixUntil = 0;
+  let prefixMenu: HTMLElement | null = null;
+
+  function clearPrefix(): void {
+    prefix = "";
+    prefixUntil = 0;
+    prefixMenu = null;
+  }
+
+  function typeahead(event: KeyboardEvent): boolean {
+    const chars = Array.from(event.key);
+    if (chars.length !== 1 || /[\p{C}\s]/u.test(event.key)) return false;
+    const target = event.target as HTMLElement;
+    const menu = target.closest<HTMLElement>('[role="menu"]');
+    if (!menu) return false;
+    const rows = menuItems(menu);
+    if (!rows.length) return false;
+    const now = performance.now();
+    const letter = event.key.normalize("NFC").toLocaleLowerCase();
+    const continuing = prefixMenu === menu && now < prefixUntil;
+    prefix = continuing && prefix.length + letter.length <= 128 ? prefix + letter : letter;
+    prefixUntil = now + 750;
+    prefixMenu = menu;
+    const repeated = prefix.length % letter.length === 0
+      && prefix === letter.repeat(prefix.length / letter.length);
+    const query = repeated ? letter : prefix;
+    const current = rows.indexOf(target.closest<HTMLButtonElement>(ITEM_SELECTOR)!);
+    const start = continuing && !repeated && current >= 0 ? current : (current + 1) % rows.length;
+    for (let offset = 0; offset < rows.length; offset++) {
+      const row = rows[(start + offset) % rows.length];
+      const label = (row.querySelector<HTMLElement>(".label")?.textContent ?? row.textContent ?? "")
+        .trimStart().normalize("NFC").toLocaleLowerCase();
+      if (label.startsWith(query)) {
+        focusMenuItem(row);
+        break;
+      }
+    }
+    // Even unmatched printable input belongs to this menu, not page shortcuts.
+    return true;
+  }
 
   function requestClose(): void {
     if (closing) return;
+    clearPrefix();
     closing = true;
     close();
   }
@@ -57,6 +99,7 @@ export function attachMenuKeyboard(
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (navigateSubmenu?.(event)) {
+      clearPrefix();
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -69,12 +112,19 @@ export function attachMenuKeyboard(
       return;
     }
     if (event.key === "Enter" || event.key === " ") {
+      clearPrefix();
       // Native buttons still activate; page bubble shortcuts cannot also run.
+      event.stopPropagation();
+      return;
+    }
+    if (typeahead(event)) {
+      event.preventDefault();
       event.stopPropagation();
       return;
     }
     if (!["ArrowDown", "ArrowUp", "Home", "End", "ArrowLeft", "ArrowRight"].includes(event.key))
       return;
+    clearPrefix();
     event.preventDefault();
     event.stopPropagation();
     const target = event.target as HTMLElement;
@@ -101,7 +151,12 @@ export function attachMenuKeyboard(
   }
 
   function focusOutside(event: FocusEvent): void {
-    if (restoringFocus || root.contains(event.target as Node)) return;
+    if (restoringFocus) return;
+    if (root.contains(event.target as Node)) {
+      if (prefixMenu && (event.target as HTMLElement).closest('[role="menu"]') !== prefixMenu)
+        clearPrefix();
+      return;
+    }
     restore = false;
     requestClose();
   }
@@ -112,6 +167,7 @@ export function attachMenuKeyboard(
   focusMenuItem(menuItems(root)[0] ?? root);
   doc.addEventListener("focusin", focusOutside);
   return () => {
+    clearPrefix();
     doc.removeEventListener("keydown", keydown, true);
     doc.removeEventListener("click", clickOutside);
     doc.removeEventListener("focusin", focusOutside);

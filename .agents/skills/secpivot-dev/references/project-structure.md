@@ -1,3 +1,10 @@
+Menu150 development (unverified): menu-keyboard.ts owns finite transient label
+typeahead for the current menu level, with750ms/128-unit prefix admission and
+repeat-letter cycling. It focuses only enabled matching rows and never dispatches;
+Space/Enter, IME/modifier refusal and existing shell ownership remain. No CSS,
+settings or IPC; actual combined evidence awaits the sole verifier. See
+docs/MENU-TYPEAHEAD.md.
+
 Context-menu149 development (unverified): optional separatorBefore renders a
 noninteractive per-level divider, omitted before the first row. Profile Open
 actions follow the official Find/Open separation. Keys/dispatch exclude separators;
