@@ -1,10 +1,17 @@
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
 # SecPivot 未完成项 / 待决策项
 
 Auto-Type transforms100–102 development adds u/upper/l/lower and base64-dec/hex-dec through the existing one-pass native compiler. Unicode casing is locale-independent; strict decoders require UTF-8. Results remain terminal escaped text with shared budgets and no extra HOTP consumption. Existing password-reference metadata and replay guards stay connected. Combined native/official/actual-editor-hint verification is pending; see `docs/AUTOTYPE-TEXT-DECODERS.md`. No broad TODO is checked.
 
 Recent-database97–99 development adds general.recentFilesMax (default12,0–100), atomic retained-path/name pruning and General/Welcome clear actions. Successful open/create/save-as uses saved capacity; existing remote/transient document exclusions remain. No file, credential or session is deleted. Combined persistence/actual-component/theme/narrow verification is pending; see `docs/RECENT-DATABASE-SETTINGS.md`. No broad TODO is checked.
 
-Standard/password fonts94-96 development is connected: independent general.standardFont/passwordFont overrides, compact local families/sizes/styles, existing settings persistence and actual document bootstrap. Password-type/revealed master/entry/protected fields, detail/table/history masks share presentation markers without reading extra secrets. Combined persistence, computed-font/theme/narrow and platform verification remains pending; see `docs/DISPLAY-FONT-SETTINGS.md`. No broad TODO is checked.
+Standard/password fonts94-96 development is connected: independent general.standardFont/passwordFont overrides, compact local families/sizes/styles, existing settings persistence and actual document bootstrap. Password-type/revealed master/entry/protected fields, detail/table/history masks share presentation markers without reading extra secrets. Combined persistence and computed-font/theme/narrow synthetic verification passed; native WebView/platform and full AceFont remain open. See `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md`. No broad TODO is checked.
 
 Password-reference91–93 combined verification is complete for the bounded implementation: frontend1000,1386 fully executed non-provider native tests, replay29, options38/30, official42 and actual components30. Two credential test invocations are opt-out, with only three empty-path refusals exercised; live provider round-trip is not proven. One full attempt and affected continuation retain the initial failures; see `docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md`. The earlier development paragraph is historical; real platform/full-client limits stay open and no broad TODO is checked.
 

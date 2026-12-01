@@ -11,7 +11,14 @@ related updateGeneral keys prune paths/names together. rememberRecent uses the
 saved capacity. No IPC or vault schema change; save/load coverage is pending.
 See docs/RECENT-DATABASE-SETTINGS.md for fallback and platform limits.
 
-Display fonts94-96 development (unverified): general.standardFont and
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
+Display fonts94-96 implementation: general.standardFont and
 passwordFont use DisplayFont{enabled,family,size,bold,italic}, with independent
 false/default/0/false/false defaults in TS/Rust. Strict booleans, code-owned
 families and zero/8-20px normalization use the existing settings save/load path.

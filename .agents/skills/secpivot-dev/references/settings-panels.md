@@ -12,7 +12,14 @@ Clear and existing busy state outside a bounded list scroll wrapper. No control
 CSS/token is added. Unified visual and
 persistence verification remains pending; see docs/RECENT-DATABASE-SETTINGS.md.
 
-Display fonts94-96 development (unverified): Appearance Layout adds two
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
+Display fonts94-96 implementation: Appearance Layout adds two
 independent DisplayFontSettings cards before existing density/size controls.
 Each reuses setting-card/heading/row, Select, Toggle, fixed nonsecret text sample
 and action Button; no new scoped CSS. Disabled overrides retain choices, Reset

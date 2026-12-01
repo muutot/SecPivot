@@ -10,14 +10,21 @@ Clear button; both update the same recentFiles store field. services/settings.ts
 owns capacity/atomic path-name normalization; vault.ts's rememberRecent uses it.
 No native command/module is added. See docs/RECENT-DATABASE-SETTINGS.md.
 
-Display fonts94-96 development (unverified): utils/display-font.ts reuses
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
+Display fonts94-96 implementation: utils/display-font.ts reuses
 attachment font normalization/family mapping and owns compact UI overrides.
 settings/DisplayFontSettings.svelte composes shared controls for standard/password
 cards in Appearance Layout; services/settings-bootstrap.ts applies both through
 the existing subscription. TextField has an explicit passwordFont presentation
 flag retained during reveal; master/editor/detail/table/history password nodes
 share its marker. Domain data, OTP/code/attachment font ownership stays unchanged.
-See docs/DISPLAY-FONT-SETTINGS.md; combined verification is pending.
+See docs/DISPLAY-FONT-SETTINGS.md and its verification report for bounded evidence.
 
 Password-reference91–93 bounded verification is complete. The final changes
 include new native/frontend/replay coverage, an equivalent prompt Clippy fix

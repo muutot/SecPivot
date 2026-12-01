@@ -1,3 +1,10 @@
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command

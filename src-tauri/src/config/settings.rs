@@ -137,7 +137,13 @@ pub struct DisplayFont {
 
 impl Default for DisplayFont {
     fn default() -> Self {
-        Self { enabled: false, family: "default".into(), size: 0, bold: false, italic: false }
+        Self {
+            enabled: false,
+            family: "default".into(),
+            size: 0,
+            bold: false,
+            italic: false,
+        }
     }
 }
 
@@ -1942,11 +1948,16 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         *preset = normalize_colors(std::mem::take(preset));
     }
     config.general.font_sizes.base = clamp_i32(config.general.font_sizes.base, 11, 20, 14);
-    for font in [&mut config.general.standard_font, &mut config.general.password_font] {
+    for font in [
+        &mut config.general.standard_font,
+        &mut config.general.password_font,
+    ] {
         if !matches!(font.family.as_str(), "default" | "mono" | "sans" | "serif") {
             font.family = "default".into();
         }
-        if font.size != 0 && !(8..=20).contains(&font.size) { font.size = 0; }
+        if font.size != 0 && !(8..=20).contains(&font.size) {
+            font.size = 0;
+        }
     }
     config.general.data_editor_font.family = match config.general.data_editor_font.family.as_str() {
         "default" | "mono" | "sans" | "serif" => config.general.data_editor_font.family,

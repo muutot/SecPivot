@@ -1,4 +1,4 @@
-# Standard and password fonts94–96 (development, unverified)
+# Standard and password fonts94–96
 
 The Appearance Layout page adds independent standard and password font settings.
 They map the purpose of KeePass UI.StandardFont/UI.PasswordFont, including the
@@ -53,19 +53,21 @@ new scoped CSS or spacing/palette changes. Code, OTP and attachment typography
 continue through their original font settings. Font changes do not rewrite any
 stored entry or attachment bytes.
 
-## Required combined evidence
+## Combined evidence and limits
 
-The sole verifier must exercise both old-config defaults and enabled/disabled
+The sole verifier exercised both old-config defaults and enabled/disabled
 save/load, strict normalizer fallbacks, invalid families/sizes/types, independent
-reset and no aliasing between font objects. Execute the actual document bootstrap
+reset and no aliasing between font objects. Coverage executes the actual document bootstrap
 and utility, including setting changes, stale-token removal and standard-size
-precedence. Inspect actual shared font cards and password fields/cells in three
-themes, two languages and1280/320px. Verify computed font properties against
+precedence. Actual shared font cards and password fields/cells were inspected in three
+themes, two languages and1280/320px. The checks verify computed font properties against
 scoped mono rules, masking/reveal continuity and ordinary code/attachment defaults.
-Include existing settings/secret-lifetime regressions and the unified gate.
+Existing settings/secret-lifetime regressions and the27-stage composite gate are covered.
+See `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md` for source hashes, original
+failures and the uncovered continuation; this was not a green single full run.
 
 Native font installation/glyph availability, real Windows/WebView/mobile,
 arbitrary family names, point/unit/underline/strikeout/DPI and full AceFont client
 serialization remain outside this implementation. No broad TODO is checked from
-the presence of these settings. Development and formatting are still pending the
-designated verifier; the main thread has not run product checks.
+the presence of these settings. The main thread developed and integrated;
+all product checks were run by the designated verifier.

@@ -5,6 +5,151 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization() {
+    let default = serde_json::json!({"enabled":false,"family":"default","size":0,"bold":false,"italic":false});
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    for old in [r#"{}"#, r#"{"general":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let config = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(config.general.standard_font).unwrap(),
+            default
+        );
+        assert_eq!(
+            serde_json::to_value(config.general.password_font).unwrap(),
+            default
+        );
+    }
+    for key in ["standardFont", "passwordFont"] {
+        for (field, invalid) in [
+            ("enabled", serde_json::json!("true")),
+            ("bold", serde_json::json!(1)),
+            ("italic", serde_json::Value::Null),
+            ("family", serde_json::json!([])),
+            ("size", serde_json::json!("18")),
+            ("size", serde_json::json!(8.5)),
+        ] {
+            let mut font = serde_json::Map::new();
+            font.insert(field.into(), invalid);
+            let mut general = serde_json::Map::new();
+            general.insert(key.into(), serde_json::Value::Object(font));
+            assert!(
+                serde_json::from_value::<GeneralSettings>(serde_json::Value::Object(general))
+                    .is_err()
+            );
+        }
+    }
+    for family in [
+        "default",
+        "mono",
+        "sans",
+        "serif",
+        "Arial",
+        "url(https://invalid.example/font)",
+    ] {
+        for size in [0, -1, 7, 8, 9, 12, 19, 20, 21, 32] {
+            let mut config = AppConfig::default();
+            for font in [
+                &mut config.general.standard_font,
+                &mut config.general.password_font,
+            ] {
+                font.enabled = true;
+                font.family = family.into();
+                font.size = size;
+                font.bold = true;
+                font.italic = true;
+            }
+            let config = normalize_config(config);
+            for font in [config.general.standard_font, config.general.password_font] {
+                assert_eq!(
+                    font.family,
+                    if matches!(family, "default" | "mono" | "sans" | "serif") {
+                        family
+                    } else {
+                        "default"
+                    }
+                );
+                assert_eq!(
+                    font.size,
+                    if size == 0 || (8..=20).contains(&size) {
+                        size
+                    } else {
+                        0
+                    }
+                );
+                assert!(font.enabled && font.bold && font.italic);
+            }
+        }
+    }
+}
+
+#[test]
+fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
+    let dir = TempDir::new().unwrap();
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    let standard = DisplayFont {
+        enabled: true,
+        family: "serif".into(),
+        size: 18,
+        bold: true,
+        italic: true,
+    };
+    let password = DisplayFont {
+        enabled: true,
+        family: "sans".into(),
+        size: 20,
+        bold: false,
+        italic: false,
+    };
+    let mut config = store.get().unwrap();
+    config.general.standard_font = standard.clone();
+    config.general.password_font = password.clone();
+    config.general.data_editor_font.size = 32;
+    store.set(config).unwrap();
+    let read = || {
+        ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap()
+    };
+    let same = |a: DisplayFont, b: &DisplayFont| {
+        assert_eq!(
+            serde_json::to_value(a).unwrap(),
+            serde_json::to_value(b).unwrap()
+        )
+    };
+    same(read().general.standard_font, &standard);
+    same(read().general.password_font, &password);
+    let mut config = read();
+    config.general.standard_font.enabled = false;
+    store.set(config).unwrap();
+    same(
+        read().general.standard_font,
+        &DisplayFont {
+            enabled: false,
+            ..standard.clone()
+        },
+    );
+    same(read().general.password_font, &password);
+    let mut config = read();
+    config.general.standard_font = DisplayFont::default();
+    store.set(config).unwrap();
+    same(read().general.standard_font, &DisplayFont::default());
+    same(read().general.password_font, &password);
+    let mut config = read();
+    config.general.standard_font = standard.clone();
+    config.general.password_font = DisplayFont::default();
+    store.set(config).unwrap();
+    same(read().general.standard_font, &standard);
+    same(read().general.password_font, &DisplayFont::default());
+    assert_eq!(read().general.data_editor_font.size, 32);
+}
+
+#[test]
 fn password_reference_confirmation_defaults_strict_types_and_fresh_saved_policy() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

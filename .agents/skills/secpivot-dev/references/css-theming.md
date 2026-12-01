@@ -9,7 +9,14 @@ numeric wrapper. Welcome adds a field Button below recent rows and a bounded
 240px/32vh scroll wrapper with the existing6px gap/scrollbar token. Row chrome,
 palette and tokens remain; actual themes/narrow preview is pending.
 
-Display fonts94-96 development (unverified): --font-standard contains the
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
+Display fonts94-96 implementation: --font-standard contains the
 unchanged original root stack, and --font-password defaults to existing
 --font-mono. Three password size/weight/style tokens apply only when the document
 password-font attribute enables marked text nodes. The input/textarea/span

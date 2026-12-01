@@ -1251,7 +1251,9 @@
         label={slider.label}
         description={slider.description}
         value={s.general.fontSizes[slider.key]}
-        disabled={slider.key === "base" && general.standardFont.enabled && general.standardFont.size > 0}
+        disabled={slider.key === "base" &&
+          general.standardFont.enabled &&
+          general.standardFont.size > 0}
         valueLabel={`${s.general.fontSizes[slider.key]}px`}
         min={slider.min}
         max={slider.max}

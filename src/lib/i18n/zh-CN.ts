@@ -1244,9 +1244,11 @@ export const zhCN = {
   "settings.previewWordWrapDesc":
     "在内存附件预览中将长行折到下一行；关闭后可横向滚动，不修改附件字节。",
   "settings.standardFont": "标准字体",
-  "settings.standardFontDesc": "自定义本机界面字体与样式。指定字号会覆盖基础字号滑块，关闭或重置后恢复；其他密度字号独立保留。",
+  "settings.standardFontDesc":
+    "自定义本机界面字体与样式。指定字号会覆盖基础字号滑块，关闭或重置后恢复；其他密度字号独立保留。",
   "settings.passwordFont": "密码字体",
-  "settings.passwordFontDesc": "独立设置密码输入、已显示的密码列及密码遮蔽文字的本机字体。默认字号跟随界面基础字号，代码和附件字体独立保留。",
+  "settings.passwordFontDesc":
+    "独立设置密码输入、已显示的密码列及密码遮蔽文字的本机字体。默认字号跟随界面基础字号，代码和附件字体独立保留。",
   "settings.useCustomFont": "使用自定义字体",
   "settings.fontFamilyDefault": "应用默认字体",
   "settings.fontSample": "字体示例",

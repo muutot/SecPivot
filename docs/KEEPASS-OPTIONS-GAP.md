@@ -9,12 +9,19 @@ clear actions atomically prune recent paths/names without touching vault files
 or credentials. Combined verification is pending; full official connection-info
 semantics remain open. See `docs/RECENT-DATABASE-SETTINGS.md`.
 
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
 Standard/password fonts94-96 development overlays the older font-size-only gap.
 Both independent saved overrides now apply local family, compact pixel size and
 bold/italic through the actual bootstrap/password nodes. Default-disabled/reset
 restores original typography and density. Full AceFont/installed-font/unit/DPI
-support and combined runtime/theme verification remain open; see
-`docs/DISPLAY-FONT-SETTINGS.md`.
+support and native WebView/platform verification remain open. Combined synthetic
+runtime/theme evidence passed; see `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md`.
 
 Password-reference91–93 has bounded combined evidence: frontend1000, replay29,
 1386 fully exercised non-provider native tests, official42 and actual-component30.

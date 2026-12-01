@@ -23,7 +23,12 @@ export function applySettingsToDocument(): void {
 
   const root = document.documentElement;
   root.dataset.theme = s.general.theme;
-  const baseSize = applyDisplayFonts(root, s.general.standardFont, s.general.passwordFont, s.general.fontSizes.base);
+  const baseSize = applyDisplayFonts(
+    root,
+    s.general.standardFont,
+    s.general.passwordFont,
+    s.general.fontSizes.base,
+  );
   root.style.setProperty("--font-size-base", `${baseSize}px`);
   root.style.setProperty("--font-size-secondary", `${s.general.fontSizes.secondary}px`);
   root.style.setProperty("--font-size-cardTitle", `${s.general.fontSizes.cardTitle}px`);

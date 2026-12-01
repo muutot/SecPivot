@@ -12,7 +12,14 @@ recent additions while preserving remember-last independently. This is not
 complete history erasure; disk write/provider/runtime evidence is pending.
 See docs/RECENT-DATABASE-SETTINGS.md.
 
-Display fonts94-96 development (unverified): only nonsecret font flags,
+Display fonts94-96 combined verification is complete for the bounded local-font
+implementation: frontend1006,1388 fully exercised non-provider native tests,
+replay29, options38/30 and24 actual-component theme/locale/width cases. Two
+credential entries are default opt-out; native WebView and complete AceFont
+remain open. One full attempt and uncovered continuation retain initial failures;
+see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
+
+Display fonts94-96 implementation: only nonsecret font flags,
 family codes and compact numeric sizes persist. Family mapping reuses code-owned
 local CSS stacks, with no arbitrary font URL/CSS or network font fetch. Password
 presentation markers never add reads, reveal plaintext, change masks, write the

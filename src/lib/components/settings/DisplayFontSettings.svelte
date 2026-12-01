@@ -11,7 +11,9 @@
   let { kind }: { kind: "standardFont" | "passwordFont" } = $props();
   const lang = $derived($appSettings.general.language);
   const font = $derived($appSettings.general[kind]);
-  const title = $derived(t(lang, kind === "standardFont" ? "settings.standardFont" : "settings.passwordFont"));
+  const title = $derived(
+    t(lang, kind === "standardFont" ? "settings.standardFont" : "settings.passwordFont"),
+  );
   const sizeOptions = $derived([
     { value: 0, label: t(lang, "settings.previewFontDefault") },
     ...Array.from({ length: 13 }, (_, index) => ({ value: index + 8, label: `${index + 8}px` })),
@@ -26,52 +28,75 @@
     <span class="setting-icon"><AppIcon name="keyboard" size={17} /></span>
     <div>
       <strong>{title}</strong>
-      <p>{t(lang, kind === "standardFont" ? "settings.standardFontDesc" : "settings.passwordFontDesc")}</p>
+      <p>
+        {t(
+          lang,
+          kind === "standardFont" ? "settings.standardFontDesc" : "settings.passwordFontDesc",
+        )}
+      </p>
     </div>
   </div>
   <div class="setting-row">
     <span class="settings-label">{t(lang, "settings.useCustomFont")}</span>
-    <Toggle checked={font.enabled} ariaLabel={`${title}: ${t(lang, "settings.useCustomFont")}`}
-      onchange={(value) => change("enabled", value)} />
+    <Toggle
+      checked={font.enabled}
+      ariaLabel={`${title}: ${t(lang, "settings.useCustomFont")}`}
+      onchange={(value) => change("enabled", value)}
+    />
   </div>
   {#if font.enabled}
     <div class="setting-row">
       <span class="settings-label">{t(lang, "settings.previewFontFamily")}</span>
-      <Select value={font.family} ariaLabel={`${title}: ${t(lang, "settings.previewFontFamily")}`}
+      <Select
+        value={font.family}
+        ariaLabel={`${title}: ${t(lang, "settings.previewFontFamily")}`}
         options={[
           { value: "default", label: t(lang, "settings.fontFamilyDefault") },
           { value: "mono", label: t(lang, "settings.previewFontMono") },
           { value: "sans", label: t(lang, "settings.previewFontSans") },
           { value: "serif", label: t(lang, "settings.previewFontSerif") },
         ]}
-        onchange={(value) => change("family", value as DisplayFont["family"])} />
+        onchange={(value) => change("family", value as DisplayFont["family"])}
+      />
     </div>
     <div class="setting-row">
       <span class="settings-label">{t(lang, "settings.previewFontSize")}</span>
-      <Select value={font.size} options={sizeOptions}
+      <Select
+        value={font.size}
+        options={sizeOptions}
         ariaLabel={`${title}: ${t(lang, "settings.previewFontSize")}`}
-        onchange={(value) => change("size", value)} />
+        onchange={(value) => change("size", value)}
+      />
     </div>
     <div class="setting-row">
       <span class="settings-label">{t(lang, "settings.previewFontBold")}</span>
-      <Toggle checked={font.bold} ariaLabel={`${title}: ${t(lang, "settings.previewFontBold")}`}
-        onchange={(value) => change("bold", value)} />
+      <Toggle
+        checked={font.bold}
+        ariaLabel={`${title}: ${t(lang, "settings.previewFontBold")}`}
+        onchange={(value) => change("bold", value)}
+      />
     </div>
     <div class="setting-row">
       <span class="settings-label">{t(lang, "settings.previewFontItalic")}</span>
-      <Toggle checked={font.italic} ariaLabel={`${title}: ${t(lang, "settings.previewFontItalic")}`}
-        onchange={(value) => change("italic", value)} />
+      <Toggle
+        checked={font.italic}
+        ariaLabel={`${title}: ${t(lang, "settings.previewFontItalic")}`}
+        onchange={(value) => change("italic", value)}
+      />
     </div>
     <div class="setting-row">
       <span
         class:password-font={kind === "passwordFont"}
         style:font-size={kind === "standardFont" ? "var(--font-size-base)" : undefined}
-        aria-label={`${title}: ${t(lang, "settings.fontSample")}`}
-      >AaBbCc 012345 !@#$</span>
+        aria-label={`${title}: ${t(lang, "settings.fontSample")}`}>AaBbCc 012345 !@#$</span
+      >
     </div>
   {/if}
   <div class="setting-row">
-    <Button variant="action" onclick={() => appSettings.updateGeneral(kind, { ...DEFAULT_DISPLAY_FONT })}>
+    <Button
+      variant="action"
+      onclick={() => appSettings.updateGeneral(kind, { ...DEFAULT_DISPLAY_FONT })}
+    >
       {t(lang, "settings.previewFontReset")}
     </Button>
   </div>

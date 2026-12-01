@@ -13,9 +13,10 @@ export function normalizeDisplayFont(
   source: unknown,
   fallback: DisplayFont = DEFAULT_DISPLAY_FONT,
 ): DisplayFont {
-  const value = source && typeof source === "object" && !Array.isArray(source)
-    ? source as Partial<DisplayFont>
-    : {};
+  const value =
+    source && typeof source === "object" && !Array.isArray(source)
+      ? (source as Partial<DisplayFont>)
+      : {};
   const saved = normalizeDataEditorFont(fallback, DEFAULT_DISPLAY_FONT);
   const defaultFont: DisplayFont = {
     ...saved,
@@ -42,7 +43,8 @@ export function applyDisplayFonts(
 ): number {
   standard = normalizeDisplayFont(standard);
   password = normalizeDisplayFont(password);
-  const fallbackSize = Number.isInteger(baseSize) && baseSize >= 11 && baseSize <= 20 ? baseSize : 14;
+  const fallbackSize =
+    Number.isInteger(baseSize) && baseSize >= 11 && baseSize <= 20 ? baseSize : 14;
   const size = standard.enabled && standard.size > 0 ? standard.size : fallbackSize;
   const set = (key: string, value: string | undefined): void => {
     if (value === undefined) root.style.removeProperty(key);
@@ -55,6 +57,9 @@ export function applyDisplayFonts(
   set("--font-password", password.enabled ? displayFontFamily(password.family) : undefined);
   set("--font-password-size", password.enabled ? `${password.size || size}px` : undefined);
   set("--font-password-weight", password.enabled ? (password.bold ? "700" : "400") : undefined);
-  set("--font-password-style", password.enabled ? (password.italic ? "italic" : "normal") : undefined);
+  set(
+    "--font-password-style",
+    password.enabled ? (password.italic ? "italic" : "normal") : undefined,
+  );
   return size;
 }
