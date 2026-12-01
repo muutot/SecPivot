@@ -12,6 +12,7 @@
   import AppIcon from "$lib/components/AppIcon.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
   import Feedback from "$lib/components/templates/form/Feedback.svelte";
+  import { isVaultOpenCancelled } from "$lib/utils/vault-open-cancelled";
   import { MasterKeyAttempts, type MasterKeyAttempt } from "$lib/utils/master-key-attempts";
 
   interface Props {
@@ -57,9 +58,10 @@
   });
 
   function failedUnlock(attempt: MasterKeyAttempt, failure: unknown, submitted = true): void {
-    const result = openAttempts.finish(attempt, submitted);
+    const cancelled = isVaultOpenCancelled(failure);
+    const result = openAttempts.finish(attempt, submitted && !cancelled);
     if (!result) return;
-    error = String(failure);
+    error = cancelled ? "" : String(failure);
     if (result.exhausted) {
       attemptsExhausted = true;
       password = "";

@@ -261,6 +261,9 @@ export const zhCN = {
   "table.sortCycle": "点击排序,按住拖动调整顺序",
   "table.reorderOnly": "按住拖动调整顺序",
   "table.resizeColumn": "调整列宽",
+  "settings.showDbOpenUnkVerDialog": "确认较新的数据库版本",
+  "settings.showDbOpenUnkVerDialogDesc":
+    "打开较新的 KDBX 次版本前询问。关闭此项不会启用不支持的格式，也不会增加较新版本的保存能力。",
   "settings.optimizeForScreenReader": "优化读屏体验",
   "settings.optimizeForScreenReaderDesc":
     "条目按固定页呈现，提供明确的操作名称与键盘导航。Windows 检测到系统读屏器时也会自动启用。",

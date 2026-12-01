@@ -10,6 +10,7 @@ use crate::vault;
 use crate::vault::{RemoteMode, VaultOpenResult, VaultSession, VaultSessions};
 use std::path::PathBuf;
 use std::sync::Mutex;
+use tauri::Manager;
 use zeroize::Zeroize;
 // ---------------------------------------------------------------------------
 // Remote vault commands
@@ -40,10 +41,12 @@ pub(crate) async fn open_remote_vault(
     config: tauri::State<'_, ConfigStore>,
     profile: String,
     key: String,
-    mut password: VaultPassword,
+    password: VaultPassword,
     keyfile: Option<String>,
     mode: String,
 ) -> Result<VaultOpenResult, String> {
+    let guard = super::vault_open::OpenGuard::capture(&vaults, &session)?;
+    let origin = guard.origin();
     let (profile_path, cfg) = config.remote_profile(&profile)?;
     let storage = make_storage(&cfg)?;
     let mode = RemoteMode::parse(&mode)?;
@@ -51,40 +54,49 @@ pub(crate) async fn open_remote_vault(
     let backup_count = cfg.backup_count.clamp(0, 10) as usize;
     let backup_template = normalize_backup_template(&cfg.backup_template);
     let keyfile_path = keyfile.map(PathBuf::from);
-    let local_dir_for_network = local_dir.clone();
-    let storage_for_network = storage.clone();
-    let backup_template_for_network = backup_template.clone();
-    let _persistence = match vaults.acquire_persistence_async().await {
-        Ok(permit) => permit,
-        Err(error) => {
-            password.zeroize();
-            return Err(error);
-        }
-    };
-    // Network download, KDF and parse run without the session lock, off the
-    // async worker thread: the remote transport blocks on its own runtime, which
-    // panics on a runtime worker (the command future would abort and the
-    // invoke would never resolve — the UI would stay on "正在加载…").
-    // The password owns its wipe guard from argument deserialization, including
-    // preflight errors, cancelled futures and a blocking-task panic (JoinError).
-    let (prepared, password) = tauri::async_runtime::spawn_blocking(move || {
-        let result = vault::prepare_remote_open(
-            storage_for_network,
-            &key,
-            &password,
-            keyfile_path.as_deref(),
-            mode,
-            &local_dir_for_network,
-            backup_count,
-            &backup_template_for_network,
-        );
-        (result, password)
+    let storage_for_read = storage.clone();
+    let (key, file) = tauri::async_runtime::spawn_blocking(move || {
+        let key = crate::remote::backup::validate_remote_key(&key)?;
+        let data = storage_for_read
+            .get(&key)
+            .map_err(|e| format!("下载远程文件失败: {e}"))?;
+        Ok::<_, String>((key, vault::open_file::CapturedOpenFile::new(data)?))
     })
     .await
-    .map_err(|e| format!("远程打开任务异常: {e}"))?;
+    .map_err(|_| "远程读取任务异常".to_owned())??;
+    let file = super::vault_open::authorize(&app, &config, &vaults, &origin, file).await?;
+    origin.ensure_current(&vaults)?;
+    // No persistence permit spans the prompt. Once the writing worker starts,
+    // it owns the permit until completion even if its caller is abandoned.
+    let persistence = vaults.acquire_persistence_async().await?;
+    origin.ensure_current(&vaults)?;
+    let local_dir_for_work = local_dir.clone();
+    let backup_template_for_work = backup_template.clone();
+    let app_for_work = app.clone();
+    let origin_for_work = origin.clone();
+    let (prepared, password, _persistence) = tauri::async_runtime::spawn_blocking(move || {
+        let registry = app_for_work.state::<VaultSessions>();
+        let result = origin_for_work.ensure_current(&registry).and_then(|()| {
+            vault::prepare_remote_open_captured(
+                file,
+                &key,
+                &password,
+                keyfile_path.as_deref(),
+                mode,
+                &local_dir_for_work,
+                backup_count,
+                &backup_template_for_work,
+                || origin_for_work.ensure_current(&registry),
+            )
+        });
+        (result, password, persistence)
+    })
+    .await
+    .map_err(|_| "远程打开任务异常".to_owned())?;
     let result = match prepared {
         Ok((db, mut keyfile_bytes, key, base_hash)) => {
             let mut active = session.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
+            origin.ensure_current(&vaults)?;
             vaults.open(&mut active, |fresh| {
                 fresh.adopt_remote(
                     db,

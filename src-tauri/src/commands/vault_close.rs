@@ -19,7 +19,7 @@ pub(crate) async fn prompt(
     app: tauri::AppHandle,
     request: ClosePrompt,
 ) -> Result<CloseDecision, String> {
-    let _activity = DialogActivity::new(app.clone());
+    let activity = DialogActivity::new(app.clone());
     let english = app.state::<ConfigStore>().get()?.general.language == "en";
     let (save, discard, cancel, text) = if english {
         (
@@ -56,6 +56,7 @@ pub(crate) async fn prompt(
     }
     let (send, receive) = tokio::sync::oneshot::channel();
     dialog.show_with_result(move |result| {
+        let _activity = activity;
         let _ = send.send(result);
     });
     Ok(decision(
@@ -67,16 +68,29 @@ pub(crate) async fn prompt(
 
 /// Native dialogs borrow focus; they must not trigger focus-loss locking.
 /// The lease can move into a dialog callback and contains no vault data.
+static DIALOG_COUNT: Mutex<usize> = Mutex::new(0);
 pub(crate) struct DialogActivity(tauri::AppHandle);
 impl DialogActivity {
     pub(crate) fn new(app: tauri::AppHandle) -> Self {
-        let _ = app.emit("vault-close-dialog", true);
+        let mut count = DIALOG_COUNT
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if *count == 0 {
+            let _ = app.emit("vault-close-dialog", true);
+        }
+        *count += 1;
         Self(app)
     }
 }
 impl Drop for DialogActivity {
     fn drop(&mut self) {
-        let _ = self.0.emit("vault-close-dialog", false);
+        let mut count = DIALOG_COUNT
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            let _ = self.0.emit("vault-close-dialog", false);
+        }
     }
 }
 

@@ -29,6 +29,7 @@
   import VaultCredentialFields from "$lib/components/VaultCredentialFields.svelte";
   import { formatBytes } from "$lib/utils/format";
   import { passwordRepeatMatches } from "$lib/utils/password-repeat";
+  import { isVaultOpenCancelled } from "$lib/utils/vault-open-cancelled";
   import { MasterKeyAttempts, type MasterKeyAttempt } from "$lib/utils/master-key-attempts";
   import Feedback from "$lib/components/templates/form/Feedback.svelte";
 
@@ -92,9 +93,10 @@
   }
 
   function failedOpen(attempt: MasterKeyAttempt, failure: unknown): void {
-    const result = openAttempts.finish(attempt);
+    const cancelled = isVaultOpenCancelled(failure);
+    const result = openAttempts.finish(attempt, !cancelled);
     if (!result) return;
-    error = String(failure);
+    error = cancelled ? "" : String(failure);
     if (result.exhausted) {
       attemptNotice = `${error}\n${t(lang, "security.masterKeyAttemptsExceeded", { count: result.limit })}`;
       clearCredentialPrompt();

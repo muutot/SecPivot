@@ -4,7 +4,7 @@
 
 use super::helpers::{
     apply_cipher, apply_compression, apply_kdf, build_database_key, classify_open_error,
-    probe_vault_bytes, write_database_bytes,
+    write_database_bytes,
 };
 use super::RemoteMode;
 use crate::remote::backup::{remote_key_basename, validate_remote_key, write_local_copy};
@@ -186,17 +186,23 @@ pub(crate) fn prepare_local_open(
     password: &str,
     keyfile: Option<&Path>,
 ) -> Result<(Database, PreparedKeyfile, [u8; 32]), String> {
+    let file = super::open_file::CapturedOpenFile::local(path)?.authorize(false)?;
+    prepare_local_open_captured(file, password, keyfile, || Ok(()))
+}
+
+/// IPC supplies an exact-byte authorized input; internal callers cannot
+/// silently accept a newer minor without choosing an explicit policy.
+pub(crate) fn prepare_local_open_captured(
+    file: super::open_file::AuthorizedOpenFile,
+    password: &str,
+    keyfile: Option<&Path>,
+    admitted: impl FnOnce() -> Result<(), String>,
+) -> Result<(Database, PreparedKeyfile, [u8; 32]), String> {
     let keyfile_bytes = Zeroizing::new(read_keyfile(keyfile)?);
     let key = build_database_key(password, keyfile_bytes.as_deref())?;
-    let data = super::file_io::read(path, "数据库文件")?;
-    // Reuse the bytes just read: probing from disk again doubles I/O and
-    // peak memory on large vaults.
-    let probe = probe_vault_bytes(&data);
-    if probe.kind == "unknown" {
-        return Err(probe.note);
-    }
-    let db = Database::parse(&data, key).map_err(classify_open_error)?;
-    Ok((db, keyfile_bytes, crate::crypto::sha256_bytes(&data)))
+    let db = Database::parse(file.bytes(), key).map_err(classify_open_error)?;
+    admitted()?;
+    Ok((db, keyfile_bytes, crate::crypto::sha256_bytes(file.bytes())))
 }
 
 /// Lock-free half of `create`: build the database, run the KDF and write the
@@ -237,17 +243,45 @@ pub(crate) fn prepare_remote_open(
     backup_template: &str,
 ) -> Result<PreparedRemote, String> {
     let key = validate_remote_key(key)?;
-    let keyfile_bytes = Zeroizing::new(read_keyfile(keyfile)?);
-    let db_key = build_database_key(password, keyfile_bytes.as_deref())?;
     let data = storage
         .get(&key)
         .map_err(|e| format!("下载远程文件失败: {e}"))?;
-    let db = Database::parse(&data, db_key).map_err(classify_open_error)?;
+    let file = super::open_file::CapturedOpenFile::new(data)?.authorize(false)?;
+    prepare_remote_open_captured(
+        file,
+        &key,
+        password,
+        keyfile,
+        mode,
+        local_dir,
+        backup_count,
+        backup_template,
+        || Ok(()),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn prepare_remote_open_captured(
+    file: super::open_file::AuthorizedOpenFile,
+    key: &str,
+    password: &str,
+    keyfile: Option<&Path>,
+    mode: RemoteMode,
+    local_dir: &Path,
+    backup_count: usize,
+    backup_template: &str,
+    admitted: impl FnOnce() -> Result<(), String>,
+) -> Result<PreparedRemote, String> {
+    let key = validate_remote_key(key)?;
+    let keyfile_bytes = Zeroizing::new(read_keyfile(keyfile)?);
+    let db_key = build_database_key(password, keyfile_bytes.as_deref())?;
+    let db = Database::parse(file.bytes(), db_key).map_err(classify_open_error)?;
+    admitted()?;
     if mode == RemoteMode::SaveLocal {
         write_local_copy(
             local_dir,
             &remote_key_basename(&key),
-            &data,
+            file.bytes(),
             backup_count,
             backup_template,
         )?;
@@ -256,7 +290,7 @@ pub(crate) fn prepare_remote_open(
         db,
         keyfile_bytes,
         key,
-        crate::crypto::sha256_bytes(&data).into(),
+        crate::crypto::sha256_bytes(file.bytes()).into(),
     ))
 }
 

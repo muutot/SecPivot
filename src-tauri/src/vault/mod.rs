@@ -98,6 +98,7 @@ mod master_key_time_tests;
 mod merge;
 #[cfg(test)]
 mod metadata_history_tests;
+pub(crate) mod open_file;
 #[cfg(test)]
 mod options_integration_tests;
 mod persist;
@@ -111,7 +112,6 @@ mod save_status_snapshot_tests;
 mod security;
 mod serialize;
 mod session;
-#[cfg(desktop)]
 mod session_end;
 mod sessions;
 #[cfg(test)]
@@ -126,7 +126,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-#[cfg(desktop)]
 pub(crate) use self::session_end::SessionEndSignal;
 use crate::remote::RemoteStorage;
 
@@ -140,8 +139,8 @@ pub(crate) use self::helpers::{entry_match_urls, kprpc_matches_url, parse_entry_
 pub(crate) use self::hosts::{persist_rpc_write, RpcWriteJob};
 pub(crate) use self::persist::{
     persist_change, persist_remote_merge, persist_remote_refresh, persist_save,
-    persist_save_with_db, prepare_local_create, prepare_local_open, prepare_remote_create,
-    prepare_remote_open, read_keyfile, write_attachment_file, write_csv_file,
+    persist_save_with_db, prepare_local_create, prepare_local_open_captured, prepare_remote_create,
+    prepare_remote_open_captured, read_keyfile, write_attachment_file, write_csv_file,
 };
 
 /// Virtual root group id used by the frontend; maps to the DB root group.

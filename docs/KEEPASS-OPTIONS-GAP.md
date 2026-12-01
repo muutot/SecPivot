@@ -506,3 +506,42 @@ KeePass UI.OptimizeForScreenReader 的默认 false 与系统 SPI_GETSCREENREADER
 Web原生增强采用100条稳定分页，避免窗口虚拟化让读屏缺失离屏条目。保留原列与顺序、选择、拖动、遮蔽/显式显示、原操作和焦点来源守卫；分隔行不计数，跨页中间组仍提供上下文。当前页使用 list/listitem 与原生打开按钮，让原收藏/复制按钮在可访问树中可达。分页状态仅播报条目/选择数量；名称使用已显示标题/分组，未添加密码/OTP实时播报。箭头/Home/End/Quick Find 自动切页，迟到的焦点回复按rows/table/mode/generation拒绝。
 
 这是尚未统一验证的开发结果。真实Narrator/NVDA/WebView、Windows状态更新、Android/TalkBack和大库表现未证明；完整KeePass窗口控件排序/其他表面无障碍仍需独立对照。
+
+# Newer KDBX opening (70–72 development, unverified)
+
+general.showDbOpenUnkVerDialog defaults true in TS/Rust, normalizes only actual
+booleans with the caller fallback, and saves through the existing settings path.
+Local and remote opening flush settings strictly before sending credentials.
+The IPC argument/result shapes remain unchanged. open_file.rs captures owned
+encrypted bytes and classifies the fixed version header before any keyfile/KDF
+work. Only KDBX4 minor>1 needs approval; unsupported versions/signatures still
+fail independently. AuthorizedOpenFile has private fields and is consumed by
+prepare_local_open_captured / prepare_remote_open_captured without another read.
+Internal prepare_* wrappers refuse newer versions instead of silently bypassing
+the native policy. This admission does not normalize the stored database version,
+add save support or force a read-only session. The locked writer accepts4.1 only.
+
+commands/vault_open.rs owns native confirmation and OpenGuard. Session-end
+signals are now platform-independent; active replacement/close/switch invalidates
+an origin even after A→B→A. The command owner separately invalidates abandoned
+work while worker views retain no credentials. Admission repeats after parse,
+before mirror write and under the active mutex before adoption. A remote worker
+owns its persistence permit through completion, returning it with its result so
+the adoption phase stays serialized. No permit spans the user confirmation.
+An already-started mirror write cannot be recalled by cancellation; the gate
+stays owned through that write. A native dialog already shown can remain until
+the user dismisses it after caller cancellation; its state contains no secrets.
+
+VAULT_OPEN_CANCELLED: is recognized as a string or Error message by the shared
+renderer helper. Welcome/LockScreen refund the attempt and show no password-error
+feedback. DialogActivity counts overlapping modal lifetimes and moves its lease
+into actual callbacks/workers, retaining the existing boolean focus-lock event.
+Windows uses MessageBoxW with MB_DEFBUTTON2 because the installed dialog plugin
+does not expose a default button. Non-Windows uses explicit decline/open/cancel
+actions; platform default-focus behavior is still unverified.
+
+This is development evidence only. Config round-trip, real disposable KDBX,
+caller/worker abort, exact-byte mirror, existing credential fixtures, UI previews,
+actual IPC/Windows/WebView/provider and full client semantics remain unverified.
+External reload/remote refresh/merge still use their existing parsers and are
+the next policy integration surface; do not infer coverage from this open path.

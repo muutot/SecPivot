@@ -282,6 +282,9 @@ export const en: Record<I18nKey, string> = {
   "table.sortCycle": "Click to sort, drag to reorder",
   "table.reorderOnly": "Drag to reorder",
   "table.resizeColumn": "Resize column",
+  "settings.showDbOpenUnkVerDialog": "Confirm newer database versions",
+  "settings.showDbOpenUnkVerDialogDesc":
+    "Ask before opening a newer KDBX minor version. Turning this off does not enable unsupported formats or writing newer versions.",
   "settings.optimizeForScreenReader": "Optimize for screen readers",
   "settings.optimizeForScreenReaderDesc":
     "Keep entry pages stable for reading, with named actions and keyboard navigation. Windows also enables this when the system reports an active screen reader.",

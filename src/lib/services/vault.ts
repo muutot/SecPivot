@@ -1119,6 +1119,7 @@ export const vault: VaultStore = {
   async open(path, password, keyfile, label): Promise<VaultState> {
     if (isTauriRuntime()) {
       return topologyQueue.enqueue(async () => {
+        await appSettings.flush(true);
         const result = await backendInvoke<VaultOpenResult>("open_vault", {
           path,
           password,
@@ -1315,7 +1316,7 @@ export const vault: VaultStore = {
   async openRemote(key, password, keyfile, mode): Promise<VaultState> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featRemote");
     return topologyQueue.enqueue(async () => {
-      await appSettings.flush();
+      await appSettings.flush(true);
       const result = await backendInvoke<VaultOpenResult>("open_remote_vault", {
         profile: get(appSettings).activeRemote,
         key,

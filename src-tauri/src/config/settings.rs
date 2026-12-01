@@ -454,6 +454,7 @@ pub struct GeneralSettings {
     pub show_descriptions: bool,
     /// KeePass UI.OptimizeForScreenReader; manual false does not disable detected readers.
     pub optimize_for_screen_reader: bool,
+    pub show_db_open_unk_ver_dialog: bool,
     pub font_sizes: FontSizes,
     pub data_editor_word_wrap: bool,
     pub data_editor_font: DataEditorFont,
@@ -627,6 +628,7 @@ impl Default for GeneralSettings {
             density: DensitySettings::default(),
             show_descriptions: true,
             optimize_for_screen_reader: false,
+            show_db_open_unk_ver_dialog: true,
             font_sizes: FontSizes::default(),
             data_editor_word_wrap: true,
             data_editor_font: DataEditorFont::default(),

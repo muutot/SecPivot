@@ -41,21 +41,36 @@ pub(crate) async fn open_vault(
     password: VaultPassword,
     keyfile: Option<String>,
 ) -> Result<VaultOpenResult, String> {
-    // Slow work (file read, KDF, parse) runs outside the session lock and off
-    // the async worker thread; only the state adoption is locked.
+    let guard = super::vault_open::OpenGuard::capture(&vaults, &session)?;
+    let origin = guard.origin();
     let path_for_work = PathBuf::from(&path);
     let keyfile_path = keyfile.map(PathBuf::from);
-    let path_for_closure = path_for_work.clone();
+    let path_for_read = path_for_work.clone();
+    // Only encrypted bytes enter the read worker; credentials remain owned by
+    // this cancellable future until the native confirmation returns.
+    let file = tauri::async_runtime::spawn_blocking(move || {
+        vault::open_file::CapturedOpenFile::local(&path_for_read)
+    })
+    .await
+    .map_err(|_| vault::open_file::CANCELLED.to_owned())??;
+    let file = super::vault_open::authorize(&app, &config, &vaults, &origin, file).await?;
+    let origin_for_work = origin.clone();
+    let app_for_work = app.clone();
     let (prepared, password) = tauri::async_runtime::spawn_blocking(move || {
-        let result =
-            vault::prepare_local_open(&path_for_closure, &password, keyfile_path.as_deref());
+        let registry = app_for_work.state::<VaultSessions>();
+        let result = origin_for_work.ensure_current(&registry).and_then(|()| {
+            vault::prepare_local_open_captured(file, &password, keyfile_path.as_deref(), || {
+                origin_for_work.ensure_current(&registry)
+            })
+        });
         (result, password)
     })
     .await
-    .map_err(|e| format!("数据库打开任务异常: {e}"))?;
+    .map_err(|_| "数据库打开任务异常".to_owned())?;
     let result = match prepared {
         Ok((db, mut keyfile_bytes, hash)) => {
             let mut active = session.lock().map_err(|_| "数据库锁已损坏".to_owned())?;
+            origin.ensure_current(&vaults)?;
             vaults.open(&mut active, |fresh| {
                 let state = fresh.adopt_local(
                     db,

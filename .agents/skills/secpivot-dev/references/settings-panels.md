@@ -658,3 +658,13 @@ Real Windows/WebView/tray lifecycle remains unverified.
 ## Screen-reader optimization control
 
 Appearance Display reuses SettingToggleCard for general.optimizeForScreenReader (false default), with existing eye icon and bilingual label/description. services/accessibility.ts reports systemActive; when Windows reports a reader, the description explains effective optimization remains enabled even with the manual preference off. The toggle displays/saves only the manual preference and applies through the existing store. Manual mode is available on all platforms; native detection is readonly main-only and null/failed reads retain the prior observation. No alternative settings shell or control CSS is introduced.67–69 actual-component theme/narrow/runtime validation remains pending.
+
+# Version confirmation preference (70–72 development, unverified)
+
+Appearance Display composes the existing SettingToggleCard with a shield icon,
+bilingual label/description and updateGeneral for showDbOpenUnkVerDialog. It
+introduces no CSS, dimensions, theme aliases or separate settings primitives.
+Native confirmation is independent of this settings card and has no persistently
+dismissing checkbox. Windows defaults to No; other platforms expose decline,
+open and cancel. Actual dark/light/custom/narrow cards and native dialog focus,
+layout, keyboard and default-button behavior still require unified validation.

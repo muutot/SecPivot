@@ -1970,3 +1970,42 @@ Fixed25–30 composite evidence covers885 frontend tests (883/885 initially;673 
 ## Accessibility metadata boundaries
 
 The main-only screen_reader_active command reads one system BOOL; it never observes a vault, clipboard, foreground target or user input and never writes system settings. The detector exposes only enabled/systemActive and retains that nonsecret observation in process memory. Disposal guards prevent late reads from updating a later subscription. Stable entry pages reuse current source rows and password visibility/cache policy; changing page or mode clears local reveal/cache and invalidates pending focus. No OTP/password/master-key content is added to live regions or action names. Existing explicitly unhidden values remain controlled by the saved visibility setting; a larger100-entry page is not proof of process erasure, real accessibility tooling or performance.
+
+# Newer KDBX opening (70–72 development, unverified)
+
+general.showDbOpenUnkVerDialog defaults true in TS/Rust, normalizes only actual
+booleans with the caller fallback, and saves through the existing settings path.
+Local and remote opening flush settings strictly before sending credentials.
+The IPC argument/result shapes remain unchanged. open_file.rs captures owned
+encrypted bytes and classifies the fixed version header before any keyfile/KDF
+work. Only KDBX4 minor>1 needs approval; unsupported versions/signatures still
+fail independently. AuthorizedOpenFile has private fields and is consumed by
+prepare_local_open_captured / prepare_remote_open_captured without another read.
+Internal prepare_* wrappers refuse newer versions instead of silently bypassing
+the native policy. This admission does not normalize the stored database version,
+add save support or force a read-only session. The locked writer accepts4.1 only.
+
+commands/vault_open.rs owns native confirmation and OpenGuard. Session-end
+signals are now platform-independent; active replacement/close/switch invalidates
+an origin even after A→B→A. The command owner separately invalidates abandoned
+work while worker views retain no credentials. Admission repeats after parse,
+before mirror write and under the active mutex before adoption. A remote worker
+owns its persistence permit through completion, returning it with its result so
+the adoption phase stays serialized. No permit spans the user confirmation.
+An already-started mirror write cannot be recalled by cancellation; the gate
+stays owned through that write. A native dialog already shown can remain until
+the user dismisses it after caller cancellation; its state contains no secrets.
+
+VAULT_OPEN_CANCELLED: is recognized as a string or Error message by the shared
+renderer helper. Welcome/LockScreen refund the attempt and show no password-error
+feedback. DialogActivity counts overlapping modal lifetimes and moves its lease
+into actual callbacks/workers, retaining the existing boolean focus-lock event.
+Windows uses MessageBoxW with MB_DEFBUTTON2 because the installed dialog plugin
+does not expose a default button. Non-Windows uses explicit decline/open/cancel
+actions; platform default-focus behavior is still unverified.
+
+This is development evidence only. Config round-trip, real disposable KDBX,
+caller/worker abort, exact-byte mirror, existing credential fixtures, UI previews,
+actual IPC/Windows/WebView/provider and full client semantics remain unverified.
+External reload/remote refresh/merge still use their existing parsers and are
+the next policy integration surface; do not infer coverage from this open path.

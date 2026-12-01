@@ -805,3 +805,13 @@ Real Windows/WebView/tray lifecycle remains unverified.
 ## Stable accessibility entry pages
 
 The67–69 theme-token gate reuses SettingToggleCard/Toggle and action Button. EntryTable's small entry-list-pages strip uses existing --border-color, --text-secondary and --font-size-secondary; compact3px/6px padding and4px gap allow wrapping at narrow widths. The entry-title-button resets native chrome to transparent/inherited typography inside the existing title structure, preserving descriptions, columns, density, selection and global focus outline. Effective screen-reader mode renders a stable100-entry list with exposed native actions; normal virtual-window rendering stays on the same rows and styles. No new theme token aliases or palette literals are added. Actual three-theme/320px and accessibility-tree preview is pending unified verification.
+
+# Version confirmation preference (70–72 development, unverified)
+
+Appearance Display composes the existing SettingToggleCard with a shield icon,
+bilingual label/description and updateGeneral for showDbOpenUnkVerDialog. It
+introduces no CSS, dimensions, theme aliases or separate settings primitives.
+Native confirmation is independent of this settings card and has no persistently
+dismissing checkbox. Windows defaults to No; other platforms expose decline,
+open and cancel. Actual dark/light/custom/narrow cards and native dialog focus,
+layout, keyboard and default-button behavior still require unified validation.

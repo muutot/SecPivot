@@ -133,7 +133,6 @@ pub struct VaultSessions {
     inner: Mutex<SessionsInner>,
     persistence: Arc<PersistenceGate>,
     pub(super) closing: std::sync::atomic::AtomicBool,
-    #[cfg(desktop)]
     active_end: super::session_end::SessionEndSignals,
 }
 
@@ -296,7 +295,6 @@ impl VaultSessions {
     /// Observe this active lifetime, with no key/password in observer state.
     /// Caller must hold the active mutex. Callbacks never acquire vault/lifetime
     /// locks and run after the registry and observer mutexes are released.
-    #[cfg(desktop)]
     pub(crate) fn watch_active_end(
         &self,
         callback: impl FnOnce() + Send + 'static,
@@ -506,7 +504,6 @@ impl VaultSessions {
         *active = std::mem::take(fresh);
         inner.active_id = Some(id.clone());
         drop(inner);
-        #[cfg(desktop)]
         self.active_end.finish();
         Ok(VaultOpenResult {
             session_id: id,
@@ -542,7 +539,6 @@ impl VaultSessions {
                 }
             }
             drop(inner);
-            #[cfg(desktop)]
             self.active_end.finish();
             Ok(target)
         } else {
@@ -573,7 +569,6 @@ impl VaultSessions {
         inner.order.clear();
         inner.active_id = None;
         drop(inner);
-        #[cfg(desktop)]
         self.active_end.finish();
         Ok(())
     }
@@ -648,7 +643,6 @@ impl VaultSessions {
         inner.active_id = Some(session_id.to_owned());
         inner.order.retain(|id| id != session_id);
         drop(inner);
-        #[cfg(desktop)]
         self.active_end.finish();
         Ok(state)
     }

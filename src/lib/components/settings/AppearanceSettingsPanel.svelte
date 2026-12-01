@@ -818,6 +818,13 @@
   {/if}
 
   {#if section === "display"}
+    <SettingToggleCard
+      icon="shield"
+      label={t(lang, "settings.showDbOpenUnkVerDialog")}
+      description={t(lang, "settings.showDbOpenUnkVerDialogDesc")}
+      checked={general.showDbOpenUnkVerDialog}
+      onchange={(checked) => change("showDbOpenUnkVerDialog", checked)}
+    />
     <DataEditorSettings />
     <SettingToggleCard
       icon="eye"

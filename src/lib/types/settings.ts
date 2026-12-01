@@ -290,6 +290,8 @@ export interface GeneralSettings {
   entryListShowDerefDataAndRefs: boolean;
   /** KeePass UI.OptimizeForScreenReader; system detection is an independent OR. */
   optimizeForScreenReader: boolean;
+  /** Confirm newer current-major KDBX versions; never enables unsupported formats. */
+  showDbOpenUnkVerDialog: boolean;
   dataEditorWordWrap: boolean;
   dataEditorFont: DataEditorFont;
   fontSizes: {
