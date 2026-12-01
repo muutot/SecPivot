@@ -33,6 +33,14 @@ strict readback/deletion/idempotency assertions; provider errors must fail.
 Password-reference91–93 initial provider failure and affected default opt-out
 remain separately recorded in docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md.
 
+Tests that initialize or submit to the shared Bitwarden domain worker acquire
+`domain_worker_test_guard()` at test entry, before fixture preparation or request
+deadlines. The guard is `cfg(test)` only and prevents the suite's batch and
+deliberate interruption tests from running alongside its official URI oracle.
+Keep the production worker, all assertions and the 100 ms budget unchanged;
+this isolation does not prove production behavior under CPU or queue pressure.
+See docs/BITWARDEN-URI-TEST-ISOLATION.md for callers and verification boundaries.
+
 Current open fixtures preserve complete capture/authorization bodies. A local
 file/probe refusal or remote get refusal before keyfile acquisition must observe
 zero keyfile reads and zero keyfile drops; later failures retain the read-and-wipe

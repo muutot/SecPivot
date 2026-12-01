@@ -19,6 +19,7 @@ fn open(vaults: &VaultSessions, active: &Mutex<VaultSession>, path: &Path) -> St
 }
 #[test]
 fn actual_bitwarden_worker_returns_masked_native_state_and_rejects_extension_override() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let dir = tempfile::tempdir().unwrap();
     let vaults = VaultSessions::default();
     let active = Mutex::new(VaultSession::default());
@@ -54,6 +55,7 @@ fn actual_bitwarden_worker_returns_masked_native_state_and_rejects_extension_ove
 }
 #[test]
 fn bitwarden_completion_can_update_parked_origin_but_never_reopened_or_closed_origin() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let dir = tempfile::tempdir().unwrap();
     let vaults = VaultSessions::default();
     let active = Mutex::new(VaultSession::default());

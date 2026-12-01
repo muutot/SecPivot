@@ -41,6 +41,14 @@ struct DomainRequestProbe {
     poll_now: Option<Instant>,
 }
 
+/// Serialize tests that initialize or submit to the process-wide domain worker.
+/// Acquire at test entry, before creating any request deadline.
+#[cfg(test)]
+pub(crate) fn domain_worker_test_guard() -> std::sync::MutexGuard<'static, ()> {
+    static GUARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    GUARD.lock().unwrap_or_else(|error| error.into_inner())
+}
+
 fn domain_worker() -> Result<&'static mpsc::SyncSender<DomainRequest>, ()> {
     static WORKER: OnceLock<Result<mpsc::SyncSender<DomainRequest>, ()>> = OnceLock::new();
     WORKER

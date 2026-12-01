@@ -152,6 +152,7 @@ fn six_uri_modes_defaults_raw_source_and_profiles_survive_native_import_kdbx_his
         rpc::RpcHost,
         vault::{HistoryRuleSource, WebsiteMode},
     };
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let settings = crate::vault::BitwardenUriSettings {
         default_match: 1,
         equivalent_domains: vec![vec!["example.com".into(), "example.net".into()]],
@@ -358,6 +359,7 @@ fn session() -> (tempfile::TempDir, VaultSession, std::path::PathBuf) {
 
 #[test]
 fn native_bitwarden_preserves_empty_exact_folders_memberships_fields_and_protected_source() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let (_dir, mut session, path) = session();
     let disk = std::fs::read(&path).unwrap();
     let original = session.require_db().unwrap().clone();
@@ -479,6 +481,7 @@ fn native_bitwarden_preserves_empty_exact_folders_memberships_fields_and_protect
 
 #[test]
 fn exact_literal_source_values_are_not_internal_keepass_uuid_references() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let (_dir, mut session, _) = session();
     let mut plan = prepare_bitwarden_import(&fixture(), &uri_settings()).unwrap();
     let id = plan.database.iter_all_entries().next().unwrap().id();
@@ -502,6 +505,7 @@ fn exact_literal_source_values_are_not_internal_keepass_uuid_references() {
 
 #[test]
 fn only_folders_or_only_collections_and_legacy_idless_items_are_supported() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     for document in [
         r#"{"encrypted":false,"folders":[{"id":"a","name":"Empty"}],"items":[]}"#,
         r#"{"encrypted":false,"collections":[{"id":"a","name":"Empty collection"}],"items":[]}"#,
@@ -626,6 +630,7 @@ fn collection_display_normalization_and_typed_items_remain_stable_after_save_reo
 #[test]
 fn snapshot_failure_restores_a_staged_external_reload_and_its_token() {
     use crate::vault::file_reload::{check_file, reload_file};
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let (_dir, mut session, path) = session();
     let mut external = VaultSession::default();
     external.open(&path, "synthetic-master", None).unwrap();
@@ -662,6 +667,7 @@ fn snapshot_failure_restores_a_staged_external_reload_and_its_token() {
 
 #[test]
 fn bitwarden_publication_rejects_stale_readonly_and_missing_target_without_partial_mutation() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
     let (_dir, mut session, path) = session();
     let lifetime = session.native_import_lifetime("root").unwrap();
     let before = session.require_db().unwrap().clone();

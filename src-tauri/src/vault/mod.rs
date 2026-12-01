@@ -69,6 +69,8 @@ mod history_selection_tests;
 #[cfg(desktop)]
 mod hosts;
 mod import;
+#[cfg(test)]
+pub(crate) use bitwarden_uri::domain_worker_test_guard;
 pub use bitwarden_uri::BitwardenUriSettings;
 mod kdf;
 mod kdf_upgrade;

@@ -2,6 +2,7 @@ use super::*;
 
 #[test]
 fn six_modes_and_source_domain_host_projections_match_the_independent_official_node_oracle() {
+    let _domain_guard = domain_worker_test_guard();
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
         "../../../tests/fixtures/bitwarden-uri-official.json"
     ))
@@ -140,6 +141,7 @@ fn source_profiles_and_domain_regex_resources_fail_closed_without_broadening_rul
 
 #[test]
 fn initialized_domain_worker_returns_the_official_projection_for_the_maximum_batch() {
+    let _domain_guard = domain_worker_test_guard();
     prepare_domain_engine().unwrap();
     for _ in 0..4 {
         // Correctness is separate from the policy's 100 ms authorization budget:
@@ -184,6 +186,7 @@ fn worker_request_with_probe(
 
 #[test]
 fn domain_worker_rejects_expired_queued_requests_before_running_javascript_and_recovers() {
+    let _domain_guard = domain_worker_test_guard();
     prepare_domain_engine().unwrap();
     let (result, polls) =
         worker_request_with_probe(&["https://synthetic.example"], Instant::now(), None);
@@ -201,6 +204,7 @@ fn domain_worker_rejects_expired_queued_requests_before_running_javascript_and_r
 
 #[test]
 fn domain_worker_clears_actual_quickjs_interruptions_before_reusing_the_engine() {
+    let _domain_guard = domain_worker_test_guard();
     prepare_domain_engine().unwrap();
     for _ in 0..4 {
         let deadline = Instant::now() + Duration::from_secs(2);
@@ -228,6 +232,7 @@ fn domain_worker_clears_actual_quickjs_interruptions_before_reusing_the_engine()
 
 #[test]
 fn official_domain_parser_keeps_private_tenants_localhost_and_unknown_host_boundaries() {
+    let _domain_guard = domain_worker_test_guard();
     let input = [
         "https://a.github.io",
         "https://b.github.io",
