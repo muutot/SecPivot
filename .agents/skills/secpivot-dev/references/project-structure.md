@@ -1,3 +1,9 @@
+Password-reference91–93 bounded verification is complete. The final changes
+include new native/frontend/replay coverage, an equivalent prompt Clippy fix
+and cfg(test)-only credential opt-in. No new production module is added by
+verification. See docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md for
+the966-file freeze and exact supporting-source/affected coverage.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command

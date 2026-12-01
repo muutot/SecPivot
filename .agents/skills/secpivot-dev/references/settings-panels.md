@@ -1,3 +1,8 @@
+Password-reference91–93 bounded verification is complete: actual persisted
+true/false policy and30 mounted settings/prompt scenarios pass. Shared compact
+controls retain theme/narrow layout; real native WebView remains open. See
+docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md for exact receipts.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command

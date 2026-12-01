@@ -1,4 +1,10 @@
-Password-reference91–93 development (unverified): general.showRefPPlhConfirmDialog
+Password-reference91–93 bounded verification is complete: strict serde types,
+old/default policy, false/true fresh save/load and normalized bad-file fallback
+are covered. The complete current prompt/replay selectors pass; no wire secrets
+are introduced. See docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md for
+source receipts and limits.
+
+Password-reference91–93 development (historical plan): general.showRefPPlhConfirmDialog
 is true-default strict TS/Rust bool. ConfigStore.password_reference_confirmation
 reads only that scalar. AutotypeContext adds nonsecret password_reference_used,
 set by actual P/reference-chain compilation and preserved through existing

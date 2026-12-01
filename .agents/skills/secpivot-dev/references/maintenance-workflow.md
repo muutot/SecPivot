@@ -9,6 +9,15 @@ borrow the selected keyfile path without changing admission or credential scope.
 
 # Maintenance Workflow
 
+Native credential tests require exact `SECPIVOT_CREDENTIAL_LIVE=1` before any
+nonempty path/provider construction. Ordinary verification leaves it unset;
+the two test invocations are opt-out, with only three empty-path rejection
+assertions executed by the guard test. Do not report these invocations as live
+credential coverage. Live branches use independent synthetic UUID paths and
+strict readback/deletion/idempotency assertions; provider errors must fail.
+Password-reference91–93 initial provider failure and affected default opt-out
+remain separately recorded in docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md.
+
 Current open fixtures preserve complete capture/authorization bodies. A local
 file/probe refusal or remote get refusal before keyfile acquisition must observe
 zero keyfile reads and zero keyfile drops; later failures retain the read-and-wipe

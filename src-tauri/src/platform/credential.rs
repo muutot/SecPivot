@@ -52,22 +52,22 @@ pub fn forget(path: &str) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// Windows Credential Manager round-trip. Guarded behind a runtime
-    /// availability probe so the suite still passes in CI/headless shells.
+    /// Real credential-store coverage requires an explicit runtime opt-in.
     #[test]
     fn credential_round_trip_when_store_available() {
-        let path = "secpivot-test://credential-round-trip";
-        let _ = forget(path);
-        match remember(path, "s3cret-master") {
-            Ok(()) => {
-                assert_eq!(get(path).unwrap(), Some("s3cret-master".to_owned()));
-                forget(path).unwrap();
-                assert_eq!(get(path).unwrap(), None);
-            }
-            Err(e) => {
-                eprintln!("credential store unavailable, skipping: {e}");
-            }
+        if std::env::var("SECPIVOT_CREDENTIAL_LIVE").ok().as_deref() != Some("1") {
+            eprintln!("credential live coverage skipped; set SECPIVOT_CREDENTIAL_LIVE=1");
+            return;
         }
+        let path = format!(
+            "secpivot-test://credential-round-trip/{}",
+            uuid::Uuid::new_v4()
+        );
+        forget(&path).unwrap();
+        remember(&path, "s3cret-master").unwrap();
+        assert_eq!(get(&path).unwrap(), Some("s3cret-master".to_owned()));
+        forget(&path).unwrap();
+        assert_eq!(get(&path).unwrap(), None);
     }
 
     #[test]
@@ -77,20 +77,19 @@ mod tests {
         assert!(get("").is_err());
         assert!(forget("").is_err());
 
-        let path = "secpivot-test://credential-guards";
-        let _ = forget(path);
+        // A nonempty path constructs the provider before checking the password.
+        if std::env::var("SECPIVOT_CREDENTIAL_LIVE").ok().as_deref() != Some("1") {
+            eprintln!("credential live coverage skipped; set SECPIVOT_CREDENTIAL_LIVE=1");
+            return;
+        }
+        let path = format!("secpivot-test://credential-guards/{}", uuid::Uuid::new_v4());
+        forget(&path).unwrap();
         // Refusing an empty password must not create an entry.
-        assert!(remember(path, "").is_err());
-        match get(path) {
-            Ok(None) => {}
-            Ok(Some(_)) => panic!("empty password must not be stored"),
-            Err(e) => eprintln!("credential store unavailable, skipping: {e}"),
-        }
+        assert_eq!(remember(&path, ""), Err("主密码为空".to_owned()));
+        assert_eq!(get(&path).unwrap(), None);
         // Clearing an absent entry succeeds (idempotent disable path).
-        if get(path).is_ok() {
-            forget(path).unwrap();
-            forget(path).unwrap();
-            assert_eq!(get(path).unwrap(), None);
-        }
+        forget(&path).unwrap();
+        forget(&path).unwrap();
+        assert_eq!(get(&path).unwrap(), None);
     }
 }

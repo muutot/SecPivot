@@ -114,6 +114,15 @@ mod config {
     #[derive(Default)]
     pub struct ConfigStore(pub Mutex<(u64, AutoTypeSafetySettings)>);
     impl ConfigStore {
+        pub fn password_reference_confirmation(&self) -> Result<bool, String> {
+            if crate::picker_ui(|ui| ui.config_fail || ui.password_reference_config_fail) {
+                Err("synthetic-config-refusal".into())
+            } else {
+                Ok(crate::picker_ui(|ui| {
+                    ui.password_reference_policy.unwrap_or(true)
+                }))
+            }
+        }
         pub fn autotype_adjust_keyboard_layout(&self) -> Result<bool, String> {
             if crate::picker_ui(|ui| ui.config_fail) {
                 Err("synthetic-config-refusal".into())
@@ -239,6 +248,8 @@ struct PickerUi {
     restore_fail: bool,
     config_fail: bool,
     reveal_source: bool,
+    password_reference_policy: Option<bool>,
+    password_reference_config_fail: bool,
     events: Vec<(String, serde_json::Value)>,
 }
 fn picker_ui<T>(read: impl FnOnce(&mut PickerUi) -> T) -> T {
@@ -558,6 +569,19 @@ pub(crate) fn fixture_source_cleared() -> bool {
 pub(crate) fn fixture_empty() -> bool {
     board().lock().unwrap().pending.is_none()
 }
+pub(crate) fn fixture_confirmation_empty_source() -> bool {
+    board()
+        .lock()
+        .unwrap()
+        .pending
+        .as_ref()
+        .is_some_and(|pending| {
+            pending.request.kind == RequestKind::PasswordReference
+                && pending.source.is_empty()
+                && pending.sender.is_some()
+                && pending.choosing
+        })
+}
 // END_PROMPT_CONTROLS
 mod tests {
     use super::*;
@@ -650,6 +674,246 @@ mod tests {
             );
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
+    }
+
+    fn wait_replay_finished(app: &tauri::AppHandle) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        loop {
+            if let Ok(session) = ReplaySession::new(app) {
+                drop(session);
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "synthetic replay completion"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+
+    fn reference_pipeline(app: &tauri::AppHandle, sequence: &str, flag: bool) {
+        let mut context = AutotypeContext::default();
+        context.password_reference_used = flag;
+        autotype::run_sequence_admitted_with_prompt_guard(
+            sequence,
+            &context,
+            bound(app),
+            || true,
+            || true,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn password_reference_actual_prompt_has_no_source_and_refuses_every_preview_or_nonempty_reply()
+    {
+        use autotype::picking::prompt;
+        let app = app();
+        reference_pipeline(&app, "synthetic-terminal", true);
+        let request = wait_picker(&app);
+        assert!(request.kind == prompt::RequestKind::PasswordReference);
+        assert!(
+            request.length == 0
+                && request.count == 0
+                && request.hidden
+                && request.remaining_ms <= 120000
+        );
+        assert!(prompt::fixture_confirmation_empty_source());
+        assert!(input(|state| state.text.is_empty()
+            && state.keys.is_empty()
+            && state.posts.is_empty()));
+        let wire = serde_json::to_value(&request).unwrap();
+        assert_eq!(wire.as_object().unwrap().len(), 6);
+        assert_eq!(wire["kind"], "passwordReference");
+        for (indices, hidden, accept) in [
+            (vec![0], true, true),
+            (vec![], false, true),
+            (vec![], true, false),
+        ] {
+            assert!(prompt::reply(&app, &request.id, indices, hidden, accept).is_err());
+            assert!(prompt::fixture_confirmation_empty_source());
+        }
+        let preview = prompt::reply(&app, &request.id, vec![], true, true).unwrap();
+        assert!(preview.selected.is_none() && preview.source.is_none());
+        wait_replay_finished(&app);
+        assert!(input(
+            |state| state.text.concat() == "synthetic-terminal" && state.foreground == 200
+        ));
+        assert!(prompt::fixture_empty());
+    }
+
+    #[test]
+    fn password_reference_confirmation_precedes_character_selection_and_all_input() {
+        use autotype::picking::prompt;
+        let app = app();
+        let sequence = autotype::values::expand_values_with_picks(
+            "pre{PICKCHARS:Password:count=2}post",
+            |name| {
+                Ok(name
+                    .eq_ignore_ascii_case("PASSWORD")
+                    .then(|| "A🙂Z".to_owned()))
+            },
+        )
+        .unwrap();
+        reference_pipeline(&app, &sequence, true);
+        let first = wait_picker(&app);
+        assert!(first.kind == prompt::RequestKind::PasswordReference);
+        prompt::reply(&app, &first.id, vec![], true, true).unwrap();
+        let second = wait_picker(&app);
+        assert!(second.kind == prompt::RequestKind::Characters && second.id != first.id);
+        assert!(input(
+            |state| state.text.is_empty() && state.posts.is_empty()
+        ));
+        prompt::reply(&app, &second.id, vec![1, 2], true, true).unwrap();
+        wait_replay_finished(&app);
+        assert!(input(
+            |state| state.text.concat() == "pre🙂post" && state.foreground == 200
+        ));
+        assert_eq!(
+            picker_ui(|ui| ui
+                .events
+                .iter()
+                .filter(|(event, _)| event == "char-picker-request")
+                .count()),
+            2
+        );
+        assert!(prompt::fixture_empty());
+    }
+
+    #[test]
+    fn password_reference_cancel_lock_revision_aba_expiry_and_third_focus_stop_before_input() {
+        use autotype::picking::prompt;
+        for mode in [
+            "cancel",
+            "lock",
+            "revision",
+            "aba",
+            "expiry",
+            "focus",
+            "caller-cancel",
+        ] {
+            let app = app();
+            reference_pipeline(&app, "synthetic-refusal-only", true);
+            let request = wait_picker(&app);
+            match mode {
+                "cancel" => prompt::cancel(&app, &request.id),
+                "lock" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .open = false
+                }
+                "revision" => {
+                    app.state::<Mutex<vault::VaultSession>>()
+                        .lock()
+                        .unwrap()
+                        .revision += 1
+                }
+                "aba" => app
+                    .state::<vault::VaultSessions>()
+                    .active_end
+                    .0
+                    .store(true, std::sync::atomic::Ordering::Release),
+                "expiry" => prompt::fixture_expire(),
+                "focus" => input(|state| state.foreground = 400),
+                "caller-cancel" => autotype::cancel_replay(),
+                _ => unreachable!(),
+            }
+            wait_replay_finished(&app);
+            assert!(
+                input(|state| state.text.is_empty()
+                    && state.keys.is_empty()
+                    && state.posts.is_empty()),
+                "{mode}"
+            );
+            assert!(prompt::fixture_empty(), "{mode}");
+        }
+    }
+
+    #[test]
+    fn password_reference_disabled_policy_and_unrelated_context_do_not_prompt() {
+        use autotype::picking::prompt;
+        for (policy, flag) in [(false, true), (true, false)] {
+            let app = app();
+            picker_ui(|ui| ui.password_reference_policy = Some(policy));
+            reference_pipeline(&app, "synthetic-no-prompt", flag);
+            wait_replay_finished(&app);
+            assert!(input(|state| state.text.concat() == "synthetic-no-prompt"));
+            assert!(prompt::fixture_empty());
+            assert!(!picker_ui(|ui| ui
+                .events
+                .iter()
+                .any(|(event, _)| event == "char-picker-request")));
+        }
+    }
+
+    #[test]
+    fn password_reference_newly_enabled_policy_stops_unapproved_replay_at_next_input_boundary() {
+        let app = app();
+        picker_ui(|ui| ui.password_reference_policy = Some(false));
+        input(|state| {
+            state.hook = Some(Box::new(|| {
+                picker_ui(|ui| ui.password_reference_policy = Some(true))
+            }))
+        });
+        reference_pipeline(&app, "A{TAB}B", true);
+        wait_replay_finished(&app);
+        assert!(input(
+            |state| state.text.concat() == "A" && state.keys.is_empty()
+        ));
+    }
+
+    #[test]
+    fn password_reference_approval_remains_operation_scoped_when_saved_policy_changes() {
+        use autotype::picking::prompt;
+        let app = app();
+        input(|state| {
+            state.hook = Some(Box::new(|| {
+                picker_ui(|ui| {
+                    ui.password_reference_policy = Some(false);
+                    ui.password_reference_policy = Some(true);
+                });
+            }));
+        });
+        reference_pipeline(&app, "A{TAB}B", true);
+        let request = wait_picker(&app);
+        prompt::reply(&app, &request.id, vec![], true, true).unwrap();
+        wait_replay_finished(&app);
+        assert!(input(|state| state.text.concat() == "AB"));
+        assert_eq!(
+            picker_ui(|ui| ui
+                .events
+                .iter()
+                .filter(|(event, _)| event == "char-picker-request")
+                .count()),
+            1
+        );
+        assert!(prompt::fixture_empty());
+    }
+
+    #[test]
+    fn password_reference_config_failure_refuses_before_prompt_or_input() {
+        let app = app();
+        let session = bound(&app);
+        picker_ui(|ui| ui.password_reference_config_fail = true);
+        let mut context = AutotypeContext::default();
+        context.password_reference_used = true;
+        autotype::run_sequence_admitted_with_prompt_guard(
+            "synthetic-config-refusal",
+            &context,
+            session,
+            || true,
+            || true,
+        )
+        .unwrap();
+        wait_replay_finished(&app);
+        assert!(input(
+            |state| state.text.is_empty() && state.posts.is_empty()
+        ));
+        assert!(!picker_ui(|ui| ui
+            .events
+            .iter()
+            .any(|(event, _)| event == "char-picker-request")));
     }
     #[test]
     fn real_picker_broker_validates_indices_clears_source_and_restores_captured_destination() {
@@ -1140,6 +1404,7 @@ mod tests {
                 title: value(),
                 url: value(),
                 notes: value(),
+                password_reference_used: false,
             };
             let tokens = vec![Token::Text(value()), Token::Key(autotype::SpecialKey::Tab)];
             drop((context, tokens));
@@ -1154,5 +1419,25 @@ mod tests {
         });
         assert!(result.is_err());
         assert_eq!(owned_cleanup::releases(), vec![true]);
+    }
+    #[test]
+    fn password_reference_observed_context_clears_flag_and_all_owned_text_before_release() {
+        use owned_cleanup::{AutotypeContext as Context, ObservedText};
+        owned_cleanup::reset();
+        let value = || ObservedText {
+            value: "synthetic-context-only".into(),
+        };
+        let mut context = Context {
+            username: value(),
+            password: value(),
+            title: value(),
+            url: value(),
+            notes: value(),
+            password_reference_used: true,
+        };
+        context.zeroize();
+        assert!(!context.password_reference_used);
+        drop(context);
+        assert_eq!(owned_cleanup::releases(), vec![true; 5]);
     }
 }

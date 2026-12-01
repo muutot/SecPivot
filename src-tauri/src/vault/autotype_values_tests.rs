@@ -5,6 +5,203 @@ use crate::config::AutoTypeMatchingSettings;
 use crate::platform::autotype::{parse_sequence, AutotypeContext, AutotypeToken};
 use keepass::db::{AutoType, AutoTypeAssociation, EntryId};
 
+fn password_reference_target(session: &mut VaultSession) -> EntryId {
+    let target = session
+        .require_db_mut()
+        .unwrap()
+        .root_mut()
+        .add_entry()
+        .id();
+    let mut entry = session.require_db_mut().unwrap().entry_mut(target).unwrap();
+    entry.set_unprotected(FIELD_TITLE, "Synthetic reference target");
+    entry.set_unprotected(FIELD_USERNAME, "synthetic-reference-user");
+    entry.set_protected(FIELD_PASSWORD, "synthetic-reference-password");
+    target
+}
+
+#[test]
+fn password_reference_flag_records_only_successful_direct_password_resolver_use() {
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    let uuid = id.to_string();
+    let password = format!("{{REF:P@I:{}}}", target.uuid().simple());
+    let username = format!("{{REF:U@I:{}}}", target.uuid().simple());
+    for sequence in [
+        &password,
+        &password.to_ascii_lowercase(),
+        &format!("{password}|{password}"),
+    ] {
+        let prepared = session.compile_entry_autotype(&uuid, sequence).unwrap();
+        assert!(prepared.1.password_reference_used);
+        assert!(text(&prepared).contains("synthetic-reference-password"));
+    }
+    for sequence in [
+        &username,
+        "{PASSWORD}",
+        "{USERNAME}",
+        "{TITLE}",
+        "{URL}",
+        "{NOTES}",
+    ] {
+        assert!(
+            !session
+                .compile_entry_autotype(&uuid, sequence)
+                .unwrap()
+                .1
+                .password_reference_used
+        );
+    }
+    for sequence in [
+        "{REF:P@I:ffffffffffffffffffffffffffffffff}",
+        "{REF:P@I:invalid}",
+    ] {
+        assert!(session.compile_entry_autotype(&uuid, sequence).is_err());
+    }
+}
+
+#[test]
+fn password_reference_flag_excludes_comments_escaped_braces_and_terminal_values() {
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    let reference = format!("{{REF:P@I:{}}}", target.uuid().simple());
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_unprotected("Literal Reference", reference.clone());
+        entry.set_unprotected(FIELD_TITLE, reference.clone());
+    }
+    for sequence in [
+        format!("{{C:{reference}}}ordinary"),
+        format!("{{{reference}}}"),
+        "{S:Literal Reference}".into(),
+        "{TITLE}".into(),
+    ] {
+        let prepared = session
+            .compile_entry_autotype(&id.to_string(), &sequence)
+            .unwrap();
+        assert!(!prepared.1.password_reference_used);
+    }
+    let expected = session.require_db().unwrap().clone();
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{S:Literal Reference}")
+        .unwrap();
+    assert!(text(&prepared) == reference);
+    drop(prepared);
+    assert!(session.require_db().unwrap() == &expected);
+}
+
+#[test]
+fn password_reference_chains_and_standard_fast_paths_keep_the_actual_password_flag() {
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    let reference = format!("{{REF:P@I:{}}}", target.uuid().simple());
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        entry.set_protected(FIELD_PASSWORD, reference.clone());
+        entry.set_unprotected(FIELD_USERNAME, reference);
+    }
+    for sequence in [
+        "{PASSWORD}",
+        "{PASSWORD}{ENTER}",
+        "{USERNAME}",
+        "{USERNAME}{ENTER}",
+        "{USERNAME}{TAB}{PASSWORD}{ENTER}",
+    ] {
+        let prepared = session
+            .prepare_manual_autotype(&id.to_string(), Some(sequence))
+            .unwrap();
+        assert!(prepared.1.password_reference_used);
+    }
+    assert!(session.get_entry_password(&id.to_string()).unwrap() == "synthetic-reference-password");
+    assert!(session.get_entry_username(&id.to_string()).unwrap() == "synthetic-reference-password");
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(target)
+        .unwrap()
+        .set_protected(
+            FIELD_PASSWORD,
+            format!("{{REF:P@I:{}}}", id.uuid().simple()),
+        );
+    assert!(session.prepare_password_autotype(&id.to_string()).is_err());
+}
+
+#[test]
+fn password_reference_transform_and_character_picker_sources_use_the_same_resolver() {
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    let reference = format!("{{REF:P@I:{}}}", target.uuid().simple());
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_protected(FIELD_PASSWORD, reference.clone());
+    for sequence in [
+        format!("{{T-CONV:/{reference}/base64/}}"),
+        "{PICKCHARS:Password:count=2}".into(),
+    ] {
+        let prepared = session
+            .compile_entry_autotype(&id.to_string(), &sequence)
+            .unwrap();
+        assert!(prepared.1.password_reference_used);
+    }
+}
+
+#[cfg(desktop)]
+#[test]
+fn password_reference_hotp_finalization_keeps_flag_and_consumes_once_before_later_drop() {
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    seeds(&mut session, id);
+    let sequence = format!(
+        "{{REF:P@I:{}}}{{HMACOTP}}{{HMACOTP}}",
+        target.uuid().simple()
+    );
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), &sequence)
+        .unwrap();
+    assert!(prepared.1.password_reference_used);
+    assert!(counter(&session, id) == "0");
+    let (prepared, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert!(prepared.1.password_reference_used && state.is_some());
+    assert!(counter(&session, id) == "1");
+    drop(prepared);
+    assert!(counter(&session, id) == "1");
+}
+
+#[test]
+#[ignore = "requires a new synthetic password-reference oracle directory"]
+fn password_reference_emit_official_comparison_artifacts() {
+    let root = std::path::PathBuf::from(
+        std::env::var("SECPIVOT_PASSWORD_REFERENCE_EVIDENCE_DIR").unwrap(),
+    );
+    std::fs::create_dir(&root).unwrap();
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    let source = zeroize::Zeroizing::new(session.export_xml_content().unwrap());
+    std::fs::write(root.join("source.xml"), source.as_bytes()).unwrap();
+    let mut cases = Vec::new();
+    for field in ["P", "U", "T", "I"] {
+        let sequence = format!("{{REF:{field}@I:{}}}", target.uuid().simple());
+        let prepared = session
+            .compile_entry_autotype(&id.to_string(), &sequence)
+            .unwrap();
+        cases.push(serde_json::json!({"name":field,"sequence":sequence,"nativeValid":true,"passwordReferenceUsed":prepared.1.password_reference_used,"nativeText":text(&prepared)}));
+    }
+    let sequence = "{REF:P@I:ffffffffffffffffffffffffffffffff}";
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), sequence)
+        .is_err());
+    cases.push(serde_json::json!({"name":"missing","sequence":sequence,"nativeValid":false,"passwordReferenceUsed":false,"nativeText":""}));
+    std::fs::write(
+        root.join("cases.json"),
+        serde_json::to_vec_pretty(&cases).unwrap(),
+    )
+    .unwrap();
+}
+
 fn text(prepared: &(String, AutotypeContext)) -> String {
     let tokens = parse_sequence(&prepared.0, &prepared.1).unwrap();
     tokens

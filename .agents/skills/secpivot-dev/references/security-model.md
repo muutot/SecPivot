@@ -1,4 +1,12 @@
-Password-reference91–93 development (unverified): only actual Active Auto-Type
+Password-reference91–93 bounded verification is complete: reference detection,
+HOTP consumption, source/ABA/expiry/focus/cancel, input-boundary policy and
+no-preview controls pass using synthetic seams. Native credential tests now
+require exact live opt-in before provider construction; default coverage proves
+only empty-path rejection, not live storage/deletion. See
+docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md for retained failures and
+real platform/full-process limits.
+
+Password-reference91–93 development (historical plan): only actual Active Auto-Type
 reference use triggers the Windows confirmation. The broker stores no expression
 or password for this kind and refuses previews. Its existing source/revision,
 120second deadline, exact target/focus restoration and lock/cancel/Drop gates

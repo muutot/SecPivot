@@ -1,4 +1,9 @@
-Password-reference91–93 development (unverified): the confirmation branch reuses
+Password-reference91–93 bounded verification is complete:30 actual-component
+scenarios cover three themes/two languages and1280/320px with inspected compact
+layout and no observed overflow. Native WebView remains open; exact receipts and
+retained failures are in docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md.
+
+Password-reference91–93 development (historical plan): the confirmation branch reuses
 existing ModalShell/Button/Feedback/settings-note; Appearance Display reuses
 SettingToggleCard/shield. It adds no CSS, spacing metric, palette, font or token.
 Existing compact theme-token gate is applied; actual three-theme multilingual

@@ -55,6 +55,47 @@ const methods = {
   security: "updateSecurity",
 };
 
+test("password-reference setting has strict true defaults and preserves explicit fallback policy", () => {
+  assert.equal(DEFAULT_APP_SETTINGS.general.showRefPPlhConfirmDialog, true);
+  assert.equal(normalizeSettings({}).general.showRefPPlhConfirmDialog, true);
+  for (const value of [undefined, null, "true", "false", 0, 1, [], {}]) {
+    assert.equal(
+      normalizeSettings({ general: { showRefPPlhConfirmDialog: value } }).general
+        .showRefPPlhConfirmDialog,
+      true,
+    );
+    const fallback = structuredClone(DEFAULT_APP_SETTINGS);
+    fallback.general.showRefPPlhConfirmDialog = false;
+    assert.equal(
+      normalizeSettings({ general: { showRefPPlhConfirmDialog: value } }, fallback).general
+        .showRefPPlhConfirmDialog,
+      false,
+    );
+  }
+  for (const value of [false, true])
+    assert.equal(
+      normalizeSettings({ general: { showRefPPlhConfirmDialog: value } }).general
+        .showRefPPlhConfirmDialog,
+      value,
+    );
+});
+
+test("actual password-reference setting saves and reloads both policies without credential-shaped data", async () => {
+  for (const enabled of [false, true, false]) {
+    appSettings.updateGeneral("showRefPPlhConfirmDialog", enabled);
+    await appSettings.flush(true);
+    assert.equal(saved.general.showRefPPlhConfirmDialog, enabled);
+    const reloaded = await loadedStore(saved);
+    assert.equal(get(reloaded).general.showRefPPlhConfirmDialog, enabled);
+    assert.equal(typeof saved.general.showRefPPlhConfirmDialog, "boolean");
+    assert(
+      !Object.keys(saved.general).some((key) =>
+        /passwordReferenceUsed|referenceExpression|referencePassword/i.test(key),
+      ),
+    );
+  }
+});
+
 test("legacy settings retain independent conservative defaults for the complete 61–84 batch", () => {
   for (const [section, key, expected] of fields) {
     assert.equal(DEFAULT_APP_SETTINGS[section][key], expected, section + "." + key);

@@ -5,6 +5,61 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
+fn password_reference_confirmation_defaults_strict_types_and_fresh_saved_policy() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("conf")).unwrap();
+    assert!(GeneralSettings::default().show_ref_p_plh_confirm_dialog);
+    for old in [r#"{}"#, r#"{"general":{}}"#] {
+        fs::write(dir.path().join("conf/config.json"), old).unwrap();
+        let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert!(store.password_reference_confirmation().unwrap());
+    }
+    for value in [
+        serde_json::Value::Null,
+        serde_json::json!("true"),
+        serde_json::json!(0),
+        serde_json::json!([]),
+        serde_json::json!({}),
+    ] {
+        assert!(serde_json::from_value::<GeneralSettings>(
+            serde_json::json!({"showRefPPlhConfirmDialog":value})
+        )
+        .is_err());
+        fs::write(
+            dir.path().join("conf/config.json"),
+            serde_json::to_vec(&serde_json::json!({"general":{"showRefPPlhConfirmDialog":value}}))
+                .unwrap(),
+        )
+        .unwrap();
+        let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert!(store.password_reference_confirmation().unwrap());
+        assert_eq!(
+            serde_json::to_value(store.get().unwrap()).unwrap(),
+            serde_json::to_value(normalize_config(AppConfig::default())).unwrap()
+        );
+    }
+    fs::write(dir.path().join("conf/config.json"), b"{}").unwrap();
+    let store = ConfigStore::load(dir.path().to_owned()).unwrap();
+    for enabled in [false, true, false] {
+        let mut config = store.get().unwrap();
+        config.general.show_ref_p_plh_confirm_dialog = enabled;
+        let neighboring = config.general.show_cmd_uri_confirm_dialog;
+        store.set(config).unwrap();
+        assert_eq!(store.password_reference_confirmation().unwrap(), enabled);
+        let saved: serde_json::Value =
+            serde_json::from_slice(&fs::read(dir.path().join("conf/config.json")).unwrap())
+                .unwrap();
+        assert_eq!(saved["general"]["showRefPPlhConfirmDialog"], enabled);
+        let fresh = ConfigStore::load(dir.path().to_owned()).unwrap();
+        assert_eq!(fresh.password_reference_confirmation().unwrap(), enabled);
+        assert_eq!(
+            fresh.get().unwrap().general.show_cmd_uri_confirm_dialog,
+            neighboring
+        );
+    }
+}
+
+#[test]
 fn advanced_autotype_columns_defaults_strict_masks_and_persistence() {
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();

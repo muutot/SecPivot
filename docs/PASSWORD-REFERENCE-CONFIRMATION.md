@@ -1,4 +1,10 @@
-# Password-reference confirmation (91–93 development, unverified)
+# Password-reference confirmation (91–93)
+
+Combined source/config/production-body/official/UI evidence is complete for
+the bounded behavior described here. See
+`PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md` for frozen receipts, retained
+failures and platform limits. Historical verification requirements below
+describe the coverage plan; they do not imply live platform completion.
 
 `general.showRefPPlhConfirmDialog` maps KeePass UI.ShowRefPPlhConfirmDialog,
 with a true default, strict TS boolean normalization and native saved boolean.
@@ -75,6 +81,6 @@ themes/two languages at1280/320px and pinned official source/oracle comparison.
 Existing context/fixture literals must include the new nonsecret flag while
 preserving all secret-cleanup and input assertions.
 
-This is unverified development. Real Windows/WebView/focus/system input,
+The bounded combined verification is recorded separately. Real Windows/WebView/focus/system input,
 non-Windows prompting, complete client/SprEngine semantics and full process-memory
 erasure remain open. No broad TODO is closed from the presence of this setting.

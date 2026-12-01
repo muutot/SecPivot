@@ -1,3 +1,9 @@
+Password-reference91–93 has bounded combined evidence: frontend1000, replay29,
+1386 fully exercised non-provider native tests, official42 and actual-component30.
+Two credential entries are default opt-out; live provider behavior remains open.
+See `docs/PASSWORD-REFERENCE-CONFIRMATION-VERIFICATION.md`; historical development
+notes below do not close platform/full-client TODOs.
+
 Encrypted88-90 composite verification is complete; see
 `docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md` for exact source hashes and limits.
 The gate covers992 frontend and1382 ordinary native tests, ACL2, complete-command

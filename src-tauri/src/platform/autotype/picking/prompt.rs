@@ -325,7 +325,7 @@ impl PickerSession {
             id: id.clone(),
             length: spec.map_or(0, |spec| spec.source.encode_utf16().count()),
             count: spec.map_or(0, |spec| spec.count),
-            hidden: spec.map_or(true, |spec| spec.hidden.unwrap_or(default_hidden)),
+            hidden: spec.is_none_or(|spec| spec.hidden.unwrap_or(default_hidden)),
             kind: if spec.is_some() {
                 RequestKind::Characters
             } else {

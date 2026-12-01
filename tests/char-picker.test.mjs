@@ -61,6 +61,140 @@ function fixture() {
   return f;
 }
 
+function confirmationFixture() {
+  const f = fixture();
+  f.request = {
+    id: randomUUID(),
+    length: 0,
+    count: 0,
+    hidden: true,
+    remainingMs: 1000,
+    kind: "passwordReference",
+  };
+  return f;
+}
+
+test("password-reference confirmation accepts only empty hidden explicit approval without any preview", async () => {
+  const f = confirmationFixture();
+  f.reveal = true;
+  await f.controller.sync();
+  assert.deepEqual(f.state().indices, []);
+  for (const action of [
+    () => f.controller.select(0, 0, 0),
+    () => f.controller.remove(0, 0),
+    () => f.controller.setHidden(false),
+    () => f.controller.clear(),
+  ])
+    await action();
+  assert.deepEqual(f.calls, []);
+  assert.equal(f.state().selected, null);
+  assert.equal(f.state().source, null);
+  await f.controller.confirm();
+  assert.deepEqual(f.calls, [{ id: f.request.id, indices: [], hidden: true, accept: true }]);
+  assert.equal(f.state().request, null);
+  assert.equal(f.timers.size, 0);
+  f.controller.dispose();
+});
+
+test("password-reference request validation rejects foreign kinds and nonempty or visible metadata", async () => {
+  for (const patch of [
+    { kind: "unknown" },
+    { kind: "passwordReference", length: 1 },
+    { kind: "passwordReference", count: 1 },
+    { kind: "passwordReference", hidden: false },
+    { remainingMs: 0 },
+    { remainingMs: 120001 },
+  ]) {
+    const f = confirmationFixture();
+    Object.assign(f.request, patch);
+    await f.controller.sync();
+    await f.controller.confirm();
+    assert.equal(f.state().request, null);
+    assert.deepEqual(f.calls, []);
+    f.controller.dispose();
+  }
+});
+
+test("password-reference pending approval blocks duplicates and cannot close a replacement request", async () => {
+  const f = confirmationFixture();
+  await f.controller.sync();
+  f.defer = true;
+  const pending = f.controller.confirm();
+  await settle();
+  await f.controller.confirm();
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.state().busy, true);
+  f.request = { ...f.request, id: randomUUID() };
+  await f.controller.sync();
+  f.waiting[0].resolve({
+    selected: "synthetic-refused-renderer-value",
+    source: "synthetic-refused-renderer-value",
+  });
+  await pending;
+  assert.equal(f.state().request.id, f.request.id);
+  assert.equal(f.state().selected, null);
+  assert.equal(f.state().source, null);
+  f.controller.dispose();
+});
+
+test("password-reference failure keeps metadata concealed and allows a fresh explicit retry", async () => {
+  const f = confirmationFixture();
+  await f.controller.sync();
+  f.fail = true;
+  await f.controller.confirm();
+  assert.equal(f.state().error, true);
+  assert.equal(f.state().busy, false);
+  assert.equal(f.state().source, null);
+  f.fail = false;
+  await f.controller.confirm();
+  assert.equal(f.calls.length, 2);
+  assert(f.calls.every((call) => call.accept && call.hidden && call.indices.length === 0));
+  f.controller.dispose();
+});
+
+test("password-reference expiry cancel close and disposal invalidate pending approvals", async () => {
+  for (const mode of ["expiry", "dismiss", "dispose", "closed"]) {
+    const f = confirmationFixture();
+    await f.controller.sync();
+    f.defer = true;
+    const pending = f.controller.confirm();
+    await settle();
+    if (mode === "expiry") await f.expire();
+    else if (mode === "dismiss") f.controller.dismiss();
+    else if (mode === "dispose") f.controller.dispose();
+    else f.controller.closed(f.request.id);
+    f.waiting[0].resolve({ selected: null, source: null });
+    await pending;
+    assert.equal(f.state().request, null);
+    assert.equal(f.state().source, null);
+    assert.equal(f.timers.size, 0);
+    if (mode !== "closed") assert.deepEqual(f.cancelled, [f.request.id]);
+    f.controller.dispose();
+  }
+});
+
+test("password-reference events and polling retain only the expected nonsecret request shape", async () => {
+  const f = confirmationFixture();
+  await f.controller.sync();
+  assert.deepEqual(Object.keys(f.state().request).sort(), [
+    "count",
+    "hidden",
+    "id",
+    "kind",
+    "length",
+    "remainingMs",
+  ]);
+  assert(
+    f.states.every(
+      (state) => state.source === null && state.selected === null && state.indices.length === 0,
+    ),
+  );
+  assert.equal(f.calls.length, 0);
+  f.controller.closed("foreign-id");
+  assert.equal(f.state().request.id, f.request.id);
+  f.controller.dispose();
+});
+
 test("hidden character picker sends positions only and explicit reveal obeys source preference", async () => {
   const f = fixture();
   await f.controller.sync();
