@@ -156,6 +156,7 @@ const bodies = [
       "export_parent_groups",
       "encrypted_export_preferences",
       "autotype_window_preferences",
+      "password_reference_confirmation",
       "native_dialog_english",
       "native_lock_preferences",
       "system_lock_preferences",

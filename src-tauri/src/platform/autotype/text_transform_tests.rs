@@ -74,6 +74,7 @@ fn resolved_delimiters_and_keys_are_terminal_text_and_cannot_change_conversion_p
         title: String::new(),
         url: String::new(),
         notes: String::new(),
+        password_reference_used: false,
     };
     assert_eq!(
         parse_sequence(&expanded, &context).unwrap(),

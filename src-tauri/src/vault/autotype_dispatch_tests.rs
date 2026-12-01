@@ -15,6 +15,7 @@ fn literal_context() -> AutotypeContext {
         title: "Synthetic-login".into(),
         url: "https://www.login.example/path".into(),
         notes: String::new(),
+        password_reference_used: false,
     }
 }
 

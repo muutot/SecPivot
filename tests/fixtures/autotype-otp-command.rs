@@ -59,6 +59,7 @@ mod platform {
     pub mod autotype {
         pub struct AutotypeContext {
             pub password: String,
+            pub password_reference_used: bool,
         }
         pub struct ReplaySession {
             prepared: bool,
@@ -172,6 +173,7 @@ mod vault {
             Ok((
                 AutotypeContext {
                     password: "synthetic-code".into(),
+                    password_reference_used: false,
                 },
                 result,
             ))

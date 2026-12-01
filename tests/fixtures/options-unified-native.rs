@@ -711,6 +711,7 @@ mod platform {
             pub title: String,
             pub url: String,
             pub notes: String,
+            pub password_reference_used: bool,
         }
         #[derive(Debug)]
         pub enum AutotypeError {

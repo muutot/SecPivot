@@ -10,6 +10,7 @@ fn assert_default_output(sequence: &str, context: &AutotypeContext) {
         title: String::new(),
         url: String::new(),
         notes: String::new(),
+        password_reference_used: false,
     };
     let expected = vec![
         AutotypeToken::Text("synthetic-user".into()),
