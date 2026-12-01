@@ -1,3 +1,9 @@
+Tag-view167 development (unverified): page tagView is an exclusive raw transient
+owner bound to view/epoch/name. useEntryFilter accepts nullable tagEntryIds; an
+active empty set matches none while all groups, including recycle/disabled, are
+candidates. Current-name relookup, source retirement and deferred focus guards
+are wired; shared menu/status/clear controls follow168. See docs/TAG-FIND-MENU.md.
+
 Tag-view166 development (unverified): utils/tag-views.ts owns a bounded iterative
 current/group/inherited public-tag and ID index cached by snapshot root. Exact
 JSON name identities and locale numeric display sorting are separate from query

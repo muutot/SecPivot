@@ -1,3 +1,9 @@
+Tag-view167 development (unverified): nullable tagEntryIds distinguishes inactive
+from active-empty/refused tag views. The page binds exact names to current
+view/epoch without query/config serialization or remembered-option writes.
+Accepted advanced search clears the exclusive tag mode. See docs/TAG-FIND-MENU.md;
+combined evidence is pending.
+
 Tag-view166 development (unverified): the transient public-tag index contains
 only existing group/current tags and entry IDs, including inherited tags and
 empty tagged groups. No DTO/config/IPC/persistence changes; native empty arrays

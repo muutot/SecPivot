@@ -27,6 +27,7 @@
   } from "$lib/utils/search-profiles";
   import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
   import { advancedSearchInputError } from "$lib/utils/entry-search";
+  import { buildTagViewIndex, findTagViewAction } from "$lib/utils/tag-views";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -214,6 +215,11 @@
   let rememberedPath = $state<{ path: string; fileName: string } | null>(null);
   let search = $state("");
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
+  let tagView = $state.raw<{
+    name: string;
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+  } | null>(null);
   type AdvancedSearchDraft = {
     view: SessionViewToken;
     epoch: symbol | undefined;
@@ -506,6 +512,7 @@
         selection.selectionAnchor = null;
         search = "";
         advancedQuery = null;
+        tagView = null;
         selectedGroup = null;
         browseGroup = null;
         editor.reset();
@@ -543,6 +550,7 @@
       groupIconSaving = false;
       search = "";
       advancedQuery = null;
+      tagView = null;
       selectedGroup = null;
       browseGroup = null;
       revealGroupUuid = null;
@@ -718,6 +726,15 @@
   const treeIndex = $derived(currentVault ? buildVaultTreeIndex(currentVault.root) : null);
   const allGroups = $derived(treeIndex?.groups ?? []);
   const allEntries = $derived(treeIndex?.entries ?? []);
+  const tagViewIndex = $derived(currentVault ? buildTagViewIndex(currentVault.root) : null);
+  const tagViewCurrent = $derived(Boolean(
+    tagView && currentVault && currentVaultSessionId === tagView.view.sessionId
+      && sessionView.isCurrent(tagView.view)
+      && currentVaultEpoch === tagView.epoch,
+  ));
+  $effect(() => {
+    if (tagView && !tagViewCurrent) tagView = null;
+  });
 
   const reportEntries = $derived.by(() => {
     if (!treeIndex) return [];
@@ -748,6 +765,7 @@
 
   const selectedSubtree = $derived.by((): VaultGroup[] => {
     if (!currentVault) return [];
+    if (tagView !== null) return allGroups;
     if (browseGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
     const group = treeIndex?.groupByUuid.get(browseGroup);
     if (!group) return allGroups;
@@ -925,6 +943,10 @@
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
+    tagEntryIds: () => tagView === null
+      ? null
+      : tagViewCurrent ? tagViewIndex?.entryIds.get(tagView.name) ?? emptyQuickFindIds
+        : emptyQuickFindIds,
     advancedEntryIds: () => {
       const context = nativeAdvancedContext;
       return context && nativeAdvancedSearch.matches(context)
@@ -2167,6 +2189,7 @@
     const query = search;
     const group = browseGroup;
     const advanced = advancedQuery;
+    const capturedTagView = tagView;
     const revision = currentVault?.revision;
     const nativeQuickFind =
       isTauriRuntime() && !isTcatoOverlay && Boolean(query.trim()) && !advanced;
@@ -2179,6 +2202,7 @@
       search === query &&
       browseGroup === group &&
       advancedQuery === advanced &&
+      tagView === capturedTagView &&
       (!nativeQuickFind || currentVault?.revision === revision) &&
       settings.general.focusResultsAfterQuickFind;
     void tick().then(async () => {
@@ -2238,6 +2262,7 @@
     const targetGroup = selection.selectedEntry.groupUuid;
     selectedGroup = targetGroup;
     browseGroup = targetGroup;
+    tagView = null;
     // Reset so a repeat locate on the same group still re-expands the tree
     // even after a full collapse (setting the identical uuid again would not
     // re-run the reveal effect).
@@ -2411,7 +2436,7 @@
         },
         "new-entry": () => editor.openCreate(),
         "focus-search": () => toolbarEl?.focusSearch(),
-        "clear-search": () => (search = ""),
+        "clear-search": () => { search = ""; tagView = null; },
         "locate-in-tree": locateSelectedInTree,
       })
     )
@@ -3173,6 +3198,7 @@
       return false;
     search = "";
     advancedQuery = null;
+    tagView = null;
     return true;
   }
 
@@ -3201,6 +3227,7 @@
     if (range !== "current") selectedGroup = browseGroup;
     search = "";
     advancedQuery = copySearchProfileQuery(query);
+    tagView = null;
     return true;
   }
 
@@ -3208,6 +3235,7 @@
     if (
       id !== "advanced-search" &&
       id !== "clear-search-filters" &&
+      !id.startsWith("search-tag:") &&
       !id.startsWith("search-profile-")
     )
       return false;
@@ -3223,6 +3251,26 @@
     else if (id === "clear-search-filters") {
       search = "";
       advancedQuery = null;
+      tagView = null;
+    } else if (id.startsWith("search-tag:")) {
+      const selected = findTagViewAction(tagViewIndex, id);
+      const view = sessionView.capture();
+      if (!selected || !view || view.sessionId !== currentVaultSessionId) return true;
+      const owner = { name: selected.name, view, epoch: currentVaultEpoch };
+      tagView = owner;
+      search = "";
+      advancedQuery = null;
+      browseGroup = null;
+      selectedGroup = null;
+      selection.selectedEntry = null;
+      selection.selectedUuids = new Set();
+      selection.selectionAnchor = null;
+      const generation = ++searchFocusGeneration;
+      const current = (): boolean => tagView === owner && tagViewCurrent
+        && generation === searchFocusGeneration && canFocusSearch();
+      void tick().then(() => {
+        if (current()) resultTable?.focusResults(current);
+      });
     } else {
       const selected = findSearchProfileAction(settings.general.savedSearches, id);
       if (!selected) return true;

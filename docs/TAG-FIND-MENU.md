@@ -24,7 +24,14 @@ Unlike KeePass's `NormalizeTag` at selection, this view preserves anomalous
 stored names until an explicit repair. Locale numeric ordering is the existing
 frontend presentation convention, not complete .NET natural-sort parity.
 
-167–168 connect the index to an exclusive transient result view and the shared
-Find submenu. No native command or configuration field is added. Batch tests,
+167 connects the index to an exclusive transient result view. The page owns
+the exact view/epoch/name and clears it on close, tab switch, invalidated epoch,
+accepted advanced search, clear and explicit tree location. A missing tag or
+refused replacement index matches nothing until cleared, never all entries.
+Selection is reset on a new tag view. Deferred result focus requires the same
+raw owner, current view/epoch and input-focus generation. Ordinary Quick Find
+and remembered search options are independent.168 adds the shared Find submenu
+and visible clear/status controls. No native command or configuration field is
+added. Batch tests,
 official synthetic comparisons, actual component themes/narrow/keyboard and
 source-change/refusal controls belong to the sole verifier. No TODO is checked.
