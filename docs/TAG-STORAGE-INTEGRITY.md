@@ -1,5 +1,11 @@
 # Tag storage integrity157–159 (development, unverified)
 
+Development163–165 adds explicit native tag-only maintenance for157-refused
+group/current/nested-history lists, with consent and save guidance. See
+TAG-STORAGE-REPAIR.md. It preserves nontag snapshot bodies without creating an
+invalid-tag history backup. Automatic remediation/full official normalization
+remain open; the original157–159 preparation boundaries below retain their scope.
+
 The existing shared KDBX/PlainXml serializer now checks tag representability
 before cloning attachments or constructing its XML/protected-field copies.
 Every modeled group, current entry and nested history entry is inspected without

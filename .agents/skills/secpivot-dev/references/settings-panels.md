@@ -1,3 +1,10 @@
+Tag-repair165 development (unverified): the shared maintenance dialog explains
+current/group/history tag-name changes before explicit repair confirmation and
+reports repaired-list counts with save guidance. Existing source/busy/config/
+result-preference guards remain; General result-hiding text now covers repairs
+and retains every maintenance confirmation. No CSS/setting/IPC is added. Mounted
+bilingual themes/narrow/refusal/retry evidence is pending. See docs/TAG-STORAGE-REPAIR.md.
+
 Tag-condition162 development (unverified): AdvancedSearchDialog labels the
 separate exact own-tag condition, includes a localized quoted example and
 shared wrapping note, and explains the128-condition refusal on the existing

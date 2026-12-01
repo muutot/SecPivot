@@ -204,6 +204,8 @@ Encrypted88-90 combined verification completed: 992 frontend tests, 1382 ordinar
 
 ## 一、明确待实现
 
+- [~] 标签存储保真及显式修复（157–165，开发待验）：保存器拒绝会在重开时丢失边界的标签；原生/浏览器标签编辑及带引号的完整标签条件已接通。桌面数据库维护可显式修复分组、当前条目和已有历史的异常标签，先确认名称变更、候选发布并保留所有非标签内容；无变化不标脏，不自动保存。参见 `docs/TAG-STORAGE-INTEGRITY.md`、`docs/ADVANCED-SEARCH-TAG-CONDITIONS.md`、`docs/TAG-STORAGE-REPAIR.md`。统一原生保存重开/回滚/命令与实际组件验证待唯一代理，自动迁移、完整官方排序/去重及真实平台/provider未关闭。
+
 - [~] 自动填充原生路径（28–30批）：DB_PATH/DB_DIR/DB_NAME/DB_BASENAME/DB_EXT、旧DOCDIR、APPDIR/ENV_DIRSEP与Windows ENV_PROGRAMFILES_X86已接入来源会话的原生终值编译。数据库定位仅词法投影；每次编译按需捕获一次进程目录和命名ProgramFiles(x86)/系统ProgramFiles回退，不读取库/镜像、访问provider或执行值内命令。控制字符/非法Unicode/超64KiB拒绝；非Windows拒绝ProgramFiles。真实KeePassLib22路径×6分量=132投影、完整生产路径body缓存/失败/环境与Shell合成边界、实际原生终值/只读/不消费测试通过。真实Windows系统目录与WebView/输入、完整SprEngine仍待验。
 
 - [~] 自动填充日期与网址分量（23–24批）：14项DT_/DT_UTC_年/月/日/时/分/秒/SIMPLE使用同一瞬间与本地偏移；URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD接入原生终值编译。仅绝对HTTP(S)网址，非法/非HTTP(S)/空白控制字符/反斜杠/空authority/超64KiB拒绝，查询保留显式空?及非空?前缀、端口含默认值；不执行嵌套命令或网络请求。网址凭据不回传renderer。官方真实库literal投影140日期/63普通HTTP(S)分量、原生边界/重复/注释终值与同次capture验证通过；空query首失败已修复并受影响续跑。IPv6规范形式和IDNA编码存在明确官方差异；非HTTP(S)、完整.NET Uri方言和真实输入仍待补齐或验证。

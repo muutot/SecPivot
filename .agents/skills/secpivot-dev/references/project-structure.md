@@ -1,8 +1,15 @@
+Tag-repair165 development (unverified): toolbar maintenance adds repair-tags
+through the shared DatabaseMaintenanceDialog and existing page/source/epoch/
+revision/service/config-flush path. Dialog count is generic; repair text reports
+result.changed while deletions retain result.deleted. Shared localized consent
+explains tag-name changes/history scope and unsaved persistence. Browser/readonly/
+busy gates remain; no CSS/IPC/setting added. See docs/TAG-STORAGE-REPAIR.md.
+
 Tag-repair164 development (unverified): vault/maintenance_tags.rs owns bounded
 invalid-tag analysis and candidate-only minimal group/current/history repair.
 maintenance.rs carries the RepairTags kind and separate changed-list count;
 TS maintenance kind/result are aligned, while existing commands/services own
-session/worker/persistence/publication. Public UI and evidence remain pending.
+session/worker/persistence/publication. Public UI is connected in165; evidence is pending.
 See docs/TAG-STORAGE-REPAIR.md.
 
 Tag-repair163 development (unverified): the existing vendor types/mod.rs patch

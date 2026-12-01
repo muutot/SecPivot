@@ -242,7 +242,7 @@
     token: string;
     kind: DatabaseMaintenanceKind;
     phase: "confirm" | "result";
-    deleted: number;
+    count: number;
     busy: boolean;
     error: string;
   } | null>(null);
@@ -1676,7 +1676,7 @@
       token: "",
       kind,
       phase: "confirm" as const,
-      deleted: 0,
+      count: 0,
       busy: true,
       error: "",
     };
@@ -1733,10 +1733,11 @@
       if (selectedGroup !== null && !treeIndex?.groupByUuid.has(selectedGroup))
         selectedGroup = null;
       if (browseGroup !== null && !treeIndex?.groupByUuid.has(browseGroup)) browseGroup = null;
-      flash(t(settings.general.language, "maintenance.deleted", { count: result.deleted }));
+      const count = prompt.kind === "repairTags" ? (result.changed ?? 0) : result.deleted;
+      flash(t(settings.general.language, prompt.kind === "repairTags" ? "maintenance.repairedTags" : "maintenance.deleted", { count }));
       if (settings.general.showDbMaintenanceResultsDialog) {
         prompt.phase = "result";
-        prompt.deleted = result.deleted;
+        prompt.count = count;
       } else maintenancePrompt = null;
     } catch {
       if (isCurrent()) prompt.error = t(settings.general.language, "maintenance.failed");
@@ -3205,6 +3206,7 @@
       void openDatabaseMaintenance("duplicateEntries");
     else if (id === "maintenance-empty-groups") void openDatabaseMaintenance("emptyGroups");
     else if (id === "maintenance-unused-icons") void openDatabaseMaintenance("unusedIcons");
+    else if (id === "maintenance-repair-tags") void openDatabaseMaintenance("repairTags");
     else if (id === "toggle-hide-passwords") {
       if (currentVault && !busy && !$fileReloadApplying && !isVaultClosePending()) {
         appSettings.updateSecurity("hidePasswordsMain", !settings.security.hidePasswordsMain);
@@ -3988,7 +3990,7 @@
   <DatabaseMaintenanceDialog
     kind={maintenancePrompt.kind}
     phase={maintenancePrompt.phase}
-    deleted={maintenancePrompt.deleted}
+    count={maintenancePrompt.count}
     busy={maintenancePrompt.busy}
     ready={Boolean(maintenancePrompt.token)}
     error={maintenancePrompt.error}

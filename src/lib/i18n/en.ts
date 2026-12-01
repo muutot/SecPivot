@@ -676,13 +676,16 @@ export const en: Record<I18nKey, string> = {
     "Selects and reveals the first selected entry's parent in the tree while keeping the current list and search results. Selecting a group directly still changes the list.",
   "settings.showMaintenanceResults": "Show database maintenance results",
   "settings.showMaintenanceResultsDesc":
-    "Shows the number removed in a dialog. Turning this off keeps the completion message and all deletion confirmations.",
+    "Shows the number removed or repaired in a dialog. Turning this off keeps completion messages and all maintenance confirmations.",
   "maintenance.title": "Database maintenance",
   "maintenance.duplicateEntries": "Delete duplicate entries…",
   "maintenance.duplicateEntriesConfirm":
     "Permanently delete entries with identical standard/custom field values and attachment names/bytes, ignoring protection flags. Keeps the newest copy, preferring entries outside the recycle bin; equal dates keep the later entry in database order. History, tags, icons and Auto-Type settings are not compared or merged, so distinct versions or settings can be lost. Changes remain unsaved until you save the database.",
   "maintenance.emptyGroups": "Delete empty groups…",
   "maintenance.unusedIcons": "Delete unused custom icons…",
+  "maintenance.repairTags": "Repair tag storage…",
+  "maintenance.repairTagsConfirm": "Repair only tags that cannot be saved without changing on reopen: trim surrounding whitespace, replace commas, semicolons and Tabs with dots, and clear singleton empty tags. This changes tag names in groups, current entries and existing histories. Other tag lists, fields, history structure and dates stay. Changes remain unsaved until you save the database.",
+  "maintenance.repairedTags": "Repaired {count} tag lists. Save the database to keep these changes.",
   "maintenance.emptyGroupsConfirm":
     "Permanently delete every group that contains no entries or surviving child groups, including empty recycle bin and template groups. The root and nonempty content stay. Changes remain unsaved until you save the database.",
   "maintenance.unusedIconsConfirm":
@@ -696,7 +699,7 @@ export const en: Record<I18nKey, string> = {
   "maintenance.run": "Run maintenance",
   "maintenance.hideNextResults": "Hide future result dialogs",
   "maintenance.hideNextResultsDesc":
-    "Completion messages and deletion confirmations stay available. You can turn result dialogs back on in General settings.",
+    "Completion messages and maintenance confirmations stay available. You can turn result dialogs back on in General settings.",
   "settings.iconOnlyDesc": "Buttons show icons only; names appear on hover",
   "settings.showGroupIcon": "Show group icons",
   "settings.showGroupIconDesc": "Show a folder icon before group names",

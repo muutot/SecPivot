@@ -413,6 +413,13 @@ export function buildToolbarMenuItems({
           icon: "palette",
           disabled: busy || !canMaintain,
         },
+        {
+          id: "maintenance-repair-tags",
+          label: t(locale, "maintenance.repairTags"),
+          icon: "edit",
+          separatorBefore: true,
+          disabled: busy || !canMaintain,
+        },
       ],
     },
     { id: "lock", label: t(locale, "menu.lock"), icon: "lock" },

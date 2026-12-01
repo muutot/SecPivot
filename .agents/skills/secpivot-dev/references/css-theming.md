@@ -1,3 +1,10 @@
+Tag-repair165 theme gate (development, unverified): the new repair maintenance
+row uses shared MenuItem and existing separatorBefore. Consent/results reuse
+DatabaseMaintenanceDialog/ModalShell/Button/Feedback/SettingToggleCard with
+localized wrapping text. No CSS, theme token, font, metric or separate primitive
+is introduced. Actual themes/locale/narrow/keyboard evidence remains delegated;
+see docs/TAG-STORAGE-REPAIR.md.
+
 Tag-condition162 theme gate (development, unverified): AdvancedSearchDialog
 reuses TextField's existing invalid ring and localized accessible name, plus
 settings-note/warn for exact-tag/quote/128-condition guidance. No scoped CSS,

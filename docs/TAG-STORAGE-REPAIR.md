@@ -1,4 +1,4 @@
-# Explicit tag storage repair163–164 (development, unverified)
+# Explicit tag storage repair163–165 (development, unverified)
 
 The157 serializer refuses tag arrays that would change when saved/reopened.
 Editing only a current tag cannot correct a nonrepresentable tag retained in its
@@ -46,4 +46,17 @@ latency or process-memory erasure. Failure messages expose no tags or vault
 contents. The next combined verifier must exercise actual saved/reopened KDBX,
 all modeled locations, nested/empty/duplicate/no-op, nontag equality, readonly/
 stale/closed and partial candidate failure, publication rollback and existing
-complete command/persistence guards. Confirmation/result UI is still pending.
+complete command/persistence guards. Confirmation/result UI is connected in165
+and awaits combined evidence.
+
+The desktop writable-database maintenance menu now has a separated Repair tag
+storage action. Its shared maintenance dialog explains the tag-name changes and
+current/history/group scope before confirmation; Cancel and the existing source/
+revision/lifetime/busy/config-flush guards remain. Result text reports repaired
+tag lists, never deleted objects, and asks the user to save. The internal dialog
+count prop is generic; native result.deleted and result.changed stay separate.
+Browser/readonly/busy states cannot run this native action. Result-dialog hiding
+retains completion messages and confirmations, with localized settings guidance.
+The menu and dialog reuse shared MenuItem/ModalShell/Button/Feedback primitives
+without CSS, tokens or new dimensions. Actual bilingual themes/narrow/keyboard/
+Cancel/failure/retry/stale-source and complete service/command evidence is pending.

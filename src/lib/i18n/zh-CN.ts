@@ -640,13 +640,16 @@ export const zhCN = {
     "在分组树中选中并显示首个选中条目的所属分组，保留当前列表与搜索结果；直接选择分组仍会切换列表范围。",
   "settings.showMaintenanceResults": "显示数据库维护结果",
   "settings.showMaintenanceResultsDesc":
-    "使用弹窗显示清理数量，关闭后仍显示完成提示并保留所有删除确认。",
+    "使用弹窗显示清理或修复数量，关闭后仍显示完成提示并保留所有维护确认。",
   "maintenance.title": "数据库维护",
   "maintenance.duplicateEntries": "删除重复条目…",
   "maintenance.duplicateEntriesConfirm":
     "永久删除标准/自定义字段值、附件名称和字节相同的条目，忽略保护标志。保留最近修改的副本，优先保留回收站外条目；日期相同保留数据库顺序靠后的条目。不比较或合并历史、标签、图标和自动填充设置，因此可能丢失不同的版本或设置。修改需正常保存数据库后才写入文件。",
   "maintenance.emptyGroups": "删除空分组…",
   "maintenance.unusedIcons": "删除未使用自定义图标…",
+  "maintenance.repairTags": "修复标签存储…",
+  "maintenance.repairTagsConfirm": "仅修复无法无损保存的标签：去除首尾空白，把逗号、分号和 Tab 替换为点，清除只有一个空标签的列表。分组、当前条目和已有历史中的标签名称会改变；保留其他标签列表、字段、历史结构和日期。修改在保存数据库前不会写入文件。",
+  "maintenance.repairedTags": "已修复 {count} 个标签列表；请保存数据库以保留修改。",
   "maintenance.emptyGroupsConfirm":
     "永久删除没有条目且没有保留子组的所有分组，包括空的回收站与模板分组。保留根组及非空内容，修改在保存数据库前不会写入文件。",
   "maintenance.unusedIconsConfirm":
@@ -658,7 +661,7 @@ export const zhCN = {
   "maintenance.failed": "数据库维护未完成；如果数据库已改变，请关闭此弹窗后重新确认。",
   "maintenance.run": "执行维护",
   "maintenance.hideNextResults": "不再显示维护结果弹窗",
-  "maintenance.hideNextResultsDesc": "仍保留完成提示与删除确认，可在常规设置中重新开启结果弹窗。",
+  "maintenance.hideNextResultsDesc": "仍保留完成提示与维护确认，可在常规设置中重新开启结果弹窗。",
   "settings.iconOnlyDesc": "控制按钮只显示图标，按钮名称在鼠标悬浮时提示",
   "settings.showGroupIcon": "显示分组图标",
   "settings.showGroupIconDesc": "在分组名称前显示文件夹图标",

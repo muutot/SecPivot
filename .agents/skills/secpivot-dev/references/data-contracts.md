@@ -4,7 +4,9 @@ maintenance_tags module preflights bounded group/current/nested-history tags,
 then minimally repairs only157-refused lists in a private candidate and reuses
 publication rollback. No-op preserves dirty/revision and all nontag data/dates/
 history remain unchanged. Existing command/source/writable/persistence guards
-apply; UI and unified evidence pending. See docs/TAG-STORAGE-REPAIR.md.
+apply;165 connects localized confirmation/results, with generic dialog count
+and separate changed/deleted native counts. Unified evidence is pending. See
+docs/TAG-STORAGE-REPAIR.md.
 
 Tag-repair163 development (unverified): the already patched vendor types/mod.rs
 adds History::try_visit_tags_mut, an iterative tag-only callback preserving

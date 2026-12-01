@@ -11,14 +11,14 @@
   interface Props {
     kind: DatabaseMaintenanceKind;
     phase: "confirm" | "result";
-    deleted: number;
+    count: number;
     busy: boolean;
     ready: boolean;
     error: string;
     onconfirm: () => void;
     onclose: () => void;
   }
-  let { kind, phase, deleted, busy, ready, error, onconfirm, onclose }: Props = $props();
+  let { kind, phase, count, busy, ready, error, onconfirm, onclose }: Props = $props();
   const lang = $derived($appSettings.general.language);
   let hideNextResults = $state(false);
   const kindKey = $derived(
@@ -26,14 +26,18 @@
       ? "maintenance.duplicateEntries"
       : kind === "emptyGroups"
         ? "maintenance.emptyGroups"
-        : "maintenance.unusedIcons",
+        : kind === "repairTags"
+          ? "maintenance.repairTags"
+          : "maintenance.unusedIcons",
   );
   const confirmKey = $derived(
     kind === "duplicateEntries"
       ? "maintenance.duplicateEntriesConfirm"
       : kind === "emptyGroups"
         ? "maintenance.emptyGroupsConfirm"
-        : "maintenance.unusedIconsConfirm",
+        : kind === "repairTags"
+          ? "maintenance.repairTagsConfirm"
+          : "maintenance.unusedIconsConfirm",
   );
   function close(): void {
     if (busy && ready) return;
@@ -47,7 +51,7 @@
 <ModalShell
   title={phase === "result" ? t(lang, "maintenance.resultTitle") : t(lang, kindKey)}
   description={phase === "result"
-    ? t(lang, "maintenance.deleted", { count: deleted })
+    ? t(lang, kind === "repairTags" ? "maintenance.repairedTags" : "maintenance.deleted", { count })
     : t(lang, confirmKey)}
   size="small"
   scrollable

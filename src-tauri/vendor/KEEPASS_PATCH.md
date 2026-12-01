@@ -65,7 +65,8 @@ Only these upstream files are changed:
   fields/binaries or reconstructing snapshots through the flattening factory.
   Caller analysis owns resource bounds; an error can leave earlier candidate
   visits changed, so first-party publication/rollback is mandatory. Native repair
-  wiring and direct visitor evidence remain pending the sole combined verifier.
+  and consent/result UI are connected in164–165; direct visitor/rollback/save
+  evidence remains pending the sole combined verifier.
   Database::reorder_groups validates exact sibling permutations without altering
   group metadata or previous-parent provenance. Its direct test covers valid
   order and atomic rejection of incomplete/duplicate/foreign IDs, with full
