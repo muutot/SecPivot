@@ -109,7 +109,7 @@ export function buildEntryMenuItems({
               id: entryTagAction("add", tag.name), label: tag.name, icon: "filter",
               separatorBefore: index === 0,
               disabled: !canEditTags || tagMenu.ownedByAll.has(tag.name) || !canAddLiteralTag(tag.name),
-            })) : [{ id: "entry-tags-unavailable", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), disabled: true }]),
+            })) : [{ id: "entry-tags-unavailable", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), icon: "filter" as const, disabled: true }]),
           ],
         },
         {
@@ -117,7 +117,7 @@ export function buildEntryMenuItems({
           children: tagMenu?.tags.length ? sortedTagViews(tagMenu.tags, locale).map((tag) => ({
             id: entryTagAction("remove", tag.name), label: tag.name, icon: "filter" as const,
             disabled: !canEditTags || !tagMenu.ownedBySome.has(tag.name),
-          })) : [{ id: "entry-tags-empty", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), disabled: true }],
+          })) : [{ id: "entry-tags-empty", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), icon: "filter" as const, disabled: true }],
         },
       ],
     },
