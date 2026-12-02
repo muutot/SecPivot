@@ -39,11 +39,20 @@ The156 overlay also re-admits every captured click/hover against the current
 item object at its full bounded path. Missing/reordered/replaced items and
 disabled ancestors cannot use a still-connected old row. Keyboard anchors
 must match the current source item ID; parent entry rechecks current disabled
-and depth limits. Deferred focus additionally requires the same current item
-and exact path after the tick. This protects the event interval before the
-pre-update effect and DOM replacement, as well as in-place path changes at
+and depth limits. Deferred focus additionally requires the same current item,
+exact path and enabled source parent/button after the tick. This protects the
+event interval before the pre-update effect and DOM replacement, as well as in-place path changes at
 activation. Callers should still replace source arrays to retire displayed
 expanded paths; arbitrary nested mutation is not a new live-topology contract.
+
+A static 156 follow-up found that deferred entry rechecked item/path identity
+but omitted the disabled checks performed at initial entry. `itemAt` rejects
+disabled ancestors, while its terminal item can become disabled without changing
+identity/path. The callback now rejects either `latest.item.disabled` or
+`button.disabled` before selecting a child. ArrowRight/Enter/Space and scoped Alt
+activation share this helper. The existing source/path/focus cancellation and
+keyed-root recovery remain unchanged. This is static repair evidence; affected
+mounted-component and native WebView checks remain delegated and pending.
 
 ## Surface and theme ownership
 

@@ -224,10 +224,12 @@
       const latest = anchorItem(anchor);
       if (
         !button.isConnected ||
+        button.disabled ||
         items !== sourceItems ||
         openSubmenu !== opened ||
         document.activeElement !== button ||
         !latest ||
+        latest.item.disabled ||
         latest.item !== current.item ||
         latest.path.length !== opened.length ||
         !latest.path.every((index, depth) => index === opened[depth])

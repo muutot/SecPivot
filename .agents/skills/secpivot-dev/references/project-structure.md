@@ -127,6 +127,12 @@ ContextMenu owns captured-event re-admission;156 old-DOM/same-ID replacement/
 disabled-ancestor/in-place path refusal fixtures remain open for the next batch.
 Historical139–152 records below remain separate.
 
+Context-menu156 deferred-focus follow-up (development, unverified): the tick
+callback rechecks enabled source parent and DOM button as well as the existing
+item/path/source/focus guards. Static inspection found that itemAt rejects
+disabled ancestors but permits a disabled terminal item with unchanged identity.
+Mounted-component evidence remains pending; see docs/NESTED-CONTEXT-MENUS.md.
+
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
 Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,
