@@ -19,12 +19,14 @@ export const zhCN = {
   "customIcons.nameInvalid": "名称最多 4096 个 UTF-8 字节，不能包含 NUL。",
   "customIcons.deleteTitle": "删除自定义图标",
   "customIcons.deleteQuestion": "删除所选的 {count} 个自定义图标？",
-  "customIcons.deleteReferences": "引用：{current} 个当前条目、{history} 个历史版本、{groups} 个分组。",
+  "customIcons.deleteReferences":
+    "引用：{current} 个当前条目、{history} 个历史版本、{groups} 个分组。",
   "customIcons.deleteHint": "引用对象将显示各自保留的内置图标。保存数据库后保留此次删除。",
   "customIcons.selectVisible": "选择显示项",
   "customIcons.clearSelection": "取消选择",
   "customIcons.selected": "已选 {count} 项",
-  "customIcons.rowLabel": "{name}；当前条目引用 {current}，历史版本引用 {history}，分组引用 {groups}",
+  "customIcons.rowLabel":
+    "{name}；当前条目引用 {current}，历史版本引用 {history}，分组引用 {groups}",
   "customIcons.references": "当前 {current} · 历史 {history} · 分组 {groups}",
   "customIcons.unnamed": "未命名图标",
   "customIcons.empty": "没有匹配的自定义图标。",
@@ -40,7 +42,8 @@ export const zhCN = {
   "customIcons.mobileExport": "移动端请选择一个图标导出。",
   "customIcons.imported": "已导入 {count} 个自定义图标，保存数据库后保留。",
   "customIcons.exported": "已导出 {count} 个 PNG 图标。",
-  "customIcons.exportPartial": "已导出 {count} 个 PNG 图标，另有 {failed} 个未能写入。成功导出的文件保留在所选目标中。",
+  "customIcons.exportPartial":
+    "已导出 {count} 个 PNG 图标，另有 {failed} 个未能写入。成功导出的文件保留在所选目标中。",
   "entryQuickEdit.menu": "快速编辑",
   "entryQuickEdit.icon": "图标…",
   "entryQuickEdit.iconTitle": "条目图标",

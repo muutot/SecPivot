@@ -270,7 +270,8 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
         expires: historical.times.expiry != current.times.expiry
             || historical.times.expires != current.times.expires,
         has_totp: entry_has_otp(historical) != entry_has_otp(current),
-        icon: historical_icon != current_icon || historical_custom_icon != current_custom_icon
+        icon: historical_icon != current_icon
+            || historical_custom_icon != current_custom_icon
             || historical.icon_builtin() != current.icon_builtin(),
         color: historical.background_color != current.background_color,
         foreground_color: historical.foreground_color != current.foreground_color,
@@ -1118,7 +1119,13 @@ impl VaultSession {
                         Some(Icon::Custom(custom_icon_id)) => {
                             // Restore both raw IDs. Missing legacy custom icons
                             // reveal the snapshot's own built-in fallback.
-                            if current.set_icon_custom_with_builtin(*custom_icon_id, version.icon_builtin()).is_err() {
+                            if current
+                                .set_icon_custom_with_builtin(
+                                    *custom_icon_id,
+                                    version.icon_builtin(),
+                                )
+                                .is_err()
+                            {
                                 match version.icon_builtin() {
                                     Some(index) => current.set_icon_builtin(index),
                                     None => current.set_icon_none(),

@@ -358,7 +358,9 @@ impl VaultSession {
                         .custom_icon_mut(*id)
                         .ok_or_else(|| "图标不存在".to_owned())?
                         .remove();
-                    candidate.deleted_objects.insert(id.uuid(), Some(deleted_at));
+                    candidate
+                        .deleted_objects
+                        .insert(id.uuid(), Some(deleted_at));
                 }
                 (candidate, ids.len(), 0, true)
             }

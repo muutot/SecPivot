@@ -493,6 +493,8 @@ test("page capture shortcuts respect menus owned by recursive group components",
     $fileReloadApplying: false,
     busy: false,
     groupIconDialogUuid: null,
+    groupIconDraft: null,
+    customIconDraft: null,
     isAnyModalOpen: () => false,
     editor: { editorOpen: false },
     ...Object.fromEntries(
@@ -558,11 +560,20 @@ test("page capture shortcuts respect menus owned by recursive group components",
   context.handleShortcutKeydown(event);
   assert.equal(context.saves, 1, "native reload commit must block overlapping shortcut actions");
   context.$fileReloadApplying = false;
-  for (const key of ["maintenancePrompt", "importStatus", "xmlExportDraft", "kdbxExportDraft"]) {
+  for (const key of [
+    "maintenancePrompt",
+    "importStatus",
+    "xmlExportDraft",
+    "kdbxExportDraft",
+    "groupIconDraft",
+    "customIconDraft",
+  ]) {
     context[key] = { id: Symbol("synthetic-owner"), busy: false };
+    if (key === "groupIconDraft") context.groupIconDialogUuid = "synthetic";
     context.handleShortcutKeydown(event);
     assert.equal(context.saves, 1, `${key} blocks Save independently of busy and native menus`);
     context[key] = null;
+    if (key === "groupIconDraft") context.groupIconDialogUuid = null;
   }
   context.handleShortcutKeydown(event);
   assert.equal(context.saves, 2, "dismissed command surfaces release Save ownership");

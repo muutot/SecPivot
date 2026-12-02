@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packages = {
-  keepass: { folder: "keepass-0.13.22", features: "_merge,save_kdbx4", filter: "secpivot_" },
+  keepass: {
+    folder: "keepass-0.13.22",
+    features: "_merge,save_kdbx4,serialization",
+    filter: "secpivot_",
+  },
   quickxml: { folder: "quick-xml-0.41.0", features: "serialize", filter: null },
 };
 const selected = packages[process.argv[2]];

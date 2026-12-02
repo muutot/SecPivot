@@ -323,10 +323,17 @@
   let groupIconDraft = $state<GroupIconDraft | null>(null);
   $effect(() => {
     const draft = groupIconDraft;
-    if (draft && (!entryTagOwnerCurrent(draft) || !currentVault || currentVault.readOnly
-      || !treeIndex?.groupByUuid.has(draft.uuid)
-      || (!groupIconSaving && currentVault.revision !== draft.revision)
-      || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending())) {
+    if (
+      draft &&
+      (!entryTagOwnerCurrent(draft) ||
+        !currentVault ||
+        currentVault.readOnly ||
+        !treeIndex?.groupByUuid.has(draft.uuid) ||
+        (!groupIconSaving && currentVault.revision !== draft.revision) ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending())
+    ) {
       groupIconDraft = null;
       groupIconDialogUuid = null;
       groupIconSaving = false;
@@ -357,8 +364,13 @@
     if (!draft) return;
     const snapshot = currentVault;
     void currentVaultEpoch;
-    if (!snapshot || !entryTagOwnerCurrent(draft) || $fileReloadApplying
-      || isFileReloadBlocked() || isVaultClosePending()) {
+    if (
+      !snapshot ||
+      !entryTagOwnerCurrent(draft) ||
+      $fileReloadApplying ||
+      isFileReloadBlocked() ||
+      isVaultClosePending()
+    ) {
       customIconDraft = null;
     } else if (!draft.busy && snapshot.revision !== draft.revision) {
       draft.request++;
@@ -2651,21 +2663,32 @@
   }
 
   function customIconSourceCurrent(draft: CustomIconDraft, revision: number): boolean {
-    return customIconDraft === draft && entryTagOwnerCurrent(draft)
-      && currentVault?.revision === revision && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      customIconDraft === draft &&
+      entryTagOwnerCurrent(draft) &&
+      currentVault?.revision === revision &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
-  async function loadIconPickerPreviews(draft: IconPickerDraft, kind: "entry" | "group"): Promise<void> {
+  async function loadIconPickerPreviews(
+    draft: IconPickerDraft,
+    kind: "entry" | "group",
+  ): Promise<void> {
     if (!isTauriRuntime()) return;
-    const admitted = (): boolean => (kind === "entry" ? entryIconDraft === draft : groupIconDraft === draft)
-      && entryTagTargetCurrent(draft) && canMutateGroupIcons();
+    const admitted = (): boolean =>
+      (kind === "entry" ? entryIconDraft === draft : groupIconDraft === draft) &&
+      entryTagTargetCurrent(draft) &&
+      canMutateGroupIcons();
     if (!admitted()) return;
     draft.previewLoading = true;
     draft.previewError = "";
     try {
       const previews = await vault.callInSession(draft.view.sessionId, () =>
-        vault.getCustomIconPreviews(draft.revision, admitted));
+        vault.getCustomIconPreviews(draft.revision, admitted),
+      );
       if (!admitted()) return;
       draft.customIcons = { ...previews.icons };
       draft.previewUnavailable = previews.unavailable.length;
@@ -2675,7 +2698,8 @@
         draft.previewError = t(settings.general.language, "entryQuickEdit.iconsUnavailable");
       }
     } finally {
-      if ((kind === "entry" ? entryIconDraft : groupIconDraft) === draft) draft.previewLoading = false;
+      if ((kind === "entry" ? entryIconDraft : groupIconDraft) === draft)
+        draft.previewLoading = false;
     }
   }
 
@@ -2687,11 +2711,19 @@
     draft.error = "";
     try {
       const catalog = await vault.callInSession(draft.view.sessionId, () =>
-        vault.getCustomIconCatalog(revision, () => customIconSourceCurrent(draft, revision) && draft.request === request));
+        vault.getCustomIconCatalog(
+          revision,
+          () => customIconSourceCurrent(draft, revision) && draft.request === request,
+        ),
+      );
       if (!customIconSourceCurrent(draft, revision) || draft.request !== request) return;
       draft.catalog = catalog;
       const previews = await vault.callInSession(draft.view.sessionId, () =>
-        vault.getCustomIconPreviews(revision, () => customIconSourceCurrent(draft, revision) && draft.request === request));
+        vault.getCustomIconPreviews(
+          revision,
+          () => customIconSourceCurrent(draft, revision) && draft.request === request,
+        ),
+      );
       if (!customIconSourceCurrent(draft, revision) || draft.request !== request) return;
       if (previews.token !== catalog.token) throw new Error("ICON_MANAGEMENT_CANCELLED");
       draft.customIcons = { ...previews.icons };
@@ -2706,14 +2738,26 @@
     }
   }
 
-  function openCustomIcons(target: NonNullable<typeof entryIconDraft>, icon: EntryIconSelection | null): void {
-    if (entryIconDraft !== target || !entryTagTargetCurrent(target) || !canMutateEntryTags()) return;
+  function openCustomIcons(
+    target: NonNullable<typeof entryIconDraft>,
+    icon: EntryIconSelection | null,
+  ): void {
+    if (entryIconDraft !== target || !entryTagTargetCurrent(target) || !canMutateEntryTags())
+      return;
     entryIconDraft = null;
     customIconDraft = {
-      ...target, uuids: [...target.uuids], returnTo: "entry", returnIcon: { ...(icon ?? target.icon) },
-      catalog: null, customIcons: target.customIcons ? { ...target.customIcons } : null,
+      ...target,
+      uuids: [...target.uuids],
+      returnTo: "entry",
+      returnIcon: { ...(icon ?? target.icon) },
+      catalog: null,
+      customIcons: target.customIcons ? { ...target.customIcons } : null,
       previewUnavailable: target.previewUnavailable,
-      loading: false, busy: false, error: "", request: 0, selectUuid: null,
+      loading: false,
+      busy: false,
+      error: "",
+      request: 0,
+      selectUuid: null,
     };
     // Use the actual reactive draft identity, rather than its pre-proxy input.
     void loadCustomIcons(customIconDraft);
@@ -2723,22 +2767,40 @@
     if (customIconDraft !== draft || draft.busy) return;
     customIconDraft = null;
     if (draft.returnTo === "group") {
-      if (!draft.groupUuid || !entryTagOwnerCurrent(draft) || !currentVault
-        || !canMutateGroupIcons()) return;
+      if (
+        !draft.groupUuid ||
+        !entryTagOwnerCurrent(draft) ||
+        !currentVault ||
+        !canMutateGroupIcons()
+      )
+        return;
       const group = treeIndex?.groupByUuid.get(draft.groupUuid);
       if (!group) return;
       const reusable = !draft.loading && draft.catalog?.revision === currentVault.revision;
       const icons = buildEntryCustomIconChoices(reusable ? draft.customIcons : null);
       const wanted = draft.returnIcon;
-      const icon: EntryIconSelection = wanted.kind === "builtIn"
-        || Object.keys(currentVault.customIcons ?? {}).some((uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase())
-        ? { ...wanted } : group.customIcon ? { kind: "custom", uuid: group.customIcon }
-          : { kind: "builtIn", index: group.icon ?? 48 };
+      const icon: EntryIconSelection =
+        wanted.kind === "builtIn" ||
+        Object.keys(currentVault.customIcons ?? {}).some(
+          (uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase(),
+        )
+          ? { ...wanted }
+          : group.customIcon
+            ? { kind: "custom", uuid: group.customIcon }
+            : { kind: "builtIn", index: group.icon ?? 48 };
       groupIconDraft = {
-        view: draft.view, epoch: draft.epoch, revision: currentVault.revision,
-        uuids: [], uuid: draft.groupUuid, icon, useDefault: draft.returnDefault ?? false,
-        customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
-        previewLoading: !reusable, previewUnavailable: reusable ? draft.previewUnavailable : 0, previewError: "",
+        view: draft.view,
+        epoch: draft.epoch,
+        revision: currentVault.revision,
+        uuids: [],
+        uuid: draft.groupUuid,
+        icon,
+        useDefault: draft.returnDefault ?? false,
+        customIcons:
+          icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
+        previewLoading: !reusable,
+        previewUnavailable: reusable ? draft.previewUnavailable : 0,
+        previewError: "",
       };
       groupIconDialogUuid = draft.groupUuid;
       groupIconSaving = false;
@@ -2746,61 +2808,113 @@
       return;
     }
     if (draft.returnTo !== "entry") return;
-    if (!entryTagOwnerCurrent(draft) || !currentVault || !canMutateEntryTags()
-      || !draft.uuids.every((uuid) => allEntries.some((entry) => entry.uuid === uuid))) return;
+    if (
+      !entryTagOwnerCurrent(draft) ||
+      !currentVault ||
+      !canMutateEntryTags() ||
+      !draft.uuids.every((uuid) => allEntries.some((entry) => entry.uuid === uuid))
+    )
+      return;
     const first = allEntries.find((entry) => entry.uuid === draft.uuids[0]);
     if (!first) return;
     const reusable = !draft.loading && draft.catalog?.revision === currentVault.revision;
     const icons = buildEntryCustomIconChoices(reusable ? draft.customIcons : null);
     const wanted = draft.returnIcon;
-    const icon: EntryIconSelection = wanted.kind === "builtIn"
-      || Object.keys(currentVault.customIcons ?? {}).some((uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase())
-      ? { ...wanted } : first.customIcon ? { kind: "custom", uuid: first.customIcon }
-        : { kind: "builtIn", index: first.icon ?? 0 };
+    const icon: EntryIconSelection =
+      wanted.kind === "builtIn" ||
+      Object.keys(currentVault.customIcons ?? {}).some(
+        (uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase(),
+      )
+        ? { ...wanted }
+        : first.customIcon
+          ? { kind: "custom", uuid: first.customIcon }
+          : { kind: "builtIn", index: first.icon ?? 0 };
     entryIconDraft = {
-      view: draft.view, epoch: draft.epoch, revision: currentVault.revision, uuids: [...draft.uuids], icon,
-      customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
-      previewLoading: !reusable, previewUnavailable: reusable ? draft.previewUnavailable : 0, previewError: "",
+      view: draft.view,
+      epoch: draft.epoch,
+      revision: currentVault.revision,
+      uuids: [...draft.uuids],
+      icon,
+      customIcons:
+        icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
+      previewLoading: !reusable,
+      previewUnavailable: reusable ? draft.previewUnavailable : 0,
+      previewError: "",
     };
     if (!reusable) void loadIconPickerPreviews(entryIconDraft, "entry");
   }
 
   function openStandaloneCustomIcons(): void {
-    if (!isTauriRuntime() || !currentVault || busy || $fileReloadApplying
-      || isFileReloadBlocked() || isVaultClosePending() || isCommandSurfaceOpen()) return;
+    if (
+      !isTauriRuntime() ||
+      !currentVault ||
+      busy ||
+      $fileReloadApplying ||
+      isFileReloadBlocked() ||
+      isVaultClosePending() ||
+      isCommandSurfaceOpen()
+    )
+      return;
     const view = sessionView.capture();
     if (!view || view.sessionId !== currentVaultSessionId) return;
     customIconDraft = {
-      view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
-      uuids: [], returnTo: "standalone", returnIcon: { kind: "builtIn", index: 0 },
-      catalog: null, customIcons: null, loading: false, busy: false,
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      revision: currentVault.revision,
+      uuids: [],
+      returnTo: "standalone",
+      returnIcon: { kind: "builtIn", index: 0 },
+      catalog: null,
+      customIcons: null,
+      loading: false,
+      busy: false,
       previewUnavailable: 0,
-      error: "", request: 0, selectUuid: null,
+      error: "",
+      request: 0,
+      selectUuid: null,
     };
     void loadCustomIcons(customIconDraft);
   }
 
   async function mutateCustomIconDraft(
-    draft: CustomIconDraft, source: CustomIconCatalog,
+    draft: CustomIconDraft,
+    source: CustomIconCatalog,
     action: { kind: "rename"; uuid: string; name: string } | { kind: "delete"; uuids: string[] },
   ): Promise<void> {
-    if (draft.busy || draft.loading || draft.catalog !== source || !canMutateEntryTags()
-      || !customIconSourceCurrent(draft, source.revision)) return;
-    const change = action.kind === "delete" ? { ...action, uuids: [...action.uuids] } : { ...action };
+    if (
+      draft.busy ||
+      draft.loading ||
+      draft.catalog !== source ||
+      !canMutateEntryTags() ||
+      !customIconSourceCurrent(draft, source.revision)
+    )
+      return;
+    const change =
+      action.kind === "delete" ? { ...action, uuids: [...action.uuids] } : { ...action };
     const ownedOperation = busyOperations.begin();
     draft.busy = true;
     draft.error = "";
     busy = true;
     try {
-      const admitted = (): boolean => draft.catalog === source && customIconSourceCurrent(draft, source.revision);
-      const result = await vault.callInSession(draft.view.sessionId, () => change.kind === "rename"
-        ? vault.renameCustomIcon(change.uuid, change.name, source, admitted)
-        : vault.deleteCustomIcons(change.uuids, source, admitted));
+      const admitted = (): boolean =>
+        draft.catalog === source && customIconSourceCurrent(draft, source.revision);
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        change.kind === "rename"
+          ? vault.renameCustomIcon(change.uuid, change.name, source, admitted)
+          : vault.deleteCustomIcons(change.uuids, source, admitted),
+      );
       if (customIconDraft !== draft || !entryTagOwnerCurrent(draft)) return;
       draft.revision = result.state.revision;
       draft.catalog = null;
-      if (selection.selectedEntry) selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
-      flash(t(settings.general.language, result.changed ? "customIcons.done" : "entryQuickEdit.unchanged", { count: result.changed }));
+      if (selection.selectedEntry)
+        selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
+      flash(
+        t(
+          settings.general.language,
+          result.changed ? "customIcons.done" : "entryQuickEdit.unchanged",
+          { count: result.changed },
+        ),
+      );
       await loadCustomIcons(draft);
     } catch (error) {
       if (customIconDraft === draft && entryTagOwnerCurrent(draft))
@@ -2812,20 +2926,33 @@
   }
 
   async function customIconFileDraft(
-    draft: CustomIconDraft, source: CustomIconCatalog,
+    draft: CustomIconDraft,
+    source: CustomIconCatalog,
     action: { kind: "import" } | { kind: "export"; uuids: string[] },
   ): Promise<void> {
-    if (!isTauriRuntime() || !currentVault || busy || draft.busy || draft.loading
-      || draft.catalog !== source || !customIconSourceCurrent(draft, source.revision)
-      || (action.kind === "import" && currentVault.readOnly)) return;
+    if (
+      !isTauriRuntime() ||
+      !currentVault ||
+      busy ||
+      draft.busy ||
+      draft.loading ||
+      draft.catalog !== source ||
+      !customIconSourceCurrent(draft, source.revision) ||
+      (action.kind === "import" && currentVault.readOnly)
+    )
+      return;
     const selected = action.kind === "export" ? [...new Set(action.uuids)] : [];
     const icons = selected.map((uuid) => source.icons.find((row) => row.uuid === uuid));
-    if (action.kind === "export" && (!selected.length || icons.some((row) => !row)
-      || (isMobile() && selected.length !== 1))) return;
+    if (
+      action.kind === "export" &&
+      (!selected.length || icons.some((row) => !row) || (isMobile() && selected.length !== 1))
+    )
+      return;
     const ownedOperation = busyOperations.begin();
-    const admitted = (): boolean => draft.catalog === source
-      && customIconSourceCurrent(draft, source.revision)
-      && (action.kind === "export" || !currentVault?.readOnly);
+    const admitted = (): boolean =>
+      draft.catalog === source &&
+      customIconSourceCurrent(draft, source.revision) &&
+      (action.kind === "export" || !currentVault?.readOnly);
     draft.busy = true;
     draft.error = "";
     busy = true;
@@ -2834,7 +2961,8 @@
         const files = await pickCustomIconFiles();
         if (!admitted() || !files?.length) return;
         const result = await vault.callInSession(draft.view.sessionId, () =>
-          vault.importCustomIcons(files, source, admitted));
+          vault.importCustomIcons(files, source, admitted),
+        );
         if (customIconDraft !== draft || !entryTagOwnerCurrent(draft)) return;
         draft.revision = result.state.revision;
         draft.catalog = null;
@@ -2843,21 +2971,27 @@
           draft.returnIcon = { kind: "custom", uuid: draft.selectUuid };
           draft.returnDefault = false;
         }
-        if (selection.selectedEntry) selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
+        if (selection.selectedEntry)
+          selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
         flash(t(settings.general.language, "customIcons.imported", { count: result.uuids.length }));
         await loadCustomIcons(draft);
       } else {
         const destination = await pickCustomIconExportDestination(
-          icons.map((row) => row?.name ?? null), t(settings.general.language, "customIcons.exportName"),
+          icons.map((row) => row?.name ?? null),
+          t(settings.general.language, "customIcons.exportName"),
         );
         if (!admitted() || !destination) return;
         const result = await vault.callInSession(draft.view.sessionId, () =>
-          vault.exportCustomIcons(selected, destination, source, admitted));
+          vault.exportCustomIcons(selected, destination, source, admitted),
+        );
         if (!admitted()) return;
-        if (result.failed) draft.error = t(settings.general.language, "customIcons.exportPartial", {
-          count: result.exported, failed: result.failed,
-        });
-        else flash(t(settings.general.language, "customIcons.exported", { count: result.exported }));
+        if (result.failed)
+          draft.error = t(settings.general.language, "customIcons.exportPartial", {
+            count: result.exported,
+            failed: result.failed,
+          });
+        else
+          flash(t(settings.general.language, "customIcons.exported", { count: result.exported }));
       }
     } catch (error) {
       if (customIconDraft === draft && entryTagOwnerCurrent(draft))
@@ -3095,8 +3229,14 @@
   }
 
   function canMutateGroupIcons(): boolean {
-    return !!currentVault && !currentVault.readOnly && !busy && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !!currentVault &&
+      !currentVault.readOnly &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function groupPropertiesOwnerCurrent(draft: GroupPropertiesDraft): boolean {
@@ -3193,13 +3333,20 @@
   }
 
   function groupIconOwnerCurrent(draft: GroupIconDraft): boolean {
-    return groupIconDraft === draft && groupIconDialogUuid === draft.uuid
-      && entryTagOwnerCurrent(draft) && !!treeIndex?.groupByUuid.has(draft.uuid);
+    return (
+      groupIconDraft === draft &&
+      groupIconDialogUuid === draft.uuid &&
+      entryTagOwnerCurrent(draft) &&
+      !!treeIndex?.groupByUuid.has(draft.uuid)
+    );
   }
 
   function groupIconTargetCurrent(draft: GroupIconDraft): boolean {
-    return groupIconOwnerCurrent(draft) && currentVault?.revision === draft.revision
-      && canMutateGroupIcons();
+    return (
+      groupIconOwnerCurrent(draft) &&
+      currentVault?.revision === draft.revision &&
+      canMutateGroupIcons()
+    );
   }
 
   /** Both built-in and custom choices keep the group target captured at open. */
@@ -3210,12 +3357,20 @@
     if (!group || !view || !currentVault) return;
     const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
     groupIconDraft = {
-      view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
-      uuids: [], uuid, useDefault: false,
-      icon: group.customIcon ? { kind: "custom", uuid: group.customIcon }
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      revision: currentVault.revision,
+      uuids: [],
+      uuid,
+      useDefault: false,
+      icon: group.customIcon
+        ? { kind: "custom", uuid: group.customIcon }
         : { kind: "builtIn", index: group.icon ?? 48 },
-      customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
-      previewLoading: isTauriRuntime(), previewUnavailable: 0, previewError: "",
+      customIcons:
+        icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
+      previewLoading: isTauriRuntime(),
+      previewUnavailable: 0,
+      previewError: "",
     };
     groupIconDialogUuid = uuid;
     groupIconSaving = false;
@@ -3233,12 +3388,22 @@
     groupIconDraft = null;
     groupIconDialogUuid = null;
     customIconDraft = {
-      view: draft.view, epoch: draft.epoch, revision: draft.revision, uuids: [],
-      groupUuid: draft.uuid, returnTo: "group", returnDefault: icon === null,
+      view: draft.view,
+      epoch: draft.epoch,
+      revision: draft.revision,
+      uuids: [],
+      groupUuid: draft.uuid,
+      returnTo: "group",
+      returnDefault: icon === null,
       returnIcon: icon ? { ...icon } : { kind: "builtIn", index: 48 },
-      catalog: null, customIcons: draft.customIcons ? { ...draft.customIcons } : null,
+      catalog: null,
+      customIcons: draft.customIcons ? { ...draft.customIcons } : null,
       previewUnavailable: draft.previewUnavailable,
-      loading: false, busy: false, error: "", request: 0, selectUuid: null,
+      loading: false,
+      busy: false,
+      error: "",
+      request: 0,
+      selectUuid: null,
     };
     void loadCustomIcons(customIconDraft);
   }
@@ -3266,11 +3431,17 @@
     }
   }
 
-  async function confirmChangeGroupIcon(draft: GroupIconDraft, icon: EntryIconSelection | null): Promise<void> {
+  async function confirmChangeGroupIcon(
+    draft: GroupIconDraft,
+    icon: EntryIconSelection | null,
+  ): Promise<void> {
     if (groupIconSaving || !groupIconTargetCurrent(draft)) return;
     await changeGroupIconFlow(groupFlowHost, {
-      view: draft.view, sessionId: draft.view.sessionId,
-      uuid: draft.uuid, pick: icon ? { ...icon } : null, revision: draft.revision,
+      view: draft.view,
+      sessionId: draft.view.sessionId,
+      uuid: draft.uuid,
+      pick: icon ? { ...icon } : null,
+      revision: draft.revision,
       stillTarget: () => groupIconOwnerCurrent(draft),
       whenCurrent: () => groupIconTargetCurrent(draft),
       closeModal: () => {
@@ -3280,8 +3451,12 @@
           groupIconSaving = false;
         }
       },
-      setBusy: (value) => { if (groupIconDraft === draft) groupIconSaving = value; },
-      resetBusy: () => { if (groupIconDraft === draft) groupIconSaving = false; },
+      setBusy: (value) => {
+        if (groupIconDraft === draft) groupIconSaving = value;
+      },
+      resetBusy: () => {
+        if (groupIconDraft === draft) groupIconSaving = false;
+      },
     });
   }
 
@@ -3632,8 +3807,12 @@
         Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       busy,
       locale: settings.general.language,
-      canManageIcons: isTauriRuntime() && Boolean(currentVault) && !$fileReloadApplying
-        && !isFileReloadBlocked() && !isVaultClosePending(),
+      canManageIcons:
+        isTauriRuntime() &&
+        Boolean(currentVault) &&
+        !$fileReloadApplying &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending(),
       canMaintain:
         isTauriRuntime() &&
         Boolean(currentVault) &&
@@ -3678,8 +3857,11 @@
         icon: first.customIcon
           ? { kind: "custom", uuid: first.customIcon }
           : { kind: "builtIn", index: first.icon ?? 0 },
-        customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
-        previewLoading: true, previewUnavailable: 0, previewError: "",
+        customIcons:
+          icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
+        previewLoading: true,
+        previewUnavailable: 0,
+        previewError: "",
       };
       void loadIconPickerPreviews(entryIconDraft, "entry");
       return;
@@ -4595,16 +4777,26 @@
 {#if groupIconDraft}
   {@const draft = groupIconDraft}
   {#key draft}
-    <EntryIconDialog count={1} initialSelection={draft.icon} customIcons={draft.customIcons}
+    <EntryIconDialog
+      count={1}
+      initialSelection={draft.icon}
+      customIcons={draft.customIcons}
       initialDefault={draft.useDefault}
       title={t(settings.general.language, "page.setGroupIcon")}
       description={t(settings.general.language, "page.setGroupIconDesc")}
       busy={groupIconSaving}
-      loading={draft.previewLoading} unavailable={draft.previewUnavailable} error={draft.previewError}
+      loading={draft.previewLoading}
+      unavailable={draft.previewUnavailable}
+      error={draft.previewError}
       onclose={() => closeGroupIconDialog(draft)}
-      onreset={() => { void confirmChangeGroupIcon(draft, null); }}
+      onreset={() => {
+        void confirmChangeGroupIcon(draft, null);
+      }}
       onmanage={isTauriRuntime() ? (icon) => openGroupCustomIcons(draft, icon) : undefined}
-      onconfirm={(icon) => { void confirmChangeGroupIcon(draft, icon); }} />
+      onconfirm={(icon) => {
+        void confirmChangeGroupIcon(draft, icon);
+      }}
+    />
   {/key}
 {/if}
 
@@ -4719,9 +4911,13 @@
       count={draft.uuids.length}
       initialSelection={draft.icon}
       customIcons={draft.customIcons}
-      loading={draft.previewLoading} unavailable={draft.previewUnavailable} error={draft.previewError}
+      loading={draft.previewLoading}
+      unavailable={draft.previewUnavailable}
+      error={draft.previewError}
       onmanage={(icon) => openCustomIcons(draft, icon)}
-      onclose={() => { if (entryIconDraft === draft) entryIconDraft = null; }}
+      onclose={() => {
+        if (entryIconDraft === draft) entryIconDraft = null;
+      }}
       onconfirm={(icon) => {
         if (entryIconDraft === draft && entryTagTargetCurrent(draft))
           void runEntryQuickEdit(draft, { kind: "icon", selection: { ...icon } });
@@ -4733,15 +4929,32 @@
 {#if customIconDraft}
   {@const draft = customIconDraft}
   {#key draft}
-    <CustomIconsDialog catalog={draft.catalog} customIcons={draft.customIcons} selectUuid={draft.selectUuid}
+    <CustomIconsDialog
+      catalog={draft.catalog}
+      customIcons={draft.customIcons}
+      selectUuid={draft.selectUuid}
       unavailable={draft.previewUnavailable}
-      loading={draft.loading} busy={draft.busy} readOnly={currentVault?.readOnly ?? true} error={draft.error}
+      loading={draft.loading}
+      busy={draft.busy}
+      readOnly={currentVault?.readOnly ?? true}
+      error={draft.error}
       onclose={() => closeCustomIcons(draft)}
-      onreload={() => { if (!draft.busy) void loadCustomIcons(draft); }}
-      onrename={(source, uuid, name) => { void mutateCustomIconDraft(draft, source, { kind: "rename", uuid, name }); }}
-      ondelete={(source, uuids) => { void mutateCustomIconDraft(draft, source, { kind: "delete", uuids: [...uuids] }); }}
-      onimport={(source) => { void customIconFileDraft(draft, source, { kind: "import" }); }}
-      onexport={(source, uuids) => { void customIconFileDraft(draft, source, { kind: "export", uuids: [...uuids] }); }} />
+      onreload={() => {
+        if (!draft.busy) void loadCustomIcons(draft);
+      }}
+      onrename={(source, uuid, name) => {
+        void mutateCustomIconDraft(draft, source, { kind: "rename", uuid, name });
+      }}
+      ondelete={(source, uuids) => {
+        void mutateCustomIconDraft(draft, source, { kind: "delete", uuids: [...uuids] });
+      }}
+      onimport={(source) => {
+        void customIconFileDraft(draft, source, { kind: "import" });
+      }}
+      onexport={(source, uuids) => {
+        void customIconFileDraft(draft, source, { kind: "export", uuids: [...uuids] });
+      }}
+    />
   {/key}
 {/if}
 

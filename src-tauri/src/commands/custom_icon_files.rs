@@ -2,7 +2,10 @@
 use super::custom_icons::{capture_icon_origin, reserve_icon_worker, IconOrigin};
 use crate::vault::{self, CustomIconImportResult, VaultSession, VaultSessions};
 use serde::{Deserialize, Serialize};
-use std::{path::{Path, PathBuf}, sync::Mutex};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 use tauri::Manager;
 use zeroize::Zeroizing;
 
@@ -21,8 +24,14 @@ pub(crate) struct CustomIconFile {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum CustomIconExportDestination {
-    File { path: String },
-    Folder { path: String, #[serde(rename = "fallbackName")] fallback_name: String },
+    File {
+        path: String,
+    },
+    Folder {
+        path: String,
+        #[serde(rename = "fallbackName")]
+        fallback_name: String,
+    },
 }
 
 #[derive(Serialize)]
@@ -56,25 +65,43 @@ fn input_name(file: &CustomIconFile, path: &Path) -> Result<Option<String>, Stri
     if label.is_some_and(|name| name.len() > 4096 || name.contains(['\0', '/', '\\'])) {
         return Err("图标文件名无效".into());
     }
-    Ok(label.and_then(|label| Path::new(label).file_stem())
-        .and_then(|stem| stem.to_str()).filter(|stem| !stem.is_empty()).map(str::to_owned))
+    Ok(label
+        .and_then(|label| Path::new(label).file_stem())
+        .and_then(|stem| stem.to_str())
+        .filter(|stem| !stem.is_empty())
+        .map(str::to_owned))
 }
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn import_custom_icons(
-    app: tauri::AppHandle, vaults: tauri::State<'_, VaultSessions>,
-    session: tauri::State<'_, Mutex<VaultSession>>, session_id: String,
-    files: Vec<CustomIconFile>, expected_revision: u64, token: String,
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    files: Vec<CustomIconFile>,
+    expected_revision: u64,
+    token: String,
 ) -> Result<CustomIconImportResult, String> {
-    if files.len() > 64 { return Err("一次最多导入 64 个图标".into()); }
-    let files = files.into_iter().map(|file| {
-        let path = checked_path(&file.path)?;
-        let name = input_name(&file, &path)?;
-        Ok((path, name))
-    }).collect::<Result<Vec<_>, String>>()?;
-    let (_owner, origin) = capture_icon_origin(vaults.inner(), session.inner(), session_id,
-        expected_revision, Some(token), true)?;
+    if files.len() > 64 {
+        return Err("一次最多导入 64 个图标".into());
+    }
+    let files = files
+        .into_iter()
+        .map(|file| {
+            let path = checked_path(&file.path)?;
+            let name = input_name(&file, &path)?;
+            Ok((path, name))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        true,
+    )?;
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
@@ -89,25 +116,42 @@ pub(crate) async fn import_custom_icons(
             {
                 return Err("图标来源不是可读取的常规文件；未导入任何内容".into());
             }
-            let bytes = Zeroizing::new(vault::file_io::read_with_limit(
-                &path, "图标图片", vault::custom_icons::MAX_ICON_INPUT_BYTES as u64,
-            ).map_err(|_| "无法读取图标图片或文件过大；未导入任何内容".to_owned())?);
+            let bytes = Zeroizing::new(
+                vault::file_io::read_with_limit(
+                    &path,
+                    "图标图片",
+                    vault::custom_icons::MAX_ICON_INPUT_BYTES as u64,
+                )
+                .map_err(|_| "无法读取图标图片或文件过大；未导入任何内容".to_owned())?,
+            );
             total = total.checked_add(bytes.len()).ok_or("图标文件总量超限")?;
-            if total > MAX_BATCH_INPUT { return Err("本次图标文件总量超过 32 MiB；未导入任何内容".into()); }
+            if total > MAX_BATCH_INPUT {
+                return Err("本次图标文件总量超过 32 MiB；未导入任何内容".into());
+            }
             origin.with_target(&app, |_, _| Ok(()))?;
-            prepared.push(vault::custom_icons::prepare_custom_icon(&bytes, name.as_deref())?);
+            prepared.push(vault::custom_icons::prepare_custom_icon(
+                &bytes,
+                name.as_deref(),
+            )?);
         }
         origin.with_target(&app, |target, lifetime| {
             target.import_custom_icons(prepared, expected_revision, lifetime)
         })
-    }).await.map_err(|_| "图标导入任务异常；请刷新图标列表".to_owned())?
+    })
+    .await
+    .map_err(|_| "图标导入任务异常；请刷新图标列表".to_owned())?
 }
 
 fn folder_path(path: &Path) -> Result<PathBuf, String> {
-    if vault::file_io::is_document_uri(path) { return Err("文档 URI 不支持批量目录导出".into()); }
+    if vault::file_io::is_document_uri(path) {
+        return Err("文档 URI 不支持批量目录导出".into());
+    }
     let metadata = std::fs::symlink_metadata(path).map_err(|_| "无法读取图标导出目录")?;
-    if !metadata.is_dir() || metadata.file_type().is_symlink() { return Err("图标导出目录无效".into()); }
-    path.canonicalize().map_err(|_| "无法解析图标导出目录".into())
+    if !metadata.is_dir() || metadata.file_type().is_symlink() {
+        return Err("图标导出目录无效".into());
+    }
+    path.canonicalize()
+        .map_err(|_| "无法解析图标导出目录".into())
 }
 
 /// KeePass FilterFileName substitutions, with a bounded filesystem-safe suffix.
@@ -121,20 +165,34 @@ fn file_stem(name: &str, fallback: &str) -> String {
             '>' => ')',
             ch => ch,
         };
-        if stem.len() + ch.len_utf8() > 160 { break; }
+        if stem.len() + ch.len_utf8() > 160 {
+            break;
+        }
         stem.push(ch);
     }
     let length = stem.trim_end_matches([' ', '.']).len();
     stem.truncate(length);
     if stem.is_empty() {
-        return if fallback == "Export" { "Export".into() } else { file_stem(fallback, "Export") };
+        return if fallback == "Export" {
+            "Export".into()
+        } else {
+            file_stem(fallback, "Export")
+        };
     }
     // Device basenames remain reserved on Windows even with a .png suffix.
     let device = stem.split('.').next().unwrap_or("").to_ascii_uppercase();
     let reserved = matches!(device.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || ["COM", "LPT"].iter().any(|prefix| device.strip_prefix(prefix)
-            .is_some_and(|tail| matches!(tail, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")));
-    if reserved { stem.insert(0, '_'); }
+        || ["COM", "LPT"].iter().any(|prefix| {
+            device.strip_prefix(prefix).is_some_and(|tail| {
+                matches!(
+                    tail,
+                    "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            })
+        });
+    if reserved {
+        stem.insert(0, '_');
+    }
     stem
 }
 
@@ -156,7 +214,9 @@ fn write_new_png(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let _ = std::fs::remove_file(&temporary);
     if result.is_ok() {
         if let Some(parent) = path.parent() {
-            if let Ok(directory) = std::fs::File::open(parent) { let _ = directory.sync_all(); }
+            if let Ok(directory) = std::fs::File::open(parent) {
+                let _ = directory.sync_all();
+            }
         }
     }
     result
@@ -166,11 +226,24 @@ fn write_new_png(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 fn publish_new_png(temporary: &Path, destination: &Path) -> std::io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
     let temporary: Vec<_> = temporary.as_os_str().encode_wide().chain(Some(0)).collect();
-    let destination: Vec<_> = destination.as_os_str().encode_wide().chain(Some(0)).collect();
+    let destination: Vec<_> = destination
+        .as_os_str()
+        .encode_wide()
+        .chain(Some(0))
+        .collect();
     // Flags=0 deliberately refuses an existing destination, including a raced name.
-    if unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileExW(temporary.as_ptr(), destination.as_ptr(), 0) } == 0 {
+    if unsafe {
+        windows_sys::Win32::Storage::FileSystem::MoveFileExW(
+            temporary.as_ptr(),
+            destination.as_ptr(),
+            0,
+        )
+    } == 0
+    {
         Err(std::io::Error::last_os_error())
-    } else { Ok(()) }
+    } else {
+        Ok(())
+    }
 }
 
 #[cfg(not(windows))]
@@ -180,9 +253,12 @@ fn publish_new_png(temporary: &Path, destination: &Path) -> std::io::Result<()> 
 }
 
 fn write_export(
-    app: &tauri::AppHandle, origin: &IconOrigin,
-    destination: &CustomIconExportDestination, prepared_folder: Option<&Path>,
-    name: Option<&str>, bytes: &[u8],
+    app: &tauri::AppHandle,
+    origin: &IconOrigin,
+    destination: &CustomIconExportDestination,
+    prepared_folder: Option<&Path>,
+    name: Option<&str>,
+    bytes: &[u8],
 ) -> Result<(), String> {
     let vaults = app.state::<VaultSessions>();
     let session = app.state::<Mutex<VaultSession>>();
@@ -207,17 +283,26 @@ fn write_export(
                 vault::export_destination::refuse_open_sources(&resolved, reserved)?;
                 vault::file_io::write_named(&resolved, bytes, "PNG 图标")
             }
-            CustomIconExportDestination::Folder { path, fallback_name } => {
+            CustomIconExportDestination::Folder {
+                path,
+                fallback_name,
+            } => {
                 let folder = folder_path(&checked_path(path)?)?;
-                if Some(folder.as_path()) != prepared_folder { return Err("图标导出目录已改变".into()); }
+                if Some(folder.as_path()) != prepared_folder {
+                    return Err("图标导出目录已改变".into());
+                }
                 let stem = file_stem(name.unwrap_or(""), fallback_name);
                 for suffix in 0..4096 {
-                    let filename = if suffix == 0 { format!("{stem}.png") } else { format!("{stem} ({suffix}).png") };
+                    let filename = if suffix == 0 {
+                        format!("{stem}.png")
+                    } else {
+                        format!("{stem} ({suffix}).png")
+                    };
                     let path = folder.join(filename);
                     // An existing file, directory or symlink consumes a name.
                     match std::fs::symlink_metadata(&path) {
                         Ok(_) => continue,
-                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
                         Err(_) => return Err("无法检查图标导出目标".into()),
                     }
                     vault::export_destination::refuse_open_sources(&path, reserved)?;
@@ -237,10 +322,14 @@ fn write_export(
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn export_custom_icons(
-    app: tauri::AppHandle, vaults: tauri::State<'_, VaultSessions>,
-    session: tauri::State<'_, Mutex<VaultSession>>, session_id: String,
-    uuids: Vec<String>, destination: CustomIconExportDestination,
-    expected_revision: u64, token: String,
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    uuids: Vec<String>,
+    destination: CustomIconExportDestination,
+    expected_revision: u64,
+    token: String,
 ) -> Result<CustomIconExportResult, String> {
     if uuids.is_empty() || uuids.len() > 512 || uuids.iter().any(|uuid| uuid.len() > 36) {
         return Err("图标导出选择无效".into());
@@ -248,16 +337,29 @@ pub(crate) async fn export_custom_icons(
     let prepared_folder = match &destination {
         CustomIconExportDestination::File { path } => {
             checked_path(path)?;
-            if uuids.len() != 1 { return Err("多个图标需选择导出目录".into()); }
+            if uuids.len() != 1 {
+                return Err("多个图标需选择导出目录".into());
+            }
             None
         }
-        CustomIconExportDestination::Folder { path, fallback_name } => {
-            if fallback_name.len() > 4096 || fallback_name.contains('\0') { return Err("图标导出名称无效".into()); }
+        CustomIconExportDestination::Folder {
+            path,
+            fallback_name,
+        } => {
+            if fallback_name.len() > 4096 || fallback_name.contains('\0') {
+                return Err("图标导出名称无效".into());
+            }
             Some(folder_path(&checked_path(path)?)?)
         }
     };
-    let (_owner, origin) = capture_icon_origin(vaults.inner(), session.inner(), session_id,
-        expected_revision, Some(token), false)?;
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        false,
+    )?;
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
@@ -273,16 +375,30 @@ pub(crate) async fn export_custom_icons(
             origin.with_target(&app, |_, _| Ok(()))?;
             let bytes = vault::custom_icons::encode_custom_icon_png(&source.bytes)?;
             total = total.checked_add(bytes.len()).ok_or("图标导出总量超限")?;
-            if total > MAX_BATCH_OUTPUT { return Err("本次 PNG 图标总量超过 64 MiB；未写入任何文件".into()); }
+            if total > MAX_BATCH_OUTPUT {
+                return Err("本次 PNG 图标总量超过 64 MiB；未写入任何文件".into());
+            }
             prepared.push((source.name, bytes));
         }
-        let mut result = CustomIconExportResult { exported: 0, failed: 0 };
+        let mut result = CustomIconExportResult {
+            exported: 0,
+            failed: 0,
+        };
         for (name, bytes) in prepared {
-            match write_export(&app, &origin, &destination, prepared_folder.as_deref(), name.as_deref(), &bytes) {
+            match write_export(
+                &app,
+                &origin,
+                &destination,
+                prepared_folder.as_deref(),
+                name.as_deref(),
+                &bytes,
+            ) {
                 Ok(()) => result.exported += 1,
                 Err(_) => result.failed += 1,
             }
         }
         Ok(result)
-    }).await.map_err(|_| "图标导出任务异常；请检查已选择的导出目标".to_owned())?
+    })
+    .await
+    .map_err(|_| "图标导出任务异常；请检查已选择的导出目标".to_owned())?
 }

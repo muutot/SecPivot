@@ -54,6 +54,19 @@ reuse group glyphs/custom images in its13px slot; absent override retains grid.
 No CSS/token/layout/glyph addition; theme/locale/320px and keyboard evidence is
 queued for the sole verifier. See docs/ROOT-GROUP-ICON-SELECTION.md.
 
+Icon-management183–196 bounded composite acceptance is complete; see
+`docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
+failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend
+cases,1451 fully exercised non-provider native cases plus ACL2,56 specialized
+KeePass cases,11 complete icon-command groups and24 actual-component/Page
+scenes/148 PNGs with four manual inspections. Full pinned official method/library
+bodies execute69 enum/11 rename/4 depth65 deletion/2 import/partial import/9
+filename vectors (4 filename agreements/5 explicit differences). All29 canonical
+stages have composed passing evidence; the only full verify remains RED. No
+broad TODO is checked. Real native WebView/OS/IME/input/provider/SAF/system picker,
+full .NET/GDI+/client parity and whole-process/arbitrary-depth limits remain open.
+Earlier development notes below are historical;197 onward is a separate batch.
+
 Custom-previews193 theme gate (development, unverified): readonly preview loading
 and partial counts reuse settings-note/warn/status, existing image grids and shared
 ModalShell/Button. No CSS/token/metric/glyph; actual themes/locale/320px evidence

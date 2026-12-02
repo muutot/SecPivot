@@ -272,8 +272,8 @@ impl History {
 }
 
 pub use icon::{
-    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconPendingHistoryError,
-    CustomIconRef, Icon,
+    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
+    CustomIconPendingHistoryError, CustomIconRef, Icon,
 };
 pub use meta::{MemoryProtection, Meta};
 pub use times::Times;
@@ -326,11 +326,11 @@ mod duplication_tests {
                 assert_eq!(copy.historical(0).unwrap().id(), clone_id);
                 assert!(db.custom_icons[&old_icon]
                     .entries
-                    .contains(&(clone_id, Some(0))));
+                    .contains(&(clone_id, vec![0])));
             }
             assert!(db.custom_icons[&current_icon]
                 .entries
-                .contains(&(clone_id, None)));
+                .contains(&(clone_id, Vec::new())));
             db.entry_mut(id).unwrap().track_changes().remove();
             let copy = db.entry(clone_id).unwrap();
             assert!(
@@ -1166,7 +1166,10 @@ impl Database {
         if let Some(entry) = self.entries.get(&id) {
             for (path, version) in entry_versions(entry) {
                 for attachment_id in version.attachments.values() {
-                    desired.entry(*attachment_id).or_default().push(path.clone());
+                    desired
+                        .entry(*attachment_id)
+                        .or_default()
+                        .push(path.clone());
                 }
                 if let Some(Icon::Custom(icon_id)) = &version.icon {
                     desired_icons.entry(*icon_id).or_default().push(path);
@@ -1185,7 +1188,11 @@ impl Database {
         }
         let mut affected: std::collections::HashSet<_> = desired.keys().copied().collect();
         for (attachment_id, attachment) in &mut self.attachments {
-            if attachment.entries.iter().any(|(entry_id, _)| *entry_id == id) {
+            if attachment
+                .entries
+                .iter()
+                .any(|(entry_id, _)| *entry_id == id)
+            {
                 affected.insert(*attachment_id);
             }
             attachment.entries.retain(|(entry_id, _)| *entry_id != id);
@@ -2101,5 +2108,626 @@ mod secpivot_merge_lifetime_tests {
             dest.pending_history_attachments.get(&AttachmentId::new(7)),
             Some(&1)
         );
+    }
+}
+
+#[cfg(test)]
+mod resource_history_verification_tests {
+    use super::*;
+    use std::collections::BTreeSet;
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+
+    fn exact(db: &Database) -> Database {
+        let mut copy = db.clone();
+        copy.pending_history_attachments = db.pending_history_attachments.clone();
+        copy.pending_history_icons = db.pending_history_icons.clone();
+        copy
+    }
+
+    fn seed() -> (Database, EntryId, CustomIconId, CustomIconId, AttachmentId) {
+        let mut db = Database::new();
+        db.config.kdf_config = crate::config::KdfConfig::Aes { rounds: 1 };
+        let a = db.create_custom_icon(b"synthetic-icon-a".to_vec()).id();
+        let b = db.create_custom_icon(b"synthetic-icon-b".to_vec()).id();
+        let id = db.root_mut().add_entry().id();
+        let binary;
+        {
+            let mut entry = db.entry_mut(id).unwrap();
+            entry.set_protected("Password", "synthetic-retained-secret");
+            entry.set_unprotected("Title", "current");
+            entry.tags = vec!["literal tag".into(), "same".into()];
+            entry.set_icon_builtin(7);
+            entry.set_icon_custom(a).unwrap();
+            binary = entry
+                .add_attachment("one", Value::protected(vec![1, 2, 255]))
+                .id();
+        }
+        db.entries
+            .get_mut(&id)
+            .unwrap()
+            .attachments
+            .insert("alias".into(), binary);
+        db.root_mut().set_icon_builtin(48);
+        db.root_mut().set_icon_custom(a).unwrap();
+        db.rebuild_attachment_references();
+        (db, id, a, b, binary)
+    }
+
+    fn raw_version(
+        db: &Database,
+        owner: EntryId,
+        name: &str,
+        icon: CustomIconId,
+        builtin: usize,
+    ) -> Entry {
+        let mut version = db.entries[&owner].clone();
+        version.id = EntryId::from_uuid(Uuid::new_v4());
+        version
+            .fields
+            .insert("Title".into(), Value::unprotected(name.to_owned()));
+        version.icon = Some(Icon::Custom(icon));
+        version.builtin_icon = Some(builtin);
+        version.history = None;
+        version
+    }
+
+    fn branched() -> (Database, EntryId, CustomIconId, CustomIconId, AttachmentId) {
+        let (mut db, owner, a, b, binary) = seed();
+        let mut left = raw_version(&db, owner, "left", a, 11);
+        left.history = Some(History {
+            entries: vec![raw_version(&db, owner, "left-child", b, 12)],
+        });
+        let mut right = raw_version(&db, owner, "right", b, 21);
+        right.history = Some(History {
+            entries: vec![
+                raw_version(&db, owner, "right-zero", a, 22),
+                raw_version(&db, owner, "right-one", a, 23),
+            ],
+        });
+        db.entries.get_mut(&owner).unwrap().history = Some(History {
+            entries: vec![left, right],
+        });
+        db.rebuild_attachment_references();
+        (db, owner, a, b, binary)
+    }
+
+    fn icon_paths(db: &Database, id: CustomIconId) -> BTreeSet<(Uuid, Vec<usize>, Uuid)> {
+        db.custom_icon(id)
+            .unwrap()
+            .entries(true)
+            .map(|e| {
+                (
+                    e.owner_id().uuid(),
+                    e.history_path().to_vec(),
+                    e.id().uuid(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn secpivot_resource_paths_resolve_relative_branches_and_real_different_uuids() {
+        let (mut db, owner, a, b, binary) = branched();
+        let current = db.entry(owner).unwrap();
+        assert_eq!(current.history_path(), &[] as &[usize]);
+        let right = current.historical(1).unwrap();
+        let leaf = right.historical(1).unwrap();
+        assert_eq!(leaf.get_title(), Some("right-one"));
+        assert_eq!(leaf.history_path(), &[1, 1]);
+        assert_eq!(leaf.owner_id(), owner);
+        assert_ne!(leaf.id(), owner);
+        assert_ne!(right.id(), leaf.id());
+        assert!(right.historical(2).is_none());
+        assert!(current.historical(2).is_none());
+        let a_paths = icon_paths(&db, a)
+            .into_iter()
+            .map(|(_, path, _)| path)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(
+            a_paths,
+            vec![vec![], vec![0], vec![1, 0], vec![1, 1]]
+                .into_iter()
+                .collect()
+        );
+        assert_eq!(db.custom_icon(a).unwrap().entries(false).count(), 1);
+        assert_eq!(db.custom_icon(b).unwrap().entries(false).count(), 0);
+        assert_eq!(db.attachment(binary).unwrap().entries(false).count(), 1);
+        assert_eq!(db.attachment(binary).unwrap().entries(true).count(), 6);
+        let before = db.entries[&owner].clone();
+        {
+            let mut current = db.entry_mut(owner).unwrap();
+            let mut right = current.historical(1).unwrap();
+            let mut leaf = right.historical(1).unwrap();
+            assert_eq!(leaf.as_ref().history_path(), &[1, 1]);
+            leaf.set_icon_builtin(68);
+            leaf.set_unprotected("Title", "targeted-leaf");
+        }
+        let mut expected = before;
+        let leaf = &mut expected.history.as_mut().unwrap().entries[1]
+            .history
+            .as_mut()
+            .unwrap()
+            .entries[1];
+        leaf.icon = Some(Icon::BuiltIn(68));
+        leaf.builtin_icon = None;
+        leaf.fields.insert(
+            "Title".into(),
+            Value::unprotected("targeted-leaf".to_owned()),
+        );
+        assert_eq!(db.entries[&owner], expected);
+        assert_eq!(db.custom_icon(a).unwrap().entries(true).count(), 3);
+    }
+
+    #[test]
+    fn secpivot_resource_paths_skip_stale_resource_mismatches_and_recheck_callback_shifts() {
+        let (mut db, owner, a, b, binary) = branched();
+        db.custom_icons
+            .get_mut(&a)
+            .unwrap()
+            .entries
+            .insert((owner, vec![1]));
+        db.custom_icons
+            .get_mut(&a)
+            .unwrap()
+            .entries
+            .insert((owner, vec![99]));
+        db.attachments
+            .get_mut(&binary)
+            .unwrap()
+            .entries
+            .insert((owner, vec![99]));
+        assert_eq!(db.custom_icon(a).unwrap().entries(true).count(), 4);
+        assert_eq!(db.attachment(binary).unwrap().entries(true).count(), 6);
+        let mut visited = BTreeSet::new();
+        db.custom_icon_mut(a).unwrap().foreach_entry_mut(
+            |mut e| {
+                assert_eq!(e.icon(), Some(&Icon::Custom(a)));
+                assert!(visited.insert((e.owner_id().uuid(), e.history_path().to_vec())));
+                // The first callback invalidates multiple other captured paths.
+                if visited.len() == 1 {
+                    let db = e.database_mut();
+                    db.entries
+                        .get_mut(&owner)
+                        .unwrap()
+                        .history
+                        .as_mut()
+                        .unwrap()
+                        .retain_indices(|i| i == 1);
+                }
+            },
+            true,
+        );
+        assert!(visited.len() <= 4);
+        for (_, path, _) in icon_paths(&db, a) {
+            let e = EntryRef::new_historical_path(&db, owner, path).unwrap();
+            assert_eq!(e.icon(), Some(&Icon::Custom(a)));
+        }
+        assert_eq!(db.custom_icon(b).unwrap().entries(true).count(), 1);
+        let mut count = 0;
+        db.attachment_mut(binary).unwrap().foreach_entry_mut(
+            |mut e| {
+                assert!(e.attachments.values().any(|id| *id == binary));
+                count += 1;
+                e.remove_attachment_by_name("one");
+            },
+            true,
+        );
+        assert_eq!(count, 4);
+        assert!(
+            db.attachment(binary).is_some(),
+            "alias still owns the payload in every survivor"
+        );
+    }
+
+    #[test]
+    fn secpivot_resource_paths_preserve_depth65_and_survivor_identity_after_index_retention() {
+        let (mut db, owner, a, _, binary) = seed();
+        let mut leaf = raw_version(&db, owner, "depth-leaf", a, 37);
+        for i in 0..64 {
+            let mut parent = raw_version(&db, owner, &format!("depth-{i}"), a, i % 69);
+            parent.history = Some(History {
+                entries: vec![leaf],
+            });
+            leaf = parent;
+        }
+        db.entries.get_mut(&owner).unwrap().history = Some(History {
+            entries: vec![raw_version(&db, owner, "remove", a, 1), leaf],
+        });
+        db.rebuild_attachment_references();
+        assert_eq!(db.custom_icon(a).unwrap().entries(true).count(), 67);
+        assert_eq!(db.attachment(binary).unwrap().entries(true).count(), 67);
+        let deepest = db
+            .custom_icon(a)
+            .unwrap()
+            .entries(true)
+            .map(|e| e.history_path().len())
+            .max()
+            .unwrap();
+        assert_eq!(deepest, 65);
+        let before = db.entries[&owner].history.as_ref().unwrap().entries[1].clone();
+        db.entry_mut(owner)
+            .unwrap()
+            .history
+            .as_mut()
+            .unwrap()
+            .retain_indices(|i| i == 1);
+        db.entry_mut(owner).unwrap().reindex_attachment_history();
+        assert_eq!(
+            db.entries[&owner].history.as_ref().unwrap().entries[0],
+            before
+        );
+        assert!(db
+            .custom_icon(a)
+            .unwrap()
+            .entries(true)
+            .all(|e| e.history_path().first().is_none_or(|i| *i == 0)));
+        let e = EntryRef::new_historical_path(&db, owner, vec![0; 65]).unwrap();
+        assert_eq!(e.get_title(), Some("depth-leaf"));
+        assert_eq!(e.history_path().len(), 65);
+    }
+
+    #[test]
+    fn secpivot_icon_history_leases_count_nested_same_and_different_guards_and_refuse_atomically() {
+        for same in [true, false] {
+            let (mut db, owner, a, b, _) = seed();
+            {
+                let mut entry = db.entry_mut(owner).unwrap();
+                let mut outer = entry.track_changes();
+                if !same {
+                    outer.set_icon_custom(b).unwrap();
+                }
+                {
+                    let mut view = outer.as_mut();
+                    let mut inner = view.track_changes();
+                    let mut view = inner.as_mut();
+                    let db = view.database_mut();
+                    assert_eq!(db.pending_history_icons[&a], if same { 2 } else { 1 });
+                    if !same {
+                        assert_eq!(db.pending_history_icons[&b], 1);
+                    }
+                    for icon in if same { vec![a] } else { vec![a, b] } {
+                        let before = exact(db);
+                        assert!(db.custom_icon_mut(icon).unwrap().try_remove().is_err());
+                        assert_eq!(db, &before);
+                        db.custom_icon_mut(icon).unwrap().remove();
+                        assert_eq!(db, &before);
+                    }
+                }
+                let mut view = outer.as_mut();
+                let db = view.database_mut();
+                assert_eq!(db.pending_history_icons[&a], 1);
+                if !same {
+                    assert!(!db.pending_history_icons.contains_key(&b));
+                }
+                assert!(db.has_pending_history());
+            }
+            assert!(!db.has_pending_history());
+            assert!(db.pending_history_icons.is_empty());
+            assert_eq!(
+                db.entry(owner)
+                    .unwrap()
+                    .history
+                    .as_ref()
+                    .unwrap()
+                    .get_entries()
+                    .len(),
+                2
+            );
+            assert!(db.custom_icon(a).is_some());
+            assert!(db.custom_icon(b).is_some());
+            assert!(db.deleted_objects.is_empty());
+        }
+    }
+
+    #[test]
+    fn secpivot_icon_history_leases_release_on_drop_remove_and_panic_without_collecting_pool() {
+        for mode in 0..3 {
+            let (mut db, owner, a, b, binary) = seed();
+            let outcome = catch_unwind(AssertUnwindSafe(|| {
+                let mut entry = db.entry_mut(owner).unwrap();
+                let mut tracked = entry.track_changes();
+                tracked.set_icon_builtin(43);
+                assert!(tracked
+                    .as_mut()
+                    .database_mut()
+                    .custom_icon_mut(a)
+                    .unwrap()
+                    .try_remove()
+                    .is_err());
+                tracked
+                    .as_mut()
+                    .database_mut()
+                    .attachment_mut(binary)
+                    .unwrap()
+                    .remove();
+                assert!(tracked.as_mut().database_mut().attachment(binary).is_some());
+                match mode {
+                    1 => tracked.remove(),
+                    2 => panic!("synthetic lease unwind"),
+                    _ => drop(tracked),
+                }
+            }));
+            assert_eq!(outcome.is_err(), mode == 2);
+            assert!(!db.has_pending_history());
+            assert!(db.custom_icon(a).is_some());
+            assert!(db.custom_icon(b).is_some());
+            assert!(!db.deleted_objects.contains_key(&a.uuid()));
+            assert_eq!(db.entry(owner).is_none(), mode == 1);
+            if mode != 1 {
+                let current = db.entry(owner).unwrap();
+                let prior = current.historical(0).unwrap();
+                assert_eq!(prior.icon(), Some(&Icon::Custom(a)));
+                assert_eq!(prior.icon_builtin(), Some(7));
+                assert!(prior.attachment(binary).is_some());
+            }
+        }
+    }
+
+    #[test]
+    fn secpivot_icon_only_leases_refuse_clone_export_duplicate_import_and_merge_preparation() {
+        let (mut db, owner, a, _, _) = seed();
+        db.entries.get_mut(&owner).unwrap().attachments.clear();
+        db.rebuild_attachment_references();
+        let mut source = Database::new();
+        {
+            let mut entry = db.entry_mut(owner).unwrap();
+            let mut tracked = entry.track_changes();
+            tracked.set_icon_builtin(4);
+            let mut view = tracked.as_mut();
+            let db = view.database_mut();
+            assert!(db.pending_history_attachments.is_empty());
+            assert_eq!(db.pending_history_icons[&a], 1);
+            let before = exact(db);
+            assert!(db.clone_export_database().is_err());
+            assert!(db.duplicate_entry(owner, true).is_err());
+            assert!(db.import_group_tree(source.clone(), db.root).is_err());
+            #[cfg(feature = "_merge")]
+            assert!(db.prepare_attachment_merge(&mut source).is_err());
+            assert_eq!(db, &before);
+            let copy = db.clone();
+            assert!(!copy.has_pending_history());
+            assert_eq!(copy.entries, db.entries);
+            assert_eq!(copy.custom_icons, db.custom_icons);
+            #[cfg(feature = "serialization")]
+            {
+                let encoded = serde_json::to_value(&*db).unwrap();
+                assert!(encoded.get("pending_history_icons").is_none());
+                assert!(encoded.get("pending_history_attachments").is_none());
+            }
+        }
+        assert!(!db.has_pending_history());
+    }
+
+    #[test]
+    fn secpivot_resource_paths_recover_other_unindexed_nested_alias_owners_before_collection() {
+        let (mut db, owner, a, b, binary) = seed();
+        let other = db.root_mut().add_entry().id();
+        let mut nested = raw_version(&db, owner, "unindexed-owner", b, 9);
+        nested.parent = db.root;
+        nested.history = Some(History {
+            entries: vec![raw_version(&db, owner, "deep-shared", a, 8)],
+        });
+        db.entries.get_mut(&other).unwrap().history = Some(History {
+            entries: vec![nested],
+        });
+        // Deliberately leave the other owner's reverse index stale.
+        db.entry_mut(owner)
+            .unwrap()
+            .remove_attachment_by_name("one");
+        assert!(db.attachment(binary).is_some());
+        db.entry_mut(owner)
+            .unwrap()
+            .remove_attachment_by_name("alias");
+        assert!(
+            db.attachment(binary).is_some(),
+            "actual nested owners must be recovered before collection"
+        );
+        assert_eq!(db.attachment(binary).unwrap().entries(true).count(), 2);
+        let orphan = db.create_custom_icon(b"synthetic-orphan".to_vec()).id();
+        db.entry_mut(owner).unwrap().remove();
+        assert!(db.attachment(binary).is_some());
+        assert!(db.custom_icon(a).is_some());
+        assert!(db.custom_icon(orphan).is_some());
+        assert!(db
+            .custom_icon(a)
+            .unwrap()
+            .entries(true)
+            .all(|e| e.owner_id() != owner));
+        db.attachment_mut(binary).unwrap().remove();
+        assert!(db.attachment(binary).is_none());
+        assert!(entry_versions(&db.entries[&other]).all(|(_, e)| e.attachments.is_empty()));
+    }
+
+    #[test]
+    fn secpivot_resource_paths_duplicate_and_import_keep_nested_tree_resources_and_reject_missing_leaf(
+    ) {
+        let (mut db, owner, a, _, binary) = branched();
+        let original = db.entries[&owner].clone();
+        let duplicate = db.duplicate_entry(owner, true).unwrap();
+        let copy = &db.entries[&duplicate];
+        assert_eq!(
+            entry_versions(copy).count(),
+            entry_versions(&original).count()
+        );
+        for (path, version) in entry_versions(copy) {
+            assert_eq!(version.id(), duplicate);
+            assert_eq!(
+                version.icon_builtin(),
+                entry_versions(&original)
+                    .find(|(p, _)| p == &path)
+                    .unwrap()
+                    .1
+                    .icon_builtin()
+            );
+            assert!(version
+                .attachments
+                .values()
+                .all(|id| db.attachments.contains_key(id)));
+        }
+        assert_eq!(db.attachment(binary).unwrap().entries(true).count(), 12);
+        assert!(db
+            .custom_icon(a)
+            .unwrap()
+            .entries(true)
+            .any(|e| e.owner_id() == duplicate && e.history_path() == [1, 1]));
+        let mut destination = Database::new();
+        let root = destination.root;
+        let imported = destination.import_group_tree(db.clone(), root).unwrap();
+        assert!(destination.group(imported).is_some());
+        assert!(destination
+            .iter_all_entries()
+            .all(|e| e.history.as_ref().unwrap().get_entries()[1]
+                .history
+                .as_ref()
+                .unwrap()
+                .get_entries()
+                .len()
+                == 2));
+        assert_eq!(
+            destination
+                .iter_all_attachments()
+                .next()
+                .unwrap()
+                .entries(true)
+                .count(),
+            12
+        );
+        let mut broken = db.clone();
+        broken
+            .entries
+            .get_mut(&owner)
+            .unwrap()
+            .history
+            .as_mut()
+            .unwrap()
+            .entries[1]
+            .history
+            .as_mut()
+            .unwrap()
+            .entries[1]
+            .attachments
+            .insert("missing".into(), AttachmentId::new(usize::MAX));
+        let before = destination.clone();
+        assert!(destination.import_group_tree(broken, root).is_err());
+        assert_eq!(destination, before);
+        let before = exact(&db);
+        db.custom_icons.remove(&a);
+        let missing_before = exact(&db);
+        assert!(db.duplicate_entry(owner, true).is_err());
+        assert_eq!(db, missing_before);
+        assert_ne!(db, before);
+    }
+
+    #[test]
+    fn secpivot_resource_paths_kdbx_and_plain_xml_reopen_preserve_nested_ids_icons_aliases_and_fallbacks(
+    ) {
+        let (db, owner, a, b, binary) = branched();
+        let mut encrypted = Vec::new();
+        db.save(
+            &mut encrypted,
+            crate::DatabaseKey::new().with_password("synthetic-master"),
+        )
+        .unwrap();
+        let reopened = Database::open(
+            &mut encrypted.as_slice(),
+            crate::DatabaseKey::new().with_password("synthetic-master"),
+        )
+        .unwrap();
+        for candidate in [&db, &reopened] {
+            assert_eq!(
+                candidate
+                    .entry(owner)
+                    .unwrap()
+                    .historical(1)
+                    .unwrap()
+                    .historical(1)
+                    .unwrap()
+                    .history_path(),
+                &[1, 1]
+            );
+            assert_eq!(
+                candidate
+                    .entry(owner)
+                    .unwrap()
+                    .historical(1)
+                    .unwrap()
+                    .historical(1)
+                    .unwrap()
+                    .get_title(),
+                Some("right-one")
+            );
+            assert_eq!(
+                candidate
+                    .entry(owner)
+                    .unwrap()
+                    .historical(1)
+                    .unwrap()
+                    .historical(1)
+                    .unwrap()
+                    .icon_builtin(),
+                Some(23)
+            );
+            assert_eq!(candidate.custom_icon(a).unwrap().entries(true).count(), 4);
+            assert_eq!(candidate.custom_icon(b).unwrap().entries(true).count(), 2);
+            assert_eq!(
+                candidate.attachment(binary).unwrap().entries(true).count(),
+                6
+            );
+            assert_eq!(
+                candidate.entry(owner).unwrap().attachments_named().count(),
+                2
+            );
+        }
+        let xml = db.export_plain_xml().unwrap();
+        let xml = Database::from_unencrypted_inner_xml(&xml, &[Value::protected(vec![1, 2, 255])])
+            .unwrap();
+        assert_eq!(
+            xml.entry(owner)
+                .unwrap()
+                .historical(0)
+                .unwrap()
+                .historical(0)
+                .unwrap()
+                .get_title(),
+            Some("left-child")
+        );
+        assert_ne!(xml.entry(owner).unwrap().historical(0).unwrap().id(), owner);
+        assert_eq!(xml.custom_icon(a).unwrap().entries(true).count(), 4);
+        assert_eq!(
+            xml.iter_all_attachments()
+                .next()
+                .unwrap()
+                .entries(true)
+                .count(),
+            6
+        );
+        let mut removed = reopened;
+        removed.custom_icon_mut(a).unwrap().try_remove().unwrap();
+        assert_eq!(removed.root().icon(), Some(&Icon::BuiltIn(48)));
+        assert_eq!(
+            removed.entry(owner).unwrap().icon(),
+            Some(&Icon::BuiltIn(7))
+        );
+        assert_eq!(
+            removed
+                .entry(owner)
+                .unwrap()
+                .historical(1)
+                .unwrap()
+                .historical(1)
+                .unwrap()
+                .icon(),
+            Some(&Icon::BuiltIn(23))
+        );
+        assert_eq!(removed.custom_icon(b).unwrap().entries(true).count(), 2);
+        assert!(removed
+            .entry(owner)
+            .unwrap()
+            .historical(1)
+            .unwrap()
+            .historical(1)
+            .unwrap()
+            .attachment(binary)
+            .is_some());
     }
 }

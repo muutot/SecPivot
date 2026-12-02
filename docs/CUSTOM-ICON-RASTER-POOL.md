@@ -1,4 +1,17 @@
-# Custom icon raster pool186 (development, unverified)
+# Custom icon raster pool186 (bounded composite verified)
+
+Icon-management183–196 bounded composite acceptance is complete; see
+`docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
+failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend
+cases,1451 fully exercised non-provider native cases plus ACL2,56 specialized
+KeePass cases,11 complete icon-command groups and24 actual-component/Page
+scenes/148 PNGs with four manual inspections. Full pinned official method/library
+bodies execute69 enum/11 rename/4 depth65 deletion/2 import/partial import/9
+filename vectors (4 filename agreements/5 explicit differences). All29 canonical
+stages have composed passing evidence; the only full verify remains RED. No
+broad TODO is checked. Real native WebView/OS/IME/input/provider/SAF/system picker,
+full .NET/GDI+/client parity and whole-process/arbitrary-depth limits remain open.
+Earlier development notes below are historical;197 onward is a separate batch.
 
 Database::create_custom_icon creates a fresh unreferenced pool record with empty
 entry/group owners, absent name/time and no tombstone. It avoids existing icon

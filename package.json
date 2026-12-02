@@ -38,14 +38,15 @@
     "verify:tldts": "node scripts/verify-tldts.mjs",
     "test:keepass-patch": "node scripts/test-dependency-patch.mjs keepass",
     "test:quickxml-patch": "node scripts/test-dependency-patch.mjs quickxml",
-    "verify": "npm run verify:keepass-patch && npm run verify:quickxml-patch && npm run verify:tldts && npm run format:check && npm run check && npm run check:contract && npm run build && npm run test:frontend && npm run test:keepass-patch && npm run test:quickxml-patch && npm run test:vault-credentials && npm run test:clipboard-write && npm run test:entry-menu-focus && npm run test:autotype-safety-window && npm run test:autotype-replay && npm run test:autotype-otp-command && npm run test:autotype-values-command && npm run test:tray-paths && npm run test:entry-list-system-lock && npm run test:idle-exit && npm run test:window-search && npm run test:maintenance-persistence && npm run test:native-advanced-search && npm run test:entry-menu-publication && npm run test:android-tls && npm run test:options-unified && npm run test:rust && npm run lint:rust",
+    "verify": "npm run verify:keepass-patch && npm run verify:quickxml-patch && npm run verify:tldts && npm run format:check && npm run check && npm run check:contract && npm run build && npm run test:frontend && npm run test:keepass-patch && npm run test:quickxml-patch && npm run test:vault-credentials && npm run test:clipboard-write && npm run test:entry-menu-focus && npm run test:autotype-safety-window && npm run test:autotype-replay && npm run test:autotype-otp-command && npm run test:autotype-values-command && npm run test:tray-paths && npm run test:entry-list-system-lock && npm run test:idle-exit && npm run test:window-search && npm run test:maintenance-persistence && npm run test:custom-icons-command && npm run test:native-advanced-search && npm run test:entry-menu-publication && npm run test:android-tls && npm run test:options-unified && npm run test:rust && npm run lint:rust",
     "regression": "node scripts/regression.mjs",
     "tauri": "tauri",
     "version": "node scripts/version.mjs",
     "changelog": "node scripts/changelog.mjs",
     "release": "node scripts/release.mjs",
     "test:idle-exit": "node scripts/test-idle-exit.mjs",
-    "test:options-unified": "node scripts/test-options-unified.mjs"
+    "test:options-unified": "node scripts/test-options-unified.mjs",
+    "test:custom-icons-command": "node scripts/test-custom-icons-command.mjs"
   },
   "license": "MIT",
   "dependencies": {

@@ -74,7 +74,10 @@ pub struct Entry {
     pub(crate) icon: Option<Icon>,
 
     /// Original IconID beneath a custom override; absent remains absent.
-    #[cfg_attr(feature = "serialization", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serialization",
+        serde(skip_serializing_if = "Option::is_none")
+    )]
     pub(crate) builtin_icon: Option<usize>,
 
     /// foreground color for this entry
@@ -537,8 +540,9 @@ impl EntryMut<'_> {
     ) -> AttachmentMut<'_> {
         let id = AttachmentId::next_free(self.database);
 
-        let entries: HashSet<(EntryId, Vec<usize>)> =
-            vec![(self.id, self.history_path.clone())].into_iter().collect();
+        let entries: HashSet<(EntryId, Vec<usize>)> = vec![(self.id, self.history_path.clone())]
+            .into_iter()
+            .collect();
 
         self.database
             .attachments
@@ -1106,7 +1110,7 @@ mod tests {
             .get_mut(&attachment_id)
             .unwrap()
             .entries
-            .insert((second, None));
+            .insert((second, Vec::new()));
         db.entry_mut(first).unwrap().edit_tracking(|tracked| {
             tracked
                 .as_mut()
@@ -1245,7 +1249,7 @@ mod tests {
                     .get_mut(&payload)
                     .unwrap()
                     .entries
-                    .insert((survivor, None));
+                    .insert((survivor, Vec::new()));
             }
             db.entry_mut(deleted).unwrap().track_changes().remove();
             assert!(db.entry(deleted).is_none());

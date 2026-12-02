@@ -429,7 +429,12 @@ fn serialize_entry(
 
     let (icon_id, custom_icon_uuid) = match entry.icon() {
         Some(Icon::BuiltIn(id)) => (i64::try_from(*id).ok(), None),
-        Some(Icon::Custom(id)) => (entry.icon_builtin().and_then(|index| i64::try_from(index).ok()), Some(encode_uuid(id.uuid()))),
+        Some(Icon::Custom(id)) => (
+            entry
+                .icon_builtin()
+                .and_then(|index| i64::try_from(index).ok()),
+            Some(encode_uuid(id.uuid())),
+        ),
         None => (None, None),
     };
     if let Some(uuid) = &custom_icon_uuid {

@@ -268,23 +268,34 @@ interface VaultStore {
     whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   getCustomIconCatalog: (
-    revision: number, whenCurrent?: () => boolean,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<CustomIconCatalog>;
   getCustomIconPreviews: (
-    revision: number, whenCurrent?: () => boolean,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<CustomIconPreviews>;
   renameCustomIcon: (
-    uuid: string, name: string, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuid: string,
+    name: string,
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   deleteCustomIcons: (
-    uuids: string[], origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuids: string[],
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   importCustomIcons: (
-    files: CustomIconFile[], origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    files: CustomIconFile[],
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ) => Promise<CustomIconImportResult>;
   exportCustomIcons: (
-    uuids: string[], destination: CustomIconExportDestination,
-    origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuids: string[],
+    destination: CustomIconExportDestination,
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ) => Promise<CustomIconExportResult>;
   mutateEntryTags: (
     uuids: string[],
@@ -375,7 +386,10 @@ interface VaultStore {
   renameGroup: (uuid: string, name: string) => Promise<VaultState>;
   setGroupIcon: (uuid: string, icon: number | null) => Promise<VaultState>;
   setGroupIconSelection: (
-    uuid: string, selection: EntryIconSelection | null, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    selection: EntryIconSelection | null,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   updateGroupMeta: (uuid: string, meta: GroupMeta) => Promise<VaultState>;
   getGroupProperties: (uuid: string, revision: number, whenCurrent?: () => boolean) => Promise<GroupPropertiesOffer>;
@@ -834,59 +848,90 @@ async function mutateQuickEntries(
 }
 
 function requireCustomIconOrigin(origin: CustomIconOrigin): CustomIconOrigin {
-  if (!origin || !Number.isSafeInteger(origin.revision) || origin.revision < 0
-    || typeof origin.token !== "string"
-    || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(origin.token)
-    || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(origin.token))
+  if (
+    !origin ||
+    !Number.isSafeInteger(origin.revision) ||
+    origin.revision < 0 ||
+    typeof origin.token !== "string" ||
+    !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(origin.token) ||
+    /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(origin.token)
+  )
     throw new Error("ICON_MANAGEMENT_CANCELLED");
   return { token: origin.token, revision: origin.revision };
 }
 
 async function mutateCustomIcons(
-  command: "rename_custom_icon" | "delete_custom_icons", args: Record<string, unknown>,
-  origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  command: "rename_custom_icon" | "delete_custom_icons",
+  args: Record<string, unknown>,
+  origin: CustomIconOrigin,
+  whenCurrent?: () => boolean,
 ): Promise<EntryQuickEditResult> {
   if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
   const source = requireCustomIconOrigin(origin);
   const parameters = { ...args };
   const sessionId = captureSessionId();
   const epoch = captureSessionEpoch(sessionId);
-  const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-    && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+  const admitted = (): boolean =>
+    currentSessionEpoch(sessionId) === epoch &&
+    activeSessionId === sessionId &&
+    (!whenCurrent || whenCurrent());
   if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
   await appSettings.flush(true);
   if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
-  const result = await invokeSession<EntryQuickEditResult>(command, {
-    ...parameters, expectedRevision: source.revision, token: source.token,
-  }, sessionId);
+  const result = await invokeSession<EntryQuickEditResult>(
+    command,
+    {
+      ...parameters,
+      expectedRevision: source.revision,
+      token: source.token,
+    },
+    sessionId,
+  );
   if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
-  return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+  return {
+    changed: result.changed,
+    state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+  };
 }
 
 async function invokeCustomIconFiles<T>(
-  command: "import_custom_icons" | "export_custom_icons", args: Record<string, unknown>,
-  origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  command: "import_custom_icons" | "export_custom_icons",
+  args: Record<string, unknown>,
+  origin: CustomIconOrigin,
+  whenCurrent?: () => boolean,
 ): Promise<{ result: T; sessionId: string; epoch: symbol }> {
   if (!isTauriRuntime()) throw browserUnsupported("customIcons.title");
   const source = requireCustomIconOrigin(origin);
   const parameters = { ...args };
   const sessionId = captureSessionId();
   const epoch = captureSessionEpoch(sessionId);
-  const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-    && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+  const admitted = (): boolean =>
+    currentSessionEpoch(sessionId) === epoch &&
+    activeSessionId === sessionId &&
+    (!whenCurrent || whenCurrent());
   if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
   await appSettings.flush(true);
   if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
-  const result = await invokeSession<T>(command, {
-    ...parameters, expectedRevision: source.revision, token: source.token,
-  }, sessionId);
+  const result = await invokeSession<T>(
+    command,
+    {
+      ...parameters,
+      expectedRevision: source.revision,
+      token: source.token,
+    },
+    sessionId,
+  );
   if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
   return { result, sessionId, epoch };
 }
 
 function validIconFilePath(path: unknown): path is string {
-  return typeof path === "string" && path.length > 0 && !path.includes("\0")
-    && new TextEncoder().encode(path).byteLength <= 32_768;
+  return (
+    typeof path === "string" &&
+    path.length > 0 &&
+    !path.includes("\0") &&
+    new TextEncoder().encode(path).byteLength <= 32_768
+  );
 }
 
 async function mutateSelectedHistory(
@@ -2047,32 +2092,47 @@ export const vault: VaultStore = {
   },
 
   async getCustomIconCatalog(
-    revision: number, whenCurrent?: () => boolean,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<CustomIconCatalog> {
     if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
-    if (!Number.isSafeInteger(revision) || revision < 0) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    if (!Number.isSafeInteger(revision) || revision < 0)
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
     const result = await invokeSession<CustomIconCatalog>(
-      "get_custom_icon_catalog", { expectedRevision: revision }, sessionId,
+      "get_custom_icon_catalog",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || result.revision !== revision) throw new Error("ICON_MANAGEMENT_CANCELLED");
     const origin = requireCustomIconOrigin(result);
-    if (!Array.isArray(result.icons) || result.icons.length > 512) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    if (!Array.isArray(result.icons) || result.icons.length > 512)
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
     const ids = new Set<string>();
     const icons = result.icons.map((row) => {
-      if (!row || typeof row.uuid !== "string"
-        || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(row.uuid)
-        || ids.has(row.uuid.toLowerCase())
-        || (row.name !== null && (typeof row.name !== "string" || row.name.includes("\0")
-          || new TextEncoder().encode(row.name).byteLength > 4096))
-        || (row.lastModificationTime !== null && (typeof row.lastModificationTime !== "string"
-          || row.lastModificationTime.length > 64 || !Number.isFinite(Date.parse(row.lastModificationTime))))
-        || [row.currentReferences, row.historicalReferences, row.groupReferences]
-          .some((count) => !Number.isSafeInteger(count) || count < 0 || count > 2_000_000))
+      if (
+        !row ||
+        typeof row.uuid !== "string" ||
+        !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(row.uuid) ||
+        ids.has(row.uuid.toLowerCase()) ||
+        (row.name !== null &&
+          (typeof row.name !== "string" ||
+            row.name.includes("\0") ||
+            new TextEncoder().encode(row.name).byteLength > 4096)) ||
+        (row.lastModificationTime !== null &&
+          (typeof row.lastModificationTime !== "string" ||
+            row.lastModificationTime.length > 64 ||
+            !Number.isFinite(Date.parse(row.lastModificationTime)))) ||
+        [row.currentReferences, row.historicalReferences, row.groupReferences].some(
+          (count) => !Number.isSafeInteger(count) || count < 0 || count > 2_000_000,
+        )
+      )
         throw new Error("ICON_MANAGEMENT_CANCELLED");
       ids.add(row.uuid.toLowerCase());
       return { ...row };
@@ -2081,98 +2141,174 @@ export const vault: VaultStore = {
   },
 
   async getCustomIconPreviews(
-    revision: number, whenCurrent?: () => boolean,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<CustomIconPreviews> {
     if (!isTauriRuntime()) throw browserUnsupported("customIcons.title");
-    if (!Number.isSafeInteger(revision) || revision < 0) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    if (!Number.isSafeInteger(revision) || revision < 0)
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
     const result = await invokeSession<CustomIconPreviews>(
-      "get_custom_icon_previews", { expectedRevision: revision }, sessionId,
+      "get_custom_icon_previews",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !result || result.revision !== revision)
       throw new Error("ICON_MANAGEMENT_CANCELLED");
     const origin = requireCustomIconOrigin(result);
     const choices = buildEntryCustomIconChoices(result.icons);
-    if (choices === null || !Array.isArray(result.unavailable)
-      || choices.length + result.unavailable.length > 512) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    if (
+      choices === null ||
+      !Array.isArray(result.unavailable) ||
+      choices.length + result.unavailable.length > 512
+    )
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
     const ids = new Set(choices.map((choice) => choice.uuid.toLowerCase()));
     const unavailable = result.unavailable.map((uuid) => {
-      if (typeof uuid !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)
-        || ids.has(uuid.toLowerCase())) throw new Error("ICON_MANAGEMENT_CANCELLED");
+      if (
+        typeof uuid !== "string" ||
+        !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid) ||
+        ids.has(uuid.toLowerCase())
+      )
+        throw new Error("ICON_MANAGEMENT_CANCELLED");
       ids.add(uuid.toLowerCase());
       return uuid;
     });
-    return { ...origin, icons: Object.fromEntries(choices.map((choice) => [choice.uuid, choice.url])), unavailable };
+    return {
+      ...origin,
+      icons: Object.fromEntries(choices.map((choice) => [choice.uuid, choice.url])),
+      unavailable,
+    };
   },
 
   async renameCustomIcon(
-    uuid: string, name: string, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuid: string,
+    name: string,
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (typeof uuid !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)
-      || typeof name !== "string" || name.includes("\0") || new TextEncoder().encode(name).byteLength > 4096)
+    if (
+      typeof uuid !== "string" ||
+      !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid) ||
+      typeof name !== "string" ||
+      name.includes("\0") ||
+      new TextEncoder().encode(name).byteLength > 4096
+    )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
     return mutateCustomIcons("rename_custom_icon", { uuid, name }, origin, whenCurrent);
   },
 
   async deleteCustomIcons(
-    uuids: string[], origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuids: string[],
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     const targets = [...uuids];
-    if (targets.length > 512 || targets.some((uuid) => typeof uuid !== "string"
-      || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)))
+    if (
+      targets.length > 512 ||
+      targets.some(
+        (uuid) =>
+          typeof uuid !== "string" ||
+          !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid),
+      )
+    )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
     return mutateCustomIcons("delete_custom_icons", { uuids: targets }, origin, whenCurrent);
   },
 
   async importCustomIcons(
-    files: CustomIconFile[], origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    files: CustomIconFile[],
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ): Promise<CustomIconImportResult> {
     if (!Array.isArray(files) || files.length > 64) throw new Error("ICON_MANAGEMENT_CANCELLED");
     const selected = files.map((file) => {
-      if (!file || !validIconFilePath(file.path)
-        || (file.name !== null && (typeof file.name !== "string"
-          || file.name.includes("\0") || new TextEncoder().encode(file.name).byteLength > 4096)))
+      if (
+        !file ||
+        !validIconFilePath(file.path) ||
+        (file.name !== null &&
+          (typeof file.name !== "string" ||
+            file.name.includes("\0") ||
+            new TextEncoder().encode(file.name).byteLength > 4096))
+      )
         throw new Error("ICON_MANAGEMENT_CANCELLED");
       return { path: file.path, name: file.name };
     });
     const { result, sessionId, epoch } = await invokeCustomIconFiles<CustomIconImportResult>(
-      "import_custom_icons", { files: selected }, origin, whenCurrent,
+      "import_custom_icons",
+      { files: selected },
+      origin,
+      whenCurrent,
     );
-    if (!Array.isArray(result.uuids) || result.uuids.length !== selected.length
-      || result.uuids.some((uuid) => typeof uuid !== "string"
-        || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid))
-      || new Set(result.uuids.map((uuid) => uuid.toLowerCase())).size !== result.uuids.length)
+    if (
+      !Array.isArray(result.uuids) ||
+      result.uuids.length !== selected.length ||
+      result.uuids.some(
+        (uuid) =>
+          typeof uuid !== "string" ||
+          !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid),
+      ) ||
+      new Set(result.uuids.map((uuid) => uuid.toLowerCase())).size !== result.uuids.length
+    )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
-    return { uuids: [...result.uuids], state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      uuids: [...result.uuids],
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async exportCustomIcons(
-    uuids: string[], destination: CustomIconExportDestination,
-    origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuids: string[],
+    destination: CustomIconExportDestination,
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ): Promise<CustomIconExportResult> {
-    if (!Array.isArray(uuids) || uuids.length > 512 || !uuids.length
-      || uuids.some((uuid) => typeof uuid !== "string"
-        || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid))
-      || !destination || !validIconFilePath(destination.path)
-      || !["file", "folder"].includes(destination.kind))
+    if (
+      !Array.isArray(uuids) ||
+      uuids.length > 512 ||
+      !uuids.length ||
+      uuids.some(
+        (uuid) =>
+          typeof uuid !== "string" ||
+          !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid),
+      ) ||
+      !destination ||
+      !validIconFilePath(destination.path) ||
+      !["file", "folder"].includes(destination.kind)
+    )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
     const selected = [...new Set(uuids.map((uuid) => uuid.toLowerCase()))];
-    if ((destination.kind === "file" && selected.length !== 1)
-      || (destination.kind === "folder" && (isMobile() || typeof destination.fallbackName !== "string"
-        || destination.fallbackName.includes("\0") || new TextEncoder().encode(destination.fallbackName).byteLength > 4096)))
+    if (
+      (destination.kind === "file" && selected.length !== 1) ||
+      (destination.kind === "folder" &&
+        (isMobile() ||
+          typeof destination.fallbackName !== "string" ||
+          destination.fallbackName.includes("\0") ||
+          new TextEncoder().encode(destination.fallbackName).byteLength > 4096))
+    )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
-    const chosen: CustomIconExportDestination = destination.kind === "file"
-      ? { kind: "file", path: destination.path }
-      : { kind: "folder", path: destination.path, fallbackName: destination.fallbackName };
+    const chosen: CustomIconExportDestination =
+      destination.kind === "file"
+        ? { kind: "file", path: destination.path }
+        : { kind: "folder", path: destination.path, fallbackName: destination.fallbackName };
     const { result } = await invokeCustomIconFiles<CustomIconExportResult>(
-      "export_custom_icons", { uuids: selected, destination: chosen }, origin, whenCurrent,
+      "export_custom_icons",
+      { uuids: selected, destination: chosen },
+      origin,
+      whenCurrent,
     );
-    if (!result || [result.exported, result.failed].some((count) => !Number.isSafeInteger(count) || count < 0)
-      || result.exported + result.failed !== selected.length) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    if (
+      !result ||
+      [result.exported, result.failed].some((count) => !Number.isSafeInteger(count) || count < 0) ||
+      result.exported + result.failed !== selected.length
+    )
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
     return { exported: result.exported, failed: result.failed };
   },
 
@@ -2814,7 +2950,10 @@ export const vault: VaultStore = {
   },
 
   async setGroupIconSelection(
-    uuid: string, selection: EntryIconSelection | null, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    selection: EntryIconSelection | null,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (typeof uuid !== "string" || (uuid !== "root" && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid))
       || !Number.isSafeInteger(revision) || revision < 0
@@ -2823,13 +2962,18 @@ export const vault: VaultStore = {
         : selection.kind !== "custom" || typeof selection.uuid !== "string"
           || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid)))))
       throw new Error("GROUP_ICON_CANCELLED");
-    const chosen = selection === null ? null : selection.kind === "builtIn"
-      ? { kind: "builtIn" as const, index: selection.index }
-      : { kind: "custom" as const, uuid: selection.uuid };
+    const chosen =
+      selection === null
+        ? null
+        : selection.kind === "builtIn"
+          ? { kind: "builtIn" as const, index: selection.index }
+          : { kind: "custom" as const, uuid: selection.uuid };
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_ICON_CANCELLED");
     if (!isTauriRuntime()) {
       const current = get(state);
@@ -2852,20 +2996,39 @@ export const vault: VaultStore = {
       return { changed: 1, state: result };
     }
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     const origin = requireCustomIconOrigin(offer);
     if (!admitted() || origin.revision !== revision) throw new Error("GROUP_ICON_CANCELLED");
     await appSettings.flush(true);
     if (!admitted()) throw new Error("GROUP_ICON_CANCELLED");
-    const result = await invokeSession<EntryQuickEditResult>("set_group_icon_selection", {
-      uuid, selection: chosen, expectedRevision: revision, token: origin.token,
-    }, sessionId);
-    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
-      || result.changed < 0 || result.changed > 1 || !result.state
-      || !Number.isSafeInteger(result.state.revision) || result.state.revision < revision)
+    const result = await invokeSession<EntryQuickEditResult>(
+      "set_group_icon_selection",
+      {
+        uuid,
+        selection: chosen,
+        expectedRevision: revision,
+        token: origin.token,
+      },
+      sessionId,
+    );
+    if (
+      !admitted() ||
+      !result ||
+      !Number.isSafeInteger(result.changed) ||
+      result.changed < 0 ||
+      result.changed > 1 ||
+      !result.state ||
+      !Number.isSafeInteger(result.state.revision) ||
+      result.state.revision < revision
+    )
       throw new Error("GROUP_ICON_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async getGroupProperties(

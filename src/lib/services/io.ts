@@ -265,7 +265,10 @@ export async function pickCustomIconFiles(): Promise<CustomIconFile[] | null> {
   const picked = await open({
     multiple: true,
     filters: [
-      { name: t(lang(), "customIcons.imageFiles"), extensions: ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp"] },
+      {
+        name: t(lang(), "customIcons.imageFiles"),
+        extensions: ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp"],
+      },
       { name: t(lang(), "customIcons.allFiles"), extensions: ["*"] },
     ],
   });
@@ -275,7 +278,8 @@ export async function pickCustomIconFiles(): Promise<CustomIconFile[] | null> {
 }
 
 export async function pickCustomIconExportDestination(
-  names: readonly (string | null)[], fallbackName: string,
+  names: readonly (string | null)[],
+  fallbackName: string,
 ): Promise<CustomIconExportDestination | null> {
   if (!isTauriRuntime() || !names.length) return null;
   if (names.length === 1) {
@@ -286,7 +290,11 @@ export async function pickCustomIconExportDestination(
     return path ? { kind: "file", path } : null;
   }
   if (isMobile()) return null;
-  const path = await open({ directory: true, multiple: false, title: t(lang(), "customIcons.exportFolder") });
+  const path = await open({
+    directory: true,
+    multiple: false,
+    title: t(lang(), "customIcons.exportFolder"),
+  });
   return typeof path === "string" ? { kind: "folder", path, fallbackName } : null;
 }
 

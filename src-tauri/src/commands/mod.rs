@@ -26,10 +26,10 @@ pub(crate) mod config;
 #[cfg(desktop)]
 pub(crate) mod credential;
 mod credentials;
-pub(crate) mod entries;
-pub(crate) mod custom_icons;
 pub(crate) mod custom_icon_files;
 pub(crate) mod custom_icon_previews;
+pub(crate) mod custom_icons;
+pub(crate) mod entries;
 pub(crate) mod entry_list;
 pub(crate) mod entry_quick_edit;
 pub(crate) mod entry_save;
@@ -72,10 +72,10 @@ pub(crate) use self::clipboard::*;
 pub(crate) use self::config::*;
 #[cfg(desktop)]
 pub(crate) use self::credential::*;
-pub(crate) use self::entries::*;
-pub(crate) use self::custom_icons::*;
 pub(crate) use self::custom_icon_files::*;
 pub(crate) use self::custom_icon_previews::*;
+pub(crate) use self::custom_icons::*;
+pub(crate) use self::entries::*;
 pub(crate) use self::entry_list::*;
 pub(crate) use self::entry_quick_edit::*;
 pub(crate) use self::entry_save::*;

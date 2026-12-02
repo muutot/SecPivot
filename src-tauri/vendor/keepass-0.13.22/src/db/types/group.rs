@@ -75,7 +75,10 @@ pub struct Group {
     pub(crate) icon: Option<Icon>,
 
     /// Original IconID beneath a custom override; absent remains absent.
-    #[cfg_attr(feature = "serialization", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serialization",
+        serde(skip_serializing_if = "Option::is_none")
+    )]
     pub(crate) builtin_icon: Option<usize>,
 
     /// The list of child group identifiers

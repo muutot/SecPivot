@@ -1,3 +1,16 @@
+Icon-management183–196 bounded composite acceptance is complete; see
+`docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
+failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend
+cases,1451 fully exercised non-provider native cases plus ACL2,56 specialized
+KeePass cases,11 complete icon-command groups and24 actual-component/Page
+scenes/148 PNGs with four manual inspections. Full pinned official method/library
+bodies execute69 enum/11 rename/4 depth65 deletion/2 import/partial import/9
+filename vectors (4 filename agreements/5 explicit differences). All29 canonical
+stages have composed passing evidence; the only full verify remains RED. No
+broad TODO is checked. Real native WebView/OS/IME/input/provider/SAF/system picker,
+full .NET/GDI+/client parity and whole-process/arbitrary-depth limits remain open.
+Earlier development notes below are historical;197 onward is a separate batch.
+
 Bounded 166–182 composite acceptance is complete; see
 `docs/TAG-QUICK-EDIT-VERIFICATION.md` for frozen sources, original failures and
 reviewed dependency closures. The gate covers 1,158 distinct frontend cases,
@@ -186,7 +199,7 @@ QuickXML's package and byte-preserving patch are exempt from Git text/EOL
 normalization because its upstream files use CRLF. Check staged byte hashes,
 not only working files, before committing a package/provenance change.
 
-`npm run test:keepass-patch` and `npm run test:quickxml-patch` run the 47 KeePass
+`npm run test:keepass-patch` and `npm run test:quickxml-patch` run the 56 KeePass
 specialized tests and QuickXML's serialization-enabled library unit tests in
 disposable source copies, preserving the published standalone Cargo locks.
 Both run in `npm run verify`. The helper validates its created temporary root
@@ -488,3 +501,14 @@ policy tests observe source capture after policy capture before changing a saved
 flag; an earlier active-watch callback does not prove that ordering. Preserve
 original failures and precise supporting-byte reuse, including unchanged oracle
 isolation and continued ACL/bin/doc checks, without rerunning the complete gate.
+
+`npm run test:custom-icons-command` runs eleven complete-command/private-file
+groups in a disposable offline private-lock fixture. It includes whole current
+icon metadata/file/preview and group-icon command bodies, OpenGuard/OpenOrigin,
+persistence acquisition/permit and decoder. Only Tauri attributes/API roots and
+session/window/watch/provider seams adapt; real Tokio abort/semaphore ownership
+and disposable Windows no-replace publication execute. It sends no OS input and
+accesses no user vault/provider/shared clipboard. Proper ICO fixtures use RGBA,
+and protected-path seams retain the canonical directory returned by the actual
+folder resolver. Ordinary verify runs it after maintenance. See the bounded
+183–196 report for original failures and current source-matched acceptance.

@@ -159,7 +159,15 @@ test("page mutations gate completion UI by the originating view epoch", async ()
   for (const { page, flow } of delegated) {
     const block = topLevelFunction(source, page);
     assert.ok(block, `${page} must exist`);
-    assert.match(block, /sessionView\.capture\(\)/, `${page} must capture a view`);
+    if (page === "confirmChangeGroupIcon") {
+      assert.match(block, /groupIconTargetCurrent\(draft\)/);
+      assert.match(block, /view: draft\.view/);
+      assert.match(block, /sessionId: draft\.view\.sessionId/);
+      assert.match(block, /stillTarget: \(\) => groupIconOwnerCurrent\(draft\)/);
+      assert.match(block, /whenCurrent: \(\) => groupIconTargetCurrent\(draft\)/);
+    } else {
+      assert.match(block, /sessionView\.capture\(\)/, `${page} must capture a view`);
+    }
     assert.match(block, new RegExp(flow), `${page} must delegate to ${flow}`);
     const flowBodyStart = groupFlows.indexOf(`export function ${flow}`);
     const flowBodyAlt = groupFlows.indexOf(`export async function ${flow}`);

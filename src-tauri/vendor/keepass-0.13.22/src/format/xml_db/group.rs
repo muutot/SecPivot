@@ -26,10 +26,18 @@ pub struct Group {
 
     pub name: String,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub notes: Option<String>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub tags: Option<String>,
 
     #[serde(
@@ -40,7 +48,11 @@ pub struct Group {
     )]
     pub icon_id: Option<usize>,
 
-    #[serde(default, rename = "CustomIconUUID", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "CustomIconUUID",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub custom_icon_uuid: Option<UUID>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -49,7 +61,11 @@ pub struct Group {
     #[serde(default, with = "cs_opt_bool", skip_serializing_if = "Option::is_none")]
     pub is_expanded: Option<bool>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub default_auto_type_sequence: Option<String>,
 
     #[serde(default, with = "cs_opt_bool")]
@@ -58,7 +74,11 @@ pub struct Group {
     #[serde(default, with = "cs_opt_bool")]
     pub enable_searching: Option<bool>,
 
-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "cs_opt_string",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub last_top_visible_entry: Option<UUID>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -108,7 +128,8 @@ impl Group {
         target.default_autotype_sequence = self.default_auto_type_sequence;
         target.enable_autotype = self.enable_auto_type;
         target.enable_searching = self.enable_searching;
-        target.last_top_visible_entry = self.last_top_visible_entry.map(|u| EntryId::from_uuid(u.0));
+        target.last_top_visible_entry =
+            self.last_top_visible_entry.map(|u| EntryId::from_uuid(u.0));
 
         if let Some(cd) = self.custom_data {
             target.custom_data = cd.into();
@@ -147,11 +168,12 @@ impl Group {
             children.push(GroupOrEntry::Entry(Entry::db_to_xml(e, inner_cipher)?));
         }
 
-        let custom_data: Option<crate::format::xml_db::meta::CustomData> = if source.custom_data.is_empty() {
-            None
-        } else {
-            Some(source.custom_data.clone().into())
-        };
+        let custom_data: Option<crate::format::xml_db::meta::CustomData> =
+            if source.custom_data.is_empty() {
+                None
+            } else {
+                Some(source.custom_data.clone().into())
+            };
 
         let (icon_id, custom_icon_uuid) = match source.icon {
             Some(crate::db::Icon::Custom(cid)) => (source.icon_builtin(), Some(UUID(cid.uuid()))),
@@ -233,7 +255,10 @@ mod tests {
         </Group>"#;
 
         let group: Test<Group> = quick_xml::de::from_str(xml).unwrap();
-        assert_eq!(group.0.uuid.0.to_string(), "00010203-0405-0607-0809-0a0b0c0d0e0f");
+        assert_eq!(
+            group.0.uuid.0.to_string(),
+            "00010203-0405-0607-0809-0a0b0c0d0e0f"
+        );
         assert_eq!(group.0.name, "Example Group");
         assert_eq!(group.0.notes.unwrap(), "This is a test group.");
         assert_eq!(group.0.icon_id.unwrap(), 48);

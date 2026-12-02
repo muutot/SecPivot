@@ -65,4 +65,6 @@ for (const path of patched) {
     `Patched source needs formatting: ${path}`,
   );
 }
-console.log(`keepass 0.13.22 provenance: 60 verified files, ${patched.size} documented patches; format passed`);
+console.log(
+  `keepass 0.13.22 provenance: 60 verified files, ${patched.size} documented patches; format passed`,
+);

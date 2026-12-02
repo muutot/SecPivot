@@ -81,18 +81,23 @@ impl Database {
     pub fn create_custom_icon(&mut self, data: Vec<u8>) -> CustomIconMut<'_> {
         let id = loop {
             let id = CustomIconId::new();
-            if !self.custom_icons.contains_key(&id) && !self.deleted_objects.contains_key(&id.uuid()) {
+            if !self.custom_icons.contains_key(&id)
+                && !self.deleted_objects.contains_key(&id.uuid())
+            {
                 break id;
             }
         };
-        self.custom_icons.insert(id, CustomIcon {
+        self.custom_icons.insert(
             id,
-            entries: HashSet::new(),
-            groups: HashSet::new(),
-            name: None,
-            last_modification_time: None,
-            data,
-        });
+            CustomIcon {
+                id,
+                entries: HashSet::new(),
+                groups: HashSet::new(),
+                name: None,
+                last_modification_time: None,
+                data,
+            },
+        );
         CustomIconMut::new(self, id)
     }
 }
@@ -214,7 +219,8 @@ impl CustomIconMut<'_> {
             let matches = EntryRef::new_historical_path(self.database, id, history_path.clone())
                 .is_some_and(|entry| entry.icon == Some(Icon::Custom(icon_id)));
             if matches {
-                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path) {
+                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path)
+                {
                     f(entry);
                 }
                 self.database.reindex_entry_attachments(id);

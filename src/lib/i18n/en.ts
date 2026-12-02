@@ -7,9 +7,11 @@ import type { I18nKey } from "./zh-CN";
 export const en: Record<I18nKey, string> = {
   "customIcons.manage": "Manage custom icons…",
   "customIcons.title": "Custom icons",
-  "customIcons.description": "Manage icons stored in this database. Applying an icon to entries is a separate action.",
+  "customIcons.description":
+    "Manage icons stored in this database. Applying an icon to entries is a separate action.",
   "customIcons.loading": "Loading custom icons…",
-  "customIcons.previewUnavailable": "{count} icons could not be previewed. Other icons remain available.",
+  "customIcons.previewUnavailable":
+    "{count} icons could not be previewed. Other icons remain available.",
   "customIcons.readOnly": "This database is read-only. Icon changes are unavailable.",
   "customIcons.changed": "The database changed. Refresh the icon list before continuing.",
   "customIcons.failed": "Icon operation failed: {e}",
@@ -17,16 +19,20 @@ export const en: Record<I18nKey, string> = {
   "customIcons.find": "Find name or UUID",
   "customIcons.name": "Name",
   "customIcons.rename": "Rename",
-  "customIcons.renameHint": "An empty or decimal-digit-only name displays as an unnamed icon. Other names preserve spaces.",
+  "customIcons.renameHint":
+    "An empty or decimal-digit-only name displays as an unnamed icon. Other names preserve spaces.",
   "customIcons.nameInvalid": "Use at most 4096 UTF-8 bytes without NUL.",
   "customIcons.deleteTitle": "Delete custom icons",
   "customIcons.deleteQuestion": "Delete {count} selected custom icons?",
-  "customIcons.deleteReferences": "References: {current} current entries, {history} historical versions and {groups} groups.",
-  "customIcons.deleteHint": "Referenced items will display their retained built-in icons. Save the database to keep this deletion.",
+  "customIcons.deleteReferences":
+    "References: {current} current entries, {history} historical versions and {groups} groups.",
+  "customIcons.deleteHint":
+    "Referenced items will display their retained built-in icons. Save the database to keep this deletion.",
   "customIcons.selectVisible": "Select shown",
   "customIcons.clearSelection": "Clear selection",
   "customIcons.selected": "{count} selected",
-  "customIcons.rowLabel": "{name}; {current} current, {history} historical, {groups} group references",
+  "customIcons.rowLabel":
+    "{name}; {current} current, {history} historical, {groups} group references",
   "customIcons.references": "Current {current} · History {history} · Groups {groups}",
   "customIcons.unnamed": "Unnamed icon",
   "customIcons.empty": "No matching custom icons.",
@@ -38,11 +44,13 @@ export const en: Record<I18nKey, string> = {
   "customIcons.exportFolder": "Choose a folder for PNG icons",
   "customIcons.imageFiles": "Icon images",
   "customIcons.allFiles": "All files",
-  "customIcons.fileHint": "Import adds icons to this database without applying them to entries. Export writes PNG files.",
+  "customIcons.fileHint":
+    "Import adds icons to this database without applying them to entries. Export writes PNG files.",
   "customIcons.mobileExport": "Select one icon to export on mobile.",
   "customIcons.imported": "Imported {count} custom icons. Save the database to keep them.",
   "customIcons.exported": "Exported {count} PNG icons.",
-  "customIcons.exportPartial": "Exported {count} PNG icons; {failed} could not be written. Successful files remain in the chosen destination.",
+  "customIcons.exportPartial":
+    "Exported {count} PNG icons; {failed} could not be written. Successful files remain in the chosen destination.",
   "entryQuickEdit.menu": "Quick edit",
   "entryQuickEdit.icon": "Icon…",
   "entryQuickEdit.iconTitle": "Entry icon",

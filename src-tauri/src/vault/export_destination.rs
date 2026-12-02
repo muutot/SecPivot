@@ -41,10 +41,14 @@ pub(crate) fn refuse_open_sources(destination: &Path, sources: &[PathBuf]) -> Re
         let file_uri;
         let source = if super::file_io::is_document_uri(source) {
             let uri = url::Url::parse(source.to_str().ok_or(INVALID)?).map_err(|_| INVALID)?;
-            if uri.scheme() == "content" { continue; }
+            if uri.scheme() == "content" {
+                continue;
+            }
             file_uri = uri.to_file_path().map_err(|_| INVALID)?;
             file_uri.as_path()
-        } else { source.as_path() };
+        } else {
+            source.as_path()
+        };
         // Missing/deleted source files still reserve their original location.
         // Resolve the nearest surviving ancestor, so an unrelated removed
         // source directory does not disable every encrypted export.
@@ -59,7 +63,10 @@ pub(crate) fn refuse_open_sources(destination: &Path, sources: &[PathBuf]) -> Re
 /// Mobile document destinations reserve all open local URIs too. SAF document
 /// IDs are opaque: compare decoded IDs and authority, including tree grants.
 #[cfg(mobile)]
-pub(crate) fn refuse_document_sources(destination: &Path, sources: &[PathBuf]) -> Result<(), String> {
+pub(crate) fn refuse_document_sources(
+    destination: &Path,
+    sources: &[PathBuf],
+) -> Result<(), String> {
     let destination = url::Url::parse(destination.to_str().ok_or(INVALID)?).map_err(|_| INVALID)?;
     if destination.scheme() == "file" {
         let path = destination.to_file_path().map_err(|_| INVALID)?;
@@ -71,7 +78,9 @@ pub(crate) fn refuse_document_sources(destination: &Path, sources: &[PathBuf]) -
     }
     let identity = document_identity(&destination)?;
     for source in sources {
-        if !super::file_io::is_document_uri(source) { continue; }
+        if !super::file_io::is_document_uri(source) {
+            continue;
+        }
         let source = url::Url::parse(source.to_str().ok_or(INVALID)?).map_err(|_| INVALID)?;
         if source.scheme() == "content" && document_identity(&source)? == identity {
             return Err(SOURCE.into());
@@ -82,17 +91,30 @@ pub(crate) fn refuse_document_sources(destination: &Path, sources: &[PathBuf]) -
 
 #[cfg(mobile)]
 fn document_identity(uri: &url::Url) -> Result<(String, Option<u16>, Vec<u8>), String> {
-    let path = uri.path().split_once("/document/").map_or(uri.path(), |(_, document)| document);
+    let path = uri
+        .path()
+        .split_once("/document/")
+        .map_or(uri.path(), |(_, document)| document);
     let mut decoded = Vec::with_capacity(path.len());
     let mut input = path.bytes();
     while let Some(byte) = input.next() {
         if byte == b'%' {
-            let high = char::from(input.next().ok_or(INVALID)?).to_digit(16).ok_or(INVALID)?;
-            let low = char::from(input.next().ok_or(INVALID)?).to_digit(16).ok_or(INVALID)?;
+            let high = char::from(input.next().ok_or(INVALID)?)
+                .to_digit(16)
+                .ok_or(INVALID)?;
+            let low = char::from(input.next().ok_or(INVALID)?)
+                .to_digit(16)
+                .ok_or(INVALID)?;
             decoded.push((high * 16 + low) as u8);
-        } else { decoded.push(byte); }
+        } else {
+            decoded.push(byte);
+        }
     }
-    Ok((uri.host_str().ok_or(INVALID)?.to_owned(), uri.port(), decoded))
+    Ok((
+        uri.host_str().ok_or(INVALID)?.to_owned(),
+        uri.port(),
+        decoded,
+    ))
 }
 
 #[cfg(windows)]

@@ -29,8 +29,22 @@
     unavailable?: number;
     error?: string;
   }
-  let { count, initialSelection, customIcons, onconfirm, onclose, onmanage,
-    onreset, initialDefault = false, title, description, busy = false, loading = false, unavailable = 0, error = "" }: Props = $props();
+  let {
+    count,
+    initialSelection,
+    customIcons,
+    onconfirm,
+    onclose,
+    onmanage,
+    onreset,
+    initialDefault = false,
+    title,
+    description,
+    busy = false,
+    loading = false,
+    unavailable = 0,
+    error = "",
+  }: Props = $props();
   let selection = $state.raw<EntryIconSelection | null>(untrack(() => ({ ...initialSelection })));
   let useDefault = $state(untrack(() => initialDefault));
   const lang = $derived($appSettings.general.language);
@@ -70,11 +84,27 @@
   }
   function accept(): void {
     if (loading) return;
-    if (!busy && useDefault && onreset) { onreset(); return; }
+    if (!busy && useDefault && onreset) {
+      onreset();
+      return;
+    }
     if (!busy && selection && valid) onconfirm({ ...selection });
   }
-  function handleGridKeydown(event: KeyboardEvent, index: number, choices: readonly EntryIconSelection[]): void {
-    if (busy || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || !choices.length) return;
+  function handleGridKeydown(
+    event: KeyboardEvent,
+    index: number,
+    choices: readonly EntryIconSelection[],
+  ): void {
+    if (
+      busy ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      !choices.length
+    )
+      return;
     const source = event.currentTarget as HTMLElement;
     const group = source.closest<HTMLElement>("[role=radiogroup]");
     if (!group) return;
@@ -125,16 +155,29 @@
   }
 </script>
 
-<ModalShell title={title ?? t(lang, "entryQuickEdit.iconTitle")}
+<ModalShell
+  title={title ?? t(lang, "entryQuickEdit.iconTitle")}
   description={description ?? t(lang, "entryQuickEdit.iconDesc", { count })}
-  size="medium" scrollable closeOnEscape={!busy} onclose={() => { if (!busy) onclose(); }}>
+  size="medium"
+  scrollable
+  closeOnEscape={!busy}
+  onclose={() => {
+    if (!busy) onclose();
+  }}
+>
   {#snippet icon()}<AppIcon name="grid" size={18} />{/snippet}
   <p class="settings-label">{t(lang, "entryQuickEdit.iconBuiltin")}</p>
   <div class="icon-grid" role="radiogroup" aria-label={t(lang, "entryQuickEdit.iconBuiltin")}>
     {#each builtinOptions as choice, index (choice.index)}
-      <button class="icon-option" class:selected={sameEntryIcon(selection, choice)}
-        type="button" role="radio" disabled={busy} aria-checked={sameEntryIcon(selection, choice)}
-        aria-label={t(lang, "editor.builtinIcon", { index })} title={t(lang, "editor.builtinIcon", { index })}
+      <button
+        class="icon-option"
+        class:selected={sameEntryIcon(selection, choice)}
+        type="button"
+        role="radio"
+        disabled={busy}
+        aria-checked={sameEntryIcon(selection, choice)}
+        aria-label={t(lang, "editor.builtinIcon", { index })}
+        title={t(lang, "editor.builtinIcon", { index })}
         tabindex={builtinTabStop === index ? 0 : -1}
         data-icon-index={index}
         onclick={() => pick(choice)}
@@ -151,9 +194,15 @@
     <div class="icon-grid icon-grid--custom" role="radiogroup" aria-label={t(lang, "entryQuickEdit.iconCustom")}>
       {#each custom as icon, index (icon.uuid)}
         {@const choice = customOptions[index]}
-        <button class="icon-option" class:selected={sameEntryIcon(selection, choice)}
-          type="button" role="radio" disabled={busy} aria-checked={sameEntryIcon(selection, choice)}
-          title={icon.uuid} aria-label={t(lang, "entryQuickEdit.iconCustomValue", { uuid: icon.uuid })}
+        <button
+          class="icon-option"
+          class:selected={sameEntryIcon(selection, choice)}
+          type="button"
+          role="radio"
+          disabled={busy}
+          aria-checked={sameEntryIcon(selection, choice)}
+          title={icon.uuid}
+          aria-label={t(lang, "entryQuickEdit.iconCustomValue", { uuid: icon.uuid })}
           tabindex={customTabStop === index ? 0 : -1}
           data-icon-index={index}
           onclick={() => pick(choice)}
@@ -165,11 +214,18 @@
     </div>
   {:else}
     <p class="settings-note" class:warn={custom === null || unavailable > 0}>
-      {t(lang, custom === null || unavailable > 0 ? "entryQuickEdit.iconsUnavailable" : "entryQuickEdit.iconsEmpty")}
+      {t(
+        lang,
+        custom === null || unavailable > 0
+          ? "entryQuickEdit.iconsUnavailable"
+          : "entryQuickEdit.iconsEmpty",
+      )}
     </p>
   {/if}
   {#if !loading && unavailable > 0}
-    <p class="settings-note warn">{t(lang, "customIcons.previewUnavailable", { count: unavailable })}</p>
+    <p class="settings-note warn">
+      {t(lang, "customIcons.previewUnavailable", { count: unavailable })}
+    </p>
   {/if}
   {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
   <p class="settings-note">{t(lang, "entryQuickEdit.iconHint")}</p>
@@ -178,9 +234,19 @@
   {/if}
   {#snippet actions()}
     <Button disabled={busy} onclick={onclose}>{t(lang, "common.cancel")}</Button>
-    {#if onreset}<Button disabled={busy} onclick={chooseDefault}>{t(lang, "page.resetGroupIcon")}</Button>{/if}
-    {#if onmanage}<Button disabled={busy || loading} onclick={() => { if (!busy && !loading) onmanage?.(useDefault ? null : selection ? { ...selection } : null); }}>{t(lang, "customIcons.manage")}</Button>{/if}
-    <Button variant="primary" disabled={busy || loading || !valid} onclick={accept}>{t(lang, "entryQuickEdit.iconApply")}</Button>
+    {#if onreset}<Button disabled={busy} onclick={chooseDefault}
+        >{t(lang, "page.resetGroupIcon")}</Button
+      >{/if}
+    {#if onmanage}<Button
+        disabled={busy || loading}
+        onclick={() => {
+          if (!busy && !loading)
+            onmanage?.(useDefault ? null : selection ? { ...selection } : null);
+        }}>{t(lang, "customIcons.manage")}</Button
+      >{/if}
+    <Button variant="primary" disabled={busy || loading || !valid} onclick={accept}
+      >{t(lang, "entryQuickEdit.iconApply")}</Button
+    >
   {/snippet}
 </ModalShell>
 

@@ -47,6 +47,8 @@ const js = ts.transpileModule(bodies.map((node) => node.getText(ast)).join("\n")
 const surfaces = [
   "groupModalOpen",
   "groupIconDialogUuid",
+  "groupIconDraft",
+  "customIconDraft",
   "groupAutoTypeUuid",
   "groupMetaUuid",
   "reportOpen",
@@ -184,7 +186,8 @@ test("menus, modal and page surfaces, native close, reload, edits and busy opera
   ]) {
     const f = fixture();
     f.context[key] = key.endsWith("Uuid") || key === "$activeContextMenu" ? "synthetic" : true;
-    if (key === "groupIconDialogUuid") f.context.groupIconSaving = true;
+    if (key === "groupIconDraft") f.context.groupIconDialogUuid = "synthetic";
+    if (key === "groupIconDialogUuid" || key === "groupIconDraft") f.context.groupIconSaving = true;
     f.fire();
     await f.settled();
     assert.deepEqual(f.calls, [], key);

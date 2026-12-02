@@ -147,7 +147,8 @@ export async function changeGroupIconFlow(
   params.setBusy(true);
   try {
     await vault.callInSession(sessionId, () =>
-      vault.setGroupIconSelection(params.uuid, pick, params.revision, params.whenCurrent));
+      vault.setGroupIconSelection(params.uuid, pick, params.revision, params.whenCurrent),
+    );
     if (!host.sessionView.isCurrent(view) || !params.stillTarget()) return;
     params.closeModal();
     host.notify(t(lang(), "groupflow.iconUpdated"));
@@ -155,8 +156,11 @@ export async function changeGroupIconFlow(
     if (host.sessionView.isCurrent(view) && params.stillTarget())
       host.notify(t(lang(), "groupflow.iconFailed", { e: String(e) }), "error");
   } finally {
-    if (host.sessionView.isCurrent(view) && host.iconOperations.isCurrent(operation)
-      && params.stillTarget()) {
+    if (
+      host.sessionView.isCurrent(view) &&
+      host.iconOperations.isCurrent(operation) &&
+      params.stillTarget()
+    ) {
       params.resetBusy();
     }
   }

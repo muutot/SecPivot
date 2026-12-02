@@ -168,7 +168,8 @@ impl AttachmentMut<'_> {
             let matches = EntryRef::new_historical_path(self.database, id, history_path.clone())
                 .is_some_and(|entry| entry.attachments.values().any(|id| *id == attachment_id));
             if matches {
-                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path) {
+                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path)
+                {
                     f(entry);
                 }
                 self.database.reindex_entry_attachments(id);
@@ -187,7 +188,9 @@ impl AttachmentMut<'_> {
         // rebuilt history without refreshing the reverse index first.
         let mut pending: Vec<_> = self.database.entries.values_mut().collect();
         while let Some(entry) = pending.pop() {
-            entry.attachments.retain(|_, attachment_id| *attachment_id != id);
+            entry
+                .attachments
+                .retain(|_, attachment_id| *attachment_id != id);
             if let Some(history) = entry.history.as_mut() {
                 pending.extend(history.entries.iter_mut());
             }
