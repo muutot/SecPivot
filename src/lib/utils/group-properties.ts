@@ -1,0 +1,137 @@
+import type {
+  GroupPropertiesPatch,
+  GroupPropertyValues,
+  GroupSearchingChoice,
+} from "$lib/types/vault";
+import { parseEditableTags } from "$lib/utils/editable-tags";
+
+const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+const encoder = new TextEncoder();
+const fail = (): never => { throw new Error("GROUP_PROPERTIES_INVALID"); };
+
+export function isGroupPropertyHandle(value: unknown): value is string {
+  return typeof value === "string" && (value === "root" || uuidPattern.test(value));
+}
+
+function text(value: unknown, maximum: number): value is string {
+  return typeof value === "string" && !value.includes("\0") && encoder.encode(value).length <= maximum;
+}
+
+function tags(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= 4096
+    && value.every((tag) => text(tag, 4096))
+    && value.reduce((size, tag) => size + encoder.encode(tag).length, 0) <= 1_048_576;
+}
+
+function validUtcExpiry(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?Z$/.exec(value);
+  if (!match) return false;
+  const [year, month, day, hour, minute, second] = match.slice(1).map(Number);
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && year >= 1 && year <= 9999
+    && date.getUTCFullYear() === year && date.getUTCMonth() + 1 === month
+    && date.getUTCDate() === day && date.getUTCHours() === hour
+    && date.getUTCMinutes() === minute && date.getUTCSeconds() === second;
+}
+
+export function copyGroupPropertyValues(value: unknown): GroupPropertyValues {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
+  const group = value as GroupPropertyValues;
+  if (!text(group.uuid, 36) || !uuidPattern.test(group.uuid) || !text(group.name, 4096)
+    || (group.notes !== null && !text(group.notes, 1_048_576)) || !tags(group.tags)
+    || (group.searchingSetting !== null && typeof group.searchingSetting !== "boolean")
+    || (group.expiryEnabled !== null && typeof group.expiryEnabled !== "boolean")
+    || (group.expiry !== null && !text(group.expiry, 64))) return fail();
+  return { uuid: group.uuid, name: group.name, notes: group.notes, tags: [...group.tags],
+    searchingSetting: group.searchingSetting, expiryEnabled: group.expiryEnabled, expiry: group.expiry };
+}
+
+export function copyGroupPropertiesPatch(value: unknown): GroupPropertiesPatch {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
+  const source = value as GroupPropertiesPatch;
+  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry"].includes(key)))
+    return fail();
+  const patch: GroupPropertiesPatch = {};
+  if (source.name !== undefined) {
+    if (!text(source.name, 4096)) return fail();
+    patch.name = source.name;
+  }
+  if (source.notes !== undefined) {
+    if (!text(source.notes, 1_048_576)) return fail();
+    patch.notes = source.notes;
+  }
+  if (source.tags !== undefined) {
+    if (!tags(source.tags)) return fail();
+    patch.tags = [...source.tags];
+  }
+  if (source.searching !== undefined) {
+    if (!["inherit", "enabled", "disabled"].includes(source.searching)) return fail();
+    patch.searching = source.searching;
+  }
+  if (source.expiry !== undefined) {
+    const expiry = source.expiry;
+    if (!expiry || typeof expiry !== "object" || Array.isArray(expiry)) return fail();
+    if (expiry.kind === "never") {
+      if (Object.keys(expiry).some((key) => key !== "kind")) return fail();
+      patch.expiry = { kind: "never" };
+    } else if (expiry.kind === "at") {
+      if (Object.keys(expiry).some((key) => !["kind", "value"].includes(key))
+        || !text(expiry.value, 64) || !validUtcExpiry(expiry.value)) return fail();
+      patch.expiry = { kind: "at", value: expiry.value };
+    } else return fail();
+  }
+  return patch;
+}
+
+export function localGroupExpiry(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime()) || date.getFullYear() < 1 || date.getFullYear() > 9999) return "";
+  const pad = (part: number, width = 2) => String(part).padStart(width, "0");
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+    + `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function groupExpiryIso(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  if (!match) return fail();
+  const [year, month, day, hour, minute, second] = match.slice(1).map((part) => Number(part ?? "0"));
+  const date = new Date(`${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6] ?? "00"}`);
+  if (!Number.isFinite(date.getTime()) || date.getFullYear() !== year
+    || date.getMonth() + 1 !== month || date.getDate() !== day
+    || date.getHours() !== hour || date.getMinutes() !== minute
+    || date.getSeconds() !== second || year < 1 || year > 9999) return fail();
+  return date.toISOString();
+}
+
+export interface GroupPropertiesLocalDraft {
+  name: string;
+  notes: string;
+  tags: string;
+  searching: GroupSearchingChoice;
+  expiryEnabled: boolean;
+  expiryLocal: string;
+}
+
+export function groupSearchingChoice(flag: boolean | null): GroupSearchingChoice {
+  return flag === null ? "inherit" : flag ? "enabled" : "disabled";
+}
+
+export function buildGroupPropertiesPatch(
+  original: GroupPropertyValues, draft: GroupPropertiesLocalDraft,
+): GroupPropertiesPatch {
+  const patch: GroupPropertiesPatch = {};
+  if (draft.name !== original.name) patch.name = draft.name;
+  if (draft.notes !== (original.notes ?? "")) patch.notes = draft.notes;
+  if (draft.tags !== original.tags.join(", ")) patch.tags = parseEditableTags(draft.tags);
+  if (draft.searching !== groupSearchingChoice(original.searchingSetting)) patch.searching = draft.searching;
+  const dateChanged = draft.expiryLocal !== localGroupExpiry(original.expiry);
+  if (draft.expiryEnabled !== (original.expiryEnabled === true)
+    || dateChanged) {
+    patch.expiry = draft.expiryEnabled ? {
+      kind: "at",
+      value: !dateChanged && original.expiry ? original.expiry : groupExpiryIso(draft.expiryLocal),
+    } : { kind: "never" };
+  }
+  return copyGroupPropertiesPatch(patch);
+}

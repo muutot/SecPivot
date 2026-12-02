@@ -1,4 +1,4 @@
-# Group properties200 (development, unverified)
+# Group properties200–201 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -37,9 +37,33 @@ or vault-master-key read, file operation or automatic save is introduced.
 
 The pinned official GroupForm OnBtnOK assigns Name/Notes/Expires/ExpiryTime/Tags
 and nullable EnableSearching after Touch(true,false). This implementation adds
-same-value refusal and atomic publication. General editing is wired in the next
-development unit; standalone icon/Auto-Type actions and complete custom-data/
-GroupForm/platform parity remain separate open work.
+same-value refusal and atomic publication. General editing now opens from normal
+group and All entries root menus. Standalone icon/Auto-Type actions and complete
+custom-data/GroupForm/platform parity remain separate open work.
+
+The native page captures SessionView, session epoch, revision and group handle
+before reading. A request generation rejects late reads after cancellation or
+replacement; only the same draft can change loading/error/busy state. Removed
+groups, readonly/reload/close and changed revisions retire the draft. A successful
+owned mutation may advance the revision before the page closes its own draft;
+the busy guard prevents that success from being mistaken for external editing.
+Service calls copy the entire patch and token/revision before any await, flush
+settings strictly, repeat source admission and publish only at the captured
+session epoch. Cancel never writes. Failed publication retains the same draft;
+errors use fixed localized text without group values. No-op success has its own
+unchanged message.
+
+GroupPropertiesDialog displays the actual stored root name and UUID, literal
+notes, tags, searching inheritance and Never/At expiry. It composes shared
+ModalShell/TextField/RadioGroup/Button and settings row/label/note/warn chrome;
+no CSS, token, metric or glyph is introduced. The keyed draft captures its initial
+offer once. Unedited displayed tags/expiry never rewrite their raw source values,
+including tag order/duplicates and subsecond or dormant dates. Edited local dates
+must reproduce all requested calendar/time components, refusing normalized dates
+and DST gaps; the service independently validates canonical UTC calendar values.
+Only truly edited fields enter the patch. Inputs, actions and Escape close are
+disabled while saving. Browser preview keeps the existing reduced metadata form
+and does not fabricate native raw expiry or token/lifetime behavior.
 
 Root reviewed sources, contracts and Git only. The sole verifier must cover raw
 root UUID/name, literal/empty text, tags/order/lossless refusal, inherited flags,
@@ -47,3 +71,7 @@ active/inactive/dormant/date-offset/invalid expiry, combined changes/no-op,
 readonly/missing/stale/away-back/queued cancellation, publication rollback and
 disposable KDBX save/reopen. It queues after the frozen183–196 batch. No broad
 TODO is checked; native WebView/provider and full client parity remain open.
+The201 continuation also requires root/normal menu dispatch, loading/cancel/retry,
+same-source and away-back behavior, forged/late callbacks, settings-flush failure,
+patch copying, raw-display no-op, local date refusal and five-theme/two-locale/
+1280/320px actual-component checks. Root did not run product checks or formatters.

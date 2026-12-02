@@ -1,3 +1,10 @@
+Group-properties201 development connects normal/root menus to the keyed native
+property editor, request/source retirement and copied-patch service writes.
+Name/notes/tags, searching inheritance, local expiry and actual UUID use shared
+settings primitives; untouched raw tags/dates remain intact. Browser keeps its
+reduced form. Product/visual acceptance queues behind183–196; complete GroupForm
+icon/autotype/custom-data/platform work remains open. No broad TODO is checked.
+
 Group-properties200 development adds raw source-bound property reads and atomic
 name/notes/own tags/inherited-search/expiry candidate updates, exact no-op and
 publication rollback. UI wiring follows in the next unit; see

@@ -140,14 +140,21 @@
     root: VaultGroup;
     sessionId: string | null;
   } | null>(null);
-  const rootMenuItems: ContextMenuItem[] = $derived([
-    {
+  const rootMenuItems: ContextMenuItem[] = $derived.by(() => {
+    const items: ContextMenuItem[] = [{
       id: "change-icon",
       label: t(lang, "groupnode.changeIcon"),
       icon: "palette",
       disabled: readOnly,
-    },
-  ]);
+    }];
+    if (onmeta) items.push({
+      id: "meta",
+      label: t(lang, "groupmeta.title"),
+      icon: "sliders",
+      disabled: readOnly,
+    });
+    return items;
+  });
 
   function closeRootMenu(): void {
     rootMenu = null;
@@ -209,6 +216,7 @@
     )
       return;
     if (id === "change-icon") onchangeicon(target.root.uuid);
+    else if (id === "meta") onmeta?.(target.root.uuid);
   }
 
   $effect(() => {

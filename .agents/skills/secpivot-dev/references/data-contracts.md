@@ -3330,3 +3330,12 @@ resources and metadata with out-of-scope bookkeeping removed. See
 Scoped85–87 combined contract/config/native/frontend verification is complete
 with retained failures and four test-only repairs. The exact receipt and limits
 are in docs/SCOPED-XML-EXPORT-VERIFICATION.md; broader runtime/client TODOs stay open.
+Group-properties201 development adds group-properties.ts DTO/patch copying and
+GroupPropertiesDialog, with a keyed source/revision-bound draft in +page.svelte.
+vault.getGroupProperties/updateGroupProperties are native-only; the page keeps
+the existing reduced browser form. Requests capture explicit ID/epoch, token and
+revision, flush settings strictly before mutation and reject old owners before
+publication. UI sends only edited literal fields; untouched raw tags/dormant or
+subsecond expiry survive. Canonical UTC and edited local calendar validation
+refuse normalized dates. Full contract/visual acceptance remains delegated after
+183–196; see docs/GROUP-PROPERTIES.md. No broad TODO is checked.

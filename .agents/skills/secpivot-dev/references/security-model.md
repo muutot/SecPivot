@@ -2454,3 +2454,12 @@ Scoped85–87 combined evidence is now sealed; complete-production synthetic
 source/settings controls and native scoped-data checks passed. See
 docs/SCOPED-XML-EXPORT-VERIFICATION.md. This does not expand metadata/process
 erasure, real platform or provider claims.
+Group-properties201 development binds the native page draft to SessionView,
+session epoch, group and revision. Cancel, old requests, replacement/away-back,
+readonly/reload/close and removed targets cannot update a later editor. Service
+copies patch/origin before awaiting settings and repeats admission before native
+write and epoch publication. Busy protects only the owned completion revision;
+late errors/finally never clear another draft. Fixed localized failures contain
+no metadata payload. No credentials, provider/file/clipboard/input or automatic
+save is introduced. Verification remains delegated after183–196; native WebView
+and whole-process guarantees stay open. See docs/GROUP-PROPERTIES.md.

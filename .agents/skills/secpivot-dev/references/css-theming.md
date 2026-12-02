@@ -1,3 +1,9 @@
+Group-properties201 theme gate (development, unverified): normal/root menu entry
+uses ContextMenu/MenuItem. Loading and the keyed editor compose existing medium
+ModalShell, TextField/RadioGroup/Button and settings-row/label/note/warn, with no
+CSS/token/glyph/metric addition. Actual themes/locale/320px/keyboard evidence is
+delegated; see docs/GROUP-PROPERTIES.md.
+
 Group-menu199 theme gate (development, unverified): root/ordinary rows reuse the
 shared long-press tracker and existing menus/rectangles. Taps/chevrons/scrolling
 retain existing chrome; no CSS/token/glyph/metric change. See

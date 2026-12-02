@@ -50,6 +50,8 @@ import type {
   GroupInput,
   GroupAutoTypeConfig,
   GroupMeta,
+  GroupPropertiesOffer,
+  GroupPropertiesPatch,
   CreateVaultRequest,
   TotpCode,
   OtpCodeResult,
@@ -84,6 +86,11 @@ import type {
 import { copyBitwardenUriSettings } from "$lib/utils/bitwarden-uri-settings";
 import { copyLinkedFields } from "$lib/utils/linked-field-draft";
 import { editableTagDisplay } from "$lib/utils/editable-tags";
+import {
+  copyGroupPropertiesPatch,
+  copyGroupPropertyValues,
+  isGroupPropertyHandle,
+} from "$lib/utils/group-properties";
 import { buildEntryCustomIconChoices } from "$lib/utils/entry-quick-edit";
 import { ROOT_GROUP_NAME } from "$lib/types/vault";
 import { buildDemoVaultState } from "$lib/data/demo-vault";
@@ -371,6 +378,10 @@ interface VaultStore {
     uuid: string, selection: EntryIconSelection | null, revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   updateGroupMeta: (uuid: string, meta: GroupMeta) => Promise<VaultState>;
+  getGroupProperties: (uuid: string, revision: number, whenCurrent?: () => boolean) => Promise<GroupPropertiesOffer>;
+  updateGroupProperties: (
+    uuid: string, patch: GroupPropertiesPatch, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   setGroupExpanded: (uuid: string, expanded: boolean) => Promise<VaultState>;
   setGroupsExpanded: (uuids: string[], expanded: boolean) => Promise<VaultState>;
   updateEntryAutoType: (uuid: string, input: EntryAutoTypeConfig) => Promise<VaultState>;
@@ -2854,6 +2865,55 @@ export const vault: VaultStore = {
       || result.changed < 0 || result.changed > 1 || !result.state
       || !Number.isSafeInteger(result.state.revision) || result.state.revision < revision)
       throw new Error("GROUP_ICON_CANCELLED");
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+  },
+
+  async getGroupProperties(
+    uuid: string, revision: number, whenCurrent?: () => boolean,
+  ): Promise<GroupPropertiesOffer> {
+    if (!isTauriRuntime()) throw browserUnsupported("groupmeta.title");
+    if (!isGroupPropertyHandle(uuid) || !Number.isSafeInteger(revision) || revision < 0)
+      throw new Error("GROUP_PROPERTIES_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("GROUP_PROPERTIES_CANCELLED");
+    const result = await invokeSession<GroupPropertiesOffer>(
+      "get_group_properties", { uuid, expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !result || result.revision !== revision)
+      throw new Error("GROUP_PROPERTIES_CANCELLED");
+    const origin = requireCustomIconOrigin(result);
+    const group = copyGroupPropertyValues(result.group);
+    if (uuid !== "root" && group.uuid.toLowerCase() !== uuid.toLowerCase())
+      throw new Error("GROUP_PROPERTIES_CANCELLED");
+    return { ...origin, group };
+  },
+
+  async updateGroupProperties(
+    uuid: string, patch: GroupPropertiesPatch, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("groupmeta.title");
+    if (!isGroupPropertyHandle(uuid)) throw new Error("GROUP_PROPERTIES_CANCELLED");
+    const copied = copyGroupPropertiesPatch(patch);
+    const source = requireCustomIconOrigin(origin);
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const current = get(state);
+    if (!admitted() || !current || current.readOnly || current.revision !== source.revision)
+      throw new Error("GROUP_PROPERTIES_CANCELLED");
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("GROUP_PROPERTIES_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>("update_group_properties", {
+      uuid, patch: copied, expectedRevision: source.revision, token: source.token,
+    }, sessionId);
+    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
+      || result.changed < 0 || result.changed > 1 || !result.state
+      || !Number.isSafeInteger(result.state.revision) || result.state.revision !== source.revision + result.changed)
+      throw new Error("GROUP_PROPERTIES_CANCELLED");
     return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 

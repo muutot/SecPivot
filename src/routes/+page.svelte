@@ -44,8 +44,10 @@
   import EntryTagDialog from "$lib/components/EntryTagDialog.svelte";
   import EntryColorDialog from "$lib/components/EntryColorDialog.svelte";
   import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
+  import GroupPropertiesDialog from "$lib/components/GroupPropertiesDialog.svelte";
   import CustomIconsDialog from "$lib/components/CustomIconsDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
+  import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
@@ -295,6 +297,23 @@
     previewError: string;
   };
   type GroupIconDraft = IconPickerDraft & { uuid: string; useDefault: boolean };
+  interface GroupPropertiesDraft extends EntryTagTarget {
+    uuid: string;
+    offer: GroupPropertiesOffer | null;
+    loading: boolean;
+    busy: boolean;
+    error: string;
+    request: number;
+  }
+  let groupPropertiesDraft = $state<GroupPropertiesDraft | null>(null);
+  $effect(() => {
+    const draft = groupPropertiesDraft;
+    if (draft && (!groupPropertiesOwnerCurrent(draft) || !currentVault || currentVault.readOnly
+      || (!draft.busy && currentVault.revision !== draft.revision)
+      || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending())) {
+      groupPropertiesDraft = null;
+    }
+  });
   let groupIconDraft = $state<GroupIconDraft | null>(null);
   $effect(() => {
     const draft = groupIconDraft;
@@ -660,6 +679,7 @@
       groupAutoTypeUuid = null;
       groupIconDraft = null;
       groupMetaUuid = null;
+      groupPropertiesDraft = null;
       reportOpen = false;
       similarOpen = false;
       expiredOpen = false;
@@ -2408,6 +2428,7 @@
       groupIconDialogUuid ||
       groupAutoTypeUuid ||
       groupMetaUuid ||
+      groupPropertiesDraft ||
       reportOpen ||
       confirmState ||
       duplicationDraft ||
@@ -3070,6 +3091,75 @@
   function canMutateGroupIcons(): boolean {
     return !!currentVault && !currentVault.readOnly && !busy && !$fileReloadApplying
       && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function groupPropertiesOwnerCurrent(draft: GroupPropertiesDraft): boolean {
+    return groupPropertiesDraft === draft && entryTagOwnerCurrent(draft)
+      && !!treeIndex?.groupByUuid.has(draft.uuid);
+  }
+
+  function groupPropertiesTargetCurrent(draft: GroupPropertiesDraft): boolean {
+    return groupPropertiesOwnerCurrent(draft) && currentVault?.revision === draft.revision
+      && canMutateGroupIcons();
+  }
+
+  function openGroupProperties(uuid: string): void {
+    if (!canMutateGroupIcons() || isCommandSurfaceOpen()
+      || !treeIndex?.groupByUuid.has(uuid)) return;
+    if (!isTauriRuntime()) {
+      groupMetaUuid = uuid;
+      return;
+    }
+    const view = sessionView.capture();
+    if (!view || !currentVault) return;
+    groupPropertiesDraft = {
+      view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
+      uuids: [], uuid, offer: null, loading: false, busy: false, error: "", request: 0,
+    };
+    void loadGroupProperties(groupPropertiesDraft);
+  }
+
+  function closeGroupProperties(draft: GroupPropertiesDraft): void {
+    if (groupPropertiesDraft !== draft || draft.busy) return;
+    draft.request++;
+    groupPropertiesDraft = null;
+  }
+
+  async function loadGroupProperties(draft: GroupPropertiesDraft): Promise<void> {
+    if (draft.loading || draft.busy || !groupPropertiesTargetCurrent(draft)) return;
+    const request = ++draft.request;
+    const admitted = (): boolean => draft.request === request && groupPropertiesTargetCurrent(draft);
+    draft.loading = true;
+    draft.error = "";
+    try {
+      const offer = await vault.callInSession(draft.view.sessionId, () =>
+        vault.getGroupProperties(draft.uuid, draft.revision, admitted));
+      if (admitted()) draft.offer = offer;
+    } catch {
+      if (admitted()) draft.error = t(settings.general.language, "groupmeta.readFailed");
+    } finally {
+      if (groupPropertiesDraft === draft && draft.request === request) draft.loading = false;
+    }
+  }
+
+  async function saveGroupProperties(
+    draft: GroupPropertiesDraft, offer: GroupPropertiesOffer, patch: GroupPropertiesPatch,
+  ): Promise<void> {
+    if (draft.busy || draft.loading || draft.offer !== offer || !groupPropertiesTargetCurrent(draft)) return;
+    const admitted = (): boolean => draft.offer === offer && groupPropertiesTargetCurrent(draft);
+    draft.busy = true;
+    draft.error = "";
+    try {
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.updateGroupProperties(draft.uuid, patch, offer, admitted));
+      if (!groupPropertiesOwnerCurrent(draft)) return;
+      groupPropertiesDraft = null;
+      flash(t(settings.general.language, result.changed ? "groupflow.metaSaved" : "groupmeta.unchanged"));
+    } catch {
+      if (groupPropertiesOwnerCurrent(draft)) draft.error = t(settings.general.language, "groupmeta.saveFailed");
+    } finally {
+      if (groupPropertiesDraft === draft) draft.busy = false;
+    }
   }
 
   function groupIconOwnerCurrent(draft: GroupIconDraft): boolean {
@@ -4085,7 +4175,7 @@
               onrename={(uuid: string, name: string) => void renameGroup(uuid, name)}
               onchangeicon={openGroupIconDialog}
               onautotype={(uuid: string) => (groupAutoTypeUuid = uuid)}
-              onmeta={(uuid: string) => (groupMetaUuid = uuid)}
+              onmeta={openGroupProperties}
               templatesGroup={currentVault?.entryTemplatesGroup ?? null}
               ontemplates={(uuid: string) => void setTemplatesGroup(uuid)}
               ondelete={askDeleteGroup}
@@ -4493,6 +4583,35 @@
   {#if group}
     <GroupAutoTypeDialog {group} onclose={() => (groupAutoTypeUuid = null)} />
   {/if}
+{/if}
+
+{#if groupPropertiesDraft}
+  {@const draft = groupPropertiesDraft}
+  {#key draft}
+    {#if draft.offer}
+      {@const offer = draft.offer}
+      <GroupPropertiesDialog {offer} busy={draft.busy} error={draft.error}
+        onclose={() => closeGroupProperties(draft)}
+        onconfirm={(patch) => saveGroupProperties(draft, offer, patch)} />
+    {:else}
+      <ModalShell title={t(settings.general.language, "groupmeta.title")} size="medium"
+        closeOnEscape onclose={() => closeGroupProperties(draft)}>
+        {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
+        {#if draft.loading}
+          <p class="settings-note" role="status">{t(settings.general.language, "groupmeta.loading")}</p>
+        {/if}
+        {#if draft.error}<p class="settings-note warn" role="alert">{draft.error}</p>{/if}
+        {#snippet actions()}
+          <Button onclick={() => closeGroupProperties(draft)}>{t(settings.general.language, "common.cancel")}</Button>
+          {#if draft.error}
+            <Button variant="primary" disabled={draft.loading} onclick={() => void loadGroupProperties(draft)}>
+              {t(settings.general.language, "groupmeta.reload")}
+            </Button>
+          {/if}
+        {/snippet}
+      </ModalShell>
+    {/if}
+  {/key}
 {/if}
 
 {#if groupMetaUuid && currentVault}
