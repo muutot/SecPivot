@@ -684,6 +684,11 @@ export interface GroupMeta {
 
 export type GroupSearchingChoice = "inherit" | "enabled" | "disabled";
 export type GroupExpiryChange = { kind: "never" } | { kind: "at"; value: string };
+export type GroupAutoTypeSequenceChange = { kind: "inherit" } | { kind: "override"; value: string };
+export interface GroupAutoTypePropertiesPatch {
+  enabled?: GroupSearchingChoice;
+  sequence?: GroupAutoTypeSequenceChange;
+}
 
 /** Raw originating group properties, separate from navigation display fields. */
 export interface GroupPropertyValues {
@@ -694,6 +699,11 @@ export interface GroupPropertyValues {
   searchingSetting: boolean | null;
   expiryEnabled: boolean | null;
   expiry: string | null;
+  autoTypeSetting: boolean | null;
+  autoTypeSequence: string | null;
+  searchingInherited: boolean;
+  autoTypeInherited: boolean;
+  autoTypeInheritedSequence: string;
 }
 
 export interface GroupPropertiesOffer extends CustomIconOrigin {
@@ -707,6 +717,7 @@ export interface GroupPropertiesPatch {
   tags?: string[];
   searching?: GroupSearchingChoice;
   expiry?: GroupExpiryChange;
+  autoType?: GroupAutoTypePropertiesPatch;
 }
 
 /** One normalized import row produced by the backend import parsers. */

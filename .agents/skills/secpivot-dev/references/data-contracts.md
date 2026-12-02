@@ -1,3 +1,12 @@
+Group-properties202 development (unverified): raw DTO adds autoTypeSetting,
+autoTypeSequence and searchingInherited/autoTypeInherited/autoTypeInheritedSequence.
+The autoType patch has optional tri-state enabled and inherit/override sequence;
+literal65536-byte strings and nullable/empty no-op storage are preserved. Source
+ancestors are walked iteratively with cycle/missing/100000-node refusal. TS copies
+and native whole-patch candidate publication agree; UI/verification remain next.
+Both native group sequence lookup paths now use literal nonempty semantics.
+See docs/GROUP-PROPERTIES.md; full GroupForm/SprEngine/platform work stays open.
+
 Group-properties200 development (unverified): get_group_properties returns raw
 real UUID/name/notes/tags/nullable searching and expiry flag/date with origin.
 update_group_properties accepts optional literal metadata, finite searching and

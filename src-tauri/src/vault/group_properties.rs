@@ -3,6 +3,7 @@ use super::helpers::{resolve_group_id, touch_access};
 use super::{EntryQuickEditResult, VaultSession};
 use chrono::{Datelike, NaiveDateTime, Timelike};
 use keepass::db::Times;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 #[derive(Clone, Copy, serde::Deserialize)]
@@ -30,6 +31,20 @@ pub enum GroupExpiryChange {
     At { value: String },
 }
 
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum GroupAutoTypeSequenceChange {
+    Inherit,
+    Override { value: String },
+}
+
+#[derive(Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GroupAutoTypePropertiesPatch {
+    pub enabled: Option<GroupSearchingChoice>,
+    pub sequence: Option<GroupAutoTypeSequenceChange>,
+}
+
 #[derive(Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GroupPropertiesPatch {
@@ -38,6 +53,7 @@ pub struct GroupPropertiesPatch {
     pub tags: Option<Vec<String>>,
     pub searching: Option<GroupSearchingChoice>,
     pub expiry: Option<GroupExpiryChange>,
+    pub auto_type: Option<GroupAutoTypePropertiesPatch>,
 }
 
 #[derive(serde::Serialize)]
@@ -52,6 +68,12 @@ pub struct GroupPropertyValues {
     pub expiry_enabled: Option<bool>,
     /// Raw dormant dates stay visible and are preserved when expiry is omitted.
     pub expiry: Option<String>,
+    pub auto_type_setting: Option<bool>,
+    pub auto_type_sequence: Option<String>,
+    /// Parent inheritance values; root defaults are enabled and no own sequence.
+    pub searching_inherited: bool,
+    pub auto_type_inherited: bool,
+    pub auto_type_inherited_sequence: String,
 }
 
 #[derive(serde::Serialize)]
@@ -81,6 +103,11 @@ pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> R
     }
     if let Some(GroupExpiryChange::At { value }) = &input.expiry {
         parse_group_expiry(value)?;
+    }
+    if input.auto_type.as_ref().and_then(|patch| patch.sequence.as_ref())
+        .is_some_and(|sequence| matches!(sequence, GroupAutoTypeSequenceChange::Override { value }
+            if !bounded_text(value, 65_536))) {
+        return Err("分组自动填充序列无效或过长；未修改任何内容".into());
     }
     Ok(())
 }
@@ -113,8 +140,31 @@ impl VaultSession {
             || group.tags.len() > 4096
             || group.tags.iter().any(|value| !bounded_text(value, 4096))
             || group.tags.iter().map(String::len).sum::<usize>() > 1_048_576
+            || group.default_autotype_sequence.as_ref().is_some_and(|value| !bounded_text(value, 65_536))
         {
             return Err("分组属性过大或无效，无法打开编辑器".into());
+        }
+        let mut searching_inherited = None;
+        let mut auto_type_inherited = None;
+        let mut inherited_sequence = None;
+        let mut parent = group.parent().map(|parent| parent.id());
+        let mut visited = HashSet::from([id]);
+        while let Some(parent_id) = parent {
+            if visited.len() >= 100_000 || !visited.insert(parent_id) {
+                return Err("分组继承结构无效或过深，无法打开编辑器".into());
+            }
+            let ancestor = db.group(parent_id).ok_or("分组继承来源不存在")?;
+            searching_inherited = searching_inherited.or(ancestor.enable_searching);
+            auto_type_inherited = auto_type_inherited.or(ancestor.enable_autotype);
+            if inherited_sequence.is_none() {
+                if let Some(sequence) = ancestor.default_autotype_sequence.as_ref().filter(|value| !value.is_empty()) {
+                    if !bounded_text(sequence, 65_536) {
+                        return Err("继承的分组自动填充序列无效或过长".into());
+                    }
+                    inherited_sequence = Some(sequence.clone());
+                }
+            }
+            parent = ancestor.parent().map(|parent| parent.id());
         }
         Ok(GroupPropertiesOffer {
             token: lifetime.to_string(),
@@ -129,6 +179,11 @@ impl VaultSession {
                 expiry: group.times.expiry.map(|date| {
                     date.and_utc().to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
                 }),
+                auto_type_setting: group.enable_autotype,
+                auto_type_sequence: group.default_autotype_sequence.clone(),
+                searching_inherited: searching_inherited.unwrap_or(true),
+                auto_type_inherited: auto_type_inherited.unwrap_or(true),
+                auto_type_inherited_sequence: inherited_sequence.unwrap_or_default(),
             },
         })
     }
@@ -151,6 +206,20 @@ impl VaultSession {
             (!value.is_empty()).then(|| value.clone())
         });
         let searching = input.searching.map(GroupSearchingChoice::flag);
+        let auto_type_enabled = input.auto_type.as_ref().and_then(|patch| patch.enabled)
+            .map(GroupSearchingChoice::flag);
+        let auto_type_sequence = input.auto_type.as_ref().and_then(|patch| patch.sequence.as_ref())
+            .map(|sequence| {
+                let value = match sequence {
+                    GroupAutoTypeSequenceChange::Inherit => "",
+                    GroupAutoTypeSequenceChange::Override { value } => value.as_str(),
+                };
+                if value.is_empty() {
+                    current.default_autotype_sequence.as_ref().filter(|value| value.is_empty()).cloned()
+                } else {
+                    Some(value.to_owned())
+                }
+            });
         let expiry = match &input.expiry {
             None => None,
             Some(GroupExpiryChange::Never) if current.times.expires == Some(true) => {
@@ -170,6 +239,8 @@ impl VaultSession {
             || notes.as_ref().is_some_and(|value| *value != current.notes)
             || input.tags.as_ref().is_some_and(|value| *value != current.tags)
             || searching.is_some_and(|value| value != current.enable_searching)
+            || auto_type_enabled.is_some_and(|value| value != current.enable_autotype)
+            || auto_type_sequence.as_ref().is_some_and(|value| *value != current.default_autotype_sequence)
             || expiry.is_some_and(|(enabled, date)| enabled != current.times.expires || date != current.times.expiry);
         if !changed {
             return Ok(EntryQuickEditResult { changed: 0, state: self.snapshot_without_icons()? });
@@ -181,6 +252,8 @@ impl VaultSession {
             if let Some(notes) = notes { group.notes = notes; }
             if let Some(tags) = &input.tags { group.tags = tags.clone(); }
             if let Some(searching) = searching { group.enable_searching = searching; }
+            if let Some(enabled) = auto_type_enabled { group.enable_autotype = enabled; }
+            if let Some(sequence) = auto_type_sequence { group.default_autotype_sequence = sequence; }
             if let Some((enabled, date)) = expiry {
                 group.times.expires = enabled;
                 group.times.expiry = date;

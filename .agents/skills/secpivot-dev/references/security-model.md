@@ -1,3 +1,13 @@
+Group-properties202 development (unverified): bounded raw group Auto-Type flags
+and sequences share the existing source/revision/worker/persistence guards and
+atomic candidate transaction. Nested patch validation/copying finishes before
+await or cloning. Parent traversal is iterative, bounded and cycle/missing-safe;
+no inherited credential fields are read. Sequence strings remain literal and
+editing does not compile or replay them. Whitespace nonempty group sequences now
+resolve instead of falling through in ordinary/window matching. No provider/OS
+input/clipboard or whole-process guarantee is added; verification is delegated.
+See docs/GROUP-PROPERTIES.md; full SprEngine/platform work stays open.
+
 Group-properties200 development (unverified): raw metadata read/mutation use
 caller-owned origin and worker-held icon/persistence permits. Complete patch,
 writable/revision/lifetime and pending-history checks precede candidate cloning;

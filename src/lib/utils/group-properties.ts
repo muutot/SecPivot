@@ -2,6 +2,7 @@ import type {
   GroupPropertiesPatch,
   GroupPropertyValues,
   GroupSearchingChoice,
+  GroupAutoTypePropertiesPatch,
 } from "$lib/types/vault";
 import { parseEditableTags } from "$lib/utils/editable-tags";
 
@@ -41,15 +42,22 @@ export function copyGroupPropertyValues(value: unknown): GroupPropertyValues {
     || (group.notes !== null && !text(group.notes, 1_048_576)) || !tags(group.tags)
     || (group.searchingSetting !== null && typeof group.searchingSetting !== "boolean")
     || (group.expiryEnabled !== null && typeof group.expiryEnabled !== "boolean")
-    || (group.expiry !== null && !text(group.expiry, 64))) return fail();
+    || (group.expiry !== null && !text(group.expiry, 64))
+    || (group.autoTypeSetting !== null && typeof group.autoTypeSetting !== "boolean")
+    || (group.autoTypeSequence !== null && !text(group.autoTypeSequence, 65_536))
+    || typeof group.searchingInherited !== "boolean" || typeof group.autoTypeInherited !== "boolean"
+    || !text(group.autoTypeInheritedSequence, 65_536)) return fail();
   return { uuid: group.uuid, name: group.name, notes: group.notes, tags: [...group.tags],
-    searchingSetting: group.searchingSetting, expiryEnabled: group.expiryEnabled, expiry: group.expiry };
+    searchingSetting: group.searchingSetting, expiryEnabled: group.expiryEnabled, expiry: group.expiry,
+    autoTypeSetting: group.autoTypeSetting, autoTypeSequence: group.autoTypeSequence,
+    searchingInherited: group.searchingInherited, autoTypeInherited: group.autoTypeInherited,
+    autoTypeInheritedSequence: group.autoTypeInheritedSequence };
 }
 
 export function copyGroupPropertiesPatch(value: unknown): GroupPropertiesPatch {
   if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
   const source = value as GroupPropertiesPatch;
-  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry"].includes(key)))
+  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry", "autoType"].includes(key)))
     return fail();
   const patch: GroupPropertiesPatch = {};
   if (source.name !== undefined) {
@@ -67,6 +75,29 @@ export function copyGroupPropertiesPatch(value: unknown): GroupPropertiesPatch {
   if (source.searching !== undefined) {
     if (!["inherit", "enabled", "disabled"].includes(source.searching)) return fail();
     patch.searching = source.searching;
+  }
+  if (source.autoType !== undefined) {
+    const autoType = source.autoType;
+    if (!autoType || typeof autoType !== "object" || Array.isArray(autoType)
+      || Object.keys(autoType).some((key) => !["enabled", "sequence"].includes(key))) return fail();
+    const copied: GroupAutoTypePropertiesPatch = {};
+    if (autoType.enabled !== undefined) {
+      if (!["inherit", "enabled", "disabled"].includes(autoType.enabled)) return fail();
+      copied.enabled = autoType.enabled;
+    }
+    if (autoType.sequence !== undefined) {
+      const sequence = autoType.sequence;
+      if (!sequence || typeof sequence !== "object" || Array.isArray(sequence)) return fail();
+      if (sequence.kind === "inherit") {
+        if (Object.keys(sequence).some((key) => key !== "kind")) return fail();
+        copied.sequence = { kind: "inherit" };
+      } else if (sequence.kind === "override") {
+        if (Object.keys(sequence).some((key) => !["kind", "value"].includes(key))
+          || !text(sequence.value, 65_536)) return fail();
+        copied.sequence = { kind: "override", value: sequence.value };
+      } else return fail();
+    }
+    patch.autoType = copied;
   }
   if (source.expiry !== undefined) {
     const expiry = source.expiry;

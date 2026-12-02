@@ -1,3 +1,9 @@
+Group-properties202 development adds raw Auto-Type flags/sequences and bounded
+nearest-parent inheritance. The nested patch shares the general property
+candidate/rollback and preserves literal nonempty sequences; both native group
+resolution paths use the official nonempty rule. UI is next; unified acceptance
+queues after183–196. Full GroupForm/SprEngine/platform work remains open.
+
 Group-properties201 development connects normal/root menus to the keyed native
 property editor, request/source retirement and copied-patch service writes.
 Name/notes/tags, searching inheritance, local expiry and actual UUID use shared

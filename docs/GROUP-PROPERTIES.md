@@ -1,4 +1,4 @@
-# Group properties200–201 (development, unverified)
+# Group properties200–202 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -75,3 +75,25 @@ The201 continuation also requires root/normal menu dispatch, loading/cancel/retr
 same-source and away-back behavior, forged/late callbacks, settings-flush failure,
 patch copying, raw-display no-op, local date refusal and five-theme/two-locale/
 1280/320px actual-component checks. Root did not run product checks or formatters.
+
+The202 contract adds raw autoTypeSetting/autoTypeSequence and parent inheritance
+values searchingInherited/autoTypeInherited/autoTypeInheritedSequence. It walks
+the actual source's ancestors iteratively with cycle/missing/100000-node refusal;
+nearest explicit flags and nearest nonempty sequence win. Root inherits enabled
+flags and an empty group sequence, matching the pinned PwGroup methods. Sequences
+are bounded to65536 UTF8 bytes without NUL. The autoType patch independently
+chooses inherit/enabled/disabled and an inherit/override sequence; omitted values
+keep the raw representation. Existing nullable/empty inherited sequences remain
+raw on effective no-op; explicit nonempty strings preserve whitespace. General
+and Auto-Type fields share the same whole-patch validation, one target touch and
+atomic publication/rollback. DTO and nested patch copying cover the new members.
+
+Ordinary and window-matched native group sequence resolution now tests literal
+emptiness, matching the official Length>0 rule. Nonempty whitespace sequences no
+longer silently fall through to a parent/global sequence. Entry and association
+normalization are separate existing behavior. No sequence compilation, credential
+lookup or OS replay occurs during property editing. The new fields' UI is the
+next development unit. The sole verifier must exercise nullable/no-op/whitespace,
+ancestor inheritance and combined general/Auto-Type rollback/save-reopen, plus
+both runtime resolution paths. Complete AutoTypeForm/SprEngine/platform parity
+remains open; no broad TODO is checked.

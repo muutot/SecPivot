@@ -435,7 +435,7 @@ impl VaultSession {
         loop {
             let group = db.group(gid).ok_or_else(|| "分组不存在".to_owned())?;
             if let Some(seq) = group.default_autotype_sequence.as_deref() {
-                if !seq.trim().is_empty() {
+                if !seq.is_empty() {
                     return Ok(Some(seq.to_owned()));
                 }
             }
@@ -497,7 +497,7 @@ impl VaultSession {
         loop {
             let group = db.group(group_id).ok_or_else(|| "分组不存在".to_owned())?;
             if let Some(sequence) = group.default_autotype_sequence.as_deref() {
-                if !sequence.trim().is_empty() {
+                if !sequence.is_empty() {
                     return Ok(Some(sequence.to_owned()));
                 }
             }
