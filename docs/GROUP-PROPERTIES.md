@@ -73,6 +73,15 @@ second; invalid dates refuse the entire patch. Never disables an active flag
 while retaining its dormant date; already inactive nullable flags remain raw.
 Omitted expiry preserves both fields exactly, including dormant dates.
 
+The fieldless expiry `never`, Auto-Type sequence `inherit` and icon `default`
+choices accept only their `kind` member. They use zero-field Rust struct variants
+so `deny_unknown_fields` rejects extra payload fields, including
+`{ "expiry": { "kind": "never", "extra": 1 } }`,
+`{ "autoType": { "sequence": { "kind": "inherit", "value": "ignored" } } }`
+and `{ "icon": { "kind": "default", "index": 48 } }`. The accepted kind-only
+objects and their mutation semantics remain unchanged. This repairs the actual
+197–209 admission failure; the sole verifier owns the affected rejection checks.
+
 The command shares the existing caller-owned OpenGuard/IconOrigin and single
 icon-worker/persistence permits. Cancellation, source replacement/away-back and
 revision changes refuse before worker mutation. The worker retains its permits

@@ -1,3 +1,10 @@
+Group-properties216 repair (awaiting affected acceptance): fieldless tagged
+expiry never, Auto-Type sequence inherit and icon default use zero-field Rust
+struct variants. Serde deny_unknown_fields therefore rejects surplus payload
+members instead of discarding them as unit variants did. Kind-only wire objects
+and mutation behavior are unchanged. Preserve the original197–209 rejection
+failure and let the sole verifier exercise the repaired composed source.
+
 Group-properties215 development (unverified): GroupInheritedTags captures the
 copied original ancestor list and owns only local source UUID/tag-index browsing.
 Shared source/tag Select controls use bounded previews; readonly TextFields show

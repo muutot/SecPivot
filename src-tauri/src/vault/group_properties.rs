@@ -26,17 +26,19 @@ impl GroupSearchingChoice {
     }
 }
 
+// Fieldless tagged choices must be struct variants so unknown payload fields
+// are rejected rather than discarded by Serde's unit-variant deserializer.
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum GroupExpiryChange {
-    Never,
+    Never {},
     At { value: String },
 }
 
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum GroupAutoTypeSequenceChange {
-    Inherit,
+    Inherit {},
     Override { value: String },
 }
 
@@ -50,7 +52,7 @@ pub struct GroupAutoTypePropertiesPatch {
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum GroupPropertyIconChange {
-    Default,
+    Default {},
     BuiltIn { index: u32 },
     Custom { uuid: String },
 }
@@ -124,7 +126,7 @@ pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> R
         }
     }
     if input.icon.as_ref().is_some_and(|icon| match icon {
-        GroupPropertyIconChange::Default => false,
+        GroupPropertyIconChange::Default {} => false,
         GroupPropertyIconChange::BuiltIn { index } => *index > 68,
         GroupPropertyIconChange::Custom { uuid } => uuid.len() != 36 || Uuid::parse_str(uuid).is_err(),
     }) {
@@ -303,7 +305,7 @@ impl VaultSession {
         }
         let icon = input.icon.as_ref().map(|change| {
             let selection = match change {
-                GroupPropertyIconChange::Default => None,
+                GroupPropertyIconChange::Default {} => None,
                 GroupPropertyIconChange::BuiltIn { index } => Some(EntryIconSelection::BuiltIn { index: *index }),
                 GroupPropertyIconChange::Custom { uuid } => Some(EntryIconSelection::Custom { uuid: uuid.clone() }),
             };
@@ -320,7 +322,7 @@ impl VaultSession {
         let auto_type_sequence = input.auto_type.as_ref().and_then(|patch| patch.sequence.as_ref())
             .map(|sequence| {
                 let value = match sequence {
-                    GroupAutoTypeSequenceChange::Inherit => "",
+                    GroupAutoTypeSequenceChange::Inherit {} => "",
                     GroupAutoTypeSequenceChange::Override { value } => value.as_str(),
                 };
                 if value.is_empty() {
@@ -331,10 +333,10 @@ impl VaultSession {
             });
         let expiry = match &input.expiry {
             None => None,
-            Some(GroupExpiryChange::Never) if current.times.expires == Some(true) => {
+            Some(GroupExpiryChange::Never {}) if current.times.expires == Some(true) => {
                 Some((Some(false), current.times.expiry))
             }
-            Some(GroupExpiryChange::Never) => None,
+            Some(GroupExpiryChange::Never {}) => None,
             Some(GroupExpiryChange::At { value }) => Some((Some(true), Some(parse_group_expiry(value)?))),
         };
         if let Some(tags) = &input.tags {
