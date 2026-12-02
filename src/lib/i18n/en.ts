@@ -1730,6 +1730,7 @@ export const en: Record<I18nKey, string> = {
   "groupmeta.expiryDate": "Local date and time",
   "groupmeta.expiryHint": "Expiry belongs to this group. Disabling it retains the stored date and leaves entries unchanged.",
   "groupmeta.uuid": "Group UUID",
+  "groupmeta.uuidEncoded": "UUID (Hex / Base64)",
   "groupmeta.invalid": "Check the text and selection limits and enter a valid local date and time.",
   "groupmeta.loading": "Loading group properties…",
   "groupmeta.reload": "Retry",

@@ -1,3 +1,10 @@
+Group-properties212 development (unverified): groupPropertyUuidRepresentations
+validates a canonical UUID and returns32 uppercase Hex digits plus Base64 of its
+16 bytes in literal text order. GroupPropertiesDialog captures these readonly
+display values from the copied actual source UUID, including real-root identity.
+No DTO/patch/IPC/storage change. Combined official/utility/UI acceptance is
+delegated; see docs/GROUP-PROPERTIES.md.
+
 Group-properties211 development (unverified): page drafts capture readOnly with
 view/epoch/revision. Read admission permits readonly native sources; permission
 changes retire the owner, while Save independently requires writable source.

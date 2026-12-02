@@ -5,6 +5,7 @@
     buildGroupPropertiesPatch,
     copyGroupPropertyIcon,
     groupPropertyIcon,
+    groupPropertyUuidRepresentations,
     groupSearchingChoice,
     localGroupExpiry,
     type GroupPropertiesLocalDraft,
@@ -36,6 +37,7 @@
   let { offer, readOnly = false, initialTab = "general", customIcons = null, iconsLoading = false,
     iconsUnavailable = 0, iconsError = "", onrequesticons, busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
+  const uuidRepresentations = untrack(() => groupPropertyUuidRepresentations(offer.group.uuid));
   let tab = $state<"general" | "autoType" | "customData">(untrack(() => initialTab));
   let input = $state<GroupPropertiesLocalDraft>(untrack(() => ({
     name: original.name,
@@ -341,6 +343,11 @@
   <div class="property-field property-field--inline">
     <label class="settings-label" for={`${fieldId}-uuid`}>{t(lang, "groupmeta.uuid")}</label>
     <TextField id={`${fieldId}-uuid`} value={original.uuid} readonly mono size="control" />
+  </div>
+  <div class="property-field">
+    <label class="settings-label" for={`${fieldId}-uuid-encoded`}>{t(lang, "groupmeta.uuidEncoded")}</label>
+    <TextField id={`${fieldId}-uuid-encoded`} value={`${uuidRepresentations.hex}\n${uuidRepresentations.base64}`}
+      readonly mono multiline rows={2} />
   </div>
   {#if !patch}<p class="settings-note warn" role="alert">{t(lang, "groupmeta.invalid")}</p>{/if}
   {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}

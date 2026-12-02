@@ -16,6 +16,24 @@ export function isGroupPropertyHandle(value: unknown): value is string {
   return typeof value === "string" && (value === "root" || uuidPattern.test(value));
 }
 
+export function groupPropertyUuidRepresentations(uuid: string): { hex: string; base64: string } {
+  if (!uuidPattern.test(uuid)) return fail();
+  const hex = uuid.replaceAll("-", "").toUpperCase();
+  const bytes = new Uint8Array(16);
+  for (let index = 0; index < bytes.length; index++) {
+    bytes[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+  }
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let base64 = "";
+  for (let index = 0; index < bytes.length; index += 3) {
+    const block = (bytes[index] << 16) | ((bytes[index + 1] ?? 0) << 8) | (bytes[index + 2] ?? 0);
+    base64 += alphabet[(block >>> 18) & 63] + alphabet[(block >>> 12) & 63];
+    base64 += index + 1 < bytes.length ? alphabet[(block >>> 6) & 63] : "=";
+    base64 += index + 2 < bytes.length ? alphabet[block & 63] : "=";
+  }
+  return { hex, base64 };
+}
+
 function text(value: unknown, maximum: number): value is string {
   return typeof value === "string" && !value.includes("\0") && encoder.encode(value).length <= maximum;
 }

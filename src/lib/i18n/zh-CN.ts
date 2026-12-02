@@ -1661,6 +1661,7 @@ export const zhCN = {
   "groupmeta.expiryDate": "本地日期与时间",
   "groupmeta.expiryHint": "到期设置仅属于此分组。关闭时保留原日期，不修改分组内的条目。",
   "groupmeta.uuid": "分组 UUID",
+  "groupmeta.uuidEncoded": "UUID（十六进制 / Base64）",
   "groupmeta.invalid": "请检查文本长度、删除选择数量并输入有效的本地日期与时间。",
   "groupmeta.loading": "正在读取分组属性…",
   "groupmeta.reload": "重试",

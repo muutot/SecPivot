@@ -1,4 +1,21 @@
-# Group properties200–211 (development, unverified)
+# Group properties200–212 (development, unverified)
+
+The212 continuation retains the canonical source UUID and adds readonly32-digit
+uppercase Hex and24-character Base64 views, matching the pinned GroupForm
+OnFormLoad UUID representation. The latter encodes the exact16 UUID bytes in
+literal UUID text order; it does not apply .NET Guid mixed-endian conversion.
+The bounded pure utility validates the canonical UUID, retains leading zeros
+and uses no global encoder, clipboard, IPC or persistence. The actual offer's
+UUID is used for virtual-root viewing. Both representations occupy one existing
+full-width multiline mono TextField and never enter a property patch.
+
+Root reviewed the pinned official GroupForm.cs UUID assignment and source only.
+The sole verifier must compare independent known16-byte vectors with the pinned
+PwUuid/ToHexString and Base64 implementations, including mixed case, all-zero,
+all-FF and asymmetric bytes that detect endian swaps. Invalid canonical UUIDs
+must refuse. Actual root/ordinary/readonly dialogs must preserve selectable
+complete values, no-op patches and narrow/large-font containment. This unit
+queues after197–209 and does not close complete GroupForm/platform parity.
 
 The211 continuation opens readonly native property views from root, ordinary,
 recycle-bin and recycled-descendant General/Auto-Type menu entries. GroupTree

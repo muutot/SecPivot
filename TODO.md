@@ -1,3 +1,9 @@
+Group-properties212 development displays the actual group UUID as uppercase
+32-digit Hex and16-byte Base64 alongside its canonical identity. Both are
+readonly/selectable and never enter patches; encoding follows literal UUID
+byte order. Official/DTO/UI combined acceptance queues after197–209;
+see docs/GROUP-PROPERTIES.md. Full GroupForm/platform parity stays open.
+
 Group-properties211 development opens native readonly General/Auto-Type/Custom
 Data views for root, ordinary and recycled groups. Captured permission changes
 retire the draft; save/icon/remove callbacks and native writable guards still

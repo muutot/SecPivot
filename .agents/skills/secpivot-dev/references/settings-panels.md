@@ -1,3 +1,9 @@
+Group-properties212 (development, unverified): actual UUID adds readonly Hex /
+Base64 display in the existing full-width field pattern. One multiline mono
+TextField keeps both representations selectable; no new control or setting.
+Combined official/utility/theme/narrow acceptance is delegated;
+see docs/GROUP-PROPERTIES.md.
+
 Group-properties211 (development, unverified): readonly property mode exposes
 General/Auto-Type/Custom Data sections with selectable readonly text and disabled
 mutation controls. Its footer has Close; Save is absent and its callback refuses

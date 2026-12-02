@@ -1,3 +1,9 @@
+Group-properties212 theme gate (development, unverified): canonical UUID remains
+in its existing row; uppercase Hex and Base64 share one full-width readonly mono
+TextField with two lines. Existing property-field/label/spacing is reused; no
+CSS/token/metric addition. Actual themes/locales/320px/large-text/selection
+acceptance remains delegated; see docs/GROUP-PROPERTIES.md.
+
 Group-properties211 theme gate (development, unverified): readonly mode reuses
 shared TextField readonly selection, disabled RadioGroup/Button, section controls
 and settings-note. Close replaces Cancel/Save; metadata selection/pages stay
