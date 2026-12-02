@@ -609,6 +609,13 @@ restores database, dirty/revision/time/cache and pending reload. No-op is inert.
 Duplicate removal is permanent, ignores protection and does not merge historical
 or other metadata; the confirmation states potential loss. Empty special groups
 are included while root is preserved and native meta pointers are cleaned.
+
+Unused-icon tombstone repair (development, unverified): successful removals add
+UUID/shared-UTC deletion records only inside the same private candidate. Empty
+requests write nothing; publication failure restores the original icon pool
+and deletion map together. See `docs/UNUSED-ICON-TOMBSTONE-REPAIR.md` for pending
+unified evidence.
+
 Unused icons retain actual current/history/group and conservative reverse refs,
 then publish a complete icon snapshot. Renderer confirmation/replies are guarded
 by view/epoch and operation identity; prepared offers may be cancelled. The result

@@ -757,6 +757,13 @@ the cache/pending reload. Changes clone after analysis and publish through
 entry publisher delegates with false. Unused-icon deletion passes true so the
 renderer receives an authoritative complete icon set; either snapshot branch
 retains the complete original rollback including pending reload.
+
+Unused-icon tombstone repair (development, unverified): each actual candidate
+removal records its UUID in `Database.deleted_objects` with one shared UTC
+`Times::now()` value. Empty deletion remains inert; icon removal and tombstones
+share the existing full-snapshot publication/rollback. See
+`docs/UNUSED-ICON-TOMBSTONE-REPAIR.md`; unified verification remains pending.
+
 The service captures session/epoch, strictly flushes config for mutation and
 commits only current replies. The page obtains the lifetime before enabling
 confirmation and owns its source view/revision/token/busy state. After publication,

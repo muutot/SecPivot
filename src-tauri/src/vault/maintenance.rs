@@ -260,11 +260,13 @@ impl VaultSession {
                     });
                 }
                 let mut candidate = db.clone();
+                let deleted_at = keepass::db::Times::now();
                 for id in &ids {
                     candidate
                         .custom_icon_mut(*id)
                         .ok_or_else(|| "图标不存在".to_owned())?
                         .remove();
+                    candidate.deleted_objects.insert(id.uuid(), Some(deleted_at));
                 }
                 (candidate, ids.len(), 0, true)
             }
