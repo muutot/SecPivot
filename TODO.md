@@ -1,3 +1,9 @@
+Group-menu199 development adds source-bound shared long-press tracking for
+root/ordinary rows, movement/lifecycle cancellation, trailing-click suppression
+and native-zero-coordinate placement; see docs/GROUP-MENU-LONG-PRESS.md.
+Evidence queues behind183–196; native WebView/platform and full group work remain
+open. No broad TODO is checked.
+
 Group-menu198 development gives each node a unique context owner, exact raw
 group source, permission/dispatch retirement and keyboard/zero-coordinate row
 placement. Readonly mutation rows are disabled; see docs/GROUP-MENU-OWNERSHIP.md.

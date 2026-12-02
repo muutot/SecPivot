@@ -1,3 +1,8 @@
+Group-menu199 theme gate (development, unverified): root/ordinary rows reuse the
+shared long-press tracker and existing menus/rectangles. Taps/chevrons/scrolling
+retain existing chrome; no CSS/token/glyph/metric change. See
+docs/GROUP-MENU-LONG-PRESS.md; actual theme/locale/320px evidence is delegated.
+
 Group-menu198 theme gate (development, unverified): GroupNode retains all rows
 and uses shared ContextMenu/MenuItem disabled styling. Keyboard/zero-coordinate
 placement uses the existing row rectangle. No CSS/token/glyph/metric change;

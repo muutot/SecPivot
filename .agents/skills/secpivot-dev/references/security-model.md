@@ -1,3 +1,9 @@
+Group-menu199 development (unverified): delayed touch callbacks capture raw
+source/session or permission/menu owner and require a connected row. Replacement,
+takeover/rename/lifecycle cancel the tracker; fired clicks are consumed once.
+Existing dispatch/native mutation guards remain. No credentials, OS input or
+clipboard access; see docs/GROUP-MENU-LONG-PRESS.md. Evidence is delegated.
+
 Group-menu198 development (unverified): each GroupNode has a unique owner and
 exact captured raw group/permission source. Replacement/takeover/destruction
 retire the menu; dispatch closes and rechecks ownership/writable state before

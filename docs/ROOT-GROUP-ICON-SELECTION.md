@@ -28,6 +28,8 @@ retire it; dispatch checks the captured source and closes its menu before
 opening a picker. The root menu exposes no deletion or movement operation.
 The page retains its captured view/epoch/revision/draft checks, including
 management return, busy callbacks and stale-source retirement.
+The199 development adds guarded touch long press and zero-coordinate placement;
+see GROUP-MENU-LONG-PRESS.md for its separately queued evidence.
 
 Theme gate: this uses ContextMenu/MenuItem, EntryIconDialog, the existing
 13px icon slot and palette glyph. No CSS, theme token or layout dimension is

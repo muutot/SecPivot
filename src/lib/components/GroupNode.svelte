@@ -5,6 +5,7 @@
   import { countEntries, orderedChildren } from "$lib/utils/tree";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
+  import { createLongPressTracker } from "$lib/utils/long-press";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
   import {
@@ -94,13 +95,22 @@
   let nodeEl: HTMLDivElement | undefined = $state();
   const componentId = $props.id();
   const menuOwner = `group-${componentId}`;
+  const groupPress = createLongPressTracker();
+  let groupPressSource = $state.raw<{
+    group: VaultGroup;
+    readOnly: boolean;
+    activeOwner: string | null;
+  } | null>(null);
   let menu = $state.raw<{
     x: number;
     y: number;
     group: VaultGroup;
     readOnly: boolean;
   } | null>(null);
-  onDestroy(() => closeContextMenu(menuOwner));
+  onDestroy(() => {
+    cancelGroupPress();
+    closeContextMenu(menuOwner);
+  });
   let dragActive = $state(false);
 
   $effect(() => {
@@ -244,6 +254,11 @@
   });
 
   function handleRowClick(event: MouseEvent): void {
+    if (groupPress.consumeSuppressedClick()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     // The chevron is decorative markup inside the row button (no nested
     // interactive element); detect clicks on it here and toggle expansion
     // instead of selecting, restoring the pre-merge chevron behavior.
@@ -261,29 +276,66 @@
     if (hasChildren) ontoggle(group.uuid);
   }
 
+  function openMenuAt(x: number, y: number): void {
+    onselect(group.uuid);
+    menu = { x, y, group, readOnly };
+    openContextMenu(menuOwner);
+  }
+
+  function startGroupPress(event: PointerEvent): void {
+    if (event.button !== 0 || !event.isPrimary || renaming) return;
+    const source = { group, readOnly, activeOwner: $activeContextMenu };
+    const row = event.currentTarget as HTMLElement;
+    groupPressSource = source;
+    groupPress.start(event.pointerType, { x: event.clientX, y: event.clientY }, (point) => {
+      if (
+        groupPressSource !== source ||
+        source.group !== group ||
+        source.readOnly !== readOnly ||
+        source.activeOwner !== $activeContextMenu ||
+        renaming ||
+        !row.isConnected
+      )
+        return;
+      openMenuAt(point.x, point.y);
+    });
+  }
+
+  function cancelGroupPress(): void {
+    groupPress.cancel();
+    groupPressSource = null;
+  }
+
+  $effect(() => {
+    if (
+      groupPressSource &&
+      (renaming ||
+        groupPressSource.group !== group ||
+        groupPressSource.readOnly !== readOnly ||
+        groupPressSource.activeOwner !== $activeContextMenu)
+    )
+      cancelGroupPress();
+  });
+
   function openMenu(event: MouseEvent): void {
     event.preventDefault();
-    onselect(group.uuid);
+    cancelGroupPress();
     const rect =
       event.currentTarget instanceof HTMLElement
         ? event.currentTarget.getBoundingClientRect()
         : null;
-    menu = {
-      x: event.clientX || event.clientY ? event.clientX : (rect?.left ?? 0),
-      y: event.clientX || event.clientY ? event.clientY : (rect?.bottom ?? 0),
-      group,
-      readOnly,
-    };
-    openContextMenu(menuOwner);
+    openMenuAt(
+      event.clientX || event.clientY ? event.clientX : (menu?.x ?? rect?.left ?? 0),
+      event.clientX || event.clientY ? event.clientY : (menu?.y ?? rect?.bottom ?? 0),
+    );
   }
 
   function openKeyboardMenu(event: KeyboardEvent): void {
     if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
     event.preventDefault();
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    onselect(group.uuid);
-    menu = { x: rect.left, y: rect.bottom, group, readOnly };
-    openContextMenu(menuOwner);
+    cancelGroupPress();
+    openMenuAt(rect.left, rect.bottom);
   }
 
   function closeMenu(): void {
@@ -380,6 +432,11 @@
         ondragstart={(e) => groupDrag?.start(group.uuid, e)}
         ondragend={() => groupDrag?.end()}
         onclick={handleRowClick}
+        onpointerdown={startGroupPress}
+        onpointermove={(event) => groupPress.move({ x: event.clientX, y: event.clientY })}
+        onpointerup={cancelGroupPress}
+        onpointercancel={cancelGroupPress}
+        onpointerleave={cancelGroupPress}
         onauxclick={handleMiddleClick}
         oncontextmenu={openMenu}
         onkeydown={openKeyboardMenu}

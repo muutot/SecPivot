@@ -21,7 +21,8 @@ boundary; this does not add persistence or claim full group-editor safety.
 Context Menu / Shift+F10 opens the ordinary group's menu beside its row. A native
 context-menu event with zero coordinates uses the row rectangle rather than the
 viewport corner. This adds keyboard reachability and a coordinate fallback;
-touch long-press tracking and native WebView evidence remain separate work.
+The199 development now adds source-bound touch long-press tracking; see
+GROUP-MENU-LONG-PRESS.md. Native WebView evidence remains open.
 
 Theme gate: reuse ContextMenu/MenuItem and existing disabled-row behavior.
 No CSS, theme token, glyph, row dimension or visible menu item is added.

@@ -14,6 +14,7 @@
   import GroupNode from "$lib/components/GroupNode.svelte";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
+  import { createLongPressTracker } from "$lib/utils/long-press";
   import {
     activeContextMenu,
     closeContextMenu,
@@ -127,6 +128,12 @@
 
   const componentId = $props.id();
   const rootMenuOwner = `group-root-${componentId}`;
+  const rootPress = createLongPressTracker();
+  let rootPressSource = $state.raw<{
+    root: VaultGroup;
+    sessionId: string | null;
+    activeOwner: string | null;
+  } | null>(null);
   let rootMenu = $state.raw<{
     x: number;
     y: number;
@@ -154,6 +161,41 @@
     openContextMenu(rootMenuOwner);
   }
 
+  function startRootPress(event: PointerEvent): void {
+    if (event.button !== 0 || !event.isPrimary || readOnly) return;
+    const source = { root, sessionId, activeOwner: $activeContextMenu };
+    const row = event.currentTarget as HTMLElement;
+    rootPressSource = source;
+    rootPress.start(event.pointerType, { x: event.clientX, y: event.clientY }, (point) => {
+      if (
+        rootPressSource !== source ||
+        source.root !== root ||
+        source.sessionId !== sessionId ||
+        source.activeOwner !== $activeContextMenu ||
+        readOnly ||
+        !row.isConnected
+      )
+        return;
+      openRootMenu(point.x, point.y);
+    });
+  }
+
+  function cancelRootPress(): void {
+    rootPress.cancel();
+    rootPressSource = null;
+  }
+
+  $effect(() => {
+    if (
+      rootPressSource &&
+      (readOnly ||
+        rootPressSource.root !== root ||
+        rootPressSource.sessionId !== sessionId ||
+        rootPressSource.activeOwner !== $activeContextMenu)
+    )
+      cancelRootPress();
+  });
+
   function rootMenuAction(id: string): void {
     const target = rootMenu;
     const ownsMenu = $activeContextMenu === rootMenuOwner;
@@ -180,7 +222,10 @@
       closeRootMenu();
   });
 
-  onDestroy(() => closeContextMenu(rootMenuOwner));
+  onDestroy(() => {
+    cancelRootPress();
+    closeContextMenu(rootMenuOwner);
+  });
 
   // Collapsed groups already exist too; only genuinely new UUIDs auto-expand.
   let knownUuids = new Set(buildVaultTreeIndex(initialRoot).groupByUuid.keys());
@@ -350,12 +395,29 @@
       class="all-row"
       class:selected={selected === null}
       class:drop-target={dragTarget?.uuid === root.uuid}
-      onclick={() => onselect(null)}
+      onclick={(event) => {
+        if (rootPress.consumeSuppressedClick()) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onselect(null);
+      }}
+      onpointerdown={startRootPress}
+      onpointermove={(event) => rootPress.move({ x: event.clientX, y: event.clientY })}
+      onpointerup={cancelRootPress}
+      onpointercancel={cancelRootPress}
+      onpointerleave={cancelRootPress}
       aria-haspopup={readOnly ? undefined : "menu"}
       aria-expanded={rootMenu !== null}
       oncontextmenu={(event) => {
         event.preventDefault();
-        openRootMenu(event.clientX, event.clientY);
+        cancelRootPress();
+        const rect = event.currentTarget.getBoundingClientRect();
+        openRootMenu(
+          event.clientX || event.clientY ? event.clientX : (rootMenu?.x ?? rect.left),
+          event.clientX || event.clientY ? event.clientY : (rootMenu?.y ?? rect.bottom),
+        );
       }}
       onkeydown={(event) => {
         if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
