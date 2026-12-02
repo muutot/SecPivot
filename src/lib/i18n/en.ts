@@ -1941,7 +1941,8 @@ export const en: Record<I18nKey, string> = {
   "page.create": "Create",
   "page.export": "Export",
   "page.setGroupIcon": "Set group icon",
-  "page.setGroupIconDesc": "Pick a built-in icon, takes effect on save",
+  "page.setGroupIconDesc": "Choose a built-in or custom icon; apply to save the change",
+  "page.resetGroupIcon": "Use default icon",
   "page.emergencyTitle": "Export HTML emergency sheet",
   "page.emergencyDesc": "Generate an offline, printable emergency file",
   "page.emergencyPlainWarning":

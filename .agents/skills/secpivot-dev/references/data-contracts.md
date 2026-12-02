@@ -1,9 +1,15 @@
+Group-icons191 development (unverified): GroupFlow icon selection is now a nullable
+EntryIconSelection plus captured revision and exact-target/current predicates.
+Raw GroupIconDraft retains source/view/epoch/UUID; CustomIconDraft explicitly
+returns to entry/group/standalone with optional groupUuid. No persisted field.
+See docs/GROUP-ICON-SELECTION.md; assembled runtime evidence remains delegated.
+
 Group-icons190 development (unverified): set_group_icon_selection accepts real
 group UUID, nullable EntryIconSelection, expectedRevision and lifetime token;
 returns changed0/1 plus masked VaultState. vault.setGroupIconSelection copies
 requests and validates offer/reply with source/epoch/page guards. Builtins0–68,
 existing custom UUIDs and null reset are explicit; no settings schema change.
-See docs/GROUP-ICON-SELECTION.md; picker integration/evidence remain pending.
+See docs/GROUP-ICON-SELECTION.md; assembled evidence remains pending.
 
 Custom-icons189 development (unverified): toolbar canManageIcons is a transient
 default-false menu admission. CustomIconDraft adds explicit entry/standalone return

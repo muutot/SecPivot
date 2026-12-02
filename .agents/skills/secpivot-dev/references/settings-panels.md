@@ -1,3 +1,9 @@
+Group-icons191 development (unverified): group picker reuses EntryIconDialog's
+all69/custom radio grids and shared ModalShell/Button/settings chrome. Optional
+title/description/reset/busy controls preserve entry mode. Native management
+returns to the captured group; no CSS/token/metric/settings field is added.
+See docs/GROUP-ICON-SELECTION.md; actual themes/locale/320px/keyboard pending.
+
 Custom-icons189 development (unverified): the same transient manager can open
 from toolbar overflow with no selected entries, including empty/readonly databases.
 Its explicit return mode closes standalone management without opening the picker.

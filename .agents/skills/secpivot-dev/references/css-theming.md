@@ -1,3 +1,9 @@
+Group-icons191 theme gate (development, unverified): group picker composes the
+existing EntryIconDialog radio grids, ModalShell/Button and settings chrome.
+Optional group title/reset/busy behavior adds no CSS/token/metric/glyph. Shared
+footer repair is separately owned; four-button/themes/locale/320px evidence remains
+for the sole batch verifier. See docs/GROUP-ICON-SELECTION.md.
+
 Custom-icons188 theme gate (development, unverified): file controls use existing
 Button and wrapping icon-actions in the modal footer; processing, file behavior
 and mobile selection hints reuse settings-note, with Feedback for partial output.

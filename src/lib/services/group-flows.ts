@@ -10,6 +10,7 @@ import { appSettings } from "$lib/services/settings";
 import { t } from "$lib/i18n";
 import type { TipKind } from "$lib/services/tips";
 import { vault } from "$lib/services/vault";
+import type { EntryIconSelection } from "$lib/types/vault";
 import {
   LatestOperationGuard,
   SessionViewGuard,
@@ -130,25 +131,32 @@ export async function changeGroupIconFlow(
     view: SessionViewToken;
     sessionId: string;
     uuid: string;
-    pick: number | null;
+    pick: EntryIconSelection | null;
+    revision: number;
+    stillTarget: () => boolean;
+    whenCurrent: () => boolean;
     closeModal: () => void;
     setBusy: (value: boolean) => void;
     resetBusy: () => void;
   },
 ): Promise<void> {
   const { view, sessionId } = params;
+  if (!host.sessionView.isCurrent(view) || !params.whenCurrent()) return;
+  const pick = params.pick ? { ...params.pick } : null;
   const operation = host.iconOperations.begin();
   params.setBusy(true);
   try {
-    await vault.callInSession(sessionId, () => vault.setGroupIcon(params.uuid, params.pick));
-    if (!host.sessionView.isCurrent(view)) return;
+    await vault.callInSession(sessionId, () =>
+      vault.setGroupIconSelection(params.uuid, pick, params.revision, params.whenCurrent));
+    if (!host.sessionView.isCurrent(view) || !params.stillTarget()) return;
     params.closeModal();
     host.notify(t(lang(), "groupflow.iconUpdated"));
   } catch (e) {
-    if (host.sessionView.isCurrent(view))
+    if (host.sessionView.isCurrent(view) && params.stillTarget())
       host.notify(t(lang(), "groupflow.iconFailed", { e: String(e) }), "error");
   } finally {
-    if (host.sessionView.isCurrent(view) && host.iconOperations.isCurrent(operation)) {
+    if (host.sessionView.isCurrent(view) && host.iconOperations.isCurrent(operation)
+      && params.stillTarget()) {
       params.resetBusy();
     }
   }

@@ -1822,7 +1822,8 @@ export const zhCN = {
   "page.create": "创建",
   "page.export": "导出",
   "page.setGroupIcon": "设置分组图标",
-  "page.setGroupIconDesc": "选择内置图标，点击保存后生效",
+  "page.setGroupIconDesc": "选择内置或自定义图标，点击应用后生效",
+  "page.resetGroupIcon": "使用默认图标",
   "page.emergencyTitle": "导出 HTML 应急表",
   "page.emergencyDesc": "生成可离线打开、可直接打印的应急文件",
   "page.emergencyPlainWarning":

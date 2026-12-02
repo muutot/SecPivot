@@ -1,3 +1,9 @@
+Group-icons191 development (unverified): captured raw draft/view/epoch/revision/
+group UUID is checked across offer/flush/write/result and management return.
+Busy callbacks cannot close/replace another owner; source/readonly/removal effects
+discard stale dialogs. Returning from manager seeds a draft and never writes the
+group icon. See docs/GROUP-ICON-SELECTION.md; complete runtime evidence pending.
+
 Group-icons190 development (unverified): caller-owned OpenGuard, IconOrigin and
 the shared icon/persistence permits reject stale/closed/cancelled/away-back
 mutation. Only one validated group icon/time candidate is published; failure

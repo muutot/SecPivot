@@ -254,7 +254,6 @@
   let groupIconDialogUuid = $state<string | null>(null);
   let groupAutoTypeUuid = $state<string | null>(null);
   let groupMetaUuid = $state<string | null>(null);
-  let groupIconPick = $state<number | null>(null);
   let groupIconSaving = $state(false);
   let confirmState = $state<{ message: string; onconfirm: () => void } | null>(null);
   let maintenancePrompt = $state<{
@@ -285,6 +284,23 @@
     revision: number;
     uuids: string[];
   };
+  type GroupIconDraft = EntryTagTarget & {
+    uuid: string;
+    icon: EntryIconSelection;
+    customIcons: Record<string, string> | null;
+  };
+  let groupIconDraft = $state.raw<GroupIconDraft | null>(null);
+  $effect(() => {
+    const draft = groupIconDraft;
+    if (draft && (!entryTagOwnerCurrent(draft) || !currentVault || currentVault.readOnly
+      || !treeIndex?.groupByUuid.has(draft.uuid)
+      || (!groupIconSaving && currentVault.revision !== draft.revision)
+      || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending())) {
+      groupIconDraft = null;
+      groupIconDialogUuid = null;
+      groupIconSaving = false;
+    }
+  });
   let entryTagDraft = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryTagTarget = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryQuickEditTarget = $state.raw<EntryTagTarget | null>(null);
@@ -294,7 +310,8 @@
     customIcons: Record<string, string> | null;
   }) | null>(null);
   interface CustomIconDraft extends EntryTagTarget {
-    returnTo: "entry" | "standalone";
+    returnTo: "entry" | "group" | "standalone";
+    groupUuid?: string;
     catalog: CustomIconCatalog | null;
     customIcons: Record<string, string> | null;
     returnIcon: EntryIconSelection;
@@ -636,6 +653,7 @@
       groupModalOpen = false;
       groupIconDialogUuid = null;
       groupAutoTypeUuid = null;
+      groupIconDraft = null;
       groupMetaUuid = null;
       reportOpen = false;
       similarOpen = false;
@@ -2477,6 +2495,7 @@
       if (groupIconDialogUuid && !groupIconSaving) {
         event.preventDefault();
         groupIconDialogUuid = null;
+        groupIconDraft = null;
       }
       return;
     }
@@ -2623,6 +2642,26 @@
   function closeCustomIcons(draft: CustomIconDraft): void {
     if (customIconDraft !== draft || draft.busy) return;
     customIconDraft = null;
+    if (draft.returnTo === "group") {
+      if (!draft.groupUuid || !entryTagOwnerCurrent(draft) || !currentVault
+        || !canMutateGroupIcons()) return;
+      const group = treeIndex?.groupByUuid.get(draft.groupUuid);
+      if (!group) return;
+      const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
+      const wanted = draft.returnIcon;
+      const icon: EntryIconSelection = wanted.kind === "builtIn"
+        || Object.keys(currentVault.customIcons ?? {}).some((uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase())
+        ? { ...wanted } : group.customIcon ? { kind: "custom", uuid: group.customIcon }
+          : { kind: "builtIn", index: group.icon ?? 48 };
+      groupIconDraft = {
+        view: draft.view, epoch: draft.epoch, revision: currentVault.revision,
+        uuids: [], uuid: draft.groupUuid, icon,
+        customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
+      };
+      groupIconDialogUuid = draft.groupUuid;
+      groupIconSaving = false;
+      return;
+    }
     if (draft.returnTo !== "entry") return;
     if (!entryTagOwnerCurrent(draft) || !currentVault || !canMutateEntryTags()
       || !draft.uuids.every((uuid) => allEntries.some((entry) => entry.uuid === uuid))) return;
@@ -2938,13 +2977,56 @@
     });
   }
 
-  /** Open the group icon picker dialog, seeding the selection from the group's
-   *  current built-in icon index (or none when it has no explicit icon). */
+  function canMutateGroupIcons(): boolean {
+    return !!currentVault && !currentVault.readOnly && !busy && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function groupIconOwnerCurrent(draft: GroupIconDraft): boolean {
+    return groupIconDraft === draft && groupIconDialogUuid === draft.uuid
+      && entryTagOwnerCurrent(draft) && !!treeIndex?.groupByUuid.has(draft.uuid);
+  }
+
+  function groupIconTargetCurrent(draft: GroupIconDraft): boolean {
+    return groupIconOwnerCurrent(draft) && currentVault?.revision === draft.revision
+      && canMutateGroupIcons();
+  }
+
+  /** Both built-in and custom choices keep the group target captured at open. */
   function openGroupIconDialog(uuid: string): void {
+    if (!canMutateGroupIcons() || isCommandSurfaceOpen()) return;
     const group = treeIndex?.groupByUuid.get(uuid);
+    const view = sessionView.capture();
+    if (!group || !view || !currentVault || uuid === "root") return;
+    const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
+    groupIconDraft = {
+      view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
+      uuids: [], uuid,
+      icon: group.customIcon ? { kind: "custom", uuid: group.customIcon }
+        : { kind: "builtIn", index: group.icon ?? 48 },
+      customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
+    };
     groupIconDialogUuid = uuid;
-    groupIconPick = group?.icon ?? null;
     groupIconSaving = false;
+  }
+
+  function closeGroupIconDialog(draft: GroupIconDraft): void {
+    if (groupIconDraft !== draft || groupIconSaving) return;
+    groupIconDraft = null;
+    groupIconDialogUuid = null;
+  }
+
+  function openGroupCustomIcons(draft: GroupIconDraft, icon: EntryIconSelection | null): void {
+    if (!isTauriRuntime() || groupIconSaving || !groupIconTargetCurrent(draft)) return;
+    groupIconDraft = null;
+    groupIconDialogUuid = null;
+    customIconDraft = {
+      view: draft.view, epoch: draft.epoch, revision: draft.revision, uuids: [],
+      groupUuid: draft.uuid, returnTo: "group", returnIcon: { ...(icon ?? draft.icon) },
+      catalog: null, customIcons: draft.customIcons ? { ...draft.customIcons } : null,
+      loading: false, busy: false, error: "", request: 0, selectUuid: null,
+    };
+    void loadCustomIcons(customIconDraft);
   }
 
   /** Toggle the group's role as the database's entry-templates group via the
@@ -2970,19 +3052,22 @@
     }
   }
 
-  async function confirmChangeGroupIcon(): Promise<void> {
-    const uuid = groupIconDialogUuid;
-    if (!uuid || groupIconSaving) return;
-    const view = sessionView.capture();
-    if (!view) return;
+  async function confirmChangeGroupIcon(draft: GroupIconDraft, icon: EntryIconSelection | null): Promise<void> {
+    if (groupIconSaving || !groupIconTargetCurrent(draft)) return;
     await changeGroupIconFlow(groupFlowHost, {
-      view,
-      sessionId: view.sessionId,
-      uuid,
-      pick: groupIconPick,
-      closeModal: () => (groupIconDialogUuid = null),
-      setBusy: (value) => (groupIconSaving = value),
-      resetBusy: () => (groupIconSaving = false),
+      view: draft.view, sessionId: draft.view.sessionId,
+      uuid: draft.uuid, pick: icon ? { ...icon } : null, revision: draft.revision,
+      stillTarget: () => groupIconOwnerCurrent(draft),
+      whenCurrent: () => groupIconTargetCurrent(draft),
+      closeModal: () => {
+        if (groupIconDraft === draft) {
+          groupIconDraft = null;
+          groupIconDialogUuid = null;
+          groupIconSaving = false;
+        }
+      },
+      setBusy: (value) => { if (groupIconDraft === draft) groupIconSaving = value; },
+      resetBusy: () => { if (groupIconDraft === draft) groupIconSaving = false; },
     });
   }
 
@@ -4268,45 +4353,18 @@
   </ModalShell>
 {/if}
 
-{#if groupIconDialogUuid}
-  <ModalShell
-    title={t(settings.general.language, "page.setGroupIcon")}
-    description={t(settings.general.language, "page.setGroupIconDesc")}
-    size="small"
-    closeOnEscape
-    onclose={() => (groupIconDialogUuid = null)}
-  >
-    {#snippet icon()}<AppIcon name="palette" size={18} />{/snippet}
-    {#snippet children()}
-      <span class="group-icon-label">{t(settings.general.language, "page.iconLabel")}</span>
-      <div class="group-icon-grid">
-        {#each KEEPASS_ICON_CHOICES as index}
-          <button
-            type="button"
-            class="icon-option"
-            class:selected={groupIconPick === index}
-            onclick={() => (groupIconPick = groupIconPick === index ? null : index)}
-            title={t(settings.general.language, "page.builtinIcon", { i: index })}
-            aria-pressed={groupIconPick === index}
-          >
-            <AppIcon name={groupIconName(index)} size={16} />
-          </button>
-        {/each}
-      </div>
-    {/snippet}
-    {#snippet actions()}
-      <Button onclick={() => (groupIconDialogUuid = null)}>
-        {t(settings.general.language, "common.cancel")}
-      </Button>
-      <Button
-        variant="primary"
-        onclick={() => void confirmChangeGroupIcon()}
-        disabled={groupIconSaving}
-      >
-        {t(settings.general.language, "common.save")}
-      </Button>
-    {/snippet}
-  </ModalShell>
+{#if groupIconDraft}
+  {@const draft = groupIconDraft}
+  {#key draft}
+    <EntryIconDialog count={1} initialSelection={draft.icon} customIcons={draft.customIcons}
+      title={t(settings.general.language, "page.setGroupIcon")}
+      description={t(settings.general.language, "page.setGroupIconDesc")}
+      busy={groupIconSaving}
+      onclose={() => closeGroupIconDialog(draft)}
+      onreset={() => { void confirmChangeGroupIcon(draft, null); }}
+      onmanage={isTauriRuntime() ? (icon) => openGroupCustomIcons(draft, icon) : undefined}
+      onconfirm={(icon) => { void confirmChangeGroupIcon(draft, icon); }} />
+  {/key}
 {/if}
 
 {#if groupAutoTypeUuid && currentVault}

@@ -82,7 +82,8 @@ processing status and disables dismissal and further actions until it settles.
 Rename/delete retain writable admission; selecting/searching and exporting an
 already opened manager also work with a read-only snapshot. The entry-picker
 management launcher still requires an editable entry context. The189 standalone
-entry supports readonly and empty databases; the group entry point remains open.
+entry supports readonly and empty databases;191 adds the group picker entry and
+explicit management return described in docs/GROUP-ICON-SELECTION.md.
 
 io::pickCustomIconFiles returns only copied native path/SAF-name selections.
 Desktop uses a multi-file image/all-files dialog; Android uses one SAF document

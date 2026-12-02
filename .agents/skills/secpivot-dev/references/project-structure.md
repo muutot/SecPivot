@@ -1,22 +1,28 @@
+Group-icons191 development (unverified): page owns raw group icon draft, exact
+source/target/busy guards and explicit custom-manager group return. GroupFlow
+uses190 service; EntryIconDialog adds optional title/description/reset/busy props
+while sharing all69/custom grid chrome. No new component/CSS/settings schema.
+See docs/GROUP-ICON-SELECTION.md; runtime/theme/official evidence remains pending.
+
 Group-icons190 development (unverified): vault/group_icons.rs owns one candidate
 group icon mutation; commands/groups.rs exposes set_group_icon_selection through
 the shared custom-icons worker/origin gates. lib.rs registers it; vault.ts owns
 copied request/offer/flush/reply guards. Legacy group API remains available.
-See docs/GROUP-ICON-SELECTION.md; frontend picker/evidence remain pending.
+See docs/GROUP-ICON-SELECTION.md; assembled evidence remains pending.
 
 Custom-icons189 development (unverified): menu-items.ts adds independent
 canManageIcons and custom-icons overflow action. Page openStandaloneCustomIcons
 captures native source/view/epoch/revision without entry UUIDs; explicit draft
 entry/standalone return mode prevents unintended picker reopening. Empty/readonly
 database management uses the same188 UI and187 services. No setting/CSS/IPC
-schema is added; see docs/CUSTOM-ICON-FILES.md. Group entry/evidence remain open.
+schema is added; see docs/CUSTOM-ICON-FILES.md. Assembled evidence remains open.
 
 Custom-icons188 development (unverified): io.ts owns native file/folder/SAF picker
 selection and PNG MIME; custom-icon-filenames.ts owns bounded official-derived
 default stems. CustomIconsDialog adds file controls, readonly selection/export
 and one-time imported UUID selection. Page customIconFileDraft owns picker/source/
 busy guards, catalog refresh and pending return selection. No CSS/settings/IPC
-change beyond187. See docs/CUSTOM-ICON-FILES.md; group entry and evidence
+change beyond187. See docs/CUSTOM-ICON-FILES.md; assembled evidence
 remain pending.
 
 Custom-icons187 development (unverified): commands/custom_icon_files.rs owns
