@@ -1,3 +1,9 @@
+Custom-previews192 development (unverified): caller-owned origin is checked before/
+after unlocked raster decoding and final reply. Shared icon/persistence workers
+hold permits through actual completion; private raw copies use Zeroizing. Only
+bounded PNG previews reach this IPC, invalid siblings are reported separately,
+and no database mutation/file/URL access occurs. See docs/CUSTOM-ICON-PREVIEWS.md.
+
 Group-icons191 development (unverified): captured raw draft/view/epoch/revision/
 group UUID is checked across offer/flush/write/result and management return.
 Busy callbacks cannot close/replace another owner; source/readonly/removal effects

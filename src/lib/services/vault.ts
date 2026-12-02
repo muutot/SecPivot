@@ -38,6 +38,7 @@ import type {
   EntryQuickEditResult,
   CustomIconOrigin,
   CustomIconCatalog,
+  CustomIconPreviews,
   CustomIconFile,
   CustomIconImportResult,
   CustomIconExportDestination,
@@ -83,6 +84,7 @@ import type {
 import { copyBitwardenUriSettings } from "$lib/utils/bitwarden-uri-settings";
 import { copyLinkedFields } from "$lib/utils/linked-field-draft";
 import { editableTagDisplay } from "$lib/utils/editable-tags";
+import { buildEntryCustomIconChoices } from "$lib/utils/entry-quick-edit";
 import { ROOT_GROUP_NAME } from "$lib/types/vault";
 import { buildDemoVaultState } from "$lib/data/demo-vault";
 import { computeTotp } from "$lib/utils/totp";
@@ -252,6 +254,9 @@ interface VaultStore {
   getCustomIconCatalog: (
     revision: number, whenCurrent?: () => boolean,
   ) => Promise<CustomIconCatalog>;
+  getCustomIconPreviews: (
+    revision: number, whenCurrent?: () => boolean,
+  ) => Promise<CustomIconPreviews>;
   renameCustomIcon: (
     uuid: string, name: string, origin: CustomIconOrigin, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
@@ -2006,6 +2011,35 @@ export const vault: VaultStore = {
       return { ...row };
     });
     return { ...origin, icons };
+  },
+
+  async getCustomIconPreviews(
+    revision: number, whenCurrent?: () => boolean,
+  ): Promise<CustomIconPreviews> {
+    if (!isTauriRuntime()) throw browserUnsupported("customIcons.title");
+    if (!Number.isSafeInteger(revision) || revision < 0) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const result = await invokeSession<CustomIconPreviews>(
+      "get_custom_icon_previews", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !result || result.revision !== revision)
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const origin = requireCustomIconOrigin(result);
+    const choices = buildEntryCustomIconChoices(result.icons);
+    if (choices === null || !Array.isArray(result.unavailable)
+      || choices.length + result.unavailable.length > 512) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const ids = new Set(choices.map((choice) => choice.uuid.toLowerCase()));
+    const unavailable = result.unavailable.map((uuid) => {
+      if (typeof uuid !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)
+        || ids.has(uuid.toLowerCase())) throw new Error("ICON_MANAGEMENT_CANCELLED");
+      ids.add(uuid.toLowerCase());
+      return uuid;
+    });
+    return { ...origin, icons: Object.fromEntries(choices.map((choice) => [choice.uuid, choice.url])), unavailable };
   },
 
   async renameCustomIcon(

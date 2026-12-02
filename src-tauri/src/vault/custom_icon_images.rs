@@ -52,3 +52,13 @@ pub(super) fn export_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     // their original geometry rather than applying the import resize policy.
     png(decode(bytes)?, 32 * 1024 * 1024)
 }
+
+pub(super) fn preview_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let image = decode(bytes)?;
+    let image = if image.width() > 128 || image.height() > 128 {
+        image.thumbnail(128, 128)
+    } else {
+        image
+    };
+    png(image, 256 * 1024)
+}

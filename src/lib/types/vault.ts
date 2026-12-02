@@ -617,6 +617,10 @@ export interface CustomIconCatalogRow {
 export interface CustomIconCatalog extends CustomIconOrigin {
   icons: CustomIconCatalogRow[];
 }
+export interface CustomIconPreviews extends CustomIconOrigin {
+  icons: Record<string, string>;
+  unavailable: string[];
+}
 export interface CustomIconFile {
   path: string;
   name: string | null;

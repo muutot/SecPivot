@@ -28,6 +28,10 @@ pub(crate) fn encode_custom_icon_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     images::export_png(bytes)
 }
 
+pub(crate) fn encode_custom_icon_preview(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    images::preview_png(bytes)
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomIconImportResult {
@@ -224,6 +228,32 @@ impl VaultSession {
             images.push(CustomIconImageSource { name: icon.name.clone(), bytes: icon.data.clone() });
         }
         Ok(images)
+    }
+
+    /// Copy bounded raw images only; decoding occurs after this lock is released.
+    pub(crate) fn custom_icon_preview_inputs(
+        &self,
+        revision: u64,
+        lifetime: Uuid,
+    ) -> Result<Vec<(String, zeroize::Zeroizing<Vec<u8>>)>, String> {
+        if self.custom_icon_catalog_origin(revision)? != lifetime {
+            return Err("数据库已改变，请重新打开图标选择器".into());
+        }
+        let db = self.require_db()?;
+        if db.num_custom_icons() > MAX_CUSTOM_ICONS {
+            return Err("图标数量超限".into());
+        }
+        let mut total = 0usize;
+        let mut inputs = Vec::with_capacity(db.num_custom_icons());
+        for icon in db.iter_all_custom_icons() {
+            total = total.checked_add(icon.data.len()).ok_or("图标数据过多")?;
+            if icon.data.len() > 3 * 1024 * 1024 || total > 12 * 1024 * 1024 {
+                return Err("图标数据超限".into());
+            }
+            inputs.push((icon.id().to_string(), zeroize::Zeroizing::new(icon.data.clone())));
+        }
+        inputs.sort_by(|left, right| left.0.cmp(&right.0));
+        Ok(inputs)
     }
 
     pub(crate) fn custom_icon_catalog_origin(&self, revision: u64) -> Result<Uuid, String> {
