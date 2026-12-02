@@ -1,3 +1,9 @@
+Custom-icons188 theme gate (development, unverified): file controls use existing
+Button and wrapping icon-actions in the modal footer; processing, file behavior
+and mobile selection hints reuse settings-note, with Feedback for partial output.
+No CSS, token, dimension or glyph is introduced. Actual themes/locale/320px/keyboard
+evidence remains delegated; see docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons185 theme gate (development, unverified): manager composes existing
 ModalShell/Button/TextField/Feedback and settings row/label/note/warn. Compact
 list uses4px gaps,16px images and canonical border/input/hover/selection/text/

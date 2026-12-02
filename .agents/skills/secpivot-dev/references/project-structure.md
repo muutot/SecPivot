@@ -1,3 +1,11 @@
+Custom-icons188 development (unverified): io.ts owns native file/folder/SAF picker
+selection and PNG MIME; custom-icon-filenames.ts owns bounded official-derived
+default stems. CustomIconsDialog adds file controls, readonly selection/export
+and one-time imported UUID selection. Page customIconFileDraft owns picker/source/
+busy guards, catalog refresh and pending return selection. No CSS/settings/IPC
+change beyond187. See docs/CUSTOM-ICON-FILES.md; group/standalone entry and evidence
+remain pending.
+
 Custom-icons187 development (unverified): commands/custom_icon_files.rs owns
 bounded file/SAF reads, outside-lock raster preparation and native PNG writes.
 Shared commands/custom_icons.rs owns one worker permit and caller-owned OpenGuard
@@ -5,7 +13,7 @@ origin checks for every icon job. custom_icon_export_inputs captures only select
 bounded images/labels; encode_custom_icon_png runs outside locks. TS contracts
 carry paths and export counts; file/decoder/export buffers stay native, while
 import states retain ordinary previews. Export reservations now include
-local document URIs. UI/picker and verification follow; see docs/CUSTOM-ICON-FILES.md.
+local document URIs. UI/picker follows in188; verification is pending. See docs/CUSTOM-ICON-FILES.md.
 
 Custom-icons186 development (unverified): vault/custom_icon_images.rs owns
 raster decoding/import resize/PNG encoding; vault/custom_icons.rs owns prepared

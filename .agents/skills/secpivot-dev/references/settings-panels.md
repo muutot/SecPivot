@@ -1,3 +1,9 @@
+Custom-icons188 development (unverified): manager file buttons and processing/
+partial feedback reuse Button/ModalShell/settings-note/Feedback and the existing
+wrapping icon-actions container. Selection/export can use readonly data; mutations
+retain writable admission. Mobile multi-export explains single-selection support.
+No preference/settings schema/CSS is added; see docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons185 development (unverified): transient custom icon manager uses
 shared ModalShell/Button/TextField/Feedback and canonical settings rows. Names,
 selection and search stay in the captured dialog; no preference or settings

@@ -93,6 +93,8 @@
     type ImportStatusOwner,
     type ImportStatusPhase,
     pickSaveFile,
+    pickCustomIconFiles,
+    pickCustomIconExportDestination,
   } from "$lib/services/io";
   import { showTip, type TipKind } from "$lib/services/tips";
   import ImportStatusDialog from "$lib/components/ImportStatusDialog.svelte";
@@ -299,6 +301,7 @@
     busy: boolean;
     error: string;
     request: number;
+    selectUuid: string | null;
   }
   let customIconDraft = $state<CustomIconDraft | null>(null);
   $effect(() => {
@@ -2610,7 +2613,7 @@
     customIconDraft = {
       ...target, uuids: [...target.uuids], returnIcon: { ...(icon ?? target.icon) },
       catalog: null, customIcons: target.customIcons ? { ...target.customIcons } : null,
-      loading: false, busy: false, error: "", request: 0,
+      loading: false, busy: false, error: "", request: 0, selectUuid: null,
     };
     // Use the actual reactive draft identity, rather than its pre-proxy input.
     void loadCustomIcons(customIconDraft);
@@ -2657,6 +2660,60 @@
       if (selection.selectedEntry) selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
       flash(t(settings.general.language, result.changed ? "customIcons.done" : "entryQuickEdit.unchanged", { count: result.changed }));
       await loadCustomIcons(draft);
+    } catch (error) {
+      if (customIconDraft === draft && entryTagOwnerCurrent(draft))
+        draft.error = t(settings.general.language, "customIcons.failed", { e: String(error) });
+    } finally {
+      if (customIconDraft === draft) draft.busy = false;
+      if (entryTagOwnerCurrent(draft) && busyOperations.isCurrent(ownedOperation)) busy = false;
+    }
+  }
+
+  async function customIconFileDraft(
+    draft: CustomIconDraft, source: CustomIconCatalog,
+    action: { kind: "import" } | { kind: "export"; uuids: string[] },
+  ): Promise<void> {
+    if (!isTauriRuntime() || !currentVault || busy || draft.busy || draft.loading
+      || draft.catalog !== source || !customIconSourceCurrent(draft, source.revision)
+      || (action.kind === "import" && currentVault.readOnly)) return;
+    const selected = action.kind === "export" ? [...new Set(action.uuids)] : [];
+    const icons = selected.map((uuid) => source.icons.find((row) => row.uuid === uuid));
+    if (action.kind === "export" && (!selected.length || icons.some((row) => !row)
+      || (isMobile() && selected.length !== 1))) return;
+    const ownedOperation = busyOperations.begin();
+    const admitted = (): boolean => draft.catalog === source
+      && customIconSourceCurrent(draft, source.revision)
+      && (action.kind === "export" || !currentVault?.readOnly);
+    draft.busy = true;
+    draft.error = "";
+    busy = true;
+    try {
+      if (action.kind === "import") {
+        const files = await pickCustomIconFiles();
+        if (!admitted() || !files?.length) return;
+        const result = await vault.callInSession(draft.view.sessionId, () =>
+          vault.importCustomIcons(files, source, admitted));
+        if (customIconDraft !== draft || !entryTagOwnerCurrent(draft)) return;
+        draft.revision = result.state.revision;
+        draft.catalog = null;
+        draft.selectUuid = result.uuids[0] ?? null;
+        if (draft.selectUuid) draft.returnIcon = { kind: "custom", uuid: draft.selectUuid };
+        if (selection.selectedEntry) selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
+        flash(t(settings.general.language, "customIcons.imported", { count: result.uuids.length }));
+        await loadCustomIcons(draft);
+      } else {
+        const destination = await pickCustomIconExportDestination(
+          icons.map((row) => row?.name ?? null), t(settings.general.language, "customIcons.exportName"),
+        );
+        if (!admitted() || !destination) return;
+        const result = await vault.callInSession(draft.view.sessionId, () =>
+          vault.exportCustomIcons(selected, destination, source, admitted));
+        if (!admitted()) return;
+        if (result.failed) draft.error = t(settings.general.language, "customIcons.exportPartial", {
+          count: result.exported, failed: result.failed,
+        });
+        else flash(t(settings.general.language, "customIcons.exported", { count: result.exported }));
+      }
     } catch (error) {
       if (customIconDraft === draft && entryTagOwnerCurrent(draft))
         draft.error = t(settings.general.language, "customIcons.failed", { e: String(error) });
@@ -4325,12 +4382,14 @@
 {#if customIconDraft}
   {@const draft = customIconDraft}
   {#key draft}
-    <CustomIconsDialog catalog={draft.catalog} customIcons={draft.customIcons}
+    <CustomIconsDialog catalog={draft.catalog} customIcons={draft.customIcons} selectUuid={draft.selectUuid}
       loading={draft.loading} busy={draft.busy} readOnly={currentVault?.readOnly ?? true} error={draft.error}
       onclose={() => closeCustomIcons(draft)}
       onreload={() => { if (!draft.busy) void loadCustomIcons(draft); }}
       onrename={(source, uuid, name) => { void mutateCustomIconDraft(draft, source, { kind: "rename", uuid, name }); }}
-      ondelete={(source, uuids) => { void mutateCustomIconDraft(draft, source, { kind: "delete", uuids: [...uuids] }); }} />
+      ondelete={(source, uuids) => { void mutateCustomIconDraft(draft, source, { kind: "delete", uuids: [...uuids] }); }}
+      onimport={(source) => { void customIconFileDraft(draft, source, { kind: "import" }); }}
+      onexport={(source, uuids) => { void customIconFileDraft(draft, source, { kind: "export", uuids: [...uuids] }); }} />
   {/key}
 {/if}
 

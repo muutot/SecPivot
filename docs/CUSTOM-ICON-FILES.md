@@ -1,4 +1,4 @@
-# Custom icon file jobs187 (development, unverified)
+# Custom icon file jobs187–188 (development, unverified)
 
 The native import_custom_icons/export_custom_icons commands connect the raster
 pool to local files and mobile document URIs. IPC carries selected paths, optional
@@ -9,7 +9,7 @@ state, including the ordinary bounded preview URLs. Raw file/decoder buffers and
 export PNG bytes are not returned through the file commands.
 Service methods copy the complete request before waiting, validate bounded inputs
 and results, strictly flush settings and recheck session/epoch/page admission.
-The visible picker/buttons are connected in following development.
+The188 manager connects the visible import/export buttons and guarded pickers.
 
 All catalog, rename, delete, import and export commands share one icon worker
 permit. The invoking future owns an OpenGuard; the worker keeps only its origin
@@ -71,4 +71,47 @@ in the pinned local KeePass2.x-VS2022 source. Raster/GDI+/EMF/WMF boundaries rem
 as recorded in CUSTOM-ICON-RASTER-POOL.md. Root performed static source/Git review
 only; product checks, synthetic file/source tests, official vectors, disposable
 KDBX and mounted/native picker evidence remain with the sole batch verifier.
-No broad TODO is checked from this development commit.
+No broad TODO is checked from this development.
+
+## Manager and picker188
+
+CustomIconsDialog adds Import and Export alongside the existing actions, reusing
+Button, ModalShell, settings-note/Feedback and the wrapping icon-actions container.
+No CSS, theme token, settings field or glyph is added. File work shows a generic
+processing status and disables dismissal and further actions until it settles.
+Rename/delete retain writable admission; selecting/searching and exporting an
+already opened manager also work with a read-only snapshot. The entry-picker
+management launcher still requires an editable entry context; standalone and
+group entry points follow separately.
+
+io::pickCustomIconFiles returns only copied native path/SAF-name selections.
+Desktop uses a multi-file image/all-files dialog; Android uses one SAF document
+per import action, accepting image and generic-binary MIME types. No FileReader,
+browser demo import or image-byte IPC path is added. A single export uses the
+save picker and PNG MIME mapping, with KeePass-derived sanitized default names.
+Desktop multi-export picks a directory; mobile multi-export is disabled with
+an explicit one-selection hint. The filename helper mirrors the native
+substitutions,160-byte bound and Windows device-name prefix policy.
+
+Page customIconFileDraft captures the actual reactive manager and catalog
+identities, revision, view/session epoch and exact exported UUIDs before picking.
+Exports preserve the manager's name/UUID display order, including selected rows
+hidden by the current search, when assigning collision suffixes.
+It owns the existing busy token across picker and service awaits and rejects
+late selections before sending a command. Import also rechecks writable state;
+export uses read admission. Cancel returns without a command. A tab/close/reload
+or different revision/catalog cannot reuse the captured selection or clear a
+newer activity's busy flag.
+
+Import adopts the authoritative new revision, refreshes the catalog and selects
+the first imported UUID once. It clears the manager search so that new selection
+is visible and seeds that UUID when returning to the entry picker, without
+applying it to entries. Later refreshes retain user selections instead of
+reselecting that imported UUID. Export keeps the source state/revision untouched
+and reports complete or partial counts; partial output files are not described
+as rolled back. All12 new strings have English and Simplified-Chinese values.
+
+Root performed static source/identity/contract/theme/Git review only. Full picker
+callbacks, readonly/stale/busy behavior, actual-component themes/locale/320px,
+official filename vectors and native/provider dialogs remain for the sole
+assembled-batch verifier.

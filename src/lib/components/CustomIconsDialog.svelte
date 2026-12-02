@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { appSettings } from "$lib/services/settings";
+  import { appSettings, isMobile } from "$lib/services/settings";
   import type { CustomIconCatalog } from "$lib/types/vault";
   import { buildEntryCustomIconChoices } from "$lib/utils/entry-quick-edit";
   import { t } from "$lib/i18n";
@@ -17,12 +17,16 @@
     busy: boolean;
     readOnly: boolean;
     error: string;
+    selectUuid?: string | null;
     onreload: () => void;
     onrename: (source: CustomIconCatalog, uuid: string, name: string) => void;
     ondelete: (source: CustomIconCatalog, uuids: string[]) => void;
+    onimport: (source: CustomIconCatalog) => void;
+    onexport: (source: CustomIconCatalog, uuids: string[]) => void;
     onclose: () => void;
   }
-  let { catalog, customIcons, loading, busy, readOnly, error, onreload, onrename, ondelete, onclose }: Props = $props();
+  let { catalog, customIcons, loading, busy, readOnly, error, selectUuid = null,
+    onreload, onrename, ondelete, onimport, onexport, onclose }: Props = $props();
   const lang = $derived($appSettings.general.language);
   let query = $state("");
   let selected = $state.raw<string[]>([]);
@@ -30,13 +34,19 @@
   let deletion = $state.raw<{ source: CustomIconCatalog; uuids: string[] } | null>(null);
   let name = $state("");
   let observed: CustomIconCatalog | null = null;
+  let appliedSelection: string | null = null;
   $effect(() => {
     const source = catalog;
-    if (source === observed) return;
+    const requested = selectUuid;
+    if (source === observed && (!requested || requested === appliedSelection)) return;
     observed = source;
     untrack(() => {
       const ids = new Set(source?.icons.map((row) => row.uuid) ?? []);
-      selected = selected.filter((uuid) => ids.has(uuid));
+      if (requested && requested !== appliedSelection && ids.has(requested)) {
+        selected = [requested];
+        appliedSelection = requested;
+        query = "";
+      } else selected = selected.filter((uuid) => ids.has(uuid));
       rename = null;
       deletion = null;
     });
@@ -45,16 +55,19 @@
     const icons = buildEntryCustomIconChoices(customIcons);
     return new Map((icons ?? []).map((icon) => [icon.uuid.toLowerCase(), icon.url]));
   });
-  const rows = $derived.by(() => {
+  const orderedIcons = $derived.by(() => {
     const collator = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
-    const needle = query.toLocaleLowerCase(lang);
     return [...(catalog?.icons ?? [])].sort((left, right) => {
       const a = left.name ?? "", b = right.name ?? "";
       return (!a && b ? -1 : a && !b ? 1 : collator.compare(a, b)) || left.uuid.localeCompare(right.uuid);
-    }).filter((row) => !needle || (row.name ?? "").toLocaleLowerCase(lang).includes(needle)
+    });
+  });
+  const rows = $derived.by(() => {
+    const needle = query.toLocaleLowerCase(lang);
+    return orderedIcons.filter((row) => !needle || (row.name ?? "").toLocaleLowerCase(lang).includes(needle)
       || row.uuid.toLowerCase().includes(needle));
   });
-  const chosen = $derived(catalog?.icons.filter((row) => selected.includes(row.uuid)) ?? []);
+  const chosen = $derived(orderedIcons.filter((row) => selected.includes(row.uuid)));
   const deleting = $derived(deletion?.source === catalog
     ? catalog?.icons.filter((row) => deletion?.uuids.includes(row.uuid)) ?? [] : []);
   const references = $derived(deleting.reduce((sum, row) => ({
@@ -62,17 +75,25 @@
     history: sum.history + row.historicalReferences,
     groups: sum.groups + row.groupReferences,
   }), { current: 0, history: 0, groups: 0 }));
-  const canEdit = $derived(!!catalog && !busy && !loading && !readOnly);
+  const canSelect = $derived(!!catalog && !busy && !loading);
+  const canEdit = $derived(canSelect && !readOnly);
+  const canExport = $derived(canSelect && chosen.length > 0 && (!isMobile() || chosen.length === 1));
   const validName = $derived(!name.includes("\0") && new TextEncoder().encode(name).byteLength <= 4096);
 
   function toggle(uuid: string): void {
-    if (!canEdit) return;
+    if (!canSelect) return;
     selected = selected.includes(uuid) ? selected.filter((value) => value !== uuid) : [...selected, uuid];
   }
   function beginRename(): void {
     if (!canEdit || !catalog || chosen.length !== 1) return;
     rename = { source: catalog, uuid: chosen[0].uuid };
     name = chosen[0].name ?? "";
+  }
+  function beginImport(): void {
+    if (canEdit && catalog && catalog.icons.length < 512) onimport(catalog);
+  }
+  function beginExport(): void {
+    if (canExport && catalog) onexport(catalog, chosen.map((row) => row.uuid));
   }
   function submitRename(): void {
     const draft = rename;
@@ -114,6 +135,7 @@
   tone={deletion ? "danger" : "default"} closeOnEscape={!busy} onclose={close}>
   {#snippet icon()}<AppIcon name="grid" size={18} />{/snippet}
   {#if loading}<p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>{/if}
+  {#if busy}<p class="settings-note" role="status">{t(lang, "customIcons.processing")}</p>{/if}
   {#if error}<Feedback message={error} inline />{/if}
   {#if readOnly}<p class="settings-note warn">{t(lang, "customIcons.readOnly")}</p>{/if}
   {#if deletion}
@@ -141,11 +163,11 @@
         maxlength={4096} disabled={busy || loading} size="control" />
     </div>
     <div class="icon-actions">
-      <Button variant="action" disabled={!canEdit || !rows.length}
-        onclick={() => { selected = [...new Set([...selected, ...rows.map((row) => row.uuid)])]; }}>
+      <Button variant="action" disabled={!canSelect || !rows.length}
+        onclick={() => { if (canSelect) selected = [...new Set([...selected, ...rows.map((row) => row.uuid)])]; }}>
         {t(lang, "customIcons.selectVisible")}
       </Button>
-      <Button variant="action" disabled={!canEdit || !selected.length} onclick={() => { selected = []; }}>
+      <Button variant="action" disabled={!canSelect || !selected.length} onclick={() => { if (canSelect) selected = []; }}>
         {t(lang, "customIcons.clearSelection")}
       </Button>
       <span class="settings-note">{t(lang, "customIcons.selected", { count: chosen.length })}</span>
@@ -154,7 +176,7 @@
       {#each rows as row (row.uuid)}
         {@const url = previews.get(row.uuid.toLowerCase())}
         <button class="icon-row" class:selected={selected.includes(row.uuid)}
-          type="button" role="checkbox" aria-checked={selected.includes(row.uuid)} disabled={!canEdit}
+          type="button" role="checkbox" aria-checked={selected.includes(row.uuid)} disabled={!canSelect}
           aria-label={t(lang, "customIcons.rowLabel", { name: row.name || row.uuid,
             current: row.currentReferences, history: row.historicalReferences, groups: row.groupReferences })}
           title={`${row.uuid}\n${row.lastModificationTime ?? ""}`} onclick={() => toggle(row.uuid)} onkeydown={moveFocus}>
@@ -169,19 +191,27 @@
       {/each}
     </div>
     {#if catalog && !loading && !rows.length}<p class="settings-note">{t(lang, "customIcons.empty")}</p>{/if}
+    <p class="settings-note">{t(lang, "customIcons.fileHint")}</p>
+    {#if isMobile() && chosen.length > 1}<p class="settings-note">{t(lang, "customIcons.mobileExport")}</p>{/if}
   {/if}
   {#snippet actions()}
-    <Button disabled={busy} onclick={close}>{t(lang, rename || deletion ? "common.cancel" : "common.close")}</Button>
     {#if deletion}
+      <Button disabled={busy} onclick={close}>{t(lang, "common.cancel")}</Button>
       <Button variant="danger" disabled={!canEdit || !deleting.length} {busy} onclick={submitDelete}>
         {t(lang, "common.delete")}
       </Button>
     {:else if rename}
+      <Button disabled={busy} onclick={close}>{t(lang, "common.cancel")}</Button>
       <Button variant="primary" disabled={!canEdit || !validName} {busy} onclick={submitRename}>{t(lang, "common.save")}</Button>
     {:else}
-      <Button disabled={busy || loading} onclick={onreload}>{t(lang, "customIcons.refresh")}</Button>
-      <Button disabled={!canEdit || chosen.length !== 1} onclick={beginRename}>{t(lang, "customIcons.rename")}</Button>
-      <Button variant="danger" disabled={!canEdit || !chosen.length} onclick={beginDelete}>{t(lang, "common.delete")}</Button>
+      <div class="icon-actions">
+        <Button disabled={busy} onclick={close}>{t(lang, "common.close")}</Button>
+        <Button disabled={busy || loading} onclick={onreload}>{t(lang, "customIcons.refresh")}</Button>
+        <Button disabled={!canEdit || !catalog || catalog.icons.length >= 512} onclick={beginImport}>{t(lang, "customIcons.import")}</Button>
+        <Button disabled={!canExport} onclick={beginExport}>{t(lang, "customIcons.export")}</Button>
+        <Button disabled={!canEdit || chosen.length !== 1} onclick={beginRename}>{t(lang, "customIcons.rename")}</Button>
+        <Button variant="danger" disabled={!canEdit || !chosen.length} onclick={beginDelete}>{t(lang, "common.delete")}</Button>
+      </div>
     {/if}
   {/snippet}
 </ModalShell>

@@ -1,3 +1,10 @@
+Custom-icons188 development (unverified): native picker helpers return path/name
+records or tagged file/folder destinations, retaining source identity in the page.
+Android PNG saves now use image/png. Imported ordered UUIDs seed a one-time manager
+selection and pending entry-picker selection after revision/catalog refresh;
+export counters do not replace vault state. No settings schema is added; see
+docs/CUSTOM-ICON-FILES.md for remaining direct verification and entry points.
+
 Custom-icons187 development (unverified): import_custom_icons accepts copied
 files[{path,name|null}], expectedRevision and catalog token, returning fresh UUIDs
 and a full-icon state. export_custom_icons accepts UUIDs, file/folder destination,

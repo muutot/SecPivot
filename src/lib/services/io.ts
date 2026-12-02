@@ -30,11 +30,14 @@ import type {
   ImportEntryInput,
   ImportRow,
   VaultState,
+  CustomIconFile,
+  CustomIconExportDestination,
 } from "$lib/types/vault";
+import { customIconFileStem } from "$lib/utils/custom-icon-filenames";
 import { copyBitwardenUriSettings } from "$lib/utils/bitwarden-uri-settings";
 import type { Language } from "$lib/types/settings";
 import { get } from "svelte/store";
-import { isAndroid, isTauriRuntime, appSettings } from "$lib/services/settings";
+import { isAndroid, isMobile, isTauriRuntime, appSettings } from "$lib/services/settings";
 import { createDocument, openDocument } from "$lib/services/saf";
 import { t } from "$lib/i18n";
 import type { TipKind } from "$lib/services/tips";
@@ -233,6 +236,7 @@ export async function pickSaveFile(
       csv: "text/csv",
       xml: "application/xml",
       html: "text/html",
+      png: "image/png",
     };
     const mimeTypes = [
       ...new Set(
@@ -249,6 +253,41 @@ export async function pickSaveFile(
     return document?.uri || null;
   }
   return await save(options);
+}
+
+/** Native icon selection only: no FileReader, image bytes or preference changes. */
+export async function pickCustomIconFiles(): Promise<CustomIconFile[] | null> {
+  if (!isTauriRuntime()) return null;
+  if (isAndroid()) {
+    const picked = await openDocument(["image/*", "application/octet-stream"]);
+    return picked?.uri ? [{ path: picked.uri, name: picked.name ?? null }] : null;
+  }
+  const picked = await open({
+    multiple: true,
+    filters: [
+      { name: t(lang(), "customIcons.imageFiles"), extensions: ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp"] },
+      { name: t(lang(), "customIcons.allFiles"), extensions: ["*"] },
+    ],
+  });
+  if (!picked) return null;
+  const paths = Array.isArray(picked) ? [...picked] : [picked];
+  return paths.map((path) => ({ path, name: null }));
+}
+
+export async function pickCustomIconExportDestination(
+  names: readonly (string | null)[], fallbackName: string,
+): Promise<CustomIconExportDestination | null> {
+  if (!isTauriRuntime() || !names.length) return null;
+  if (names.length === 1) {
+    const path = await pickSaveFile({
+      defaultPath: `${customIconFileStem(names[0] ?? "", fallbackName)}.png`,
+      filters: [{ name: "PNG", extensions: ["png"] }],
+    });
+    return path ? { kind: "file", path } : null;
+  }
+  if (isMobile()) return null;
+  const path = await open({ directory: true, multiple: false, title: t(lang(), "customIcons.exportFolder") });
+  return typeof path === "string" ? { kind: "folder", path, fallbackName } : null;
 }
 
 function readPickedFile(

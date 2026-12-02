@@ -1,3 +1,10 @@
+Custom-icons188 development (unverified): exact reactive draft/catalog, source
+revision/view/epoch and copied export UUIDs are captured before file selection.
+Cancel/stale replies send no file command; busy ownership spans picker and worker
+and only its still-current owner clears it. Import requires writable state;
+export/selection in the opened manager permits readonly state. No raw file image
+or credential read is introduced in renderer pickers. See docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons187 development (unverified): caller-owned active-end origin guards
 every icon command, including A-to-B-to-A and future abandonment; workers retain
 icon/persistence permits through publication/I/O. File input is64x8MiB/32MiB,
