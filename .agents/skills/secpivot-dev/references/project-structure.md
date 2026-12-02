@@ -1,8 +1,17 @@
+Custom-icons187 development (unverified): commands/custom_icon_files.rs owns
+bounded file/SAF reads, outside-lock raster preparation and native PNG writes.
+Shared commands/custom_icons.rs owns one worker permit and caller-owned OpenGuard
+origin checks for every icon job. custom_icon_export_inputs captures only selected
+bounded images/labels; encode_custom_icon_png runs outside locks. TS contracts
+carry paths and export counts; file/decoder/export buffers stay native, while
+import states retain ordinary previews. Export reservations now include
+local document URIs. UI/picker and verification follow; see docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons186 development (unverified): vault/custom_icon_images.rs owns
 raster decoding/import resize/PNG encoding; vault/custom_icons.rs owns prepared
 records and pool candidate import/export content. The existing vendor icon.rs
 adds Database::create_custom_icon. image0.25.8 enables seven raster formats;
-file commands/UI follow next. See docs/CUSTOM-ICON-RASTER-POOL.md.
+Native file commands follow in187; UI follows next. See docs/CUSTOM-ICON-RASTER-POOL.md.
 
 Custom-icons185 development (unverified): CustomIconsDialog.svelte owns search,
 selection and inline rename/deletion confirmation. Page open/load/close/mutate

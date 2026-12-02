@@ -1,3 +1,13 @@
+Custom-icons187 development (unverified): caller-owned active-end origin guards
+every icon command, including A-to-B-to-A and future abandonment; workers retain
+icon/persistence permits through publication/I/O. File input is64x8MiB/32MiB,
+PNG preparation is512 selections/64MiB aggregate. Decode runs outside session
+locks; each write reserves all open filesystem/mirror/document locations under
+active/registry locks. Read-only export is allowed; writable import uses candidate
+publication. No credentials/provider configuration or raw image IPC is involved.
+Native races/provider aliases/codec/CPU/heap behavior remains unverified; see
+docs/CUSTOM-ICON-FILES.md for exact policy and partial external-write outcomes.
+
 Custom-icons186 development (unverified): native image preparation accepts no
 URLs or credentials, uses bounded input/dimensions and best-effort decoder
 allocation accounting. New pool records have no fabricated entry/group owners;

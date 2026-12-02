@@ -734,6 +734,8 @@ pub fn run() {
             commands::get_custom_icon_catalog,
             commands::rename_custom_icon,
             commands::delete_custom_icons,
+            commands::import_custom_icons,
+            commands::export_custom_icons,
             commands::update_custom_field,
             commands::delete_entry,
             commands::delete_entries,

@@ -19,6 +19,15 @@ pub(crate) struct PreparedCustomIcon {
     png: Vec<u8>,
 }
 
+pub(crate) struct CustomIconImageSource {
+    pub(crate) name: Option<String>,
+    pub(crate) bytes: Vec<u8>,
+}
+
+pub(crate) fn encode_custom_icon_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    images::export_png(bytes)
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomIconImportResult {
@@ -194,16 +203,27 @@ impl VaultSession {
         })
     }
 
-    pub(crate) fn export_custom_icon_png(
-        &self, uuid: &str, revision: u64, lifetime: Uuid,
-    ) -> Result<Vec<u8>, String> {
+    /// Copy only selected bounded images/labels; decode outside session locks.
+    pub(crate) fn custom_icon_export_inputs(
+        &self, uuids: &[String], revision: u64, lifetime: Uuid,
+    ) -> Result<Vec<CustomIconImageSource>, String> {
         if self.custom_icon_catalog_origin(revision)? != lifetime {
             return Err("数据库已改变，请重新打开图标管理".into());
         }
         let db = self.require_db()?;
-        let id = find_icon(db, uuid)?;
-        let icon = db.custom_icon(id).ok_or("自定义图标不存在")?;
-        images::export_png(&icon.data)
+        if uuids.len() > MAX_CUSTOM_ICONS { return Err("图标选择量超限".into()); }
+        let mut budget = IconBudget::new(db)?;
+        catalog(db, &mut budget)?;
+        let mut seen = HashSet::new();
+        let mut images = Vec::new();
+        for uuid in uuids {
+            budget.charge(db.num_custom_icons().saturating_add(1))?;
+            let id = find_icon(db, uuid)?;
+            if !seen.insert(id) { continue; }
+            let icon = db.custom_icon(id).ok_or("自定义图标不存在")?;
+            images.push(CustomIconImageSource { name: icon.name.clone(), bytes: icon.data.clone() });
+        }
+        Ok(images)
     }
 
     pub(crate) fn custom_icon_catalog_origin(&self, revision: u64) -> Result<Uuid, String> {

@@ -1,7 +1,15 @@
+Custom-icons187 development (unverified): import_custom_icons accepts copied
+files[{path,name|null}], expectedRevision and catalog token, returning fresh UUIDs
+and a full-icon state. export_custom_icons accepts UUIDs, file/folder destination,
+revision/token and returns exported/failed counts only. Both TS services recheck
+session/epoch/page around strict settings flush and invoke. Native reserves one
+shared icon/persistence worker; file/decoder/export buffers stay native and import
+states retain normal previews. See docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons186 development (unverified): native prepare_custom_icon normalizes
 common raster inputs to bounded PNG; import_custom_icons creates64-or-fewer fresh
 unreferenced pool records in one candidate, returning ordered UUIDs/state.
-Export PNG retains existing geometry. File IPC follows separately; see
+Export PNG retains existing geometry. File IPC follows in187; see
 docs/CUSTOM-ICON-RASTER-POOL.md for decoder/pool/resource boundaries.
 
 Custom-icons185 development (unverified): keyed page manager consumes184 catalog

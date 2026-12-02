@@ -617,6 +617,21 @@ export interface CustomIconCatalogRow {
 export interface CustomIconCatalog extends CustomIconOrigin {
   icons: CustomIconCatalogRow[];
 }
+export interface CustomIconFile {
+  path: string;
+  name: string | null;
+}
+export interface CustomIconImportResult {
+  uuids: string[];
+  state: VaultState;
+}
+export type CustomIconExportDestination =
+  | { kind: "file"; path: string }
+  | { kind: "folder"; path: string; fallbackName: string };
+export interface CustomIconExportResult {
+  exported: number;
+  failed: number;
+}
 export interface EntryTagResult {
   changed: number;
   state: VaultState;

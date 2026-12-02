@@ -67,7 +67,6 @@ impl VaultSession {
         }
         self.path
             .as_deref()
-            .filter(|path| !super::file_io::is_document_uri(std::path::Path::new(path)))
             .map(std::path::PathBuf::from)
             .into_iter()
             .collect()

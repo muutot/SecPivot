@@ -32,11 +32,15 @@ a full-icon snapshot once. No entry/group icon, dates or history are changed,
 and the database is not automatically saved. Empty input is an unchanged snapshot.
 The reply contains new UUIDs in input order and authoritative state.
 
-export_custom_icon_png reads only one selected pool image under native lifetime/
-revision validation, re-encodes PNG and retains its original geometry. Existing
+The186 export preparation reads selected pool images under native lifetime/
+revision validation, re-encodes PNG and retains their original geometry. Existing
 icons larger than128 are not silently resized on export; output is at most32MiB.
-File/URI picking, bounded reads, source/destination protection and actual writes
-are connected in following work. No image bytes are exposed through renderer IPC.
+The187 custom_icon_export_inputs method captures selected bounded labels/images;
+encode_custom_icon_png performs the decoder work outside session locks. Native
+file/URI reads, destination protection and writes are connected in187; picker/UI
+integration follows. See docs/CUSTOM-ICON-FILES.md. No image bytes are exposed
+through renderer IPC as file-command buffers; import snapshots retain their
+ordinary bounded preview URLs.
 
 Raster decoder feature dependencies already appear in the committed Cargo.lock;
 root has not run Cargo resolution, compilation, formatting or product checks.
