@@ -1,3 +1,8 @@
+Entry-expiry176 development (unverified): vault/entry_quick_edit.rs owns native
+Now/Never semantics and candidate/history publication; commands/entry_quick_edit.rs
+owns source offers and persistence-retaining worker dispatch. Service captures
+copied IDs and source admission; see docs/ENTRY-QUICK-EDIT.md.
+
 Entry-tags175 development (unverified): components/EntryTagDialog.svelte owns
 independent input/validation; the page supplies captured UUID/view/epoch/revision
 and confirmation. No app configuration schema is introduced. See docs/ENTRY-TAG-MENU.md.

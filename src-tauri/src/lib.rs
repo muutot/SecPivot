@@ -727,6 +727,8 @@ pub fn run() {
             commands::update_entries,
             commands::entry_tag_offer,
             commands::mutate_entry_tags,
+            commands::entry_quick_edit_offer,
+            commands::set_entries_expiry,
             commands::update_custom_field,
             commands::delete_entry,
             commands::delete_entries,

@@ -1,0 +1,28 @@
+# Entry quick edit176–177 (development, unverified)
+
+Pinned KeePass 2.59 MainForm_Functions.SetSelectedEntryExpiry captures UTC minus
+one second. Expire Now explicitly backs up and touches every selected entry,
+including already expired entries. Never Expire skips records already disabled,
+and only sets Expires=false; the dormant original expiry date survives. Both
+use CreateBackup/Touch(true, false), leaving ancestor metadata unchanged.
+
+176 implements these native semantics, one captured native UTC instant per
+batch, parsed UUID deduplication and up-front validation. Active records changed
+to Never retain their original date; already-disabled/absent flags remain exact
+and no-op batches preserve dirty/revision/history/time/cache. Expire Now remains
+an explicit operation even for an already-expired entry. Full prior versions
+and both history limits use existing tracking/retention. One candidate publishes
+the entire batch and publication failure restores the complete session.
+
+The new entry_quick_edit_offer and set_entries_expiry commands require explicit
+sessionId, expectedRevision and native lifetime token. A worker permit and the
+persistence permit last through execution/publication; startup rechecks source
+and writable status. The service captures IDs/epoch/view admission before its
+offer and strict persisted-setting flush, then commits only to that epoch. No
+renderer password read, auto-save, credentials, clipboard or system input.
+
+Requests cap10000 IDs and100000 database entries/groups before cloning. These
+object bounds do not prove full clone/history heap or CPU limits. Native raw
+date/flag preservation, history/attachment rollback/save-reopen, complete command
+persistence/cancellation, official comparison, actual menu keyboard/theme and
+the final combination gate remain delegated. No broad TODO is checked.

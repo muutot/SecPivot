@@ -33,6 +33,8 @@ import type {
   BitwardenImportResult,
   EntryPatch,
   EntryTagOperation,
+  EntryExpiryAction,
+  EntryQuickEditResult,
   EntryTagResult,
   AttachmentInput,
   EntryFlags,
@@ -231,6 +233,9 @@ interface VaultStore {
   updateEntry: (uuid: string, input: EntryInput) => Promise<VaultState>;
   updateEntryFlags: (uuid: string, flags: EntryFlags) => Promise<VaultState>;
   updateEntries: (uuids: string[], patch: EntryPatch) => Promise<VaultState>;
+  setEntriesExpiry: (
+    uuids: string[], action: EntryExpiryAction, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   mutateEntryTags: (
     uuids: string[], tags: string[], operation: EntryTagOperation,
     revision: number, whenCurrent?: () => boolean,
@@ -1823,6 +1828,31 @@ export const vault: VaultStore = {
     });
     state.set(applyBackendState(result));
     return result;
+  },
+
+  async setEntriesExpiry(
+    uuids: string[], action: EntryExpiryAction, revision: number, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const targets = [...uuids];
+    if (targets.length > 10_000 || !["now", "never"].includes(action)
+      || !Number.isSafeInteger(revision) || revision < 0) throw new Error("ENTRY_EDIT_CANCELLED");
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || offer.revision !== revision) throw new Error("ENTRY_EDIT_CANCELLED");
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>("set_entries_expiry", {
+      uuids: targets, action, expectedRevision: revision, token: offer.token,
+    }, sessionId);
+    if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async mutateEntryTags(

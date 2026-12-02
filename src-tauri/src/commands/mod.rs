@@ -29,6 +29,7 @@ mod credentials;
 pub(crate) mod entries;
 pub(crate) mod entry_list;
 pub(crate) mod entry_save;
+pub(crate) mod entry_quick_edit;
 pub(crate) mod entry_tags;
 #[cfg(desktop)]
 pub(crate) mod export_kdbx;
@@ -71,6 +72,7 @@ pub(crate) use self::credential::*;
 pub(crate) use self::entries::*;
 pub(crate) use self::entry_list::*;
 pub(crate) use self::entry_save::*;
+pub(crate) use self::entry_quick_edit::*;
 pub(crate) use self::entry_tags::*;
 #[cfg(desktop)]
 pub(crate) use self::export_kdbx::*;

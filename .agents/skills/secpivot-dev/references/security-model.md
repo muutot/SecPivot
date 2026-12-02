@@ -1,3 +1,8 @@
+Entry-expiry176 development (unverified): explicit expiry edits use native
+history/candidate publication and lifetime/revision/writable/persistence guards.
+No renderer password read or auto-save. Complete source/rollback/interoperability
+evidence remains delegated; see docs/ENTRY-QUICK-EDIT.md.
+
 Entry-tags173 development (unverified): tag edits run entirely in native
 candidate transactions with lifetime/revision/writable/persistence guards.
 No renderer password read or auto-save; one history version only for effective

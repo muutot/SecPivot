@@ -1,3 +1,8 @@
+Entry-expiry176 development (unverified): entry_quick_edit_offer returns
+token/revision; set_entries_expiry takes explicit sessionId, uuids, now/never,
+expectedRevision and token, returning changed/state. Native Now captures UTC
+minus one second; Never retains dormant expiry dates. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-tags173 development (unverified): entry_tag_offer(sessionId,
 expectedRevision) returns token/revision; mutate_entry_tags takes explicit
 sessionId, copied uuids/tags, add/remove, expectedRevision and token. Replies

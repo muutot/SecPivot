@@ -591,6 +591,11 @@ export interface EntryPatch {
 }
 
 export type EntryTagOperation = "add" | "remove";
+export type EntryExpiryAction = "now" | "never";
+export interface EntryQuickEditResult {
+  changed: number;
+  state: VaultState;
+}
 export interface EntryTagResult {
   changed: number;
   state: VaultState;
