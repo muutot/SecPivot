@@ -20,10 +20,12 @@ const patched = new Set([
   "src/db/merge.rs",
   "src/db/types/entry.rs",
   "src/db/types/group.rs",
+  "src/db/types/icon.rs",
   "src/db/types/mod.rs",
   "src/db/types/meta.rs",
   "src/format/xml_db/mod.rs",
   "src/format/xml_db/entry.rs",
+  "src/format/xml_db/group.rs",
   "src/format/xml_db/timestamp.rs",
   "src/format/xml_db/meta.rs",
 ]);
@@ -62,4 +64,4 @@ for (const path of patched) {
     `Patched source needs formatting: ${path}`,
   );
 }
-console.log("keepass 0.13.22 provenance: 60 verified files, 10 documented patches; format passed");
+console.log(`keepass 0.13.22 provenance: 60 verified files, ${patched.size} documented patches; format passed`);

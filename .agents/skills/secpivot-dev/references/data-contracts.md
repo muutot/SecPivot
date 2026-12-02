@@ -1,3 +1,9 @@
+Custom-icon183 development (unverified): native Entry/Group icon_builtin() and
+set_icon_custom_with_builtin retain optional raw IconID under the effective
+custom UUID. Both XML fields survive modeled current/history/group conversion;
+merge/restore/exchange carry both. Effective frontend DTO/IPC remains unchanged.
+See docs/CUSTOM-ICON-FALLBACK.md; direct and combined proof is pending.
+
 Entry-icon182 development (unverified): the page copies selected UUIDs, first
 entry effective icon and bounded native custom-icon data before showing a keyed
 draft. Captured view/epoch/revision and raw callback identity gate confirmation;

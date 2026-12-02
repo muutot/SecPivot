@@ -74,6 +74,10 @@ pub struct Group {
     /// Icon for the group
     pub(crate) icon: Option<Icon>,
 
+    /// Original IconID beneath a custom override; absent remains absent.
+    #[cfg_attr(feature = "serialization", serde(skip_serializing_if = "Option::is_none"))]
+    pub(crate) builtin_icon: Option<usize>,
+
     /// The list of child group identifiers
     pub(crate) groups: IndexSet<GroupId>,
 
@@ -118,6 +122,7 @@ impl Group {
             notes: None,
             tags: Vec::new(),
             icon: None,
+            builtin_icon: None,
             groups: IndexSet::new(),
             entries: IndexSet::new(),
             times: Times::new(),
@@ -139,6 +144,7 @@ impl Group {
             notes: None,
             tags: Vec::new(),
             icon: None,
+            builtin_icon: None,
             groups: IndexSet::new(),
             entries: IndexSet::new(),
             times: Times::new(),
@@ -165,6 +171,15 @@ impl Group {
     /// Get a reference to the icon of this group, if any
     pub fn icon(&self) -> Option<&Icon> {
         self.icon.as_ref()
+    }
+
+    /// Get the raw built-in IconID, including one beneath a custom override.
+    pub fn icon_builtin(&self) -> Option<usize> {
+        match self.icon {
+            Some(Icon::BuiltIn(index)) => Some(index),
+            Some(Icon::Custom(_)) => self.builtin_icon,
+            None => None,
+        }
     }
 }
 
@@ -491,6 +506,7 @@ impl GroupMut<'_> {
         }
 
         self.icon = None;
+        self.builtin_icon = None;
     }
 
     /// Set a built-in icon for this group by its ID, removing any existing icon.
@@ -499,11 +515,15 @@ impl GroupMut<'_> {
         self.icon = Some(Icon::BuiltIn(icon_id));
     }
 
-    /// Set a custom icon for this group by its ID, removing any existing icon.
+    /// Set a custom icon override, retaining the raw built-in IconID.
     pub fn set_icon_custom(
         &mut self,
         custom_icon_id: CustomIconId,
     ) -> Result<(), CustomIconNotFoundError> {
+        if !self.database.custom_icons.contains_key(&custom_icon_id) {
+            return Err(CustomIconNotFoundError(custom_icon_id));
+        }
+        let builtin_icon = self.icon_builtin();
         self.set_icon_none();
 
         let id = self.id;
@@ -516,13 +536,26 @@ impl GroupMut<'_> {
         custom_icon.groups.insert(id);
 
         self.icon = Some(Icon::Custom(custom_icon_id));
+        self.builtin_icon = builtin_icon;
 
+        Ok(())
+    }
+
+    /// Restore a custom override and its independent raw built-in IconID.
+    pub fn set_icon_custom_with_builtin(
+        &mut self,
+        custom_icon_id: CustomIconId,
+        builtin_icon: Option<usize>,
+    ) -> Result<(), CustomIconNotFoundError> {
+        self.set_icon_custom(custom_icon_id)?;
+        self.builtin_icon = builtin_icon;
         Ok(())
     }
 
     /// Set a custom icon for this group by providing the raw data, removing any existing icon.
     /// Returns a mutable reference to the newly created custom icon.
     pub fn set_icon_custom_new(&mut self, data: Vec<u8>) -> CustomIconMut<'_> {
+        let builtin_icon = self.icon_builtin();
         self.set_icon_none();
 
         let custom_icon_id = CustomIconId::new();
@@ -542,6 +575,7 @@ impl GroupMut<'_> {
         );
 
         self.icon = Some(Icon::Custom(custom_icon_id));
+        self.builtin_icon = builtin_icon;
 
         CustomIconMut::new(self.database, custom_icon_id)
     }

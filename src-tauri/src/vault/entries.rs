@@ -222,6 +222,7 @@ fn full_entry_content_changed(before: &EntryRef<'_>, current: &EntryRef<'_>) -> 
         || before.tags != current.tags
         || before.custom_data != current.custom_data
         || before.icon() != current.icon()
+        || before.icon_builtin() != current.icon_builtin()
         || before.foreground_color != current.foreground_color
         || before.background_color != current.background_color
         || before.override_url != current.override_url
@@ -269,7 +270,8 @@ pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) ->
         expires: historical.times.expiry != current.times.expiry
             || historical.times.expires != current.times.expires,
         has_totp: entry_has_otp(historical) != entry_has_otp(current),
-        icon: historical_icon != current_icon || historical_custom_icon != current_custom_icon,
+        icon: historical_icon != current_icon || historical_custom_icon != current_custom_icon
+            || historical.icon_builtin() != current.icon_builtin(),
         color: historical.background_color != current.background_color,
         foreground_color: historical.foreground_color != current.foreground_color,
         tags: tags_of(historical) != tags_of(current),
@@ -740,6 +742,7 @@ impl VaultSession {
                 || entry.times.expiry != before.times.expiry
                 || entry.times.expires != before.times.expires
                 || entry.icon() != before.icon()
+                || entry.icon_builtin() != before.icon_builtin()
                 || entry.background_color != before.background_color
                 || entry.tags != before.tags;
             if !effective {
@@ -1113,11 +1116,13 @@ impl VaultSession {
                             current.set_icon_builtin(*icon_id);
                         }
                         Some(Icon::Custom(custom_icon_id)) => {
-                            // A snapshot can only reference icons that still
-                            // exist in the store; a missing one falls back to
-                            // the default icon instead of failing the restore.
-                            if current.set_icon_custom(*custom_icon_id).is_err() {
-                                current.set_icon_none();
+                            // Restore both raw IDs. Missing legacy custom icons
+                            // reveal the snapshot's own built-in fallback.
+                            if current.set_icon_custom_with_builtin(*custom_icon_id, version.icon_builtin()).is_err() {
+                                match version.icon_builtin() {
+                                    Some(index) => current.set_icon_builtin(index),
+                                    None => current.set_icon_none(),
+                                }
                             }
                         }
                         None => current.set_icon_none(),

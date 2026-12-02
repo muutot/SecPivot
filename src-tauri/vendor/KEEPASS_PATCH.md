@@ -28,12 +28,24 @@ Only these upstream files are changed:
   orphan headers are preserved. `content_eq` excludes timestamps,
   history and current/previous parent bookkeeping; callers check expiration
   separately when it forms part of version identity.
+  Development183 also retains optional builtin_icon beneath a custom override,
+  exposes icon_builtin/set_icon_custom_with_builtin, preserves the number across
+  raw/tracked custom replacement and rejects missing custom IDs before removal.
+  The corresponding XML reader/writer retains both values; unified proof is
+  pending. See docs/CUSTOM-ICON-FALLBACK.md.
 - `src/db/types/group.rs`: after tracked descendant deletion, reuse raw group
   removal for final custom-icon back-reference and Meta UUID cleanup. Every
   removed group/entry still receives its own tombstone, and root refusal remains
   atomic. Two direct regressions cover recursive icon owners, all four Meta
   pointers, surviving shared-icon owners, later icon removal and root refusal.
   This newly patched file is formatted without traversing upstream modules.
+  Development183 retains the independent optional built-in icon under a custom
+  override and exposes the matching raw-pair APIs with atomic missing-ID refusal.
+- `src/db/types/icon.rs`: development183 raw removal visits actual current and
+  nested historical entries/groups, clearing only the removed custom override
+  and revealing each owner's retained raw built-in value. This does not depend
+  on the flat reverse index or alter other metadata; complete ownership/deletion
+  command and unified verification remain pending.
 - `src/db/merge.rs`: merge newer same-parent location time and previous-parent
   provenance independently of content. Relocations and newly created groups keep
   the source move's previous parent, including after cycle-safe group staging.
@@ -158,6 +170,10 @@ Only these upstream files are changed:
   values, missing-Value rejection, protected flags/Base64 and generic optional
   metadata rules retain their contracts. Current/history and external-file
   native regressions accompany two direct tests.
+  Development183 current/history conversion also preserves raw IconID beneath
+  a custom UUID. Both values serialize together without default materialization.
+- `src/format/xml_db/group.rs`: development183 preserves and serializes raw
+  IconID beneath an effective custom UUID, including absent versus zero.
 
 - `src/format/xml_db/timestamp.rs`: require exactly eight decoded Base64 bytes,
   validate the signed-second duration and checked addition to the year-one epoch.
@@ -178,10 +194,10 @@ Only these upstream files are changed:
   Base64-looking custom values remain text at this import boundary. Existing
   KDBX read/type interpretation and source archive preserve their separate limits.
 
-The other 50 upstream files are byte-for-byte unchanged. The provenance JSON
-records each original hash and the ten reviewed patched hashes. Run
+The other 48 upstream files are byte-for-byte unchanged. The provenance JSON
+records each original hash and the twelve reviewed patched hashes. Run
 `npm run verify:keepass-patch` after any patch edit; it verifies source hashes,
-Cargo wiring and formatting of the patched Rust files. Update the ten patched
+Cargo wiring and formatting of the patched Rust files. Update the twelve patched
 hashes only after reviewing the changes against the original archive. The
 ordinary `npm run verify` includes this gate.
 

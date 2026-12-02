@@ -429,7 +429,7 @@ fn serialize_entry(
 
     let (icon_id, custom_icon_uuid) = match entry.icon() {
         Some(Icon::BuiltIn(id)) => (i64::try_from(*id).ok(), None),
-        Some(Icon::Custom(id)) => (None, Some(encode_uuid(id.uuid()))),
+        Some(Icon::Custom(id)) => (entry.icon_builtin().and_then(|index| i64::try_from(index).ok()), Some(encode_uuid(id.uuid()))),
         None => (None, None),
     };
     if let Some(uuid) = &custom_icon_uuid {
@@ -1100,16 +1100,16 @@ pub fn insert_entry(group: &mut GroupMut<'_>, entry: &PastedEntry) -> Result<Uui
     if let Some(url) = &entry.override_url {
         node.override_url = Some(url.clone());
     }
+    // Preserve the independent IconID before applying a custom override.
+    if let Some(index) = entry.icon.and_then(|index| usize::try_from(index).ok()) {
+        node.set_icon_builtin(index);
+    }
     if let Some(icon) = &entry.custom_icon {
         // A pasted custom icon becomes a fresh icon in the target database, so
         // no cross-database icon id has to be remapped.
         let mut restored = node.set_icon_custom_new(icon.data.clone());
         restored.name = icon.name.clone();
         restored.last_modification_time = icon.last_modification_time;
-    } else if let Some(icon) = entry.icon.filter(|icon| *icon >= 0) {
-        // The clipboard payload is untrusted: a negative icon id would wrap
-        // into a huge usize and corrupt the built-in icon lookup.
-        node.set_icon_builtin(icon as usize);
     }
     Ok(node.as_ref().id().uuid())
 }

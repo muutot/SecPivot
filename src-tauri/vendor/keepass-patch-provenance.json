@@ -95,7 +95,7 @@
     {
       "path": "src/db/merge.rs",
       "upstream_sha256": "1f2931d05fa4f596688da6dd9ded7feff75f958d9413849882f17ea3d89860b0",
-      "patched_sha256": "49f9e8aa8950bae9155790b2ee0067538fb9adb23622ff1b74bd36ac62ec5770"
+      "patched_sha256": "3434b4127cef94823f17cfbc4df6f81f3d927ceb81fce14f75828bc89abe58c2"
     },
     {
       "path": "src/db/mod.rs",
@@ -132,12 +132,12 @@
     {
       "path": "src/db/types/entry.rs",
       "upstream_sha256": "1e68c36e6906ede54577e7e8e4bf1e80b344bcde6f46ff8ddd6b00e38f11b11b",
-      "patched_sha256": "9645f70b42743e58d0e78e8e43bb6f4235fca9716437d0c53b98a1497e4cff43"
+      "patched_sha256": "a49a550a3112e69b6f2dfa1fb0f3f089b8b25391929b8c722534d1e2b6ee4b5d"
     },
     {
       "path": "src/db/types/group.rs",
       "upstream_sha256": "3301fbf93dc7651b914d7f125c817c91a4b6ab9c6835ed7cdcd0f05a8313b29b",
-      "patched_sha256": "741a971d68e2466f51d6b52701fb25e31f36be7f24090705dc5a005f9984ed5e"
+      "patched_sha256": "8513d4e026680f6d60ae46a4293145dd4548eb771c9942b6840b76f3b45f0349"
     },
     {
       "path": "src/db/types/history.rs",
@@ -145,7 +145,8 @@
     },
     {
       "path": "src/db/types/icon.rs",
-      "upstream_sha256": "370ac42ff23351ec227ea4c300e02e28cf01cd86acbae30c97c6f077abf6d404"
+      "upstream_sha256": "370ac42ff23351ec227ea4c300e02e28cf01cd86acbae30c97c6f077abf6d404",
+      "patched_sha256": "3834a071e1bfe545c1532b2e74af7296fb744517d4e8cf28ad521b22a4410d8f"
     },
     {
       "path": "src/db/types/meta.rs",
@@ -212,11 +213,12 @@
     {
       "path": "src/format/xml_db/entry.rs",
       "upstream_sha256": "fc4006b09a8cabc510f3e7c8c07afd3e7dbb5a27123afdac471d3efdc7cb06ff",
-      "patched_sha256": "5fb90adf3d3fbd0e189b40d667d49c6ab737e5929f2aac6fff2c2a9f368cca43"
+      "patched_sha256": "4eea01f8001323fea5c37650ca27bf9940bab2d3d8e3279854a559d267360980"
     },
     {
       "path": "src/format/xml_db/group.rs",
-      "upstream_sha256": "ae5e6177fcbbae1067216b5586a40bdb478754f38e8604faf6362b9dda31ad13"
+      "upstream_sha256": "ae5e6177fcbbae1067216b5586a40bdb478754f38e8604faf6362b9dda31ad13",
+      "patched_sha256": "55f1cd21cc04ed69297494abef1affcf86d974e44be47f0af3707bec0eb94cce"
     },
     {
       "path": "src/format/xml_db/meta.rs",

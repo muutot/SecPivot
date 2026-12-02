@@ -1,3 +1,9 @@
+Custom-icon183 development (unverified): patched native Entry/Group and XML
+conversion retain raw builtin fallback under custom icons; icon.rs removal
+walks stored current/nested history/group owners. Native restore/merge/exchange
+and effective-change comparison carry the pair. Vendor scope is12 reviewed files;
+see docs/CUSTOM-ICON-FALLBACK.md. Icon management remains separate.
+
 Entry-icon182 development (unverified): components/EntryIconDialog.svelte owns
 the independent all69/existing-custom radio selection draft; entry-quick-edit.ts
 owns bounded data-image discovery/effective equality. Page captured source and

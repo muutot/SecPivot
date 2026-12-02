@@ -97,6 +97,11 @@ impl Group {
         } else {
             self.icon_id.map(crate::db::Icon::BuiltIn)
         };
+        target.builtin_icon = if matches!(target.icon, Some(crate::db::Icon::Custom(_))) {
+            self.icon_id
+        } else {
+            None
+        };
 
         target.times = self.times.map(|t| t.into()).unwrap_or_default();
         target.is_expanded = self.is_expanded.unwrap_or_default();
@@ -149,7 +154,7 @@ impl Group {
         };
 
         let (icon_id, custom_icon_uuid) = match source.icon {
-            Some(crate::db::Icon::Custom(cid)) => (None, Some(UUID(cid.uuid()))),
+            Some(crate::db::Icon::Custom(cid)) => (source.icon_builtin(), Some(UUID(cid.uuid()))),
             Some(crate::db::Icon::BuiltIn(i)) => (Some(i), None),
             _ => (None, None),
         };

@@ -73,6 +73,10 @@ pub struct Entry {
 
     pub(crate) icon: Option<Icon>,
 
+    /// Original IconID beneath a custom override; absent remains absent.
+    #[cfg_attr(feature = "serialization", serde(skip_serializing_if = "Option::is_none"))]
+    pub(crate) builtin_icon: Option<usize>,
+
     /// foreground color for this entry
     pub foreground_color: Option<Color>,
 
@@ -110,6 +114,7 @@ impl Entry {
             times: Times::new(),
             custom_data: HashMap::new(),
             icon: None,
+            builtin_icon: None,
             foreground_color: None,
             background_color: None,
             override_url: None,
@@ -144,6 +149,15 @@ impl Entry {
     /// Get the icon of this entry, if it exists
     pub fn icon(&self) -> Option<&Icon> {
         self.icon.as_ref()
+    }
+
+    /// Get the raw built-in IconID, including one beneath a custom override.
+    pub fn icon_builtin(&self) -> Option<usize> {
+        match self.icon {
+            Some(Icon::BuiltIn(index)) => Some(index),
+            Some(Icon::Custom(_)) => self.builtin_icon,
+            None => None,
+        }
     }
 
     /// Get a field by name, taking care of unprotecting Protected values automatically
@@ -581,6 +595,7 @@ impl EntryMut<'_> {
         }
 
         self.icon = None;
+        self.builtin_icon = None;
     }
 
     /// Set a built-in icon for this entry by its ID, removing any existing icon.
@@ -589,11 +604,15 @@ impl EntryMut<'_> {
         self.icon = Some(Icon::BuiltIn(icon_id));
     }
 
-    /// Set a custom icon for this entry by its ID, removing any existing icon.
+    /// Set a custom icon override, retaining the raw built-in IconID.
     pub fn set_icon_custom(
         &mut self,
         custom_icon_id: CustomIconId,
     ) -> Result<(), CustomIconNotFoundError> {
+        if !self.database.custom_icons.contains_key(&custom_icon_id) {
+            return Err(CustomIconNotFoundError(custom_icon_id));
+        }
+        let builtin_icon = self.icon_builtin();
         self.set_icon_none();
 
         let id = self.id;
@@ -607,13 +626,26 @@ impl EntryMut<'_> {
         custom_icon.entries.insert((id, history_index));
 
         self.icon = Some(Icon::Custom(custom_icon_id));
+        self.builtin_icon = builtin_icon;
 
+        Ok(())
+    }
+
+    /// Restore a custom override and its independent raw built-in IconID.
+    pub fn set_icon_custom_with_builtin(
+        &mut self,
+        custom_icon_id: CustomIconId,
+        builtin_icon: Option<usize>,
+    ) -> Result<(), CustomIconNotFoundError> {
+        self.set_icon_custom(custom_icon_id)?;
+        self.builtin_icon = builtin_icon;
         Ok(())
     }
 
     /// Set a custom icon for this entry by providing the raw data, removing any existing icon.
     /// Returns a mutable reference to the newly created custom icon.
     pub fn set_icon_custom_new(&mut self, data: Vec<u8>) -> CustomIconMut<'_> {
+        let builtin_icon = self.icon_builtin();
         self.set_icon_none();
 
         let custom_icon_id = CustomIconId::new();
@@ -634,6 +666,7 @@ impl EntryMut<'_> {
         );
 
         self.icon = Some(Icon::Custom(custom_icon_id));
+        self.builtin_icon = builtin_icon;
 
         CustomIconMut::new(self.database, custom_icon_id)
     }
@@ -887,6 +920,7 @@ impl EntryTrack<'_> {
 
     /// Set a custom icon for this entry by providing the raw data, tracking changes. Returns a mutable reference to the newly created custom icon.
     pub fn set_icon_custom_new(&mut self, data: Vec<u8>) -> CustomIconMut<'_> {
+        let builtin_icon = self.icon_builtin();
         self.set_icon_none();
 
         let custom_icon_id = CustomIconId::new();
@@ -907,6 +941,7 @@ impl EntryTrack<'_> {
         );
 
         self.icon = Some(Icon::Custom(custom_icon_id));
+        self.builtin_icon = builtin_icon;
 
         CustomIconMut::new(self.database, custom_icon_id)
     }

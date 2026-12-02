@@ -110,6 +110,11 @@ impl Entry {
         } else {
             self.icon_id.map(crate::db::Icon::BuiltIn)
         };
+        target.builtin_icon = if matches!(target.icon, Some(crate::db::Icon::Custom(_))) {
+            self.icon_id
+        } else {
+            None
+        };
 
         target.foreground_color = self.foreground_color;
         target.background_color = self.background_color;
@@ -178,7 +183,7 @@ impl Entry {
         inner_encryptor: &mut dyn Cipher,
     ) -> Result<Self, CryptographyError> {
         let (icon_id, custom_icon_uuid) = match db.icon {
-            Some(crate::db::Icon::Custom(cid)) => (None, Some(UUID(cid.uuid()))),
+            Some(crate::db::Icon::Custom(cid)) => (db.icon_builtin(), Some(UUID(cid.uuid()))),
             Some(crate::db::Icon::BuiltIn(i)) => (Some(i), None),
             _ => (None, None),
         };

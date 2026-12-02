@@ -1,3 +1,10 @@
+Custom-icon183 development (unverified): only native scalar icon identity and
+raw-pair preservation change. Raw custom removal visits stored owned records
+iteratively without field reads/returns/logs; no UI consent, publication or
+tombstone guarantee comes from the dependency method. First-party command
+guards and complete nested/lease ownership remain independent; see
+docs/CUSTOM-ICON-FALLBACK.md. Verification is delegated.
+
 Entry-expiry176 development (unverified): explicit expiry edits use native
 history/candidate publication and lifetime/revision/writable/persistence guards.
 No renderer password read or auto-save. Complete source/rollback/interoperability

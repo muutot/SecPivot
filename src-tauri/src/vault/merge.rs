@@ -380,7 +380,8 @@ fn restore_bin(dest: &mut Database, bin: DetachedBin, original: &Database) -> Re
         match snap.group.icon() {
             Some(Icon::BuiltIn(index)) => group.set_icon_builtin(*index),
             Some(Icon::Custom(id)) => {
-                let _ = group.set_icon_custom(*id);
+                if let Some(index) = snap.group.icon_builtin() { group.set_icon_builtin(index); }
+                let _ = group.set_icon_custom_with_builtin(*id, snap.group.icon_builtin());
             }
             None => {}
         }
@@ -410,7 +411,8 @@ fn restore_bin(dest: &mut Database, bin: DetachedBin, original: &Database) -> Re
         match snap.entry.icon() {
             Some(Icon::BuiltIn(index)) => entry.set_icon_builtin(*index),
             Some(Icon::Custom(id)) => {
-                let _ = entry.set_icon_custom(*id);
+                if let Some(index) = snap.entry.icon_builtin() { entry.set_icon_builtin(index); }
+                let _ = entry.set_icon_custom_with_builtin(*id, snap.entry.icon_builtin());
             }
             None => {}
         }

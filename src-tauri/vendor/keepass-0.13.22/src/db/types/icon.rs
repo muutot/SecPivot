@@ -203,23 +203,25 @@ impl CustomIconMut<'_> {
     }
 
     /// Remove this custom icon from the database, and all references to it
-    pub fn remove(mut self) {
+    pub fn remove(self) {
         let id = self.id;
 
-        self.foreach_entry_mut(
-            |mut entry| {
-                if entry.icon == Some(Icon::Custom(id)) {
-                    entry.icon = None;
-                }
-            },
-            true,
-        );
-
-        self.foreach_group_mut(|mut group| {
-            if group.icon == Some(Icon::Custom(id)) {
-                group.icon = None;
+        // Stored history can be nested and the flat reverse index can be stale.
+        // Visit the owned records, leaving all other fields and history intact.
+        let mut pending: Vec<_> = self.database.entries.values_mut().collect();
+        while let Some(entry) = pending.pop() {
+            if entry.icon == Some(Icon::Custom(id)) {
+                entry.icon = entry.builtin_icon.take().map(Icon::BuiltIn);
             }
-        });
+            if let Some(history) = entry.history.as_mut() {
+                pending.extend(history.entries.iter_mut());
+            }
+        }
+        for group in self.database.groups.values_mut() {
+            if group.icon == Some(Icon::Custom(id)) {
+                group.icon = group.builtin_icon.take().map(Icon::BuiltIn);
+            }
+        }
 
         self.database.custom_icons.remove(&id);
     }

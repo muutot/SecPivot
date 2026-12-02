@@ -1,11 +1,12 @@
 diff --git a/src/crypt/kdf.rs b/src/crypt/kdf.rs
-index 9b251f88..10ba8d36 100644
 --- a/src/crypt/kdf.rs
 +++ b/src/crypt/kdf.rs
 @@ -1 +1 @@
 -use std::convert::TryInto;
 +use std::convert::{TryFrom, TryInto};
-@@ -16,0 +17,12 @@ pub(crate) trait Kdf {
+@@ -14,0 +15,12 @@
++}
++
 +impl crate::config::KdfConfig {
 +    /// Measure this KDF using synthetic key material, through the same transform
 +    /// used to open/save a KDBX file. No database or user credential is needed.
@@ -16,19 +17,18 @@ index 9b251f88..10ba8d36 100644
 +        std::hint::black_box(kdf.transform_key(std::hint::black_box(&key))?);
 +        Ok(start.elapsed())
 +    }
-+}
-+
-@@ -67,0 +80,3 @@ impl Kdf for Argon2Kdf {
+@@ -67,0 +80,3 @@
 +        let mem_cost =
 +            u32::try_from(self.memory / 1024).map_err(|_| argon2::Error::MemoryTooMuch)?;
 +        let time_cost = u32::try_from(self.iterations).map_err(|_| argon2::Error::TimeTooLarge)?;
-@@ -80 +95 @@ impl Kdf for Argon2Kdf {
+@@ -80 +95 @@
 -            mem_cost: (self.memory / 1024) as u32,
 +            mem_cost,
-@@ -82 +97 @@ impl Kdf for Argon2Kdf {
+@@ -82 +97 @@
 -            time_cost: self.iterations as u32,
 +            time_cost,
-@@ -101,0 +117,70 @@ mod tests {
+@@ -100,0 +116,70 @@
++
 +    #[test]
 +    fn secpivot_benchmark_executes_the_real_transform_and_propagates_invalid_costs() {
 +        for config in [
@@ -98,9 +98,7 @@ index 9b251f88..10ba8d36 100644
 +            ));
 +        }
 +    }
-+
 diff --git a/src/db/merge.rs b/src/db/merge.rs
-index 6a51294c..971cc393 100644
 --- a/src/db/merge.rs
 +++ b/src/db/merge.rs
 @@ -7 +7,4 @@
@@ -109,10 +107,10 @@ index 6a51294c..971cc393 100644
 +    collections::{HashMap, HashSet},
 +    ops::Deref,
 +};
-@@ -13 +16 @@ use crate::{
+@@ -13 +16 @@
 -    db::{CustomIconId, Entry, EntryId, Group, GroupId, GroupRef, History, MoveGroupError, Times},
 +    db::{CustomIconId, Entry, EntryId, Group, GroupId, History, MoveGroupError, Times},
-@@ -95,14 +98,7 @@ impl Database {
+@@ -95,14 +98,7 @@
 -/// Get the last update time (modification or location change) of a group, considering its entries and subgroups.
 -fn get_last_update(group: GroupRef<'_>) -> Option<NaiveDateTime> {
 -    let last_update = group.times.last_modification.or(group.times.location_changed);
@@ -134,16 +132,16 @@ index 6a51294c..971cc393 100644
 +        .last_modification
 +        .or(times.location_changed)
 +        .is_some_and(|update| deletion.is_none_or(|deleted| update > deleted))
-@@ -114 +110,5 @@ fn get_last_update(group: GroupRef<'_>) -> Option<NaiveDateTime> {
+@@ -114 +110,5 @@
 -fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
 +fn merge_groups(
 +    dest_db: &mut Database,
 +    source_db: &Database,
 +    log: &mut MergeLog,
 +) -> Result<(), MergeError> {
-@@ -119,0 +120 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -119,0 +120 @@
 +    let mut deletion_candidates = HashMap::new();
-@@ -126,24 +127,5 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -126,22 +127,21 @@
 -            // get the last modification time of the group in source.
 -            let source_last_update = get_last_update(source);
 -
@@ -166,14 +164,17 @@ index 6a51294c..971cc393 100644
 -                }
 -                (None, None) => {
 -                    // both times are blank - do not re-add the group
--                    continue;
--                }
 +            // Remember even an initially rejected ancestor: a surviving child
 +            // may require its shell, which can only be deleted if it ends empty.
 +            deletion_candidates.insert(id, *deletion_time);
 +            if !survives_deletion(*deletion_time, &source.times) {
 +                continue;
-@@ -155,0 +138,17 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
++            }
++        }
++
++        groups_to_add.insert(id);
++    }
++
 +    // A surviving entry needs its parent even when every group in its ancestry
 +    // predates deletion. The add stack below restores those ancestors once.
 +    for entry in source_db.iter_all_entries() {
@@ -184,27 +185,26 @@ index 6a51294c..971cc393 100644
 +        if dest_db.entry(entry.id()).is_none() {
 +            if let Some(deleted) = dest_db.deleted_objects.get(&entry.id().uuid()) {
 +                if !survives_deletion(*deleted, &entry.times) {
-+                    continue;
-+                }
-+            }
-+        }
+@@ -152,2 +152 @@
+-
+-        groups_to_add.insert(id);
 +        groups_to_add.insert(parent_id);
-+    }
-+
-@@ -185 +184,2 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -185 +184,2 @@
 -            #[allow(clippy::expect_used)] // id was selected from source_groups.difference(dest_groups)
 +            #[allow(clippy::expect_used)]
 +            // id was selected from source_groups.difference(dest_groups)
-@@ -198,0 +199 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -192,0 +193 @@
++            dest_group.builtin_icon = source.builtin_icon;
+@@ -198,0 +200 @@
 +            dest_group.previous_parent_group = source.previous_parent_group;
-@@ -217 +217,0 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -217 +218,0 @@
 -    let mut to_delete = Vec::new();
-@@ -219,4 +218,0 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -219,4 +219,0 @@
 -        #[allow(clippy::unwrap_used)] // id is guaranteed to exist
 -        let dest = dest_db.group_mut(id).unwrap();
 -
 -        // was the group deleted in source?
-@@ -224,16 +220 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -224,16 +221 @@
 -            let dest_last_updated = get_last_update(dest.as_ref());
 -            if let (Some(deletion_time), Some(dest_last_updated)) = (deletion_time, dest_last_updated) {
 -                // if the group was deleted and then later modified in dest, do not delete it
@@ -222,7 +222,7 @@ index 6a51294c..971cc393 100644
 -                event_type: MergeEventType::Deleted,
 -            });
 +            deletion_candidates.insert(id, *deletion_time);
-@@ -248,9 +229,3 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -248,9 +230,3 @@
 -    // perform all group deletions
 -    while let Some(id) = to_delete.pop() {
 -        if let Some(group) = dest_db.group_mut(id) {
@@ -235,30 +235,33 @@ index 6a51294c..971cc393 100644
 +    // Re-compute after additions. Keep candidate parents available for moves;
 +    // final empty-group deletion follows both entry and group relocation.
 +    let merged_groups = dest_db.groups.keys().cloned().collect::<HashSet<_>>();
-@@ -261 +236 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -261 +237 @@
 -    for &id in dest_groups.intersection(&source_groups) {
 +    for &id in merged_groups.intersection(&source_groups) {
-@@ -286 +261 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -286 +262 @@
 -                    if !dest_groups.contains(&parent_id) {
 +                    if !merged_groups.contains(&parent_id) {
-@@ -297 +272 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -297 +273 @@
 -                    moves.push((id, parent_id));
 +                    moves.push((id, parent_id, source.previous_parent_group));
-@@ -311,0 +287,4 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -311,0 +288,4 @@
 +        } else if source.times.location_changed > dest.times.location_changed {
 +            // A move away and back still supersedes an older third-device move.
 +            dest.times.location_changed = source.times.location_changed;
 +            dest.previous_parent_group = source.previous_parent_group;
-@@ -350 +329,4 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -348,0 +329 @@
++        dest.builtin_icon = source.builtin_icon;
+@@ -350 +331,4 @@
 -        dest.times.last_modification = source.times.last_modification.or(dest.times.last_modification);
 +        dest.times.last_modification = source
 +            .times
 +            .last_modification
 +            .or(dest.times.last_modification);
-@@ -364 +346 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -364 +348 @@
 -    for (group_id, parent_id) in moves {
 +    for (group_id, parent_id, previous_parent) in moves {
-@@ -367,0 +350,47 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -368 +352,49 @@
+-    }
 +        group.previous_parent_group = previous_parent;
 +    }
 +
@@ -306,69 +309,71 @@ index 6a51294c..971cc393 100644
 +            // A temporary source-only ancestor never became a merged object.
 +            discarded_groups.insert(id);
 +        }
-@@ -368,0 +398 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
++    }
 +    log.events.retain(|event| !matches!(event.target, MergeEventTarget::Group(id) if discarded_groups.contains(&id)));
-@@ -374 +404,5 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -374 +406,5 @@
 -fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
 +fn merge_entries(
 +    dest_db: &mut Database,
 +    source_db: &Database,
 +    log: &mut MergeLog,
 +) -> Result<(), MergeError> {
-@@ -426 +460,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -426 +462,2 @@
 -        #[allow(clippy::expect_used)] // id was selected from source_entries.difference(dest_entries)
 +        #[allow(clippy::expect_used)]
 +        // id was selected from source_entries.difference(dest_entries)
-@@ -451 +486,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -451 +488,2 @@
 -            if let (Some(deletion_time), Some(dest_update_time)) = (deletion_time, dest_update_time) {
 +            if let (Some(deletion_time), Some(dest_update_time)) = (deletion_time, dest_update_time)
 +            {
-@@ -494,0 +531 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -494,0 +533 @@
 +                        dest_entry.previous_parent_group = source_entry.previous_parent_group;
-@@ -508,0 +546,3 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -508,0 +548,3 @@
 +        } else if source_entry.times.location_changed > dest_entry.times.location_changed {
 +            dest_entry.times.location_changed = source_entry.times.location_changed;
 +            dest_entry.previous_parent_group = source_entry.previous_parent_group;
-@@ -538 +578,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -538 +580,2 @@
 -            log.warnings.push(format!("Source entry {} had no history.", id));
 +            log.warnings
 +                .push(format!("Source entry {} had no history.", id));
-@@ -549,4 +590 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -549,4 +592 @@
 -        let merged_location_timestamp = dest_entry
 -            .times
 -            .location_changed
 -            .or(source_entry.times.location_changed);
 +        let merged_location_timestamp = dest_entry.times.location_changed;
-@@ -592 +630,5 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -570,0 +611 @@
++            dest_entry.builtin_icon = source_entry.builtin_icon;
+@@ -592 +633,5 @@
 -fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result<History, MergeError> {
 +fn merge_history(
 +    dest: &History,
 +    source: &History,
 +    log: &mut MergeLog,
 +) -> Result<History, MergeError> {
-@@ -674 +716,5 @@ fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result
+@@ -674 +719,5 @@
 -fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
 +fn merge_icons(
 +    dest_db: &mut Database,
 +    source_db: &Database,
 +    log: &mut MergeLog,
 +) -> Result<(), MergeError> {
-@@ -676 +722,5 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
+@@ -676 +725,5 @@
 -    let source_icons = source_db.custom_icons.keys().cloned().collect::<HashSet<_>>();
 +    let source_icons = source_db
 +        .custom_icons
 +        .keys()
 +        .cloned()
 +        .collect::<HashSet<_>>();
-@@ -721 +771,2 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
+@@ -721 +774,2 @@
 -            if let (Some(deletion_time), Some(dest_last_modification)) = (deletion_time, dest_last_modification)
 +            if let (Some(deletion_time), Some(dest_last_modification)) =
 +                (deletion_time, dest_last_modification)
-@@ -796,0 +848 @@ fn have_groups_diverged(a: &Group, b: &Group) -> bool {
+@@ -796,0 +851 @@
 +    a.previous_parent_group = None;
-@@ -802,0 +855 @@ fn have_groups_diverged(a: &Group, b: &Group) -> bool {
+@@ -802,0 +858 @@
 +    b.previous_parent_group = None;
-@@ -809,11 +862 @@ fn have_entries_diverged(a: &Entry, b: &Entry) -> bool {
+@@ -809,11 +865 @@
 -    let new_times = Times::default();
 -
 -    let mut a = a.clone();
@@ -381,11 +386,12 @@ index 6a51294c..971cc393 100644
 -
 -    !a.eq(&b)
 +    !a.content_eq(b)
-@@ -830 +873,2 @@ mod merge_tests {
+@@ -830 +876,2 @@
 -    const ROOT_GROUP_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000001"));
 +    const ROOT_GROUP_ID: GroupId =
 +        GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000001"));
-@@ -837,0 +882,228 @@ mod merge_tests {
+@@ -836,0 +884,228 @@
++
 +    #[cfg(feature = "save_kdbx4")]
 +    fn secpivot_reopen(db: &Database) -> Database {
 +        let mut bytes = Vec::new();
@@ -613,19 +619,18 @@ index 6a51294c..971cc393 100644
 +            Some(GROUP2_ID)
 +        );
 +    }
-+
-@@ -1514 +1786,3 @@ mod merge_tests {
+@@ -1514 +1789,3 @@
 -        assert!(!destination_db.deleted_objects.contains_key(&new_entry_id.uuid()));
 +        assert!(!destination_db
 +            .deleted_objects
 +            .contains_key(&new_entry_id.uuid()));
-@@ -1653 +1927,4 @@ mod merge_tests {
+@@ -1653 +1930,4 @@
 -        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            entry.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1691,3 +1968,6 @@ mod merge_tests {
+@@ -1691,3 +1971,6 @@
 -        destination_db.entry_mut(ENTRY2_ID).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "entry2_modified_in_destination");
 -        });
@@ -635,13 +640,13 @@ index 6a51294c..971cc393 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "entry2_modified_in_destination");
 +            });
-@@ -1717 +1997,4 @@ mod merge_tests {
+@@ -1717 +2000,4 @@
 -        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            entry.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1720,2 +2003,8 @@ mod merge_tests {
+@@ -1720,2 +2006,8 @@
 -        assert_eq!(entry.get(fields::TITLE), Some("entry2_modified_in_destination"));
 -        assert_eq!(entry.times.last_modification, Some(entry_modified_timestamp));
 +        assert_eq!(
@@ -652,19 +657,19 @@ index 6a51294c..971cc393 100644
 +            entry.times.last_modification,
 +            Some(entry_modified_timestamp)
 +        );
-@@ -1779 +2068,4 @@ mod merge_tests {
+@@ -1779 +2071,4 @@
 -        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            entry.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1783 +2075,4 @@ mod merge_tests {
+@@ -1783 +2078,4 @@
 -        assert_eq!(entry.times.last_modification, Some(entry_modified_timestamp));
 +        assert_eq!(
 +            entry.times.last_modification,
 +            Some(entry_modified_timestamp)
 +        );
-@@ -1813,3 +2108,6 @@ mod merge_tests {
+@@ -1813,3 +2111,6 @@
 -        source_db.entry_mut(new_entry_id).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "new_entry_modified_in_source");
 -        });
@@ -674,19 +679,19 @@ index 6a51294c..971cc393 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "new_entry_modified_in_source");
 +            });
-@@ -1838 +2136,4 @@ mod merge_tests {
+@@ -1838 +2139,4 @@
 -        assert_eq!(entry.get(fields::TITLE), Some("new_entry_modified_in_source"));
 +        assert_eq!(
 +            entry.get(fields::TITLE),
 +            Some("new_entry_modified_in_source")
 +        );
-@@ -1899 +2200,4 @@ mod merge_tests {
+@@ -1899 +2203,4 @@
 -        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            group.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1914,3 +2218,6 @@ mod merge_tests {
+@@ -1914,3 +2221,6 @@
 -        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "entry1_updated");
 -        });
@@ -696,7 +701,7 @@ index 6a51294c..971cc393 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "entry1_updated");
 +            });
-@@ -1924 +2231,6 @@ mod merge_tests {
+@@ -1924 +2234,6 @@
 -        let merged_history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
 +        let merged_history = destination_db
 +            .entry(ENTRY1_ID)
@@ -704,7 +709,7 @@ index 6a51294c..971cc393 100644
 +            .history
 +            .clone()
 +            .unwrap();
-@@ -1965 +2277,6 @@ mod merge_tests {
+@@ -1965 +2280,6 @@
 -        let merged_history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
 +        let merged_history = destination_db
 +            .entry(ENTRY1_ID)
@@ -712,7 +717,7 @@ index 6a51294c..971cc393 100644
 +            .history
 +            .clone()
 +            .unwrap();
-@@ -1997,3 +2314,6 @@ mod merge_tests {
+@@ -1997,3 +2317,6 @@
 -        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "entry1_updated_from_destination");
 -        });
@@ -722,7 +727,7 @@ index 6a51294c..971cc393 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "entry1_updated_from_destination");
 +            });
-@@ -2049,3 +2369,6 @@ mod merge_tests {
+@@ -2049,3 +2372,6 @@
 -        source_db.group_mut(SUBGROUP1_ID).unwrap().edit_tracking(|g| {
 -            g.name = "subgroup1_updated_name".to_string();
 -        });
@@ -732,13 +737,13 @@ index 6a51294c..971cc393 100644
 +            .edit_tracking(|g| {
 +                g.name = "subgroup1_updated_name".to_string();
 +            });
-@@ -2187 +2510,4 @@ mod merge_tests {
+@@ -2187 +2513,4 @@
 -        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            group.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -2202,3 +2528,6 @@ mod merge_tests {
+@@ -2202,3 +2531,6 @@
 -        source_db.group_mut(SUBGROUP1_ID).unwrap().edit_tracking(|g| {
 -            g.name = "subgroup1_updated_name".to_string();
 -        });
@@ -748,13 +753,13 @@ index 6a51294c..971cc393 100644
 +            .edit_tracking(|g| {
 +                g.name = "subgroup1_updated_name".to_string();
 +            });
-@@ -2244 +2573,4 @@ mod merge_tests {
+@@ -2244 +2576,4 @@
 -        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            group.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -2282,2 +2614,10 @@ mod merge_tests {
+@@ -2282,2 +2617,10 @@
 -        source_db.group_mut(GROUP1_ID).unwrap().times.last_modification = None;
 -        source_db.group_mut(GROUP1_ID).unwrap().times.location_changed = None;
 +        source_db
@@ -767,7 +772,7 @@ index 6a51294c..971cc393 100644
 +            .unwrap()
 +            .times
 +            .location_changed = None;
-@@ -2325,2 +2665,10 @@ mod merge_tests {
+@@ -2325,2 +2668,10 @@
 -        source_db.entry_mut(ENTRY1_ID).unwrap().times.last_modification = None;
 -        source_db.entry_mut(ENTRY1_ID).unwrap().times.location_changed = None;
 +        source_db
@@ -781,17 +786,23 @@ index 6a51294c..971cc393 100644
 +            .times
 +            .location_changed = None;
 diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
-index 158f5df4..a6289a6f 100644
 --- a/src/db/types/entry.rs
 +++ b/src/db/types/entry.rs
-@@ -12,3 +12,3 @@ use crate::{
+@@ -12,3 +12,3 @@
 -        fields, Attachment, AttachmentId, AutoType, Color, CustomDataItem, CustomIcon, CustomIconId,
 -        CustomIconMut, CustomIconNotFoundError, CustomIconRef, GroupId, GroupMut, GroupRef, History, Icon,
 -        Times, Value,
 +        fields, Attachment, AttachmentId, AutoType, Color, CustomDataItem, CustomIcon,
 +        CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, GroupId, GroupMut,
 +        GroupRef, History, Icon, Times, Value,
-@@ -127,0 +128,16 @@ impl Entry {
+@@ -74,0 +75,4 @@
++
++    /// Original IconID beneath a custom override; absent remains absent.
++    #[cfg_attr(feature = "serialization", serde(skip_serializing_if = "Option::is_none"))]
++    pub(crate) builtin_icon: Option<usize>,
+@@ -112,0 +117 @@
++            builtin_icon: None,
+@@ -127,0 +133,16 @@
 +    /// Compare entry content without timestamps, history or current/previous
 +    /// parent locations. Expiration is part of Times and must be checked by
 +    /// callers that include it in their version identity.
@@ -808,20 +819,30 @@ index 158f5df4..a6289a6f 100644
 +        a == b
 +    }
 +
-@@ -279 +295,4 @@ impl EntryRef<'_> {
+@@ -130,0 +152,9 @@
++    }
++
++    /// Get the raw built-in IconID, including one beneath a custom override.
++    pub fn icon_builtin(&self) -> Option<usize> {
++        match self.icon {
++            Some(Icon::BuiltIn(index)) => Some(index),
++            Some(Icon::Custom(_)) => self.builtin_icon,
++            None => None,
++        }
+@@ -279 +309,4 @@
 -            (name.as_str(), AttachmentRef::new(self.database, attachment_id))
 +            (
 +                name.as_str(),
 +                AttachmentRef::new(self.database, attachment_id),
 +            )
-@@ -299 +318,5 @@ impl Deref for EntryRef<'_> {
+@@ -299 +332,5 @@
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found");
-@@ -385,0 +409,15 @@ impl EntryMut<'_> {
+@@ -385,0 +423,15 @@
 +        let retained_attachments: Vec<_> = historical
 +            .attachments
 +            .values()
@@ -837,15 +858,16 @@ index 158f5df4..a6289a6f 100644
 +                .or_default() += 1;
 +        }
 +
-@@ -389,0 +428 @@ impl EntryMut<'_> {
+@@ -390 +442,7 @@
+-        }
 +            retained_attachments,
-@@ -392,0 +432,5 @@ impl EntryMut<'_> {
++        }
++    }
++
 +    /// Refresh attachment ownership after directly rebuilding this entry's history.
 +    pub fn reindex_attachment_history(&mut self) {
 +        self.database.reindex_entry_attachments(self.id);
-+    }
-+
-@@ -427 +471,7 @@ impl EntryMut<'_> {
+@@ -427 +485,7 @@
 -        let attachments: Vec<AttachmentId> = self.attachments.values().copied().collect();
 +        let attachments: Vec<AttachmentId> = self
 +            .attachments
@@ -854,48 +876,48 @@ index 158f5df4..a6289a6f 100644
 +            .collect::<HashSet<_>>()
 +            .into_iter()
 +            .collect();
-@@ -434 +484,5 @@ impl EntryMut<'_> {
+@@ -434 +498,5 @@
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -437 +491,2 @@ impl EntryMut<'_> {
+@@ -437 +505,2 @@
 -        let entries: HashSet<(EntryId, Option<usize>)> = vec![(self.id, None)].into_iter().collect();
 +        let entries: HashSet<(EntryId, Option<usize>)> =
 +            vec![(self.id, self.history_index)].into_iter().collect();
-@@ -455,0 +511 @@ impl EntryMut<'_> {
+@@ -455,0 +525 @@
 +        let history_index = self.history_index;
-@@ -458,0 +515,4 @@ impl EntryMut<'_> {
+@@ -458,0 +529,4 @@
 +            let pinned = self
 +                .database
 +                .pending_history_attachments
 +                .contains_key(&attachment_id);
-@@ -460 +520,3 @@ impl EntryMut<'_> {
+@@ -460 +534,3 @@
 -                attachment.entries.retain(|&(entry_id, _)| entry_id != id);
 +                attachment
 +                    .entries
 +                    .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-@@ -463 +525 @@ impl EntryMut<'_> {
+@@ -463 +539 @@
 -                if attachment.entries.is_empty() {
 +                if attachment.entries.is_empty() && !pinned {
-@@ -474,0 +537 @@ impl EntryMut<'_> {
+@@ -474,0 +551 @@
 +        let history_index = self.history_index;
-@@ -487,0 +551,4 @@ impl EntryMut<'_> {
+@@ -487,0 +565,4 @@
 +        let pinned = self
 +            .database
 +            .pending_history_attachments
 +            .contains_key(&attachment_id);
-@@ -489 +556,3 @@ impl EntryMut<'_> {
+@@ -489 +570,3 @@
 -            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
 +            attachment
 +                .entries
 +                .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-@@ -492 +561 @@ impl EntryMut<'_> {
+@@ -492 +575 @@
 -            if attachment.entries.is_empty() {
 +            if attachment.entries.is_empty() && !pinned {
-@@ -506,3 +575,5 @@ impl EntryMut<'_> {
+@@ -506,3 +589,5 @@
 -                custom_icon.entries.retain(|&(entry_id, entry_history_index)| {
 -                    !(entry_id == id && entry_history_index == history_index)
 -                });
@@ -904,13 +926,40 @@ index 158f5df4..a6289a6f 100644
 +                    .retain(|&(entry_id, entry_history_index)| {
 +                        !(entry_id == id && entry_history_index == history_index)
 +                    });
-@@ -522 +593,4 @@ impl EntryMut<'_> {
+@@ -512,0 +598 @@
++        self.builtin_icon = None;
+@@ -521,2 +607,9 @@
+-    /// Set a custom icon for this entry by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
++    /// Set a custom icon override, retaining the raw built-in IconID.
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -626 +700,7 @@ impl EntryMut<'_> {
++        if !self.database.custom_icons.contains_key(&custom_icon_id) {
++            return Err(CustomIconNotFoundError(custom_icon_id));
++        }
++        let builtin_icon = self.icon_builtin();
+@@ -536 +629,13 @@
+-
++        self.builtin_icon = builtin_icon;
++
++        Ok(())
++    }
++
++    /// Restore a custom override and its independent raw built-in IconID.
++    pub fn set_icon_custom_with_builtin(
++        &mut self,
++        custom_icon_id: CustomIconId,
++        builtin_icon: Option<usize>,
++    ) -> Result<(), CustomIconNotFoundError> {
++        self.set_icon_custom(custom_icon_id)?;
++        self.builtin_icon = builtin_icon;
+@@ -542,0 +648 @@
++        let builtin_icon = self.icon_builtin();
+@@ -562,0 +669 @@
++        self.builtin_icon = builtin_icon;
+@@ -626 +733,7 @@
 -            if attachment.entries.is_empty() {
 +            let attachment_id = attachment.id();
 +            let leased = attachment
@@ -919,55 +968,60 @@ index 158f5df4..a6289a6f 100644
 +                .pending_history_attachments
 +                .contains_key(&attachment_id);
 +            if attachment.entries.is_empty() && !leased {
-@@ -631 +711,5 @@ impl EntryMut<'_> {
+@@ -631 +744,5 @@
 -        let entry = self.database.entries.remove(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .remove(&self.id)
 +            .expect("Entry not found");
-@@ -664 +748,5 @@ impl Deref for EntryMut<'_> {
+@@ -664 +781,5 @@
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found");
-@@ -680 +768,5 @@ impl DerefMut for EntryMut<'_> {
+@@ -680 +801,5 @@
 -        let entry = self.database.entries.get_mut(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found");
-@@ -698,0 +791 @@ pub struct EntryTrack<'a> {
+@@ -698,0 +824 @@
 +    retained_attachments: Vec<AttachmentId>,
-@@ -758 +851,5 @@ impl EntryTrack<'_> {
+@@ -758 +884,5 @@
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -781 +878,4 @@ impl EntryTrack<'_> {
+@@ -781 +911,4 @@
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -820 +920,4 @@ impl Deref for EntryTrack<'_> {
+@@ -789,0 +923 @@
++        let builtin_icon = self.icon_builtin();
+@@ -809,0 +944 @@
++        self.builtin_icon = builtin_icon;
+@@ -820 +955,4 @@
 -        self.database.entries.get(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found")
-@@ -827 +930,4 @@ impl DerefMut for EntryTrack<'_> {
+@@ -827 +965,4 @@
 -        self.database.entries.get_mut(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found")
-@@ -839,0 +946,39 @@ impl Drop for EntryTrack<'_> {
+@@ -838,0 +980,39 @@
++        }
 +        for attachment_id in &self.retained_attachments {
 +            if let Some(count) = self
 +                .database
@@ -1006,8 +1060,7 @@ index 158f5df4..a6289a6f 100644
 +            self.database
 +                .attachments
 +                .retain(|id, _| !released.contains(id) || owned.contains(id));
-+        }
-@@ -875 +1020,7 @@ mod tests {
+@@ -875 +1055,7 @@
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1016,25 +1069,25 @@ index 158f5df4..a6289a6f 100644
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -879 +1030,4 @@ mod tests {
+@@ -879 +1065,4 @@
 -        assert_eq!(db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(), "Entry 1");
 +        assert_eq!(
 +            db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(),
 +            "Entry 1"
 +        );
-@@ -885 +1039,4 @@ mod tests {
+@@ -885 +1074,4 @@
 -                crate::db::Value::unprotected(format!("modified_{}", e.get(fields::USERNAME).unwrap())),
 +                crate::db::Value::unprotected(format!(
 +                    "modified_{}",
 +                    e.get(fields::USERNAME).unwrap()
 +                )),
-@@ -888 +1045,4 @@ mod tests {
+@@ -888 +1080,4 @@
 -            e.add_attachment("Attachment 1", Value::protected(b"Attachment data".to_vec()));
 +            e.add_attachment(
 +                "Attachment 1",
 +                Value::protected(b"Attachment data".to_vec()),
 +            );
-@@ -894 +1054,7 @@ mod tests {
+@@ -894 +1089,7 @@
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1043,7 +1096,8 @@ index 158f5df4..a6289a6f 100644
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -926,0 +1093,212 @@ mod tests {
+@@ -927 +1128,213 @@
+-}
 +
 +    #[test]
 +    fn secpivot_shared_attachment_keeps_other_entry_and_history_alive() {
@@ -1256,51 +1310,97 @@ index 158f5df4..a6289a6f 100644
 +            );
 +        }
 +    }
++}
 diff --git a/src/db/types/group.rs b/src/db/types/group.rs
-index dda25271..69090405 100644
 --- a/src/db/types/group.rs
 +++ b/src/db/types/group.rs
-@@ -12,2 +12,2 @@ use crate::{
+@@ -12,2 +12,2 @@
 -        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Entry,
 -        EntryId, EntryMut, EntryRef, Icon, Times,
 +        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
 +        CustomIconRef, Entry, EntryId, EntryMut, EntryRef, Icon, Times,
-@@ -373 +373,4 @@ impl GroupMut<'_> {
+@@ -75,0 +76,4 @@
++
++    /// Original IconID beneath a custom override; absent remains absent.
++    #[cfg_attr(feature = "serialization", serde(skip_serializing_if = "Option::is_none"))]
++    pub(crate) builtin_icon: Option<usize>,
+@@ -120,0 +125 @@
++            builtin_icon: None,
+@@ -141,0 +147 @@
++            builtin_icon: None,
+@@ -167,0 +174,9 @@
++    }
++
++    /// Get the raw built-in IconID, including one beneath a custom override.
++    pub fn icon_builtin(&self) -> Option<usize> {
++        match self.icon {
++            Some(Icon::BuiltIn(index)) => Some(index),
++            Some(Icon::Custom(_)) => self.builtin_icon,
++            None => None,
++        }
+@@ -373 +388,4 @@
 -    pub fn add_entry_with_id(&mut self, id: EntryId) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
 +    pub fn add_entry_with_id(
 +        &mut self,
 +        id: EntryId,
 +    ) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
-@@ -404 +407,4 @@ impl GroupMut<'_> {
+@@ -404 +422,4 @@
 -    pub fn add_group_with_id(&mut self, id: GroupId) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
 +    pub fn add_group_with_id(
 +        &mut self,
 +        id: GroupId,
 +    ) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
-@@ -497 +503,4 @@ impl GroupMut<'_> {
+@@ -487,0 +509 @@
++        self.builtin_icon = None;
+@@ -496,2 +518,9 @@
+-    /// Set a custom icon for this group by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
++    /// Set a custom icon override, retaining the raw built-in IconID.
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -572 +581,2 @@ impl GroupMut<'_> {
++        if !self.database.custom_icons.contains_key(&custom_icon_id) {
++            return Err(CustomIconNotFoundError(custom_icon_id));
++        }
++        let builtin_icon = self.icon_builtin();
+@@ -510 +539,13 @@
+-
++        self.builtin_icon = builtin_icon;
++
++        Ok(())
++    }
++
++    /// Restore a custom override and its independent raw built-in IconID.
++    pub fn set_icon_custom_with_builtin(
++        &mut self,
++        custom_icon_id: CustomIconId,
++        builtin_icon: Option<usize>,
++    ) -> Result<(), CustomIconNotFoundError> {
++        self.set_icon_custom(custom_icon_id)?;
++        self.builtin_icon = builtin_icon;
+@@ -516,0 +558 @@
++        let builtin_icon = self.icon_builtin();
+@@ -535,0 +578 @@
++        self.builtin_icon = builtin_icon;
+@@ -572 +615,2 @@
 -        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that old_parent_id exists
 +        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 +        // we checked that old_parent_id exists
-@@ -577 +587,2 @@ impl GroupMut<'_> {
+@@ -577 +621,2 @@
 -        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that new_parent_id exists
 +        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 +        // we checked that new_parent_id exists
-@@ -721 +732 @@ impl GroupTrack<'_> {
+@@ -721 +766 @@
 -    pub fn remove(self) -> Result<(), CannotDeleteRootError> {
 +    pub fn remove(mut self) -> Result<(), CannotDeleteRootError> {
-@@ -750,2 +761,3 @@ impl GroupTrack<'_> {
+@@ -750,2 +795,3 @@
 -        // Finally, remove this group from the database and add to deleted groups
 -        self.database.groups.remove(&self.id);
 +        // Tracked recursion already recorded every descendant. Reuse raw final
 +        // cleanup for this group's icon back-reference and Meta UUID fields.
 +        self.as_mut().remove();
-@@ -779 +791,65 @@ impl DerefMut for GroupTrack<'_> {
+@@ -779 +825,65 @@
 -        self.database.groups.get_mut(&self.id).expect("Group not found")
 +        self.database
 +            .groups
@@ -1367,29 +1467,64 @@ index dda25271..69090405 100644
 +        let before = db.clone();
 +        assert!(db.root_mut().track_changes().remove().is_err());
 +        assert!(db == before);
-@@ -798 +874,5 @@ mod group_tests {
+@@ -798 +908,5 @@
 -        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
 +        let general_group_id = db
 +            .root_mut()
 +            .add_group()
 +            .edit(|g| g.name = "General".into())
 +            .id();
-@@ -838 +918,5 @@ mod group_tests {
+@@ -838 +952,5 @@
 -        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
 +        let general_group_id = db
 +            .root_mut()
 +            .add_group()
 +            .edit(|g| g.name = "General".into())
 +            .id();
+diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
+--- a/src/db/types/icon.rs
++++ b/src/db/types/icon.rs
+@@ -206 +206 @@
+-    pub fn remove(mut self) {
++    pub fn remove(self) {
+@@ -209,10 +209,12 @@
+-        self.foreach_entry_mut(
+-            |mut entry| {
+-                if entry.icon == Some(Icon::Custom(id)) {
+-                    entry.icon = None;
+-                }
+-            },
+-            true,
+-        );
+-
+-        self.foreach_group_mut(|mut group| {
++        // Stored history can be nested and the flat reverse index can be stale.
++        // Visit the owned records, leaving all other fields and history intact.
++        let mut pending: Vec<_> = self.database.entries.values_mut().collect();
++        while let Some(entry) = pending.pop() {
++            if entry.icon == Some(Icon::Custom(id)) {
++                entry.icon = entry.builtin_icon.take().map(Icon::BuiltIn);
++            }
++            if let Some(history) = entry.history.as_mut() {
++                pending.extend(history.entries.iter_mut());
++            }
++        }
++        for group in self.database.groups.values_mut() {
+@@ -220,3 +222,3 @@
+-                group.icon = None;
+-            }
+-        });
++                group.icon = group.builtin_icon.take().map(Icon::BuiltIn);
++            }
++        }
 diff --git a/src/db/types/meta.rs b/src/db/types/meta.rs
-index b6594f71..2601b52a 100644
 --- a/src/db/types/meta.rs
 +++ b/src/db/types/meta.rs
-@@ -47,0 +48,4 @@ pub struct Meta {
+@@ -46,0 +47,4 @@
++
 +    /// Whether the next database opening requires a one-time master-key change.
 +    /// Missing means the KeePass default (false); preserve explicit false too.
 +    pub master_key_change_force_once: Option<bool>,
-+
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
@@ -2965,48 +3100,58 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
-index a9a51497..d93d59bf 100644
 --- a/src/format/xml_db/entry.rs
 +++ b/src/format/xml_db/entry.rs
-@@ -36 +36,5 @@ pub struct Entry {
+@@ -36 +36,5 @@
 -    #[serde(default, rename = "CustomIconUUID", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        rename = "CustomIconUUID",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -39 +43,5 @@ pub struct Entry {
+@@ -39 +43,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -42 +50,5 @@ pub struct Entry {
+@@ -42 +50,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -53 +65,5 @@ pub struct Entry {
+@@ -53 +65,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -129 +145,3 @@ impl Entry {
+@@ -96,0 +113,5 @@
++        target.builtin_icon = if matches!(target.icon, Some(crate::db::Icon::Custom(_))) {
++            self.icon_id
++        } else {
++            None
++        };
+@@ -129 +150,3 @@
 -            target.history = Some(crate::db::History { entries: Vec::new() });
 +            target.history = Some(crate::db::History {
 +                entries: Vec::new(),
 +            });
-@@ -272,2 +290,2 @@ pub struct StringValue {
+@@ -163 +186 @@
+-            Some(crate::db::Icon::Custom(cid)) => (None, Some(UUID(cid.uuid()))),
++            Some(crate::db::Icon::Custom(cid)) => (db.icon_builtin(), Some(UUID(cid.uuid()))),
+@@ -272,2 +295,2 @@
 -        rename = "$value",
 -        with = "cs_opt_string",
 +        rename = "$text",
 +        deserialize_with = "deserialize_field_text",
-@@ -278,0 +297,9 @@ pub struct StringValue {
+@@ -276,0 +300,9 @@
++}
++
 +// A dedicated text field owns whitespace too; optional metadata's trim rule
 +// is not appropriate for entry values. The reader patch preserves blank events.
 +fn deserialize_field_text<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
@@ -3014,24 +3159,21 @@ index a9a51497..d93d59bf 100644
 +    D: serde::Deserializer<'de>,
 +{
 +    String::deserialize(deserializer).map(Some)
-+}
-+
-@@ -328 +355,5 @@ pub struct AutoType {
+@@ -328 +360,5 @@
 -    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_fromstr",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -331 +362,5 @@ pub struct AutoType {
+@@ -331 +367,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -422,0 +458,43 @@ mod tests {
-+    #[test]
+@@ -423,0 +464,43 @@
 +    fn secpivot_string_values_keep_whitespace_without_changing_optional_metadata() {
 +        for value in [
 +            " ",
@@ -3074,23 +3216,24 @@ index a9a51497..d93d59bf 100644
 +        assert_eq!(field.0.value.value.as_deref(), Some("IA=="));
 +    }
 +
-@@ -440 +518,2 @@ mod tests {
++    #[test]
+@@ -440 +523,2 @@
 -        let deserialized_protected: Test<StringField> = quick_xml::de::from_str(xml_protected).unwrap();
 +        let deserialized_protected: Test<StringField> =
 +            quick_xml::de::from_str(xml_protected).unwrap();
-@@ -442 +521,4 @@ mod tests {
+@@ -442 +526,4 @@
 -        assert_eq!(deserialized_protected.0.value.value.unwrap(), "cGFzc3dvcmQ=");
 +        assert_eq!(
 +            deserialized_protected.0.value.value.unwrap(),
 +            "cGFzc3dvcmQ="
 +        );
-@@ -574 +656,4 @@ mod tests {
+@@ -574 +661,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -577,2 +662,8 @@ mod tests {
+@@ -577,2 +667,8 @@
 -        assert_eq!(deserialized.0.foreground_color.unwrap().to_string(), "#FF0000");
 -        assert_eq!(deserialized.0.background_color.unwrap().to_string(), "#00FF00");
 +        assert_eq!(
@@ -3101,173 +3244,184 @@ index a9a51497..d93d59bf 100644
 +            deserialized.0.background_color.unwrap().to_string(),
 +            "#00FF00"
 +        );
-@@ -584 +675,5 @@ mod tests {
+@@ -584 +680,5 @@
 -            deserialized.0.string_fields[0].value.value.as_ref().unwrap(),
 +            deserialized.0.string_fields[0]
 +                .value
 +                .value
 +                .as_ref()
 +                .unwrap(),
+diff --git a/src/format/xml_db/group.rs b/src/format/xml_db/group.rs
+--- a/src/format/xml_db/group.rs
++++ b/src/format/xml_db/group.rs
+@@ -99,0 +100,5 @@
++        target.builtin_icon = if matches!(target.icon, Some(crate::db::Icon::Custom(_))) {
++            self.icon_id
++        } else {
++            None
++        };
+@@ -152 +157 @@
+-            Some(crate::db::Icon::Custom(cid)) => (None, Some(UUID(cid.uuid()))),
++            Some(crate::db::Icon::Custom(cid)) => (source.icon_builtin(), Some(UUID(cid.uuid()))),
 diff --git a/src/format/xml_db/meta.rs b/src/format/xml_db/meta.rs
-index e5916178..1a3d8441 100644
 --- a/src/format/xml_db/meta.rs
 +++ b/src/format/xml_db/meta.rs
-@@ -21 +21,5 @@ pub struct Meta {
+@@ -21 +21,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -24 +28,5 @@ pub struct Meta {
+@@ -24 +28,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -27 +35,5 @@ pub struct Meta {
+@@ -27 +35,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -30 +42,5 @@ pub struct Meta {
+@@ -30 +42,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -33 +49,5 @@ pub struct Meta {
+@@ -33 +49,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -52 +72,5 @@ pub struct Meta {
+@@ -52 +72,5 @@
 -    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_fromstr",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -55 +79,5 @@ pub struct Meta {
+@@ -55 +79,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -58 +86,5 @@ pub struct Meta {
+@@ -58 +86,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -61 +93,5 @@ pub struct Meta {
+@@ -61 +93,5 @@
 -    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_fromstr",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -64 +100,5 @@ pub struct Meta {
+@@ -64 +100,5 @@
 -    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_fromstr",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -66,0 +107,3 @@ pub struct Meta {
+@@ -65,0 +106,3 @@
++
 +    #[serde(default, with = "cs_opt_bool", skip_serializing_if = "Option::is_none")]
 +    master_key_change_force_once: Option<bool>,
+@@ -84 +127,5 @@
+-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_string",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -87 +134,5 @@
+-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_string",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -90 +141,5 @@
+-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_string",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -93 +148,5 @@
+-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_string",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -96 +155,5 @@
+-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_string",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -99 +162,5 @@
+-    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_fromstr",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -102 +169,5 @@
+-    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_fromstr",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -105 +176,5 @@
+-    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
++    #[serde(
++        default,
++        with = "cs_opt_string",
++        skip_serializing_if = "Option::is_none"
++    )]
+@@ -112,0 +188,8 @@
++}
 +
-@@ -84 +127,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_string",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -87 +134,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_string",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -90 +141,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_string",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -93 +148,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_string",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -96 +155,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_string",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -99 +162,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_fromstr",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -102 +169,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_fromstr",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -105 +176,5 @@ pub struct Meta {
--    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
-+    #[serde(
-+        default,
-+        with = "cs_opt_string",
-+        skip_serializing_if = "Option::is_none"
-+    )]
-@@ -114,0 +190,8 @@ pub struct Meta {
 +impl Meta {
 +    pub(crate) fn plaintext_custom_data(&mut self) {
 +        if let Some(data) = &mut self.custom_data {
 +            data.plaintext_strings();
 +        }
 +    }
-+}
-+
-@@ -131,0 +215 @@ impl From<Meta> for crate::db::Meta {
+@@ -131,0 +215 @@
 +            master_key_change_force_once: val.master_key_change_force_once,
-@@ -159 +243,4 @@ impl From<crate::db::Meta> for Meta {
+@@ -159 +243,4 @@
 -            database_description_changed: db.database_description_changed.as_ref().map(|t| (*t).into()),
 +            database_description_changed: db
 +                .database_description_changed
 +                .as_ref()
 +                .map(|t| (*t).into()),
-@@ -166,0 +254 @@ impl From<crate::db::Meta> for Meta {
+@@ -166,0 +254 @@
 +            master_key_change_force_once: db.master_key_change_force_once,
-@@ -173 +261,4 @@ impl From<crate::db::Meta> for Meta {
+@@ -173 +261,4 @@
 -            entry_templates_group_changed: db.entry_templates_group_changed.as_ref().map(|t| (*t).into()),
 +            entry_templates_group_changed: db
 +                .entry_templates_group_changed
 +                .as_ref()
 +                .map(|t| (*t).into()),
-@@ -248,0 +340,10 @@ impl CustomData {
+@@ -248,0 +340,10 @@
 +    pub(crate) fn plaintext_strings(&mut self) {
 +        for item in &mut self.items {
 +            if let CustomDataValue::Binary(bytes) = &mut item.value {
@@ -3278,70 +3432,70 @@ index e5916178..1a3d8441 100644
 +        }
 +    }
 +
-@@ -279 +380,2 @@ impl CustomData {
+@@ -279 +380,2 @@
 -                let last_modification_time = item.last_modification_time.as_ref().map(|t| (*t).into());
 +                let last_modification_time =
 +                    item.last_modification_time.as_ref().map(|t| (*t).into());
-@@ -304 +406,2 @@ impl From<HashMap<String, crate::db::CustomDataItem>> for CustomData {
+@@ -304 +406,2 @@
 -                let last_modification_time = item.last_modification_time.as_ref().map(|t| (*t).into());
 +                let last_modification_time =
 +                    item.last_modification_time.as_ref().map(|t| (*t).into());
-@@ -345 +448,5 @@ struct CustomDataItem {
+@@ -345 +448,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -591 +698,2 @@ mod tests {
+@@ -591 +698,2 @@
 -                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f,
-@@ -614 +722,4 @@ mod tests {
+@@ -614 +722,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -641,0 +753 @@ mod tests {
+@@ -641,0 +753 @@
 +            master_key_change_force_once: Some(true),
-@@ -652,2 +764,2 @@ mod tests {
+@@ -652,2 +764,2 @@
 -                        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 -                        0x0e, 0x0f,
 +                        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
 +                        0x0c, 0x0d, 0x0e, 0x0f,
-@@ -662 +774,2 @@ mod tests {
+@@ -662 +774,2 @@
 -                0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
 +                0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
 +                0x1e, 0x1f,
-@@ -668 +781,2 @@ mod tests {
+@@ -668 +781,2 @@
 -                0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f,
 +                0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d,
 +                0x2e, 0x2f,
-@@ -674 +788,2 @@ mod tests {
+@@ -674 +788,2 @@
 -                0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f,
 +                0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d,
 +                0x3e, 0x3f,
-@@ -677 +792,2 @@ mod tests {
+@@ -677 +792,2 @@
 -                0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f,
 +                0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d,
 +                0x4e, 0x4f,
-@@ -723 +839,3 @@ mod tests {
+@@ -723 +839,3 @@
 -        assert!(serialized.contains("<DatabaseNameChanged>2023-10-05T12:34:56Z</DatabaseNameChanged>"));
 +        assert!(
 +            serialized.contains("<DatabaseNameChanged>2023-10-05T12:34:56Z</DatabaseNameChanged>")
 +        );
-@@ -725 +843,2 @@ mod tests {
+@@ -725 +843,2 @@
 -        assert!(serialized.contains("<DatabaseDescriptionChanged>cKSw3A4AAAA=</DatabaseDescriptionChanged>"));
 +        assert!(serialized
 +            .contains("<DatabaseDescriptionChanged>cKSw3A4AAAA=</DatabaseDescriptionChanged>"));
-@@ -727 +846,2 @@ mod tests {
+@@ -727 +846,2 @@
 -        assert!(serialized.contains("<DefaultUserNameChanged>2023-10-05T12:34:56Z</DefaultUserNameChanged>"));
 +        assert!(serialized
 +            .contains("<DefaultUserNameChanged>2023-10-05T12:34:56Z</DefaultUserNameChanged>"));
-@@ -732,0 +853 @@ mod tests {
+@@ -732,0 +853 @@
 +        assert!(serialized.contains("<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce>"));
-@@ -738,4 +859,9 @@ mod tests {
+@@ -738,4 +859,9 @@
 -        assert!(serialized.contains("<EntryTemplatesGroup>ICEiIyQlJicoKSorLC0uLw==</EntryTemplatesGroup>"));
 -        assert!(serialized.contains("<EntryTemplatesGroupChanged>cKSw3A4AAAA=</EntryTemplatesGroupChanged>"));
 -        assert!(serialized.contains("<LastSelectedGroup>MDEyMzQ1Njc4OTo7PD0+Pw==</LastSelectedGroup>"));
@@ -3355,14 +3509,16 @@ index e5916178..1a3d8441 100644
 +        );
 +        assert!(serialized
 +            .contains("<LastTopVisibleGroup>QEFCQ0RFRkdISUpLTE1OTw==</LastTopVisibleGroup>"));
-@@ -746,2 +872,4 @@ mod tests {
+@@ -746,2 +872,4 @@
 -        assert!(serialized.contains(r#"<Binary ID="0" Compressed="False" Protected="False">AQIDBAU=</Binary>"#));
 -        assert!(serialized.contains(r#"<Binary ID="1" Compressed="True" Protected="True">ChQeKDI=</Binary>"#));
 +        assert!(serialized
 +            .contains(r#"<Binary ID="0" Compressed="False" Protected="False">AQIDBAU=</Binary>"#));
 +        assert!(serialized
 +            .contains(r#"<Binary ID="1" Compressed="True" Protected="True">ChQeKDI=</Binary>"#));
-@@ -750,0 +879,23 @@ mod tests {
+@@ -748,0 +877,23 @@
++    }
++
 +    #[test]
 +    #[cfg(feature = "save_kdbx4")]
 +    fn secpivot_master_key_change_force_once_round_trips_values() {
@@ -3384,33 +3540,31 @@ index e5916178..1a3d8441 100644
 +                assert!(!serialized.contains("MasterKeyChangeForceOnce"));
 +            }
 +        }
-+    }
-+
-@@ -842 +993,4 @@ mod tests {
+@@ -842 +993,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -848 +1002,4 @@ mod tests {
+@@ -848 +1002,4 @@
 -            &[0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f]
 +            &[
 +                0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
 +                0x1e, 0x1f
 +            ]
-@@ -856 +1013,4 @@ mod tests {
+@@ -856 +1013,4 @@
 -            &[0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f]
 +            &[
 +                0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d,
 +                0x2e, 0x2f
 +            ]
-@@ -864 +1024,4 @@ mod tests {
+@@ -864 +1024,4 @@
 -            &[0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f]
 +            &[
 +                0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d,
 +                0x3e, 0x3f
 +            ]
-@@ -868 +1031,4 @@ mod tests {
+@@ -868 +1031,4 @@
 -            &[0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f]
 +            &[
 +                0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d,
@@ -3974,12 +4128,11 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
 +            .unwrap();
 diff --git a/src/format/xml_db/timestamp.rs b/src/format/xml_db/timestamp.rs
-index 7fb8ce2c..54f270c4 100644
 --- a/src/format/xml_db/timestamp.rs
 +++ b/src/format/xml_db/timestamp.rs
-@@ -3,0 +4 @@ use serde::{Deserialize, Serialize, Serializer};
+@@ -3,0 +4 @@
 +use std::convert::TryInto;
-@@ -69,5 +70,7 @@ impl<'de> Deserialize<'de> for Timestamp {
+@@ -69,5 +70,7 @@
 -                // Cast the decoded base64 Vec into the array expected by i64::from_le_bytes
 -                let mut a: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
 -                #[allow(clippy::indexing_slicing)] // v is guaranteed to be at least 8 bytes long
@@ -3992,7 +4145,7 @@ index 7fb8ce2c..54f270c4 100644
 +                let ndt = chrono::Duration::try_seconds(i64::from_le_bytes(a))
 +                    .and_then(|duration| get_epoch_baseline().checked_add_signed(duration))
 +                    .ok_or_else(|| serde::de::Error::custom("KDBX timestamp is out of range"))?;
-@@ -109,0 +113,125 @@ mod tests {
+@@ -109,0 +113,125 @@
 +    fn decode_text(text: String) -> Result<Timestamp, serde::de::value::Error> {
 +        Timestamp::deserialize(serde::de::value::StringDeserializer::new(text))
 +    }
@@ -4118,7 +4271,7 @@ index 7fb8ce2c..54f270c4 100644
 +        );
 +    }
 +
-@@ -139 +267,2 @@ mod tests {
+@@ -139 +267,2 @@
 -            time: NaiveDateTime::parse_from_str("2023-10-05T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +            time: NaiveDateTime::parse_from_str("2023-10-05T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                .unwrap(),

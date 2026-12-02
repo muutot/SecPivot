@@ -1,4 +1,10 @@
-# Entry quick edit176–182 (development, unverified)
+# Entry quick edit176–183 (development, unverified)
+
+183 adds native dormant built-in preservation under custom icons across modeled
+XML/current/history/groups, setters, merge/restore/exchange and raw custom
+removal. See docs/CUSTOM-ICON-FALLBACK.md for the exact changed APIs,12-file
+vendor scope and pending proof/ownership/management boundaries. It belongs to
+the next development batch, after the frozen166–182 verification scope.
 
 182 connects Quick Edit/Icon to an independently keyed EntryIconDialog and
 setEntriesIcon. The first captured selected entry supplies the initial effective
@@ -30,8 +36,9 @@ same effective icon is inert, including absent native icon already displaying
 default0. Actual changes use one complete history version/limits and candidate
 publication with native icon setters; custom blobs are not uploaded/replaced or
 deleted. Service copies the nested scalar selection before async admission.
-The current native model stores one effective Icon enum; it cannot preserve an
-independent dormant built-in fallback underneath a custom UUID. Icon management
+At181 the native model stored one effective Icon enum and could not preserve an
+independent dormant built-in fallback underneath a custom UUID;183 adds this
+preservation as unverified development. Icon management
 (import/delete/rename) and complete reverse history-reference semantics remain
 open, as do native saved round trips/rollback and official/actual UI evidence.
 
