@@ -142,7 +142,7 @@
       target.focus({ preventScroll: true });
       if (document.activeElement !== target) return;
       // Reveal only within this modal, preserving the underlying editor/viewport scroll.
-      const scroller = target.closest<HTMLElement>(".modal-shell--scrollable");
+      const scroller = target.closest<HTMLElement>("[data-modal-scroll-region]");
       if (!scroller) return;
       const targetRect = target.getBoundingClientRect();
       const scrollerRect = scroller.getBoundingClientRect();

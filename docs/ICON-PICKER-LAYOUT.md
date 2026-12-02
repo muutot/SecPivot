@@ -10,12 +10,16 @@ three-digit custom-icon positions, even though the accepted catalog permits
 After the existing tick, the keyboard handler still checks busy state, request
 identity, connected grid and original focus ownership. It additionally rejects
 a missing or disabled target and verifies that focus actually moved. It then
-locates only that target's nearest modal-shell--scrollable ancestor and adjusts
+locates only that target's nearest [data-modal-scroll-region] ancestor and adjusts
 its scrollTop only when the target exceeds the visible vertical bounds. Bounds
 include clientTop/clientHeight and the existing eight-pixel reveal padding,
 leaving room for the shared normal/forced-color focus outline. This keeps the
 underlying property editor and page scroll positions intact. There is no global
 scrollIntoView call, smooth animation, extra timer or asynchronous ownership.
+The213 shared ModalShell continuation places that marker on its normal scrolling
+body, retaining the header/actions and an outer short-window overflow fallback.
+The same logical change updates this selector so keyboard reveal uses the actual
+owning body; see MODAL-SHELL-LAYOUT.md. Existing guards/padding remain.
 
 Grid columns now retain the existing 44px floor while also reserving the
 existing 16px icon, 4px internal gap, 8px horizontal padding and 2px border

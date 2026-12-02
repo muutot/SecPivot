@@ -1,3 +1,10 @@
+Modal-shell213 (development, unverified): shared scrollable dialogs keep normal
+content overflow in the marked body while header/actions retain natural heights.
+Outer overflow handles very short windows; short content does not fill the cap.
+Existing compact metrics, wrapping actions and focus/Escape behavior remain.
+Icon keyboard reveal uses the owning marked body. Combined actual component/
+theme/short-window acceptance is delegated; see docs/MODAL-SHELL-LAYOUT.md.
+
 Group-properties212 (development, unverified): actual UUID adds readonly Hex /
 Base64 display in the existing full-width field pattern. One multiline mono
 TextField keeps both representations selectable; no new control or setting.

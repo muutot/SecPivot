@@ -159,7 +159,15 @@
       {/if}
     </div>
 
-    {#if children}<div class="modal-shell__body">{@render children()}</div>{/if}
+    {#if children}
+      <div
+        class="modal-shell__body"
+        class:modal-shell__body--scrollable={scrollable}
+        data-modal-scroll-region={scrollable ? "true" : undefined}
+      >
+        {@render children()}
+      </div>
+    {/if}
     {#if actions}<footer class="modal-actions">{@render actions()}</footer>{/if}
   </div>
 </div>
@@ -221,9 +229,16 @@
 
   .modal-shell--scrollable {
     max-height: calc(100% - 48px);
+    /* Keep every region reachable if the title and wrapped actions alone
+       exceed the viewport; ordinary long content scrolls inside the body. */
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-color) transparent;
+  }
+
+  .modal-shell--scrollable > .modal-shell__head,
+  .modal-shell--scrollable > .modal-actions {
+    flex: 0 0 auto;
   }
 
   .modal-shell__head {
@@ -277,6 +292,21 @@
 
   .modal-shell__body {
     min-width: 0;
+  }
+
+  .modal-shell__body--scrollable {
+    flex: 0 1 auto;
+    /* One existing 30px control plus the 8px reveal space at either end.
+       The outer fallback scrolls before chrome can collapse this region. */
+    min-height: 46px;
+    /* Preserve caller coordinates while leaving space for focus outlines
+       outside controls, including the shared forced-colors outline. */
+    margin: -8px;
+    padding: 8px;
+    overflow: auto;
+    scroll-padding-block: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-color) transparent;
   }
 
   .modal-actions {

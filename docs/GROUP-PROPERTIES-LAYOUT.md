@@ -26,19 +26,21 @@ TextField, RadioGroup, Button, settings-label and settings-note retain shared
 control chrome, theme variables, typography and focus styles. Local CSS owns
 only the field grid, wrapping, spacing and label alignment; it does not target
 the internals of a child component or introduce a token, font, palette, new
-control size or modal surface. Shared settings-row and ModalShell are unchanged.
+control size or modal surface. Shared settings-row remains; the213 shared
+ModalShell continuation below updates scroll ownership for all callers.
 
 The initial offer, draft construction, tab retention, patch validation, saving,
 source ownership, preview requests, nested icon picker identity and guarded
 Apply/Cancel/Escape behavior are unchanged. This layout adds no persistence or
 native command. Custom data is a separate contract/UI continuation.
 
-ModalShell.scrollable currently scrolls the whole shell, including its footer.
-This editor keeps the canonical actions snippet and does not add a parallel
-footer or a fixed-height body that could clip controls on short screens. The
-sole batch verifier must confirm that users can scroll and Tab to both actions
-with long content and short viewports. A shared fixed-footer capability would
-require a separate ModalShell change.
+The213 shared ModalShell continuation makes normal long content scroll inside
+its marked body, preserving the header and canonical actions' natural height.
+The existing outer scroll remains a fallback when chrome/minimum body/actions
+cannot fit in a very short window. This editor retains its canonical actions
+snippet; no separate footer is added. The sole verifier must confirm ordinary
+body scrolling, short-window fallback and Tab reachability on assembled sources;
+see MODAL-SHELL-LAYOUT.md. The readonly211 mode and UUID212 views share this body.
 
 Only source review and git diff --check were performed here; no product check,
 build, formatter or rendered verification was run. The designated batch verifier

@@ -1,3 +1,12 @@
+Modal-shell213 layout gate (development, unverified): scrollable body owns normal
+overflow with natural nonshrinking header/actions and existing outer fallback.
+Existing8px reveal padding/-8px margins preserve content coordinates/focus rings;
+46px minimum derives from30px control plus16px padding. Thin scrollbars reuse
+--scrollbar-color. data-modal-scroll-region marks only the actual body, and
+EntryIconDialog reveals its nearest marked region. Non-scrollable layout and
+focus/Escape scripts remain. Actual short-window/theme/nested/focus acceptance
+is delegated; see docs/MODAL-SHELL-LAYOUT.md.
+
 Group-properties212 theme gate (development, unverified): canonical UUID remains
 in its existing row; uppercase Hex and Base64 share one full-width readonly mono
 TextField with two lines. Existing property-field/label/spacing is reused; no
@@ -1028,6 +1037,14 @@ close button, optional scroll behavior, and the `.modal-actions` footer that
 hosts `<Button>` templates from the caller's `actions` snippet. Dialogs supply
 only their body/action snippets; do not reintroduce parallel modal surfaces,
 header/icon blocks, or footer layouts.
+
+Scrollable bodies own ordinary overflow with data-modal-scroll-region,8px focus
+padding and natural header/actions heights. The outer surface retains overflow
+as a very-short-window fallback; the body has a46px control/reveal minimum and
+short content does not stretch to the height cap. Consumers needing guarded
+programmatic reveal locate the nearest marked body. Non-scrollable callers
+retain their existing layout. The213 actual-component gate is delegated;
+see docs/MODAL-SHELL-LAYOUT.md.
 
 The shared footer wraps complete actions onto right-aligned rows when localized
 labels exceed the available width, retaining the existing 8px gap and Button

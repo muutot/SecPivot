@@ -1,3 +1,9 @@
+Modal-shell213 layout development gives scrollable content an independent body
+region, retaining header/actions and outer overflow for very short windows.
+Existing focus padding and themed scrollbars remain; icon keyboard reveal uses
+the marked owning body. Final combined theme/short-window/nested/focus acceptance
+queues after197–209; see docs/MODAL-SHELL-LAYOUT.md. No broad TODO is checked.
+
 Group-properties212 development displays the actual group UUID as uppercase
 32-digit Hex and16-byte Base64 alongside its canonical identity. Both are
 readonly/selectable and never enter patches; encoding follows literal UUID
