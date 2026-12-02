@@ -1,3 +1,8 @@
+Entry-expiry177 theme gate (development, unverified): Quick Edit uses shared
+nested MenuItem rows with existing clock/edit icons and viewport/access keys.
+No CSS/token/font/dimension is introduced; actual locale/theme/narrow/keyboard
+evidence is delegated. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-tags175 theme gate (development, unverified): EntryTagDialog composes
 existing small/scrollable ModalShell, TextField invalid ring, Button and
 settings-row/label/note/warn markup. No CSS/token/font/dimension is introduced;

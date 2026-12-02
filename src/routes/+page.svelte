@@ -96,6 +96,7 @@
     EntryInput,
     EntryPatch,
     EntryTagOperation,
+    EntryExpiryAction,
     EntryFlags,
     EntryAutoTypeConfig,
     ImportRow,
@@ -278,6 +279,7 @@
   };
   let entryTagDraft = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryTagTarget = $state.raw<EntryTagTarget | null>(null);
+  let pendingEntryQuickEditTarget = $state.raw<EntryTagTarget | null>(null);
   $effect(() => {
     const draft = entryTagDraft;
     if (draft && !entryTagTargetCurrent(draft)) entryTagDraft = null;
@@ -599,6 +601,7 @@
       duplicationDraft = null;
       entryTagDraft = null;
       pendingEntryTagTarget = null;
+      pendingEntryQuickEditTarget = null;
       autotypePick = null;
       faviconDialog = null;
       remoteConflict = null;
@@ -2317,6 +2320,7 @@
       duplicationDraft ||
       entryTagDraft ||
       pendingEntryTagTarget ||
+      pendingEntryQuickEditTarget ||
       entryMenu ||
       blankMenu ||
       toolbarMenu !== null ||
@@ -2519,6 +2523,32 @@
     }
     const action = resolveEntryTagAction(entryTagModel(captured), id);
     if (action) void runEntryTagMutation(captured, [action.name], action.operation);
+  }
+
+  async function runEntryExpiryMutation(target: EntryTagTarget, action: EntryExpiryAction): Promise<void> {
+    if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
+    const captured = { ...target, uuids: [...target.uuids] };
+    pendingEntryQuickEditTarget = captured;
+    const ownedOperation = busyOperations.begin();
+    busy = true;
+    try {
+      const result = await vault.callInSession(captured.view.sessionId, () =>
+        vault.setEntriesExpiry(captured.uuids, action, captured.revision,
+          () => pendingEntryQuickEditTarget === captured && entryTagTargetCurrent(captured)
+            && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending()),
+      );
+      if (pendingEntryQuickEditTarget !== captured || !entryTagOwnerCurrent(captured)) return;
+      const selected = selection.selectedEntry?.uuid;
+      if (selected) selection.selectedEntry = findEntryByUuid(result.state, selected);
+      flash(t(settings.general.language, result.changed ? "entryQuickEdit.done" : "entryQuickEdit.unchanged",
+        { count: result.changed }));
+    } catch (error) {
+      if (pendingEntryQuickEditTarget === captured && entryTagOwnerCurrent(captured))
+        flash(t(settings.general.language, "entryQuickEdit.failed", { e: String(error) }), "error");
+    } finally {
+      if (pendingEntryQuickEditTarget === captured) pendingEntryQuickEditTarget = null;
+      if (entryTagOwnerCurrent(captured) && busyOperations.isCurrent(ownedOperation)) busy = false;
+    }
   }
 
   async function runEntryTagMutation(
@@ -3018,6 +3048,7 @@
       selectedCount: entryMenu?.uuids.length ?? selection.selectedUuids.size,
       tagMenu: entryMenu ? entryTagModel(entryMenu) : null,
       canEditTags: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
+      canQuickEdit: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canAutoType:
         isTauriRuntime() &&
@@ -3088,6 +3119,10 @@
   );
 
   function handleEntryMenuAction(id: string, entry: VaultEntry, tagTarget?: EntryTagTarget): void {
+    if (id === "entry-expire-now" || id === "entry-expire-never") {
+      if (tagTarget) void runEntryExpiryMutation(tagTarget, id === "entry-expire-now" ? "now" : "never");
+      return;
+    }
     if (id.startsWith("entry-tag-") && tagTarget) {
       handleEntryTagMenuAction(id, tagTarget);
       return;

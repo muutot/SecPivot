@@ -3,6 +3,12 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "entryQuickEdit.menu": "快速编辑",
+  "entryQuickEdit.expireNow": "立即过期",
+  "entryQuickEdit.expireNever": "永不过期",
+  "entryQuickEdit.done": "已修改 {count} 个条目；请保存数据库以保留修改。",
+  "entryQuickEdit.unchanged": "所选条目无需变更。",
+  "entryQuickEdit.failed": "条目修改失败：{e}",
   "entryTags.menu": "标签",
   "entryTags.add": "添加标签",
   "entryTags.remove": "移除标签",

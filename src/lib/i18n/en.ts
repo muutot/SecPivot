@@ -5,6 +5,12 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "entryQuickEdit.menu": "Quick edit",
+  "entryQuickEdit.expireNow": "Expire now",
+  "entryQuickEdit.expireNever": "Never expire",
+  "entryQuickEdit.done": "Updated {count} entries. Save the database to keep the changes.",
+  "entryQuickEdit.unchanged": "The selected entries need no changes.",
+  "entryQuickEdit.failed": "Could not update entries: {e}",
   "entryTags.menu": "Tags",
   "entryTags.add": "Add tag",
   "entryTags.remove": "Remove tag",

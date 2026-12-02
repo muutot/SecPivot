@@ -1,5 +1,13 @@
 # Entry quick edit176–177 (development, unverified)
 
+177 connects shared Quick Edit menu rows for Expire Now and Never Expire, with
+desktop/writable/busy/reload/close/source guards. Menu-open UUIDs, revision,
+view and epoch are copied into one raw operation owner before any async work.
+Current result metadata refreshes selection and reports changed/no-op distinctly;
+old callbacks/finally cannot affect a newer tab or operation. Existing clock/edit
+icons, MenuItem/access keys and all theme/viewport metrics are reused; no CSS
+or app preference is added. Native and actual-component verification is pending.
+
 Pinned KeePass 2.59 MainForm_Functions.SetSelectedEntryExpiry captures UTC minus
 one second. Expire Now explicitly backs up and touches every selected entry,
 including already expired entries. Never Expire skips records already disabled,

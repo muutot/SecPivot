@@ -29,6 +29,7 @@ export type EntryMenuInput = {
   /** Refuse duplication for readonly or busy sessions. */
   canDuplicate?: boolean;
   canEditTags?: boolean;
+  canQuickEdit?: boolean;
   tagMenu?: EntryTagMenuModel | null;
   canAutoType?: boolean;
   canAutoTypeHotp?: boolean;
@@ -45,6 +46,7 @@ export function buildEntryMenuItems({
   isDesktop,
   canDuplicate = true,
   canEditTags = false,
+  canQuickEdit = false,
   tagMenu = null,
   canAutoType = isDesktop,
   canAutoTypeHotp = canAutoType,
@@ -75,6 +77,14 @@ export function buildEntryMenuItems({
         ]
       : []),
     { id: "edit", label: t(locale, "menu.editEntry"), icon: "edit" },
+    {
+      id: "entry-quick-edit", label: t(locale, "entryQuickEdit.menu"), icon: "edit",
+      disabled: !canQuickEdit,
+      children: [
+        { id: "entry-expire-now", label: t(locale, "entryQuickEdit.expireNow"), icon: "clock", disabled: !canQuickEdit },
+        { id: "entry-expire-never", label: t(locale, "entryQuickEdit.expireNever"), icon: "clock", disabled: !canQuickEdit },
+      ],
+    },
     {
       id: "entry-tags", label: t(locale, "entryTags.menu"), icon: "filter",
       disabled: !canEditTags,
