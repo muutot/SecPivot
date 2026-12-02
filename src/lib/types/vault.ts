@@ -590,6 +590,12 @@ export interface EntryPatch {
   tags?: string;
 }
 
+export type EntryTagOperation = "add" | "remove";
+export interface EntryTagResult {
+  changed: number;
+  state: VaultState;
+}
+
 /** Flags updated separately from stored fields (see `update_entry_flags`):
  *  `overrideUrl` absent = keep, empty string = clear, non-empty = set;
  *  `qualityCheck` absent = keep, present = set. */

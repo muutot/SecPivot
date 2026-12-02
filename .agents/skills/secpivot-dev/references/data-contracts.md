@@ -1,3 +1,11 @@
+Entry-tags173 development (unverified): entry_tag_offer(sessionId,
+expectedRevision) returns token/revision; mutate_entry_tags takes explicit
+sessionId, copied uuids/tags, add/remove, expectedRevision and token. Replies
+contain changed count and public VaultState only. Native persistence/worker
+ownership and effective-change history publication remain source-bound;
+service refuses stale epoch/view admission around offer/strict config flush.
+See docs/ENTRY-TAG-MENU.md; final batch checks are delegated.
+
 History-retention172 development (unverified): serialize.rs count/size retention
 and single-version deletion now use History::retain_indices instead of cloning
 and rebuilding snapshots with add_entry. Retained bodies/order/nesting remain

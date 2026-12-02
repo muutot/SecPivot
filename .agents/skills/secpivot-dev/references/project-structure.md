@@ -1,3 +1,9 @@
+Entry-tags173 development (unverified): vault/entry_tags.rs owns literal native
+own-tag planning, history and candidate publication; commands/entry_tags.rs
+owns explicit source offers and persistence-retaining worker dispatch.
+services/vault.ts owns copied metadata/epoch/config-flush guards. See
+docs/ENTRY-TAG-MENU.md; final combined verification is delegated.
+
 History-retention172 development (unverified): serialize.rs count/size retention
 and single-version deletion now use History::retain_indices instead of cloning
 and rebuilding snapshots with add_entry. Retained bodies/order/nesting remain

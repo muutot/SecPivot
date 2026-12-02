@@ -32,6 +32,8 @@ import type {
   BitwardenUriSettings,
   BitwardenImportResult,
   EntryPatch,
+  EntryTagOperation,
+  EntryTagResult,
   AttachmentInput,
   EntryFlags,
   EntryAutoTypeConfig,
@@ -229,6 +231,10 @@ interface VaultStore {
   updateEntry: (uuid: string, input: EntryInput) => Promise<VaultState>;
   updateEntryFlags: (uuid: string, flags: EntryFlags) => Promise<VaultState>;
   updateEntries: (uuids: string[], patch: EntryPatch) => Promise<VaultState>;
+  mutateEntryTags: (
+    uuids: string[], tags: string[], operation: EntryTagOperation,
+    revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryTagResult>;
   deleteEntry: (uuid: string, permanent?: boolean) => Promise<VaultState>;
   deleteEntries: (uuids: string[], permanent?: boolean) => Promise<VaultState>;
   moveEntry: (uuid: string, groupUuid: string) => Promise<VaultState>;
@@ -1817,6 +1823,35 @@ export const vault: VaultStore = {
     });
     state.set(applyBackendState(result));
     return result;
+  },
+
+  async mutateEntryTags(
+    uuids: string[], tags: string[], operation: EntryTagOperation,
+    revision: number, whenCurrent?: () => boolean,
+  ): Promise<EntryTagResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const targets = [...uuids];
+    const names = [...tags];
+    if (!Number.isSafeInteger(revision) || revision < 0 || targets.length > 10_000
+      || names.length > 128 || names.some((tag) => typeof tag !== "string" || !tag
+        || tag.length > 4096 || tag.includes("\0"))
+      || !["add", "remove"].includes(operation)) throw new Error("TAG_MUTATION_CANCELLED");
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("TAG_MUTATION_CANCELLED");
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_tag_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || offer.revision !== revision) throw new Error("TAG_MUTATION_CANCELLED");
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("TAG_MUTATION_CANCELLED");
+    const result = await invokeSession<EntryTagResult>("mutate_entry_tags", {
+      uuids: targets, tags: names, operation, expectedRevision: revision, token: offer.token,
+    }, sessionId);
+    if (!admitted()) throw new Error("TAG_MUTATION_CANCELLED");
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async updateEntries(uuids: string[], patch: EntryPatch): Promise<VaultState> {

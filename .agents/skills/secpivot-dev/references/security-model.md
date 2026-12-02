@@ -1,3 +1,10 @@
+Entry-tags173 development (unverified): tag edits run entirely in native
+candidate transactions with lifetime/revision/writable/persistence guards.
+No renderer password read or auto-save; one history version only for effective
+own-tag changes, complete publication rollback. Request/tag bounds precede
+cloning but do not prove complete clone heap/CPU/process-erasure behavior.
+See docs/ENTRY-TAG-MENU.md; native and actual-component evidence is pending.
+
 Old-history170 development (unverified): age analysis reads historical dates
 and membership only, retains missing/future dates and bounds top-level/nested
 work. Private candidate removal preserves surviving content/nesting and

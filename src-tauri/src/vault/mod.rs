@@ -24,6 +24,8 @@ mod custom_field_history_tests;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+pub(crate) mod entry_tags;
+pub use entry_tags::{EntryTagOffer, EntryTagOperation, EntryTagResult};
 mod otp_code;
 mod otp_fields;
 #[cfg(all(test, desktop))]
