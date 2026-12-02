@@ -1,3 +1,7 @@
+Entry-color178 development (unverified): entry_quick_edit vault/command modules
+add strict RGB/standard background edits. services/vault.ts mutateQuickEntries
+shares source/copy/strict-flush guards for color and expiry; see docs/ENTRY-QUICK-EDIT.md.
+
 Entry-expiry177 development (unverified): menu-items.ts owns Quick Edit expiry
 rows; the page dispatches copied menu source metadata through setEntriesExpiry
 with one raw pending operation owner. See docs/ENTRY-QUICK-EDIT.md.

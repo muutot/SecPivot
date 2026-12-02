@@ -1,3 +1,9 @@
+Entry-color178 development (unverified): set_entries_color takes explicit
+sessionId/uuids, null or exact #RRGGBB color, expectedRevision and token.
+Native RGB equality skips no-ops; replies contain changed/state. Shared
+mutateQuickEntries owns copied args and offer/strict-flush/epoch guards for
+color and expiry. See docs/ENTRY-QUICK-EDIT.md; final batch checks are delegated.
+
 Entry-expiry176 development (unverified): entry_quick_edit_offer returns
 token/revision; set_entries_expiry takes explicit sessionId, uuids, now/never,
 expectedRevision and token, returning changed/state. Native Now captures UTC

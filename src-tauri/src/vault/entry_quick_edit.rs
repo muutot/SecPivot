@@ -20,6 +20,52 @@ pub struct EntryQuickEditOffer { pub token: String, pub revision: u64 }
 pub struct EntryQuickEditResult { pub changed: usize, pub state: VaultState }
 
 impl VaultSession {
+    pub(crate) fn set_entries_color(
+        &mut self, uuids: &[String], color: Option<&str>, revision: u64, token: Uuid,
+    ) -> Result<EntryQuickEditResult, String> {
+        self.check_entry_quick_edit_origin(revision, token)?;
+        if uuids.len() > 10_000 { return Err("条目处理量超限；未修改任何内容".into()); }
+        let color = match color {
+            None => None,
+            Some(value) if value.len() == 7 && value.starts_with('#')
+                && value[1..].bytes().all(|ch| ch.is_ascii_hexdigit()) =>
+                Some(value.parse::<keepass::db::Color>().map_err(|_| "条目背景色无效")?),
+            Some(_) => return Err("条目背景色无效，应为 #RRGGBB；未修改任何内容".into()),
+        };
+        let db = self.require_db()?;
+        if db.num_groups() > 100_000 || db.num_entries() > 100_000 {
+            return Err("数据库对象过多；未修改任何内容".into());
+        }
+        let mut seen = HashSet::new();
+        let mut plan = Vec::new();
+        for uuid in uuids {
+            let id = parse_entry_id(uuid)?;
+            if !seen.insert(id) { continue; }
+            let entry = db.entry(id).ok_or("条目不存在")?;
+            if entry.background_color != color { plan.push(id); }
+        }
+        if plan.is_empty() {
+            return Ok(EntryQuickEditResult { changed: 0, state: self.snapshot_without_icons()? });
+        }
+        let changed = plan.len();
+        let (cap, max_size) = history_limits(&db.meta);
+        let mut candidate = db.clone();
+        let now = Times::now();
+        for id in plan {
+            let mut entry = candidate.entry_mut(id).ok_or("条目不存在")?;
+            {
+                let mut tracked = entry.track_changes();
+                tracked.background_color = color.clone();
+                tracked.times.last_modification = Some(now);
+                touch_access(&mut tracked.times, now);
+            }
+            trim_entry_history(&mut entry, cap);
+            let sizes = snapshot_sizes(&entry.as_ref());
+            trim_entry_history_by_size(&mut entry, max_size, &sizes);
+        }
+        Ok(EntryQuickEditResult { changed, state: self.publish_entry_candidate(candidate)? })
+    }
+
     pub(crate) fn entry_quick_edit_offer(&self, revision: u64) -> Result<EntryQuickEditOffer, String> {
         self.ensure_writable()?;
         self.require_db()?;

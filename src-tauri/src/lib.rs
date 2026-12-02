@@ -729,6 +729,7 @@ pub fn run() {
             commands::mutate_entry_tags,
             commands::entry_quick_edit_offer,
             commands::set_entries_expiry,
+            commands::set_entries_color,
             commands::update_custom_field,
             commands::delete_entry,
             commands::delete_entries,

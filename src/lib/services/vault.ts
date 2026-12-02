@@ -236,6 +236,9 @@ interface VaultStore {
   setEntriesExpiry: (
     uuids: string[], action: EntryExpiryAction, revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
+  setEntriesColor: (
+    uuids: string[], color: string | null, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   mutateEntryTags: (
     uuids: string[], tags: string[], operation: EntryTagOperation,
     revision: number, whenCurrent?: () => boolean,
@@ -727,6 +730,33 @@ async function invokeSessionState(
   }
   const result = await invokeSession<VaultState>(command, args, sessionId);
   return commitSessionStateAtEpoch(sessionId, epoch, result);
+}
+
+async function mutateQuickEntries(
+  command: "set_entries_expiry" | "set_entries_color", uuids: string[],
+  args: Record<string, unknown>, revision: number, whenCurrent?: () => boolean,
+): Promise<EntryQuickEditResult> {
+  if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
+  const sessionId = captureSessionId();
+  const epoch = captureSessionEpoch(sessionId);
+  const targets = [...uuids];
+  const parameters = { ...args };
+  if (targets.length > 10_000 || !Number.isSafeInteger(revision) || revision < 0)
+    throw new Error("ENTRY_EDIT_CANCELLED");
+  const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+    && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+  if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+  const offer = await invokeSession<{ token: string; revision: number }>(
+    "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+  );
+  if (!admitted() || offer.revision !== revision) throw new Error("ENTRY_EDIT_CANCELLED");
+  await appSettings.flush(true);
+  if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+  const result = await invokeSession<EntryQuickEditResult>(command, {
+    ...parameters, uuids: targets, expectedRevision: revision, token: offer.token,
+  }, sessionId);
+  if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+  return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
 }
 
 async function mutateSelectedHistory(
@@ -1833,26 +1863,16 @@ export const vault: VaultStore = {
   async setEntriesExpiry(
     uuids: string[], action: EntryExpiryAction, revision: number, whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
-    const sessionId = captureSessionId();
-    const epoch = captureSessionEpoch(sessionId);
-    const targets = [...uuids];
-    if (targets.length > 10_000 || !["now", "never"].includes(action)
-      || !Number.isSafeInteger(revision) || revision < 0) throw new Error("ENTRY_EDIT_CANCELLED");
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
-    if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
-    const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
-    );
-    if (!admitted() || offer.revision !== revision) throw new Error("ENTRY_EDIT_CANCELLED");
-    await appSettings.flush(true);
-    if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
-    const result = await invokeSession<EntryQuickEditResult>("set_entries_expiry", {
-      uuids: targets, action, expectedRevision: revision, token: offer.token,
-    }, sessionId);
-    if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    if (!["now", "never"].includes(action)) throw new Error("ENTRY_EDIT_CANCELLED");
+    return mutateQuickEntries("set_entries_expiry", uuids, { action }, revision, whenCurrent);
+  },
+
+  async setEntriesColor(
+    uuids: string[], color: string | null, revision: number, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (color !== null && (typeof color !== "string" || !/^#[\da-f]{6}$/i.test(color)))
+      throw new Error("ENTRY_EDIT_CANCELLED");
+    return mutateQuickEntries("set_entries_color", uuids, { color }, revision, whenCurrent);
   },
 
   async mutateEntryTags(

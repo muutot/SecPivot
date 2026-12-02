@@ -1,5 +1,15 @@
 # Entry quick edit176–177 (development, unverified)
 
+178 adds native set_entries_color with the same source/persistence transaction.
+Only null (standard color) or exactly #RRGGBB is accepted; invalid values reject
+without changes. Native RGB equality skips same-value targets and preserves
+their absent/raw metadata/history, while effective targets receive one complete
+backup and Touch(true, false). Neither foreground nor stored fields/attachments
+are rewritten. Shared service mutateQuickEntries retains copied IDs/scalar args
+and source admission for both expiry and color; the wire commands stay explicit.
+The four official presets are #FFCCCC/#CCFFCC/#99CCFF/#FFFF99. Custom RGB and
+standard clearing are supported by the native contract; menus/dialog follow.
+
 177 connects shared Quick Edit menu rows for Expire Now and Never Expire, with
 desktop/writable/busy/reload/close/source guards. Menu-open UUIDs, revision,
 view and epoch are copied into one raw operation owner before any async work.
