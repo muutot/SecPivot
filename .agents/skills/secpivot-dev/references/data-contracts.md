@@ -1,3 +1,11 @@
+Group-properties215 development (unverified): GroupInheritedTags captures the
+copied original ancestor list and owns only local source UUID/tag-index browsing.
+Shared source/tag Select controls use bounded previews; readonly TextFields show
+complete raw values. Stale-source/noninteger/out-of-range/busy callbacks refuse.
+GroupPropertiesDialog adds the conditional inheritedTags section and General
+shortcut without changing its patch. Combined acceptance is delegated;
+see docs/GROUP-INHERITED-TAGS.md.
+
 Group-properties214 development (unverified): GroupPropertyValues adds required
 inheritedTags: GroupInheritedTagSource[] with actual uuid/name/raw tags. Native
 uses the existing bounded parent walk, omits untagged ancestors and reverses to

@@ -1,3 +1,10 @@
+Group-properties215 (development, unverified): inherited tags are a conditional
+shared section with a General shortcut. GroupInheritedTags uses source/tag Select
+and full readonly name/UUID/tag TextFields plus previous/next Buttons/status.
+Existing compact grids and wrapping actions contain metadata; no new setting,
+primitive or modal is introduced. Combined actual UI acceptance is delegated;
+see docs/GROUP-INHERITED-TAGS.md.
+
 Modal-shell213 (development, unverified): shared scrollable dialogs keep normal
 content overflow in the marked body while header/actions retain natural heights.
 Outer overflow handles very short windows; short content does not fill the cap.

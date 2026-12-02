@@ -1,3 +1,11 @@
+Group-properties215 development (unverified): ancestor source/tag selection is
+readonly local browsing in the keyed original offer. The viewer has no IPC,
+writer or parent mutation callback; source-tag callbacks require the current
+source identity and finite valid index. Busy/nested picker disables navigation.
+Section switching preserves the main property draft and does not copy ancestors
+into own-tag patches. No values enter error/log/config/clipboard paths.
+Combined acceptance is delegated; see docs/GROUP-INHERITED-TAGS.md.
+
 Group-properties214 development (unverified): inherited-tag projection shares
 the original readonly source/revision/lifetime admission and bounded ancestor
 walk. Complete count/byte/name/tag validation precedes copying each source;

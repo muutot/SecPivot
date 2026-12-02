@@ -1,4 +1,9 @@
-# Group properties200–214 (development, unverified)
+# Group properties200–215 (development, unverified)
+
+The215 continuation connects inherited-tag viewing as a conditional shared
+section, with a shortcut beside General own tags. Its source/tag choices and
+full readonly values stay separate from the main editable property draft;
+see GROUP-INHERITED-TAGS.md. Combined acceptance remains queued after197–209.
 
 The214 contract adds raw tagged-ancestor provenance to the existing property
 read, preserving separate own tags and bounded source UUID/name/tag lists.

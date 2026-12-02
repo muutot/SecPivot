@@ -1,3 +1,9 @@
+Group-properties215 development (unverified): GroupInheritedTags.svelte owns
+readonly local ancestor/tag browsing inside GroupPropertiesDialog's conditional
+inheritedTags section. General links to that section; its main editable draft
+remains mounted in the parent. The viewer has no service/write callback.
+Combined acceptance is delegated; see docs/GROUP-INHERITED-TAGS.md.
+
 Group-properties211 development (unverified): GroupTree passes an explicit
 native readonly-property capability through recursive GroupNode instances.
 Root/ordinary/recycled General/Auto-Type actions use the page's source-bound

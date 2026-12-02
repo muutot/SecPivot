@@ -1,3 +1,10 @@
+Group-properties215 development connects inherited-tag source viewing through
+the shared section controls and a General shortcut. Bounded source/tag choices,
+full readonly name/UUID/tag and previous/next navigation stay local; raw blanks,
+duplicates and boundaries remain distinct. Normal property edits survive section
+changes. Final combined acceptance queues after197–209;
+see docs/GROUP-INHERITED-TAGS.md. No broad TODO is checked.
+
 Group-properties214 development reads bounded tagged ancestors with actual UUID,
 raw name and exact tag boundaries in root-to-parent order. Own tags remain
 separate; no normalization or database write occurs. TS copies reject sparse/

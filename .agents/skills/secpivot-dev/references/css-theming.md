@@ -1,3 +1,11 @@
+Group-properties215 theme gate (development, unverified): inherited tags use the
+existing compact section RadioGroup, General action Button, portaled Select,
+readonly TextField and settings-label/note. Viewer-owned full-width minmax0 fields
+reuse10px/6px spacing and wrapping actions; no token/metric/glyph addition.
+Only the selected full tag is displayed, avoiding thousands of inline fields.
+Themes/locales/320px/large-text/focus acceptance remains delegated;
+see docs/GROUP-INHERITED-TAGS.md.
+
 Modal-shell213 layout gate (development, unverified): scrollable body owns normal
 overflow with natural nonshrinking header/actions and existing outer fallback.
 Existing8px reveal padding/-8px margins preserve content coordinates/focus rings;

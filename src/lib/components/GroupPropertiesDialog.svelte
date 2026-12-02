@@ -18,6 +18,7 @@
   import RadioGroup from "$lib/components/templates/form/RadioGroup.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
   import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
+  import GroupInheritedTags from "$lib/components/GroupInheritedTags.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
 
   interface Props {
@@ -38,7 +39,7 @@
     iconsUnavailable = 0, iconsError = "", onrequesticons, busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
   const uuidRepresentations = untrack(() => groupPropertyUuidRepresentations(offer.group.uuid));
-  let tab = $state<"general" | "autoType" | "customData">(untrack(() => initialTab));
+  let tab = $state<"general" | "autoType" | "customData" | "inheritedTags">(untrack(() => initialTab));
   let input = $state<GroupPropertiesLocalDraft>(untrack(() => ({
     name: original.name,
     notes: original.notes ?? "",
@@ -168,6 +169,7 @@
       { value: "general", label: t(lang, "groupmeta.general") },
       { value: "autoType", label: t(lang, "groupautotype.title") },
       { value: "customData", label: t(lang, "groupmeta.customData") },
+      ...(original.inheritedTags.length ? [{ value: "inheritedTags" as const, label: t(lang, "groupmeta.inheritedTags") }] : []),
     ]} />
   {#if tab === "general"}
   <div class="property-field property-field--inline">
@@ -200,6 +202,14 @@
   <div class="property-field">
     <label class="settings-label" for={`${fieldId}-tags`}>{t(lang, "groupmeta.tags")}</label>
     <TextField id={`${fieldId}-tags`} bind:value={input.tags} readonly={readOnly} disabled={busy} maxlength={1_048_576} size="control" />
+    {#if original.inheritedTags.length}
+      <div class="property-actions">
+        <Button variant="action" disabled={busy || !!iconPicker}
+          onclick={() => { if (!busy && !iconPicker) tab = "inheritedTags"; }}>
+          {t(lang, "groupmeta.inheritedLink", { count: original.inheritedTags.length })}
+        </Button>
+      </div>
+    {/if}
   </div>
   <div class="property-field">
     <span class="settings-label">{t(lang, "groupmeta.search")}</span>
@@ -271,7 +281,7 @@
       {/if}
     <p class="settings-note">{t(lang, "groupmeta.sequenceHint")}</p>
     </div>
-  {:else}
+  {:else if tab === "customData"}
     {#if !readOnly}<p class="settings-note">{t(lang, "groupmeta.dataHint")}</p>{/if}
     <div class="property-actions">
       <Button variant="action" disabled={busy || !!iconPicker || !dataRows.length} onclick={selectDataPage}>
@@ -339,6 +349,8 @@
         <TextField id={`${fieldId}-data-modified`} value={focusedData.modified ?? "—"} readonly disabled={busy} mono size="control" />
       </div>
     {/if}
+  {:else}
+    <GroupInheritedTags sources={original.inheritedTags} disabled={busy || !!iconPicker} />
   {/if}
   <div class="property-field property-field--inline">
     <label class="settings-label" for={`${fieldId}-uuid`}>{t(lang, "groupmeta.uuid")}</label>
