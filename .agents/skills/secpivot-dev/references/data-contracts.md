@@ -1,3 +1,9 @@
+Icon-history195 development (unverified): native pending_history_icons counts
+EntryTrack custom-icon owners and is skipped by serde/cleared on clone.
+has_pending_history covers both resources at existing clone/import/merge gates;
+try_remove returns CustomIconPendingHistoryError without mutation on a lease.
+No renderer/settings/KDBX contract change; see docs/CUSTOM-ICON-HISTORY-LEASES.md.
+
 Group-icons194 development (unverified): transient useDefault/returnDefault flags
 preserve null reset across manager return; newly imported UUID clears the flag.
 Folder48 remains a local preview until Apply sends null. No persisted/native

@@ -435,11 +435,24 @@ impl EntryMut<'_> {
                 .or_default() += 1;
         }
 
+        let retained_icon = match historical.icon {
+            Some(Icon::Custom(id)) => Some(id),
+            _ => None,
+        };
+        if let Some(icon_id) = retained_icon {
+            *self
+                .database
+                .pending_history_icons
+                .entry(icon_id)
+                .or_default() += 1;
+        }
+
         EntryTrack {
             database: self.database,
             id: self.id,
             historical,
             retained_attachments,
+            retained_icon,
         }
     }
 
@@ -822,6 +835,7 @@ pub struct EntryTrack<'a> {
 
     historical: Entry,
     retained_attachments: Vec<AttachmentId>,
+    retained_icon: Option<CustomIconId>,
 }
 
 impl EntryTrack<'_> {
@@ -989,6 +1003,14 @@ impl Drop for EntryTrack<'_> {
                     self.database
                         .pending_history_attachments
                         .remove(attachment_id);
+                }
+            }
+        }
+        if let Some(icon_id) = self.retained_icon {
+            if let Some(count) = self.database.pending_history_icons.get_mut(&icon_id) {
+                *count -= 1;
+                if *count == 0 {
+                    self.database.pending_history_icons.remove(&icon_id);
                 }
             }
         }

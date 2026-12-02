@@ -203,7 +203,8 @@ impl History {
 }
 
 pub use icon::{
-    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon,
+    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconPendingHistoryError,
+    CustomIconRef, Icon,
 };
 pub use meta::{MemoryProtection, Meta};
 pub use times::Times;
@@ -369,6 +370,10 @@ pub struct Database {
     #[cfg_attr(feature = "serialization", serde(skip))]
     pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
 
+    /// Custom-icon leases held by not-yet-appended EntryTrack snapshots.
+    #[cfg_attr(feature = "serialization", serde(skip))]
+    pub(crate) pending_history_icons: HashMap<CustomIconId, usize>,
+
     /// All custom icons in the database, stored in a flat HashMap
     pub(crate) custom_icons: HashMap<CustomIconId, CustomIcon>,
 
@@ -464,6 +469,7 @@ impl Clone for Database {
             attachments: self.attachments.clone(),
             // Live guards borrow their original database; clones own no leases.
             pending_history_attachments: HashMap::new(),
+            pending_history_icons: HashMap::new(),
             custom_icons: self.custom_icons.clone(),
             entries: self.entries.clone(),
             groups: self.groups.clone(),
@@ -473,6 +479,12 @@ impl Clone for Database {
 }
 
 impl Database {
+    /// Whether an unfinished history or merge operation owns resource leases.
+    /// These owners are in memory and are not part of persisted entry history.
+    pub fn has_pending_history(&self) -> bool {
+        !self.pending_history_attachments.is_empty() || !self.pending_history_icons.is_empty()
+    }
+
     /// Parse validated unencrypted inner XML with its prepared binary pool.
     /// Protected strings must be literal UTF-8 encoded as Base64 by the caller,
     /// not stream ciphertext. The caller owns format/resource validation.
@@ -498,10 +510,8 @@ impl Database {
         if !self.groups.contains_key(&target) {
             return Err("Import target is missing");
         }
-        if !self.pending_history_attachments.is_empty()
-            || !source.pending_history_attachments.is_empty()
-        {
-            return Err("Import cannot overlap attachment history leases");
+        if self.has_pending_history() || source.has_pending_history() {
+            return Err("Import cannot overlap resource history leases");
         }
         for entry in source.entries.values() {
             for version in
@@ -696,7 +706,7 @@ impl Database {
         include_parent_groups: bool,
     ) -> Result<Self, &'static str> {
         use std::collections::HashSet;
-        if group.is_some() == entry_ids.is_some() || !self.pending_history_attachments.is_empty() {
+        if group.is_some() == entry_ids.is_some() || self.has_pending_history() {
             return Err("Invalid export selection or active history operation");
         }
         let mut groups = HashSet::new();
@@ -917,7 +927,7 @@ impl Database {
     /// Clone a complete export without dropping orphan/deletion metadata. Live
     /// history leases are refused before any plaintext copies are made.
     pub fn clone_export_database(&self) -> Result<Self, &'static str> {
-        if !self.pending_history_attachments.is_empty() {
+        if self.has_pending_history() {
             return Err("Active export history operation");
         }
         Ok(self.clone())
@@ -999,6 +1009,7 @@ impl Database {
             root: root_id,
             attachments: HashMap::new(),
             pending_history_attachments: HashMap::new(),
+            pending_history_icons: HashMap::new(),
             custom_icons: HashMap::new(),
             entries: HashMap::new(),
             groups,
@@ -1018,6 +1029,7 @@ impl Database {
             root: root_id,
             attachments: HashMap::new(),
             pending_history_attachments: HashMap::new(),
+            pending_history_icons: HashMap::new(),
             custom_icons: HashMap::new(),
             entries: HashMap::new(),
             groups,
@@ -1163,9 +1175,7 @@ impl Database {
         &mut self,
         source: &mut Self,
     ) -> Result<AttachmentMergeState, AttachmentMergeError> {
-        if !self.pending_history_attachments.is_empty()
-            || !source.pending_history_attachments.is_empty()
-        {
+        if self.has_pending_history() || source.has_pending_history() {
             return Err(AttachmentMergeError::PendingHistory);
         }
         let mut source_ids = std::collections::HashSet::new();
@@ -1252,7 +1262,7 @@ impl Database {
         &mut self,
         state: AttachmentMergeState,
     ) -> Result<(), AttachmentMergeError> {
-        if !self.pending_history_attachments.is_empty() {
+        if self.has_pending_history() {
             return Err(AttachmentMergeError::PendingHistory);
         }
         let mut owned = std::collections::HashSet::new();
@@ -1532,8 +1542,8 @@ impl Database {
         source_id: EntryId,
         copy_history: bool,
     ) -> Result<EntryId, &'static str> {
-        if !self.pending_history_attachments.is_empty() {
-            return Err("Attachment history or merge leases are still active");
+        if self.has_pending_history() {
+            return Err("Resource history or merge leases are still active");
         }
         let source = self
             .entries

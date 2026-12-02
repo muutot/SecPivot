@@ -224,9 +224,19 @@ impl CustomIconMut<'_> {
         }
     }
 
-    /// Remove this custom icon from the database, and all references to it
+    /// Remove this custom icon and its stored references. A pending tracked
+    /// snapshot retains the icon; use try_remove to observe that refusal.
     pub fn remove(self) {
+        let _ = self.try_remove();
+    }
+
+    /// Remove a custom icon atomically, refusing pending history owners before
+    /// changing stored entries, groups, fallbacks or the icon pool.
+    pub fn try_remove(self) -> Result<(), CustomIconPendingHistoryError> {
         let id = self.id;
+        if self.database.pending_history_icons.contains_key(&id) {
+            return Err(CustomIconPendingHistoryError(id));
+        }
 
         // Stored history can be nested and the flat reverse index can be stale.
         // Visit the owned records, leaving all other fields and history intact.
@@ -246,6 +256,7 @@ impl CustomIconMut<'_> {
         }
 
         self.database.custom_icons.remove(&id);
+        Ok(())
     }
 }
 
@@ -275,3 +286,8 @@ impl DerefMut for CustomIconMut<'_> {
 #[derive(Error, Debug)]
 #[error("Custom icon {0} not found")]
 pub struct CustomIconNotFoundError(pub(crate) CustomIconId);
+
+/// A not-yet-appended tracked snapshot still owns this custom icon.
+#[derive(Error, Debug)]
+#[error("Custom icon {0} has a pending history owner")]
+pub struct CustomIconPendingHistoryError(pub(crate) CustomIconId);

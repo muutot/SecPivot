@@ -1,3 +1,9 @@
+Icon-history195 development (unverified): pending custom-icon snapshots retain
+native pool objects until their own guard finishes. Explicit removal refuses
+before fallback/owner mutation; first-party catalogs reject active leases before
+candidate cloning. Counts/guards are memory-only, and released orphan icons stay
+in the pool. See docs/CUSTOM-ICON-HISTORY-LEASES.md; runtime proof is delegated.
+
 Custom-previews193 development (unverified): exact reactive draft, view/epoch and
 revision guard readonly previews. Catalog and preview lifetime tokens must match;
 late replies cannot fill a new owner. Only completed current maps are reused;

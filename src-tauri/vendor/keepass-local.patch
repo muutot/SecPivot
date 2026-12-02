@@ -842,7 +842,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found");
-@@ -385,0 +423,15 @@
+@@ -385,0 +423,27 @@
 +        let retained_attachments: Vec<_> = historical
 +            .attachments
 +            .values()
@@ -858,16 +858,29 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .or_default() += 1;
 +        }
 +
-@@ -390 +442,7 @@
++        let retained_icon = match historical.icon {
++            Some(Icon::Custom(id)) => Some(id),
++            _ => None,
++        };
++        if let Some(icon_id) = retained_icon {
++            *self
++                .database
++                .pending_history_icons
++                .entry(icon_id)
++                .or_default() += 1;
++        }
++
+@@ -390 +454,8 @@
 -        }
 +            retained_attachments,
++            retained_icon,
 +        }
 +    }
 +
 +    /// Refresh attachment and custom-icon ownership after rebuilding this entry's history.
 +    pub fn reindex_attachment_history(&mut self) {
 +        self.database.reindex_entry_attachments(self.id);
-@@ -427 +485,7 @@
+@@ -427 +498,7 @@
 -        let attachments: Vec<AttachmentId> = self.attachments.values().copied().collect();
 +        let attachments: Vec<AttachmentId> = self
 +            .attachments
@@ -876,48 +889,48 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            .collect::<HashSet<_>>()
 +            .into_iter()
 +            .collect();
-@@ -434 +498,5 @@
+@@ -434 +511,5 @@
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -437 +505,2 @@
+@@ -437 +518,2 @@
 -        let entries: HashSet<(EntryId, Option<usize>)> = vec![(self.id, None)].into_iter().collect();
 +        let entries: HashSet<(EntryId, Option<usize>)> =
 +            vec![(self.id, self.history_index)].into_iter().collect();
-@@ -455,0 +525 @@
+@@ -455,0 +538 @@
 +        let history_index = self.history_index;
-@@ -458,0 +529,4 @@
+@@ -458,0 +542,4 @@
 +            let pinned = self
 +                .database
 +                .pending_history_attachments
 +                .contains_key(&attachment_id);
-@@ -460 +534,3 @@
+@@ -460 +547,3 @@
 -                attachment.entries.retain(|&(entry_id, _)| entry_id != id);
 +                attachment
 +                    .entries
 +                    .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-@@ -463 +539 @@
+@@ -463 +552 @@
 -                if attachment.entries.is_empty() {
 +                if attachment.entries.is_empty() && !pinned {
-@@ -474,0 +551 @@
+@@ -474,0 +564 @@
 +        let history_index = self.history_index;
-@@ -487,0 +565,4 @@
+@@ -487,0 +578,4 @@
 +        let pinned = self
 +            .database
 +            .pending_history_attachments
 +            .contains_key(&attachment_id);
-@@ -489 +570,3 @@
+@@ -489 +583,3 @@
 -            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
 +            attachment
 +                .entries
 +                .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-@@ -492 +575 @@
+@@ -492 +588 @@
 -            if attachment.entries.is_empty() {
 +            if attachment.entries.is_empty() && !pinned {
-@@ -506,3 +589,5 @@
+@@ -506,3 +602,5 @@
 -                custom_icon.entries.retain(|&(entry_id, entry_history_index)| {
 -                    !(entry_id == id && entry_history_index == history_index)
 -                });
@@ -926,9 +939,9 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                    .retain(|&(entry_id, entry_history_index)| {
 +                        !(entry_id == id && entry_history_index == history_index)
 +                    });
-@@ -512,0 +598 @@
+@@ -512,0 +611 @@
 +        self.builtin_icon = None;
-@@ -521,2 +607,9 @@
+@@ -521,2 +620,9 @@
 -    /// Set a custom icon for this entry by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    /// Set a custom icon override, retaining the raw built-in IconID.
@@ -940,7 +953,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            return Err(CustomIconNotFoundError(custom_icon_id));
 +        }
 +        let builtin_icon = self.icon_builtin();
-@@ -536 +629,13 @@
+@@ -536 +642,13 @@
 -
 +        self.builtin_icon = builtin_icon;
 +
@@ -955,11 +968,11 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +    ) -> Result<(), CustomIconNotFoundError> {
 +        self.set_icon_custom(custom_icon_id)?;
 +        self.builtin_icon = builtin_icon;
-@@ -542,0 +648 @@
+@@ -542,0 +661 @@
 +        let builtin_icon = self.icon_builtin();
-@@ -562,0 +669 @@
+@@ -562,0 +682 @@
 +        self.builtin_icon = builtin_icon;
-@@ -626 +733,7 @@
+@@ -626 +746,7 @@
 -            if attachment.entries.is_empty() {
 +            let attachment_id = attachment.id();
 +            let leased = attachment
@@ -968,59 +981,60 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .pending_history_attachments
 +                .contains_key(&attachment_id);
 +            if attachment.entries.is_empty() && !leased {
-@@ -631 +744,5 @@
+@@ -631 +757,5 @@
 -        let entry = self.database.entries.remove(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .remove(&self.id)
 +            .expect("Entry not found");
-@@ -664 +781,5 @@
+@@ -664 +794,5 @@
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found");
-@@ -680 +801,5 @@
+@@ -680 +814,5 @@
 -        let entry = self.database.entries.get_mut(&self.id).expect("Entry not found");
 +        let entry = self
 +            .database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found");
-@@ -698,0 +824 @@
+@@ -698,0 +837,2 @@
 +    retained_attachments: Vec<AttachmentId>,
-@@ -758 +884,5 @@
++    retained_icon: Option<CustomIconId>,
+@@ -758 +898,5 @@
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -781 +911,4 @@
+@@ -781 +925,4 @@
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -789,0 +923 @@
+@@ -789,0 +937 @@
 +        let builtin_icon = self.icon_builtin();
-@@ -809,0 +944 @@
+@@ -809,0 +958 @@
 +        self.builtin_icon = builtin_icon;
-@@ -820 +955,4 @@
+@@ -820 +969,4 @@
 -        self.database.entries.get(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found")
-@@ -827 +965,4 @@
+@@ -827 +979,4 @@
 -        self.database.entries.get_mut(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found")
-@@ -838,0 +980,39 @@
+@@ -838,0 +994,47 @@
 +        }
 +        for attachment_id in &self.retained_attachments {
 +            if let Some(count) = self
@@ -1033,6 +1047,14 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                    self.database
 +                        .pending_history_attachments
 +                        .remove(attachment_id);
++                }
++            }
++        }
++        if let Some(icon_id) = self.retained_icon {
++            if let Some(count) = self.database.pending_history_icons.get_mut(&icon_id) {
++                *count -= 1;
++                if *count == 0 {
++                    self.database.pending_history_icons.remove(&icon_id);
 +                }
 +            }
 +        }
@@ -1060,7 +1082,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            self.database
 +                .attachments
 +                .retain(|id, _| !released.contains(id) || owned.contains(id));
-@@ -875 +1055,7 @@
+@@ -875 +1077,7 @@
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1069,25 +1091,25 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -879 +1065,4 @@
+@@ -879 +1087,4 @@
 -        assert_eq!(db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(), "Entry 1");
 +        assert_eq!(
 +            db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(),
 +            "Entry 1"
 +        );
-@@ -885 +1074,4 @@
+@@ -885 +1096,4 @@
 -                crate::db::Value::unprotected(format!("modified_{}", e.get(fields::USERNAME).unwrap())),
 +                crate::db::Value::unprotected(format!(
 +                    "modified_{}",
 +                    e.get(fields::USERNAME).unwrap()
 +                )),
-@@ -888 +1080,4 @@
+@@ -888 +1102,4 @@
 -            e.add_attachment("Attachment 1", Value::protected(b"Attachment data".to_vec()));
 +            e.add_attachment(
 +                "Attachment 1",
 +                Value::protected(b"Attachment data".to_vec()),
 +            );
-@@ -894 +1089,7 @@
+@@ -894 +1111,7 @@
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1096,7 +1118,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -927 +1128,213 @@
+@@ -927 +1150,213 @@
 -}
 +
 +    #[test]
@@ -1507,10 +1529,20 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 +            data,
 +        });
 +        CustomIconMut::new(self, id)
-@@ -206 +228 @@
+@@ -205,2 +227,9 @@
+-    /// Remove this custom icon from the database, and all references to it
 -    pub fn remove(mut self) {
++    /// Remove this custom icon and its stored references. A pending tracked
++    /// snapshot retains the icon; use try_remove to observe that refusal.
 +    pub fn remove(self) {
-@@ -209,10 +231,12 @@
++        let _ = self.try_remove();
++    }
++
++    /// Remove a custom icon atomically, refusing pending history owners before
++    /// changing stored entries, groups, fallbacks or the icon pool.
++    pub fn try_remove(self) -> Result<(), CustomIconPendingHistoryError> {
+@@ -208,11 +237,16 @@
+-
 -        self.foreach_entry_mut(
 -            |mut entry| {
 -                if entry.icon == Some(Icon::Custom(id)) {
@@ -1521,6 +1553,10 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 -        );
 -
 -        self.foreach_group_mut(|mut group| {
++        if self.database.pending_history_icons.contains_key(&id) {
++            return Err(CustomIconPendingHistoryError(id));
++        }
++
 +        // Stored history can be nested and the flat reverse index can be stale.
 +        // Visit the owned records, leaving all other fields and history intact.
 +        let mut pending: Vec<_> = self.database.entries.values_mut().collect();
@@ -1533,13 +1569,21 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 +            }
 +        }
 +        for group in self.database.groups.values_mut() {
-@@ -220,3 +244,3 @@
+@@ -220,3 +254,3 @@
 -                group.icon = None;
 -            }
 -        });
 +                group.icon = group.builtin_icon.take().map(Icon::BuiltIn);
 +            }
 +        }
+@@ -224,0 +259 @@
++        Ok(())
+@@ -253,0 +289,5 @@
++
++/// A not-yet-appended tracked snapshot still owns this custom icon.
++#[derive(Error, Debug)]
++#[error("Custom icon {0} has a pending history owner")]
++pub struct CustomIconPendingHistoryError(pub(crate) CustomIconId);
 diff --git a/src/db/types/meta.rs b/src/db/types/meta.rs
 --- a/src/db/types/meta.rs
 +++ b/src/db/types/meta.rs
@@ -1551,7 +1595,7 @@ diff --git a/src/db/types/meta.rs b/src/db/types/meta.rs
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
-@@ -25 +25,183 @@
+@@ -25 +25,184 @@
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
 +
 +#[cfg(test)]
@@ -1734,9 +1778,10 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +}
 +
 +pub use icon::{
-+    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon,
++    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconPendingHistoryError,
++    CustomIconRef, Icon,
 +};
-@@ -34,0 +217,135 @@
+@@ -34,0 +218,135 @@
 +#[cfg(test)]
 +mod duplication_tests {
 +    use super::*;
@@ -1872,15 +1917,19 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -36 +353 @@
+@@ -36 +354 @@
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +368,4 @@
+@@ -50,0 +369,8 @@
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
 +
-@@ -63,0 +385,90 @@
++    /// Custom-icon leases held by not-yet-appended EntryTrack snapshots.
++    #[cfg_attr(feature = "serialization", serde(skip))]
++    pub(crate) pending_history_icons: HashMap<CustomIconId, usize>,
++
+@@ -63,0 +390,91 @@
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -1963,6 +2012,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            attachments: self.attachments.clone(),
 +            // Live guards borrow their original database; clones own no leases.
 +            pending_history_attachments: HashMap::new(),
++            pending_history_icons: HashMap::new(),
 +            custom_icons: self.custom_icons.clone(),
 +            entries: self.entries.clone(),
 +            groups: self.groups.clone(),
@@ -1971,7 +2021,13 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -64,0 +476,498 @@
+@@ -64,0 +482,502 @@
++    /// Whether an unfinished history or merge operation owns resource leases.
++    /// These owners are in memory and are not part of persisted entry history.
++    pub fn has_pending_history(&self) -> bool {
++        !self.pending_history_attachments.is_empty() || !self.pending_history_icons.is_empty()
++    }
++
 +    /// Parse validated unencrypted inner XML with its prepared binary pool.
 +    /// Protected strings must be literal UTF-8 encoded as Base64 by the caller,
 +    /// not stream ciphertext. The caller owns format/resource validation.
@@ -1997,10 +2053,8 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        if !self.groups.contains_key(&target) {
 +            return Err("Import target is missing");
 +        }
-+        if !self.pending_history_attachments.is_empty()
-+            || !source.pending_history_attachments.is_empty()
-+        {
-+            return Err("Import cannot overlap attachment history leases");
++        if self.has_pending_history() || source.has_pending_history() {
++            return Err("Import cannot overlap resource history leases");
 +        }
 +        for entry in source.entries.values() {
 +            for version in
@@ -2195,7 +2249,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        include_parent_groups: bool,
 +    ) -> Result<Self, &'static str> {
 +        use std::collections::HashSet;
-+        if group.is_some() == entry_ids.is_some() || !self.pending_history_attachments.is_empty() {
++        if group.is_some() == entry_ids.is_some() || self.has_pending_history() {
 +            return Err("Invalid export selection or active history operation");
 +        }
 +        let mut groups = HashSet::new();
@@ -2416,7 +2470,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    /// Clone a complete export without dropping orphan/deletion metadata. Live
 +    /// history leases are refused before any plaintext copies are made.
 +    pub fn clone_export_database(&self) -> Result<Self, &'static str> {
-+        if !self.pending_history_attachments.is_empty() {
++        if self.has_pending_history() {
 +            return Err("Active export history operation");
 +        }
 +        Ok(self.clone())
@@ -2470,11 +2524,13 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +1001 @@
+@@ -91,0 +1011,2 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -109,0 +1020 @@
++            pending_history_icons: HashMap::new(),
+@@ -109,0 +1031,2 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -141,0 +1053,347 @@
++            pending_history_icons: HashMap::new(),
+@@ -141,0 +1065,345 @@
 +    }
 +
 +    /// Rebuild one entry's attachment/custom-icon reverse references and collect
@@ -2588,9 +2644,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        &mut self,
 +        source: &mut Self,
 +    ) -> Result<AttachmentMergeState, AttachmentMergeError> {
-+        if !self.pending_history_attachments.is_empty()
-+            || !source.pending_history_attachments.is_empty()
-+        {
++        if self.has_pending_history() || source.has_pending_history() {
 +            return Err(AttachmentMergeError::PendingHistory);
 +        }
 +        let mut source_ids = std::collections::HashSet::new();
@@ -2677,7 +2731,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        &mut self,
 +        state: AttachmentMergeState,
 +    ) -> Result<(), AttachmentMergeError> {
-+        if !self.pending_history_attachments.is_empty() {
++        if self.has_pending_history() {
 +            return Err(AttachmentMergeError::PendingHistory);
 +        }
 +        let mut owned = std::collections::HashSet::new();
@@ -2822,7 +2876,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            map.insert(id, dest_id);
 +        }
 +        map
-@@ -266,0 +1525,95 @@
+@@ -266,0 +1535,95 @@
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -2833,8 +2887,8 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        source_id: EntryId,
 +        copy_history: bool,
 +    ) -> Result<EntryId, &'static str> {
-+        if !self.pending_history_attachments.is_empty() {
-+            return Err("Attachment history or merge leases are still active");
++        if self.has_pending_history() {
++            return Err("Resource history or merge leases are still active");
 +        }
 +        let source = self
 +            .entries
@@ -2918,7 +2972,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1640,21 @@
+@@ -286,0 +1650,21 @@
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -2940,7 +2994,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        parent.groups = next;
 +        Ok(())
 +    }
-@@ -287,0 +1662,349 @@
+@@ -287,0 +1672,349 @@
 +
 +fn remap_import_references(text: &str, ids: &HashMap<Uuid, Uuid>) -> zeroize::Zeroizing<String> {
 +    let mut output = zeroize::Zeroizing::new(String::new());

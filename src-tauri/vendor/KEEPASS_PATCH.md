@@ -35,6 +35,8 @@ Only these upstream files are changed:
   raw/tracked custom replacement and rejects missing custom IDs before removal.
   The corresponding XML reader/writer retains both values; unified proof is
   pending. See docs/CUSTOM-ICON-FALLBACK.md.
+  Development195 leases snapshot custom icons until append/removal/unwind too.
+  Icon leases are counted independently and never collect standalone pool data.
 - `src/db/types/group.rs`: after tracked descendant deletion, reuse raw group
   removal for final custom-icon back-reference and Meta UUID cleanup. Every
   removed group/entry still receives its own tombstone, and root refusal remains
@@ -52,6 +54,9 @@ Only these upstream files are changed:
   pool record, with fresh UUID and absent name/time. It creates no fake entry/group
   and leaves validation/publication to native callers; see
   docs/CUSTOM-ICON-RASTER-POOL.md for pending direct/combined evidence.
+  Development195 adds try_remove with atomic refusal for pending snapshot owners;
+  the compatible remove wrapper leaves a leased icon unchanged. Both preserve
+  stored fallback/metadata on refusal; see docs/CUSTOM-ICON-HISTORY-LEASES.md.
 - `src/db/merge.rs`: merge newer same-parent location time and previous-parent
   provenance independently of content. Relocations and newly created groups keep
   the source move's previous parent, including after cycle-safe group staging.
@@ -71,6 +76,9 @@ Only these upstream files are changed:
   history deletion and age/count/size retention, preserving group owners, icon
   data and unreferenced icon pool objects. Affected 166–182 verification is
   delegated; see `docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md` in the repository root.
+  Development195 adds pending custom-icon owners. has_pending_history covers
+  both resource kinds at existing import/export-copy/duplicate/merge gates;
+  constructors and clones start without leases and serde omits them.
   It also prepares canonical binary IDs for
   merge, applies actual entry winners, copies complete recycle-bin version maps
   and rejects missing payloads before mutation. Exact bytes and protection flags

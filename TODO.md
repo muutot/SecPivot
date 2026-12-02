@@ -1,3 +1,9 @@
+Custom-icon195 development adds counted pending tracked-snapshot icon leases,
+atomic raw deletion refusal and existing operation/catalog admission gates.
+Guard completion preserves standalone pool objects. Combined evidence remains
+delegated; see docs/CUSTOM-ICON-HISTORY-LEASES.md. Recursive stored-owner paths
+and complete custom-icon/platform parity remain open; no broad TODO is checked.
+
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
 Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,

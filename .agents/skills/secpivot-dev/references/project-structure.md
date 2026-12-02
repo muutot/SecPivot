@@ -1,3 +1,8 @@
+Icon-history195 development (unverified): vendor entry.rs owns snapshot icon
+leases; types/mod.rs owns their counted map and existing operation gates; icon.rs
+owns atomic try_remove refusal. vault/custom_icons.rs refuses catalogs during a
+pending resource operation. See docs/CUSTOM-ICON-HISTORY-LEASES.md.
+
 Custom-previews193 development (unverified): page loadIconPickerPreviews serves
 reactive entry/group drafts; loadCustomIcons combines metadata/PNG reads. Existing
 EntryIconDialog/CustomIconsDialog expose localized loading/partial availability;

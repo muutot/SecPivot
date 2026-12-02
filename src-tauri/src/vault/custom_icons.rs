@@ -76,6 +76,9 @@ struct IconBudget {
 
 impl IconBudget {
     fn new(db: &Database) -> Result<Self, String> {
+        if db.has_pending_history() {
+            return Err("历史操作尚未结束；未读取或修改图标目录".into());
+        }
         if db.num_groups() > 100_000 || db.num_entries() > 100_000
             || db.num_custom_icons() > MAX_CUSTOM_ICONS
         {
