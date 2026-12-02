@@ -28,6 +28,7 @@
   import { normalizeSearchOptions } from "$lib/utils/advanced-search-options";
   import { advancedSearchInputError } from "$lib/utils/entry-search";
   import { buildTagViewIndex, findTagViewAction } from "$lib/utils/tag-views";
+  import { buildEntryTagMenuModel, resolveEntryTagAction } from "$lib/utils/entry-tag-menu";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -93,6 +94,7 @@
   import type {
     EntryInput,
     EntryPatch,
+    EntryTagOperation,
     EntryFlags,
     EntryAutoTypeConfig,
     ImportRow,
@@ -267,6 +269,18 @@
     }
   });
   let duplicationDraft = $state<{ view: SessionViewToken; uuids: string[] } | null>(null);
+  type EntryTagTarget = {
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    revision: number;
+    uuids: string[];
+  };
+  let entryTagDraft = $state.raw<EntryTagTarget | null>(null);
+  let pendingEntryTagTarget = $state.raw<EntryTagTarget | null>(null);
+  $effect(() => {
+    const draft = entryTagDraft;
+    if (draft && !entryTagTargetCurrent(draft)) entryTagDraft = null;
+  });
   let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
   interface XmlExportDraft {
@@ -582,6 +596,8 @@
       dbSettingsOpen = false;
       confirmState = null;
       duplicationDraft = null;
+      entryTagDraft = null;
+      pendingEntryTagTarget = null;
       autotypePick = null;
       faviconDialog = null;
       remoteConflict = null;
@@ -2298,6 +2314,8 @@
       reportOpen ||
       confirmState ||
       duplicationDraft ||
+      entryTagDraft ||
+      pendingEntryTagTarget ||
       entryMenu ||
       blankMenu ||
       toolbarMenu !== null ||
@@ -2466,6 +2484,68 @@
   /** Collect the fully-populated entries behind the current selection. */
   function collectSelectedEntries(): VaultEntry[] {
     return allEntries.filter((entry) => selection.selectedUuids.has(entry.uuid));
+  }
+
+  function entryTagOwnerCurrent(target: EntryTagTarget): boolean {
+    return sessionView.isCurrent(target.view)
+      && vault.getSessionEpoch(target.view.sessionId) === target.epoch;
+  }
+
+  function entryTagTargetCurrent(target: EntryTagTarget): boolean {
+    return entryTagOwnerCurrent(target) && currentVault?.revision === target.revision;
+  }
+
+  function entryTagModel(target: EntryTagTarget) {
+    if (!entryTagTargetCurrent(target) || !target.uuids.length || target.uuids.length > 10_000)
+      return null;
+    const ids = new Set(target.uuids);
+    const entries = allEntries.filter((entry) => ids.has(entry.uuid));
+    if (entries.length !== ids.size) return null;
+    return buildEntryTagMenuModel(tagViewIndex?.tags ?? null, entries);
+  }
+
+  function canMutateEntryTags(): boolean {
+    return isTauriRuntime() && !!currentVault && !currentVault.readOnly && !busy
+      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function handleEntryTagMenuAction(id: string, target: EntryTagTarget): void {
+    if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
+    const captured: EntryTagTarget = { ...target, uuids: [...target.uuids] };
+    if (id === "entry-tag-new") {
+      if (captured.uuids.length && captured.uuids.length <= 10_000) entryTagDraft = captured;
+      return;
+    }
+    const action = resolveEntryTagAction(entryTagModel(captured), id);
+    if (action) void runEntryTagMutation(captured, [action.name], action.operation);
+  }
+
+  async function runEntryTagMutation(
+    target: EntryTagTarget, tags: string[], operation: EntryTagOperation,
+  ): Promise<void> {
+    if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
+    entryTagDraft = null;
+    pendingEntryTagTarget = target;
+    const ownedOperation = busyOperations.begin();
+    busy = true;
+    try {
+      const result = await vault.callInSession(target.view.sessionId, () =>
+        vault.mutateEntryTags(target.uuids, tags, operation, target.revision,
+          () => pendingEntryTagTarget === target && entryTagTargetCurrent(target)
+            && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending()),
+      );
+      if (pendingEntryTagTarget !== target || !entryTagOwnerCurrent(target)) return;
+      const selected = selection.selectedEntry?.uuid;
+      if (selected) selection.selectedEntry = findEntryByUuid(result.state, selected);
+      flash(t(settings.general.language, result.changed ? "entryTags.done" : "entryTags.unchanged",
+        { count: result.changed }));
+    } catch (error) {
+      if (pendingEntryTagTarget === target && entryTagOwnerCurrent(target))
+        flash(t(settings.general.language, "entryTags.failed", { e: String(error) }), "error");
+    } finally {
+      if (pendingEntryTagTarget === target) pendingEntryTagTarget = null;
+      if (entryTagOwnerCurrent(target) && busyOperations.isCurrent(ownedOperation)) busy = false;
+    }
   }
 
   function openEntryDuplication(entry?: VaultEntry): void {
@@ -2870,7 +2950,9 @@
     y: number;
     entry: VaultEntry;
     view: SessionViewToken;
-    epoch: unknown;
+    epoch: symbol | undefined;
+    revision: number;
+    uuids: string[];
   } | null>(null);
   let blankMenu = $state<{ x: number; y: number } | null>(null);
   let toolbarMenu = $state<{ x: number; y: number } | null>(null);
@@ -2894,6 +2976,8 @@
       entry,
       view,
       epoch: vault.getSessionEpoch(view.sessionId),
+      revision: currentVault?.revision ?? 0,
+      uuids: collectSelectedEntries().map((value) => value.uuid),
     };
     openContextMenu("page");
   }
@@ -2930,7 +3014,9 @@
   function entryMenuItems(entry: VaultEntry): ContextMenuItem[] {
     return buildEntryMenuItems({
       entry,
-      selectedCount: selection.selectedUuids.size,
+      selectedCount: entryMenu?.uuids.length ?? selection.selectedUuids.size,
+      tagMenu: entryMenu ? entryTagModel(entryMenu) : null,
+      canEditTags: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canAutoType:
         isTauriRuntime() &&
@@ -3000,7 +3086,11 @@
     }),
   );
 
-  function handleEntryMenuAction(id: string, entry: VaultEntry): void {
+  function handleEntryMenuAction(id: string, entry: VaultEntry, tagTarget?: EntryTagTarget): void {
+    if (id.startsWith("entry-tag-") && tagTarget) {
+      handleEntryTagMenuAction(id, tagTarget);
+      return;
+    }
     const otpKind = advancedAutoTypeOtpKind(id);
     if (otpKind !== undefined) {
       if (
@@ -4046,7 +4136,7 @@
         vault.getSessionEpoch(menu.view.sessionId) !== menu.epoch
       )
         return;
-      handleEntryMenuAction(id, menu.entry);
+      handleEntryMenuAction(id, menu.entry, menu);
     }}
   />
 {/if}

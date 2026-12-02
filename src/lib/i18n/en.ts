@@ -5,6 +5,17 @@ import type { I18nKey } from "./zh-CN";
  *  without the other fails `npm run check`. */
 
 export const en: Record<I18nKey, string> = {
+  "entryTags.menu": "Tags",
+  "entryTags.add": "Add tag",
+  "entryTags.remove": "Remove tag",
+  "entryTags.new": "New tag…",
+  "entryTags.desc": "Add tags to {count} selected entries. Existing tags are kept. Commas, semicolons and tabs separate names; ordinary spaces stay in a name.",
+  "entryTags.name": "Tag names",
+  "entryTags.invalid": "Enter 1–128 names, up to 4096 characters in total, on one line.",
+  "entryTags.confirm": "Add tags",
+  "entryTags.done": "Updated tags on {count} entries. Save the database to keep the changes.",
+  "entryTags.unchanged": "The selected entries already have the requested tags.",
+  "entryTags.failed": "Could not update tags: {e}",
   "autoType.adjustKeyboardLayout": "Match target keyboard layout",
   "autoType.adjustKeyboardLayoutDesc":
     "Temporarily use the target keyboard layout in the sending thread, then restore its original layout",

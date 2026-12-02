@@ -1,3 +1,8 @@
+Entry-tags174 development (unverified): utils/entry-tag-menu.ts owns bounded
+selected-own union/intersection and exact JSON action resolution; menu-items.ts
+owns shared nested add/remove rows. The page captures source UUIDs/revision and
+retains operation identity through service publication. See docs/ENTRY-TAG-MENU.md.
+
 Entry-tags173 development (unverified): vault/entry_tags.rs owns literal native
 own-tag planning, history and candidate publication; commands/entry_tags.rs
 owns explicit source offers and persistence-retaining worker dispatch.

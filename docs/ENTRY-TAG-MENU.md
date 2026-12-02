@@ -1,5 +1,14 @@
 # Entry tag menu173–175 (development, unverified)
 
+174 connects the selected-own union/intersection model, exact JSON-encoded
+add/remove actions and shared nested tag menus. Menu opening captures UUIDs,
+source view/epoch and revision; dispatch resolves the current bounded model and
+rejects stale/disabled actions. Existing malformed names can be removed exactly
+but unsafe additions are disabled. Native results refresh the selected metadata
+and report changed/no-op separately. Source replacement/switch retires pending
+UI ownership, while native execution retains persistence ownership. New Tag
+captures an independent metadata draft;175 supplies its single-line dialog.
+
 Pinned KeePass 2.59 MainForm_Functions.UpdateTagsMenu and
 AddOrRemoveTagsToFromSelectedEntries provide Add Tag, Remove Tag and New Tag.
 Add lists whole-database tags, disabling names already owned by every selected

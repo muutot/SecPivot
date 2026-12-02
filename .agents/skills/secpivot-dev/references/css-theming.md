@@ -1,3 +1,8 @@
+Entry-tags174 theme gate (development, unverified): nested MenuItem rows reuse
+existing filter/plus icons, separators, viewport/wrapping and access-key behavior.
+No CSS/token/font/dimension or new primitive; actual locale/theme/narrow/focus
+evidence remains delegated. See docs/ENTRY-TAG-MENU.md.
+
 Old-history171 theme gate (development, unverified): maintenance uses existing
 ModalShell/Feedback/Button/TextField control and settings-row/label/note/warn
 markup. Numeric field and long localized consent/results reuse established

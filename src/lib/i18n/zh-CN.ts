@@ -3,6 +3,17 @@
  *  (`en.ts`) must define the exact same key set (type-checked). */
 
 export const zhCN = {
+  "entryTags.menu": "标签",
+  "entryTags.add": "添加标签",
+  "entryTags.remove": "移除标签",
+  "entryTags.new": "新建标签…",
+  "entryTags.desc": "向所选 {count} 个条目添加标签，保留已有标签。逗号、分号和制表符分隔名称；普通空格属于名称。",
+  "entryTags.name": "标签名称",
+  "entryTags.invalid": "请输入 1–128 个名称，总长度不超过 4096 个字符，且为单行。",
+  "entryTags.confirm": "添加标签",
+  "entryTags.done": "已修改 {count} 个条目的标签；请保存数据库以保留修改。",
+  "entryTags.unchanged": "所选条目的标签无需变更。",
+  "entryTags.failed": "标签修改失败：{e}",
   "autoType.adjustKeyboardLayout": "匹配目标键盘布局",
   "autoType.adjustKeyboardLayoutDesc":
     "发送时临时使用目标窗口的键盘布局，结束后恢复发送线程的原布局",

@@ -10,6 +10,7 @@ import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/setting
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
 import { sortedTagViews, tagViewAction, type TagView } from "$lib/utils/tag-views";
+import { canAddLiteralTag, entryTagAction, type EntryTagMenuModel } from "$lib/utils/entry-tag-menu";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -27,6 +28,8 @@ export type EntryMenuInput = {
   isDesktop: boolean;
   /** Refuse duplication for readonly or busy sessions. */
   canDuplicate?: boolean;
+  canEditTags?: boolean;
+  tagMenu?: EntryTagMenuModel | null;
   canAutoType?: boolean;
   canAutoTypeHotp?: boolean;
   showAdvAutoTypeCommands?: boolean;
@@ -41,6 +44,8 @@ export function buildEntryMenuItems({
   selectedCount,
   isDesktop,
   canDuplicate = true,
+  canEditTags = false,
+  tagMenu = null,
   canAutoType = isDesktop,
   canAutoTypeHotp = canAutoType,
   showAdvAutoTypeCommands = false,
@@ -70,6 +75,30 @@ export function buildEntryMenuItems({
         ]
       : []),
     { id: "edit", label: t(locale, "menu.editEntry"), icon: "edit" },
+    {
+      id: "entry-tags", label: t(locale, "entryTags.menu"), icon: "filter",
+      disabled: !canEditTags,
+      children: [
+        {
+          id: "entry-tag-add", label: t(locale, "entryTags.add"), icon: "filter",
+          children: [
+            { id: "entry-tag-new", label: t(locale, "entryTags.new"), icon: "plus", disabled: !canEditTags },
+            ...(tagMenu?.tags.length ? sortedTagViews(tagMenu.tags, locale).map<ContextMenuItem>((tag, index) => ({
+              id: entryTagAction("add", tag.name), label: tag.name, icon: "filter",
+              separatorBefore: index === 0,
+              disabled: !canEditTags || tagMenu.ownedByAll.has(tag.name) || !canAddLiteralTag(tag.name),
+            })) : [{ id: "entry-tags-unavailable", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), disabled: true }]),
+          ],
+        },
+        {
+          id: "entry-tag-remove", label: t(locale, "entryTags.remove"), icon: "filter",
+          children: tagMenu?.tags.length ? sortedTagViews(tagMenu.tags, locale).map((tag) => ({
+            id: entryTagAction("remove", tag.name), label: tag.name, icon: "filter" as const,
+            disabled: !canEditTags || !tagMenu.ownedBySome.has(tag.name),
+          })) : [{ id: "entry-tags-empty", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), disabled: true }],
+        },
+      ],
+    },
     {
       id: "copy-username",
       label: t(locale, "menu.copyUsername"),
