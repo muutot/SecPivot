@@ -1,4 +1,4 @@
-# Group icon selection190–191 (development, unverified)
+# Group icon selection190–194 (development, unverified)
 
 The native set_group_icon_selection command accepts a real group UUID, nullable
 EntryIconSelection, expectedRevision and the session-lifetime token from the
@@ -68,3 +68,9 @@ is being repaired by the designated repair agent; actual themes/locale/320px and
 four-button layout evidence remains delegated with the complete group workflow.
 Read-only seven-format previews are connected in192–193; see
 docs/CUSTOM-ICON-PREVIEWS.md. Full group-editor parity remains separate open work.
+
+194 retains a pending default-reset choice when opening and returning from the
+manager. The local folder48 preview stays distinct from sending null on Apply;
+Cancel after reset/manage still writes no icon. A newly imported UUID replaces
+the pending reset with that explicit custom draft. No persisted field or native
+contract changes; source/identity and runtime evidence remain delegated.

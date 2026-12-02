@@ -1,3 +1,8 @@
+Group-icons194 development (unverified): default-reset draft survives manager
+return and remains distinct from explicit builtin48. Reset/manage/cancel does
+not write the icon; Apply does. No CSS/token/metric/native schema change.
+See docs/GROUP-ICON-SELECTION.md; assembled component evidence remains pending.
+
 Custom-previews193 development (unverified): existing entry/group icon and manager
 surfaces use settings-note/warn/status for loading and partial availability. Shared
 grids and buttons retain compact chrome. No CSS/token/metric/persisted preference.

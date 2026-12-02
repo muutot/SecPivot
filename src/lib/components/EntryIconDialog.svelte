@@ -17,6 +17,7 @@
     onclose: () => void;
     onmanage?: (selection: EntryIconSelection | null) => void;
     onreset?: () => void;
+    initialDefault?: boolean;
     title?: string;
     description?: string;
     busy?: boolean;
@@ -25,9 +26,9 @@
     error?: string;
   }
   let { count, initialSelection, customIcons, onconfirm, onclose, onmanage,
-    onreset, title, description, busy = false, loading = false, unavailable = 0, error = "" }: Props = $props();
+    onreset, initialDefault = false, title, description, busy = false, loading = false, unavailable = 0, error = "" }: Props = $props();
   let selection = $state.raw<EntryIconSelection | null>(untrack(() => ({ ...initialSelection })));
-  let useDefault = $state(false);
+  let useDefault = $state(untrack(() => initialDefault));
   const lang = $derived($appSettings.general.language);
   const custom = $derived(buildEntryCustomIconChoices(customIcons));
   const builtinOptions = ALL_ENTRY_ICON_INDICES.map((index) => ({ kind: "builtIn" as const, index }));
@@ -134,7 +135,7 @@
   {#snippet actions()}
     <Button disabled={busy} onclick={onclose}>{t(lang, "common.cancel")}</Button>
     {#if onreset}<Button disabled={busy} onclick={chooseDefault}>{t(lang, "page.resetGroupIcon")}</Button>{/if}
-    {#if onmanage}<Button disabled={busy || loading} onclick={() => { if (!busy && !loading) onmanage?.(selection ? { ...selection } : null); }}>{t(lang, "customIcons.manage")}</Button>{/if}
+    {#if onmanage}<Button disabled={busy || loading} onclick={() => { if (!busy && !loading) onmanage?.(useDefault ? null : selection ? { ...selection } : null); }}>{t(lang, "customIcons.manage")}</Button>{/if}
     <Button variant="primary" disabled={busy || loading || !valid} onclick={accept}>{t(lang, "entryQuickEdit.iconApply")}</Button>
   {/snippet}
 </ModalShell>

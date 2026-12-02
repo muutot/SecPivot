@@ -291,7 +291,7 @@
     previewUnavailable: number;
     previewError: string;
   };
-  type GroupIconDraft = IconPickerDraft & { uuid: string };
+  type GroupIconDraft = IconPickerDraft & { uuid: string; useDefault: boolean };
   let groupIconDraft = $state<GroupIconDraft | null>(null);
   $effect(() => {
     const draft = groupIconDraft;
@@ -312,6 +312,7 @@
   interface CustomIconDraft extends EntryTagTarget {
     returnTo: "entry" | "group" | "standalone";
     groupUuid?: string;
+    returnDefault?: boolean;
     catalog: CustomIconCatalog | null;
     customIcons: Record<string, string> | null;
     previewUnavailable: number;
@@ -2685,7 +2686,7 @@
           : { kind: "builtIn", index: group.icon ?? 48 };
       groupIconDraft = {
         view: draft.view, epoch: draft.epoch, revision: currentVault.revision,
-        uuids: [], uuid: draft.groupUuid, icon,
+        uuids: [], uuid: draft.groupUuid, icon, useDefault: draft.returnDefault ?? false,
         customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
         previewLoading: !reusable, previewUnavailable: reusable ? draft.previewUnavailable : 0, previewError: "",
       };
@@ -2788,7 +2789,10 @@
         draft.revision = result.state.revision;
         draft.catalog = null;
         draft.selectUuid = result.uuids[0] ?? null;
-        if (draft.selectUuid) draft.returnIcon = { kind: "custom", uuid: draft.selectUuid };
+        if (draft.selectUuid) {
+          draft.returnIcon = { kind: "custom", uuid: draft.selectUuid };
+          draft.returnDefault = false;
+        }
         if (selection.selectedEntry) selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
         flash(t(settings.general.language, "customIcons.imported", { count: result.uuids.length }));
         await loadCustomIcons(draft);
@@ -3037,7 +3041,7 @@
     const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
     groupIconDraft = {
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
-      uuids: [], uuid,
+      uuids: [], uuid, useDefault: false,
       icon: group.customIcon ? { kind: "custom", uuid: group.customIcon }
         : { kind: "builtIn", index: group.icon ?? 48 },
       customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
@@ -3060,7 +3064,8 @@
     groupIconDialogUuid = null;
     customIconDraft = {
       view: draft.view, epoch: draft.epoch, revision: draft.revision, uuids: [],
-      groupUuid: draft.uuid, returnTo: "group", returnIcon: { ...(icon ?? draft.icon) },
+      groupUuid: draft.uuid, returnTo: "group", returnDefault: icon === null,
+      returnIcon: icon ? { ...icon } : { kind: "builtIn", index: 48 },
       catalog: null, customIcons: draft.customIcons ? { ...draft.customIcons } : null,
       previewUnavailable: draft.previewUnavailable,
       loading: false, busy: false, error: "", request: 0, selectUuid: null,
@@ -4398,6 +4403,7 @@
   {@const draft = groupIconDraft}
   {#key draft}
     <EntryIconDialog count={1} initialSelection={draft.icon} customIcons={draft.customIcons}
+      initialDefault={draft.useDefault}
       title={t(settings.general.language, "page.setGroupIcon")}
       description={t(settings.general.language, "page.setGroupIconDesc")}
       busy={groupIconSaving}

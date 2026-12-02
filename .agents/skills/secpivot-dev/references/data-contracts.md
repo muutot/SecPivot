@@ -1,3 +1,8 @@
+Group-icons194 development (unverified): transient useDefault/returnDefault flags
+preserve null reset across manager return; newly imported UUID clears the flag.
+Folder48 remains a local preview until Apply sends null. No persisted/native
+contract change; see docs/GROUP-ICON-SELECTION.md. Runtime evidence delegated.
+
 Custom-icon history index repair: the existing vendor entry-specific and bulk
 attachment reindex APIs also rebuild current/direct-history custom-icon entry
 owners. EntryTrack drop and existing age/count/size/delete history callers reuse
