@@ -689,6 +689,7 @@ export interface GroupAutoTypePropertiesPatch {
   enabled?: GroupSearchingChoice;
   sequence?: GroupAutoTypeSequenceChange;
 }
+export type GroupPropertyIconChange = { kind: "default" } | EntryIconSelection;
 
 /** Raw originating group properties, separate from navigation display fields. */
 export interface GroupPropertyValues {
@@ -704,6 +705,8 @@ export interface GroupPropertyValues {
   searchingInherited: boolean;
   autoTypeInherited: boolean;
   autoTypeInheritedSequence: string;
+  iconIndex: number | null;
+  customIcon: string | null;
 }
 
 export interface GroupPropertiesOffer extends CustomIconOrigin {
@@ -718,6 +721,7 @@ export interface GroupPropertiesPatch {
   searching?: GroupSearchingChoice;
   expiry?: GroupExpiryChange;
   autoType?: GroupAutoTypePropertiesPatch;
+  icon?: GroupPropertyIconChange;
 }
 
 /** One normalized import row produced by the backend import parsers. */

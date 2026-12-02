@@ -1,3 +1,11 @@
+Group-properties204 development (unverified): icon selection is validated and
+resolved against the captured source before the complete property candidate is
+cloned. Missing/invalid resources refuse the whole patch. Existing group setters
+retain independent fallback and reverse ownership; one publication/rollback
+covers general/Auto-Type/icon data. Source/lifetime/revision/worker gates remain;
+no icon I/O, secret lookup or OS input is added. Acceptance remains delegated;
+see docs/GROUP-PROPERTIES.md. Full GroupForm/platform work stays open.
+
 Group-properties203 development (unverified): General and Auto-Type sections
 share one keyed source/revision-bound draft and one copied native patch. Section
 switching does not publish; busy disables sections/inputs/save/cancel/Escape.

@@ -1,4 +1,4 @@
-# Group properties200–203 (development, unverified)
+# Group properties200–204 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -31,7 +31,7 @@ An empty/effectively identical patch returns changed0 with no dirty/revision/tim
 history/cache/pending-reload edits. A real change updates only the target's
 requested metadata, modification/access time and existing use-count policy, then
 publishes one candidate. Existing publication failure restores the complete
-database/session/cache/pending reload. Children, entries/history, icons/fallbacks,
+database/session/cache/pending reload. Children, entries/history, unrequested icons/fallbacks,
 custom data, tree order and locations retain their original values. No password
 or vault-master-key read, file operation or automatic save is introduced.
 
@@ -115,3 +115,19 @@ must cover all tri-state/sequence choices, both initial sections, tab retention,
 combined patch/no-op, root/normal/late actions, Unicode/whitespace and actual
 themes/locales/narrow keyboard controls. Sequence suggestions/wizard, unified
 icon/custom-data editing and complete GroupForm/runtime parity remain open.
+
+The204 native contract adds raw iconIndex/customIcon and an optional icon patch
+with default/builtIn/custom choices. Reads retain the independent nullable built-in
+fallback under a custom UUID; a legacy index outside0–68 remains readable within
+u32, without implicit rewriting. Mutations reuse the exact shared group icon
+resolver for all69 choices and existing-source UUIDs. Invalid/missing icons reject
+the whole patch before cloning. Same raw choices, and absent IconID already
+displaying builtin48, do not rewrite fallback even when another property changes.
+Requested changes use existing group icon setters/reverse ownership in the one
+general/Auto-Type/icon candidate. One touch/publication occurs; failed publication
+restores all metadata/indices. TS validates/copies the new DTO and icon patch.
+The standalone icon command keeps the same validation and behavior through the
+shared resolver. No resource import/export or credentials are involved. UI is
+next; sole-verifier coverage requires default/all69/custom/fallback, combined
+changes/no-op/refusal/rollback and disposable save-reopen. Complete GroupForm
+custom-data/management/wizard/platform work remains open.

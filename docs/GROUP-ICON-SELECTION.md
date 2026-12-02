@@ -1,5 +1,10 @@
 # Group icon selection190–194 (development, unverified)
 
+The204 development shares this command's existing icon resolver with the atomic
+group-property transaction. The standalone command's selection/refusal/no-op/
+fallback/publication behavior is unchanged; the property editor's icon patch is
+separate queued acceptance. See GROUP-PROPERTIES.md.
+
 The native set_group_icon_selection command accepts a real group UUID, nullable
 EntryIconSelection, expectedRevision and the session-lifetime token from the
 existing quick-edit offer. Built-in IDs cover all69 icons; custom UUIDs must name

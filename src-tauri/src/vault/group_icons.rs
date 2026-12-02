@@ -2,7 +2,29 @@
 use super::helpers::{resolve_group_id, touch_access};
 use super::{EntryIconSelection, EntryQuickEditResult, VaultSession};
 use keepass::db::{Icon, Times};
+use keepass::Database;
 use uuid::Uuid;
+
+pub(super) fn resolve_group_icon_selection(
+    db: &Database, selection: Option<&EntryIconSelection>,
+) -> Result<Option<Icon>, String> {
+    match selection {
+        None => Ok(None),
+        Some(EntryIconSelection::BuiltIn { index }) if *index <= 68 => {
+            Ok(Some(Icon::BuiltIn(*index as usize)))
+        }
+        Some(EntryIconSelection::BuiltIn { .. }) => {
+            Err("内置图标编号无效；未修改任何内容".into())
+        }
+        Some(EntryIconSelection::Custom { uuid }) => {
+            if uuid.len() > 36 { return Err("自定义图标无效；未修改任何内容".into()); }
+            let uuid = Uuid::parse_str(uuid).map_err(|_| "自定义图标无效")?;
+            let id = db.iter_all_custom_icons().find(|icon| icon.id().uuid() == uuid)
+                .map(|icon| icon.id()).ok_or("自定义图标不存在；未修改任何内容")?;
+            Ok(Some(Icon::Custom(id)))
+        }
+    }
+}
 
 impl VaultSession {
     pub(crate) fn set_group_icon_selection(
@@ -21,27 +43,7 @@ impl VaultSession {
         if db.num_groups() > 100_000 || db.num_entries() > 100_000 {
             return Err("数据库对象过多；未修改任何内容".into());
         }
-        let icon = match selection {
-            None => None,
-            Some(EntryIconSelection::BuiltIn { index }) if *index <= 68 => {
-                Some(Icon::BuiltIn(*index as usize))
-            }
-            Some(EntryIconSelection::BuiltIn { .. }) => {
-                return Err("内置图标编号无效；未修改任何内容".into());
-            }
-            Some(EntryIconSelection::Custom { uuid }) => {
-                if uuid.len() > 36 {
-                    return Err("自定义图标无效；未修改任何内容".into());
-                }
-                let uuid = Uuid::parse_str(uuid).map_err(|_| "自定义图标无效")?;
-                let icon_id = db
-                    .iter_all_custom_icons()
-                    .find(|icon| icon.id().uuid() == uuid)
-                    .map(|icon| icon.id())
-                    .ok_or("自定义图标不存在；未修改任何内容")?;
-                Some(Icon::Custom(icon_id))
-            }
-        };
+        let icon = resolve_group_icon_selection(db, selection)?;
         let group = db.group(id).ok_or("分组不存在")?;
         // An absent group IconID already displays the default folder (48).
         if group.icon() == icon.as_ref()

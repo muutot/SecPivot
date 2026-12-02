@@ -1,3 +1,9 @@
+Group-properties204 development includes raw icon/fallback metadata and optional
+default/builtIn/custom icon selection in the same group-property candidate.
+The standalone resolver is shared; missing/invalid choices refuse everything,
+and same-value/default48 preserve raw fallback. TS contracts are copied; UI and
+unified acceptance remain next. Full GroupForm/resource/platform work stays open.
+
 Group-properties203 development connects shared General/Auto-Type sections and
 normal/root Auto-Type menu entries to one source-bound native draft. Parent
 enable states and exact inherited sequences display; tri-state and literal

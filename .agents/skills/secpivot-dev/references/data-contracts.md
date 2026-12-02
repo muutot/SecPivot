@@ -1,3 +1,10 @@
+Group-properties204 development (unverified): raw DTO adds nullable iconIndex
+and customIcon; optional icon patch chooses default/builtIn/custom. All69 and
+existing-source UUID validation shares group_icons::resolve_group_icon_selection
+with the unchanged standalone command. General/Auto-Type/icon publish one candidate;
+no-op/default48 preserve raw fallback. TS copies exact DTO/patch shapes. UI and
+unified acceptance remain next; see docs/GROUP-PROPERTIES.md.
+
 Group-properties203 development (unverified): native normal/root Auto-Type
 actions open GroupPropertiesDialog with a captured initialTab. General/Auto-Type
 sections share GroupPropertiesLocalDraft and produce one minimal copied patch;

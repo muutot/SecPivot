@@ -1,8 +1,9 @@
 //! Source-bound group property edits publish one complete metadata candidate.
 use super::helpers::{resolve_group_id, touch_access};
-use super::{EntryQuickEditResult, VaultSession};
+use super::group_icons::resolve_group_icon_selection;
+use super::{EntryIconSelection, EntryQuickEditResult, VaultSession};
 use chrono::{Datelike, NaiveDateTime, Timelike};
-use keepass::db::Times;
+use keepass::db::{Icon, Times};
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -45,6 +46,14 @@ pub struct GroupAutoTypePropertiesPatch {
     pub sequence: Option<GroupAutoTypeSequenceChange>,
 }
 
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum GroupPropertyIconChange {
+    Default,
+    BuiltIn { index: u32 },
+    Custom { uuid: String },
+}
+
 #[derive(Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GroupPropertiesPatch {
@@ -54,6 +63,7 @@ pub struct GroupPropertiesPatch {
     pub searching: Option<GroupSearchingChoice>,
     pub expiry: Option<GroupExpiryChange>,
     pub auto_type: Option<GroupAutoTypePropertiesPatch>,
+    pub icon: Option<GroupPropertyIconChange>,
 }
 
 #[derive(serde::Serialize)]
@@ -74,6 +84,8 @@ pub struct GroupPropertyValues {
     pub searching_inherited: bool,
     pub auto_type_inherited: bool,
     pub auto_type_inherited_sequence: String,
+    pub icon_index: Option<u32>,
+    pub custom_icon: Option<String>,
 }
 
 #[derive(serde::Serialize)]
@@ -89,6 +101,13 @@ fn bounded_text(value: &str, maximum: usize) -> bool {
 }
 
 pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> Result<(), String> {
+    if input.icon.as_ref().is_some_and(|icon| match icon {
+        GroupPropertyIconChange::Default => false,
+        GroupPropertyIconChange::BuiltIn { index } => *index > 68,
+        GroupPropertyIconChange::Custom { uuid } => uuid.len() != 36 || Uuid::parse_str(uuid).is_err(),
+    }) {
+        return Err("分组图标无效；未修改任何内容".into());
+    }
     if input.name.as_ref().is_some_and(|value| !bounded_text(value, 4096))
         || input.notes.as_ref().is_some_and(|value| !bounded_text(value, 1_048_576))
     {
@@ -184,6 +203,12 @@ impl VaultSession {
                 searching_inherited: searching_inherited.unwrap_or(true),
                 auto_type_inherited: auto_type_inherited.unwrap_or(true),
                 auto_type_inherited_sequence: inherited_sequence.unwrap_or_default(),
+                icon_index: group.icon_builtin().map(u32::try_from).transpose()
+                    .map_err(|_| "原始分组图标编号超出读取范围")?,
+                custom_icon: match group.icon() {
+                    Some(Icon::Custom(id)) => Some(id.uuid().to_string()),
+                    _ => None,
+                },
             },
         })
     }
@@ -202,6 +227,16 @@ impl VaultSession {
         }
         let id = resolve_group_id(db, uuid)?;
         let current = db.group(id).ok_or("分组不存在")?;
+        let icon = input.icon.as_ref().map(|change| {
+            let selection = match change {
+                GroupPropertyIconChange::Default => None,
+                GroupPropertyIconChange::BuiltIn { index } => Some(EntryIconSelection::BuiltIn { index: *index }),
+                GroupPropertyIconChange::Custom { uuid } => Some(EntryIconSelection::Custom { uuid: uuid.clone() }),
+            };
+            resolve_group_icon_selection(db, selection.as_ref())
+        }).transpose()?;
+        let icon_changed = icon.as_ref().is_some_and(|value| current.icon() != value.as_ref()
+            && !(current.icon().is_none() && matches!(value, Some(Icon::BuiltIn(48)))));
         let notes = input.notes.as_ref().map(|value| {
             (!value.is_empty()).then(|| value.clone())
         });
@@ -235,7 +270,7 @@ impl VaultSession {
                 return Err("分组标签无法无损保存；请先修复或输入普通名称".into());
             }
         }
-        let changed = input.name.as_ref().is_some_and(|value| *value != current.name)
+        let changed = icon_changed || input.name.as_ref().is_some_and(|value| *value != current.name)
             || notes.as_ref().is_some_and(|value| *value != current.notes)
             || input.tags.as_ref().is_some_and(|value| *value != current.tags)
             || searching.is_some_and(|value| value != current.enable_searching)
@@ -248,6 +283,14 @@ impl VaultSession {
         let mut candidate = db.clone();
         {
             let mut group = candidate.group_mut(id).ok_or("分组不存在")?;
+            if icon_changed {
+                match icon.flatten() {
+                    None => group.set_icon_none(),
+                    Some(Icon::BuiltIn(index)) => group.set_icon_builtin(index),
+                    Some(Icon::Custom(id)) => group.set_icon_custom(id)
+                        .map_err(|_| "自定义图标不存在；未修改任何内容")?,
+                }
+            }
             if let Some(name) = &input.name { group.name = name.clone(); }
             if let Some(notes) = notes { group.notes = notes; }
             if let Some(tags) = &input.tags { group.tags = tags.clone(); }

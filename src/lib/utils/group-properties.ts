@@ -3,6 +3,7 @@ import type {
   GroupPropertyValues,
   GroupSearchingChoice,
   GroupAutoTypePropertiesPatch,
+  GroupPropertyIconChange,
 } from "$lib/types/vault";
 import { parseEditableTags } from "$lib/utils/editable-tags";
 
@@ -46,20 +47,34 @@ export function copyGroupPropertyValues(value: unknown): GroupPropertyValues {
     || (group.autoTypeSetting !== null && typeof group.autoTypeSetting !== "boolean")
     || (group.autoTypeSequence !== null && !text(group.autoTypeSequence, 65_536))
     || typeof group.searchingInherited !== "boolean" || typeof group.autoTypeInherited !== "boolean"
-    || !text(group.autoTypeInheritedSequence, 65_536)) return fail();
+    || !text(group.autoTypeInheritedSequence, 65_536)
+    || (group.iconIndex !== null && (!Number.isInteger(group.iconIndex) || group.iconIndex < 0 || group.iconIndex > 4_294_967_295))
+    || (group.customIcon !== null && (typeof group.customIcon !== "string" || !uuidPattern.test(group.customIcon)))) return fail();
   return { uuid: group.uuid, name: group.name, notes: group.notes, tags: [...group.tags],
     searchingSetting: group.searchingSetting, expiryEnabled: group.expiryEnabled, expiry: group.expiry,
     autoTypeSetting: group.autoTypeSetting, autoTypeSequence: group.autoTypeSequence,
     searchingInherited: group.searchingInherited, autoTypeInherited: group.autoTypeInherited,
-    autoTypeInheritedSequence: group.autoTypeInheritedSequence };
+    autoTypeInheritedSequence: group.autoTypeInheritedSequence, iconIndex: group.iconIndex, customIcon: group.customIcon };
+}
+
+export function copyGroupPropertyIcon(value: unknown): GroupPropertyIconChange {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
+  const icon = value as GroupPropertyIconChange;
+  if (icon.kind === "default" && Object.keys(icon).every((key) => key === "kind")) return { kind: "default" };
+  if (icon.kind === "builtIn" && Object.keys(icon).every((key) => ["kind", "index"].includes(key))
+    && Number.isInteger(icon.index) && icon.index >= 0 && icon.index <= 68) return { kind: "builtIn", index: icon.index };
+  if (icon.kind === "custom" && Object.keys(icon).every((key) => ["kind", "uuid"].includes(key))
+    && typeof icon.uuid === "string" && uuidPattern.test(icon.uuid)) return { kind: "custom", uuid: icon.uuid };
+  return fail();
 }
 
 export function copyGroupPropertiesPatch(value: unknown): GroupPropertiesPatch {
   if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
   const source = value as GroupPropertiesPatch;
-  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry", "autoType"].includes(key)))
+  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry", "autoType", "icon"].includes(key)))
     return fail();
   const patch: GroupPropertiesPatch = {};
+  if (source.icon !== undefined) patch.icon = copyGroupPropertyIcon(source.icon);
   if (source.name !== undefined) {
     if (!text(source.name, 4096)) return fail();
     patch.name = source.name;
