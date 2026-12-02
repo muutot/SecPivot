@@ -24,6 +24,8 @@ mod custom_field_history_tests;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+mod custom_icons;
+pub use custom_icons::{CustomIconCatalog, CustomIconCatalogRow};
 mod entry_quick_edit;
 pub use entry_quick_edit::{EntryExpiryAction, EntryIconSelection, EntryQuickEditOffer, EntryQuickEditResult};
 pub(crate) mod entry_tags;

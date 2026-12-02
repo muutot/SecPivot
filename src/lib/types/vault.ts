@@ -597,6 +597,21 @@ export interface EntryQuickEditResult {
   changed: number;
   state: VaultState;
 }
+export interface CustomIconOrigin {
+  token: string;
+  revision: number;
+}
+export interface CustomIconCatalogRow {
+  uuid: string;
+  name: string | null;
+  lastModificationTime: string | null;
+  currentReferences: number;
+  historicalReferences: number;
+  groupReferences: number;
+}
+export interface CustomIconCatalog extends CustomIconOrigin {
+  icons: CustomIconCatalogRow[];
+}
 export interface EntryTagResult {
   changed: number;
   state: VaultState;

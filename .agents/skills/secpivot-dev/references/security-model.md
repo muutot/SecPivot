@@ -1,3 +1,10 @@
+Custom-icons184 development (unverified): a shared native semaphore and worker-
+owned persistence permit guard catalog/rename/delete. Native lifetime/revision
+is rechecked after waiting; renderer copies origin/args, strictly flushes before
+writes and gates active session/epoch/page around IPC. Catalog scans actual
+current/nested-history/group icon metadata only. Candidates/tombstones and full
+snapshot rollback remain native; see docs/CUSTOM-ICON-MANAGEMENT.md.
+
 Custom-icon183 development (unverified): only native scalar icon identity and
 raw-pair preservation change. Raw custom removal visits stored owned records
 iteratively without field reads/returns/logs; no UI consent, publication or

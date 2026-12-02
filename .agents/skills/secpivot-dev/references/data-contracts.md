@@ -1,3 +1,9 @@
+Custom-icons184 development (unverified): get_custom_icon_catalog returns
+source token/revision and metadata rows with UUID/name/time and separate current,
+historical and group counts. rename_custom_icon/delete_custom_icons take explicit
+sessionId/revision/token; writes return changed/state with full icons. Native
+and TS/service contracts are connected; see docs/CUSTOM-ICON-MANAGEMENT.md.
+
 Custom-icon183 development (unverified): native Entry/Group icon_builtin() and
 set_icon_custom_with_builtin retain optional raw IconID under the effective
 custom UUID. Both XML fields survive modeled current/history/group conversion;

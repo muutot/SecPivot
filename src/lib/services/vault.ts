@@ -36,6 +36,8 @@ import type {
   EntryExpiryAction,
   EntryIconSelection,
   EntryQuickEditResult,
+  CustomIconOrigin,
+  CustomIconCatalog,
   EntryTagResult,
   AttachmentInput,
   EntryFlags,
@@ -242,6 +244,15 @@ interface VaultStore {
   ) => Promise<EntryQuickEditResult>;
   setEntriesIcon: (
     uuids: string[], selection: EntryIconSelection, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
+  getCustomIconCatalog: (
+    revision: number, whenCurrent?: () => boolean,
+  ) => Promise<CustomIconCatalog>;
+  renameCustomIcon: (
+    uuid: string, name: string, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
+  deleteCustomIcons: (
+    uuids: string[], origin: CustomIconOrigin, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   mutateEntryTags: (
     uuids: string[], tags: string[], operation: EntryTagOperation,
@@ -760,6 +771,36 @@ async function mutateQuickEntries(
     ...parameters, uuids: targets, expectedRevision: revision, token: offer.token,
   }, sessionId);
   if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
+  return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+}
+
+function requireCustomIconOrigin(origin: CustomIconOrigin): CustomIconOrigin {
+  if (!origin || !Number.isSafeInteger(origin.revision) || origin.revision < 0
+    || typeof origin.token !== "string"
+    || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(origin.token)
+    || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(origin.token))
+    throw new Error("ICON_MANAGEMENT_CANCELLED");
+  return { token: origin.token, revision: origin.revision };
+}
+
+async function mutateCustomIcons(
+  command: "rename_custom_icon" | "delete_custom_icons", args: Record<string, unknown>,
+  origin: CustomIconOrigin, whenCurrent?: () => boolean,
+): Promise<EntryQuickEditResult> {
+  if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
+  const source = requireCustomIconOrigin(origin);
+  const parameters = { ...args };
+  const sessionId = captureSessionId();
+  const epoch = captureSessionEpoch(sessionId);
+  const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+    && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+  if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
+  await appSettings.flush(true);
+  if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
+  const result = await invokeSession<EntryQuickEditResult>(command, {
+    ...parameters, expectedRevision: source.revision, token: source.token,
+  }, sessionId);
+  if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
   return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
 }
 
@@ -1891,6 +1932,59 @@ export const vault: VaultStore = {
     const icon = selection.kind === "builtIn" ? { kind: "builtIn", index: selection.index }
       : { kind: "custom", uuid: selection.uuid };
     return mutateQuickEntries("set_entries_icon", uuids, { selection: icon }, revision, whenCurrent);
+  },
+
+  async getCustomIconCatalog(
+    revision: number, whenCurrent?: () => boolean,
+  ): Promise<CustomIconCatalog> {
+    if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
+    if (!Number.isSafeInteger(revision) || revision < 0) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const result = await invokeSession<CustomIconCatalog>(
+      "get_custom_icon_catalog", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || result.revision !== revision) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const origin = requireCustomIconOrigin(result);
+    if (!Array.isArray(result.icons) || result.icons.length > 512) throw new Error("ICON_MANAGEMENT_CANCELLED");
+    const ids = new Set<string>();
+    const icons = result.icons.map((row) => {
+      if (!row || typeof row.uuid !== "string"
+        || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(row.uuid)
+        || ids.has(row.uuid.toLowerCase())
+        || (row.name !== null && (typeof row.name !== "string" || row.name.includes("\0")
+          || new TextEncoder().encode(row.name).byteLength > 4096))
+        || (row.lastModificationTime !== null && (typeof row.lastModificationTime !== "string"
+          || row.lastModificationTime.length > 64 || !Number.isFinite(Date.parse(row.lastModificationTime))))
+        || [row.currentReferences, row.historicalReferences, row.groupReferences]
+          .some((count) => !Number.isSafeInteger(count) || count < 0 || count > 2_000_000))
+        throw new Error("ICON_MANAGEMENT_CANCELLED");
+      ids.add(row.uuid.toLowerCase());
+      return { ...row };
+    });
+    return { ...origin, icons };
+  },
+
+  async renameCustomIcon(
+    uuid: string, name: string, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (typeof uuid !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)
+      || typeof name !== "string" || name.includes("\0") || new TextEncoder().encode(name).byteLength > 4096)
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
+    return mutateCustomIcons("rename_custom_icon", { uuid, name }, origin, whenCurrent);
+  },
+
+  async deleteCustomIcons(
+    uuids: string[], origin: CustomIconOrigin, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    const targets = [...uuids];
+    if (targets.length > 512 || targets.some((uuid) => typeof uuid !== "string"
+      || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)))
+      throw new Error("ICON_MANAGEMENT_CANCELLED");
+    return mutateCustomIcons("delete_custom_icons", { uuids: targets }, origin, whenCurrent);
   },
 
   async mutateEntryTags(

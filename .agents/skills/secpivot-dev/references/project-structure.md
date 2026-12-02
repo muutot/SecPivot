@@ -1,3 +1,9 @@
+Custom-icons184 development (unverified): vault/custom_icons.rs owns bounded
+metadata catalogs and rename/delete candidate transactions; commands/custom_icons.rs
+owns the shared worker/persistence gate. Services/vault.ts and types/vault.ts
+expose source-bound metadata/mutations. Management UI and image import/export
+follow separately; see docs/CUSTOM-ICON-MANAGEMENT.md.
+
 Custom-icon183 development (unverified): patched native Entry/Group and XML
 conversion retain raw builtin fallback under custom icons; icon.rs removal
 walks stored current/nested history/group owners. Native restore/merge/exchange

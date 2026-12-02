@@ -1,0 +1,49 @@
+# Custom icon management184 (development, unverified)
+
+Native catalog, rename and deletion commands are connected to the vault service.
+The catalog is metadata only: each UUID has its optional exact name/time and
+separate current-entry, recursive-history and group reference counts. It scans
+all stored records, including recycle-bin contents, rather than trusting flat
+dependency reverse indexes. No entry string values or image bytes enter this DTO.
+Read-only sessions can inspect it. The immutable native lifetime and expected
+revision bind subsequent writes; close/reopen, revision changes and invalid
+targets refuse instead of retargeting another session.
+
+All three commands share one worker semaphore and acquire the existing native
+persistence permit. The worker retains both through analysis/publication even
+if its invoking future is dropped, and checks the native origin again after
+waiting. Renderer services capture session/epoch and copy scalar origin/args
+before yielding; mutations strictly flush settings and recheck active/page
+admission before invocation and reply adoption. Catalog replies are bounded,
+validated and copied before use. Browser previews refuse these native operations.
+
+Rename changes only the icon's name and its own modification time. Effective
+empty names compare against either absent or empty storage without rewriting
+no-ops. Names preserve whitespace and Unicode; decimal-digit-only labels map to
+an empty name, including .NET's final-LF boundary. The literal official
+IconPickerForm.OnCustomIconsAfterLabelEdit is the intended comparison. This
+single-icon editor has no synthetic localized multiple-values cue. Full Unicode
+version/culture and official UI parity remain unverified.
+
+Delete resolves every selected UUID before cloning, deduplicates aliases, and
+removes the icons from one private candidate. Dependency removal reveals each
+owner's raw built-in fallback across groups/current/nested history. One captured
+native UTC value records each actually deleted UUID in DeletedObjects. Current
+entry modification/access dates and history membership stay untouched by the
+raw removal. The application publishes a full-icon snapshot once; snapshot
+failure restores database, dirty/revision/time/cache and pending reload state.
+Empty deletion and effective same-name rename use the existing no-op snapshot.
+Neither operation automatically saves the database or applies an icon to entries.
+
+Analysis refuses more than512 icons,100000 current entries/groups,2M charged
+steps or5 seconds. Icon names are at most4096 UTF-8 bytes without NUL; each
+existing image is at most3MiB and aggregate raw images at most12MiB before a
+full-icon publication. Repeated raw deletion scans are charged before cloning;
+deadline failure after candidate work still prevents publication. These are
+explicit local resource limits, not assertions about decoded image validity.
+
+CustomIconsDialog, import/export image pickers and their user confirmations are
+subsequent work. Pending tracked-snapshot ownership and general nested-history
+handle APIs remain separate boundaries. Direct native/command/service/UI tests,
+disposable KDBX save/reopen, official comparison and final combined verification
+are delegated to the sole verifier. No broad TODO is checked from this commit.
