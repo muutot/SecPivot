@@ -1,3 +1,12 @@
+Group-properties211 development (unverified): readonly property inspection uses
+existing readonly native reads and captures permission with the original owner.
+Permission/source/revision replacement retires pending reads and previews.
+Component accept/icon/remove/undo handlers refuse readonly; page Save rechecks
+writable admission and existing service/native write guards remain. Menu dispatch
+requires a currently enabled captured-source action. No credentials/provider/
+input/clipboard/file path is added. Combined acceptance remains delegated;
+see docs/GROUP-PROPERTIES.md.
+
 Group-properties208 development (unverified): custom-data viewing and deletion
 selection stay in the keyed property draft; Remove/Undo/section switching do not
 publish. Save copies only valid originating keys into the existing atomic patch;

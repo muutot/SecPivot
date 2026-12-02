@@ -1653,6 +1653,7 @@ export const zhCN = {
   "similar.count_one": "共 {count} 组：",
   "similar.groupTitle": "组 {index}（{count} 个条目）",
   "groupmeta.title": "分组属性",
+  "groupmeta.readOnly": "当前数据库为只读，可查看分组属性，无法修改。",
   "groupmeta.name": "名称",
   "groupmeta.expiry": "到期设置",
   "groupmeta.never": "永不过期",

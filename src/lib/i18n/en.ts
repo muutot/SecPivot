@@ -1722,6 +1722,7 @@ export const en: Record<I18nKey, string> = {
   "similar.count_one": "{count} group:",
   "similar.groupTitle": "Group {index} ({count} entries)",
   "groupmeta.title": "Group properties",
+  "groupmeta.readOnly": "This database is read-only. You can view group properties without changing them.",
   "groupmeta.name": "Name",
   "groupmeta.expiry": "Expiry",
   "groupmeta.never": "Never",

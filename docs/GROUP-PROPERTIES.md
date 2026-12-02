@@ -1,4 +1,33 @@
-# Group properties200–208 (development, unverified)
+# Group properties200–211 (development, unverified)
+
+The211 continuation opens readonly native property views from root, ordinary,
+recycle-bin and recycled-descendant General/Auto-Type menu entries. GroupTree
+and recursive GroupNode expose these entries only when the explicit native
+allowReadOnlyProperties capability and corresponding callbacks exist. Existing
+mutation entries stay disabled for readonly sources, and dispatch requires a
+currently enabled action as well as its captured source and permission. Browser
+preview keeps its reduced writable forms.
+
+GroupPropertiesDraft captures readOnly alongside view/epoch/revision. Native
+read admission now permits readonly sources; a permission change retires the
+entire draft rather than converting an edited writable draft into a viewer.
+Save separately requires both the captured writable mode and current writable
+admission. Existing service and native write checks remain. Component accept,
+icon open/apply and Custom Data remove/undo handlers also refuse readonly calls.
+Text remains readonly and selectable, three-state controls are disabled, sections
+and Custom Data pages/focus/selection remain usable, and the footer exposes Close.
+Readonly mode has no Save or uncorrectable draft-validation warning.
+
+An existing custom icon triggers the existing source-bound preview read after
+the property read succeeds; it adds no write or new I/O type. Late previews and
+errors cannot alter a replacement draft. Preview failure uses fixed localized
+feedback. Only source/Git review has run for211; combined actual-component/menu/
+page/service/native acceptance queues after197–209. Required coverage includes
+readonly root/ordinary/recycled General/Auto-Type/Custom Data, selectable text,
+cross-page browsing, forged write callbacks, zero publication/dirty/revision/
+time changes, custom previews/failure/late close, permission changes both ways,
+away-back/reload/close and writable regressions in five themes/two locales/320px.
+No broad TODO is checked and native WebView/platform/full parity remain open.
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -44,7 +73,7 @@ custom-data/GroupForm/platform parity remain separate open work.
 The native page captures SessionView, session epoch, revision and group handle
 before reading. A request generation rejects late reads after cancellation or
 replacement; only the same draft can change loading/error/busy state. Removed
-groups, readonly/reload/close and changed revisions retire the draft. A successful
+groups, permission changes/reload/close and changed revisions retire the draft. A successful
 owned mutation may advance the revision before the page closes its own draft;
 the busy guard prevents that success from being mistaken for external editing.
 Service calls copy the entire patch and token/revision before any await, flush

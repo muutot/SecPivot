@@ -1,3 +1,10 @@
+Group-properties211 (development, unverified): readonly property mode exposes
+General/Auto-Type/Custom Data sections with selectable readonly text and disabled
+mutation controls. Its footer has Close; Save is absent and its callback refuses
+readonly. Custom Data selection/focus/pages remain local browsing controls.
+Existing compact field layout and source guards remain; no setting or primitive
+is added. Combined acceptance is delegated; see docs/GROUP-PROPERTIES.md.
+
 Settings-subnav210 (development, unverified): SettingsDialog secondary sections
 use bounded single-row horizontal overflow at all widths, including above720px
 where the primary sidebar reduces available space. Buttons do not shrink/wrap;

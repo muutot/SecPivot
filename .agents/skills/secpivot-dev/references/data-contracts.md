@@ -1,3 +1,11 @@
+Group-properties211 development (unverified): page drafts capture readOnly with
+view/epoch/revision. Read admission permits readonly native sources; permission
+changes retire the owner, while Save independently requires writable source.
+GroupTree/recursive nodes receive explicit allowReadOnlyProperties capability;
+only General/Auto-Type entries may dispatch readonly. The dialog readonly prop
+keeps text selectable and Custom Data browsing local; no DTO/IPC/schema change.
+Combined acceptance queues after197–209; see docs/GROUP-PROPERTIES.md.
+
 Group-properties208 development (unverified): the shared property draft adds
 customDataRemove. Its builder validates exact unique originating keys and copies
 only pending removals into the general/Auto-Type/icon patch. Custom Data viewing,

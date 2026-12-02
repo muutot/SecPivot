@@ -299,6 +299,7 @@
   type GroupIconDraft = IconPickerDraft & { uuid: string; useDefault: boolean };
   interface GroupPropertiesDraft extends EntryTagTarget {
     uuid: string;
+    readOnly: boolean;
     initialTab: "general" | "autoType";
     offer: GroupPropertiesOffer | null;
     loading: boolean;
@@ -314,7 +315,7 @@
   let groupPropertiesDraft = $state<GroupPropertiesDraft | null>(null);
   $effect(() => {
     const draft = groupPropertiesDraft;
-    if (draft && (!groupPropertiesOwnerCurrent(draft) || !currentVault || currentVault.readOnly
+    if (draft && (!groupPropertiesOwnerCurrent(draft) || !currentVault
       || (!draft.busy && currentVault.revision !== draft.revision)
       || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending())) {
       groupPropertiesDraft = null;
@@ -3241,18 +3242,25 @@
 
   function groupPropertiesOwnerCurrent(draft: GroupPropertiesDraft): boolean {
     return groupPropertiesDraft === draft && entryTagOwnerCurrent(draft)
+      && currentVault?.readOnly === draft.readOnly
       && !!treeIndex?.groupByUuid.has(draft.uuid);
+  }
+
+  function canReadGroupProperties(): boolean {
+    return !!currentVault && !busy && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
   }
 
   function groupPropertiesTargetCurrent(draft: GroupPropertiesDraft): boolean {
     return groupPropertiesOwnerCurrent(draft) && currentVault?.revision === draft.revision
-      && canMutateGroupIcons();
+      && canReadGroupProperties();
   }
 
   function openGroupProperties(uuid: string, initialTab: "general" | "autoType" = "general"): void {
-    if (!canMutateGroupIcons() || isCommandSurfaceOpen()
+    if (!canReadGroupProperties() || isCommandSurfaceOpen()
       || !treeIndex?.groupByUuid.has(uuid)) return;
     if (!isTauriRuntime()) {
+      if (currentVault?.readOnly) return;
       if (initialTab === "autoType") groupAutoTypeUuid = uuid;
       else groupMetaUuid = uuid;
       return;
@@ -3261,7 +3269,7 @@
     if (!view || !currentVault) return;
     groupPropertiesDraft = {
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
-      uuids: [], uuid, initialTab, offer: null, loading: false, busy: false, error: "", request: 0,
+      uuids: [], uuid, readOnly: currentVault.readOnly, initialTab, offer: null, loading: false, busy: false, error: "", request: 0,
       customIcons: null, previewLoading: false, previewUnavailable: 0, previewError: "", previewRequest: 0,
     };
     void loadGroupProperties(groupPropertiesDraft);
@@ -3282,7 +3290,10 @@
     try {
       const offer = await vault.callInSession(draft.view.sessionId, () =>
         vault.getGroupProperties(draft.uuid, draft.revision, admitted));
-      if (admitted()) draft.offer = offer;
+      if (admitted()) {
+        draft.offer = offer;
+        if (draft.readOnly && offer.group.customIcon) void loadGroupPropertyIconPreviews(draft);
+      }
     } catch {
       if (admitted()) draft.error = t(settings.general.language, "groupmeta.readFailed");
     } finally {
@@ -3293,8 +3304,10 @@
   async function saveGroupProperties(
     draft: GroupPropertiesDraft, offer: GroupPropertiesOffer, patch: GroupPropertiesPatch,
   ): Promise<void> {
-    if (draft.busy || draft.loading || draft.previewLoading || draft.offer !== offer || !groupPropertiesTargetCurrent(draft)) return;
-    const admitted = (): boolean => draft.offer === offer && groupPropertiesTargetCurrent(draft);
+    if (draft.readOnly || !canMutateGroupIcons() || draft.busy || draft.loading || draft.previewLoading
+      || draft.offer !== offer || !groupPropertiesTargetCurrent(draft)) return;
+    const admitted = (): boolean => !draft.readOnly && canMutateGroupIcons()
+      && draft.offer === offer && groupPropertiesTargetCurrent(draft);
     draft.busy = true;
     draft.error = "";
     try {
@@ -4367,6 +4380,7 @@
               root={currentVault.root}
               sessionId={currentVaultSessionId}
               readOnly={currentVault.readOnly}
+              allowReadOnlyProperties={isTauriRuntime()}
               ondropgroup={(move) => void moveGroupTo(move)}
               selected={selectedGroup}
               reveal={revealGroupUuid}
@@ -4812,7 +4826,7 @@
   {#key draft}
     {#if draft.offer}
       {@const offer = draft.offer}
-      <GroupPropertiesDialog {offer} initialTab={draft.initialTab} busy={draft.busy} error={draft.error}
+      <GroupPropertiesDialog {offer} readOnly={draft.readOnly} initialTab={draft.initialTab} busy={draft.busy} error={draft.error}
         customIcons={draft.customIcons} iconsLoading={draft.previewLoading}
         iconsUnavailable={draft.previewUnavailable} iconsError={draft.previewError}
         onrequesticons={() => void loadGroupPropertyIconPreviews(draft)}
@@ -4827,7 +4841,7 @@
         {/if}
         {#if draft.error}<p class="settings-note warn" role="alert">{draft.error}</p>{/if}
         {#snippet actions()}
-          <Button onclick={() => closeGroupProperties(draft)}>{t(settings.general.language, "common.cancel")}</Button>
+          <Button onclick={() => closeGroupProperties(draft)}>{t(settings.general.language, draft.readOnly ? "common.close" : "common.cancel")}</Button>
           {#if draft.error}
             <Button variant="primary" disabled={draft.loading} onclick={() => void loadGroupProperties(draft)}>
               {t(settings.general.language, "groupmeta.reload")}

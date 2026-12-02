@@ -1,3 +1,10 @@
+Group-properties211 theme gate (development, unverified): readonly mode reuses
+shared TextField readonly selection, disabled RadioGroup/Button, section controls
+and settings-note. Close replaces Cancel/Save; metadata selection/pages stay
+available. Native recycled groups reuse existing property menu rows/glyphs.
+No CSS/token/metric is added. Theme/locale/narrow/focus acceptance is delegated;
+see docs/GROUP-PROPERTIES.md.
+
 Settings-subnav210 layout gate (development, unverified): secondary navigation
 stays one bounded horizontally scrolling row at every width; natural button
 widths and nowrap labels retain existing2px gaps/4px10px padding. Thin scrollbar

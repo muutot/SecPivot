@@ -21,6 +21,7 @@
 
   interface Props {
     offer: GroupPropertiesOffer;
+    readOnly?: boolean;
     initialTab?: "general" | "autoType";
     customIcons?: Record<string, string> | null;
     iconsLoading?: boolean;
@@ -32,7 +33,7 @@
     onconfirm: (patch: GroupPropertiesPatch) => Promise<void>;
     onclose: () => void;
   }
-  let { offer, initialTab = "general", customIcons = null, iconsLoading = false,
+  let { offer, readOnly = false, initialTab = "general", customIcons = null, iconsLoading = false,
     iconsUnavailable = 0, iconsError = "", onrequesticons, busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
   let tab = $state<"general" | "autoType" | "customData">(untrack(() => initialTab));
@@ -66,17 +67,18 @@
   const chosenData = $derived(dataAvailable.filter((item) => selectedDataKeys.has(item.key)));
   const focusedData = $derived(dataRows.find((item) => item.key === dataFocus) ?? dataRows[0] ?? null);
   const patch = $derived.by(() => {
+    if (readOnly) return {};
     try { return buildGroupPropertiesPatch(original, input); }
     catch { return null; }
   });
 
   async function accept(): Promise<void> {
-    if (busy || iconsLoading || iconPicker || !patch) return;
+    if (readOnly || busy || iconsLoading || iconPicker || !patch) return;
     await onconfirm(buildGroupPropertiesPatch(original, input));
   }
 
   function openIconPicker(): void {
-    if (busy || iconPicker) return;
+    if (readOnly || busy || iconPicker) return;
     iconPicker = {
       selection: input.icon.kind === "default" ? { kind: "builtIn", index: 48 } : { ...input.icon },
       useDefault: input.icon.kind === "default",
@@ -89,7 +91,7 @@
   }
 
   function applyIconPicker(picker: PropertyIconPicker, selection: EntryIconSelection | null): void {
-    if (iconPicker !== picker || busy || iconsLoading) return;
+    if (readOnly || iconPicker !== picker || busy || iconsLoading) return;
     try { input.icon = copyGroupPropertyIcon(selection ?? { kind: "default" }); }
     catch { return; }
     iconPicker = null;
@@ -107,13 +109,13 @@
   }
 
   function removeData(): void {
-    if (busy || iconPicker || !chosenData.length) return;
+    if (readOnly || busy || iconPicker || !chosenData.length) return;
     input.customDataRemove = [...new Set([...input.customDataRemove, ...chosenData.map((item) => item.key)])];
     dataSelection = [];
   }
 
   function restoreData(): void {
-    if (busy || iconPicker) return;
+    if (readOnly || busy || iconPicker) return;
     input.customDataRemove = [];
     dataSelection = [];
   }
@@ -142,6 +144,10 @@
     dataPage = Math.max(0, Math.min(dataPageCount - 1, currentDataPage + change));
     dataFocus = null;
   }
+
+  $effect(() => {
+    if (readOnly) iconPicker = null;
+  });
 </script>
 
 <ModalShell
@@ -153,6 +159,7 @@
 >
   {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
   <div class="properties-body">
+  {#if readOnly}<p class="settings-note">{t(lang, "groupmeta.readOnly")}</p>{/if}
   <RadioGroup bind:value={tab} disabled={busy} size="compact"
     ariaLabel={t(lang, "groupmeta.section")}
     options={[
@@ -163,39 +170,40 @@
   {#if tab === "general"}
   <div class="property-field property-field--inline">
     <label class="settings-label" for={`${fieldId}-name`}>{t(lang, "groupmeta.name")}</label>
-    <TextField id={`${fieldId}-name`} bind:value={input.name} disabled={busy} maxlength={4096} size="control" autofocus />
+    <TextField id={`${fieldId}-name`} bind:value={input.name} readonly={readOnly} disabled={busy} maxlength={4096} size="control" autofocus />
   </div>
   <div class="property-field property-field--inline">
     <span class="settings-label">{t(lang, "groupmeta.icon")}</span>
     <div class="property-value">
-    <Button variant="action" disabled={busy || !!iconPicker} onclick={openIconPicker}>
+    <Button variant="action" disabled={readOnly || busy || !!iconPicker} onclick={openIconPicker}>
       {#if iconUrl}
         <img src={iconUrl} alt="" width="16" height="16" draggable="false" />
       {:else}
         <AppIcon name={keepassGroupIconName(input.icon.kind === "builtIn" ? input.icon.index : 48)} size={16} />
       {/if}
-      {t(lang, "groupnode.changeIcon")}
+      {t(lang, readOnly ? "groupmeta.icon" : "groupnode.changeIcon")}
     </Button>
   <p class="settings-note">{input.icon.kind === "default" ? t(lang, "page.resetGroupIcon")
     : input.icon.kind === "builtIn" ? t(lang, "page.builtinIcon", { i: input.icon.index })
     : t(lang, "entryQuickEdit.iconCustomValue", { uuid: input.icon.uuid })}</p>
-  <p class="settings-note">{t(lang, "groupmeta.iconHint")}</p>
+  {#if !readOnly}<p class="settings-note">{t(lang, "groupmeta.iconHint")}</p>{/if}
   {#if iconsLoading && !iconPicker}<p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>{/if}
+  {#if readOnly && iconsError}<p class="settings-note warn" role="status">{iconsError}</p>{/if}
     </div>
   </div>
   <div class="property-field">
     <label class="settings-label" for={`${fieldId}-notes`}>{t(lang, "groupmeta.notes")}</label>
-    <TextField id={`${fieldId}-notes`} bind:value={input.notes} disabled={busy} multiline rows={3} maxlength={1_048_576} />
+    <TextField id={`${fieldId}-notes`} bind:value={input.notes} readonly={readOnly} disabled={busy} multiline rows={3} maxlength={1_048_576} />
   </div>
   <div class="property-field">
     <label class="settings-label" for={`${fieldId}-tags`}>{t(lang, "groupmeta.tags")}</label>
-    <TextField id={`${fieldId}-tags`} bind:value={input.tags} disabled={busy} maxlength={1_048_576} size="control" />
+    <TextField id={`${fieldId}-tags`} bind:value={input.tags} readonly={readOnly} disabled={busy} maxlength={1_048_576} size="control" />
   </div>
   <div class="property-field">
     <span class="settings-label">{t(lang, "groupmeta.search")}</span>
     <RadioGroup
       bind:value={input.searching}
-      disabled={busy}
+      disabled={readOnly || busy}
       size="compact"
       ariaLabel={t(lang, "groupmeta.search")}
       options={[
@@ -212,8 +220,8 @@
     <span class="settings-label">{t(lang, "groupmeta.expiry")}</span>
     <RadioGroup
       value={input.expiryEnabled ? "at" : "never"}
-      onchange={(choice) => (input.expiryEnabled = choice === "at")}
-      disabled={busy}
+      onchange={(choice) => { if (!readOnly && !busy) input.expiryEnabled = choice === "at"; }}
+      disabled={readOnly || busy}
       size="compact"
       ariaLabel={t(lang, "groupmeta.expiry")}
       options={[
@@ -225,13 +233,13 @@
   <div class="property-field">
     <label class="settings-label" for={`${fieldId}-expiry`}>{t(lang, "groupmeta.expiryDate")}</label>
     <TextField id={`${fieldId}-expiry`} type="datetime-local" step={1}
-      bind:value={input.expiryLocal} disabled={busy || !input.expiryEnabled} size="control" />
+      bind:value={input.expiryLocal} readonly={readOnly} disabled={busy || !input.expiryEnabled} size="control" />
   <p class="settings-note">{t(lang, "groupmeta.expiryHint")}</p>
   </div>
   {:else if tab === "autoType"}
     <div class="property-field">
       <span class="settings-label">{t(lang, "groupautotype.status")}</span>
-      <RadioGroup bind:value={input.autoType} disabled={busy} size="compact"
+      <RadioGroup bind:value={input.autoType} disabled={readOnly || busy} size="compact"
         ariaLabel={t(lang, "groupautotype.status")}
         options={[
           { value: "inherit", label: t(lang, "groupmeta.inheritState", {
@@ -243,7 +251,7 @@
     </div>
     <div class="property-field">
       <span class="settings-label">{t(lang, "groupmeta.sequenceMode")}</span>
-      <RadioGroup bind:value={input.autoTypeSequenceMode} disabled={busy} size="compact"
+      <RadioGroup bind:value={input.autoTypeSequenceMode} disabled={readOnly || busy} size="compact"
         ariaLabel={t(lang, "groupmeta.sequenceMode")}
         options={[
           { value: "inherit", label: t(lang, "groupautotype.inherit") },
@@ -256,23 +264,23 @@
         <TextField id={`${fieldId}-sequence`} value={original.autoTypeInheritedSequence} readonly
           disabled={busy} multiline rows={2} mono placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"} />
       {:else}
-        <TextField id={`${fieldId}-sequence`} bind:value={input.autoTypeSequence} disabled={busy}
+        <TextField id={`${fieldId}-sequence`} bind:value={input.autoTypeSequence} readonly={readOnly} disabled={busy}
           multiline rows={2} mono maxlength={65_536} placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"} />
       {/if}
     <p class="settings-note">{t(lang, "groupmeta.sequenceHint")}</p>
     </div>
   {:else}
-    <p class="settings-note">{t(lang, "groupmeta.dataHint")}</p>
+    {#if !readOnly}<p class="settings-note">{t(lang, "groupmeta.dataHint")}</p>{/if}
     <div class="property-actions">
       <Button variant="action" disabled={busy || !!iconPicker || !dataRows.length} onclick={selectDataPage}>
         {t(lang, "groupmeta.dataSelectPage")}
       </Button>
       <Button variant="action" disabled={busy || !!iconPicker || !dataSelection.length}
         onclick={() => { if (!busy && !iconPicker) dataSelection = []; }}>{t(lang, "groupmeta.dataDeselect")}</Button>
-      <Button variant="action" disabled={busy || !!iconPicker || !chosenData.length} onclick={removeData}>
+      <Button variant="action" disabled={readOnly || busy || !!iconPicker || !chosenData.length} onclick={removeData}>
         {t(lang, "groupmeta.dataRemove")}
       </Button>
-      <Button variant="action" disabled={busy || !!iconPicker || !input.customDataRemove.length} onclick={restoreData}>
+      <Button variant="action" disabled={readOnly || busy || !!iconPicker || !input.customDataRemove.length} onclick={restoreData}>
         {t(lang, "groupmeta.dataRestore")}
       </Button>
     </div>
@@ -338,10 +346,12 @@
   {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
   </div>
   {#snippet actions()}
-    <Button onclick={onclose} disabled={busy || !!iconPicker}>{t(lang, "common.cancel")}</Button>
+    <Button onclick={onclose} disabled={busy || !!iconPicker}>{t(lang, readOnly ? "common.close" : "common.cancel")}</Button>
+    {#if !readOnly}
     <Button variant="primary" busy={busy} disabled={busy || iconsLoading || !!iconPicker || !patch} onclick={() => void accept()}>
       {busy ? t(lang, "groupautotype.saving") : t(lang, "common.save")}
     </Button>
+    {/if}
   {/snippet}
 </ModalShell>
 

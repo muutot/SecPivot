@@ -1,3 +1,10 @@
+Group-properties211 development (unverified): GroupTree passes an explicit
+native readonly-property capability through recursive GroupNode instances.
+Root/ordinary/recycled General/Auto-Type actions use the page's source-bound
+property draft, capturing permission and permitting reads while writes remain
+guarded. Browser retains reduced writable forms. Combined acceptance is
+delegated; see docs/GROUP-PROPERTIES.md.
+
 Icon-management183–196 bounded composite acceptance is complete; see
 `docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
 failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend

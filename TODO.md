@@ -1,3 +1,9 @@
+Group-properties211 development opens native readonly General/Auto-Type/Custom
+Data views for root, ordinary and recycled groups. Captured permission changes
+retire the draft; save/icon/remove callbacks and native writable guards still
+refuse mutations. Source-bound previews use existing reads. Final combined
+acceptance queues after197–209; see docs/GROUP-PROPERTIES.md. Full parity stays open.
+
 Settings-subnav210 layout development contains long labels in a single scrolling
 row at all widths, retaining natural button widths, visible themed scrollbars
 and inset focus outlines. Existing compact spacing and settings state remain.

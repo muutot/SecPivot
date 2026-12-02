@@ -56,6 +56,7 @@
     groupDrag?: GroupDrag;
     dragTarget?: { uuid: string; placement: GroupPlacement } | null;
     readOnly?: boolean;
+    allowReadOnlyProperties?: boolean;
   }
 
   let {
@@ -86,6 +87,7 @@
     groupDrag,
     dragTarget = null,
     readOnly = false,
+    allowReadOnlyProperties = false,
   }: Props = $props();
 
   let renaming = $state(false);
@@ -245,9 +247,20 @@
           ],
   );
 
-  const displayedMenuItems = $derived(
-    menuItems.map((item) => ({ ...item, disabled: readOnly || item.disabled })),
-  );
+  function canOpenGroupProperty(id: string): boolean {
+    return (!readOnly || allowReadOnlyProperties)
+      && ((id === "meta" && !!onmeta) || (id === "autotype" && !!onautotype));
+  }
+
+  const displayedMenuItems = $derived.by(() => {
+    const items: ContextMenuItem[] = [...menuItems];
+    if (allowReadOnlyProperties && (isBin || inRecycleBin)) {
+      if (onmeta) items.push({ id: "meta", label: t(lang, "groupnode.meta"), icon: "sliders" });
+      if (onautotype) items.push({ id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" });
+    }
+    return items.map((item) => ({ ...item, disabled: item.disabled
+      || (item.id === "meta" || item.id === "autotype" ? !canOpenGroupProperty(item.id) : readOnly) }));
+  });
 
   $effect(() => {
     if (renaming) inputEl?.focus();
@@ -359,7 +372,8 @@
     if (
       !target ||
       !ownsMenu ||
-      readOnly ||
+      (readOnly && !canOpenGroupProperty(id)) ||
+      !displayedMenuItems.some((item) => item.id === id && !item.disabled) ||
       target.group !== group ||
       target.readOnly !== readOnly
     )
@@ -538,6 +552,7 @@
       {groupDrag}
       {dragTarget}
       {readOnly}
+      {allowReadOnlyProperties}
     />
   {/each}
 {/if}

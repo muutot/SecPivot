@@ -12,8 +12,11 @@ Snapshot replacement and permission changes discard the captured source.
 The parent still keys GroupTree by the published snapshot's session epoch.
 
 Dispatch captures the source, closes its own menu and checks current ownership,
-group identity and writable state before forwarding an action. Existing menu
-rows and callbacks remain; read-only menus display disabled mutation rows and
+group identity, captured permission and currently enabled action before forwarding.
+The211 native capability permits readonly General/Auto-Type inspection; recycled
+groups receive the same property entries. Missing callbacks or browser capability
+keep these actions disabled. Existing mutations still require writable state.
+Read-only menus display disabled mutation rows and
 forged actions are refused. Opening a dialog no longer leaves the invoking group
 menu open. Existing native session/transaction gates remain the final mutation
 boundary; this does not add persistence or claim full group-editor safety.

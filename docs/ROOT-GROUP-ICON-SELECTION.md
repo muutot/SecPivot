@@ -28,9 +28,13 @@ pending icon; the outer property Save publishes the combined candidate. Cancel
 retains the database. See GROUP-PROPERTIES.md for this separate queued scope.
 
 The root menu has a unique component owner and captures the current root object
-and session ID. Replacement, read-only state, competing menus and destruction
+and session ID plus its permission. Replacement, permission changes, competing menus and destruction
 retire it; dispatch checks the captured source and closes its menu before
 opening a picker. The root menu exposes no deletion or movement operation.
+The211 native capability allows readonly General/Auto-Type inspection and
+guarded long press while Change icon remains disabled. Dispatch requires a
+currently enabled action and unchanged captured permission; browser readonly
+rows retain the previous unavailable-menu behavior. See GROUP-PROPERTIES.md.
 The page retains its captured view/epoch/revision/draft checks, including
 management return, busy callbacks and stale-source retirement.
 The199 development adds guarded touch long press and zero-coordinate placement;

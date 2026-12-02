@@ -26,6 +26,7 @@
     root: VaultGroup;
     sessionId?: string | null;
     readOnly?: boolean;
+    allowReadOnlyProperties?: boolean;
     ondropgroup?: (move: GroupMove) => void;
     selected: string | null;
     /** When set, reveal (expand ancestors + scroll into view) this group. */
@@ -63,6 +64,7 @@
     root,
     sessionId = null,
     readOnly = false,
+    allowReadOnlyProperties = false,
     ondropgroup,
     selected,
     reveal = null,
@@ -132,6 +134,7 @@
   let rootPressSource = $state.raw<{
     root: VaultGroup;
     sessionId: string | null;
+    readOnly: boolean;
     activeOwner: string | null;
   } | null>(null);
   let rootMenu = $state.raw<{
@@ -139,6 +142,7 @@
     y: number;
     root: VaultGroup;
     sessionId: string | null;
+    readOnly: boolean;
   } | null>(null);
   const rootMenuItems: ContextMenuItem[] = $derived.by(() => {
     const items: ContextMenuItem[] = [{
@@ -151,16 +155,17 @@
       id: "meta",
       label: t(lang, "groupmeta.title"),
       icon: "sliders",
-      disabled: readOnly,
+      disabled: readOnly && !allowReadOnlyProperties,
     });
     if (onautotype) items.push({
       id: "autotype",
       label: t(lang, "groupautotype.title"),
       icon: "keyboard",
-      disabled: readOnly,
+      disabled: readOnly && !allowReadOnlyProperties,
     });
     return items;
   });
+  const canOpenRootMenu = $derived(rootMenuItems.some((item) => !item.disabled));
 
   function closeRootMenu(): void {
     rootMenu = null;
@@ -168,15 +173,15 @@
   }
 
   function openRootMenu(x: number, y: number): void {
-    if (readOnly) return;
+    if (!canOpenRootMenu) return;
     onselect(null);
-    rootMenu = { x, y, root, sessionId };
+    rootMenu = { x, y, root, sessionId, readOnly };
     openContextMenu(rootMenuOwner);
   }
 
   function startRootPress(event: PointerEvent): void {
-    if (event.button !== 0 || !event.isPrimary || readOnly) return;
-    const source = { root, sessionId, activeOwner: $activeContextMenu };
+    if (event.button !== 0 || !event.isPrimary || !canOpenRootMenu) return;
+    const source = { root, sessionId, readOnly, activeOwner: $activeContextMenu };
     const row = event.currentTarget as HTMLElement;
     rootPressSource = source;
     rootPress.start(event.pointerType, { x: event.clientX, y: event.clientY }, (point) => {
@@ -185,7 +190,7 @@
         source.root !== root ||
         source.sessionId !== sessionId ||
         source.activeOwner !== $activeContextMenu ||
-        readOnly ||
+        source.readOnly !== readOnly || !canOpenRootMenu ||
         !row.isConnected
       )
         return;
@@ -201,7 +206,7 @@
   $effect(() => {
     if (
       rootPressSource &&
-      (readOnly ||
+      (rootPressSource.readOnly !== readOnly || !canOpenRootMenu ||
         rootPressSource.root !== root ||
         rootPressSource.sessionId !== sessionId ||
         rootPressSource.activeOwner !== $activeContextMenu)
@@ -216,7 +221,8 @@
     if (
       !target ||
       !ownsMenu ||
-      readOnly ||
+      target.readOnly !== readOnly ||
+      !rootMenuItems.some((item) => item.id === id && !item.disabled) ||
       target.root !== root ||
       target.sessionId !== sessionId
     )
@@ -229,7 +235,7 @@
   $effect(() => {
     if (
       rootMenu &&
-      (readOnly ||
+      (rootMenu.readOnly !== readOnly || !canOpenRootMenu ||
         rootMenu.root !== root ||
         rootMenu.sessionId !== sessionId ||
         $activeContextMenu !== rootMenuOwner)
@@ -423,7 +429,7 @@
       onpointerup={cancelRootPress}
       onpointercancel={cancelRootPress}
       onpointerleave={cancelRootPress}
-      aria-haspopup={readOnly ? undefined : "menu"}
+      aria-haspopup={canOpenRootMenu ? "menu" : undefined}
       aria-expanded={rootMenu !== null}
       oncontextmenu={(event) => {
         event.preventDefault();
@@ -480,6 +486,7 @@
         {groupDrag}
         {dragTarget}
         {readOnly}
+        {allowReadOnlyProperties}
         onselect={(uuid: string) => onselect(uuid)}
         ontoggle={toggleGroup}
         onaddsubgroup={(parentUuid: string) => onaddsubgroup(parentUuid)}
