@@ -915,6 +915,11 @@ hosts `<Button>` templates from the caller's `actions` snippet. Dialogs supply
 only their body/action snippets; do not reintroduce parallel modal surfaces,
 header/icon blocks, or footer layouts.
 
+The shared footer wraps complete actions onto right-aligned rows when localized
+labels exceed the available width, retaining the existing 8px gap and Button
+metrics. The 166–182 English/320px color-dialog clipping repair is awaiting
+the sole verifier's affected rendered checks; see docs/MODAL-ACTIONS-WRAP-REPAIR.md.
+
 Its Tab trap recomputes enabled, rendered controls on each key. Negative
 tabindex, effective `:disabled` (including fieldsets), inert ancestry and hidden
 layout/visibility never define a wrap boundary. Hidden attachment file inputs
