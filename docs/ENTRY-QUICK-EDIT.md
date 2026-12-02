@@ -1,4 +1,27 @@
-# Entry quick edit176–180 (development, unverified)
+# Entry quick edit176–182 (development, unverified)
+
+182 connects Quick Edit/Icon to an independently keyed EntryIconDialog and
+setEntriesIcon. The first captured selected entry supplies the initial effective
+icon, matching official OnEntryMassSetIcon. The dialog shows all69 standard
+indices with the existing compact glyph plus number, and existing native custom
+UUID/image choices. Custom icon capture accepts at most512 UUIDs, rejects parsed
+UUID aliases and non-PNG/empty/malformed-base64 data URLs, and bounds each URL to
+4Mi characters and the aggregate to16Mi. It rejects the entire custom list on
+failure while retaining standard choices; this is a rendering admission bound,
+not proof of valid decoded PNG dimensions or native image management.
+
+Each radio grid retains a Tab stop, including a missing initial custom icon.
+Arrows/Home/End move within the grid using its current CSS columns. A pending
+focus transfer requires the same generation, connected original group and
+unchanged original focused button. Explicit Apply copies the scalar selection;
+Cancel does not invoke a mutation. UUID/view/epoch/revision and callback draft
+identity prevent stale dialogs from acting on another selection/session.
+Native success retains the selected entries, while color retains its official
+deselection policy. Shared settings labels/notes, ModalShell and Button plus
+existing entry-editor colors/radii/30px cells/16px images preserve the theme
+pattern; the numbered69-choice grid uses responsive44px minimum columns.
+Actual component keyboard/theme/narrow, native save-reopen/rollback, official
+comparison and the combined gate remain delegated. No broad TODO is checked.
 
 181 adds source-bound set_entries_icon for all69 standard KeePass indices
 (0–68) and existing database custom UUIDs. Missing/invalid custom icons and

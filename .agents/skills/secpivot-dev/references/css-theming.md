@@ -1,3 +1,11 @@
+Entry-icon182 theme gate (development, unverified): EntryIconDialog uses shared
+medium/scrollable ModalShell, Button and settings-label/note/warn. Numbered all69
+choices use existing entry-editor30px cells,16px images, border/input/selection
+tokens and settings radius;44px minimum grid columns adapt to narrow widths.
+Each radio grid has one Tab stop and guarded arrow focus. No parallel token or
+new glyph is introduced. Actual themes/locale/320px evidence remains delegated;
+see docs/ENTRY-QUICK-EDIT.md.
+
 Entry-color180 theme gate (development, unverified): EntryColorDialog uses
 small/scrollable ModalShell, TextField control/type=color and hex/invalid/mono,
 Button and settings-row/label/note/warn. RGB values are entry data, not theme

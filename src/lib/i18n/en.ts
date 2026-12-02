@@ -6,6 +6,17 @@ import type { I18nKey } from "./zh-CN";
 
 export const en: Record<I18nKey, string> = {
   "entryQuickEdit.menu": "Quick edit",
+  "entryQuickEdit.icon": "Icon…",
+  "entryQuickEdit.iconTitle": "Entry icon",
+  "entryQuickEdit.iconDesc": "Set the icon of {count} selected entries.",
+  "entryQuickEdit.iconBuiltin": "Built-in icons",
+  "entryQuickEdit.iconCustom": "Database custom icons",
+  "entryQuickEdit.iconCustomValue": "Custom icon {uuid}",
+  "entryQuickEdit.iconsEmpty": "This database has no custom icons.",
+  "entryQuickEdit.iconsUnavailable": "Custom icons could not be displayed. You can choose a built-in icon.",
+  "entryQuickEdit.iconHint": "Use arrow keys to choose an icon, then Apply. Changes are kept when you save the database.",
+  "entryQuickEdit.iconApply": "Apply icon",
+  "entryQuickEdit.iconInvalid": "Choose an available icon.",
   "entryQuickEdit.color": "Background color",
   "entryQuickEdit.colorStandard": "Standard",
   "entryQuickEdit.colorRed": "Light red",

@@ -1,3 +1,10 @@
+Entry-icon182 development (unverified): EntryIconDialog uses independent keyed
+selection, shared ModalShell/Button and labels/notes. All69 numbered builtin
+choices and bounded existing custom UUID/data-image choices use radio grids,
+Tab stops and arrows/Home/End. Invalid selections refuse Apply; Cancel stores
+no preference or change. Source revision/epoch/view and callback identity retire
+stale drafts; see docs/ENTRY-QUICK-EDIT.md.
+
 Entry-color180 development (unverified): EntryColorDialog keeps an independent
 keyed RGB draft, HTML color picker via TextField, hex validation/Standard reset
 and existing Button/ModalShell notes. Invalid drafts/IME Enter cannot submit;

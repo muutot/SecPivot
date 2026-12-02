@@ -4,6 +4,17 @@
 
 export const zhCN = {
   "entryQuickEdit.menu": "快速编辑",
+  "entryQuickEdit.icon": "图标…",
+  "entryQuickEdit.iconTitle": "条目图标",
+  "entryQuickEdit.iconDesc": "设置所选 {count} 个条目的图标。",
+  "entryQuickEdit.iconBuiltin": "内置图标",
+  "entryQuickEdit.iconCustom": "数据库自定义图标",
+  "entryQuickEdit.iconCustomValue": "自定义图标 {uuid}",
+  "entryQuickEdit.iconsEmpty": "此数据库没有自定义图标。",
+  "entryQuickEdit.iconsUnavailable": "无法显示自定义图标，仍可选择内置图标。",
+  "entryQuickEdit.iconHint": "使用方向键选择图标，再点应用。保存数据库后保留修改。",
+  "entryQuickEdit.iconApply": "应用图标",
+  "entryQuickEdit.iconInvalid": "请选择可用的图标。",
   "entryQuickEdit.color": "背景色",
   "entryQuickEdit.colorStandard": "标准",
   "entryQuickEdit.colorRed": "浅红色",

@@ -29,7 +29,7 @@
   import { advancedSearchInputError } from "$lib/utils/entry-search";
   import { buildTagViewIndex, findTagViewAction } from "$lib/utils/tag-views";
   import { buildEntryTagMenuModel, resolveEntryTagAction } from "$lib/utils/entry-tag-menu";
-  import { resolveEntryColorAction } from "$lib/utils/entry-quick-edit";
+  import { buildEntryCustomIconChoices, resolveEntryColorAction } from "$lib/utils/entry-quick-edit";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -40,6 +40,7 @@
   import DatabaseMaintenanceDialog from "$lib/components/DatabaseMaintenanceDialog.svelte";
   import EntryTagDialog from "$lib/components/EntryTagDialog.svelte";
   import EntryColorDialog from "$lib/components/EntryColorDialog.svelte";
+  import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
@@ -99,6 +100,7 @@
     EntryPatch,
     EntryTagOperation,
     EntryExpiryAction,
+    EntryIconSelection,
     EntryFlags,
     EntryAutoTypeConfig,
     ImportRow,
@@ -283,6 +285,10 @@
   let pendingEntryTagTarget = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryQuickEditTarget = $state.raw<EntryTagTarget | null>(null);
   let entryColorDraft = $state.raw<(EntryTagTarget & { color: string }) | null>(null);
+  let entryIconDraft = $state.raw<(EntryTagTarget & {
+    icon: EntryIconSelection;
+    customIcons: Record<string, string> | null;
+  }) | null>(null);
   $effect(() => {
     const draft = entryTagDraft;
     if (draft && !entryTagTargetCurrent(draft)) entryTagDraft = null;
@@ -290,6 +296,10 @@
   $effect(() => {
     const draft = entryColorDraft;
     if (draft && !entryTagTargetCurrent(draft)) entryColorDraft = null;
+  });
+  $effect(() => {
+    const draft = entryIconDraft;
+    if (draft && !entryTagTargetCurrent(draft)) entryIconDraft = null;
   });
   let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
@@ -610,6 +620,7 @@
       pendingEntryTagTarget = null;
       pendingEntryQuickEditTarget = null;
       entryColorDraft = null;
+      entryIconDraft = null;
       autotypePick = null;
       faviconDialog = null;
       remoteConflict = null;
@@ -2330,6 +2341,7 @@
       pendingEntryTagTarget ||
       pendingEntryQuickEditTarget ||
       entryColorDraft ||
+      entryIconDraft ||
       entryMenu ||
       blankMenu ||
       toolbarMenu !== null ||
@@ -2534,12 +2546,15 @@
     if (action) void runEntryTagMutation(captured, [action.name], action.operation);
   }
 
-  type EntryQuickEdit = { kind: "expiry"; action: EntryExpiryAction } | { kind: "color"; color: string | null };
+  type EntryQuickEdit = { kind: "expiry"; action: EntryExpiryAction }
+    | { kind: "color"; color: string | null }
+    | { kind: "icon"; selection: EntryIconSelection };
   async function runEntryQuickEdit(target: EntryTagTarget, action: EntryQuickEdit): Promise<void> {
     if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
     const captured = { ...target, uuids: [...target.uuids] };
-    const change = { ...action };
+    const change = action.kind === "icon" ? { ...action, selection: { ...action.selection } } : { ...action };
     entryColorDraft = null;
+    entryIconDraft = null;
     pendingEntryQuickEditTarget = captured;
     const ownedOperation = busyOperations.begin();
     busy = true;
@@ -2548,7 +2563,9 @@
         && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
       const result = await vault.callInSession(captured.view.sessionId, () => change.kind === "expiry"
         ? vault.setEntriesExpiry(captured.uuids, change.action, captured.revision, admitted)
-        : vault.setEntriesColor(captured.uuids, change.color, captured.revision, admitted));
+        : change.kind === "color"
+          ? vault.setEntriesColor(captured.uuids, change.color, captured.revision, admitted)
+          : vault.setEntriesIcon(captured.uuids, change.selection, captured.revision, admitted));
       if (pendingEntryQuickEditTarget !== captured || !entryTagOwnerCurrent(captured)) return;
       if (change.kind === "color") {
         // Official color quick edits deselect so the row color is visible.
@@ -3138,6 +3155,20 @@
   );
 
   function handleEntryMenuAction(id: string, entry: VaultEntry, tagTarget?: EntryTagTarget): void {
+    if (id === "entry-icon") {
+      if (!tagTarget || !canMutateEntryTags() || !entryTagTargetCurrent(tagTarget)
+        || !tagTarget.uuids.length || tagTarget.uuids.length > 10_000) return;
+      const first = allEntries.find((value) => value.uuid === tagTarget.uuids[0]);
+      if (!first) return;
+      const icons = buildEntryCustomIconChoices(currentVault?.customIcons ?? {});
+      entryIconDraft = {
+        ...tagTarget, uuids: [...tagTarget.uuids],
+        icon: first.customIcon ? { kind: "custom", uuid: first.customIcon }
+          : { kind: "builtIn", index: first.icon ?? 0 },
+        customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
+      };
+      return;
+    }
     if (id === "entry-expire-now" || id === "entry-expire-never") {
       if (tagTarget) void runEntryQuickEdit(tagTarget, { kind: "expiry", action: id === "entry-expire-now" ? "now" : "never" });
       return;
@@ -4141,6 +4172,22 @@
       </Button>
     {/snippet}
   </ModalShell>
+{/if}
+
+{#if entryIconDraft}
+  {@const draft = entryIconDraft}
+  {#key draft}
+    <EntryIconDialog
+      count={draft.uuids.length}
+      initialSelection={draft.icon}
+      customIcons={draft.customIcons}
+      onclose={() => { if (entryIconDraft === draft) entryIconDraft = null; }}
+      onconfirm={(icon) => {
+        if (entryIconDraft === draft && entryTagTargetCurrent(draft))
+          void runEntryQuickEdit(draft, { kind: "icon", selection: { ...icon } });
+      }}
+    />
+  {/key}
 {/if}
 
 {#if entryColorDraft}

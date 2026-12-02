@@ -82,6 +82,7 @@ export function buildEntryMenuItems({
       id: "entry-quick-edit", label: t(locale, "entryQuickEdit.menu"), icon: "edit",
       disabled: !canQuickEdit,
       children: [
+        { id: "entry-icon", label: t(locale, "entryQuickEdit.icon"), icon: "grid", disabled: !canQuickEdit },
         {
           id: "entry-color", label: t(locale, "entryQuickEdit.color"), icon: "palette",
           disabled: !canQuickEdit,

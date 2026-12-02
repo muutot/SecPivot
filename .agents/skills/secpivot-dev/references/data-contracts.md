@@ -1,3 +1,11 @@
+Entry-icon182 development (unverified): the page copies selected UUIDs, first
+entry effective icon and bounded native custom-icon data before showing a keyed
+draft. Captured view/epoch/revision and raw callback identity gate confirmation;
+nested scalar selection is copied before shared setEntriesIcon admission. The
+custom list refuses malformed/remote/empty URLs and bounds512 IDs/4Mi each/16Mi
+aggregate. Native commands/settings schemas remain as181; decoded image and
+full custom-icon management evidence stay open. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-icon181 development (unverified): set_entries_icon takes source
 sessionId/uuids/revision/token and selection {kind:builtIn,index:0..68} or
 {kind:custom,uuid}. Existing custom IDs only; missing icons refuse. Service
