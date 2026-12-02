@@ -1,3 +1,12 @@
+Group-properties206 development (unverified): custom-data reads validate count,
+per-key/value and aggregate byte bounds before projection. Metadata values stay
+readonly; deletion accepts only exact unique existing keys in the captured group,
+then joins the same one-candidate property update. No key/value enters errors,
+logs or config; no entry/history/meta maps or unselected values are replaced.
+Existing source/revision/caller/worker/publication rollback guards remain.
+UI and acceptance are next; see docs/GROUP-PROPERTIES.md. No provider/input/
+clipboard/file or full-process guarantee is introduced.
+
 Group-properties205 development (unverified): nested icon Apply changes only
 the property draft, and both picker/outer Cancel write nothing. Exact local
 picker ownership rejects late callbacks; outer save/close/Escape cannot consume

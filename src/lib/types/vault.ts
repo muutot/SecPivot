@@ -707,6 +707,7 @@ export interface GroupPropertyValues {
   autoTypeInheritedSequence: string;
   iconIndex: number | null;
   customIcon: string | null;
+  customData: CustomDataEntry[];
 }
 
 export interface GroupPropertiesOffer extends CustomIconOrigin {
@@ -722,6 +723,8 @@ export interface GroupPropertiesPatch {
   expiry?: GroupExpiryChange;
   autoType?: GroupAutoTypePropertiesPatch;
   icon?: GroupPropertyIconChange;
+  /** Exact existing custom-data keys to remove; other items retain their raw values. */
+  customDataRemove?: string[];
 }
 
 /** One normalized import row produced by the backend import parsers. */

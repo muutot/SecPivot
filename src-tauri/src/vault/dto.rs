@@ -153,9 +153,8 @@ pub struct CustomField {
 }
 
 /// One item of a KDBX `CustomData` map (entry, group, or database-meta
-/// level). SecPivot never writes these — they are plugin metadata written by
-/// other KeePass clients — but they must round-trip intact through edits and
-/// saves, so they are exposed read-only.
+/// level). Values are read-only plugin metadata. Group properties can explicitly
+/// remove selected keys; all unselected items retain their original values.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomDataEntry {

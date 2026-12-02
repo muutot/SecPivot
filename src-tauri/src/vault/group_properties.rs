@@ -1,9 +1,10 @@
 //! Source-bound group property edits publish one complete metadata candidate.
 use super::helpers::{resolve_group_id, touch_access};
 use super::group_icons::resolve_group_icon_selection;
-use super::{EntryIconSelection, EntryQuickEditResult, VaultSession};
+use super::serialize::custom_data_entries;
+use super::{CustomDataEntry, EntryIconSelection, EntryQuickEditResult, VaultSession};
 use chrono::{Datelike, NaiveDateTime, Timelike};
-use keepass::db::{Icon, Times};
+use keepass::db::{CustomDataValue, Icon, Times};
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -64,6 +65,8 @@ pub struct GroupPropertiesPatch {
     pub expiry: Option<GroupExpiryChange>,
     pub auto_type: Option<GroupAutoTypePropertiesPatch>,
     pub icon: Option<GroupPropertyIconChange>,
+    /// Exact keys selected for deletion; unselected values are never replaced.
+    pub custom_data_remove: Option<Vec<String>>,
 }
 
 #[derive(serde::Serialize)]
@@ -86,6 +89,7 @@ pub struct GroupPropertyValues {
     pub auto_type_inherited_sequence: String,
     pub icon_index: Option<u32>,
     pub custom_icon: Option<String>,
+    pub custom_data: Vec<CustomDataEntry>,
 }
 
 #[derive(serde::Serialize)]
@@ -101,6 +105,14 @@ fn bounded_text(value: &str, maximum: usize) -> bool {
 }
 
 pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> Result<(), String> {
+    if let Some(keys) = &input.custom_data_remove {
+        if keys.len() > 4096 || keys.iter().any(|key| key.len() > 4096)
+            || keys.iter().map(String::len).sum::<usize>() > 1_048_576
+            || keys.iter().collect::<HashSet<_>>().len() != keys.len()
+        {
+            return Err("自定义数据删除选择无效或过大；未修改任何内容".into());
+        }
+    }
     if input.icon.as_ref().is_some_and(|icon| match icon {
         GroupPropertyIconChange::Default => false,
         GroupPropertyIconChange::BuiltIn { index } => *index > 68,
@@ -163,6 +175,30 @@ impl VaultSession {
         {
             return Err("分组属性过大或无效，无法打开编辑器".into());
         }
+        if group.custom_data.len() > 4096 {
+            return Err("分组自定义数据过多，无法打开编辑器".into());
+        }
+        let mut custom_data_size = 0usize;
+        for (key, item) in &group.custom_data {
+            let size = match &item.value {
+                Some(CustomDataValue::String(value)) => value.len(),
+                Some(CustomDataValue::Binary(bytes)) => bytes.len(),
+                None => 0,
+            };
+            if key.len() > 4096 || size > 1_048_576 {
+                return Err("分组自定义数据过大，无法打开编辑器".into());
+            }
+            custom_data_size += key.len() + size;
+            if custom_data_size > 4_194_304 {
+                return Err("分组自定义数据过大，无法打开编辑器".into());
+            }
+        }
+        let mut custom_data = custom_data_entries(&group.custom_data);
+        for item in &mut custom_data {
+            item.modified = group.custom_data.get(&item.key)
+                .and_then(|value| value.last_modification_time)
+                .map(|date| date.and_utc().to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true));
+        }
         let mut searching_inherited = None;
         let mut auto_type_inherited = None;
         let mut inherited_sequence = None;
@@ -209,6 +245,7 @@ impl VaultSession {
                     Some(Icon::Custom(id)) => Some(id.uuid().to_string()),
                     _ => None,
                 },
+                custom_data,
             },
         })
     }
@@ -227,6 +264,11 @@ impl VaultSession {
         }
         let id = resolve_group_id(db, uuid)?;
         let current = db.group(id).ok_or("分组不存在")?;
+        if input.custom_data_remove.as_ref().is_some_and(|keys| {
+            keys.iter().any(|key| !current.custom_data.contains_key(key))
+        }) {
+            return Err("自定义数据选择已改变；未修改任何内容".into());
+        }
         let icon = input.icon.as_ref().map(|change| {
             let selection = match change {
                 GroupPropertyIconChange::Default => None,
@@ -270,7 +312,8 @@ impl VaultSession {
                 return Err("分组标签无法无损保存；请先修复或输入普通名称".into());
             }
         }
-        let changed = icon_changed || input.name.as_ref().is_some_and(|value| *value != current.name)
+        let changed = input.custom_data_remove.as_ref().is_some_and(|keys| !keys.is_empty())
+            || icon_changed || input.name.as_ref().is_some_and(|value| *value != current.name)
             || notes.as_ref().is_some_and(|value| *value != current.notes)
             || input.tags.as_ref().is_some_and(|value| *value != current.tags)
             || searching.is_some_and(|value| value != current.enable_searching)
@@ -294,6 +337,9 @@ impl VaultSession {
             if let Some(name) = &input.name { group.name = name.clone(); }
             if let Some(notes) = notes { group.notes = notes; }
             if let Some(tags) = &input.tags { group.tags = tags.clone(); }
+            if let Some(keys) = &input.custom_data_remove {
+                for key in keys { group.custom_data.remove(key); }
+            }
             if let Some(searching) = searching { group.enable_searching = searching; }
             if let Some(enabled) = auto_type_enabled { group.enable_autotype = enabled; }
             if let Some(sequence) = auto_type_sequence { group.default_autotype_sequence = sequence; }

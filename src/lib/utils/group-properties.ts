@@ -4,6 +4,7 @@ import type {
   GroupSearchingChoice,
   GroupAutoTypePropertiesPatch,
   GroupPropertyIconChange,
+  CustomDataEntry,
 } from "$lib/types/vault";
 import { parseEditableTags } from "$lib/utils/editable-tags";
 
@@ -23,6 +24,58 @@ function tags(value: unknown): value is string[] {
   return Array.isArray(value) && value.length <= 4096
     && value.every((tag) => text(tag, 4096))
     && value.reduce((size, tag) => size + encoder.encode(tag).length, 0) <= 1_048_576;
+}
+
+function customDataKeys(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= 4096
+    && Array.from(value).every((key) => typeof key === "string" && encoder.encode(key).length <= 4096)
+    && new Set(value).size === value.length
+    && value.reduce((size, key) => size + encoder.encode(key).length, 0) <= 1_048_576;
+}
+
+function customDataBinarySize(value: unknown): number {
+  if (typeof value !== "string" || value.length > 1_398_104 || value.length % 4 !== 0) return fail();
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
+  const end = value.length - padding;
+  if (/[^A-Za-z0-9+/]/.test(value.slice(0, end))) return fail();
+  const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(value[end - 1]);
+  if ((padding === 2 && (last & 15) !== 0) || (padding === 1 && (last & 3) !== 0)) return fail();
+  const bytes = value.length / 4 * 3 - padding;
+  if (bytes > 1_048_576) return fail();
+  return bytes;
+}
+
+function copyGroupCustomData(value: unknown): CustomDataEntry[] {
+  if (!Array.isArray(value) || value.length > 4096) return fail();
+  const keys = new Set<string>();
+  let size = 0;
+  return Array.from(value, (item: unknown) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return fail();
+    const source = item as CustomDataEntry;
+    if (Object.keys(source).some((key) => !["key", "value", "binary", "modified"].includes(key))
+      || typeof source.key !== "string" || encoder.encode(source.key).length > 4096
+      || keys.has(source.key) || (source.value !== undefined && source.binary !== undefined)) return fail();
+    keys.add(source.key);
+    size += encoder.encode(source.key).length;
+    const copied: CustomDataEntry = { key: source.key };
+    if (source.value !== undefined) {
+      if (typeof source.value !== "string") return fail();
+      const bytes = encoder.encode(source.value).length;
+      if (bytes > 1_048_576) return fail();
+      size += bytes;
+      copied.value = source.value;
+    }
+    if (source.binary !== undefined) {
+      size += customDataBinarySize(source.binary);
+      copied.binary = source.binary;
+    }
+    if (source.modified !== undefined) {
+      if (!text(source.modified, 64)) return fail();
+      copied.modified = source.modified;
+    }
+    if (size > 4_194_304) return fail();
+    return copied;
+  });
 }
 
 function validUtcExpiry(value: string): boolean {
@@ -54,7 +107,8 @@ export function copyGroupPropertyValues(value: unknown): GroupPropertyValues {
     searchingSetting: group.searchingSetting, expiryEnabled: group.expiryEnabled, expiry: group.expiry,
     autoTypeSetting: group.autoTypeSetting, autoTypeSequence: group.autoTypeSequence,
     searchingInherited: group.searchingInherited, autoTypeInherited: group.autoTypeInherited,
-    autoTypeInheritedSequence: group.autoTypeInheritedSequence, iconIndex: group.iconIndex, customIcon: group.customIcon };
+    autoTypeInheritedSequence: group.autoTypeInheritedSequence, iconIndex: group.iconIndex, customIcon: group.customIcon,
+    customData: copyGroupCustomData(group.customData) };
 }
 
 export function copyGroupPropertyIcon(value: unknown): GroupPropertyIconChange {
@@ -82,9 +136,13 @@ export function sameGroupPropertyIcon(a: GroupPropertyIconChange, b: GroupProper
 export function copyGroupPropertiesPatch(value: unknown): GroupPropertiesPatch {
   if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
   const source = value as GroupPropertiesPatch;
-  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry", "autoType", "icon"].includes(key)))
+  if (Object.keys(source).some((key) => !["name", "notes", "tags", "searching", "expiry", "autoType", "icon", "customDataRemove"].includes(key)))
     return fail();
   const patch: GroupPropertiesPatch = {};
+  if (source.customDataRemove !== undefined) {
+    if (!customDataKeys(source.customDataRemove)) return fail();
+    patch.customDataRemove = [...source.customDataRemove];
+  }
   if (source.icon !== undefined) patch.icon = copyGroupPropertyIcon(source.icon);
   if (source.name !== undefined) {
     if (!text(source.name, 4096)) return fail();

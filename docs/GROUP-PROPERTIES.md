@@ -1,4 +1,4 @@
-# Group properties200–205 (development, unverified)
+# Group properties200–206 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -131,6 +131,36 @@ shared resolver. No resource import/export or credentials are involved. The205
 UI is connected; sole-verifier coverage requires default/all69/custom/fallback, combined
 changes/no-op/refusal/rollback and disposable save-reopen. Complete GroupForm
 custom-data/management/wizard/platform work remains open.
+
+The206 contract adds a sorted customData list using the existing CustomDataEntry
+value shape: exact string values, base64 binary values, absent values and raw
+subsecond UTC modification timestamps. Empty strings, empty binary and absent
+values stay distinct. Native checks at most4096 items,4096 UTF8 bytes per key,
+1MiB per raw value and4MiB aggregate key/value bytes before projection. TS
+copies each item, validates unique keys and mutually exclusive value kinds,
+and checks canonical padded base64 with linear character/padding validation.
+Opaque keys and string values are not trimmed or delimiter-parsed; existing
+empty/whitespace keys can be selected exactly. No arbitrary value edit is added.
+
+Optional customDataRemove contains at most4096 unique exact keys,4096 bytes
+each and1MiB aggregate. Every key must exist in the originating target before
+the candidate is cloned. Missing/duplicate/oversized selections refuse the
+entire combined general/Auto-Type/icon/deletion patch. Omitted or empty removal
+is no-op. Selected keys are removed only from that target's candidate map; all
+unselected raw string/binary/absent values and timestamps, children, entries,
+history and database-meta data remain unchanged. The same one touch, publication
+and complete rollback applies. Service copying finishes before any await.
+
+Pinned GroupForm clones CustomData at open, displays the key/value/last-modified
+list, deletes selected items locally through OnBtnCDDel, then assigns the cloned
+dictionary in OnBtnOK. This contract supports that draft workflow without
+replacing an entire map. UI is the next unit. The sole verifier must cover exact
+empty/whitespace/case/delimiter keys; absent/empty/text/empty-binary/binary/date
+reads; count/byte/base64/kind refusal; copied arrays; selected and combined
+deletion; missing/duplicate selections; no-op; readonly/stale/cancel/source
+replacement; full rollback and disposable KDBX save/reopen preservation. Root
+reviewed only source/contract/Git and did not run product checks. Full foreign
+metadata/client/platform fidelity remains open; no broad TODO is checked.
 
 The205 General section opens an owned nested EntryIconDialog with all69 choices,
 existing custom previews and pending default reset. Applying the picker changes

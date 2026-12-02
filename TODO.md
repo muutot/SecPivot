@@ -1,3 +1,9 @@
+Group-properties206 development adds bounded exact custom-data viewing metadata
+and selected-key deletion to the shared property transaction. Empty/absent/string/
+binary and raw modification timestamps stay distinct; unselected group data and
+all entry/history/meta data remain untouched. UI is next; combined acceptance
+queues after183–196, and full GroupForm/platform parity stays open.
+
 Group-properties205 development connects a nested all69/existing-custom/default
 icon picker to the one property draft. Apply edits only the draft; outer Save
 combines icon/general/Auto-Type once, and Cancel writes nothing. Lazy readonly
