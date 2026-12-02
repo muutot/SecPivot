@@ -4,6 +4,13 @@
 
 export const zhCN = {
   "entryQuickEdit.menu": "快速编辑",
+  "entryQuickEdit.color": "背景色",
+  "entryQuickEdit.colorStandard": "标准",
+  "entryQuickEdit.colorRed": "浅红色",
+  "entryQuickEdit.colorGreen": "浅绿色",
+  "entryQuickEdit.colorBlue": "浅蓝色",
+  "entryQuickEdit.colorYellow": "浅黄色",
+  "entryQuickEdit.colorCustom": "自定义颜色…",
   "entryQuickEdit.expireNow": "立即过期",
   "entryQuickEdit.expireNever": "永不过期",
   "entryQuickEdit.done": "已修改 {count} 个条目；请保存数据库以保留修改。",

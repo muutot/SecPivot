@@ -1,3 +1,8 @@
+Entry-color179 development (unverified): utils/entry-quick-edit.ts owns pinned
+preset IDs/RGB and strict custom-draft parsing; menu-items.ts exposes shared
+background rows. Page runEntryQuickEdit shares source operation ownership and
+applies official color deselection. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-color178 development (unverified): entry_quick_edit vault/command modules
 add strict RGB/standard background edits. services/vault.ts mutateQuickEntries
 shares source/copy/strict-flush guards for color and expiry; see docs/ENTRY-QUICK-EDIT.md.

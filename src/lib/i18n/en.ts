@@ -6,6 +6,13 @@ import type { I18nKey } from "./zh-CN";
 
 export const en: Record<I18nKey, string> = {
   "entryQuickEdit.menu": "Quick edit",
+  "entryQuickEdit.color": "Background color",
+  "entryQuickEdit.colorStandard": "Standard",
+  "entryQuickEdit.colorRed": "Light red",
+  "entryQuickEdit.colorGreen": "Light green",
+  "entryQuickEdit.colorBlue": "Light blue",
+  "entryQuickEdit.colorYellow": "Light yellow",
+  "entryQuickEdit.colorCustom": "Custom color…",
   "entryQuickEdit.expireNow": "Expire now",
   "entryQuickEdit.expireNever": "Never expire",
   "entryQuickEdit.done": "Updated {count} entries. Save the database to keep the changes.",

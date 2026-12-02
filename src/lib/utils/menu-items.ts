@@ -11,6 +11,7 @@ import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/uti
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
 import { sortedTagViews, tagViewAction, type TagView } from "$lib/utils/tag-views";
 import { canAddLiteralTag, entryTagAction, type EntryTagMenuModel } from "$lib/utils/entry-tag-menu";
+import { QUICK_ENTRY_COLORS } from "$lib/utils/entry-quick-edit";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -81,7 +82,18 @@ export function buildEntryMenuItems({
       id: "entry-quick-edit", label: t(locale, "entryQuickEdit.menu"), icon: "edit",
       disabled: !canQuickEdit,
       children: [
-        { id: "entry-expire-now", label: t(locale, "entryQuickEdit.expireNow"), icon: "clock", disabled: !canQuickEdit },
+        {
+          id: "entry-color", label: t(locale, "entryQuickEdit.color"), icon: "palette",
+          disabled: !canQuickEdit,
+          children: [
+            ...QUICK_ENTRY_COLORS.map<ContextMenuItem>((color, index) => ({
+              id: color.id, label: t(locale, color.label), icon: "palette",
+              disabled: !canQuickEdit, separatorBefore: index === 1,
+            })),
+            { id: "entry-color-custom", label: t(locale, "entryQuickEdit.colorCustom"), icon: "palette", separatorBefore: true, disabled: !canQuickEdit },
+          ],
+        },
+        { id: "entry-expire-now", label: t(locale, "entryQuickEdit.expireNow"), icon: "clock", disabled: !canQuickEdit, separatorBefore: true },
         { id: "entry-expire-never", label: t(locale, "entryQuickEdit.expireNever"), icon: "clock", disabled: !canQuickEdit },
       ],
     },

@@ -29,6 +29,7 @@
   import { advancedSearchInputError } from "$lib/utils/entry-search";
   import { buildTagViewIndex, findTagViewAction } from "$lib/utils/tag-views";
   import { buildEntryTagMenuModel, resolveEntryTagAction } from "$lib/utils/entry-tag-menu";
+  import { resolveEntryColorAction } from "$lib/utils/entry-quick-edit";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -280,9 +281,14 @@
   let entryTagDraft = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryTagTarget = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryQuickEditTarget = $state.raw<EntryTagTarget | null>(null);
+  let entryColorDraft = $state.raw<(EntryTagTarget & { color: string }) | null>(null);
   $effect(() => {
     const draft = entryTagDraft;
     if (draft && !entryTagTargetCurrent(draft)) entryTagDraft = null;
+  });
+  $effect(() => {
+    const draft = entryColorDraft;
+    if (draft && !entryTagTargetCurrent(draft)) entryColorDraft = null;
   });
   let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
@@ -602,6 +608,7 @@
       entryTagDraft = null;
       pendingEntryTagTarget = null;
       pendingEntryQuickEditTarget = null;
+      entryColorDraft = null;
       autotypePick = null;
       faviconDialog = null;
       remoteConflict = null;
@@ -2321,6 +2328,7 @@
       entryTagDraft ||
       pendingEntryTagTarget ||
       pendingEntryQuickEditTarget ||
+      entryColorDraft ||
       entryMenu ||
       blankMenu ||
       toolbarMenu !== null ||
@@ -2525,21 +2533,31 @@
     if (action) void runEntryTagMutation(captured, [action.name], action.operation);
   }
 
-  async function runEntryExpiryMutation(target: EntryTagTarget, action: EntryExpiryAction): Promise<void> {
+  type EntryQuickEdit = { kind: "expiry"; action: EntryExpiryAction } | { kind: "color"; color: string | null };
+  async function runEntryQuickEdit(target: EntryTagTarget, action: EntryQuickEdit): Promise<void> {
     if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
     const captured = { ...target, uuids: [...target.uuids] };
+    const change = { ...action };
+    entryColorDraft = null;
     pendingEntryQuickEditTarget = captured;
     const ownedOperation = busyOperations.begin();
     busy = true;
     try {
-      const result = await vault.callInSession(captured.view.sessionId, () =>
-        vault.setEntriesExpiry(captured.uuids, action, captured.revision,
-          () => pendingEntryQuickEditTarget === captured && entryTagTargetCurrent(captured)
-            && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending()),
-      );
+      const admitted = (): boolean => pendingEntryQuickEditTarget === captured && entryTagTargetCurrent(captured)
+        && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+      const result = await vault.callInSession(captured.view.sessionId, () => change.kind === "expiry"
+        ? vault.setEntriesExpiry(captured.uuids, change.action, captured.revision, admitted)
+        : vault.setEntriesColor(captured.uuids, change.color, captured.revision, admitted));
       if (pendingEntryQuickEditTarget !== captured || !entryTagOwnerCurrent(captured)) return;
-      const selected = selection.selectedEntry?.uuid;
-      if (selected) selection.selectedEntry = findEntryByUuid(result.state, selected);
+      if (change.kind === "color") {
+        // Official color quick edits deselect so the row color is visible.
+        selection.selectedUuids = new Set();
+        selection.selectedEntry = null;
+        selection.selectionAnchor = null;
+      } else {
+        const selected = selection.selectedEntry?.uuid;
+        if (selected) selection.selectedEntry = findEntryByUuid(result.state, selected);
+      }
       flash(t(settings.general.language, result.changed ? "entryQuickEdit.done" : "entryQuickEdit.unchanged",
         { count: result.changed }));
     } catch (error) {
@@ -3120,7 +3138,17 @@
 
   function handleEntryMenuAction(id: string, entry: VaultEntry, tagTarget?: EntryTagTarget): void {
     if (id === "entry-expire-now" || id === "entry-expire-never") {
-      if (tagTarget) void runEntryExpiryMutation(tagTarget, id === "entry-expire-now" ? "now" : "never");
+      if (tagTarget) void runEntryQuickEdit(tagTarget, { kind: "expiry", action: id === "entry-expire-now" ? "now" : "never" });
+      return;
+    }
+    if (id.startsWith("entry-color-")) {
+      if (!tagTarget || !canMutateEntryTags() || !entryTagTargetCurrent(tagTarget)) return;
+      if (id === "entry-color-custom") {
+        entryColorDraft = { ...tagTarget, uuids: [...tagTarget.uuids], color: entry.color ?? "" };
+        return;
+      }
+      const color = resolveEntryColorAction(id);
+      if (color !== undefined) void runEntryQuickEdit(tagTarget, { kind: "color", color });
       return;
     }
     if (id.startsWith("entry-tag-") && tagTarget) {

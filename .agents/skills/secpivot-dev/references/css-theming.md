@@ -1,3 +1,8 @@
+Entry-color179 theme gate (development, unverified): the background menu uses
+existing palette icon/MenuItem/separators. Official RGB constants are entry
+data, not UI theme tokens; no CSS/font/dimension or parallel token is added.
+Actual themes/locale/narrow evidence remains delegated; see docs/ENTRY-QUICK-EDIT.md.
+
 Entry-expiry177 theme gate (development, unverified): Quick Edit uses shared
 nested MenuItem rows with existing clock/edit icons and viewport/access keys.
 No CSS/token/font/dimension is introduced; actual locale/theme/narrow/keyboard

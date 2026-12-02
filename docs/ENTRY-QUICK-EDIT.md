@@ -1,5 +1,14 @@
 # Entry quick edit176–177 (development, unverified)
 
+179 connects the four pinned presets and Standard under Quick Edit/Background
+Color, with native source guards and a single scalar/captured operation. On a
+current successful color result, selection clears as in the official client so
+the background is visible, including same-value requests; errors retain it.
+Expiry retains selected metadata. Custom Color captures the current entry's
+color and an independent UUID/view/epoch/revision draft;180 supplies its dialog.
+Colors are entry data, not theme tokens; menus reuse existing palette/edit/clock
+icons and MenuItem primitives without CSS. Actual theme/keyboard checks are pending.
+
 178 adds native set_entries_color with the same source/persistence transaction.
 Only null (standard color) or exactly #RRGGBB is accepted; invalid values reject
 without changes. Native RGB equality skips same-value targets and preserves
