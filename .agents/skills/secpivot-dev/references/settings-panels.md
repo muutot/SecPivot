@@ -1,3 +1,8 @@
+Custom-icons189 development (unverified): the same transient manager can open
+from toolbar overflow with no selected entries, including empty/readonly databases.
+Its explicit return mode closes standalone management without opening the picker.
+No new component, CSS, preference or primitive; see docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons188 development (unverified): manager file buttons and processing/
 partial feedback reuse Button/ModalShell/settings-note/Feedback and the existing
 wrapping icon-actions container. Selection/export can use readonly data; mutations

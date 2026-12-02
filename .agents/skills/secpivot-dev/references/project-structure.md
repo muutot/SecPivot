@@ -1,9 +1,16 @@
+Custom-icons189 development (unverified): menu-items.ts adds independent
+canManageIcons and custom-icons overflow action. Page openStandaloneCustomIcons
+captures native source/view/epoch/revision without entry UUIDs; explicit draft
+entry/standalone return mode prevents unintended picker reopening. Empty/readonly
+database management uses the same188 UI and187 services. No setting/CSS/IPC
+schema is added; see docs/CUSTOM-ICON-FILES.md. Group entry/evidence remain open.
+
 Custom-icons188 development (unverified): io.ts owns native file/folder/SAF picker
 selection and PNG MIME; custom-icon-filenames.ts owns bounded official-derived
 default stems. CustomIconsDialog adds file controls, readonly selection/export
 and one-time imported UUID selection. Page customIconFileDraft owns picker/source/
 busy guards, catalog refresh and pending return selection. No CSS/settings/IPC
-change beyond187. See docs/CUSTOM-ICON-FILES.md; group/standalone entry and evidence
+change beyond187. See docs/CUSTOM-ICON-FILES.md; group entry and evidence
 remain pending.
 
 Custom-icons187 development (unverified): commands/custom_icon_files.rs owns

@@ -1,4 +1,4 @@
-# Custom icon file jobs187–188 (development, unverified)
+# Custom icon file jobs187–189 (development, unverified)
 
 The native import_custom_icons/export_custom_icons commands connect the raster
 pool to local files and mobile document URIs. IPC carries selected paths, optional
@@ -81,8 +81,8 @@ No CSS, theme token, settings field or glyph is added. File work shows a generic
 processing status and disables dismissal and further actions until it settles.
 Rename/delete retain writable admission; selecting/searching and exporting an
 already opened manager also work with a read-only snapshot. The entry-picker
-management launcher still requires an editable entry context; standalone and
-group entry points follow separately.
+management launcher still requires an editable entry context. The189 standalone
+entry supports readonly and empty databases; the group entry point remains open.
 
 io::pickCustomIconFiles returns only copied native path/SAF-name selections.
 Desktop uses a multi-file image/all-files dialog; Android uses one SAF document
@@ -115,3 +115,26 @@ Root performed static source/identity/contract/theme/Git review only. Full picke
 callbacks, readonly/stale/busy behavior, actual-component themes/locale/320px,
 official filename vectors and native/provider dialogs remain for the sole
 assembled-batch verifier.
+
+## Standalone management189
+
+The toolbar overflow menu has a Manage custom icons action beside database
+maintenance. Its independent canManageIcons admission defaults false and requires
+native runtime/current database and no busy/reload/close state. It does not
+inherit maintenance's writable requirement or need a selected entry. No toolbar
+preference/pinning/schema field is added; the normal overflow order retains it.
+
+openStandaloneCustomIcons rechecks native/current source and command-surface
+admission after the toolbar menu closes, captures the current view/session epoch
+and revision, and loads the same manager through its actual reactive identity.
+The draft's explicit entry/standalone return mode ensures closing a standalone
+manager does not open an entry picker or apply its pending icon selection.
+Existing entry management retains its return behavior. Empty databases can
+import into their icon pool, and readonly databases can select/search/export;
+rename/delete/import continue to require writable admission. Source switches,
+revision/catalog changes and busy ownership use the same188/187 guards.
+
+This is an extra management entry point, not a claim that KeePass's complete
+group picker/editor/icon/codec behavior is implemented. Root performed static
+menu/call-chain and Git review only; empty/readonly/native/browser/busy/stale
+menu, complete page and actual-component behavior remain delegated.

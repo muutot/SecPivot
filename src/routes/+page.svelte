@@ -294,6 +294,7 @@
     customIcons: Record<string, string> | null;
   }) | null>(null);
   interface CustomIconDraft extends EntryTagTarget {
+    returnTo: "entry" | "standalone";
     catalog: CustomIconCatalog | null;
     customIcons: Record<string, string> | null;
     returnIcon: EntryIconSelection;
@@ -2611,7 +2612,7 @@
     if (entryIconDraft !== target || !entryTagTargetCurrent(target) || !canMutateEntryTags()) return;
     entryIconDraft = null;
     customIconDraft = {
-      ...target, uuids: [...target.uuids], returnIcon: { ...(icon ?? target.icon) },
+      ...target, uuids: [...target.uuids], returnTo: "entry", returnIcon: { ...(icon ?? target.icon) },
       catalog: null, customIcons: target.customIcons ? { ...target.customIcons } : null,
       loading: false, busy: false, error: "", request: 0, selectUuid: null,
     };
@@ -2622,6 +2623,7 @@
   function closeCustomIcons(draft: CustomIconDraft): void {
     if (customIconDraft !== draft || draft.busy) return;
     customIconDraft = null;
+    if (draft.returnTo !== "entry") return;
     if (!entryTagOwnerCurrent(draft) || !currentVault || !canMutateEntryTags()
       || !draft.uuids.every((uuid) => allEntries.some((entry) => entry.uuid === uuid))) return;
     const first = allEntries.find((entry) => entry.uuid === draft.uuids[0]);
@@ -2636,6 +2638,20 @@
       view: draft.view, epoch: draft.epoch, revision: currentVault.revision, uuids: [...draft.uuids], icon,
       customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
     };
+  }
+
+  function openStandaloneCustomIcons(): void {
+    if (!isTauriRuntime() || !currentVault || busy || $fileReloadApplying
+      || isFileReloadBlocked() || isVaultClosePending() || isCommandSurfaceOpen()) return;
+    const view = sessionView.capture();
+    if (!view || view.sessionId !== currentVaultSessionId) return;
+    customIconDraft = {
+      view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
+      uuids: [], returnTo: "standalone", returnIcon: { kind: "builtIn", index: 0 },
+      catalog: null, customIcons: null, loading: false, busy: false,
+      error: "", request: 0, selectUuid: null,
+    };
+    void loadCustomIcons(customIconDraft);
   }
 
   async function mutateCustomIconDraft(
@@ -3317,6 +3333,8 @@
         Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       busy,
       locale: settings.general.language,
+      canManageIcons: isTauriRuntime() && Boolean(currentVault) && !$fileReloadApplying
+        && !isFileReloadBlocked() && !isVaultClosePending(),
       canMaintain:
         isTauriRuntime() &&
         Boolean(currentVault) &&
@@ -3686,6 +3704,7 @@
   function handleToolbarMenuAction(id: string): void {
     if (handleSearchMenuAction(id)) return;
     if (id === "save-as") void handleSaveAs();
+    else if (id === "custom-icons") openStandaloneCustomIcons();
     else if (id === "maintenance-duplicate-entries")
       void openDatabaseMaintenance("duplicateEntries");
     else if (id === "maintenance-empty-groups") void openDatabaseMaintenance("emptyGroups");

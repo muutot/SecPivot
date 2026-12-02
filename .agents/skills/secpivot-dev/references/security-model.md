@@ -1,3 +1,9 @@
+Custom-icons189 development (unverified): standalone menu dispatch rechecks
+native current view/epoch/revision, busy/reload/close and all command surfaces
+before loading the reactive manager. Empty/readonly sources require no selected
+entry; explicit standalone return cannot apply an icon or open an entry picker.
+Mutation/export source gates stay187/188. See docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons188 development (unverified): exact reactive draft/catalog, source
 revision/view/epoch and copied export UUIDs are captured before file selection.
 Cancel/stale replies send no file command; busy ownership spans picker and worker

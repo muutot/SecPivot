@@ -282,6 +282,8 @@ export type ToolbarMenuInput = {
   busy: boolean;
   /** Native maintenance requires a writable current database. */
   canMaintain?: boolean;
+  /** Native icon metadata/export also works with a read-only database. */
+  canManageIcons?: boolean;
   /** UI locale for labels. */
   locale: Language;
   /** Per-item visibility: when an item is pinned to the toolbar, hide it from the overflow menu. */
@@ -347,6 +349,7 @@ export function buildToolbarMenuItems({
   canShowPasswords = false,
   busy,
   canMaintain = false,
+  canManageIcons = false,
   locale,
   toolbarItems,
   toolbarOrder,
@@ -494,6 +497,12 @@ export function buildToolbarMenuItems({
     { id: "expired-entries", label: t(locale, "menu.expired"), icon: "clock" },
     { id: "large-entries", label: t(locale, "menu.largeEntries"), icon: "database" },
     { id: "clear-history", label: t(locale, "menu.clearHistory"), icon: "trash" },
+    {
+      id: "custom-icons",
+      label: t(locale, "customIcons.manage"),
+      icon: "grid",
+      disabled: busy || !canManageIcons,
+    },
     {
       id: "database-maintenance",
       label: t(locale, "maintenance.title"),

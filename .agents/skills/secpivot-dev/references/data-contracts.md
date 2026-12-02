@@ -1,3 +1,8 @@
+Custom-icons189 development (unverified): toolbar canManageIcons is a transient
+default-false menu admission. CustomIconDraft adds explicit entry/standalone return
+mode; standalone has no entry UUIDs and carries the existing catalog/source token
+and revision. No persisted settings or native DTO change; see docs/CUSTOM-ICON-FILES.md.
+
 Custom-icons188 development (unverified): native picker helpers return path/name
 records or tagged file/folder destinations, retaining source identity in the page.
 Android PNG saves now use image/png. Imported ordered UUIDs seed a one-time manager
