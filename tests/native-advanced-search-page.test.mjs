@@ -317,6 +317,7 @@ test("actual page range admission and subtree compose with full public/native fi
     c.advancedSearchInputError = search.advancedSearchInputError;
     c.collectGroups = tree.collectGroups;
     c.search = "toolbar-old";
+    c.tagView = null;
     runInNewContext(rangeCode, c);
     Object.defineProperty(c, "subtree", { get: () => c.exports.subtree() });
     const allIds = ["a", "b", "descendant", "hidden-id", "outside-id", "bin-id", "bin-child-id"];

@@ -7,6 +7,8 @@ use keepass::db::{
 };
 use serde_json::json;
 
+include!("entry_batch_options_tests.rs");
+
 fn old_time() -> chrono::NaiveDateTime {
     chrono::NaiveDate::from_ymd_opt(2020, 1, 2)
         .unwrap()

@@ -1,4 +1,9 @@
-# Entry tag menu173–175 (development, unverified)
+# Entry tag menu173–175 (bounded composite verified)
+
+Current bounded acceptance is recorded in `TAG-QUICK-EDIT-VERIFICATION.md`;
+the implementation notes below retain their development chronology. Synthetic
+frontend/native/command and actual-component evidence now passes. No broad TODO
+is checked; native platform and complete cross-client parity remain open.
 
 175 supplies EntryTagDialog using existing ModalShell/TextField/Button and
 settings-row/label/note/warn primitives, without new CSS/token/metrics. An

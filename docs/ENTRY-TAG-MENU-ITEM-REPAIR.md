@@ -15,17 +15,17 @@ conditional fallback array is inferred through a spread.
 Static review of the batch additions in `menu-items.ts` found the required
 fields present in every remaining parent, leaf and conditional fallback:
 
-| Rows | Icon |
-| --- | --- |
-| Entry tag parents and dynamic add/remove leaves | `filter` |
-| New Tag leaf | `plus` |
-| Both repaired entry tag placeholders | `filter` |
-| Quick Edit and background-color parents | `edit`, `palette` |
-| Standard, four preset and custom background-color leaves | `palette` |
-| Expire Now and Never Expire leaves | `clock` |
-| Find by Tag parent, dynamic leaves and empty/refusal placeholder | `filter` |
-| Old-history maintenance leaf | `clock` |
-| Tag-storage repair maintenance leaf | `edit` |
+| Rows                                                             | Icon              |
+| ---------------------------------------------------------------- | ----------------- |
+| Entry tag parents and dynamic add/remove leaves                  | `filter`          |
+| New Tag leaf                                                     | `plus`            |
+| Both repaired entry tag placeholders                             | `filter`          |
+| Quick Edit and background-color parents                          | `edit`, `palette` |
+| Standard, four preset and custom background-color leaves         | `palette`         |
+| Expire Now and Never Expire leaves                               | `clock`           |
+| Find by Tag parent, dynamic leaves and empty/refusal placeholder | `filter`          |
+| Old-history maintenance leaf                                     | `clock`           |
+| Tag-storage repair maintenance leaf                              | `edit`            |
 
 The icon names are declared and rendered by the existing `AppIcon.svelte`.
 The theme gate reuses shared MenuItem/AppIcon rendering and adds no CSS, token,

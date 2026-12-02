@@ -17,3 +17,6 @@ The source baseline is frozen at
 The sole verifier owns the affected Clippy and assembled batch checks. No product
 verification command was run for this implementation commit, and no TODO is
 marked complete from these source edits.
+
+Affected-v5 verification now passes; see `TAG-QUICK-EDIT-VERIFICATION.md`.
+The original failure remains frozen. No broad TODO is checked.

@@ -50,7 +50,10 @@ impl VaultSession {
         if self.revision != revision || self.history_lifetime.is_nil() {
             return Err("数据库已改变，请重新选择条目".into());
         }
-        Ok(EntryTagOffer { token: self.history_lifetime.to_string(), revision })
+        Ok(EntryTagOffer {
+            token: self.history_lifetime.to_string(),
+            revision,
+        })
     }
 
     pub(crate) fn check_entry_tag_origin(&self, revision: u64, token: Uuid) -> Result<(), String> {
@@ -72,7 +75,9 @@ impl VaultSession {
         self.check_entry_tag_origin(revision, token)?;
         validate_tag_request(uuids, tags)?;
         if matches!(operation, EntryTagOperation::Add)
-            && tags.iter().any(|tag| tag.trim() != tag || tag.contains([',', ';', '\t']))
+            && tags
+                .iter()
+                .any(|tag| tag.trim() != tag || tag.contains([',', ';', '\t']))
         {
             return Err("标签无法无损保存；请先使用标签修复或输入普通名称".into());
         }
@@ -86,9 +91,13 @@ impl VaultSession {
         let mut units = 0usize;
         for uuid in uuids {
             let id = parse_entry_id(uuid)?;
-            if !seen.insert(id) { continue; }
+            if !seen.insert(id) {
+                continue;
+            }
             let entry = db.entry(id).ok_or("条目不存在")?;
-            if entry.tags.len() > 4096 { return Err("条目标签过多；未修改任何内容".into()); }
+            if entry.tags.len() > 4096 {
+                return Err("条目标签过多；未修改任何内容".into());
+            }
             for tag in &entry.tags {
                 let length = tag.encode_utf16().count();
                 units = units.saturating_add(length);
@@ -101,16 +110,25 @@ impl VaultSession {
                 EntryTagOperation::Add => {
                     let mut own: HashSet<String> = next.iter().cloned().collect();
                     for tag in tags {
-                        if own.insert(tag.clone()) { next.push(tag.clone()); }
+                        if own.insert(tag.clone()) {
+                            next.push(tag.clone());
+                        }
                     }
                 }
                 EntryTagOperation::Remove => next.retain(|tag| !requested.contains(tag.as_str())),
             }
-            if next.len() > 4096 { return Err("条目标签过多；未修改任何内容".into()); }
-            if next != entry.tags { plan.push((id, next)); }
+            if next.len() > 4096 {
+                return Err("条目标签过多；未修改任何内容".into());
+            }
+            if next != entry.tags {
+                plan.push((id, next));
+            }
         }
         if plan.is_empty() {
-            return Ok(EntryTagResult { changed: 0, state: self.snapshot_without_icons()? });
+            return Ok(EntryTagResult {
+                changed: 0,
+                state: self.snapshot_without_icons()?,
+            });
         }
         let changed = plan.len();
         let (cap, max_size) = history_limits(&db.meta);
@@ -130,6 +148,9 @@ impl VaultSession {
                 trim_entry_history_by_size(&mut entry, max_size, &sizes);
             }
         }
-        Ok(EntryTagResult { changed, state: self.publish_entry_candidate(candidate)? })
+        Ok(EntryTagResult {
+            changed,
+            state: self.publish_entry_candidate(candidate)?,
+        })
     }
 }

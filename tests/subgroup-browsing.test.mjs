@@ -145,6 +145,7 @@ function fixture(t) {
       useEntryFilter: filterExports.useEntryFilter,
       isTauriRuntime: () => false,
       isTcatoOverlay: false,
+      tagView: null,
       get currentVault() {
         return client.get(data);
       },

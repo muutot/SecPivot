@@ -13,6 +13,9 @@ struct Observation {
     receiver: Mutex<Option<mpsc::Receiver<()>>>,
     publications: AtomicUsize,
     outcome: Outcome,
+    revision: AtomicUsize,
+    checks: AtomicUsize,
+    requests: Mutex<Vec<String>>,
 }
 #[derive(Clone, Copy)]
 enum Outcome {
@@ -29,6 +32,9 @@ impl Observation {
                 receiver: Mutex::new(Some(receiver)),
                 publications: AtomicUsize::new(0),
                 outcome,
+                revision: AtomicUsize::new(7),
+                checks: AtomicUsize::new(0),
+                requests: Mutex::new(Vec::new()),
             }),
             release,
         )
@@ -68,7 +74,10 @@ mod vault {
             revision: u64,
             lifetime: uuid::Uuid,
         ) -> Result<(), String> {
-            if revision != 7 || lifetime != uuid::Uuid::nil() {
+            self.observation.checks.fetch_add(1, Ordering::SeqCst);
+            if revision != self.observation.revision.load(Ordering::SeqCst) as u64
+                || lifetime != uuid::Uuid::nil()
+            {
                 return Err("synthetic source mismatch".into());
             }
             Ok(())
@@ -79,8 +88,28 @@ mod vault {
             revision: u64,
             lifetime: uuid::Uuid,
         ) -> Result<DatabaseMaintenanceResult, String> {
+            self.maintain_database_with_history_days(kind, revision, lifetime, None)
+        }
+        pub(crate) fn maintain_database_with_history_days(
+            &mut self,
+            kind: DatabaseMaintenanceKind,
+            revision: u64,
+            lifetime: uuid::Uuid,
+            days: Option<u32>,
+        ) -> Result<DatabaseMaintenanceResult, String> {
             self.check_database_maintenance(revision, lifetime)?;
-            assert!(matches!(kind, DatabaseMaintenanceKind::RepairTags));
+            self.observation
+                .requests
+                .lock()
+                .unwrap()
+                .push(format!("maintenance:{:?}:{:?}", kind, days));
+            self.work()?;
+            Ok(DatabaseMaintenanceResult {
+                deleted: 0,
+                changed: 5,
+            })
+        }
+        pub(crate) fn work(&self) -> Result<(), String> {
             let receiver = self.observation.receiver.lock().unwrap().take().unwrap();
             self.observation.started.notify_one();
             receiver
@@ -91,16 +120,128 @@ mod vault {
                 Outcome::Panic => panic!("synthetic worker panic"),
                 Outcome::Success => {
                     self.observation.publications.fetch_add(1, Ordering::SeqCst);
-                    Ok(DatabaseMaintenanceResult {
-                        deleted: 0,
-                        changed: 5,
-                    })
+                    Ok(())
                 }
             }
         }
     }
+
+    #[derive(Clone, Copy, Debug)]
+    pub(crate) enum EntryTagOperation {
+        Add,
+        Remove,
+    }
+    #[derive(Clone, Copy, Debug)]
+    pub(crate) enum EntryExpiryAction {
+        Now,
+        Never,
+    }
+    #[derive(Debug)]
+    pub(crate) enum EntryIconSelection {
+        BuiltIn { index: u32 },
+        Custom { uuid: String },
+    }
+    pub(crate) struct EntryTagOffer {
+        pub(crate) token: String,
+        pub(crate) revision: u64,
+    }
+    pub(crate) type EntryQuickEditOffer = EntryTagOffer;
+    pub(crate) type EntryTagResult = DatabaseMaintenanceResult;
+    pub(crate) type EntryQuickEditResult = DatabaseMaintenanceResult;
+    pub(crate) mod entry_tags {
+        fn parse_entry_id(value: &str) -> Result<uuid::Uuid, String> {
+            uuid::Uuid::parse_str(value).map_err(|_| "synthetic UUID parser refusal".into())
+        }
+        // PRODUCTION_TAG_ADMISSION
+    }
+    impl VaultSession {
+        pub(crate) fn entry_tag_offer(&self, revision: u64) -> Result<EntryTagOffer, String> {
+            self.check_database_maintenance(revision, uuid::Uuid::nil())?;
+            Ok(EntryTagOffer {
+                token: uuid::Uuid::nil().to_string(),
+                revision,
+            })
+        }
+        pub(crate) fn entry_quick_edit_offer(
+            &self,
+            revision: u64,
+        ) -> Result<EntryQuickEditOffer, String> {
+            self.entry_tag_offer(revision)
+        }
+        pub(crate) fn check_entry_tag_origin(
+            &self,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<(), String> {
+            self.check_database_maintenance(revision, token)
+        }
+        pub(crate) fn check_entry_quick_edit_origin(
+            &self,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<(), String> {
+            self.check_database_maintenance(revision, token)
+        }
+        fn entry_work(
+            &self,
+            request: String,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.check_database_maintenance(revision, token)?;
+            self.observation.requests.lock().unwrap().push(request);
+            self.work()?;
+            Ok(DatabaseMaintenanceResult {
+                deleted: 0,
+                changed: 5,
+            })
+        }
+        pub(crate) fn mutate_entry_tags(
+            &mut self,
+            ids: &[String],
+            tags: &[String],
+            operation: EntryTagOperation,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<EntryTagResult, String> {
+            self.entry_work(
+                format!("tags:{ids:?}:{tags:?}:{operation:?}"),
+                revision,
+                token,
+            )
+        }
+        pub(crate) fn set_entries_expiry(
+            &mut self,
+            ids: &[String],
+            action: EntryExpiryAction,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.entry_work(format!("expiry:{ids:?}:{action:?}"), revision, token)
+        }
+        pub(crate) fn set_entries_color(
+            &mut self,
+            ids: &[String],
+            color: Option<&str>,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.entry_work(format!("color:{ids:?}:{color:?}"), revision, token)
+        }
+        pub(crate) fn set_entries_icon(
+            &mut self,
+            ids: &[String],
+            selection: &EntryIconSelection,
+            revision: u64,
+            token: uuid::Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.entry_work(format!("icon:{ids:?}:{selection:?}"), revision, token)
+        }
+    }
+    #[derive(Debug)]
     pub(crate) enum DatabaseMaintenanceKind {
         RepairTags,
+        OldHistory,
     }
     #[derive(Debug)]
     pub(crate) struct DatabaseMaintenanceResult {
@@ -149,7 +290,35 @@ mod tauri {
         }
     }
     pub(crate) mod async_runtime {
-        pub(crate) use tokio::task::spawn_blocking;
+        use super::*;
+
+        // A controllable Tauri scheduling boundary creates a real queued Tokio
+        // worker only after the actual async persistence acquisition completes.
+        static QUEUE: std::sync::OnceLock<Mutex<Option<mpsc::Receiver<()>>>> =
+            std::sync::OnceLock::new();
+        pub(crate) fn queue_next(receiver: mpsc::Receiver<()>) {
+            *QUEUE.get_or_init(|| Mutex::new(None)).lock().unwrap() = Some(receiver);
+        }
+        pub(crate) fn spawn_blocking<F, R>(operation: F) -> tokio::task::JoinHandle<R>
+        where
+            F: FnOnce() -> R + Send + 'static,
+            R: Send + 'static,
+        {
+            let release = QUEUE
+                .get_or_init(|| Mutex::new(None))
+                .lock()
+                .unwrap()
+                .take();
+            if let Some(release) = release {
+                let (started, wait_started) = mpsc::channel();
+                tokio::task::spawn_blocking(move || {
+                    started.send(()).unwrap();
+                    release.recv_timeout(Duration::from_secs(2)).unwrap();
+                });
+                wait_started.recv_timeout(Duration::from_secs(2)).unwrap();
+            }
+            tokio::task::spawn_blocking(operation)
+        }
     }
 }
 mod commands {
@@ -166,6 +335,7 @@ mod commands {
         let mut target = session.lock().map_err(|_| "synthetic poison".to_owned())?;
         operation(&mut target)
     }
+    // PRODUCTION_ENTRY_COMMANDS
     pub(crate) mod maintenance {
         use super::with_vault_session;
         use crate::tauri::Manager;
@@ -195,6 +365,7 @@ async fn run(app: tauri::AppHandle) -> Result<vault::DatabaseMaintenanceResult, 
         vault::DatabaseMaintenanceKind::RepairTags,
         7,
         uuid::Uuid::nil().to_string(),
+        None,
     )
     .await
 }

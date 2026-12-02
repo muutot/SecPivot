@@ -1,10 +1,13 @@
-# Entry quick edit176–183 (development, unverified)
+# Entry quick edit176–183
+
+The176–182 bounded acceptance is recorded in TAG-QUICK-EDIT-VERIFICATION.md;
+synthetic frontend/native/command and actual-component evidence is composed.
+The only original full verify remains red; no broad TODO is checked.
 
 183 adds native dormant built-in preservation under custom icons across modeled
 XML/current/history/groups, setters, merge/restore/exchange and raw custom
-removal. See docs/CUSTOM-ICON-FALLBACK.md for the exact changed APIs,12-file
-vendor scope and pending proof/ownership/management boundaries. It belongs to
-the next development batch, after the frozen166–182 verification scope.
+removal. See docs/CUSTOM-ICON-FALLBACK.md for the changed APIs and pending proof.
+This and later183–196 work are excluded from the frozen166–182 acceptance.
 
 182 connects Quick Edit/Icon to an independently keyed EntryIconDialog and
 setEntriesIcon. The first captured selected entry supplies the initial effective
@@ -36,11 +39,14 @@ same effective icon is inert, including absent native icon already displaying
 default0. Actual changes use one complete history version/limits and candidate
 publication with native icon setters; custom blobs are not uploaded/replaced or
 deleted. Service copies the nested scalar selection before async admission.
-At181 the native model stored one effective Icon enum and could not preserve an
-independent dormant built-in fallback underneath a custom UUID;183 adds this
-preservation as unverified development. Icon management
-(import/delete/rename) and complete reverse history-reference semantics remain
-open, as do native saved round trips/rollback and official/actual UI evidence.
+At181 the native model stored one effective Icon enum. The166–182 bounded
+current/direct-history reverse-index repair now has passing evidence in
+docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md. Development183 retains a separate raw
+builtin beneath custom UUIDs;184–194 adds management/group/file/preview paths;
+195–196 adds pending leases and complete stored resource paths. These later
+changes remain unverified until the next assembled batch; see
+docs/CUSTOM-ICON-FALLBACK.md, docs/CUSTOM-ICON-MANAGEMENT.md and
+docs/RESOURCE-HISTORY-PATHS.md. Full native/platform/client parity remains open.
 
 180 adds EntryColorDialog with a real HTML RGB picker through existing
 TextField(type=color), a strict hex field, Standard reset and independent keyed

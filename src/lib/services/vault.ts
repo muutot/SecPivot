@@ -243,13 +243,22 @@ interface VaultStore {
   updateEntryFlags: (uuid: string, flags: EntryFlags) => Promise<VaultState>;
   updateEntries: (uuids: string[], patch: EntryPatch) => Promise<VaultState>;
   setEntriesExpiry: (
-    uuids: string[], action: EntryExpiryAction, revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    action: EntryExpiryAction,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   setEntriesColor: (
-    uuids: string[], color: string | null, revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    color: string | null,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   setEntriesIcon: (
-    uuids: string[], selection: EntryIconSelection, revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    selection: EntryIconSelection,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   getCustomIconCatalog: (
     revision: number, whenCurrent?: () => boolean,
@@ -271,8 +280,11 @@ interface VaultStore {
     origin: CustomIconOrigin, whenCurrent?: () => boolean,
   ) => Promise<CustomIconExportResult>;
   mutateEntryTags: (
-    uuids: string[], tags: string[], operation: EntryTagOperation,
-    revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    tags: string[],
+    operation: EntryTagOperation,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryTagResult>;
   deleteEntry: (uuid: string, permanent?: boolean) => Promise<VaultState>;
   deleteEntries: (uuids: string[], permanent?: boolean) => Promise<VaultState>;
@@ -767,8 +779,11 @@ async function invokeSessionState(
 }
 
 async function mutateQuickEntries(
-  command: "set_entries_expiry" | "set_entries_color" | "set_entries_icon", uuids: string[],
-  args: Record<string, unknown>, revision: number, whenCurrent?: () => boolean,
+  command: "set_entries_expiry" | "set_entries_color" | "set_entries_icon",
+  uuids: string[],
+  args: Record<string, unknown>,
+  revision: number,
+  whenCurrent?: () => boolean,
 ): Promise<EntryQuickEditResult> {
   if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
   const sessionId = captureSessionId();
@@ -777,20 +792,34 @@ async function mutateQuickEntries(
   const parameters = { ...args };
   if (targets.length > 10_000 || !Number.isSafeInteger(revision) || revision < 0)
     throw new Error("ENTRY_EDIT_CANCELLED");
-  const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-    && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+  const admitted = (): boolean =>
+    currentSessionEpoch(sessionId) === epoch &&
+    activeSessionId === sessionId &&
+    (!whenCurrent || whenCurrent());
   if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
   const offer = await invokeSession<{ token: string; revision: number }>(
-    "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    "entry_quick_edit_offer",
+    { expectedRevision: revision },
+    sessionId,
   );
   if (!admitted() || offer.revision !== revision) throw new Error("ENTRY_EDIT_CANCELLED");
   await appSettings.flush(true);
   if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
-  const result = await invokeSession<EntryQuickEditResult>(command, {
-    ...parameters, uuids: targets, expectedRevision: revision, token: offer.token,
-  }, sessionId);
+  const result = await invokeSession<EntryQuickEditResult>(
+    command,
+    {
+      ...parameters,
+      uuids: targets,
+      expectedRevision: revision,
+      token: offer.token,
+    },
+    sessionId,
+  );
   if (!admitted()) throw new Error("ENTRY_EDIT_CANCELLED");
-  return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+  return {
+    changed: result.changed,
+    state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+  };
 }
 
 function requireCustomIconOrigin(origin: CustomIconOrigin): CustomIconOrigin {
@@ -1125,8 +1154,14 @@ export const vault: VaultStore = {
   },
   async maintainDatabase(kind, expectedRevision, token, historyDays) {
     if (!isTauriRuntime()) throw browserUnsupported("maintenance.title");
-    if (historyDays !== undefined && (kind !== "oldHistory" || !Number.isInteger(historyDays)
-      || historyDays < 0 || historyDays > 3650)) throw new Error(t(lang(), "maintenance.failed"));
+    if (
+      historyDays !== undefined &&
+      (kind !== "oldHistory" ||
+        !Number.isInteger(historyDays) ||
+        historyDays < 0 ||
+        historyDays > 3650)
+    )
+      throw new Error(t(lang(), "maintenance.failed"));
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     await appSettings.flush(true);
@@ -1951,14 +1986,20 @@ export const vault: VaultStore = {
   },
 
   async setEntriesExpiry(
-    uuids: string[], action: EntryExpiryAction, revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    action: EntryExpiryAction,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (!["now", "never"].includes(action)) throw new Error("ENTRY_EDIT_CANCELLED");
     return mutateQuickEntries("set_entries_expiry", uuids, { action }, revision, whenCurrent);
   },
 
   async setEntriesColor(
-    uuids: string[], color: string | null, revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    color: string | null,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (color !== null && (typeof color !== "string" || !/^#[\da-f]{6}$/i.test(color)))
       throw new Error("ENTRY_EDIT_CANCELLED");
@@ -1966,17 +2007,32 @@ export const vault: VaultStore = {
   },
 
   async setEntriesIcon(
-    uuids: string[], selection: EntryIconSelection, revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    selection: EntryIconSelection,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (!selection || (selection.kind === "builtIn"
-      ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68
-      : selection.kind !== "custom" || typeof selection.uuid !== "string"
-        || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid)))
+    if (
+      !selection ||
+      (selection.kind === "builtIn"
+        ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68
+        : selection.kind !== "custom" ||
+          typeof selection.uuid !== "string" ||
+          !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid))
+    )
       throw new Error("ENTRY_EDIT_CANCELLED");
     // Copy the nested scalar selection before native offer/config flushing yields.
-    const icon = selection.kind === "builtIn" ? { kind: "builtIn", index: selection.index }
-      : { kind: "custom", uuid: selection.uuid };
-    return mutateQuickEntries("set_entries_icon", uuids, { selection: icon }, revision, whenCurrent);
+    const icon =
+      selection.kind === "builtIn"
+        ? { kind: "builtIn", index: selection.index }
+        : { kind: "custom", uuid: selection.uuid };
+    return mutateQuickEntries(
+      "set_entries_icon",
+      uuids,
+      { selection: icon },
+      revision,
+      whenCurrent,
+    );
   },
 
   async getCustomIconCatalog(
@@ -2110,32 +2166,57 @@ export const vault: VaultStore = {
   },
 
   async mutateEntryTags(
-    uuids: string[], tags: string[], operation: EntryTagOperation,
-    revision: number, whenCurrent?: () => boolean,
+    uuids: string[],
+    tags: string[],
+    operation: EntryTagOperation,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<EntryTagResult> {
     if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const targets = [...uuids];
     const names = [...tags];
-    if (!Number.isSafeInteger(revision) || revision < 0 || targets.length > 10_000
-      || names.length > 128 || names.some((tag) => typeof tag !== "string" || !tag
-        || tag.length > 4096 || tag.includes("\0"))
-      || !["add", "remove"].includes(operation)) throw new Error("TAG_MUTATION_CANCELLED");
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      targets.length > 10_000 ||
+      names.length > 128 ||
+      names.some(
+        (tag) => typeof tag !== "string" || !tag || tag.length > 4096 || tag.includes("\0"),
+      ) ||
+      !["add", "remove"].includes(operation)
+    )
+      throw new Error("TAG_MUTATION_CANCELLED");
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("TAG_MUTATION_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_tag_offer", { expectedRevision: revision }, sessionId,
+      "entry_tag_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || offer.revision !== revision) throw new Error("TAG_MUTATION_CANCELLED");
     await appSettings.flush(true);
     if (!admitted()) throw new Error("TAG_MUTATION_CANCELLED");
-    const result = await invokeSession<EntryTagResult>("mutate_entry_tags", {
-      uuids: targets, tags: names, operation, expectedRevision: revision, token: offer.token,
-    }, sessionId);
+    const result = await invokeSession<EntryTagResult>(
+      "mutate_entry_tags",
+      {
+        uuids: targets,
+        tags: names,
+        operation,
+        expectedRevision: revision,
+        token: offer.token,
+      },
+      sessionId,
+    );
     if (!admitted()) throw new Error("TAG_MUTATION_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async updateEntries(uuids: string[], patch: EntryPatch): Promise<VaultState> {

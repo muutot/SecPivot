@@ -34,7 +34,9 @@
 >
   {#snippet icon()}<AppIcon name="palette" size={18} />{/snippet}
   <div class="settings-row">
-    <label class="settings-label" for="entry-color-picker">{t(lang, "entryQuickEdit.colorPicker")}</label>
+    <label class="settings-label" for="entry-color-picker"
+      >{t(lang, "entryQuickEdit.colorPicker")}</label
+    >
     <TextField
       id="entry-color-picker"
       ariaLabel={t(lang, "entryQuickEdit.colorPicker")}

@@ -27,6 +27,7 @@ function fixture(kind = "repairTags", extra = {}) {
     revision: 11,
     token: "synthetic-token",
     kind,
+    historyDays: 365,
     phase: "confirm",
     busy: false,
     error: "",
@@ -72,7 +73,7 @@ test("actual page repair result uses changed lists and preserves unrelated selec
     assert.equal(f.prompt.count, kind === "repairTags" ? 5 : 91);
     assert.deepEqual(
       f.calls.find(([name]) => name === "maintain"),
-      ["maintain", kind, 11, "synthetic-token"],
+      ["maintain", kind, 11, "synthetic-token", undefined],
     );
     assert.equal(
       f.calls.find(([name]) => name === "flash")[1].key,
@@ -112,4 +113,30 @@ test("actual page confirmation refuses stale views and drops delayed stale repai
   await hidden.run();
   assert.equal(hidden.context.maintenancePrompt, null);
   assert.equal(hidden.calls.find(([name]) => name === "flash")[1].count, 5);
+});
+
+test("actual old-history confirmation forwards bounded explicit days and preserves invalid drafts", async () => {
+  for (const days of [0, 1, 3650]) {
+    const f = fixture("oldHistory");
+    await f.run(days);
+    assert.deepEqual(
+      f.calls.find(([name]) => name === "maintain"),
+      ["maintain", "oldHistory", 11, "synthetic-token", days],
+    );
+    assert.equal(f.prompt.historyDays, days);
+    assert.equal(f.prompt.count, 91);
+    const message = f.calls.find(([name]) => name === "flash")[1];
+    assert.equal(message.key, "maintenance.oldHistoryRemoved");
+    assert.equal(message.days, days);
+  }
+  for (const days of [-1, 3651, 1.5, NaN]) {
+    const f = fixture("oldHistory");
+    await f.run(days);
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.prompt.historyDays, 365);
+    assert.equal(f.prompt.phase, "confirm");
+  }
+  const f = fixture("oldHistory");
+  await f.run();
+  assert.equal(f.calls.find(([name]) => name === "maintain")[4], 365);
 });

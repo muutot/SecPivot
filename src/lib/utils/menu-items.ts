@@ -10,7 +10,11 @@ import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/setting
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
 import { sortedTagViews, tagViewAction, type TagView } from "$lib/utils/tag-views";
-import { canAddLiteralTag, entryTagAction, type EntryTagMenuModel } from "$lib/utils/entry-tag-menu";
+import {
+  canAddLiteralTag,
+  entryTagAction,
+  type EntryTagMenuModel,
+} from "$lib/utils/entry-tag-menu";
 import { QUICK_ENTRY_COLORS } from "$lib/utils/entry-quick-edit";
 import { t } from "$lib/i18n";
 import {
@@ -79,46 +83,109 @@ export function buildEntryMenuItems({
       : []),
     { id: "edit", label: t(locale, "menu.editEntry"), icon: "edit" },
     {
-      id: "entry-quick-edit", label: t(locale, "entryQuickEdit.menu"), icon: "edit",
+      id: "entry-quick-edit",
+      label: t(locale, "entryQuickEdit.menu"),
+      icon: "edit",
       disabled: !canQuickEdit,
       children: [
-        { id: "entry-icon", label: t(locale, "entryQuickEdit.icon"), icon: "grid", disabled: !canQuickEdit },
         {
-          id: "entry-color", label: t(locale, "entryQuickEdit.color"), icon: "palette",
+          id: "entry-icon",
+          label: t(locale, "entryQuickEdit.icon"),
+          icon: "grid",
+          disabled: !canQuickEdit,
+        },
+        {
+          id: "entry-color",
+          label: t(locale, "entryQuickEdit.color"),
+          icon: "palette",
           disabled: !canQuickEdit,
           children: [
             ...QUICK_ENTRY_COLORS.map<ContextMenuItem>((color, index) => ({
-              id: color.id, label: t(locale, color.label), icon: "palette",
-              disabled: !canQuickEdit, separatorBefore: index === 1,
+              id: color.id,
+              label: t(locale, color.label),
+              icon: "palette",
+              disabled: !canQuickEdit,
+              separatorBefore: index === 1,
             })),
-            { id: "entry-color-custom", label: t(locale, "entryQuickEdit.colorCustom"), icon: "palette", separatorBefore: true, disabled: !canQuickEdit },
+            {
+              id: "entry-color-custom",
+              label: t(locale, "entryQuickEdit.colorCustom"),
+              icon: "palette",
+              separatorBefore: true,
+              disabled: !canQuickEdit,
+            },
           ],
         },
-        { id: "entry-expire-now", label: t(locale, "entryQuickEdit.expireNow"), icon: "clock", disabled: !canQuickEdit, separatorBefore: true },
-        { id: "entry-expire-never", label: t(locale, "entryQuickEdit.expireNever"), icon: "clock", disabled: !canQuickEdit },
+        {
+          id: "entry-expire-now",
+          label: t(locale, "entryQuickEdit.expireNow"),
+          icon: "clock",
+          disabled: !canQuickEdit,
+          separatorBefore: true,
+        },
+        {
+          id: "entry-expire-never",
+          label: t(locale, "entryQuickEdit.expireNever"),
+          icon: "clock",
+          disabled: !canQuickEdit,
+        },
       ],
     },
     {
-      id: "entry-tags", label: t(locale, "entryTags.menu"), icon: "filter",
+      id: "entry-tags",
+      label: t(locale, "entryTags.menu"),
+      icon: "filter",
       disabled: !canEditTags,
       children: [
         {
-          id: "entry-tag-add", label: t(locale, "entryTags.add"), icon: "filter",
+          id: "entry-tag-add",
+          label: t(locale, "entryTags.add"),
+          icon: "filter",
           children: [
-            { id: "entry-tag-new", label: t(locale, "entryTags.new"), icon: "plus", disabled: !canEditTags },
-            ...(tagMenu?.tags.length ? sortedTagViews(tagMenu.tags, locale).map<ContextMenuItem>((tag, index) => ({
-              id: entryTagAction("add", tag.name), label: tag.name, icon: "filter",
-              separatorBefore: index === 0,
-              disabled: !canEditTags || tagMenu.ownedByAll.has(tag.name) || !canAddLiteralTag(tag.name),
-            })) : [{ id: "entry-tags-unavailable", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), icon: "filter" as const, disabled: true }]),
+            {
+              id: "entry-tag-new",
+              label: t(locale, "entryTags.new"),
+              icon: "plus",
+              disabled: !canEditTags,
+            },
+            ...(tagMenu?.tags.length
+              ? sortedTagViews(tagMenu.tags, locale).map<ContextMenuItem>((tag, index) => ({
+                  id: entryTagAction("add", tag.name),
+                  label: tag.name,
+                  icon: "filter",
+                  separatorBefore: index === 0,
+                  disabled:
+                    !canEditTags || tagMenu.ownedByAll.has(tag.name) || !canAddLiteralTag(tag.name),
+                }))
+              : [
+                  {
+                    id: "entry-tags-unavailable",
+                    label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"),
+                    icon: "filter" as const,
+                    disabled: true,
+                  },
+                ]),
           ],
         },
         {
-          id: "entry-tag-remove", label: t(locale, "entryTags.remove"), icon: "filter",
-          children: tagMenu?.tags.length ? sortedTagViews(tagMenu.tags, locale).map((tag) => ({
-            id: entryTagAction("remove", tag.name), label: tag.name, icon: "filter" as const,
-            disabled: !canEditTags || !tagMenu.ownedBySome.has(tag.name),
-          })) : [{ id: "entry-tags-empty", label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"), icon: "filter" as const, disabled: true }],
+          id: "entry-tag-remove",
+          label: t(locale, "entryTags.remove"),
+          icon: "filter",
+          children: tagMenu?.tags.length
+            ? sortedTagViews(tagMenu.tags, locale).map((tag) => ({
+                id: entryTagAction("remove", tag.name),
+                label: tag.name,
+                icon: "filter" as const,
+                disabled: !canEditTags || !tagMenu.ownedBySome.has(tag.name),
+              }))
+            : [
+                {
+                  id: "entry-tags-empty",
+                  label: t(locale, tagMenu ? "search.noTags" : "search.tagsUnavailable"),
+                  icon: "filter" as const,
+                  disabled: true,
+                },
+              ],
         },
       ],
     },
@@ -379,20 +446,26 @@ export function buildToolbarMenuItems({
           icon: "filter",
           disabled: !canSearch || busy,
           separatorBefore: true,
-          children: tagViews.length && !tagViewsUnavailable
-            ? sortedTagViews(tagViews, locale).map<ContextMenuItem>((tag) => ({
-                id: tagViewAction(tag.name),
-                label: t(locale, "search.tagCount", { name: tag.name, count: tag.count }),
-                icon: "filter",
-                checked: selectedTag === tag.name,
-                disabled: !canSearch || busy,
-              }))
-            : [{
-                id: "search-tags-empty",
-                label: t(locale, tagViewsUnavailable ? "search.tagsUnavailable" : "search.noTags"),
-                icon: "filter",
-                disabled: true,
-              }],
+          children:
+            tagViews.length && !tagViewsUnavailable
+              ? sortedTagViews(tagViews, locale).map<ContextMenuItem>((tag) => ({
+                  id: tagViewAction(tag.name),
+                  label: t(locale, "search.tagCount", { name: tag.name, count: tag.count }),
+                  icon: "filter",
+                  checked: selectedTag === tag.name,
+                  disabled: !canSearch || busy,
+                }))
+              : [
+                  {
+                    id: "search-tags-empty",
+                    label: t(
+                      locale,
+                      tagViewsUnavailable ? "search.tagsUnavailable" : "search.noTags",
+                    ),
+                    icon: "filter",
+                    disabled: true,
+                  },
+                ],
         },
         ...(savedSearches.length
           ? sortedSearchProfiles(savedSearches, locale).map<ContextMenuItem>((profile) => ({

@@ -1950,7 +1950,7 @@ diff --git a/src/db/types/meta.rs b/src/db/types/meta.rs
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
-@@ -25 +25,184 @@
+@@ -25 +25,253 @@
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
 +
 +#[cfg(test)]
@@ -2088,6 +2088,75 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            "factory remains a separate flattening boundary"
 +        );
 +    }
++
++    #[test]
++    fn secpivot_history_retention_uses_original_indices_and_preserves_full_nested_survivors() {
++        let mut entries = (0..4)
++            .map(|i| version(&format!("snapshot{i}")))
++            .collect::<Vec<_>>();
++        for entry in &mut entries {
++            entry.history = Some(History {
++                entries: vec![version("nested")],
++            });
++        }
++        let mut history = History { entries };
++        let before = history.clone();
++        let mut visited = Vec::new();
++        assert_eq!(
++            history.retain_indices(|index| {
++                visited.push(index);
++                index % 2 == 0
++            }),
++            2
++        );
++        assert_eq!(visited, [0, 1, 2, 3]);
++        assert_eq!(
++            history.entries,
++            [before.entries[0].clone(), before.entries[2].clone()]
++        );
++        let survivor = history.clone();
++        assert_eq!(history.retain_indices(|_| true), 0);
++        assert_eq!(history, survivor);
++        assert_eq!(history.retain_indices(|_| false), 2);
++        assert!(history.entries.is_empty());
++        let mut calls = 0;
++        assert_eq!(
++            history.retain_indices(|_| {
++                calls += 1;
++                true
++            }),
++            0
++        );
++        assert_eq!(calls, 0);
++    }
++
++    #[test]
++    fn secpivot_history_retention_preserves_real_depth65_without_cloning_retained_buffers() {
++        let mut entry = version("leaf");
++        for _ in 0..65 {
++            let mut parent = version("node");
++            parent.history = Some(History {
++                entries: vec![entry],
++            });
++            entry = parent;
++        }
++        let mut history = History {
++            entries: vec![version("remove"), entry],
++        };
++        let before = history.entries[1].clone();
++        let password_buffer = history.entries[1].fields["Password"].get().as_ptr();
++        assert_eq!(history.retain_indices(|index| index == 1), 1);
++        assert_eq!(history.entries[0], before);
++        assert_eq!(
++            history.entries[0].fields["Password"].get().as_ptr(),
++            password_buffer
++        );
++        let mut nested = &history.entries[0];
++        for _ in 0..65 {
++            nested = &nested.history.as_ref().unwrap().entries[0];
++        }
++        assert_eq!(nested.tags, ["leaf"]);
++    }
 +}
 +
 +impl History {
@@ -2136,7 +2205,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconPendingHistoryError,
 +    CustomIconRef, Icon,
 +};
-@@ -34,0 +218,135 @@
+@@ -34,0 +287,135 @@
 +#[cfg(test)]
 +mod duplication_tests {
 +    use super::*;
@@ -2272,10 +2341,10 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -36 +354 @@
+@@ -36 +423 @@
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +369,8 @@
+@@ -50,0 +438,8 @@
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
@@ -2284,7 +2353,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_icons: HashMap<CustomIconId, usize>,
 +
-@@ -63,0 +390,105 @@
+@@ -63,0 +459,105 @@
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -2390,7 +2459,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -64,0 +496,513 @@
+@@ -64,0 +565,513 @@
 +    /// Whether an unfinished history or merge operation owns resource leases.
 +    /// These owners are in memory and are not part of persisted entry history.
 +    pub fn has_pending_history(&self) -> bool {
@@ -2904,13 +2973,13 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +1036,2 @@
+@@ -91,0 +1105,2 @@
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -109,0 +1056,2 @@
+@@ -109,0 +1125,2 @@
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -141,0 +1090,356 @@
+@@ -141,0 +1159,356 @@
 +    }
 +
 +    /// Rebuild one entry's attachment/custom-icon reverse references and collect
@@ -3267,7 +3336,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            map.insert(id, dest_id);
 +        }
 +        map
-@@ -266,0 +1571,75 @@
+@@ -266,0 +1640,75 @@
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -3343,7 +3412,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1666,21 @@
+@@ -286,0 +1735,21 @@
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -3365,7 +3434,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        parent.groups = next;
 +        Ok(())
 +    }
-@@ -287,0 +1688,349 @@
+@@ -287,0 +1757,349 @@
 +
 +fn remap_import_references(text: &str, ids: &HashMap<Uuid, Uuid>) -> zeroize::Zeroizing<String> {
 +    let mut output = zeroize::Zeroizing::new(String::new());

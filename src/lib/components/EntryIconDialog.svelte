@@ -2,7 +2,11 @@
   import { tick, untrack } from "svelte";
   import { appSettings } from "$lib/services/settings";
   import type { EntryIconSelection } from "$lib/types/vault";
-  import { ALL_ENTRY_ICON_INDICES, buildEntryCustomIconChoices, sameEntryIcon } from "$lib/utils/entry-quick-edit";
+  import {
+    ALL_ENTRY_ICON_INDICES,
+    buildEntryCustomIconChoices,
+    sameEntryIcon,
+  } from "$lib/utils/entry-quick-edit";
   import { keepassIconName } from "$lib/utils/keepass-icons";
   import { t } from "$lib/i18n";
   import ModalShell from "$lib/components/ModalShell.svelte";
@@ -31,8 +35,13 @@
   let useDefault = $state(untrack(() => initialDefault));
   const lang = $derived($appSettings.general.language);
   const custom = $derived(buildEntryCustomIconChoices(customIcons));
-  const builtinOptions = ALL_ENTRY_ICON_INDICES.map((index) => ({ kind: "builtIn" as const, index }));
-  const customOptions = $derived((custom ?? []).map((icon) => ({ kind: "custom" as const, uuid: icon.uuid })));
+  const builtinOptions = ALL_ENTRY_ICON_INDICES.map((index) => ({
+    kind: "builtIn" as const,
+    index,
+  }));
+  const customOptions = $derived(
+    (custom ?? []).map((icon) => ({ kind: "custom" as const, uuid: icon.uuid })),
+  );
   const valid = $derived.by(() => {
     const chosen = selection;
     if (!chosen) return false;
@@ -41,7 +50,12 @@
       : !loading && !!custom?.some((icon) => icon.uuid.toLowerCase() === chosen.uuid.toLowerCase());
   });
   const builtinTabStop = $derived(selection?.kind === "builtIn" && valid ? selection.index : 0);
-  const customTabStop = $derived(Math.max(0, customOptions.findIndex((choice) => sameEntryIcon(selection, choice))));
+  const customTabStop = $derived(
+    Math.max(
+      0,
+      customOptions.findIndex((choice) => sameEntryIcon(selection, choice)),
+    ),
+  );
   let focusRequest = 0;
   function pick(next: EntryIconSelection): void {
     if (busy) return;
@@ -67,13 +81,26 @@
     const columns = Math.max(1, getComputedStyle(group).gridTemplateColumns.split(/\s+/).length);
     let next: number;
     switch (event.key) {
-      case "ArrowRight": next = (index + 1) % choices.length; break;
-      case "ArrowLeft": next = (index + choices.length - 1) % choices.length; break;
-      case "ArrowDown": next = (index + columns) % choices.length; break;
-      case "ArrowUp": next = (index + choices.length - columns % choices.length) % choices.length; break;
-      case "Home": next = 0; break;
-      case "End": next = choices.length - 1; break;
-      default: return;
+      case "ArrowRight":
+        next = (index + 1) % choices.length;
+        break;
+      case "ArrowLeft":
+        next = (index + choices.length - 1) % choices.length;
+        break;
+      case "ArrowDown":
+        next = (index + columns) % choices.length;
+        break;
+      case "ArrowUp":
+        next = (index + choices.length - (columns % choices.length)) % choices.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = choices.length - 1;
+        break;
+      default:
+        return;
     }
     event.preventDefault();
     pick(choices[next]);
@@ -96,8 +123,10 @@
         type="button" role="radio" disabled={busy} aria-checked={sameEntryIcon(selection, choice)}
         aria-label={t(lang, "editor.builtinIcon", { index })} title={t(lang, "editor.builtinIcon", { index })}
         tabindex={builtinTabStop === index ? 0 : -1}
-        data-icon-index={index} onclick={() => pick(choice)}
-        onkeydown={(event) => handleGridKeydown(event, index, builtinOptions)}>
+        data-icon-index={index}
+        onclick={() => pick(choice)}
+        onkeydown={(event) => handleGridKeydown(event, index, builtinOptions)}
+      >
         <AppIcon name={keepassIconName(index)} size={16} /><span>{index}</span>
       </button>
     {/each}
@@ -113,8 +142,10 @@
           type="button" role="radio" disabled={busy} aria-checked={sameEntryIcon(selection, choice)}
           title={icon.uuid} aria-label={t(lang, "entryQuickEdit.iconCustomValue", { uuid: icon.uuid })}
           tabindex={customTabStop === index ? 0 : -1}
-          data-icon-index={index} onclick={() => pick(choice)}
-          onkeydown={(event) => handleGridKeydown(event, index, customOptions)}>
+          data-icon-index={index}
+          onclick={() => pick(choice)}
+          onkeydown={(event) => handleGridKeydown(event, index, customOptions)}
+        >
           <img class="icon-image" src={icon.url} alt="" draggable="false" /><span>{index + 1}</span>
         </button>
       {/each}
@@ -141,19 +172,38 @@
 </ModalShell>
 
 <style>
-  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 4px;
+  }
   .icon-option {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    height: 30px; min-width: 0; padding: 0 4px;
-    border: 1px solid var(--border-color); border-radius: var(--settings-control-radius, 6px);
-    color: var(--text-muted); background: var(--input-bg); cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 30px;
+    min-width: 0;
+    padding: 0 4px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--settings-control-radius, 6px);
+    color: var(--text-muted);
+    background: var(--input-bg);
+    cursor: pointer;
     font-size: var(--font-size-secondary, 11px);
   }
-  .icon-option:hover { color: var(--text-primary); background: var(--hover-bg); }
+  .icon-option:hover {
+    color: var(--text-primary);
+    background: var(--hover-bg);
+  }
   .icon-option.selected {
     color: var(--selection-color);
     border-color: color-mix(in srgb, var(--selection-color) 55%, transparent);
     background: color-mix(in srgb, var(--selection-color) 12%, transparent);
   }
-  .icon-image { width: 16px; height: 16px; object-fit: contain; }
+  .icon-image {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+  }
 </style>

@@ -16,11 +16,7 @@ export interface EntryDuplicationResult {
 }
 
 export type DatabaseMaintenanceKind =
-  | "duplicateEntries"
-  | "emptyGroups"
-  | "unusedIcons"
-  | "repairTags"
-  | "oldHistory";
+  "duplicateEntries" | "emptyGroups" | "unusedIcons" | "repairTags" | "oldHistory";
 
 export interface DatabaseMaintenanceOffer {
   token: string;
@@ -597,7 +593,8 @@ export interface EntryPatch {
 
 export type EntryTagOperation = "add" | "remove";
 export type EntryExpiryAction = "now" | "never";
-export type EntryIconSelection = { kind: "builtIn"; index: number } | { kind: "custom"; uuid: string };
+export type EntryIconSelection =
+  { kind: "builtIn"; index: number } | { kind: "custom"; uuid: string };
 export interface EntryQuickEditResult {
   changed: number;
   state: VaultState;

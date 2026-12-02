@@ -16,3 +16,6 @@ EntryTagDialog, EntryDuplicationDialog and the canonical wrapping settings
 primitives. The sole verifier owns affected component rendering, narrow-width
 geometry, keyboard checks and the assembled batch checks. This implementation
 commit has no new passing product evidence and checks no TODO item.
+
+Affected-v5 verification now passes; see `TAG-QUICK-EDIT-VERIFICATION.md`.
+The original failure remains frozen. No broad TODO is checked.

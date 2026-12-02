@@ -61,9 +61,11 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     if (tagIds !== null) {
       // KeePass's explicit tag view includes disabled-search and recycle-bin
       // groups. It neither reuses keyword options nor parses a tag as a query.
-      return options.selectedSubtree().flatMap((group) =>
-        group.entries.filter((entry) => tagIds.has(entry.uuid)).map((entry) => ({ entry })),
-      );
+      return options
+        .selectedSubtree()
+        .flatMap((group) =>
+          group.entries.filter((entry) => tagIds.has(entry.uuid)).map((entry) => ({ entry })),
+        );
     }
     const query = options.search().trim().toLowerCase();
     const advancedQuery = options.advancedQuery();

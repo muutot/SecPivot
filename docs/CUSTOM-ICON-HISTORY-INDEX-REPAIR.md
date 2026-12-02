@@ -37,3 +37,6 @@ version at its new index, current-only enumeration excluding historical owners,
 and KDBX save/reopen preserving icon bytes and historical ownership. Three
 separate original failures concern factory-admitted history comparison oracles;
 the sole verifier owns those fixture repairs and must preserve their assertions.
+
+Affected-v5 verification now passes; see `TAG-QUICK-EDIT-VERIFICATION.md`.
+The original failure remains frozen. No broad TODO is checked.

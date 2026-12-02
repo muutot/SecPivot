@@ -25,6 +25,7 @@ function fixture() {
     currentVault: { readOnly: false },
     selectedGroup: "old",
     browseGroup: "old",
+    tagView: null,
     revealGroupUuid: "old",
     selection: {
       selectedEntry: { uuid: "old-entry" },

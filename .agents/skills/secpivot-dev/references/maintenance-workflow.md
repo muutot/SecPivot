@@ -1,3 +1,16 @@
+Bounded 166–182 composite acceptance is complete; see
+`docs/TAG-QUICK-EDIT-VERIFICATION.md` for frozen sources, original failures and
+reviewed dependency closures. The gate covers 1,158 distinct frontend cases,
+1,443 fully exercised non-provider native cases plus ACL2, eight complete-command
+cases, 47 specialized KeePass cases, 13 direct official comparisons and 27 actual
+official policy vectors. Actual-component coverage is 20 scenes/140 PNGs with four
+manual inspections across five themes, two locales and 1280/320px. All 28
+canonical stages have composed passing evidence; the only full verify stays red.
+No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
+183–194 is excluded. Native WebView/OS/IME/input/providers/system picker, full
+.NET/WinForms culture, whole-process memory/CPU/queue and nested-history icon-path
+indexing remain open.
+
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
 Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,
@@ -173,7 +186,7 @@ QuickXML's package and byte-preserving patch are exempt from Git text/EOL
 normalization because its upstream files use CRLF. Check staged byte hashes,
 not only working files, before committing a package/provenance change.
 
-`npm run test:keepass-patch` and `npm run test:quickxml-patch` run the 45 KeePass
+`npm run test:keepass-patch` and `npm run test:quickxml-patch` run the 47 KeePass
 specialized tests and QuickXML's serialization-enabled library unit tests in
 disposable source copies, preserving the published standalone Cargo locks.
 Both run in `npm run verify`. The helper validates its created temporary root

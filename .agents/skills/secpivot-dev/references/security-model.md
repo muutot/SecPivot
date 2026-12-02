@@ -86,6 +86,19 @@ tombstone guarantee comes from the dependency method. First-party command
 guards and complete nested/lease ownership remain independent; see
 docs/CUSTOM-ICON-FALLBACK.md. Verification is delegated.
 
+Bounded 166–182 composite acceptance is complete; see
+`docs/TAG-QUICK-EDIT-VERIFICATION.md` for frozen sources, original failures and
+reviewed dependency closures. The gate covers 1,158 distinct frontend cases,
+1,443 fully exercised non-provider native cases plus ACL2, eight complete-command
+cases, 47 specialized KeePass cases, 13 direct official comparisons and 27 actual
+official policy vectors. Actual-component coverage is 20 scenes/140 PNGs with four
+manual inspections across five themes, two locales and 1280/320px. All 28
+canonical stages have composed passing evidence; the only full verify stays red.
+No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
+183–194 is excluded. Native WebView/OS/IME/input/providers/system picker, full
+.NET/WinForms culture, whole-process memory/CPU/queue and nested-history icon-path
+indexing remain open.
+
 Entry-expiry176 development (unverified): explicit expiry edits use native
 history/candidate publication and lifetime/revision/writable/persistence guards.
 No renderer password read or auto-save. Complete source/rollback/interoperability

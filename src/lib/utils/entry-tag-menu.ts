@@ -15,7 +15,8 @@ export function canAddLiteralTag(name: string): boolean {
 
 /** Whole-database discovery, but only selected entries' own tags grant removal. */
 export function buildEntryTagMenuModel(
-  tags: readonly TagView[] | null, entries: readonly VaultEntry[],
+  tags: readonly TagView[] | null,
+  entries: readonly VaultEntry[],
 ): EntryTagMenuModel | null {
   if (!tags || tags.length > 512 || !entries.length || entries.length > 10_000) return null;
   const counts = new Map<string, number>();
@@ -40,7 +41,9 @@ export function buildEntryTagMenuModel(
   return {
     tags,
     ownedBySome: new Set(counts.keys()),
-    ownedByAll: new Set([...counts].filter(([, count]) => count === seen.size).map(([name]) => name)),
+    ownedByAll: new Set(
+      [...counts].filter(([, count]) => count === seen.size).map(([name]) => name),
+    ),
   };
 }
 
@@ -49,17 +52,25 @@ export function entryTagAction(operation: EntryTagOperation, name: string): stri
 }
 
 export function resolveEntryTagAction(
-  model: EntryTagMenuModel | null, id: string,
+  model: EntryTagMenuModel | null,
+  id: string,
 ): { operation: EntryTagOperation; name: string } | null {
   if (!model) return null;
-  const operation = id.startsWith("entry-tag-add:") ? "add"
-    : id.startsWith("entry-tag-remove:") ? "remove" : null;
+  const operation = id.startsWith("entry-tag-add:")
+    ? "add"
+    : id.startsWith("entry-tag-remove:")
+      ? "remove"
+      : null;
   if (!operation) return null;
   try {
     const name: unknown = JSON.parse(id.slice(`entry-tag-${operation}:`.length));
     if (typeof name !== "string" || !model.tags.some((tag) => tag.name === name)) return null;
-    if (operation === "add" ? !canAddLiteralTag(name) || model.ownedByAll.has(name)
-      : !model.ownedBySome.has(name)) return null;
+    if (
+      operation === "add"
+        ? !canAddLiteralTag(name) || model.ownedByAll.has(name)
+        : !model.ownedBySome.has(name)
+    )
+      return null;
     return { operation, name };
   } catch {
     return null;
@@ -70,5 +81,7 @@ export function resolveEntryTagAction(
 export function parseNewEntryTags(value: string): string[] | null {
   if (value.length > 4096 || /[\0\r\n]/.test(value)) return null;
   const tags = [...new Set(parseEditableTags(value))];
-  return !tags.length || tags.length > 128 || tags.some((tag) => !canAddLiteralTag(tag)) ? null : tags;
+  return !tags.length || tags.length > 128 || tags.some((tag) => !canAddLiteralTag(tag))
+    ? null
+    : tags;
 }

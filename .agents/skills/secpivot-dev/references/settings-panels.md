@@ -31,6 +31,19 @@ selection and search stay in the captured dialog; no preference or settings
 schema is added. Rename and reference-count delete confirmation share the same
 modal; see docs/CUSTOM-ICON-MANAGEMENT.md for source/visual evidence boundaries.
 
+Bounded 166–182 composite acceptance is complete; see
+`docs/TAG-QUICK-EDIT-VERIFICATION.md` for frozen sources, original failures and
+reviewed dependency closures. The gate covers 1,158 distinct frontend cases,
+1,443 fully exercised non-provider native cases plus ACL2, eight complete-command
+cases, 47 specialized KeePass cases, 13 direct official comparisons and 27 actual
+official policy vectors. Actual-component coverage is 20 scenes/140 PNGs with four
+manual inspections across five themes, two locales and 1280/320px. All 28
+canonical stages have composed passing evidence; the only full verify stays red.
+No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
+183–194 is excluded. Native WebView/OS/IME/input/providers/system picker, full
+.NET/WinForms culture, whole-process memory/CPU/queue and nested-history icon-path
+indexing remain open.
+
 Entry-icon182 development (unverified): EntryIconDialog uses independent keyed
 selection, shared ModalShell/Button and labels/notes. All69 numbered builtin
 choices and bounded existing custom UUID/data-image choices use radio grids,

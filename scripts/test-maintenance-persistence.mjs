@@ -29,7 +29,31 @@ const command = [
   ),
 ];
 assert.equal(command.length, 1);
-let fixture = read("tests/fixtures/maintenance-persistence.rs");
+let fixture =
+  read("tests/fixtures/maintenance-persistence.rs") +
+  "\n" +
+  read("tests/fixtures/entry-batch-command.rs");
+const entryCommands = ["entry_tags", "entry_quick_edit"]
+  .map((name) => {
+    const source = read("src-tauri/src/commands/" + name + ".rs");
+    return (
+      "pub(crate) mod " +
+      name +
+      " {\n" +
+      source.replaceAll("#[tauri::command]\n", "").replaceAll("tauri::", "crate::tauri::") +
+      "\n}"
+    );
+  })
+  .join("\n");
+const admission = [
+  ...read("src-tauri/src/vault/entry_tags.rs").matchAll(
+    /^pub\(crate\) fn validate_tag_request\([^]*?^}/gm,
+  ),
+];
+assert.equal(admission.length, 1);
+fixture = fixture.replace("// PRODUCTION_ENTRY_COMMANDS", () => entryCommands);
+fixture = fixture.replace("// PRODUCTION_TAG_ADMISSION", () => admission[0][0]);
+
 for (const [marker, body] of [
   ["// PRODUCTION_PERSISTENCE_GATE", sessions.slice(gateStart, gateEnd)],
   ["// PRODUCTION_ASYNC_ACQUISITION", acquisition[0][0]],

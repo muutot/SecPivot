@@ -68,7 +68,10 @@ pub(crate) async fn maintain_database(
             |target| match history_days {
                 None => target.maintain_database(kind, expected_revision, lifetime),
                 Some(days) => target.maintain_database_with_history_days(
-                    kind, expected_revision, lifetime, Some(days),
+                    kind,
+                    expected_revision,
+                    lifetime,
+                    Some(days),
                 ),
             },
         )

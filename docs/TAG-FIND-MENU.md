@@ -1,4 +1,9 @@
-# Find by tag166–168 (development, unverified)
+# Find by tag166–168 (bounded composite verified)
+
+Current bounded acceptance is recorded in `TAG-QUICK-EDIT-VERIFICATION.md`;
+the implementation notes below retain their development chronology. Synthetic
+frontend/native/command and actual-component evidence now passes. No broad TODO
+is checked; native platform and complete cross-client parity remain open.
 
 The pinned KeePass 2.59 `MainForm_Functions.cs` `UpdateTagsMenu` builds a
 naturally sorted current-database tag menu with entry counts. `ShowEntriesByTag`

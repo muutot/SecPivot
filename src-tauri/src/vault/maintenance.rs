@@ -95,10 +95,10 @@ mod tag_budget_tests {
 
 #[path = "maintenance_duplicates.rs"]
 mod duplicates;
-#[path = "maintenance_tags.rs"]
-mod tags;
 #[path = "maintenance_history.rs"]
 mod history;
+#[path = "maintenance_tags.rs"]
+mod tags;
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -252,9 +252,13 @@ impl VaultSession {
         Ok(DatabaseMaintenanceOffer {
             token: self.history_lifetime.to_string(),
             revision: self.revision,
-            history_days: self.require_db()?.meta.maintenance_history_days
+            history_days: self
+                .require_db()?
+                .meta
+                .maintenance_history_days
                 .and_then(|days| u32::try_from(days).ok())
-                .filter(|days| *days <= 3650).unwrap_or(365),
+                .filter(|days| *days <= 3650)
+                .unwrap_or(365),
         })
     }
 
@@ -373,14 +377,21 @@ impl VaultSession {
                 (candidate, 0, plan.changed, false)
             }
             DatabaseMaintenanceKind::OldHistory => {
-                let days = history_days.unwrap_or_else(|| db.meta.maintenance_history_days
-                    .and_then(|days| u32::try_from(days).ok())
-                    .filter(|days| *days <= 3650).unwrap_or(365));
+                let days = history_days.unwrap_or_else(|| {
+                    db.meta
+                        .maintenance_history_days
+                        .and_then(|days| u32::try_from(days).ok())
+                        .filter(|days| *days <= 3650)
+                        .unwrap_or(365)
+                });
                 let plan = history::plan(db, days, &mut budget)?;
                 let remember_days = db.meta.maintenance_history_days != Some(days as usize);
                 if plan.deleted == 0 && !remember_days {
                     return Ok(DatabaseMaintenanceResult {
-                        kind, deleted: 0, changed: 0, state: self.snapshot_without_icons()?,
+                        kind,
+                        deleted: 0,
+                        changed: 0,
+                        state: self.snapshot_without_icons()?,
                     });
                 }
                 let mut candidate = db.clone();

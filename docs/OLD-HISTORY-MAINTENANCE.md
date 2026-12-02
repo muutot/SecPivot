@@ -1,4 +1,9 @@
-# Delete old history169–171 (development, unverified)
+# Delete old history169–171 (bounded composite verified)
+
+Current bounded acceptance is recorded in `TAG-QUICK-EDIT-VERIFICATION.md`;
+the implementation notes below retain their development chronology. Synthetic
+frontend/native/command and actual-component evidence now passes. No broad TODO
+is checked; native platform and complete cross-client parity remain open.
 
 The pinned KeePass 2.59 `DatabaseOperationsForm.OnBtnDelete` captures one UTC
 instant and removes top-level history versions whose last-modification age is

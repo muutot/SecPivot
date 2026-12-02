@@ -81,6 +81,19 @@ walks stored current/nested history/group owners. Native restore/merge/exchange
 and effective-change comparison carry the pair. Vendor scope is12 reviewed files;
 see docs/CUSTOM-ICON-FALLBACK.md. Icon management remains separate.
 
+Bounded 166–182 composite acceptance is complete; see
+`docs/TAG-QUICK-EDIT-VERIFICATION.md` for frozen sources, original failures and
+reviewed dependency closures. The gate covers 1,158 distinct frontend cases,
+1,443 fully exercised non-provider native cases plus ACL2, eight complete-command
+cases, 47 specialized KeePass cases, 13 direct official comparisons and 27 actual
+official policy vectors. Actual-component coverage is 20 scenes/140 PNGs with four
+manual inspections across five themes, two locales and 1280/320px. All 28
+canonical stages have composed passing evidence; the only full verify stays red.
+No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
+183–194 is excluded. Native WebView/OS/IME/input/providers/system picker, full
+.NET/WinForms culture, whole-process memory/CPU/queue and nested-history icon-path
+indexing remain open.
+
 Entry-icon182 development (unverified): components/EntryIconDialog.svelte owns
 the independent all69/existing-custom radio selection draft; entry-quick-edit.ts
 owns bounded data-image discovery/effective equality. Page captured source and

@@ -22,6 +22,19 @@ font-mono/radius tokens. Names/UUIDs wrap; action groups wrap within the shared
 scrollable medium modal. No parallel token or new primitive. Actual themes/
 locale/320px/keyboard evidence is delegated; see docs/CUSTOM-ICON-MANAGEMENT.md.
 
+Bounded 166–182 composite acceptance is complete; see
+`docs/TAG-QUICK-EDIT-VERIFICATION.md` for frozen sources, original failures and
+reviewed dependency closures. The gate covers 1,158 distinct frontend cases,
+1,443 fully exercised non-provider native cases plus ACL2, eight complete-command
+cases, 47 specialized KeePass cases, 13 direct official comparisons and 27 actual
+official policy vectors. Actual-component coverage is 20 scenes/140 PNGs with four
+manual inspections across five themes, two locales and 1280/320px. All 28
+canonical stages have composed passing evidence; the only full verify stays red.
+No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
+183–194 is excluded. Native WebView/OS/IME/input/providers/system picker, full
+.NET/WinForms culture, whole-process memory/CPU/queue and nested-history icon-path
+indexing remain open.
+
 Entry-icon182 theme gate (development, unverified): EntryIconDialog uses shared
 medium/scrollable ModalShell, Button and settings-label/note/warn. Numbered all69
 choices use existing entry-editor30px cells,16px images, border/input/selection

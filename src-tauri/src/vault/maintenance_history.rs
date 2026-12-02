@@ -18,16 +18,25 @@ pub(super) fn plan(
     let cutoff: NaiveDateTime = Times::now()
         .checked_sub_signed(chrono::Duration::days(i64::from(days)))
         .ok_or("历史维护日期无效；未修改任何内容")?;
-    let mut plan = HistoryPlan { entries: Vec::new(), deleted: 0 };
+    let mut plan = HistoryPlan {
+        entries: Vec::new(),
+        deleted: 0,
+    };
     for entry in db.iter_all_entries() {
         budget.check()?;
-        let Some(history) = &entry.history else { continue };
+        let Some(history) = &entry.history else {
+            continue;
+        };
         let mut removed = HashSet::new();
         for (index, version) in history.get_entries().iter().enumerate() {
             budget.check()?;
             // Missing dates never acquire a fabricated age. Equality is old
             // enough; a future version remains even with a zero-day interval.
-            if version.times.last_modification.is_some_and(|date| date <= cutoff) {
+            if version
+                .times
+                .last_modification
+                .is_some_and(|date| date <= cutoff)
+            {
                 budget.charge(std::mem::size_of::<usize>())?;
                 removed.insert(index);
                 plan.deleted += 1;
@@ -43,7 +52,9 @@ pub(super) fn plan(
                 }
             }
         }
-        if !removed.is_empty() { plan.entries.push((entry.id(), removed)); }
+        if !removed.is_empty() {
+            plan.entries.push((entry.id(), removed));
+        }
     }
     budget.check()?;
     Ok(plan)
@@ -59,7 +70,10 @@ pub(super) fn apply(
         budget.check()?;
         let mut entry = db.entry_mut(*id).ok_or("条目结构无效")?;
         let history = entry.history.as_mut().ok_or("历史维护来源已改变")?;
-        if removed.iter().any(|index| *index >= history.get_entries().len()) {
+        if removed
+            .iter()
+            .any(|index| *index >= history.get_entries().len())
+        {
             return Err("历史维护来源已改变；未修改任何内容".to_owned());
         }
         deleted += history.retain_indices(|index| !removed.contains(&index));

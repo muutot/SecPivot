@@ -42,7 +42,10 @@ export function buildTagViewIndex(root: VaultGroup): TagViewIndex | null {
       return new Set();
     }
     // Bound legacy display parsing before it creates a recovered array.
-    if (!Array.isArray(value.tagNames) && (value.tags?.length ?? 0) > TAG_VIEW_LIMITS.totalTagUnits) {
+    if (
+      !Array.isArray(value.tagNames) &&
+      (value.tags?.length ?? 0) > TAG_VIEW_LIMITS.totalTagUnits
+    ) {
       refused = true;
       return new Set();
     }

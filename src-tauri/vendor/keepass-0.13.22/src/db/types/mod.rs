@@ -158,6 +158,75 @@ mod tag_visitor_tests {
             "factory remains a separate flattening boundary"
         );
     }
+
+    #[test]
+    fn secpivot_history_retention_uses_original_indices_and_preserves_full_nested_survivors() {
+        let mut entries = (0..4)
+            .map(|i| version(&format!("snapshot{i}")))
+            .collect::<Vec<_>>();
+        for entry in &mut entries {
+            entry.history = Some(History {
+                entries: vec![version("nested")],
+            });
+        }
+        let mut history = History { entries };
+        let before = history.clone();
+        let mut visited = Vec::new();
+        assert_eq!(
+            history.retain_indices(|index| {
+                visited.push(index);
+                index % 2 == 0
+            }),
+            2
+        );
+        assert_eq!(visited, [0, 1, 2, 3]);
+        assert_eq!(
+            history.entries,
+            [before.entries[0].clone(), before.entries[2].clone()]
+        );
+        let survivor = history.clone();
+        assert_eq!(history.retain_indices(|_| true), 0);
+        assert_eq!(history, survivor);
+        assert_eq!(history.retain_indices(|_| false), 2);
+        assert!(history.entries.is_empty());
+        let mut calls = 0;
+        assert_eq!(
+            history.retain_indices(|_| {
+                calls += 1;
+                true
+            }),
+            0
+        );
+        assert_eq!(calls, 0);
+    }
+
+    #[test]
+    fn secpivot_history_retention_preserves_real_depth65_without_cloning_retained_buffers() {
+        let mut entry = version("leaf");
+        for _ in 0..65 {
+            let mut parent = version("node");
+            parent.history = Some(History {
+                entries: vec![entry],
+            });
+            entry = parent;
+        }
+        let mut history = History {
+            entries: vec![version("remove"), entry],
+        };
+        let before = history.entries[1].clone();
+        let password_buffer = history.entries[1].fields["Password"].get().as_ptr();
+        assert_eq!(history.retain_indices(|index| index == 1), 1);
+        assert_eq!(history.entries[0], before);
+        assert_eq!(
+            history.entries[0].fields["Password"].get().as_ptr(),
+            password_buffer
+        );
+        let mut nested = &history.entries[0];
+        for _ in 0..65 {
+            nested = &nested.history.as_ref().unwrap().entries[0];
+        }
+        assert_eq!(nested.tags, ["leaf"]);
+    }
 }
 
 impl History {

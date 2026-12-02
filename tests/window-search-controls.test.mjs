@@ -68,6 +68,7 @@ function harness({ invoke, flush, tick, ready } = {}) {
     search: "synthetic query",
     browseGroup: "synthetic-group",
     advancedQuery: null,
+    tagView: null,
     isTcatoOverlay: false,
     quickFind: { ready: () => (ready ? ready() : Promise.resolve(true)) },
     resultTable: { focusResults: (whenCurrent) => resultFocuses.push(whenCurrent) },

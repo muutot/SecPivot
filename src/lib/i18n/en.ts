@@ -51,8 +51,10 @@ export const en: Record<I18nKey, string> = {
   "entryQuickEdit.iconCustom": "Database custom icons",
   "entryQuickEdit.iconCustomValue": "Custom icon {uuid}",
   "entryQuickEdit.iconsEmpty": "This database has no custom icons.",
-  "entryQuickEdit.iconsUnavailable": "Custom icons could not be displayed. You can choose a built-in icon.",
-  "entryQuickEdit.iconHint": "Use arrow keys to choose an icon, then Apply. Changes are kept when you save the database.",
+  "entryQuickEdit.iconsUnavailable":
+    "Custom icons could not be displayed. You can choose a built-in icon.",
+  "entryQuickEdit.iconHint":
+    "Use arrow keys to choose an icon, then Apply. Changes are kept when you save the database.",
   "entryQuickEdit.iconApply": "Apply icon",
   "entryQuickEdit.iconInvalid": "Choose an available icon.",
   "entryQuickEdit.color": "Background color",
@@ -63,10 +65,12 @@ export const en: Record<I18nKey, string> = {
   "entryQuickEdit.colorYellow": "Light yellow",
   "entryQuickEdit.colorCustom": "Custom color…",
   "entryQuickEdit.colorTitle": "Entry background color",
-  "entryQuickEdit.colorDesc": "Set the background color of {count} selected entries. Other properties are kept.",
+  "entryQuickEdit.colorDesc":
+    "Set the background color of {count} selected entries. Other properties are kept.",
   "entryQuickEdit.colorPicker": "Choose color",
   "entryQuickEdit.colorHex": "RGB value",
-  "entryQuickEdit.colorHint": "Use #RRGGBB, or leave the value empty for the standard background. Cancel keeps the database unchanged.",
+  "entryQuickEdit.colorHint":
+    "Use #RRGGBB, or leave the value empty for the standard background. Cancel keeps the database unchanged.",
   "entryQuickEdit.colorInvalid": "Enter a six-digit RGB value such as #99CCFF.",
   "entryQuickEdit.colorApply": "Apply color",
   "entryQuickEdit.expireNow": "Expire now",
@@ -79,7 +83,8 @@ export const en: Record<I18nKey, string> = {
   "entryTags.remove": "Remove tag",
   "entryTags.new": "New tag…",
   "entryTags.title": "New tags",
-  "entryTags.desc": "Add tags to {count} selected entries. Existing tags are kept. Commas, semicolons and tabs separate names; ordinary spaces stay in a name.",
+  "entryTags.desc":
+    "Add tags to {count} selected entries. Existing tags are kept. Commas, semicolons and tabs separate names; ordinary spaces stay in a name.",
   "entryTags.name": "Tag names",
   "entryTags.invalid": "Enter 1–128 names, up to 4096 characters in total, on one line.",
   "entryTags.confirm": "Add tags",
@@ -760,11 +765,14 @@ export const en: Record<I18nKey, string> = {
     "Shows the number removed or repaired in a dialog. Turning this off keeps completion messages and all maintenance confirmations.",
   "maintenance.title": "Database maintenance",
   "maintenance.oldHistory": "Delete old history…",
-  "maintenance.oldHistoryConfirm": "Permanently remove historical versions at least the selected number of days old, including those in the recycle bin. Versions with missing modification dates and versions dated in the future stay. Current entries and retained histories stay unchanged. The chosen interval is remembered in this database; save to keep the changes.",
+  "maintenance.oldHistoryConfirm":
+    "Permanently remove historical versions at least the selected number of days old, including those in the recycle bin. Versions with missing modification dates and versions dated in the future stay. Current entries and retained histories stay unchanged. The chosen interval is remembered in this database; save to keep the changes.",
   "maintenance.historyDays": "History age in days",
-  "maintenance.historyDaysNote": "0–3650 whole days. Zero removes history dated at or before the execution time; future versions stay. The cutoff is captured once when maintenance runs.",
+  "maintenance.historyDaysNote":
+    "0–3650 whole days. Zero removes history dated at or before the execution time; future versions stay. The cutoff is captured once when maintenance runs.",
   "maintenance.historyDaysInvalid": "Enter a whole number from 0 to 3650.",
-  "maintenance.oldHistoryRemoved": "Removed {count} historical versions aged at least {days} days. Save the database to keep the interval and changes.",
+  "maintenance.oldHistoryRemoved":
+    "Removed {count} historical versions aged at least {days} days. Save the database to keep the interval and changes.",
   "maintenance.duplicateEntries": "Delete duplicate entries…",
   "maintenance.duplicateEntriesConfirm":
     "Permanently delete entries with identical standard/custom field values and attachment names/bytes, ignoring protection flags. Keeps the newest copy, preferring entries outside the recycle bin; equal dates keep the later entry in database order. History, tags, icons and Auto-Type settings are not compared or merged, so distinct versions or settings can be lost. Changes remain unsaved until you save the database.",

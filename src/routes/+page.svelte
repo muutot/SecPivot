@@ -29,7 +29,10 @@
   import { advancedSearchInputError } from "$lib/utils/entry-search";
   import { buildTagViewIndex, findTagViewAction } from "$lib/utils/tag-views";
   import { buildEntryTagMenuModel, resolveEntryTagAction } from "$lib/utils/entry-tag-menu";
-  import { buildEntryCustomIconChoices, resolveEntryColorAction } from "$lib/utils/entry-quick-edit";
+  import {
+    buildEntryCustomIconChoices,
+    resolveEntryColorAction,
+  } from "$lib/utils/entry-quick-edit";
   import ColumnConfigMenu, {
     type ColumnMenuSection,
   } from "$lib/components/ColumnConfigMenu.svelte";
@@ -820,11 +823,15 @@
   const allGroups = $derived(treeIndex?.groups ?? []);
   const allEntries = $derived(treeIndex?.entries ?? []);
   const tagViewIndex = $derived(currentVault ? buildTagViewIndex(currentVault.root) : null);
-  const tagViewCurrent = $derived(Boolean(
-    tagView && currentVault && currentVaultSessionId === tagView.view.sessionId
-      && sessionView.isCurrent(tagView.view)
-      && currentVaultEpoch === tagView.epoch,
-  ));
+  const tagViewCurrent = $derived(
+    Boolean(
+      tagView &&
+      currentVault &&
+      currentVaultSessionId === tagView.view.sessionId &&
+      sessionView.isCurrent(tagView.view) &&
+      currentVaultEpoch === tagView.epoch,
+    ),
+  );
   $effect(() => {
     if (tagView && !tagViewCurrent) tagView = null;
   });
@@ -1036,10 +1043,12 @@
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
-    tagEntryIds: () => tagView === null
-      ? null
-      : tagViewCurrent ? tagViewIndex?.entryIds.get(tagView.name) ?? emptyQuickFindIds
-        : emptyQuickFindIds,
+    tagEntryIds: () =>
+      tagView === null
+        ? null
+        : tagViewCurrent
+          ? (tagViewIndex?.entryIds.get(tagView.name) ?? emptyQuickFindIds)
+          : emptyQuickFindIds,
     advancedEntryIds: () => {
       const context = nativeAdvancedContext;
       return context && nativeAdvancedSearch.matches(context)
@@ -1812,8 +1821,10 @@
       if (!isCurrent()) return;
       prompt.token = offer.token;
       prompt.revision = offer.revision;
-      prompt.historyDays = Number.isInteger(offer.historyDays) && offer.historyDays! >= 0
-        && offer.historyDays! <= 3650 ? offer.historyDays! : 365;
+      prompt.historyDays =
+        Number.isInteger(offer.historyDays) && offer.historyDays! >= 0 && offer.historyDays! <= 3650
+          ? offer.historyDays!
+          : 365;
     } catch {
       if (isCurrent()) prompt.error = t(settings.general.language, "maintenance.failed");
     } finally {
@@ -1835,7 +1846,7 @@
       vault.getSessionEpoch(prompt.view.sessionId) !== prompt.epoch
     )
       return;
-    const days = prompt.kind === "oldHistory" ? historyDays ?? prompt.historyDays : undefined;
+    const days = prompt.kind === "oldHistory" ? (historyDays ?? prompt.historyDays) : undefined;
     if (days !== undefined && (!Number.isInteger(days) || days < 0 || days > 3650)) return;
     if (days !== undefined) prompt.historyDays = days;
     const operation = busyOperations.begin();
@@ -2552,7 +2563,10 @@
         },
         "new-entry": () => editor.openCreate(),
         "focus-search": () => toolbarEl?.focusSearch(),
-        "clear-search": () => { search = ""; tagView = null; },
+        "clear-search": () => {
+          search = "";
+          tagView = null;
+        },
         "locate-in-tree": locateSelectedInTree,
       })
     )
@@ -2578,8 +2592,10 @@
   }
 
   function entryTagOwnerCurrent(target: EntryTagTarget): boolean {
-    return sessionView.isCurrent(target.view)
-      && vault.getSessionEpoch(target.view.sessionId) === target.epoch;
+    return (
+      sessionView.isCurrent(target.view) &&
+      vault.getSessionEpoch(target.view.sessionId) === target.epoch
+    );
   }
 
   function entryTagTargetCurrent(target: EntryTagTarget): boolean {
@@ -2596,8 +2612,15 @@
   }
 
   function canMutateEntryTags(): boolean {
-    return isTauriRuntime() && !!currentVault && !currentVault.readOnly && !busy
-      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      isTauriRuntime() &&
+      !!currentVault &&
+      !currentVault.readOnly &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function customIconSourceCurrent(draft: CustomIconDraft, revision: number): boolean {
@@ -2829,26 +2852,34 @@
     if (action) void runEntryTagMutation(captured, [action.name], action.operation);
   }
 
-  type EntryQuickEdit = { kind: "expiry"; action: EntryExpiryAction }
+  type EntryQuickEdit =
+    | { kind: "expiry"; action: EntryExpiryAction }
     | { kind: "color"; color: string | null }
     | { kind: "icon"; selection: EntryIconSelection };
   async function runEntryQuickEdit(target: EntryTagTarget, action: EntryQuickEdit): Promise<void> {
     if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
     const captured = { ...target, uuids: [...target.uuids] };
-    const change = action.kind === "icon" ? { ...action, selection: { ...action.selection } } : { ...action };
+    const change =
+      action.kind === "icon" ? { ...action, selection: { ...action.selection } } : { ...action };
     entryColorDraft = null;
     entryIconDraft = null;
     pendingEntryQuickEditTarget = captured;
     const ownedOperation = busyOperations.begin();
     busy = true;
     try {
-      const admitted = (): boolean => pendingEntryQuickEditTarget === captured && entryTagTargetCurrent(captured)
-        && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
-      const result = await vault.callInSession(captured.view.sessionId, () => change.kind === "expiry"
-        ? vault.setEntriesExpiry(captured.uuids, change.action, captured.revision, admitted)
-        : change.kind === "color"
-          ? vault.setEntriesColor(captured.uuids, change.color, captured.revision, admitted)
-          : vault.setEntriesIcon(captured.uuids, change.selection, captured.revision, admitted));
+      const admitted = (): boolean =>
+        pendingEntryQuickEditTarget === captured &&
+        entryTagTargetCurrent(captured) &&
+        !$fileReloadApplying &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending();
+      const result = await vault.callInSession(captured.view.sessionId, () =>
+        change.kind === "expiry"
+          ? vault.setEntriesExpiry(captured.uuids, change.action, captured.revision, admitted)
+          : change.kind === "color"
+            ? vault.setEntriesColor(captured.uuids, change.color, captured.revision, admitted)
+            : vault.setEntriesIcon(captured.uuids, change.selection, captured.revision, admitted),
+      );
       if (pendingEntryQuickEditTarget !== captured || !entryTagOwnerCurrent(captured)) return;
       if (change.kind === "color") {
         // Official color quick edits deselect so the row color is visible.
@@ -2859,8 +2890,13 @@
         const selected = selection.selectedEntry?.uuid;
         if (selected) selection.selectedEntry = findEntryByUuid(result.state, selected);
       }
-      flash(t(settings.general.language, result.changed ? "entryQuickEdit.done" : "entryQuickEdit.unchanged",
-        { count: result.changed }));
+      flash(
+        t(
+          settings.general.language,
+          result.changed ? "entryQuickEdit.done" : "entryQuickEdit.unchanged",
+          { count: result.changed },
+        ),
+      );
     } catch (error) {
       if (pendingEntryQuickEditTarget === captured && entryTagOwnerCurrent(captured))
         flash(t(settings.general.language, "entryQuickEdit.failed", { e: String(error) }), "error");
@@ -2871,7 +2907,9 @@
   }
 
   async function runEntryTagMutation(
-    target: EntryTagTarget, tags: string[], operation: EntryTagOperation,
+    target: EntryTagTarget,
+    tags: string[],
+    operation: EntryTagOperation,
   ): Promise<void> {
     if (!canMutateEntryTags() || !entryTagTargetCurrent(target)) return;
     entryTagDraft = null;
@@ -2880,15 +2918,27 @@
     busy = true;
     try {
       const result = await vault.callInSession(target.view.sessionId, () =>
-        vault.mutateEntryTags(target.uuids, tags, operation, target.revision,
-          () => pendingEntryTagTarget === target && entryTagTargetCurrent(target)
-            && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending()),
+        vault.mutateEntryTags(
+          target.uuids,
+          tags,
+          operation,
+          target.revision,
+          () =>
+            pendingEntryTagTarget === target &&
+            entryTagTargetCurrent(target) &&
+            !$fileReloadApplying &&
+            !isFileReloadBlocked() &&
+            !isVaultClosePending(),
+        ),
       );
       if (pendingEntryTagTarget !== target || !entryTagOwnerCurrent(target)) return;
       const selected = selection.selectedEntry?.uuid;
       if (selected) selection.selectedEntry = findEntryByUuid(result.state, selected);
-      flash(t(settings.general.language, result.changed ? "entryTags.done" : "entryTags.unchanged",
-        { count: result.changed }));
+      flash(
+        t(settings.general.language, result.changed ? "entryTags.done" : "entryTags.unchanged", {
+          count: result.changed,
+        }),
+      );
     } catch (error) {
       if (pendingEntryTagTarget === target && entryTagOwnerCurrent(target))
         flash(t(settings.general.language, "entryTags.failed", { e: String(error) }), "error");
@@ -3447,7 +3497,7 @@
     buildToolbarMenuItems({
       tagViews: tagViewIndex?.tags ?? [],
       tagViewsUnavailable: Boolean(currentVault) && tagViewIndex === null,
-      selectedTag: tagViewCurrent ? tagView?.name ?? null : null,
+      selectedTag: tagViewCurrent ? (tagView?.name ?? null) : null,
       savedSearches: settings.general.savedSearches,
       canSearch: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       nativeSearchAvailable: isTauriRuntime(),
@@ -3491,14 +3541,22 @@
 
   function handleEntryMenuAction(id: string, entry: VaultEntry, tagTarget?: EntryTagTarget): void {
     if (id === "entry-icon") {
-      if (!tagTarget || !canMutateEntryTags() || !entryTagTargetCurrent(tagTarget)
-        || !tagTarget.uuids.length || tagTarget.uuids.length > 10_000) return;
+      if (
+        !tagTarget ||
+        !canMutateEntryTags() ||
+        !entryTagTargetCurrent(tagTarget) ||
+        !tagTarget.uuids.length ||
+        tagTarget.uuids.length > 10_000
+      )
+        return;
       const first = allEntries.find((value) => value.uuid === tagTarget.uuids[0]);
       if (!first) return;
       const icons = buildEntryCustomIconChoices(currentVault?.customIcons ?? {});
       entryIconDraft = {
-        ...tagTarget, uuids: [...tagTarget.uuids],
-        icon: first.customIcon ? { kind: "custom", uuid: first.customIcon }
+        ...tagTarget,
+        uuids: [...tagTarget.uuids],
+        icon: first.customIcon
+          ? { kind: "custom", uuid: first.customIcon }
           : { kind: "builtIn", index: first.icon ?? 0 },
         customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
         previewLoading: true, previewUnavailable: 0, previewError: "",
@@ -3507,7 +3565,11 @@
       return;
     }
     if (id === "entry-expire-now" || id === "entry-expire-never") {
-      if (tagTarget) void runEntryQuickEdit(tagTarget, { kind: "expiry", action: id === "entry-expire-now" ? "now" : "never" });
+      if (tagTarget)
+        void runEntryQuickEdit(tagTarget, {
+          kind: "expiry",
+          action: id === "entry-expire-now" ? "now" : "never",
+        });
       return;
     }
     if (id.startsWith("entry-color-")) {
@@ -3800,8 +3862,11 @@
       selection.selectedUuids = new Set();
       selection.selectionAnchor = null;
       const generation = ++searchFocusGeneration;
-      const current = (): boolean => tagView === owner && tagViewCurrent
-        && generation === searchFocusGeneration && canFocusSearch();
+      const current = (): boolean =>
+        tagView === owner &&
+        tagViewCurrent &&
+        generation === searchFocusGeneration &&
+        canFocusSearch();
       void tick().then(() => {
         if (current()) resultTable?.focusResults(current);
       });
@@ -3946,14 +4011,19 @@
         showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
         toolbarMenuOpen={toolbarMenu !== null}
         advancedFilterActive={advancedQuery !== null}
-        tagFilterLabel={tagViewCurrent && tagView ? t(settings.general.language, "search.tagView", { name: tagView.name }) : null}
+        tagFilterLabel={tagViewCurrent && tagView
+          ? t(settings.general.language, "search.tagView", { name: tagView.name })
+          : null}
         ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
         onsave={handleSave}
         onsaveas={() => void handleSaveAs()}
         onclosedatabase={() => void handleCloseDatabase()}
         onlock={handleLock}
         onnewentry={editor.openCreate}
-        onclearsearch={() => { search = ""; tagView = null; }}
+        onclearsearch={() => {
+          search = "";
+          tagView = null;
+        }}
         onadvancedsearch={() => openAdvancedSearch()}
         ontoggledetail={() =>
           appSettings.updateGeneral("showDetailOnSelect", !settings.general.showDetailOnSelect)}
@@ -3968,7 +4038,10 @@
         ondbsettings={() => (dbSettingsOpen = true)}
         onimportcsv={() => void handleImportCsv()}
         onsearchsubmit={handleQuickFindSubmit}
-        onsearchinput={() => { searchFocusGeneration++; tagView = null; }}
+        onsearchinput={() => {
+          searchFocusGeneration++;
+          tagView = null;
+        }}
         bind:this={toolbarEl}
       />
 
@@ -4528,7 +4601,8 @@
       onclose={() => (entryColorDraft = null)}
       onconfirm={(color) => {
         const target = entryColorDraft;
-        if (target && entryTagTargetCurrent(target)) void runEntryQuickEdit(target, { kind: "color", color });
+        if (target && entryTagTargetCurrent(target))
+          void runEntryQuickEdit(target, { kind: "color", color });
       }}
     />
   {/key}
@@ -4541,7 +4615,8 @@
       onclose={() => (entryTagDraft = null)}
       onconfirm={(tags) => {
         const target = entryTagDraft;
-        if (target && entryTagTargetCurrent(target)) void runEntryTagMutation(target, [...tags], "add");
+        if (target && entryTagTargetCurrent(target))
+          void runEntryTagMutation(target, [...tags], "add");
       }}
     />
   {/key}

@@ -84,8 +84,8 @@ Only these upstream files are changed:
   otherwise unreferenced header data. Entry-specific and bulk reindex also rebuild
   current/direct-history custom-icon entry references after snapshot insertion,
   history deletion and age/count/size retention, preserving group owners, icon
-  data and unreferenced icon pool objects. Affected 166–182 verification is
-  delegated; see `docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md` in the repository root.
+  data and unreferenced icon pool objects. Historical 166–182 bounded verification
+  passes; see `docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md` in the repository root.
   Development195 adds pending custom-icon owners. has_pending_history covers
   both resource kinds at existing import/export-copy/duplicate/merge gates;
   constructors and clones start without leases and serde omits them.
@@ -107,10 +107,14 @@ Only these upstream files are changed:
   History::from_entries
   constructs an ordered snapshot list once and strips nested histories, avoiding
   repeated front insertion in the first-party history union.
-  Development169 adds History::retain_indices for index-only in-place history
+  169 adds History::retain_indices for index-only in-place history
   membership removal, preserving retained bodies/order/nesting without cloning.
   First-party bounded planning and attachment reindex/publication remain required;
-  old-history age maintenance follows170–171 and unified evidence is pending.
+  old-history age maintenance follows170–171. The 166–182 composite covers 47
+  specialized KeePass cases, including two direct retention groups with depth65
+  and surviving live-owned buffer identity. History factories/XML admission
+  flatten nested bodies, so nested first-party age-maintenance KDBX round trips
+  and nested icon-path indexing are not claimed.
   The163 extension adds History::try_visit_tags_mut: an iterative tag-only visitor
   preserves snapshot order and existing nested history trees, without exposing
   fields/binaries or reconstructing snapshots through the flattening factory.
