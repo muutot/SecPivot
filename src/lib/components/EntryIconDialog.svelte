@@ -106,8 +106,21 @@
     pick(choices[next]);
     const request = focusRequest;
     void tick().then(() => {
-      if (!busy && request === focusRequest && group.isConnected && document.activeElement === source)
-        group.querySelector<HTMLElement>(`[data-icon-index="${next}"]`)?.focus({ preventScroll: true });
+      if (busy || request !== focusRequest || !group.isConnected || document.activeElement !== source) return;
+      const target = group.querySelector<HTMLElement>(`[data-icon-index="${next}"]`);
+      if (!target || target.matches(":disabled")) return;
+      target.focus({ preventScroll: true });
+      if (document.activeElement !== target) return;
+      // Reveal only within this modal, preserving the underlying editor/viewport scroll.
+      const scroller = target.closest<HTMLElement>(".modal-shell--scrollable");
+      if (!scroller) return;
+      const targetRect = target.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      const padding = 8;
+      const top = scrollerRect.top + scroller.clientTop + padding;
+      const bottom = scrollerRect.top + scroller.clientTop + scroller.clientHeight - padding;
+      if (targetRect.top < top) scroller.scrollTop -= top - targetRect.top;
+      else if (targetRect.bottom > bottom) scroller.scrollTop += targetRect.bottom - bottom;
     });
   }
 </script>
@@ -127,7 +140,7 @@
         onclick={() => pick(choice)}
         onkeydown={(event) => handleGridKeydown(event, index, builtinOptions)}
       >
-        <AppIcon name={keepassIconName(index)} size={16} /><span>{index}</span>
+        <span class="icon-symbol"><AppIcon name={keepassIconName(index)} size={16} /></span><span class="icon-number">{index}</span>
       </button>
     {/each}
   </div>
@@ -135,7 +148,7 @@
   {#if loading}
     <p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>
   {:else if custom?.length}
-    <div class="icon-grid" role="radiogroup" aria-label={t(lang, "entryQuickEdit.iconCustom")}>
+    <div class="icon-grid icon-grid--custom" role="radiogroup" aria-label={t(lang, "entryQuickEdit.iconCustom")}>
       {#each custom as icon, index (icon.uuid)}
         {@const choice = customOptions[index]}
         <button class="icon-option" class:selected={sameEntryIcon(selection, choice)}
@@ -146,7 +159,7 @@
           onclick={() => pick(choice)}
           onkeydown={(event) => handleGridKeydown(event, index, customOptions)}
         >
-          <img class="icon-image" src={icon.url} alt="" draggable="false" /><span>{index + 1}</span>
+          <img class="icon-image" src={icon.url} alt="" draggable="false" /><span class="icon-number">{index + 1}</span>
         </button>
       {/each}
     </div>
@@ -174,8 +187,15 @@
 <style>
   .icon-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    /* 30px reserves the existing 16px icon, 4px gap, 8px padding and 2px border. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(44px, calc(30px + 2ch))), 1fr));
     gap: 4px;
+    min-width: 0;
+    font-size: var(--font-size-secondary, 11px);
+    font-variant-numeric: tabular-nums;
+  }
+  .icon-grid--custom {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(44px, calc(30px + 3ch))), 1fr));
   }
   .icon-option {
     display: inline-flex;
@@ -201,7 +221,20 @@
     border-color: color-mix(in srgb, var(--selection-color) 55%, transparent);
     background: color-mix(in srgb, var(--selection-color) 12%, transparent);
   }
+  .icon-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+  }
+  .icon-number {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .icon-image {
+    flex: 0 0 16px;
     width: 16px;
     height: 16px;
     object-fit: contain;

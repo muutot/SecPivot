@@ -1,3 +1,10 @@
+Icon-picker209 layout gate (development, unverified): existing44px columns also
+budget the current30px icon/gap/padding/border overhead plus2ch builtin/3ch custom
+labels using the secondary-font token and tabular numbers.16px images do not
+shrink. Guarded keyboard focus reveals only in the nearest scrollable modal,
+using existing8px focus padding. No new token/control metric. Actual themes/
+locales/320px/large-text/short-view checks queue; see docs/ICON-PICKER-LAYOUT.md.
+
 Group-properties208 theme gate (development, unverified): Custom Data reuses the
 shared section RadioGroup and full-width207 fields.32-row keyed lists use the
 existing CustomIconsDialog checkbox-row chrome,4/6/2px gaps,14px check/plus,

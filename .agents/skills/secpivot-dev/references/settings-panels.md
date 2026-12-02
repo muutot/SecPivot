@@ -1,3 +1,10 @@
+Icon-picker209 layout development (unverified): the shared entry/group/nested
+picker adapts column widths to secondary text and2/3-digit indices, keeping the
+existing16px images/30px control height. Keyboard focus reveals within its own
+scrollable modal after existing request/busy/source checks; underlying editor/
+page scrolling is untouched. No settings/native contract; actual component/
+focus/theme/narrow acceptance is queued. See docs/ICON-PICKER-LAYOUT.md.
+
 Group-properties208 development (unverified): Custom Data is the third shared
 property section.32-row pages and cross-page checkbox selection show short
 previews with readonly complete key/value/binary/date details. Remove selected

@@ -1,3 +1,9 @@
+Icon-picker209 layout development adapts grid widths to configured text and
+two/three-digit positions while preserving16px images and existing controls.
+Guarded keyboard focus reveals only within its own modal; underlying editor/
+page scroll remains. Shared entry/group/nested paths queue for final combined
+theme/locale/narrow/focus verification; see docs/ICON-PICKER-LAYOUT.md.
+
 Group-properties208 development adds Custom Data to the one property draft:
 readonly exact key/value/base64/date views,32-row pages/cross-page selection,
 pending removal and undo. Section changes/cancel do not publish; outer Save
