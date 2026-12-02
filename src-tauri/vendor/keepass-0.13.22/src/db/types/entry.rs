@@ -443,7 +443,7 @@ impl EntryMut<'_> {
         }
     }
 
-    /// Refresh attachment ownership after directly rebuilding this entry's history.
+    /// Refresh attachment and custom-icon ownership after rebuilding this entry's history.
     pub fn reindex_attachment_history(&mut self) {
         self.database.reindex_entry_attachments(self.id);
     }

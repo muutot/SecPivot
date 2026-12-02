@@ -105,3 +105,13 @@ object bounds do not prove full clone/history heap or CPU limits. Native raw
 date/flag preservation, history/attachment rollback/save-reopen, complete command
 persistence/cancellation, official comparison, actual menu keyboard/theme and
 the final combination gate remain delegated. No broad TODO is checked.
+
+## Current/direct-history custom-icon reverse index repair
+
+The166-182 repair refreshes current/direct-history custom-icon owners through
+existing tracked-edit and age/count/size/delete reindex calls, without removing
+pool objects or changing group references. See
+docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md for retained failure and affected
+verification requirements. Integration retains the183 independent built-in
+fallback and186 unreferenced icon pool; nested-history path identities and
+pending tracked-snapshot icon leases remain separate open work.

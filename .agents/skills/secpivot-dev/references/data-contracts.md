@@ -1,3 +1,9 @@
+Custom-icon history index repair: the existing vendor entry-specific and bulk
+attachment reindex APIs also rebuild current/direct-history custom-icon entry
+owners. EntryTrack drop and existing age/count/size/delete history callers reuse
+them, preserving icon bytes, pool objects and group owners. The 166–182 affected
+native/provenance gate remains delegated; see docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md.
+
 Entry/maintenance command lint repair: the five mutation entry points in
 entry_quick_edit.rs, entry_tags.rs and maintenance.rs retain their named IPC
 arguments and injected Tauri dependencies, with function-local

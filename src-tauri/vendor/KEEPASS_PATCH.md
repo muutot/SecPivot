@@ -20,7 +20,9 @@ Only these upstream files are changed:
 
 - `src/db/types/entry.rs`: lease attachments until tracked snapshots are appended,
   remove only the addressed current/history reverse reference, and reindex after
-  snapshot insertion. Entry removal honors prepared merge leases and visits each
+  snapshot insertion. The shared reindex now refreshes custom-icon owners too,
+  including historical index shifts and retention through the existing API.
+  Entry removal honors prepared merge leases and visits each
   binary ID once even when filenames alias identical payloads. Dedicated tests
   cover shared attachments and guard unwind. After a tracked removal, dropping
   the snapshot lease collects only its released, unowned binary IDs. Recursive
@@ -64,7 +66,12 @@ Only these upstream files are changed:
 - `src/db/types/mod.rs`: track ephemeral leases separately from persisted data,
   clear leases on database clone, rebuild current/history ownership, and collect
   only payloads affected by an explicit entry/history removal. Loading preserves
-  otherwise unreferenced header data. It also prepares canonical binary IDs for
+  otherwise unreferenced header data. Entry-specific and bulk reindex also rebuild
+  current/direct-history custom-icon entry references after snapshot insertion,
+  history deletion and age/count/size retention, preserving group owners, icon
+  data and unreferenced icon pool objects. Affected 166–182 verification is
+  delegated; see `docs/CUSTOM-ICON-HISTORY-INDEX-REPAIR.md` in the repository root.
+  It also prepares canonical binary IDs for
   merge, applies actual entry winners, copies complete recycle-bin version maps
   and rejects missing payloads before mutation. Exact bytes and protection flags
   determine identity. Prepared leases protect pending merge owners until winner

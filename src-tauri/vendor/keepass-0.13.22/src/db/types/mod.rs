@@ -163,7 +163,7 @@ mod tag_visitor_tests {
 impl History {
     /// Retain snapshots by their original index without cloning or flattening
     /// surviving bodies. Callers precompute bounded decisions and reindex the
-    /// owning entry's attachment references after removal.
+    /// owning entry's attachment and custom-icon references after removal.
     pub fn retain_indices(&mut self, mut keep: impl FnMut(usize) -> bool) -> usize {
         let before = self.entries.len();
         let mut index = 0;
@@ -1052,19 +1052,37 @@ impl Database {
         self.attachments.len()
     }
 
-    /// Rebuild one entry's current/historical reverse references and collect
+    /// Rebuild one entry's attachment/custom-icon reverse references and collect
     /// only attachments with no entry or in-flight history owner.
     pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
         let mut desired: HashMap<AttachmentId, Vec<Option<usize>>> = HashMap::new();
+        let mut desired_icons: HashMap<CustomIconId, Vec<Option<usize>>> = HashMap::new();
         if let Some(entry) = self.entries.get(&id) {
             for attachment_id in entry.attachments.values() {
                 desired.entry(*attachment_id).or_default().push(None);
+            }
+            if let Some(Icon::Custom(icon_id)) = &entry.icon {
+                desired_icons.entry(*icon_id).or_default().push(None);
             }
             if let Some(history) = &entry.history {
                 for (index, historical) in history.entries.iter().enumerate() {
                     for attachment_id in historical.attachments.values() {
                         desired.entry(*attachment_id).or_default().push(Some(index));
                     }
+                    if let Some(Icon::Custom(icon_id)) = &historical.icon {
+                        desired_icons.entry(*icon_id).or_default().push(Some(index));
+                    }
+                }
+            }
+        }
+        // A new snapshot shifts every historical index, while retention can
+        // remove owners or shift them back. Preserve other entry/group owners
+        // and icon payloads, including currently unreferenced pool objects.
+        for (icon_id, icon) in &mut self.custom_icons {
+            icon.entries.retain(|&(entry_id, _)| entry_id != id);
+            if let Some(indices) = desired_icons.get(icon_id) {
+                for index in indices {
+                    icon.entries.insert((id, *index));
                 }
             }
         }
@@ -1101,10 +1119,13 @@ impl Database {
         });
     }
 
-    /// Load reconstructs ownership without silently deleting orphan header data.
+    /// Reconstruct attachment/custom-icon ownership without deleting orphan data.
     pub fn rebuild_attachment_references(&mut self) {
         for attachment in self.attachments.values_mut() {
             attachment.entries.clear();
+        }
+        for icon in self.custom_icons.values_mut() {
+            icon.entries.clear();
         }
         for (id, entry) in &self.entries {
             for attachment_id in entry.attachments.values() {
@@ -1112,11 +1133,21 @@ impl Database {
                     attachment.entries.insert((*id, None));
                 }
             }
+            if let Some(Icon::Custom(icon_id)) = &entry.icon {
+                if let Some(icon) = self.custom_icons.get_mut(icon_id) {
+                    icon.entries.insert((*id, None));
+                }
+            }
             if let Some(history) = &entry.history {
                 for (index, historical) in history.entries.iter().enumerate() {
                     for attachment_id in historical.attachments.values() {
                         if let Some(attachment) = self.attachments.get_mut(attachment_id) {
                             attachment.entries.insert((*id, Some(index)));
+                        }
+                    }
+                    if let Some(Icon::Custom(icon_id)) = &historical.icon {
+                        if let Some(icon) = self.custom_icons.get_mut(icon_id) {
+                            icon.entries.insert((*id, Some(index)));
                         }
                     }
                 }
