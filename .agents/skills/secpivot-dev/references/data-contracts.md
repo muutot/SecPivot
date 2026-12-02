@@ -1,3 +1,9 @@
+Group-properties200 development (unverified): get_group_properties returns raw
+real UUID/name/notes/tags/nullable searching and expiry flag/date with origin.
+update_group_properties accepts optional literal metadata, finite searching and
+tagged expiry, publishing one candidate with same-value refusal. Navigation DTO
+and settings remain unchanged; see docs/GROUP-PROPERTIES.md. Evidence delegated.
+
 Root-group197 development (unverified): set_group_icon_selection admits the exact
 root sentinel and resolves it in the originating database. Root snapshots carry
 effective icon/customIcon with existing scalar mappings; no DTO/settings/KDBX

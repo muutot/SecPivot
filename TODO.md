@@ -1,3 +1,9 @@
+Group-properties200 development adds raw source-bound property reads and atomic
+name/notes/own tags/inherited-search/expiry candidate updates, exact no-op and
+publication rollback. UI wiring follows in the next unit; see
+docs/GROUP-PROPERTIES.md. Full group/platform parity remains open; evidence
+queues behind183–196 and no broad TODO is checked.
+
 Group-menu199 development adds source-bound shared long-press tracking for
 root/ordinary rows, movement/lifecycle cancellation, trailing-click suppression
 and native-zero-coordinate placement; see docs/GROUP-MENU-LONG-PRESS.md.

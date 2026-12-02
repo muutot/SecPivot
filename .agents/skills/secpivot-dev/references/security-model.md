@@ -1,3 +1,9 @@
+Group-properties200 development (unverified): raw metadata read/mutation use
+caller-owned origin and worker-held icon/persistence permits. Complete patch,
+writable/revision/lifetime and pending-history checks precede candidate cloning;
+no-op preserves state and failed publication rolls back the whole session.
+No secrets/file/auto-save path; see docs/GROUP-PROPERTIES.md. Evidence delegated.
+
 Group-menu199 development (unverified): delayed touch callbacks capture raw
 source/session or permission/menu owner and require a connected row. Replacement,
 takeover/rename/lifecycle cancel the tracker; fired clicks are consumed once.

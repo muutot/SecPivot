@@ -25,6 +25,8 @@ pub mod dto;
 mod ecma_regex;
 mod entries;
 mod group_icons;
+pub(crate) mod group_properties;
+pub use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};
 pub(crate) mod custom_icons;
 pub use custom_icons::{CustomIconCatalog, CustomIconCatalogRow, CustomIconImportResult};
 mod entry_quick_edit;

@@ -267,9 +267,9 @@ export interface VaultGroup {
   enableSearching: boolean;
   /** Original KDBX setting: null inherits; absent only on legacy demo snapshots. */
   searchingSetting?: boolean | null;
-  /** KeePass group notes. Read-only — SecPivot surfaces but does not edit. */
+  /** KeePass group notes; raw edits use the source-bound properties transaction. */
   notes?: string;
-  /** KeePass group tags, comma-separated. Read-only for now. */
+  /** KeePass group tags, comma-separated for display; edits use own-tag arrays. */
   tags?: string;
   /** Literal native group tags, without ancestor tags; empty is authoritative. */
   tagNames?: string[];
@@ -680,6 +680,33 @@ export interface GroupMeta {
   notes?: string;
   tags?: string;
   enableSearching?: boolean;
+}
+
+export type GroupSearchingChoice = "inherit" | "enabled" | "disabled";
+export type GroupExpiryChange = { kind: "never" } | { kind: "at"; value: string };
+
+/** Raw originating group properties, separate from navigation display fields. */
+export interface GroupPropertyValues {
+  uuid: string;
+  name: string;
+  notes: string | null;
+  tags: string[];
+  searchingSetting: boolean | null;
+  expiryEnabled: boolean | null;
+  expiry: string | null;
+}
+
+export interface GroupPropertiesOffer extends CustomIconOrigin {
+  group: GroupPropertyValues;
+}
+
+/** Omitted fields keep their native values, including dormant expiry dates. */
+export interface GroupPropertiesPatch {
+  name?: string;
+  notes?: string;
+  tags?: string[];
+  searching?: GroupSearchingChoice;
+  expiry?: GroupExpiryChange;
 }
 
 /** One normalized import row produced by the backend import parsers. */

@@ -5,6 +5,7 @@ use super::with_vault_session;
 use crate::config::ConfigStore;
 use crate::vault::{
     EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput, GroupInput, MutationDelta,
+    GroupPropertiesOffer, GroupPropertiesPatch,
     VaultSession, VaultSessions, VaultState,
 };
 use std::sync::Mutex;
@@ -108,6 +109,68 @@ pub(crate) async fn set_group_icon_selection(
     })
     .await
     .map_err(|_| "分组图标任务异常；未发布任何修改")?
+}
+
+/// Read raw properties from the caller-owned current database, including root.
+#[tauri::command]
+pub(crate) async fn get_group_properties(
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    uuid: String,
+    expected_revision: u64,
+) -> Result<GroupPropertiesOffer, String> {
+    if uuid.len() > 36 {
+        return Err("分组来源无效".into());
+    }
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, None, false,
+    )?;
+    let permit = reserve_icon_worker()?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let _persistence = persistence;
+        origin.with_target(&app, |target, lifetime| {
+            target.group_properties_offer(&uuid, expected_revision, lifetime)
+        })
+    })
+    .await
+    .map_err(|_| "分组属性读取任务异常")?
+}
+
+/// Publish one validated group-property candidate; caller cancellation is owned.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn update_group_properties(
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    uuid: String,
+    patch: GroupPropertiesPatch,
+    expected_revision: u64,
+    token: String,
+) -> Result<EntryQuickEditResult, String> {
+    if uuid.len() > 36 {
+        return Err("分组来源无效；未修改任何内容".into());
+    }
+    crate::vault::group_properties::validate_group_properties_patch(&patch)?;
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+    )?;
+    let permit = reserve_icon_worker()?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let _persistence = persistence;
+        origin.with_target(&app, |target, lifetime| {
+            target.update_group_properties(&uuid, &patch, expected_revision, lifetime)
+        })
+    })
+    .await
+    .map_err(|_| "分组属性修改任务异常；未发布任何修改")?
 }
 
 /// Update group metadata: `notes`/`tags` absent = keep, empty string = clear;

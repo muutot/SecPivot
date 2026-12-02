@@ -204,12 +204,12 @@ pub struct VaultGroup {
     pub enable_searching: bool,
     /// Original KDBX setting; null means inherit rather than explicit true.
     pub searching_setting: Option<bool>,
-    /// KeePass group notes (`Group.notes`). Read-only for now — SecPivot
-    /// surfaces them but does not edit them.
+    /// KeePass group notes (`Group.notes`); raw property edits use the
+    /// source-bound group-properties transaction.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     /// KeePass group tags (`Group.tags`), comma-separated for display parity
-    /// with entry tags. Read-only for now.
+    /// with entry tags. Property edits carry literal own-tag arrays.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<String>,
     /// Literal own tags for search; ancestor tags are resolved over the snapshot.

@@ -795,6 +795,8 @@ pub fn run() {
             commands::rename_group,
             commands::set_group_icon,
             commands::set_group_icon_selection,
+            commands::get_group_properties,
+            commands::update_group_properties,
             commands::update_group_meta,
             commands::set_group_expanded,
             commands::set_groups_expanded,
