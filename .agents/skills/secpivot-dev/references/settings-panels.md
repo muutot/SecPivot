@@ -1,3 +1,11 @@
+Group-properties208 development (unverified): Custom Data is the third shared
+property section.32-row pages and cross-page checkbox selection show short
+previews with readonly complete key/value/binary/date details. Remove selected
+and Undo removals only change pending keys; one outer Save combines every field.
+Existing207 field layout, shared Button/TextField and icon-manager row chrome
+preserve compact themes and wrapping; no persisted setting. Actual component/
+keyboard/narrow acceptance stays delegated; see docs/GROUP-PROPERTIES.md.
+
 Group-properties207 layout development (unverified): long property fields and
 three-state options use the full body width; short fields retain compact1:2
 label/control tracks and stack below480px. Local wrappers reuse10px/6px gaps,

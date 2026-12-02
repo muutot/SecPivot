@@ -35,7 +35,7 @@
   let { offer, initialTab = "general", customIcons = null, iconsLoading = false,
     iconsUnavailable = 0, iconsError = "", onrequesticons, busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
-  let tab = $state<"general" | "autoType">(untrack(() => initialTab));
+  let tab = $state<"general" | "autoType" | "customData">(untrack(() => initialTab));
   let input = $state<GroupPropertiesLocalDraft>(untrack(() => ({
     name: original.name,
     notes: original.notes ?? "",
@@ -47,12 +47,24 @@
     autoTypeSequenceMode: original.autoTypeSequence ? "override" : "inherit",
     autoTypeSequence: original.autoTypeSequence || original.autoTypeInheritedSequence,
     icon: groupPropertyIcon(original),
+    customDataRemove: [],
   })));
   type PropertyIconPicker = { selection: EntryIconSelection; useDefault: boolean };
   let iconPicker = $state.raw<PropertyIconPicker | null>(null);
   const fieldId = $props.id();
   const lang = $derived($appSettings.general.language);
   const iconUrl = $derived(input.icon.kind === "custom" ? customIcons?.[input.icon.uuid] : undefined);
+  let dataSelection = $state.raw<string[]>([]);
+  let dataFocus = $state<string | null>(null);
+  let dataPage = $state(0);
+  const removedDataKeys = $derived(new Set(input.customDataRemove));
+  const selectedDataKeys = $derived(new Set(dataSelection));
+  const dataAvailable = $derived(original.customData.filter((item) => !removedDataKeys.has(item.key)));
+  const dataPageCount = $derived(Math.max(1, Math.ceil(dataAvailable.length / 32)));
+  const currentDataPage = $derived(Math.min(dataPage, dataPageCount - 1));
+  const dataRows = $derived(dataAvailable.slice(currentDataPage * 32, (currentDataPage + 1) * 32));
+  const chosenData = $derived(dataAvailable.filter((item) => selectedDataKeys.has(item.key)));
+  const focusedData = $derived(dataRows.find((item) => item.key === dataFocus) ?? dataRows[0] ?? null);
   const patch = $derived.by(() => {
     try { return buildGroupPropertiesPatch(original, input); }
     catch { return null; }
@@ -82,6 +94,54 @@
     catch { return; }
     iconPicker = null;
   }
+
+  function toggleData(key: string): void {
+    if (busy || iconPicker || !dataAvailable.some((item) => item.key === key)) return;
+    dataFocus = key;
+    dataSelection = selectedDataKeys.has(key) ? dataSelection.filter((value) => value !== key) : [...dataSelection, key];
+  }
+
+  function selectDataPage(): void {
+    if (busy || iconPicker) return;
+    dataSelection = [...new Set([...dataSelection, ...dataRows.map((item) => item.key)])];
+  }
+
+  function removeData(): void {
+    if (busy || iconPicker || !chosenData.length) return;
+    input.customDataRemove = [...new Set([...input.customDataRemove, ...chosenData.map((item) => item.key)])];
+    dataSelection = [];
+  }
+
+  function restoreData(): void {
+    if (busy || iconPicker) return;
+    input.customDataRemove = [];
+    dataSelection = [];
+  }
+
+  function moveDataFocus(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing || busy || iconPicker || event.altKey || event.ctrlKey || event.metaKey) return;
+    const source = event.currentTarget as HTMLButtonElement;
+    const rows = Array.from(source.parentElement?.querySelectorAll<HTMLButtonElement>(".custom-data-row") ?? []);
+    const index = rows.indexOf(source);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case "ArrowDown": next = (index + 1) % rows.length; break;
+      case "ArrowUp": next = (index + rows.length - 1) % rows.length; break;
+      case "Home": next = 0; break;
+      case "End": next = rows.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    rows[next].focus();
+  }
+
+  function changeDataPage(change: number): void {
+    if (busy || iconPicker) return;
+    dataPage = Math.max(0, Math.min(dataPageCount - 1, currentDataPage + change));
+    dataFocus = null;
+  }
 </script>
 
 <ModalShell
@@ -98,6 +158,7 @@
     options={[
       { value: "general", label: t(lang, "groupmeta.general") },
       { value: "autoType", label: t(lang, "groupautotype.title") },
+      { value: "customData", label: t(lang, "groupmeta.customData") },
     ]} />
   {#if tab === "general"}
   <div class="property-field property-field--inline">
@@ -167,7 +228,7 @@
       bind:value={input.expiryLocal} disabled={busy || !input.expiryEnabled} size="control" />
   <p class="settings-note">{t(lang, "groupmeta.expiryHint")}</p>
   </div>
-  {:else}
+  {:else if tab === "autoType"}
     <div class="property-field">
       <span class="settings-label">{t(lang, "groupautotype.status")}</span>
       <RadioGroup bind:value={input.autoType} disabled={busy} size="compact"
@@ -200,6 +261,74 @@
       {/if}
     <p class="settings-note">{t(lang, "groupmeta.sequenceHint")}</p>
     </div>
+  {:else}
+    <p class="settings-note">{t(lang, "groupmeta.dataHint")}</p>
+    <div class="property-actions">
+      <Button variant="action" disabled={busy || !!iconPicker || !dataRows.length} onclick={selectDataPage}>
+        {t(lang, "groupmeta.dataSelectPage")}
+      </Button>
+      <Button variant="action" disabled={busy || !!iconPicker || !dataSelection.length}
+        onclick={() => { if (!busy && !iconPicker) dataSelection = []; }}>{t(lang, "groupmeta.dataDeselect")}</Button>
+      <Button variant="action" disabled={busy || !!iconPicker || !chosenData.length} onclick={removeData}>
+        {t(lang, "groupmeta.dataRemove")}
+      </Button>
+      <Button variant="action" disabled={busy || !!iconPicker || !input.customDataRemove.length} onclick={restoreData}>
+        {t(lang, "groupmeta.dataRestore")}
+      </Button>
+    </div>
+    <p class="settings-note" role="status">{t(lang, "groupmeta.dataStatus", {
+      selected: chosenData.length, removed: input.customDataRemove.length,
+    })}</p>
+    <div class="custom-data-list" role="group" aria-label={t(lang, "groupmeta.customData")}>
+      {#each dataRows as item (item.key)}
+        <button class="custom-data-row" class:selected={selectedDataKeys.has(item.key)}
+          type="button" role="checkbox" aria-checked={selectedDataKeys.has(item.key)}
+          disabled={busy || !!iconPicker} tabindex={item === focusedData ? 0 : -1}
+          aria-label={item.key || t(lang, "groupmeta.dataEmptyKey")}
+          onclick={() => toggleData(item.key)}
+          onfocus={() => { if (!busy && !iconPicker) dataFocus = item.key; }} onkeydown={moveDataFocus}>
+          <AppIcon name={selectedDataKeys.has(item.key) ? "check" : "plus"} size={14} />
+          <span class="custom-data-info">
+            <strong>{item.key || t(lang, "groupmeta.dataEmptyKey")}</strong>
+            <span>{item.binary !== undefined ? t(lang, "groupmeta.dataBinary", {
+              bytes: item.binary.length / 4 * 3 - (item.binary.endsWith("==") ? 2 : item.binary.endsWith("=") ? 1 : 0),
+            }) : item.value === undefined ? t(lang, "groupmeta.dataAbsent")
+              : item.value === "" ? t(lang, "groupmeta.dataEmptyValue")
+              : item.value.length > 96 ? `${item.value.slice(0, 96)}…` : item.value}</span>
+          </span>
+        </button>
+      {/each}
+    </div>
+    {#if !dataRows.length}<p class="settings-note">{t(lang, "groupmeta.dataEmpty")}</p>{/if}
+    {#if dataPageCount > 1}
+      <div class="property-actions">
+        <Button variant="action" disabled={busy || !!iconPicker || currentDataPage === 0} onclick={() => changeDataPage(-1)}>
+          {t(lang, "groupmeta.dataPrevious")}
+        </Button>
+        <span class="settings-note">{t(lang, "groupmeta.dataPage", { page: currentDataPage + 1, total: dataPageCount })}</span>
+        <Button variant="action" disabled={busy || !!iconPicker || currentDataPage === dataPageCount - 1} onclick={() => changeDataPage(1)}>
+          {t(lang, "groupmeta.dataNext")}
+        </Button>
+      </div>
+    {/if}
+    {#if focusedData}
+      <div class="property-field">
+        <label class="settings-label" for={`${fieldId}-data-key`}>{t(lang, "groupmeta.dataKey")}</label>
+        <TextField id={`${fieldId}-data-key`} value={focusedData.key} readonly disabled={busy} multiline rows={1} mono />
+      </div>
+      <div class="property-field">
+        <label class="settings-label" for={`${fieldId}-data-value`}>{t(lang, "groupmeta.dataValue")}</label>
+        <TextField id={`${fieldId}-data-value`} value={focusedData.binary ?? focusedData.value ?? ""}
+          readonly disabled={busy} multiline rows={3} mono />
+        {#if focusedData.binary !== undefined}<p class="settings-note">{t(lang, "groupmeta.dataBase64")}</p>
+        {:else if focusedData.value === undefined}<p class="settings-note">{t(lang, "groupmeta.dataAbsent")}</p>
+        {:else if focusedData.value === ""}<p class="settings-note">{t(lang, "groupmeta.dataEmptyValue")}</p>{/if}
+      </div>
+      <div class="property-field property-field--inline">
+        <label class="settings-label" for={`${fieldId}-data-modified`}>{t(lang, "groupmeta.dataModified")}</label>
+        <TextField id={`${fieldId}-data-modified`} value={focusedData.modified ?? "—"} readonly disabled={busy} mono size="control" />
+      </div>
+    {/if}
   {/if}
   <div class="property-field property-field--inline">
     <label class="settings-label" for={`${fieldId}-uuid`}>{t(lang, "groupmeta.uuid")}</label>
@@ -243,6 +372,27 @@
     gap: 6px;
     min-width: 0;
   }
+
+  .property-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .custom-data-list { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .custom-data-row {
+    display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 8px;
+    border: 1px solid var(--border-color); border-radius: var(--settings-control-radius, 6px);
+    color: var(--text-muted); background: var(--input-bg); text-align: left;
+    font-size: var(--font-size-secondary, 11px); cursor: pointer;
+  }
+  .custom-data-row:hover:not(:disabled) { color: var(--text-primary); background: var(--hover-bg); }
+  .custom-data-row.selected { border-color: var(--selection-color); background: color-mix(in srgb, var(--selection-color) 12%, var(--input-bg)); }
+  .custom-data-row:disabled { cursor: default; opacity: 0.6; }
+  .custom-data-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .custom-data-info strong { color: var(--text-primary); font-weight: 500; }
 
   .property-field--inline {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

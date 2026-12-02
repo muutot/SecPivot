@@ -1,3 +1,10 @@
+Group-properties208 development (unverified): the shared property draft adds
+customDataRemove. Its builder validates exact unique originating keys and copies
+only pending removals into the general/Auto-Type/icon patch. Custom Data viewing,
+32-row pages, cross-page selection and undo stay local until the one Save.
+Raw metadata values remain readonly; no config/browser/native schema changes.
+Combined acceptance is delegated; see docs/GROUP-PROPERTIES.md.
+
 Group-properties206 development (unverified): raw group customData is a bounded
 sorted CustomDataEntry list, with exact empty/absent/string/base64 values and
 subsecond UTC modification metadata. Optional customDataRemove copies exact

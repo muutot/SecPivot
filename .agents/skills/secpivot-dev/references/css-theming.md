@@ -1,3 +1,10 @@
+Group-properties208 theme gate (development, unverified): Custom Data reuses the
+shared section RadioGroup and full-width207 fields.32-row keyed lists use the
+existing CustomIconsDialog checkbox-row chrome,4/6/2px gaps,14px check/plus,
+semantic border/input/hover/selection/text/radius tokens. Actions wrap; readonly
+key/value/UTC fields use TextField. No new token/metric/glyph. Actual themes/
+locales/320px/short-view/keyboard checks are delegated; see docs/GROUP-PROPERTIES.md.
+
 Group-properties207 layout gate (development, unverified): the property editor
 uses full-width long fields and component-owned1:2 short label/control tracks,
 stacked at the existing480px breakpoint. Existing10px/6px gaps, shared labels,

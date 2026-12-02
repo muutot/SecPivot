@@ -1,3 +1,9 @@
+Group-properties208 development adds Custom Data to the one property draft:
+readonly exact key/value/base64/date views,32-row pages/cross-page selection,
+pending removal and undo. Section changes/cancel do not publish; outer Save
+combines valid removal keys with general/Auto-Type/icons once. Full GroupForm/
+resource/wizard/platform work stays open and combined acceptance is delegated.
+
 Group-properties207 layout development removes half-width constraints from long
 fields/three-state choices/date inputs. Short fields align compactly and stack
 at480px; shared theme/control chrome and draft guards remain. Actual layout/

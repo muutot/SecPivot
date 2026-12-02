@@ -1,3 +1,11 @@
+Group-properties208 development (unverified): custom-data viewing and deletion
+selection stay in the keyed property draft; Remove/Undo/section switching do not
+publish. Save copies only valid originating keys into the existing atomic patch;
+Cancel writes nothing. Values, binary and raw dates are readonly and never enter
+errors/log/config. Selection/page/key callbacks refuse while busy/nested picker;
+existing page/source retirement and native rollback remain. Combined acceptance
+is delegated; see docs/GROUP-PROPERTIES.md. Full platform/parity stays open.
+
 Group-properties206 development (unverified): custom-data reads validate count,
 per-key/value and aggregate byte bounds before projection. Metadata values stay
 readonly; deletion accepts only exact unique existing keys in the captured group,

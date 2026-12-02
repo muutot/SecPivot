@@ -230,6 +230,7 @@ export interface GroupPropertiesLocalDraft {
   autoTypeSequenceMode: "inherit" | "override";
   autoTypeSequence: string;
   icon: GroupPropertyIconChange;
+  customDataRemove: string[];
 }
 
 export function groupSearchingChoice(flag: boolean | null): GroupSearchingChoice {
@@ -241,6 +242,10 @@ export function buildGroupPropertiesPatch(
 ): GroupPropertiesPatch {
   if (!["inherit", "override"].includes(draft.autoTypeSequenceMode)) return fail();
   const patch: GroupPropertiesPatch = {};
+  if (!customDataKeys(draft.customDataRemove)) return fail();
+  const customDataKeysInSource = new Set(original.customData.map((item) => item.key));
+  if (draft.customDataRemove.some((key) => !customDataKeysInSource.has(key))) return fail();
+  if (draft.customDataRemove.length) patch.customDataRemove = [...draft.customDataRemove];
   if (!sameGroupPropertyIcon(draft.icon, groupPropertyIcon(original))) patch.icon = copyGroupPropertyIcon(draft.icon);
   if (draft.name !== original.name) patch.name = draft.name;
   if (draft.notes !== (original.notes ?? "")) patch.notes = draft.notes;

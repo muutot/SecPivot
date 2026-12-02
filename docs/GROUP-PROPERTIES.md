@@ -1,4 +1,4 @@
-# Group properties200–207 (development, unverified)
+# Group properties200–208 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -195,3 +195,35 @@ are unchanged. The shared scrollable shell still includes its footer in scrollin
 See GROUP-PROPERTIES-LAYOUT.md for source findings and delegated theme/locale/
 narrow/short-viewport/focus acceptance. Root reviewed the non-overlapping layout
 agent's change and Git whitespace only; no product or rendered check ran here.
+
+The208 Custom Data section joins the same local General/Auto-Type/icon draft.
+Its source list is the exact206 offer. At most32 keyed checkbox rows render per
+page; selections persist across pages and section changes. Short text previews
+are limited to96 UTF16 units, while the focused row has complete readonly key,
+value and modification-time fields. Binary appears as a byte count and a complete
+base64 value. Missing, empty string and empty binary are visibly distinct. Empty
+keys use a label only for selection; the readonly key and deletion identity stay
+literal. ArrowUp/Down/Home/End move row focus without toggling selection; native
+button activation selects. Pagination remains transient and does not change
+metadata. There is no automatic clipboard, download or external action.
+
+Select page, Deselect all, Remove selected and Undo removals only change local
+selection/pending keys. Removing entries updates the remaining list and keeps
+other field drafts; Undo restores the exact originating list without rebuilding
+values. Cancel discards all pending changes. The builder validates unique exact
+source keys and the206 limits before adding a copied customDataRemove array.
+Invalid selection refuses Save. One outer Save combines all requested fields in
+the206 candidate; existing same-source/revision/busy/cancel and nested-picker
+ownership remain. Controls and row callbacks refuse during saving/nested icons.
+The entry/history/database metadata maps are never offered for deletion here.
+
+The208 list reuses existing icon-manager checkbox chrome, semantic theme tokens,
+4/6/2px gaps and14px check/plus glyphs; full-width207 fields, wrapping Button
+actions and shared TextField display values without a new theme or primitive.
+The sole verifier must exercise empty/text/binary/date display;32/33 and4096
+rows; cross-page selection; page clamping after removals; keyboard focus/selection;
+pending remove/undo/cancel; tab retention; invalid keys/limits; combined no-op/save/
+refusal/rollback; busy/nested/source retirement; and actual five-theme/two-locale/
+320px/short-viewport/large-text behavior. Root did not run product checks or
+formatters. Full native WebView/foreign metadata/client/platform parity stays open;
+resource management return and Auto-Type wizard/suggestions remain unfinished.
