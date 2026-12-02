@@ -1,3 +1,9 @@
+Group-menu198 development (unverified): each GroupNode has a unique owner and
+exact captured raw group/permission source. Replacement/takeover/destruction
+retire the menu; dispatch closes and rechecks ownership/writable state before
+callbacks. Readonly rows are disabled. Parent published-session key and native
+guards remain; see docs/GROUP-MENU-OWNERSHIP.md. Evidence remains delegated.
+
 Root-group197 development (unverified): virtual root resolves only through the
 admitted database; existing origin/persistence/candidate rollback guards remain.
 Root menu uses unique owner plus captured root/session, retires on replacement/

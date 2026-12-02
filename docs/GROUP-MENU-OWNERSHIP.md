@@ -1,0 +1,32 @@
+# Group menu ownership198 (development, unverified)
+
+Every GroupNode now registers a distinct context-menu owner using its Svelte
+component ID. Two ordinary group menus no longer share the literal group owner.
+Both root and ordinary nodes initialize $props.id() in a direct top-level
+declaration, as required by the installed Svelte compiler, before deriving the
+owner prefix. This source inspection is not a successful compile or runtime gate.
+Opening another group/root/page menu retires the previous menu; a late close or
+destroy clears only its own owner. The raw menu state preserves the exact
+captured VaultGroup object and read-only flag without deep proxy conversion.
+Snapshot replacement and permission changes discard the captured source.
+The parent still keys GroupTree by the published snapshot's session epoch.
+
+Dispatch captures the source, closes its own menu and checks current ownership,
+group identity and writable state before forwarding an action. Existing menu
+rows and callbacks remain; read-only menus display disabled mutation rows and
+forged actions are refused. Opening a dialog no longer leaves the invoking group
+menu open. Existing native session/transaction gates remain the final mutation
+boundary; this does not add persistence or claim full group-editor safety.
+
+Context Menu / Shift+F10 opens the ordinary group's menu beside its row. A native
+context-menu event with zero coordinates uses the row rectangle rather than the
+viewport corner. This adds keyboard reachability and a coordinate fallback;
+touch long-press tracking and native WebView evidence remain separate work.
+
+Theme gate: reuse ContextMenu/MenuItem and existing disabled-row behavior.
+No CSS, theme token, glyph, row dimension or visible menu item is added.
+Root performed source/Git review only. Sole-verifier evidence is queued after
+the frozen183–196 batch: sibling and nested group ownership, root/page takeover,
+late close/destruction, same-UUID snapshot replacement, permission changes,
+forged dispatch, keyboard/zero-coordinate placement, readonly and actual
+themes/locales/320px. No broad TODO is checked.

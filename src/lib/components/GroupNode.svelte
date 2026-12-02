@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { registerFileReloadBlocker } from "$lib/services/file-reload";
   import type { VaultGroup } from "$lib/types/vault";
   import { countEntries, orderedChildren } from "$lib/utils/tree";
@@ -92,7 +92,15 @@
   let nameInput = $state<string>("");
   let inputEl: HTMLInputElement | undefined = $state();
   let nodeEl: HTMLDivElement | undefined = $state();
-  let menu = $state<{ x: number; y: number } | null>(null);
+  const componentId = $props.id();
+  const menuOwner = `group-${componentId}`;
+  let menu = $state.raw<{
+    x: number;
+    y: number;
+    group: VaultGroup;
+    readOnly: boolean;
+  } | null>(null);
+  onDestroy(() => closeContextMenu(menuOwner));
   let dragActive = $state(false);
 
   $effect(() => {
@@ -227,6 +235,10 @@
           ],
   );
 
+  const displayedMenuItems = $derived(
+    menuItems.map((item) => ({ ...item, disabled: readOnly || item.disabled })),
+  );
+
   $effect(() => {
     if (renaming) inputEl?.focus();
   });
@@ -252,31 +264,64 @@
   function openMenu(event: MouseEvent): void {
     event.preventDefault();
     onselect(group.uuid);
-    menu = { x: event.clientX, y: event.clientY };
-    openContextMenu("group");
+    const rect =
+      event.currentTarget instanceof HTMLElement
+        ? event.currentTarget.getBoundingClientRect()
+        : null;
+    menu = {
+      x: event.clientX || event.clientY ? event.clientX : (rect?.left ?? 0),
+      y: event.clientX || event.clientY ? event.clientY : (rect?.bottom ?? 0),
+      group,
+      readOnly,
+    };
+    openContextMenu(menuOwner);
+  }
+
+  function openKeyboardMenu(event: KeyboardEvent): void {
+    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+    event.preventDefault();
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    onselect(group.uuid);
+    menu = { x: rect.left, y: rect.bottom, group, readOnly };
+    openContextMenu(menuOwner);
   }
 
   function closeMenu(): void {
     menu = null;
-    closeContextMenu("group");
+    closeContextMenu(menuOwner);
   }
 
-  // Only one context menu may be visible at a time. When another owner (a
-  // page-level menu) becomes active, close this node's menu.
+  // Every node owns a distinct menu; replacement retires its captured source.
   $effect(() => {
-    if ($activeContextMenu !== "group" && menu) menu = null;
+    if (
+      menu &&
+      ($activeContextMenu !== menuOwner || menu.group !== group || menu.readOnly !== readOnly)
+    )
+      closeMenu();
   });
 
   function handleMenuAction(id: string): void {
-    if (id === "add-subgroup") onaddsubgroup(group.uuid);
+    const target = menu;
+    const ownsMenu = $activeContextMenu === menuOwner;
+    closeMenu();
+    if (
+      !target ||
+      !ownsMenu ||
+      readOnly ||
+      target.group !== group ||
+      target.readOnly !== readOnly
+    )
+      return;
+    const uuid = target.group.uuid;
+    if (id === "add-subgroup") onaddsubgroup(uuid);
     else if (id === "rename") renaming = true;
-    else if (id === "change-icon") onchangeicon(group.uuid);
-    else if (id === "autotype") onautotype?.(group.uuid);
-    else if (id === "meta") onmeta?.(group.uuid);
-    else if (id === "templates") ontemplates?.(group.uuid);
-    else if (id === "delete") ondelete(group.uuid);
-    else if (id === "delete-permanently") ondelete(group.uuid, true);
-    else if (id === "restore") onrestore?.(group.uuid);
+    else if (id === "change-icon") onchangeicon(uuid);
+    else if (id === "autotype") onautotype?.(uuid);
+    else if (id === "meta") onmeta?.(uuid);
+    else if (id === "templates") ontemplates?.(uuid);
+    else if (id === "delete") ondelete(uuid);
+    else if (id === "delete-permanently") ondelete(uuid, true);
+    else if (id === "restore") onrestore?.(uuid);
     else if (id === "empty-bin") onemptybin?.();
   }
 
@@ -337,6 +382,7 @@
         onclick={handleRowClick}
         onauxclick={handleMiddleClick}
         oncontextmenu={openMenu}
+        onkeydown={openKeyboardMenu}
         title={group.name}
         ondragover={(e) => {
           const transfer = e.dataTransfer;
@@ -443,7 +489,7 @@
   <ContextMenu
     x={menu.x}
     y={menu.y}
-    items={menuItems}
+    items={displayedMenuItems}
     onclose={closeMenu}
     onaction={handleMenuAction}
   />

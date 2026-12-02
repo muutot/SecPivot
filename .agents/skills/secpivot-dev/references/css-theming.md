@@ -1,3 +1,8 @@
+Group-menu198 theme gate (development, unverified): GroupNode retains all rows
+and uses shared ContextMenu/MenuItem disabled styling. Keyboard/zero-coordinate
+placement uses the existing row rectangle. No CSS/token/glyph/metric change;
+see docs/GROUP-MENU-OWNERSHIP.md. Rendered/runtime evidence is delegated.
+
 Root-group197 theme gate (development, unverified): the existing All entries row
 adds shared ContextMenu/MenuItem and group-picker dispatch. Explicit root icons
 reuse group glyphs/custom images in its13px slot; absent override retains grid.

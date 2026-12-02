@@ -125,7 +125,8 @@
 
   const lang = $derived(s.general.language);
 
-  const rootMenuOwner = `group-root-${$props.id()}`;
+  const componentId = $props.id();
+  const rootMenuOwner = `group-root-${componentId}`;
   let rootMenu = $state.raw<{
     x: number;
     y: number;

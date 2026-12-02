@@ -1,3 +1,9 @@
+Group-menu198 development gives each node a unique context owner, exact raw
+group source, permission/dispatch retirement and keyboard/zero-coordinate row
+placement. Readonly mutation rows are disabled; see docs/GROUP-MENU-OWNERSHIP.md.
+Evidence queues behind183–196; complete group editor/platform work remains open.
+No broad TODO is checked.
+
 Root-group197 development connects the All entries row context menu/keyboard
 to the shared icon picker, source-bound native real-root resolution and actual
 root icon snapshots. Existing default/reset/management guards remain in force;
