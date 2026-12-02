@@ -299,6 +299,7 @@
   type GroupIconDraft = IconPickerDraft & { uuid: string; useDefault: boolean };
   interface GroupPropertiesDraft extends EntryTagTarget {
     uuid: string;
+    initialTab: "general" | "autoType";
     offer: GroupPropertiesOffer | null;
     loading: boolean;
     busy: boolean;
@@ -3103,18 +3104,19 @@
       && canMutateGroupIcons();
   }
 
-  function openGroupProperties(uuid: string): void {
+  function openGroupProperties(uuid: string, initialTab: "general" | "autoType" = "general"): void {
     if (!canMutateGroupIcons() || isCommandSurfaceOpen()
       || !treeIndex?.groupByUuid.has(uuid)) return;
     if (!isTauriRuntime()) {
-      groupMetaUuid = uuid;
+      if (initialTab === "autoType") groupAutoTypeUuid = uuid;
+      else groupMetaUuid = uuid;
       return;
     }
     const view = sessionView.capture();
     if (!view || !currentVault) return;
     groupPropertiesDraft = {
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
-      uuids: [], uuid, offer: null, loading: false, busy: false, error: "", request: 0,
+      uuids: [], uuid, initialTab, offer: null, loading: false, busy: false, error: "", request: 0,
     };
     void loadGroupProperties(groupPropertiesDraft);
   }
@@ -4174,7 +4176,7 @@
               onlocate={locateSelectedInTree}
               onrename={(uuid: string, name: string) => void renameGroup(uuid, name)}
               onchangeicon={openGroupIconDialog}
-              onautotype={(uuid: string) => (groupAutoTypeUuid = uuid)}
+              onautotype={(uuid: string) => openGroupProperties(uuid, "autoType")}
               onmeta={openGroupProperties}
               templatesGroup={currentVault?.entryTemplatesGroup ?? null}
               ontemplates={(uuid: string) => void setTemplatesGroup(uuid)}
@@ -4590,7 +4592,7 @@
   {#key draft}
     {#if draft.offer}
       {@const offer = draft.offer}
-      <GroupPropertiesDialog {offer} busy={draft.busy} error={draft.error}
+      <GroupPropertiesDialog {offer} initialTab={draft.initialTab} busy={draft.busy} error={draft.error}
         onclose={() => closeGroupProperties(draft)}
         onconfirm={(patch) => saveGroupProperties(draft, offer, patch)} />
     {:else}

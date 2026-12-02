@@ -1,3 +1,12 @@
+Group-properties203 development (unverified): General and Auto-Type sections
+share one keyed source/revision-bound draft and one copied native patch. Section
+switching does not publish; busy disables sections/inputs/save/cancel/Escape.
+Root/normal Auto-Type menu callbacks retain the originating node guards and page
+admission. Raw inherited sequence is readonly, own edits stay literal and no
+sequence execution/credential read occurs. Native source/cancellation/rollback
+guards remain201/202; browser keeps reduced forms. Acceptance is delegated;
+see docs/GROUP-PROPERTIES.md. Full SprEngine/platform work stays open.
+
 Group-properties202 development (unverified): bounded raw group Auto-Type flags
 and sequences share the existing source/revision/worker/persistence guards and
 atomic candidate transaction. Nested patch validation/copying finishes before

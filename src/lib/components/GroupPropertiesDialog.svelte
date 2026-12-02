@@ -17,13 +17,15 @@
 
   interface Props {
     offer: GroupPropertiesOffer;
+    initialTab?: "general" | "autoType";
     busy?: boolean;
     error?: string;
     onconfirm: (patch: GroupPropertiesPatch) => Promise<void>;
     onclose: () => void;
   }
-  let { offer, busy = false, error = "", onconfirm, onclose }: Props = $props();
+  let { offer, initialTab = "general", busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
+  let tab = $state<"general" | "autoType">(untrack(() => initialTab));
   let input = $state<GroupPropertiesLocalDraft>(untrack(() => ({
     name: original.name,
     notes: original.notes ?? "",
@@ -31,6 +33,9 @@
     searching: groupSearchingChoice(original.searchingSetting),
     expiryEnabled: original.expiryEnabled === true,
     expiryLocal: localGroupExpiry(original.expiry),
+    autoType: groupSearchingChoice(original.autoTypeSetting),
+    autoTypeSequenceMode: original.autoTypeSequence ? "override" : "inherit",
+    autoTypeSequence: original.autoTypeSequence || original.autoTypeInheritedSequence,
   })));
   const fieldId = $props.id();
   const lang = $derived($appSettings.general.language);
@@ -53,6 +58,13 @@
   onclose={() => { if (!busy) onclose(); }}
 >
   {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
+  <RadioGroup bind:value={tab} disabled={busy} size="compact"
+    ariaLabel={t(lang, "groupmeta.section")}
+    options={[
+      { value: "general", label: t(lang, "groupmeta.general") },
+      { value: "autoType", label: t(lang, "groupautotype.title") },
+    ]} />
+  {#if tab === "general"}
   <div class="settings-row">
     <label class="settings-label" for={`${fieldId}-name`}>{t(lang, "groupmeta.name")}</label>
     <TextField id={`${fieldId}-name`} bind:value={input.name} disabled={busy} maxlength={4096} size="control" autofocus />
@@ -73,7 +85,9 @@
       size="compact"
       ariaLabel={t(lang, "groupmeta.search")}
       options={[
-        { value: "inherit", label: t(lang, "groupautotype.inherit") },
+        { value: "inherit", label: t(lang, "groupmeta.inheritState", {
+          state: t(lang, original.searchingInherited ? "groupautotype.enable" : "groupautotype.disable"),
+        }) },
         { value: "enabled", label: t(lang, "groupautotype.enable") },
         { value: "disabled", label: t(lang, "groupautotype.disable") },
       ]}
@@ -100,6 +114,40 @@
       bind:value={input.expiryLocal} disabled={busy || !input.expiryEnabled} size="control" />
   </div>
   <p class="settings-note">{t(lang, "groupmeta.expiryHint")}</p>
+  {:else}
+    <div class="settings-row">
+      <span class="settings-label">{t(lang, "groupautotype.status")}</span>
+      <RadioGroup bind:value={input.autoType} disabled={busy} size="compact"
+        ariaLabel={t(lang, "groupautotype.status")}
+        options={[
+          { value: "inherit", label: t(lang, "groupmeta.inheritState", {
+            state: t(lang, original.autoTypeInherited ? "groupautotype.enable" : "groupautotype.disable"),
+          }) },
+          { value: "enabled", label: t(lang, "groupautotype.enable") },
+          { value: "disabled", label: t(lang, "groupautotype.disable") },
+        ]} />
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">{t(lang, "groupmeta.sequenceMode")}</span>
+      <RadioGroup bind:value={input.autoTypeSequenceMode} disabled={busy} size="compact"
+        ariaLabel={t(lang, "groupmeta.sequenceMode")}
+        options={[
+          { value: "inherit", label: t(lang, "groupautotype.inherit") },
+          { value: "override", label: t(lang, "groupmeta.sequenceOverride") },
+        ]} />
+    </div>
+    <div class="settings-row">
+      <label class="settings-label" for={`${fieldId}-sequence`}>{t(lang, "editor.defaultSequence")}</label>
+      {#if input.autoTypeSequenceMode === "inherit"}
+        <TextField id={`${fieldId}-sequence`} value={original.autoTypeInheritedSequence} readonly
+          disabled={busy} multiline rows={2} mono placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"} />
+      {:else}
+        <TextField id={`${fieldId}-sequence`} bind:value={input.autoTypeSequence} disabled={busy}
+          multiline rows={2} mono maxlength={65_536} placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"} />
+      {/if}
+    </div>
+    <p class="settings-note">{t(lang, "groupmeta.sequenceHint")}</p>
+  {/if}
   <div class="settings-row">
     <label class="settings-label" for={`${fieldId}-uuid`}>{t(lang, "groupmeta.uuid")}</label>
     <TextField id={`${fieldId}-uuid`} value={original.uuid} readonly mono size="control" />

@@ -142,6 +142,9 @@ export interface GroupPropertiesLocalDraft {
   searching: GroupSearchingChoice;
   expiryEnabled: boolean;
   expiryLocal: string;
+  autoType: GroupSearchingChoice;
+  autoTypeSequenceMode: "inherit" | "override";
+  autoTypeSequence: string;
 }
 
 export function groupSearchingChoice(flag: boolean | null): GroupSearchingChoice {
@@ -151,11 +154,21 @@ export function groupSearchingChoice(flag: boolean | null): GroupSearchingChoice
 export function buildGroupPropertiesPatch(
   original: GroupPropertyValues, draft: GroupPropertiesLocalDraft,
 ): GroupPropertiesPatch {
+  if (!["inherit", "override"].includes(draft.autoTypeSequenceMode)) return fail();
   const patch: GroupPropertiesPatch = {};
   if (draft.name !== original.name) patch.name = draft.name;
   if (draft.notes !== (original.notes ?? "")) patch.notes = draft.notes;
   if (draft.tags !== original.tags.join(", ")) patch.tags = parseEditableTags(draft.tags);
   if (draft.searching !== groupSearchingChoice(original.searchingSetting)) patch.searching = draft.searching;
+  const autoType: GroupAutoTypePropertiesPatch = {};
+  if (draft.autoType !== groupSearchingChoice(original.autoTypeSetting)) autoType.enabled = draft.autoType;
+  const originalSequenceMode = original.autoTypeSequence ? "override" : "inherit";
+  if (draft.autoTypeSequenceMode !== originalSequenceMode
+    || (draft.autoTypeSequenceMode === "override" && draft.autoTypeSequence !== original.autoTypeSequence)) {
+    autoType.sequence = draft.autoTypeSequenceMode === "inherit" ? { kind: "inherit" }
+      : { kind: "override", value: draft.autoTypeSequence };
+  }
+  if (Object.keys(autoType).length) patch.autoType = autoType;
   const dateChanged = draft.expiryLocal !== localGroupExpiry(original.expiry);
   if (draft.expiryEnabled !== (original.expiryEnabled === true)
     || dateChanged) {

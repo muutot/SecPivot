@@ -1,3 +1,10 @@
+Group-properties203 theme gate (development, unverified): shared compact
+RadioGroup switches General/Auto-Type; parent-state labels, sequence source and
+readonly/literal multiline TextField reuse settings-row/label/note and existing
+ModalShell/Button. Root Auto-Type adds an existing keyboard glyph/MenuItem.
+No CSS/token/glyph/metric addition; actual themes/locales/320px/keyboard evidence
+is delegated. See docs/GROUP-PROPERTIES.md.
+
 Group-properties201 theme gate (development, unverified): normal/root menu entry
 uses ContextMenu/MenuItem. Loading and the keyed editor compose existing medium
 ModalShell, TextField/RadioGroup/Button and settings-row/label/note/warn, with no

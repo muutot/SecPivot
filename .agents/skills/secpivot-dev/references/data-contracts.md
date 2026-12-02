@@ -1,3 +1,11 @@
+Group-properties203 development (unverified): native normal/root Auto-Type
+actions open GroupPropertiesDialog with a captured initialTab. General/Auto-Type
+sections share GroupPropertiesLocalDraft and produce one minimal copied patch;
+nullable/empty own sequence and unchanged inherited display are not rewritten.
+Parent enable labels and readonly inherited sequence come from the202 DTO.
+Browser keeps legacy reduced forms. UI/contract/native acceptance remains queued;
+see docs/GROUP-PROPERTIES.md. Full GroupForm/SprEngine/platform work stays open.
+
 Group-properties202 development (unverified): raw DTO adds autoTypeSetting,
 autoTypeSequence and searchingInherited/autoTypeInherited/autoTypeInheritedSequence.
 The autoType patch has optional tri-state enabled and inherit/override sequence;

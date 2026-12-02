@@ -1,3 +1,10 @@
+Group-properties203 development connects shared General/Auto-Type sections and
+normal/root Auto-Type menu entries to one source-bound native draft. Parent
+enable states and exact inherited sequences display; tri-state and literal
+inherit/override edits combine with general fields in one candidate. Browser
+retains its reduced form. Verification queues after183–196; wizard/suggestions,
+unified icon/custom-data and full GroupForm/platform work remain open.
+
 Group-properties202 development adds raw Auto-Type flags/sequences and bounded
 nearest-parent inheritance. The nested patch shares the general property
 candidate/rollback and preserves literal nonempty sequences; both native group

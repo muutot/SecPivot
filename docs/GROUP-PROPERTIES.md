@@ -1,4 +1,4 @@
-# Group properties200–202 (development, unverified)
+# Group properties200–203 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -92,8 +92,26 @@ Ordinary and window-matched native group sequence resolution now tests literal
 emptiness, matching the official Length>0 rule. Nonempty whitespace sequences no
 longer silently fall through to a parent/global sequence. Entry and association
 normalization are separate existing behavior. No sequence compilation, credential
-lookup or OS replay occurs during property editing. The new fields' UI is the
-next development unit. The sole verifier must exercise nullable/no-op/whitespace,
+lookup or OS replay occurs during property editing. The203 UI now edits these
+fields. The sole verifier must exercise nullable/no-op/whitespace,
 ancestor inheritance and combined general/Auto-Type rollback/save-reopen, plus
 both runtime resolution paths. Complete AutoTypeForm/SprEngine/platform parity
 remains open; no broad TODO is checked.
+
+The203 editor switches between General and Auto-Type using the shared compact
+RadioGroup. Its initial section is captured with the keyed page draft: the normal
+properties menu opens General, and the normal/root Auto-Type action opens its
+section in the same native editor. The existing browser Auto-Type form remains
+the reduced preview. Root now has the same captured-source Auto-Type dispatch.
+Changing sections retains all draft fields; saving combines edits in one patch.
+Search and Auto-Type inheritance choices display the resolved parent enable
+state. Default sequence separately chooses inheritance/override; inheritance
+shows the exact nearest-parent sequence readonly, and an override is a literal
+bounded multiline field. Toggling away and back retains the local override;
+unchanged raw nullable/empty sequences are omitted. Empty overrides restore
+inheritance. Save/busy/errors/cancel share the201 lifecycle, and all controls
+reuse existing primitives without CSS/token/metric changes. The sole verifier
+must cover all tri-state/sequence choices, both initial sections, tab retention,
+combined patch/no-op, root/normal/late actions, Unicode/whitespace and actual
+themes/locales/narrow keyboard controls. Sequence suggestions/wizard, unified
+icon/custom-data editing and complete GroupForm/runtime parity remain open.

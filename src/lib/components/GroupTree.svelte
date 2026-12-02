@@ -153,6 +153,12 @@
       icon: "sliders",
       disabled: readOnly,
     });
+    if (onautotype) items.push({
+      id: "autotype",
+      label: t(lang, "groupautotype.title"),
+      icon: "keyboard",
+      disabled: readOnly,
+    });
     return items;
   });
 
@@ -217,6 +223,7 @@
       return;
     if (id === "change-icon") onchangeicon(target.root.uuid);
     else if (id === "meta") onmeta?.(target.root.uuid);
+    else if (id === "autotype") onautotype?.(target.root.uuid);
   }
 
   $effect(() => {
