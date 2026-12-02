@@ -1,3 +1,9 @@
+Resource-history196 development (unverified): vendor EntryRef/EntryMut and
+attachment/icon reverse owners use current owner IDs plus complete Vec<usize>
+paths. Relative historical navigation, XML reconstruction and import/duplicate
+preserve real nested ownership; vendor debug serde now uses path arrays.
+No renderer/settings/KDBX schema change; see docs/RESOURCE-HISTORY-PATHS.md.
+
 Icon-history195 development (unverified): native pending_history_icons counts
 EntryTrack custom-icon owners and is skipped by serde/cleared on clone.
 has_pending_history covers both resources at existing clone/import/merge gates;

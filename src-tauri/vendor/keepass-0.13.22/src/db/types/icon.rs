@@ -55,7 +55,7 @@ impl CustomIconId {
 pub struct CustomIcon {
     pub(crate) id: CustomIconId,
 
-    pub(crate) entries: HashSet<(EntryId, Option<usize>)>,
+    pub(crate) entries: HashSet<(EntryId, Vec<usize>)>,
     pub(crate) groups: HashSet<GroupId>,
 
     /// Filename for the icon
@@ -133,12 +133,12 @@ impl CustomIconRef<'_> {
     /// icon. If `include_historical` is true, also returns old versions of entries that
     /// reference this icon, even if they have been modified to no longer reference it.
     pub fn entries(&self, include_historical: bool) -> impl Iterator<Item = EntryRef<'_>> {
-        self.entries.iter().filter_map(move |&(id, history_index)| {
-            if !include_historical && history_index.is_some() {
+        self.entries.iter().filter_map(move |(id, history_path)| {
+            if !include_historical && !history_path.is_empty() {
                 return None;
             }
-
-            Some(EntryRef::new_historical(self.database, id, history_index))
+            EntryRef::new_historical_path(self.database, *id, history_path.clone())
+                .filter(|entry| entry.icon == Some(Icon::Custom(self.id)))
         })
     }
 
@@ -203,13 +203,22 @@ impl CustomIconMut<'_> {
     where
         F: FnMut(EntryMut<'_>),
     {
-        let entries: Vec<(EntryId, Option<usize>)> = self.entries.iter().copied().collect();
-        for (id, history_index) in entries {
-            if !include_historical && history_index.is_some() {
+        let icon_id = self.id;
+        let entries: Vec<_> = self.entries.iter().cloned().collect();
+        for (id, history_path) in entries {
+            if !include_historical && !history_path.is_empty() {
                 continue;
             }
-
-            f(EntryMut::new_historical(self.database, id, history_index));
+            // A previous callback can remove or shift another stored version.
+            // Resolve and check each real owner before constructing its handle.
+            let matches = EntryRef::new_historical_path(self.database, id, history_path.clone())
+                .is_some_and(|entry| entry.icon == Some(Icon::Custom(icon_id)));
+            if matches {
+                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path) {
+                    f(entry);
+                }
+                self.database.reindex_entry_attachments(id);
+            }
         }
     }
 

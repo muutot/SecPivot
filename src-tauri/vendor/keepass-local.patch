@@ -785,6 +785,85 @@ diff --git a/src/db/merge.rs b/src/db/merge.rs
 +            .unwrap()
 +            .times
 +            .location_changed = None;
+diff --git a/src/db/types/attachment.rs b/src/db/types/attachment.rs
+--- a/src/db/types/attachment.rs
++++ b/src/db/types/attachment.rs
+@@ -50,3 +50,2 @@
+-    /// The entries that reference this attachment, along with the history index of the entry
+-    /// version that references it (if applicable).
+-    pub(crate) entries: HashSet<(EntryId, Option<usize>)>,
++    /// Current owner and the complete nested history path (empty for current).
++    pub(crate) entries: HashSet<(EntryId, Vec<usize>)>,
+@@ -101,2 +100,2 @@
+-        self.entries.iter().filter_map(move |&(id, history_index)| {
+-            if !include_historical && history_index.is_some() {
++        self.entries.iter().filter_map(move |(id, history_path)| {
++            if !include_historical && !history_path.is_empty() {
+@@ -105,2 +104,2 @@
+-
+-            Some(EntryRef::new_historical(self.database, id, history_index))
++            EntryRef::new_historical_path(self.database, *id, history_path.clone())
++                .filter(|entry| entry.attachments.values().any(|id| *id == self.id))
+@@ -163,3 +162,4 @@
+-        let entries: Vec<(EntryId, Option<usize>)> = self.entries.iter().copied().collect();
+-        for (id, history_index) in entries {
+-            if !include_historical && history_index.is_some() {
++        let attachment_id = self.id;
++        let entries: Vec<_> = self.entries.iter().cloned().collect();
++        for (id, history_path) in entries {
++            if !include_historical && !history_path.is_empty() {
+@@ -168,7 +168,14 @@
+-
+-            f(EntryMut::new_historical(self.database, id, history_index));
+-        }
+-    }
+-
+-    /// Remove this attachment from the database, and all references to it
+-    pub fn remove(mut self) {
++            let matches = EntryRef::new_historical_path(self.database, id, history_path.clone())
++                .is_some_and(|entry| entry.attachments.values().any(|id| *id == attachment_id));
++            if matches {
++                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path) {
++                    f(entry);
++                }
++                self.database.reindex_entry_attachments(id);
++            }
++        }
++    }
++
++    /// Remove this attachment and all stored references. A pending tracked
++    /// snapshot or prepared merge retains the payload until its guard ends.
++    pub fn remove(self) {
+@@ -176,17 +183,12 @@
+-
+-        self.foreach_entry_mut(
+-            |mut entry| {
+-                let mut attachments_to_remove = Vec::new();
+-                for (name, attachment_id) in &entry.attachments {
+-                    if *attachment_id == id {
+-                        attachments_to_remove.push(name.clone());
+-                    }
+-                }
+-
+-                for name in attachments_to_remove {
+-                    entry.attachments.remove(&name);
+-                }
+-            },
+-            true,
+-        );
+-
++        if self.database.pending_history_attachments.contains_key(&id) {
++            return;
++        }
++        // Explicit removal visits actual records even if a caller directly
++        // rebuilt history without refreshing the reverse index first.
++        let mut pending: Vec<_> = self.database.entries.values_mut().collect();
++        while let Some(entry) = pending.pop() {
++            entry.attachments.retain(|_, attachment_id| *attachment_id != id);
++            if let Some(history) = entry.history.as_mut() {
++                pending.extend(history.entries.iter_mut());
++            }
++        }
 diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 --- a/src/db/types/entry.rs
 +++ b/src/db/types/entry.rs
@@ -829,20 +908,167 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            Some(Icon::Custom(_)) => self.builtin_icon,
 +            None => None,
 +        }
-@@ -279 +309,4 @@
+@@ -189 +219,21 @@
+-    history_index: Option<usize>,
++    history_path: Vec<usize>,
++}
++
++fn entry_at_path<'a>(database: &'a Database, id: EntryId, path: &[usize]) -> Option<&'a Entry> {
++    let mut entry = database.entries.get(&id)?;
++    for &index in path {
++        entry = entry.history.as_ref()?.entries.get(index)?;
++    }
++    Some(entry)
++}
++
++fn entry_at_path_mut<'a>(
++    database: &'a mut Database,
++    id: EntryId,
++    path: &[usize],
++) -> Option<&'a mut Entry> {
++    let mut entry = database.entries.get_mut(&id)?;
++    for &index in path {
++        entry = entry.history.as_mut()?.entries.get_mut(index)?;
++    }
++    Some(entry)
+@@ -197,5 +247,5 @@
+-            history_index: None,
+-        }
+-    }
+-
+-    pub(crate) fn new_historical(
++            history_path: Vec::new(),
++        }
++    }
++
++    pub(crate) fn new_historical_path(
+@@ -204,3 +254,4 @@
+-        history_index: Option<usize>,
+-    ) -> EntryRef<'_> {
+-        EntryRef {
++        history_path: Vec<usize>,
++    ) -> Option<EntryRef<'_>> {
++        entry_at_path(database, id, &history_path)?;
++        Some(EntryRef {
+@@ -209,2 +260,12 @@
+-            history_index,
+-        }
++            history_path,
++        })
++    }
++
++    /// Indices from the current entry to this version; empty for current data.
++    pub fn history_path(&self) -> &[usize] {
++        &self.history_path
++    }
++
++    /// Identity of the current entry that owns this version.
++    pub fn owner_id(&self) -> EntryId {
++        self.id
+@@ -227,13 +288,3 @@
+-        if let Some(h) = &self.history {
+-            if index < h.entries.len() {
+-                Some(EntryRef {
+-                    database: self.database,
+-                    id: self.id,
+-                    history_index: Some(index),
+-                })
+-            } else {
+-                None
+-            }
+-        } else {
+-            None
+-        }
++        let mut path = self.history_path.clone();
++        path.push(index);
++        Self::new_historical_path(self.database, self.id, path)
+@@ -279 +330,4 @@
 -            (name.as_str(), AttachmentRef::new(self.database, attachment_id))
 +            (
 +                name.as_str(),
 +                AttachmentRef::new(self.database, attachment_id),
 +            )
-@@ -299 +332,5 @@
+@@ -298,10 +352,2 @@
+-        // UNWRAP safety: EntryRef can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
-+        let entry = self
+-
+-        if let Some(n) = self.history_index {
+-            // UNWRAP safety: history existance checked on EntryRef creation
+-            #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+-            &entry.history.as_ref().unwrap().entries[n]
+-        } else {
+-            entry
+-        }
++        entry_at_path(self.database, self.id, &self.history_path)
++            .expect("Entry path is valid while immutably borrowed")
+@@ -315 +361 @@
+-    history_index: Option<usize>,
++    history_path: Vec<usize>,
+@@ -323,5 +369,5 @@
+-            history_index: None,
+-        }
+-    }
+-
+-    pub(crate) fn new_historical(
++            history_path: Vec::new(),
++        }
++    }
++
++    pub(crate) fn new_historical_path(
+@@ -330,3 +376,4 @@
+-        history_index: Option<usize>,
+-    ) -> EntryMut<'_> {
+-        EntryMut {
++        history_path: Vec<usize>,
++    ) -> Option<EntryMut<'_>> {
++        entry_at_path(database, id, &history_path)?;
++        Some(EntryMut {
+@@ -335,2 +382,12 @@
+-            history_index,
+-        }
++            history_path,
++        })
++    }
++
++    /// Indices from the current entry to this version; empty for current data.
++    pub fn history_path(&self) -> &[usize] {
++        &self.history_path
++    }
++
++    /// Identity of the current entry that owns this version.
++    pub fn owner_id(&self) -> EntryId {
++        self.id
+@@ -340,10 +397,4 @@
+-    pub(crate) fn historical(&mut self, index: usize) -> Option<EntryMut<'_>> {
+-        if index < self.history.as_ref()?.entries.len() {
+-            Some(EntryMut {
+-                database: self.database,
+-                id: self.id,
+-                history_index: Some(index),
+-            })
+-        } else {
+-            None
+-        }
++    pub fn historical(&mut self, index: usize) -> Option<EntryMut<'_>> {
++        let mut path = self.history_path.clone();
++        path.push(index);
++        Self::new_historical_path(self.database, self.id, path)
+@@ -357 +408 @@
+-            history_index: self.history_index,
++            history_path: self.history_path.clone(),
+@@ -381 +432,9 @@
+-        let mut historical: Entry = self.deref().deref().clone();
++        // Tracking and moving always address the current owner, even when
++        // invoked through a historical reference.
++        #[allow(clippy::expect_used)] // Every EntryMut has a live current owner.
++        let mut historical = self
 +            .database
 +            .entries
 +            .get(&self.id)
-+            .expect("Entry not found");
-@@ -385,0 +423,27 @@
++            .expect("Entry owner exists")
++            .clone();
+@@ -384,0 +444,27 @@
++
 +        let retained_attachments: Vec<_> = historical
 +            .attachments
 +            .values()
@@ -869,8 +1095,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .entry(icon_id)
 +                .or_default() += 1;
 +        }
-+
-@@ -390 +454,8 @@
+@@ -390 +476,8 @@
 -        }
 +            retained_attachments,
 +            retained_icon,
@@ -880,7 +1105,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +    /// Refresh attachment and custom-icon ownership after rebuilding this entry's history.
 +    pub fn reindex_attachment_history(&mut self) {
 +        self.database.reindex_entry_attachments(self.id);
-@@ -427 +498,7 @@
+@@ -427 +520,7 @@
 -        let attachments: Vec<AttachmentId> = self.attachments.values().copied().collect();
 +        let attachments: Vec<AttachmentId> = self
 +            .attachments
@@ -889,59 +1114,93 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            .collect::<HashSet<_>>()
 +            .into_iter()
 +            .collect();
-@@ -434 +511,5 @@
+@@ -434 +533,5 @@
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -437 +518,2 @@
+@@ -437 +540,2 @@
 -        let entries: HashSet<(EntryId, Option<usize>)> = vec![(self.id, None)].into_iter().collect();
-+        let entries: HashSet<(EntryId, Option<usize>)> =
-+            vec![(self.id, self.history_index)].into_iter().collect();
-@@ -455,0 +538 @@
-+        let history_index = self.history_index;
-@@ -458,0 +542,4 @@
-+            let pinned = self
-+                .database
-+                .pending_history_attachments
-+                .contains_key(&attachment_id);
-@@ -460 +547,3 @@
++        let entries: HashSet<(EntryId, Vec<usize>)> =
++            vec![(self.id, self.history_path.clone())].into_iter().collect();
+@@ -443,4 +547,4 @@
+-        if let Some(old_id) = self.attachments.insert(name.into(), id) {
+-            // if there was an old attachment with this name, remove it
+-            self.remove_attachment_by_id(old_id);
+-        }
++        self.attachments.insert(name.into(), id);
++        // Rebuild from actual names/versions. Replacing one name must retain
++        // other aliases of the old payload and any historical or pending owner.
++        self.database.reindex_entry_attachments(self.id);
+@@ -455,18 +559,7 @@
+-        let id = self.id;
+-
+-        // remove the attachment reference from this entry
+-        if let Some(attachment_id) = self.attachments.remove(name) {
+-            if let Some(mut attachment) = self.database.attachment_mut(attachment_id) {
 -                attachment.entries.retain(|&(entry_id, _)| entry_id != id);
-+                attachment
-+                    .entries
-+                    .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-@@ -463 +552 @@
+-
+-                // if this was the last entry referencing the attachment, remove it from the database
 -                if attachment.entries.is_empty() {
-+                if attachment.entries.is_empty() && !pinned {
-@@ -474,0 +564 @@
-+        let history_index = self.history_index;
-@@ -487,0 +578,4 @@
-+        let pinned = self
-+            .database
-+            .pending_history_attachments
-+            .contains_key(&attachment_id);
-@@ -489 +583,3 @@
+-                    attachment.remove();
+-                }
+-            }
+-        }
+-    }
+-
+-    /// Remove an attachment by id from this entry.
+-    ///
+-    /// If it was the last reference to the attachment, remove it from the database.
++        if self.attachments.remove(name).is_some() {
++            self.database.reindex_entry_attachments(self.id);
++        }
++    }
++
++    /// Remove all names for one payload from this version. Shared historical
++    /// and pending owners retain the payload.
+@@ -474,21 +567,4 @@
+-        let id = self.id;
+-
+-        // remove the attachment reference from this entry
+-        let mut names_to_remove = Vec::new();
+-        for (name, &att_id) in &self.attachments {
+-            if att_id == attachment_id {
+-                names_to_remove.push(name.clone());
+-            }
+-        }
+-
+-        for name in names_to_remove {
+-            self.attachments.remove(&name);
+-        }
+-
+-        if let Some(mut attachment) = self.database.attachment_mut(attachment_id) {
 -            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
-+            attachment
-+                .entries
-+                .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-@@ -492 +588 @@
+-
+-            // if this was the last entry referencing the attachment, remove it from the database
 -            if attachment.entries.is_empty() {
-+            if attachment.entries.is_empty() && !pinned {
-@@ -506,3 +602,5 @@
+-                attachment.remove();
+-            }
++        let before = self.attachments.len();
++        self.attachments.retain(|_, id| *id != attachment_id);
++        if self.attachments.len() != before {
++            self.database.reindex_entry_attachments(self.id);
+@@ -501 +577 @@
+-        let history_index = self.history_index;
++        let history_path = self.history_path.clone();
+@@ -506,3 +582,5 @@
 -                custom_icon.entries.retain(|&(entry_id, entry_history_index)| {
 -                    !(entry_id == id && entry_history_index == history_index)
 -                });
 +                custom_icon
 +                    .entries
-+                    .retain(|&(entry_id, entry_history_index)| {
-+                        !(entry_id == id && entry_history_index == history_index)
++                    .retain(|(entry_id, entry_history_path)| {
++                        !(*entry_id == id && entry_history_path == &history_path)
 +                    });
-@@ -512,0 +611 @@
+@@ -512,0 +591 @@
 +        self.builtin_icon = None;
-@@ -521,2 +620,9 @@
+@@ -521,2 +600,9 @@
 -    /// Set a custom icon for this entry by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    /// Set a custom icon override, retaining the raw built-in IconID.
@@ -953,7 +1212,13 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            return Err(CustomIconNotFoundError(custom_icon_id));
 +        }
 +        let builtin_icon = self.icon_builtin();
-@@ -536 +642,13 @@
+@@ -526 +612 @@
+-        let history_index = self.history_index;
++        let history_path = self.history_path.clone();
+@@ -533 +619 @@
+-        custom_icon.entries.insert((id, history_index));
++        custom_icon.entries.insert((id, history_path));
+@@ -536 +622,13 @@
 -
 +        self.builtin_icon = builtin_icon;
 +
@@ -968,73 +1233,129 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +    ) -> Result<(), CustomIconNotFoundError> {
 +        self.set_icon_custom(custom_icon_id)?;
 +        self.builtin_icon = builtin_icon;
-@@ -542,0 +661 @@
+@@ -542,0 +641 @@
 +        let builtin_icon = self.icon_builtin();
-@@ -562,0 +682 @@
+@@ -548 +647 @@
+-        let history_index = self.history_index;
++        let history_path = self.history_path.clone();
+@@ -554 +653 @@
+-                entries: vec![(id, history_index)].into_iter().collect(),
++                entries: vec![(id, history_path)].into_iter().collect(),
+@@ -562,0 +662 @@
 +        self.builtin_icon = builtin_icon;
-@@ -626 +746,7 @@
+@@ -580,0 +681,3 @@
++        if !self.history_path.is_empty() {
++            return EntryMut::new(self.database, self.id).move_to(group_id);
++        }
+@@ -605 +708,2 @@
+-    /// Remove this entry from the database, including all its attachments.
++    /// Remove the current owner and its complete history from the database.
++    /// Shared and pending resource owners remain; standalone icon data remains.
+@@ -607 +711 @@
+-    pub fn remove(mut self) {
++    pub fn remove(self) {
+@@ -609,23 +713,10 @@
+-
+-        // remove this entry's back-reference from its custom icon (if any)
+-        self.set_icon_none();
+-
+-        // also remove back-references for any historical versions that have a custom icon
+-        let history_len = self.history.as_ref().map_or(0, |h| h.entries.len());
+-        for i in 0..history_len {
+-            if let Some(mut hist_entry) = self.historical(i) {
+-                hist_entry.set_icon_none();
+-            }
+-        }
+-
+-        // remove references to this entry from attachments
+-        self.foreach_attachment_mut(|mut attachment| {
+-            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
+-
+-            // if this was the last entry referencing the attachment, remove it from the database
 -            if attachment.entries.is_empty() {
-+            let attachment_id = attachment.id();
-+            let leased = attachment
-+                .as_ref()
-+                .database()
-+                .pending_history_attachments
-+                .contains_key(&attachment_id);
-+            if attachment.entries.is_empty() && !leased {
-@@ -631 +757,5 @@
+-                attachment.remove();
+-            }
+-        });
+-
 -        let entry = self.database.entries.remove(&self.id).expect("Entry not found");
++        // Refresh this owner's complete tree first, including directly assigned
++        // nested history. Then erase only its paths and collect released binaries.
++        self.database.reindex_entry_attachments(id);
++
 +        let entry = self
 +            .database
 +            .entries
 +            .remove(&self.id)
 +            .expect("Entry not found");
-@@ -664 +794,5 @@
++        self.database.reindex_entry_attachments(id);
+@@ -663,10 +754,2 @@
+-        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
-+        let entry = self
-+            .database
-+            .entries
-+            .get(&self.id)
-+            .expect("Entry not found");
-@@ -680 +814,5 @@
+-
+-        if let Some(n) = self.history_index {
+-            // UNWRAP safety: history existence checked on EntryMut creation
+-            #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+-            &entry.history.as_ref().unwrap().entries[n]
+-        } else {
+-            entry
+-        }
++        entry_at_path(self.database, self.id, &self.history_path)
++            .expect("Entry path has a live owner")
+@@ -679,10 +762,2 @@
+-        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get_mut(&self.id).expect("Entry not found");
-+        let entry = self
-+            .database
-+            .entries
-+            .get_mut(&self.id)
-+            .expect("Entry not found");
-@@ -698,0 +837,2 @@
+-
+-        if let Some(n) = self.history_index {
+-            // UNWRAP safety: history existence checked on EntryMut creation
+-            #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+-            &mut entry.history.as_mut().unwrap().entries[n]
+-        } else {
+-            entry
+-        }
++        entry_at_path_mut(self.database, self.id, &self.history_path)
++            .expect("Entry path has a live owner")
+@@ -698,0 +774,2 @@
 +    retained_attachments: Vec<AttachmentId>,
 +    retained_icon: Option<CustomIconId>,
-@@ -758 +898,5 @@
+@@ -707 +784 @@
+-            history_index: None,
++            history_path: Vec::new(),
+@@ -758 +835,5 @@
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -781 +925,4 @@
+@@ -781 +862,4 @@
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -789,0 +937 @@
+@@ -789,0 +874 @@
 +        let builtin_icon = self.icon_builtin();
-@@ -809,0 +958 @@
+@@ -795 +880 @@
+-        let history_index = self.as_mut().history_index;
++        let history_path = Vec::new();
+@@ -801 +886 @@
+-                entries: vec![(id, history_index)].into_iter().collect(),
++                entries: vec![(id, history_path)].into_iter().collect(),
+@@ -809,0 +895 @@
 +        self.builtin_icon = builtin_icon;
-@@ -820 +969,4 @@
+@@ -820 +906,4 @@
 -        self.database.entries.get(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found")
-@@ -827 +979,4 @@
+@@ -827 +916,4 @@
 -        self.database.entries.get_mut(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found")
-@@ -838,0 +994,47 @@
+@@ -838,0 +931,47 @@
 +        }
 +        for attachment_id in &self.retained_attachments {
 +            if let Some(count) = self
@@ -1082,7 +1403,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +            self.database
 +                .attachments
 +                .retain(|id, _| !released.contains(id) || owned.contains(id));
-@@ -875 +1077,7 @@
+@@ -875 +1014,7 @@
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1091,25 +1412,25 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -879 +1087,4 @@
+@@ -879 +1024,4 @@
 -        assert_eq!(db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(), "Entry 1");
 +        assert_eq!(
 +            db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(),
 +            "Entry 1"
 +        );
-@@ -885 +1096,4 @@
+@@ -885 +1033,4 @@
 -                crate::db::Value::unprotected(format!("modified_{}", e.get(fields::USERNAME).unwrap())),
 +                crate::db::Value::unprotected(format!(
 +                    "modified_{}",
 +                    e.get(fields::USERNAME).unwrap()
 +                )),
-@@ -888 +1102,4 @@
+@@ -888 +1039,4 @@
 -            e.add_attachment("Attachment 1", Value::protected(b"Attachment data".to_vec()));
 +            e.add_attachment(
 +                "Attachment 1",
 +                Value::protected(b"Attachment data".to_vec()),
 +            );
-@@ -894 +1111,7 @@
+@@ -894 +1048,7 @@
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1118,7 +1439,7 @@ diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -927 +1150,213 @@
+@@ -927 +1087,213 @@
 -}
 +
 +    #[test]
@@ -1506,6 +1827,9 @@ diff --git a/src/db/types/group.rs b/src/db/types/group.rs
 diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 --- a/src/db/types/icon.rs
 +++ b/src/db/types/icon.rs
+@@ -58 +58 @@
+-    pub(crate) entries: HashSet<(EntryId, Option<usize>)>,
++    pub(crate) entries: HashSet<(EntryId, Vec<usize>)>,
 @@ -74,0 +75,22 @@
 +    }
 +}
@@ -1529,7 +1853,38 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 +            data,
 +        });
 +        CustomIconMut::new(self, id)
-@@ -205,2 +227,9 @@
+@@ -114,2 +136,2 @@
+-        self.entries.iter().filter_map(move |&(id, history_index)| {
+-            if !include_historical && history_index.is_some() {
++        self.entries.iter().filter_map(move |(id, history_path)| {
++            if !include_historical && !history_path.is_empty() {
+@@ -118,2 +140,2 @@
+-
+-            Some(EntryRef::new_historical(self.database, id, history_index))
++            EntryRef::new_historical_path(self.database, *id, history_path.clone())
++                .filter(|entry| entry.icon == Some(Icon::Custom(self.id)))
+@@ -184,3 +206,4 @@
+-        let entries: Vec<(EntryId, Option<usize>)> = self.entries.iter().copied().collect();
+-        for (id, history_index) in entries {
+-            if !include_historical && history_index.is_some() {
++        let icon_id = self.id;
++        let entries: Vec<_> = self.entries.iter().cloned().collect();
++        for (id, history_path) in entries {
++            if !include_historical && !history_path.is_empty() {
+@@ -189,2 +212,10 @@
+-
+-            f(EntryMut::new_historical(self.database, id, history_index));
++            // A previous callback can remove or shift another stored version.
++            // Resolve and check each real owner before constructing its handle.
++            let matches = EntryRef::new_historical_path(self.database, id, history_path.clone())
++                .is_some_and(|entry| entry.icon == Some(Icon::Custom(icon_id)));
++            if matches {
++                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path) {
++                    f(entry);
++                }
++                self.database.reindex_entry_attachments(id);
++            }
+@@ -205,2 +236,9 @@
 -    /// Remove this custom icon from the database, and all references to it
 -    pub fn remove(mut self) {
 +    /// Remove this custom icon and its stored references. A pending tracked
@@ -1541,7 +1896,7 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 +    /// Remove a custom icon atomically, refusing pending history owners before
 +    /// changing stored entries, groups, fallbacks or the icon pool.
 +    pub fn try_remove(self) -> Result<(), CustomIconPendingHistoryError> {
-@@ -208,11 +237,16 @@
+@@ -208,11 +246,16 @@
 -
 -        self.foreach_entry_mut(
 -            |mut entry| {
@@ -1569,16 +1924,16 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 +            }
 +        }
 +        for group in self.database.groups.values_mut() {
-@@ -220,3 +254,3 @@
+@@ -220,3 +263,3 @@
 -                group.icon = None;
 -            }
 -        });
 +                group.icon = group.builtin_icon.take().map(Icon::BuiltIn);
 +            }
 +        }
-@@ -224,0 +259 @@
+@@ -224,0 +268 @@
 +        Ok(())
-@@ -253,0 +289,5 @@
+@@ -253,0 +298,5 @@
 +
 +/// A not-yet-appended tracked snapshot still owns this custom icon.
 +#[derive(Error, Debug)]
@@ -1929,7 +2284,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_icons: HashMap<CustomIconId, usize>,
 +
-@@ -63,0 +390,91 @@
+@@ -63,0 +390,105 @@
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -1967,12 +2322,26 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    (data.is_protected(), Sha256::digest(data.get()).into())
 +}
 +
-+fn collect_entry_attachment_ids(entry: &Entry, ids: &mut std::collections::HashSet<AttachmentId>) {
-+    ids.extend(entry.attachments.values().copied());
-+    if let Some(history) = &entry.history {
-+        for historical in &history.entries {
-+            collect_entry_attachment_ids(historical, ids);
++// Traverse stored current and nested historical bodies without flattening them
++// or recursively walking the call stack. Paths identify the actual owner body.
++fn entry_versions(entry: &Entry) -> impl Iterator<Item = (Vec<usize>, &Entry)> {
++    let mut pending = vec![(Vec::new(), entry)];
++    std::iter::from_fn(move || {
++        let (path, entry) = pending.pop()?;
++        if let Some(history) = &entry.history {
++            for (index, historical) in history.entries.iter().enumerate().rev() {
++                let mut child = path.clone();
++                child.push(index);
++                pending.push((child, historical));
++            }
 +        }
++        Some((path, entry))
++    })
++}
++
++fn collect_entry_attachment_ids(entry: &Entry, ids: &mut std::collections::HashSet<AttachmentId>) {
++    for (_, version) in entry_versions(entry) {
++        ids.extend(version.attachments.values().copied());
 +    }
 +}
 +
@@ -2021,7 +2390,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -64,0 +482,502 @@
+@@ -64,0 +496,513 @@
 +    /// Whether an unfinished history or merge operation owns resource leases.
 +    /// These owners are in memory and are not part of persisted entry history.
 +    pub fn has_pending_history(&self) -> bool {
@@ -2057,15 +2426,25 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            return Err("Import cannot overlap resource history leases");
 +        }
 +        for entry in source.entries.values() {
-+            for version in
-+                std::iter::once(entry).chain(entry.history.iter().flat_map(|h| h.entries.iter()))
-+            {
++            for (_, version) in entry_versions(entry) {
 +                if version
 +                    .attachments
 +                    .values()
 +                    .any(|id| !source.attachments.contains_key(id))
 +                {
 +                    return Err("Import binary is missing");
++                }
++                if let Some(Icon::Custom(id)) = version.icon {
++                    if !source.custom_icons.contains_key(&id) {
++                        return Err("Import custom icon is missing");
++                    }
++                }
++            }
++        }
++        for group in source.groups.values() {
++            if let Some(Icon::Custom(id)) = group.icon {
++                if !source.custom_icons.contains_key(&id) {
++                    return Err("Import custom icon is missing");
 +                }
 +            }
 +        }
@@ -2228,6 +2607,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            .ok_or("Import target is missing")?
 +            .groups
 +            .insert(root);
++        self.rebuild_attachment_references();
 +        Ok(root)
 +    }
 +
@@ -2524,62 +2904,76 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +1011,2 @@
+@@ -91,0 +1036,2 @@
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -109,0 +1031,2 @@
+@@ -109,0 +1056,2 @@
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -141,0 +1065,345 @@
+@@ -141,0 +1090,356 @@
 +    }
 +
 +    /// Rebuild one entry's attachment/custom-icon reverse references and collect
 +    /// only attachments with no entry or in-flight history owner.
 +    pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
-+        let mut desired: HashMap<AttachmentId, Vec<Option<usize>>> = HashMap::new();
-+        let mut desired_icons: HashMap<CustomIconId, Vec<Option<usize>>> = HashMap::new();
++        let mut desired: HashMap<AttachmentId, Vec<Vec<usize>>> = HashMap::new();
++        let mut desired_icons: HashMap<CustomIconId, Vec<Vec<usize>>> = HashMap::new();
 +        if let Some(entry) = self.entries.get(&id) {
-+            for attachment_id in entry.attachments.values() {
-+                desired.entry(*attachment_id).or_default().push(None);
-+            }
-+            if let Some(Icon::Custom(icon_id)) = &entry.icon {
-+                desired_icons.entry(*icon_id).or_default().push(None);
-+            }
-+            if let Some(history) = &entry.history {
-+                for (index, historical) in history.entries.iter().enumerate() {
-+                    for attachment_id in historical.attachments.values() {
-+                        desired.entry(*attachment_id).or_default().push(Some(index));
-+                    }
-+                    if let Some(Icon::Custom(icon_id)) = &historical.icon {
-+                        desired_icons.entry(*icon_id).or_default().push(Some(index));
-+                    }
++            for (path, version) in entry_versions(entry) {
++                for attachment_id in version.attachments.values() {
++                    desired.entry(*attachment_id).or_default().push(path.clone());
++                }
++                if let Some(Icon::Custom(icon_id)) = &version.icon {
++                    desired_icons.entry(*icon_id).or_default().push(path);
 +                }
 +            }
 +        }
-+        // A new snapshot shifts every historical index, while retention can
-+        // remove owners or shift them back. Preserve other entry/group owners
-+        // and icon payloads, including currently unreferenced pool objects.
++        // Snapshot insertion and retention shift complete paths. Preserve other
++        // owners, group references and every standalone custom-icon pool object.
 +        for (icon_id, icon) in &mut self.custom_icons {
-+            icon.entries.retain(|&(entry_id, _)| entry_id != id);
-+            if let Some(indices) = desired_icons.get(icon_id) {
-+                for index in indices {
-+                    icon.entries.insert((id, *index));
++            icon.entries.retain(|(entry_id, _)| *entry_id != id);
++            if let Some(paths) = desired_icons.get(icon_id) {
++                for path in paths {
++                    icon.entries.insert((id, path.clone()));
 +                }
 +            }
 +        }
 +        let mut affected: std::collections::HashSet<_> = desired.keys().copied().collect();
 +        for (attachment_id, attachment) in &mut self.attachments {
-+            if attachment
-+                .entries
-+                .iter()
-+                .any(|&(entry_id, _)| entry_id == id)
-+            {
++            if attachment.entries.iter().any(|(entry_id, _)| *entry_id == id) {
 +                affected.insert(*attachment_id);
 +            }
-+            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
-+            if let Some(indices) = desired.get(attachment_id) {
-+                for index in indices {
-+                    attachment.entries.insert((id, *index));
++            attachment.entries.retain(|(entry_id, _)| *entry_id != id);
++            if let Some(paths) = desired.get(attachment_id) {
++                for path in paths {
++                    attachment.entries.insert((id, path.clone()));
++                }
++            }
++        }
++        // A different owner may have directly assigned nested history without
++        // reindexing it. Recover actual owners before collecting any payload
++        // that now appears unowned, rather than trusting an incomplete index.
++        let unowned: std::collections::HashSet<_> = affected
++            .iter()
++            .copied()
++            .filter(|id| {
++                !self.pending_history_attachments.contains_key(id)
++                    && self
++                        .attachments
++                        .get(id)
++                        .is_some_and(|item| item.entries.is_empty())
++            })
++            .collect();
++        if !unowned.is_empty() {
++            for (owner, entry) in &self.entries {
++                for (path, version) in entry_versions(entry) {
++                    for attachment_id in version.attachments.values() {
++                        if unowned.contains(attachment_id) {
++                            if let Some(attachment) = self.attachments.get_mut(attachment_id) {
++                                attachment.entries.insert((*owner, path.clone()));
++                            }
++                        }
++                    }
 +                }
 +            }
 +        }
@@ -2600,37 +2994,34 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        });
 +    }
 +
-+    /// Reconstruct attachment/custom-icon ownership without deleting orphan data.
++    /// Reconstruct actual current/nested history and group ownership without
++    /// deleting orphan data or altering any stored body, metadata or order.
 +    pub fn rebuild_attachment_references(&mut self) {
 +        for attachment in self.attachments.values_mut() {
 +            attachment.entries.clear();
 +        }
 +        for icon in self.custom_icons.values_mut() {
 +            icon.entries.clear();
++            icon.groups.clear();
 +        }
 +        for (id, entry) in &self.entries {
-+            for attachment_id in entry.attachments.values() {
-+                if let Some(attachment) = self.attachments.get_mut(attachment_id) {
-+                    attachment.entries.insert((*id, None));
++            for (path, version) in entry_versions(entry) {
++                for attachment_id in version.attachments.values() {
++                    if let Some(attachment) = self.attachments.get_mut(attachment_id) {
++                        attachment.entries.insert((*id, path.clone()));
++                    }
++                }
++                if let Some(Icon::Custom(icon_id)) = &version.icon {
++                    if let Some(icon) = self.custom_icons.get_mut(icon_id) {
++                        icon.entries.insert((*id, path));
++                    }
 +                }
 +            }
-+            if let Some(Icon::Custom(icon_id)) = &entry.icon {
++        }
++        for (id, group) in &self.groups {
++            if let Some(Icon::Custom(icon_id)) = &group.icon {
 +                if let Some(icon) = self.custom_icons.get_mut(icon_id) {
-+                    icon.entries.insert((*id, None));
-+                }
-+            }
-+            if let Some(history) = &entry.history {
-+                for (index, historical) in history.entries.iter().enumerate() {
-+                    for attachment_id in historical.attachments.values() {
-+                        if let Some(attachment) = self.attachments.get_mut(attachment_id) {
-+                            attachment.entries.insert((*id, Some(index)));
-+                        }
-+                    }
-+                    if let Some(Icon::Custom(icon_id)) = &historical.icon {
-+                        if let Some(icon) = self.custom_icons.get_mut(icon_id) {
-+                            icon.entries.insert((*id, Some(index)));
-+                        }
-+                    }
++                    icon.groups.insert(*id);
 +                }
 +            }
 +        }
@@ -2876,7 +3267,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            map.insert(id, dest_id);
 +        }
 +        map
-@@ -266,0 +1535,95 @@
+@@ -266,0 +1571,75 @@
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -2897,15 +3288,10 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        if !self.groups.contains_key(&source.parent) {
 +            return Err("Entry parent is missing");
 +        }
-+        let versions = std::iter::once(source).chain(
-+            source
-+                .history
-+                .as_ref()
-+                .into_iter()
-+                .flat_map(|history| history.entries.iter())
-+                .filter(|_| copy_history),
-+        );
-+        for entry in versions {
++        for (path, entry) in entry_versions(source) {
++            if !copy_history && !path.is_empty() {
++                break;
++            }
 +            if entry
 +                .attachments
 +                .values()
@@ -2939,30 +3325,15 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        duplicate.times.last_access = Some(now);
 +        duplicate.times.location_changed = Some(now);
 +        if copy_history {
-+            if let Some(history) = &mut duplicate.history {
-+                for version in &mut history.entries {
-+                    version.id = id;
-+                    version.history = None;
++            let mut pending = vec![&mut duplicate];
++            while let Some(version) = pending.pop() {
++                version.id = id;
++                if let Some(history) = &mut version.history {
++                    pending.extend(history.entries.iter_mut());
 +                }
 +            }
 +        } else {
 +            duplicate.history = Some(History::default());
-+        }
-+        let versions = std::iter::once((None, &duplicate)).chain(
-+            duplicate
-+                .history
-+                .as_ref()
-+                .into_iter()
-+                .flat_map(|history| history.entries.iter().enumerate())
-+                .map(|(index, entry)| (Some(index), entry)),
-+        );
-+        for (index, entry) in versions {
-+            if let Some(Icon::Custom(icon_id)) = entry.icon {
-+                // Validated above; no mutation can remove a resource here.
-+                if let Some(icon) = self.custom_icons.get_mut(&icon_id) {
-+                    icon.entries.insert((id, index));
-+                }
-+            }
 +        }
 +        if let Some(parent) = self.groups.get_mut(&duplicate.parent) {
 +            parent.entries.insert(id);
@@ -2972,7 +3343,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1650,21 @@
+@@ -286,0 +1666,21 @@
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -2994,7 +3365,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        parent.groups = next;
 +        Ok(())
 +    }
-@@ -287,0 +1672,349 @@
+@@ -287,0 +1688,349 @@
 +
 +fn remap_import_references(text: &str, ids: &HashMap<Uuid, Uuid>) -> zeroize::Zeroizing<String> {
 +    let mut output = zeroize::Zeroizing::new(String::new());
@@ -3386,15 +3757,24 @@ diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
 +            target.history = Some(crate::db::History {
 +                entries: Vec::new(),
 +            });
-@@ -163 +186 @@
+@@ -135 +158 @@
+-                he.history = None; // history entries cannot have their own history
++                he.history = None; // Nested history is supplied by this version's XML below.
+@@ -141 +164,4 @@
+-                let historical = EntryMut::new_historical(target.database_mut(), id, Some(i));
++                // Resolve relative to this actual owner/path, not the snapshot
++                // UUID or a top-level index. Nested historical UUIDs may differ.
++                #[allow(clippy::expect_used)] // The slot was appended immediately above.
++                let historical = target.historical(i).expect("Historical slot was appended");
+@@ -163 +189 @@
 -            Some(crate::db::Icon::Custom(cid)) => (None, Some(UUID(cid.uuid()))),
 +            Some(crate::db::Icon::Custom(cid)) => (db.icon_builtin(), Some(UUID(cid.uuid()))),
-@@ -272,2 +295,2 @@
+@@ -272,2 +298,2 @@
 -        rename = "$value",
 -        with = "cs_opt_string",
 +        rename = "$text",
 +        deserialize_with = "deserialize_field_text",
-@@ -276,0 +300,9 @@
+@@ -276,0 +303,9 @@
 +}
 +
 +// A dedicated text field owns whitespace too; optional metadata's trim rule
@@ -3404,21 +3784,21 @@ diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
 +    D: serde::Deserializer<'de>,
 +{
 +    String::deserialize(deserializer).map(Some)
-@@ -328 +360,5 @@
+@@ -328 +363,5 @@
 -    #[serde(default, with = "cs_opt_fromstr", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_fromstr",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -331 +367,5 @@
+@@ -331 +370,5 @@
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -423,0 +464,43 @@
+@@ -423,0 +467,43 @@
 +    fn secpivot_string_values_keep_whitespace_without_changing_optional_metadata() {
 +        for value in [
 +            " ",
@@ -3462,23 +3842,23 @@ diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
 +    }
 +
 +    #[test]
-@@ -440 +523,2 @@
+@@ -440 +526,2 @@
 -        let deserialized_protected: Test<StringField> = quick_xml::de::from_str(xml_protected).unwrap();
 +        let deserialized_protected: Test<StringField> =
 +            quick_xml::de::from_str(xml_protected).unwrap();
-@@ -442 +526,4 @@
+@@ -442 +529,4 @@
 -        assert_eq!(deserialized_protected.0.value.value.unwrap(), "cGFzc3dvcmQ=");
 +        assert_eq!(
 +            deserialized_protected.0.value.value.unwrap(),
 +            "cGFzc3dvcmQ="
 +        );
-@@ -574 +661,4 @@
+@@ -574 +664,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -577,2 +667,8 @@
+@@ -577,2 +670,8 @@
 -        assert_eq!(deserialized.0.foreground_color.unwrap().to_string(), "#FF0000");
 -        assert_eq!(deserialized.0.background_color.unwrap().to_string(), "#00FF00");
 +        assert_eq!(
@@ -3489,7 +3869,7 @@ diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
 +            deserialized.0.background_color.unwrap().to_string(),
 +            "#00FF00"
 +        );
-@@ -584 +680,5 @@
+@@ -584 +683,5 @@
 -            deserialized.0.string_fields[0].value.value.as_ref().unwrap(),
 +            deserialized.0.string_fields[0]
 +                .value
@@ -4135,25 +4515,60 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +            &custom_icons,
 +            inner_decryptor,
 +        )?;
-@@ -159,0 +449 @@
-+        db.rebuild_attachment_references();
-@@ -183,3 +473,6 @@
+@@ -160,45 +449 @@
+-
+-        // Re-populate CustomIcon back-reference sets.
+-        //
+-        // The XML parser creates CustomIcon values with empty `entries` and `groups` sets
+-        // because icon data and entry/group data live in separate parts of the XML file.
+-        // We perform a single pass here to reconstruct all back-references from the icon
+-        // fields that were already set on each entry and group during xml_to_db_handle.
+-        let entry_ids: Vec<crate::db::EntryId> = db.entries.keys().copied().collect();
+-        for entry_id in entry_ids {
+-            // current version
+-            if let Some(crate::db::Icon::Custom(icon_id)) =
+-                db.entries.get(&entry_id).and_then(|e| e.icon.as_ref())
+-            {
+-                if let Some(icon) = db.custom_icons.get_mut(icon_id) {
+-                    icon.entries.insert((entry_id, None));
+-                }
+-            }
+-
+-            // historical versions
+-            if let Some(entry) = db.entries.get(&entry_id) {
+-                let history_len = entry.history.as_ref().map_or(0, |h| h.entries.len());
+-
+-                for i in 0..history_len {
 -                    #[allow(clippy::indexing_slicing)] // We just checked that the index is in bounds
 -                    if let Some(crate::db::Icon::Custom(icon_id)) =
 -                        entry.history.as_ref().and_then(|h| h.entries[i].icon.as_ref())
-+                    #[allow(clippy::indexing_slicing)]
-+                    // We just checked that the index is in bounds
-+                    if let Some(crate::db::Icon::Custom(icon_id)) = entry
-+                        .history
-+                        .as_ref()
-+                        .and_then(|h| h.entries[i].icon.as_ref())
-@@ -211 +504,4 @@
+-                    {
+-                        if let Some(icon) = db.custom_icons.get_mut(icon_id) {
+-                            icon.entries.insert((entry_id, Some(i)));
+-                        }
+-                    }
+-                }
+-            }
+-        }
+-
+-        let group_ids: Vec<crate::db::GroupId> = db.groups.keys().copied().collect();
+-        for group_id in group_ids {
+-            if let Some(crate::db::Icon::Custom(icon_id)) =
+-                db.groups.get(&group_id).and_then(|g| g.icon.as_ref())
+-            {
+-                if let Some(icon) = db.custom_icons.get_mut(icon_id) {
+-                    icon.groups.insert(group_id);
+-                }
+-            }
+-        }
++        db.rebuild_attachment_references();
+@@ -211 +456,4 @@
 -    fn db_to_xml(db: &crate::db::Database, inner_cipher: &mut dyn Cipher) -> Result<Self, CryptographyError> {
 +    fn db_to_xml(
 +        db: &crate::db::Database,
 +        inner_cipher: &mut dyn Cipher,
 +    ) -> Result<Self, CryptographyError> {
-@@ -307,0 +604,163 @@
+@@ -307,0 +556,163 @@
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_tag_storage_refuses_every_lossy_case_in_modeled_and_nested_locations() {
@@ -4317,7 +4732,7 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +        assert!(db.export_plain_xml().is_err());
 +        assert_eq!(db, before);
 +    }
-@@ -312,0 +772,117 @@
+@@ -312,0 +724,117 @@
 +
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
@@ -4435,30 +4850,30 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +        let entry = root.entries().next().unwrap();
 +        assert_eq!(entry.get("Reference"), Some("synthetic\nline\ntail"));
 +    }
-@@ -320 +896,4 @@
+@@ -320 +848,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -327 +906,2 @@
+@@ -327 +858,2 @@
 -            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +            0x0e, 0x0f,
-@@ -338 +918,2 @@
+@@ -338 +870,2 @@
 -                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                    .unwrap(),
-@@ -342 +923,2 @@
+@@ -342 +875,2 @@
 -        let serialized = quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
 +        let serialized =
 +            quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
-@@ -373 +955,3 @@
+@@ -373 +907,3 @@
 -        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
 +        let mut cipher = crate::config::InnerCipherConfig::Plain
 +            .get_cipher(&[])
 +            .unwrap();
-@@ -376 +960,2 @@
+@@ -376 +912,2 @@
 -        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects).unwrap();
 +        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
 +            .unwrap();

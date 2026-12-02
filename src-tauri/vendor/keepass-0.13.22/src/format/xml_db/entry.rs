@@ -155,13 +155,16 @@ impl Entry {
                 let id = EntryId::from_uuid(e.uuid.0);
 
                 let mut he = crate::db::Entry::with_id(id, target.parent);
-                he.history = None; // history entries cannot have their own history
+                he.history = None; // Nested history is supplied by this version's XML below.
 
                 if let Some(h) = target.history.as_mut() {
                     h.entries.push(he);
                 }
 
-                let historical = EntryMut::new_historical(target.database_mut(), id, Some(i));
+                // Resolve relative to this actual owner/path, not the snapshot
+                // UUID or a top-level index. Nested historical UUIDs may differ.
+                #[allow(clippy::expect_used)] // The slot was appended immediately above.
+                let historical = target.historical(i).expect("Historical slot was appended");
                 e.xml_to_db_handle(historical, attachments, custom_icons, inner_decryptor)?;
             }
         }

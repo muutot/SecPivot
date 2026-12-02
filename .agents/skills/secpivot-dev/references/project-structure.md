@@ -1,3 +1,9 @@
+Resource-history196 development (unverified): vendor entry.rs owns checked
+current/nested paths; types/mod.rs rebuilds resource/group owners and preserves
+complete duplicate/import trees; attachment.rs/icon.rs resolve resource callbacks.
+XML entry/mod.rs reconstruct actual nested slots once. Vendor scope is now13
+reviewed files; see docs/RESOURCE-HISTORY-PATHS.md. Verification is delegated.
+
 Icon-history195 development (unverified): vendor entry.rs owns snapshot icon
 leases; types/mod.rs owns their counted map and existing operation gates; icon.rs
 owns atomic try_remove refusal. vault/custom_icons.rs refuses catalogs during a

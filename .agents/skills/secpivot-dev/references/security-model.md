@@ -1,3 +1,10 @@
+Resource-history196 development (unverified): checked complete paths identify
+actual current/nested owners; stale callback paths are rechecked before use.
+Shared/pending resource retention and raw builtin fallbacks remain independent;
+explicit attachment removal refuses a live lease. No secret field reads or new
+I/O occur in ownership rebuilding. See docs/RESOURCE-HISTORY-PATHS.md; assembled
+evidence, arbitrary-depth codecs and complete CPU/heap limits remain open.
+
 Icon-history195 development (unverified): pending custom-icon snapshots retain
 native pool objects until their own guard finishes. Explicit removal refuses
 before fallback/owner mutation; first-party catalogs reject active leases before

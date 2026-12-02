@@ -47,9 +47,8 @@ impl std::fmt::Display for AttachmentId {
 pub struct Attachment {
     pub(crate) id: AttachmentId,
 
-    /// The entries that reference this attachment, along with the history index of the entry
-    /// version that references it (if applicable).
-    pub(crate) entries: HashSet<(EntryId, Option<usize>)>,
+    /// Current owner and the complete nested history path (empty for current).
+    pub(crate) entries: HashSet<(EntryId, Vec<usize>)>,
 
     /// The binary data of the attachment.
     pub data: Value<Vec<u8>>,
@@ -98,12 +97,12 @@ impl AttachmentRef<'_> {
     /// attachment. If `include_historical` is true, also returns old versions of entries that
     /// reference this attachment, even if they have been modified to no longer reference it.
     pub fn entries(&self, include_historical: bool) -> impl Iterator<Item = EntryRef<'_>> {
-        self.entries.iter().filter_map(move |&(id, history_index)| {
-            if !include_historical && history_index.is_some() {
+        self.entries.iter().filter_map(move |(id, history_path)| {
+            if !include_historical && !history_path.is_empty() {
                 return None;
             }
-
-            Some(EntryRef::new_historical(self.database, id, history_index))
+            EntryRef::new_historical_path(self.database, *id, history_path.clone())
+                .filter(|entry| entry.attachments.values().any(|id| *id == self.id))
         })
     }
 }
@@ -160,36 +159,39 @@ impl AttachmentMut<'_> {
     where
         F: FnMut(EntryMut<'_>),
     {
-        let entries: Vec<(EntryId, Option<usize>)> = self.entries.iter().copied().collect();
-        for (id, history_index) in entries {
-            if !include_historical && history_index.is_some() {
+        let attachment_id = self.id;
+        let entries: Vec<_> = self.entries.iter().cloned().collect();
+        for (id, history_path) in entries {
+            if !include_historical && !history_path.is_empty() {
                 continue;
             }
-
-            f(EntryMut::new_historical(self.database, id, history_index));
+            let matches = EntryRef::new_historical_path(self.database, id, history_path.clone())
+                .is_some_and(|entry| entry.attachments.values().any(|id| *id == attachment_id));
+            if matches {
+                if let Some(entry) = EntryMut::new_historical_path(self.database, id, history_path) {
+                    f(entry);
+                }
+                self.database.reindex_entry_attachments(id);
+            }
         }
     }
 
-    /// Remove this attachment from the database, and all references to it
-    pub fn remove(mut self) {
+    /// Remove this attachment and all stored references. A pending tracked
+    /// snapshot or prepared merge retains the payload until its guard ends.
+    pub fn remove(self) {
         let id = self.id;
-
-        self.foreach_entry_mut(
-            |mut entry| {
-                let mut attachments_to_remove = Vec::new();
-                for (name, attachment_id) in &entry.attachments {
-                    if *attachment_id == id {
-                        attachments_to_remove.push(name.clone());
-                    }
-                }
-
-                for name in attachments_to_remove {
-                    entry.attachments.remove(&name);
-                }
-            },
-            true,
-        );
-
+        if self.database.pending_history_attachments.contains_key(&id) {
+            return;
+        }
+        // Explicit removal visits actual records even if a caller directly
+        // rebuilt history without refreshing the reverse index first.
+        let mut pending: Vec<_> = self.database.entries.values_mut().collect();
+        while let Some(entry) = pending.pop() {
+            entry.attachments.retain(|_, attachment_id| *attachment_id != id);
+            if let Some(history) = entry.history.as_mut() {
+                pending.extend(history.entries.iter_mut());
+            }
+        }
         self.database.attachments.remove(&self.id);
     }
 }

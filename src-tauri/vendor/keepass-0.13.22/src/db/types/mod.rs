@@ -424,12 +424,26 @@ fn attachment_fingerprint(data: &Value<Vec<u8>>) -> AttachmentFingerprint {
     (data.is_protected(), Sha256::digest(data.get()).into())
 }
 
-fn collect_entry_attachment_ids(entry: &Entry, ids: &mut std::collections::HashSet<AttachmentId>) {
-    ids.extend(entry.attachments.values().copied());
-    if let Some(history) = &entry.history {
-        for historical in &history.entries {
-            collect_entry_attachment_ids(historical, ids);
+// Traverse stored current and nested historical bodies without flattening them
+// or recursively walking the call stack. Paths identify the actual owner body.
+fn entry_versions(entry: &Entry) -> impl Iterator<Item = (Vec<usize>, &Entry)> {
+    let mut pending = vec![(Vec::new(), entry)];
+    std::iter::from_fn(move || {
+        let (path, entry) = pending.pop()?;
+        if let Some(history) = &entry.history {
+            for (index, historical) in history.entries.iter().enumerate().rev() {
+                let mut child = path.clone();
+                child.push(index);
+                pending.push((child, historical));
+            }
         }
+        Some((path, entry))
+    })
+}
+
+fn collect_entry_attachment_ids(entry: &Entry, ids: &mut std::collections::HashSet<AttachmentId>) {
+    for (_, version) in entry_versions(entry) {
+        ids.extend(version.attachments.values().copied());
     }
 }
 
@@ -514,15 +528,25 @@ impl Database {
             return Err("Import cannot overlap resource history leases");
         }
         for entry in source.entries.values() {
-            for version in
-                std::iter::once(entry).chain(entry.history.iter().flat_map(|h| h.entries.iter()))
-            {
+            for (_, version) in entry_versions(entry) {
                 if version
                     .attachments
                     .values()
                     .any(|id| !source.attachments.contains_key(id))
                 {
                     return Err("Import binary is missing");
+                }
+                if let Some(Icon::Custom(id)) = version.icon {
+                    if !source.custom_icons.contains_key(&id) {
+                        return Err("Import custom icon is missing");
+                    }
+                }
+            }
+        }
+        for group in source.groups.values() {
+            if let Some(Icon::Custom(id)) = group.icon {
+                if !source.custom_icons.contains_key(&id) {
+                    return Err("Import custom icon is missing");
                 }
             }
         }
@@ -685,6 +709,7 @@ impl Database {
             .ok_or("Import target is missing")?
             .groups
             .insert(root);
+        self.rebuild_attachment_references();
         Ok(root)
     }
 
@@ -1067,50 +1092,64 @@ impl Database {
     /// Rebuild one entry's attachment/custom-icon reverse references and collect
     /// only attachments with no entry or in-flight history owner.
     pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
-        let mut desired: HashMap<AttachmentId, Vec<Option<usize>>> = HashMap::new();
-        let mut desired_icons: HashMap<CustomIconId, Vec<Option<usize>>> = HashMap::new();
+        let mut desired: HashMap<AttachmentId, Vec<Vec<usize>>> = HashMap::new();
+        let mut desired_icons: HashMap<CustomIconId, Vec<Vec<usize>>> = HashMap::new();
         if let Some(entry) = self.entries.get(&id) {
-            for attachment_id in entry.attachments.values() {
-                desired.entry(*attachment_id).or_default().push(None);
-            }
-            if let Some(Icon::Custom(icon_id)) = &entry.icon {
-                desired_icons.entry(*icon_id).or_default().push(None);
-            }
-            if let Some(history) = &entry.history {
-                for (index, historical) in history.entries.iter().enumerate() {
-                    for attachment_id in historical.attachments.values() {
-                        desired.entry(*attachment_id).or_default().push(Some(index));
-                    }
-                    if let Some(Icon::Custom(icon_id)) = &historical.icon {
-                        desired_icons.entry(*icon_id).or_default().push(Some(index));
-                    }
+            for (path, version) in entry_versions(entry) {
+                for attachment_id in version.attachments.values() {
+                    desired.entry(*attachment_id).or_default().push(path.clone());
+                }
+                if let Some(Icon::Custom(icon_id)) = &version.icon {
+                    desired_icons.entry(*icon_id).or_default().push(path);
                 }
             }
         }
-        // A new snapshot shifts every historical index, while retention can
-        // remove owners or shift them back. Preserve other entry/group owners
-        // and icon payloads, including currently unreferenced pool objects.
+        // Snapshot insertion and retention shift complete paths. Preserve other
+        // owners, group references and every standalone custom-icon pool object.
         for (icon_id, icon) in &mut self.custom_icons {
-            icon.entries.retain(|&(entry_id, _)| entry_id != id);
-            if let Some(indices) = desired_icons.get(icon_id) {
-                for index in indices {
-                    icon.entries.insert((id, *index));
+            icon.entries.retain(|(entry_id, _)| *entry_id != id);
+            if let Some(paths) = desired_icons.get(icon_id) {
+                for path in paths {
+                    icon.entries.insert((id, path.clone()));
                 }
             }
         }
         let mut affected: std::collections::HashSet<_> = desired.keys().copied().collect();
         for (attachment_id, attachment) in &mut self.attachments {
-            if attachment
-                .entries
-                .iter()
-                .any(|&(entry_id, _)| entry_id == id)
-            {
+            if attachment.entries.iter().any(|(entry_id, _)| *entry_id == id) {
                 affected.insert(*attachment_id);
             }
-            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
-            if let Some(indices) = desired.get(attachment_id) {
-                for index in indices {
-                    attachment.entries.insert((id, *index));
+            attachment.entries.retain(|(entry_id, _)| *entry_id != id);
+            if let Some(paths) = desired.get(attachment_id) {
+                for path in paths {
+                    attachment.entries.insert((id, path.clone()));
+                }
+            }
+        }
+        // A different owner may have directly assigned nested history without
+        // reindexing it. Recover actual owners before collecting any payload
+        // that now appears unowned, rather than trusting an incomplete index.
+        let unowned: std::collections::HashSet<_> = affected
+            .iter()
+            .copied()
+            .filter(|id| {
+                !self.pending_history_attachments.contains_key(id)
+                    && self
+                        .attachments
+                        .get(id)
+                        .is_some_and(|item| item.entries.is_empty())
+            })
+            .collect();
+        if !unowned.is_empty() {
+            for (owner, entry) in &self.entries {
+                for (path, version) in entry_versions(entry) {
+                    for attachment_id in version.attachments.values() {
+                        if unowned.contains(attachment_id) {
+                            if let Some(attachment) = self.attachments.get_mut(attachment_id) {
+                                attachment.entries.insert((*owner, path.clone()));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1131,37 +1170,34 @@ impl Database {
         });
     }
 
-    /// Reconstruct attachment/custom-icon ownership without deleting orphan data.
+    /// Reconstruct actual current/nested history and group ownership without
+    /// deleting orphan data or altering any stored body, metadata or order.
     pub fn rebuild_attachment_references(&mut self) {
         for attachment in self.attachments.values_mut() {
             attachment.entries.clear();
         }
         for icon in self.custom_icons.values_mut() {
             icon.entries.clear();
+            icon.groups.clear();
         }
         for (id, entry) in &self.entries {
-            for attachment_id in entry.attachments.values() {
-                if let Some(attachment) = self.attachments.get_mut(attachment_id) {
-                    attachment.entries.insert((*id, None));
+            for (path, version) in entry_versions(entry) {
+                for attachment_id in version.attachments.values() {
+                    if let Some(attachment) = self.attachments.get_mut(attachment_id) {
+                        attachment.entries.insert((*id, path.clone()));
+                    }
+                }
+                if let Some(Icon::Custom(icon_id)) = &version.icon {
+                    if let Some(icon) = self.custom_icons.get_mut(icon_id) {
+                        icon.entries.insert((*id, path));
+                    }
                 }
             }
-            if let Some(Icon::Custom(icon_id)) = &entry.icon {
+        }
+        for (id, group) in &self.groups {
+            if let Some(Icon::Custom(icon_id)) = &group.icon {
                 if let Some(icon) = self.custom_icons.get_mut(icon_id) {
-                    icon.entries.insert((*id, None));
-                }
-            }
-            if let Some(history) = &entry.history {
-                for (index, historical) in history.entries.iter().enumerate() {
-                    for attachment_id in historical.attachments.values() {
-                        if let Some(attachment) = self.attachments.get_mut(attachment_id) {
-                            attachment.entries.insert((*id, Some(index)));
-                        }
-                    }
-                    if let Some(Icon::Custom(icon_id)) = &historical.icon {
-                        if let Some(icon) = self.custom_icons.get_mut(icon_id) {
-                            icon.entries.insert((*id, Some(index)));
-                        }
-                    }
+                    icon.groups.insert(*id);
                 }
             }
         }
@@ -1552,15 +1588,10 @@ impl Database {
         if !self.groups.contains_key(&source.parent) {
             return Err("Entry parent is missing");
         }
-        let versions = std::iter::once(source).chain(
-            source
-                .history
-                .as_ref()
-                .into_iter()
-                .flat_map(|history| history.entries.iter())
-                .filter(|_| copy_history),
-        );
-        for entry in versions {
+        for (path, entry) in entry_versions(source) {
+            if !copy_history && !path.is_empty() {
+                break;
+            }
             if entry
                 .attachments
                 .values()
@@ -1594,30 +1625,15 @@ impl Database {
         duplicate.times.last_access = Some(now);
         duplicate.times.location_changed = Some(now);
         if copy_history {
-            if let Some(history) = &mut duplicate.history {
-                for version in &mut history.entries {
-                    version.id = id;
-                    version.history = None;
+            let mut pending = vec![&mut duplicate];
+            while let Some(version) = pending.pop() {
+                version.id = id;
+                if let Some(history) = &mut version.history {
+                    pending.extend(history.entries.iter_mut());
                 }
             }
         } else {
             duplicate.history = Some(History::default());
-        }
-        let versions = std::iter::once((None, &duplicate)).chain(
-            duplicate
-                .history
-                .as_ref()
-                .into_iter()
-                .flat_map(|history| history.entries.iter().enumerate())
-                .map(|(index, entry)| (Some(index), entry)),
-        );
-        for (index, entry) in versions {
-            if let Some(Icon::Custom(icon_id)) = entry.icon {
-                // Validated above; no mutation can remove a resource here.
-                if let Some(icon) = self.custom_icons.get_mut(&icon_id) {
-                    icon.entries.insert((id, index));
-                }
-            }
         }
         if let Some(parent) = self.groups.get_mut(&duplicate.parent) {
             parent.entries.insert(id);

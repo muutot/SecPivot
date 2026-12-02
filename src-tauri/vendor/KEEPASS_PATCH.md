@@ -37,6 +37,14 @@ Only these upstream files are changed:
   pending. See docs/CUSTOM-ICON-FALLBACK.md.
   Development195 leases snapshot custom icons until append/removal/unwind too.
   Icon leases are counted independently and never collect standalone pool data.
+  Development196 uses complete Vec<usize> history paths in EntryRef/EntryMut,
+  with checked relative historical navigation and owner_id/history_path access.
+  Attachment edits retain aliases and nested owners; whole-owner deletion clears
+  every path. Tracking/moving through historical handles still targets current.
+- `src/db/types/attachment.rs`: development196 stores complete history owner
+  paths, resolves actual owners before iteration/callbacks and reindexes after
+  mutation. Explicit removal refuses pending binary leases and visits actual
+  nested records, preserving unrelated payloads. See docs/RESOURCE-HISTORY-PATHS.md.
 - `src/db/types/group.rs`: after tracked descendant deletion, reuse raw group
   removal for final custom-icon back-reference and Meta UUID cleanup. Every
   removed group/entry still receives its own tombstone, and root refusal remains
@@ -57,6 +65,8 @@ Only these upstream files are changed:
   Development195 adds try_remove with atomic refusal for pending snapshot owners;
   the compatible remove wrapper leaves a leased icon unchanged. Both preserve
   stored fallback/metadata on refusal; see docs/CUSTOM-ICON-HISTORY-LEASES.md.
+  Development196 entry owners use complete nested paths; current-only filtering
+  tests empty paths, and callbacks resolve/check actual records before mutation.
 - `src/db/merge.rs`: merge newer same-parent location time and previous-parent
   provenance independently of content. Relocations and newly created groups keep
   the source move's previous parent, including after cycle-safe group staging.
@@ -79,6 +89,12 @@ Only these upstream files are changed:
   Development195 adds pending custom-icon owners. has_pending_history covers
   both resource kinds at existing import/export-copy/duplicate/merge gates;
   constructors and clones start without leases and serde omits them.
+  Development196 replaces the direct-history reverse index with iterative
+  complete-path reconstruction for attachments/icons and actual group owners.
+  Import validates nested resources before mutation; duplicate with history
+  retains the complete tree and remaps all version UUIDs. Existing flattening
+  History::from_entries remains explicit. See docs/RESOURCE-HISTORY-PATHS.md;
+  the new assembled batch remains unverified.
   It also prepares canonical binary IDs for
   merge, applies actual entry winners, copies complete recycle-bin version maps
   and rejects missing payloads before mutation. Exact bytes and protection flags
@@ -196,6 +212,9 @@ Only these upstream files are changed:
   native regressions accompany two direct tests.
   Development183 current/history conversion also preserves raw IconID beneath
   a custom UUID. Both values serialize together without default materialization.
+  Development196 resolves parsed history slots relative to their real owner
+  path, preserving nested trees even when historical UUIDs differ. Loading uses
+  the shared complete-path ownership rebuild instead of a second flat index.
 - `src/format/xml_db/group.rs`: development183 preserves and serializes raw
   IconID beneath an effective custom UUID, including absent versus zero.
 
@@ -218,10 +237,10 @@ Only these upstream files are changed:
   Base64-looking custom values remain text at this import boundary. Existing
   KDBX read/type interpretation and source archive preserve their separate limits.
 
-The other 48 upstream files are byte-for-byte unchanged. The provenance JSON
-records each original hash and the twelve reviewed patched hashes. Run
+The other 47 upstream files are byte-for-byte unchanged. The provenance JSON
+records each original hash and the thirteen reviewed patched hashes. Run
 `npm run verify:keepass-patch` after any patch edit; it verifies source hashes,
-Cargo wiring and formatting of the patched Rust files. Update the twelve patched
+Cargo wiring and formatting of the patched Rust files. Update the thirteen patched
 hashes only after reviewing the changes against the original archive. The
 ordinary `npm run verify` includes this gate.
 

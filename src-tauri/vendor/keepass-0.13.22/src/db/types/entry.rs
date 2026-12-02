@@ -216,7 +216,27 @@ impl std::fmt::Display for EntryId {
 pub struct EntryRef<'a> {
     database: &'a Database,
     id: EntryId,
-    history_index: Option<usize>,
+    history_path: Vec<usize>,
+}
+
+fn entry_at_path<'a>(database: &'a Database, id: EntryId, path: &[usize]) -> Option<&'a Entry> {
+    let mut entry = database.entries.get(&id)?;
+    for &index in path {
+        entry = entry.history.as_ref()?.entries.get(index)?;
+    }
+    Some(entry)
+}
+
+fn entry_at_path_mut<'a>(
+    database: &'a mut Database,
+    id: EntryId,
+    path: &[usize],
+) -> Option<&'a mut Entry> {
+    let mut entry = database.entries.get_mut(&id)?;
+    for &index in path {
+        entry = entry.history.as_mut()?.entries.get_mut(index)?;
+    }
+    Some(entry)
 }
 
 impl EntryRef<'_> {
@@ -224,20 +244,31 @@ impl EntryRef<'_> {
         EntryRef {
             database,
             id,
-            history_index: None,
+            history_path: Vec::new(),
         }
     }
 
-    pub(crate) fn new_historical(
+    pub(crate) fn new_historical_path(
         database: &Database,
         id: EntryId,
-        history_index: Option<usize>,
-    ) -> EntryRef<'_> {
-        EntryRef {
+        history_path: Vec<usize>,
+    ) -> Option<EntryRef<'_>> {
+        entry_at_path(database, id, &history_path)?;
+        Some(EntryRef {
             database,
             id,
-            history_index,
-        }
+            history_path,
+        })
+    }
+
+    /// Indices from the current entry to this version; empty for current data.
+    pub fn history_path(&self) -> &[usize] {
+        &self.history_path
+    }
+
+    /// Identity of the current entry that owns this version.
+    pub fn owner_id(&self) -> EntryId {
+        self.id
     }
 
     /// Get a reference to the parent group of this entry.
@@ -254,19 +285,9 @@ impl EntryRef<'_> {
 
     /// Gets an [EntryRef] to a historical version of the [Entry], if it exists
     pub fn historical(&self, index: usize) -> Option<EntryRef<'_>> {
-        if let Some(h) = &self.history {
-            if index < h.entries.len() {
-                Some(EntryRef {
-                    database: self.database,
-                    id: self.id,
-                    history_index: Some(index),
-                })
-            } else {
-                None
-            }
-        } else {
-            None
-        }
+        let mut path = self.history_path.clone();
+        path.push(index);
+        Self::new_historical_path(self.database, self.id, path)
     }
 
     /// Get a reference to the underlying database
@@ -328,20 +349,8 @@ impl Deref for EntryRef<'_> {
 
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref(&self) -> &Self::Target {
-        // UNWRAP safety: EntryRef can only be constructed with a valid EntryId
-        let entry = self
-            .database
-            .entries
-            .get(&self.id)
-            .expect("Entry not found");
-
-        if let Some(n) = self.history_index {
-            // UNWRAP safety: history existance checked on EntryRef creation
-            #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
-            &entry.history.as_ref().unwrap().entries[n]
-        } else {
-            entry
-        }
+        entry_at_path(self.database, self.id, &self.history_path)
+            .expect("Entry path is valid while immutably borrowed")
     }
 }
 
@@ -349,7 +358,7 @@ impl Deref for EntryRef<'_> {
 pub struct EntryMut<'a> {
     database: &'a mut Database,
     id: EntryId,
-    history_index: Option<usize>,
+    history_path: Vec<usize>,
 }
 
 impl EntryMut<'_> {
@@ -357,33 +366,38 @@ impl EntryMut<'_> {
         EntryMut {
             database,
             id,
-            history_index: None,
+            history_path: Vec::new(),
         }
     }
 
-    pub(crate) fn new_historical(
+    pub(crate) fn new_historical_path(
         database: &mut Database,
         id: EntryId,
-        history_index: Option<usize>,
-    ) -> EntryMut<'_> {
-        EntryMut {
+        history_path: Vec<usize>,
+    ) -> Option<EntryMut<'_>> {
+        entry_at_path(database, id, &history_path)?;
+        Some(EntryMut {
             database,
             id,
-            history_index,
-        }
+            history_path,
+        })
+    }
+
+    /// Indices from the current entry to this version; empty for current data.
+    pub fn history_path(&self) -> &[usize] {
+        &self.history_path
+    }
+
+    /// Identity of the current entry that owns this version.
+    pub fn owner_id(&self) -> EntryId {
+        self.id
     }
 
     /// Gets an [EntryMut] to a historical version of the [Entry], if it exists
-    pub(crate) fn historical(&mut self, index: usize) -> Option<EntryMut<'_>> {
-        if index < self.history.as_ref()?.entries.len() {
-            Some(EntryMut {
-                database: self.database,
-                id: self.id,
-                history_index: Some(index),
-            })
-        } else {
-            None
-        }
+    pub fn historical(&mut self, index: usize) -> Option<EntryMut<'_>> {
+        let mut path = self.history_path.clone();
+        path.push(index);
+        Self::new_historical_path(self.database, self.id, path)
     }
 
     /// Get an immutable reference to the entry.
@@ -391,7 +405,7 @@ impl EntryMut<'_> {
         EntryRef {
             database: self.database,
             id: self.id,
-            history_index: self.history_index,
+            history_path: self.history_path.clone(),
         }
     }
 
@@ -415,7 +429,15 @@ impl EntryMut<'_> {
     ///
     /// NOTE: will always operate on the main Entry, not a historical version of it.
     pub fn track_changes(&mut self) -> EntryTrack<'_> {
-        let mut historical: Entry = self.deref().deref().clone();
+        // Tracking and moving always address the current owner, even when
+        // invoked through a historical reference.
+        #[allow(clippy::expect_used)] // Every EntryMut has a live current owner.
+        let mut historical = self
+            .database
+            .entries
+            .get(&self.id)
+            .expect("Entry owner exists")
+            .clone();
 
         // Remove history from the historical entry to avoid exponential growth
         historical.history = None;
@@ -515,17 +537,17 @@ impl EntryMut<'_> {
     ) -> AttachmentMut<'_> {
         let id = AttachmentId::next_free(self.database);
 
-        let entries: HashSet<(EntryId, Option<usize>)> =
-            vec![(self.id, self.history_index)].into_iter().collect();
+        let entries: HashSet<(EntryId, Vec<usize>)> =
+            vec![(self.id, self.history_path.clone())].into_iter().collect();
 
         self.database
             .attachments
             .insert(id, Attachment { id, entries, data });
 
-        if let Some(old_id) = self.attachments.insert(name.into(), id) {
-            // if there was an old attachment with this name, remove it
-            self.remove_attachment_by_id(old_id);
-        }
+        self.attachments.insert(name.into(), id);
+        // Rebuild from actual names/versions. Replacing one name must retain
+        // other aliases of the old payload and any historical or pending owner.
+        self.database.reindex_entry_attachments(self.id);
 
         AttachmentMut::new(self.database, id)
     }
@@ -534,75 +556,33 @@ impl EntryMut<'_> {
     ///
     /// If it was the last reference to the attachment, remove it from the database.
     pub fn remove_attachment_by_name(&mut self, name: &str) {
-        let id = self.id;
-        let history_index = self.history_index;
-
-        // remove the attachment reference from this entry
-        if let Some(attachment_id) = self.attachments.remove(name) {
-            let pinned = self
-                .database
-                .pending_history_attachments
-                .contains_key(&attachment_id);
-            if let Some(mut attachment) = self.database.attachment_mut(attachment_id) {
-                attachment
-                    .entries
-                    .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-
-                // if this was the last entry referencing the attachment, remove it from the database
-                if attachment.entries.is_empty() && !pinned {
-                    attachment.remove();
-                }
-            }
+        if self.attachments.remove(name).is_some() {
+            self.database.reindex_entry_attachments(self.id);
         }
     }
 
-    /// Remove an attachment by id from this entry.
-    ///
-    /// If it was the last reference to the attachment, remove it from the database.
+    /// Remove all names for one payload from this version. Shared historical
+    /// and pending owners retain the payload.
     pub fn remove_attachment_by_id(&mut self, attachment_id: AttachmentId) {
-        let id = self.id;
-        let history_index = self.history_index;
-
-        // remove the attachment reference from this entry
-        let mut names_to_remove = Vec::new();
-        for (name, &att_id) in &self.attachments {
-            if att_id == attachment_id {
-                names_to_remove.push(name.clone());
-            }
-        }
-
-        for name in names_to_remove {
-            self.attachments.remove(&name);
-        }
-
-        let pinned = self
-            .database
-            .pending_history_attachments
-            .contains_key(&attachment_id);
-        if let Some(mut attachment) = self.database.attachment_mut(attachment_id) {
-            attachment
-                .entries
-                .retain(|&(entry_id, index)| !(entry_id == id && index == history_index));
-
-            // if this was the last entry referencing the attachment, remove it from the database
-            if attachment.entries.is_empty() && !pinned {
-                attachment.remove();
-            }
+        let before = self.attachments.len();
+        self.attachments.retain(|_, id| *id != attachment_id);
+        if self.attachments.len() != before {
+            self.database.reindex_entry_attachments(self.id);
         }
     }
 
     /// Remove the icon from this entry, if it exists.
     pub fn set_icon_none(&mut self) {
         let id = self.id;
-        let history_index = self.history_index;
+        let history_path = self.history_path.clone();
 
         if let Some(Icon::Custom(custom_icon_id)) = self.icon {
             // if this entry had a custom icon, remove this entry from the icon's reference list
             if let Some(mut custom_icon) = self.database.custom_icon_mut(custom_icon_id) {
                 custom_icon
                     .entries
-                    .retain(|&(entry_id, entry_history_index)| {
-                        !(entry_id == id && entry_history_index == history_index)
+                    .retain(|(entry_id, entry_history_path)| {
+                        !(*entry_id == id && entry_history_path == &history_path)
                     });
             }
         }
@@ -629,14 +609,14 @@ impl EntryMut<'_> {
         self.set_icon_none();
 
         let id = self.id;
-        let history_index = self.history_index;
+        let history_path = self.history_path.clone();
 
         let mut custom_icon = self
             .database
             .custom_icon_mut(custom_icon_id)
             .ok_or(CustomIconNotFoundError(custom_icon_id))?;
 
-        custom_icon.entries.insert((id, history_index));
+        custom_icon.entries.insert((id, history_path));
 
         self.icon = Some(Icon::Custom(custom_icon_id));
         self.builtin_icon = builtin_icon;
@@ -664,13 +644,13 @@ impl EntryMut<'_> {
         let custom_icon_id = CustomIconId::new();
 
         let id = self.id;
-        let history_index = self.history_index;
+        let history_path = self.history_path.clone();
 
         self.database.custom_icons.insert(
             custom_icon_id,
             CustomIcon {
                 id: custom_icon_id,
-                entries: vec![(id, history_index)].into_iter().collect(),
+                entries: vec![(id, history_path)].into_iter().collect(),
                 groups: HashSet::new(),
                 name: None,
                 last_modification_time: Some(Times::now()),
@@ -698,6 +678,9 @@ impl EntryMut<'_> {
     ///
     /// NOTE: will always operate on the main Entry, not a historical version of it.
     pub fn move_to(&mut self, group_id: GroupId) -> Result<(), DestinationGroupNotFoundError> {
+        if !self.history_path.is_empty() {
+            return EntryMut::new(self.database, self.id).move_to(group_id);
+        }
         if !self.database.groups.contains_key(&group_id) {
             return Err(DestinationGroupNotFoundError(group_id));
         }
@@ -722,43 +705,21 @@ impl EntryMut<'_> {
         self.database
     }
 
-    /// Remove this entry from the database, including all its attachments.
+    /// Remove the current owner and its complete history from the database.
+    /// Shared and pending resource owners remain; standalone icon data remains.
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // the entry and parent should always be found
-    pub fn remove(mut self) {
+    pub fn remove(self) {
         let id = self.id;
-
-        // remove this entry's back-reference from its custom icon (if any)
-        self.set_icon_none();
-
-        // also remove back-references for any historical versions that have a custom icon
-        let history_len = self.history.as_ref().map_or(0, |h| h.entries.len());
-        for i in 0..history_len {
-            if let Some(mut hist_entry) = self.historical(i) {
-                hist_entry.set_icon_none();
-            }
-        }
-
-        // remove references to this entry from attachments
-        self.foreach_attachment_mut(|mut attachment| {
-            attachment.entries.retain(|&(entry_id, _)| entry_id != id);
-
-            // if this was the last entry referencing the attachment, remove it from the database
-            let attachment_id = attachment.id();
-            let leased = attachment
-                .as_ref()
-                .database()
-                .pending_history_attachments
-                .contains_key(&attachment_id);
-            if attachment.entries.is_empty() && !leased {
-                attachment.remove();
-            }
-        });
+        // Refresh this owner's complete tree first, including directly assigned
+        // nested history. Then erase only its paths and collect released binaries.
+        self.database.reindex_entry_attachments(id);
 
         let entry = self
             .database
             .entries
             .remove(&self.id)
             .expect("Entry not found");
+        self.database.reindex_entry_attachments(id);
 
         // Remove from parent group
         let mut parent = self
@@ -790,40 +751,16 @@ impl Deref for EntryMut<'_> {
 
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref(&self) -> &Self::Target {
-        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
-        let entry = self
-            .database
-            .entries
-            .get(&self.id)
-            .expect("Entry not found");
-
-        if let Some(n) = self.history_index {
-            // UNWRAP safety: history existence checked on EntryMut creation
-            #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
-            &entry.history.as_ref().unwrap().entries[n]
-        } else {
-            entry
-        }
+        entry_at_path(self.database, self.id, &self.history_path)
+            .expect("Entry path has a live owner")
     }
 }
 
 impl DerefMut for EntryMut<'_> {
     #[allow(clippy::expect_used, clippy::missing_panics_doc)] // entry existence is guaranteed
     fn deref_mut(&mut self) -> &mut Self::Target {
-        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
-        let entry = self
-            .database
-            .entries
-            .get_mut(&self.id)
-            .expect("Entry not found");
-
-        if let Some(n) = self.history_index {
-            // UNWRAP safety: history existence checked on EntryMut creation
-            #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
-            &mut entry.history.as_mut().unwrap().entries[n]
-        } else {
-            entry
-        }
+        entry_at_path_mut(self.database, self.id, &self.history_path)
+            .expect("Entry path has a live owner")
     }
 }
 
@@ -844,7 +781,7 @@ impl EntryTrack<'_> {
         EntryMut {
             database: self.database,
             id: self.id,
-            history_index: None,
+            history_path: Vec::new(),
         }
     }
 
@@ -940,13 +877,13 @@ impl EntryTrack<'_> {
         let custom_icon_id = CustomIconId::new();
 
         let id = self.id;
-        let history_index = self.as_mut().history_index;
+        let history_path = Vec::new();
 
         self.database.custom_icons.insert(
             custom_icon_id,
             CustomIcon {
                 id: custom_icon_id,
-                entries: vec![(id, history_index)].into_iter().collect(),
+                entries: vec![(id, history_path)].into_iter().collect(),
                 groups: HashSet::new(),
                 name: None,
                 last_modification_time: Some(Times::now()),

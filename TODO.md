@@ -1,3 +1,9 @@
+Resource-history196 development adds checked complete current/nested owner paths,
+actual resource rebuilding and XML slot reconstruction, preserving attachment
+aliases and complete duplicate/import ownership. New batch evidence remains
+delegated; see docs/RESOURCE-HISTORY-PATHS.md. Other icon surfaces, format/platform
+parity and resource limits remain open; no broad TODO is checked.
+
 Custom-icon195 development adds counted pending tracked-snapshot icon leases,
 atomic raw deletion refusal and existing operation/catalog admission gates.
 Guard completion preserves standalone pool objects. Combined evidence remains

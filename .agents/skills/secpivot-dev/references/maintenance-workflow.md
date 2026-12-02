@@ -163,7 +163,7 @@ It also runs the unchanged tldts7.4.2 JS/MIT-license hash gate
 (`verify:tldts`); `node scripts/verify-tldts.mjs --staged` checks staged vendor
 bytes before committing. Vendor files are exempt from formatting/EOL changes.
 It runs the KeePass and QuickXML patch provenance gates: 60/43 package
-hashes, twelve/one explicitly patched Rust files and Cargo wiring. Read
+hashes, thirteen/one explicitly patched Rust files and Cargo wiring. Read
 `src-tauri/vendor/KEEPASS_PATCH.md` and `QUICK_XML_PATCH.md` before patch edits.
 Preserve untouched upstream bytes/licenses and update only reviewed patched
 hashes after verification; do not blanket-format either published package.

@@ -18,6 +18,7 @@ assert.equal(
 const patched = new Set([
   "src/crypt/kdf.rs",
   "src/db/merge.rs",
+  "src/db/types/attachment.rs",
   "src/db/types/entry.rs",
   "src/db/types/group.rs",
   "src/db/types/icon.rs",
