@@ -1,3 +1,12 @@
+Group-properties214 development (unverified): GroupPropertyValues adds required
+inheritedTags: GroupInheritedTagSource[] with actual uuid/name/raw tags. Native
+uses the existing bounded parent walk, omits untagged ancestors and reverses to
+root-to-parent order.4096 tags/1MiB complete source-name/UUID/tag bytes and4096
+bytes per name/tag bound projection. TS copies reject sparse/unknown/duplicate/
+self sources; own-tag arrays also reject sparse holes. No patch/settings/KDBX
+schema change. UI follows; combined acceptance is delegated;
+see docs/GROUP-INHERITED-TAGS.md.
+
 Group-properties212 development (unverified): groupPropertyUuidRepresentations
 validates a canonical UUID and returns32 uppercase Hex digits plus Base64 of its
 16 bytes in literal text order. GroupPropertiesDialog captures these readonly

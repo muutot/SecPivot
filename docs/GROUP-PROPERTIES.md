@@ -1,4 +1,9 @@
-# Group properties200–212 (development, unverified)
+# Group properties200–214 (development, unverified)
+
+The214 contract adds raw tagged-ancestor provenance to the existing property
+read, preserving separate own tags and bounded source UUID/name/tag lists.
+It neither normalizes nor writes ancestor metadata. UI and combined acceptance
+follow; see GROUP-INHERITED-TAGS.md for limits and official presentation bounds.
 
 The212 continuation retains the canonical source UUID and adds readonly32-digit
 uppercase Hex and24-character Base64 views, matching the pinned GroupForm

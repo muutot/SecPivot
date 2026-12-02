@@ -71,12 +71,22 @@ pub struct GroupPropertiesPatch {
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct GroupInheritedTagSource {
+    pub uuid: String,
+    pub name: String,
+    pub tags: Vec<String>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GroupPropertyValues {
     /// Actual KDBX identity and name, including the root's stored name.
     pub uuid: String,
     pub name: String,
     pub notes: Option<String>,
     pub tags: Vec<String>,
+    /// Raw tagged ancestors in root-to-parent order; never merged into own tags.
+    pub inherited_tags: Vec<GroupInheritedTagSource>,
     pub searching_setting: Option<bool>,
     pub expiry_enabled: Option<bool>,
     /// Raw dormant dates stay visible and are preserved when expiry is omitted.
@@ -202,6 +212,9 @@ impl VaultSession {
         let mut searching_inherited = None;
         let mut auto_type_inherited = None;
         let mut inherited_sequence = None;
+        let mut inherited_tags = Vec::new();
+        let mut inherited_tag_count = 0usize;
+        let mut inherited_tag_bytes = 0usize;
         let mut parent = group.parent().map(|parent| parent.id());
         let mut visited = HashSet::from([id]);
         while let Some(parent_id) = parent {
@@ -209,6 +222,23 @@ impl VaultSession {
                 return Err("分组继承结构无效或过深，无法打开编辑器".into());
             }
             let ancestor = db.group(parent_id).ok_or("分组继承来源不存在")?;
+            if !ancestor.tags.is_empty() {
+                if !bounded_text(&ancestor.name, 4096) || ancestor.tags.len() > 4096
+                    || ancestor.tags.iter().any(|tag| !bounded_text(tag, 4096)) {
+                    return Err("继承的分组标签过大或无效，无法打开属性".into());
+                }
+                inherited_tag_count += ancestor.tags.len();
+                inherited_tag_bytes += ancestor.name.len() + 36
+                    + ancestor.tags.iter().map(String::len).sum::<usize>();
+                if inherited_tag_count > 4096 || inherited_tag_bytes > 1_048_576 {
+                    return Err("继承的分组标签过多或过大，无法打开属性".into());
+                }
+                inherited_tags.push(GroupInheritedTagSource {
+                    uuid: parent_id.uuid().to_string(),
+                    name: ancestor.name.clone(),
+                    tags: ancestor.tags.clone(),
+                });
+            }
             searching_inherited = searching_inherited.or(ancestor.enable_searching);
             auto_type_inherited = auto_type_inherited.or(ancestor.enable_autotype);
             if inherited_sequence.is_none() {
@@ -221,6 +251,7 @@ impl VaultSession {
             }
             parent = ancestor.parent().map(|parent| parent.id());
         }
+        inherited_tags.reverse();
         Ok(GroupPropertiesOffer {
             token: lifetime.to_string(),
             revision,
@@ -229,6 +260,7 @@ impl VaultSession {
                 name: group.name.clone(),
                 notes: group.notes.clone(),
                 tags: group.tags.clone(),
+                inherited_tags,
                 searching_setting: group.enable_searching,
                 expiry_enabled: group.times.expires,
                 expiry: group.times.expiry.map(|date| {

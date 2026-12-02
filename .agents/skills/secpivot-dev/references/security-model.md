@@ -1,3 +1,11 @@
+Group-properties214 development (unverified): inherited-tag projection shares
+the original readonly source/revision/lifetime admission and bounded ancestor
+walk. Complete count/byte/name/tag validation precedes copying each source;
+overflow refuses the whole offer. Raw ancestors never enter own-tag mutations,
+errors/log/config or credentials/provider/input/clipboard/file paths. TS rejects
+malformed/sparse/duplicate/self sources. UI and acceptance are next;
+see docs/GROUP-INHERITED-TAGS.md.
+
 Group-properties211 development (unverified): readonly property inspection uses
 existing readonly native reads and captures permission with the original owner.
 Permission/source/revision replacement retires pending reads and previews.

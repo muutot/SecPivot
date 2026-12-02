@@ -690,12 +690,20 @@ export interface GroupAutoTypePropertiesPatch {
 }
 export type GroupPropertyIconChange = { kind: "default" } | EntryIconSelection;
 
+/** Tagged ancestors in root-to-parent order, preserving exact own-tag boundaries. */
+export interface GroupInheritedTagSource {
+  uuid: string;
+  name: string;
+  tags: string[];
+}
+
 /** Raw originating group properties, separate from navigation display fields. */
 export interface GroupPropertyValues {
   uuid: string;
   name: string;
   notes: string | null;
   tags: string[];
+  inheritedTags: GroupInheritedTagSource[];
   searchingSetting: boolean | null;
   expiryEnabled: boolean | null;
   expiry: string | null;

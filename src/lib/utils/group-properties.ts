@@ -1,6 +1,7 @@
 import type {
   GroupPropertiesPatch,
   GroupPropertyValues,
+  GroupInheritedTagSource,
   GroupSearchingChoice,
   GroupAutoTypePropertiesPatch,
   GroupPropertyIconChange,
@@ -40,8 +41,29 @@ function text(value: unknown, maximum: number): value is string {
 
 function tags(value: unknown): value is string[] {
   return Array.isArray(value) && value.length <= 4096
-    && value.every((tag) => text(tag, 4096))
+    && Array.from(value).every((tag) => text(tag, 4096))
     && value.reduce((size, tag) => size + encoder.encode(tag).length, 0) <= 1_048_576;
+}
+
+function copyGroupInheritedTags(value: unknown, uuid: string): GroupInheritedTagSource[] {
+  if (!Array.isArray(value) || value.length > 4096) return fail();
+  const identities = new Set([uuid.toLowerCase()]);
+  let count = 0;
+  let bytes = 0;
+  return Array.from(value, (item: unknown) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return fail();
+    const source = item as GroupInheritedTagSource;
+    if (Object.keys(source).some((key) => !["uuid", "name", "tags"].includes(key))
+      || !text(source.uuid, 36) || !uuidPattern.test(source.uuid)
+      || identities.has(source.uuid.toLowerCase()) || !text(source.name, 4096)
+      || !tags(source.tags) || !source.tags.length) return fail();
+    identities.add(source.uuid.toLowerCase());
+    count += source.tags.length;
+    bytes += 36 + encoder.encode(source.name).length
+      + source.tags.reduce((size, tag) => size + encoder.encode(tag).length, 0);
+    if (count > 4096 || bytes > 1_048_576) return fail();
+    return { uuid: source.uuid, name: source.name, tags: [...source.tags] };
+  });
 }
 
 function customDataKeys(value: unknown): value is string[] {
@@ -122,6 +144,7 @@ export function copyGroupPropertyValues(value: unknown): GroupPropertyValues {
     || (group.iconIndex !== null && (!Number.isInteger(group.iconIndex) || group.iconIndex < 0 || group.iconIndex > 4_294_967_295))
     || (group.customIcon !== null && (typeof group.customIcon !== "string" || !uuidPattern.test(group.customIcon)))) return fail();
   return { uuid: group.uuid, name: group.name, notes: group.notes, tags: [...group.tags],
+    inheritedTags: copyGroupInheritedTags(group.inheritedTags, group.uuid),
     searchingSetting: group.searchingSetting, expiryEnabled: group.expiryEnabled, expiry: group.expiry,
     autoTypeSetting: group.autoTypeSetting, autoTypeSequence: group.autoTypeSequence,
     searchingInherited: group.searchingInherited, autoTypeInherited: group.autoTypeInherited,

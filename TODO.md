@@ -1,3 +1,9 @@
+Group-properties214 development reads bounded tagged ancestors with actual UUID,
+raw name and exact tag boundaries in root-to-parent order. Own tags remain
+separate; no normalization or database write occurs. TS copies reject sparse/
+duplicate/self/oversized sources. UI follows; final combined acceptance queues
+after197–209. See docs/GROUP-INHERITED-TAGS.md; full parity stays open.
+
 Modal-shell213 layout development gives scrollable content an independent body
 region, retaining header/actions and outer overflow for very short windows.
 Existing focus padding and themed scrollbars remain; icon keyboard reveal uses
