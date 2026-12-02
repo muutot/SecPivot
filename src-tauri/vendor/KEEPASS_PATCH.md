@@ -46,6 +46,10 @@ Only these upstream files are changed:
   and revealing each owner's retained raw built-in value. This does not depend
   on the flat reverse index or alter other metadata; complete ownership/deletion
   command and unified verification remain pending.
+  Development186 adds Database::create_custom_icon for an independent unreferenced
+  pool record, with fresh UUID and absent name/time. It creates no fake entry/group
+  and leaves validation/publication to native callers; see
+  docs/CUSTOM-ICON-RASTER-POOL.md for pending direct/combined evidence.
 - `src/db/merge.rs`: merge newer same-parent location time and previous-parent
   provenance independently of content. Relocations and newly created groups keep
   the source move's previous parent, including after cycle-safe group staging.

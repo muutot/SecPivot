@@ -1,3 +1,10 @@
+Custom-icons186 development (unverified): native image preparation accepts no
+URLs or credentials, uses bounded input/dimensions and best-effort decoder
+allocation accounting. New pool records have no fabricated entry/group owners;
+source-bound candidate publication owns atomic import and rollback. No renderer
+image bytes, field reads or auto-save; docs/CUSTOM-ICON-RASTER-POOL.md records
+remaining codec/CPU/allocation/platform evidence.
+
 Custom-icons185 development (unverified): manager callbacks require exact draft
 and catalog identity, captured view/session epoch/revision and read-only/reload/
 close guards. Names and reference counts come from native metadata only; no

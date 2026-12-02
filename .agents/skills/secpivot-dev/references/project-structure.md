@@ -1,3 +1,9 @@
+Custom-icons186 development (unverified): vault/custom_icon_images.rs owns
+raster decoding/import resize/PNG encoding; vault/custom_icons.rs owns prepared
+records and pool candidate import/export content. The existing vendor icon.rs
+adds Database::create_custom_icon. image0.25.8 enables seven raster formats;
+file commands/UI follow next. See docs/CUSTOM-ICON-RASTER-POOL.md.
+
 Custom-icons185 development (unverified): CustomIconsDialog.svelte owns search,
 selection and inline rename/deletion confirmation. Page open/load/close/mutate
 CustomIconDraft methods own origin, refresh and return-to-picker behavior.

@@ -10,6 +10,31 @@ use uuid::Uuid;
 pub(crate) const MAX_CUSTOM_ICONS: usize = 512;
 pub(crate) const MAX_ICON_NAME_BYTES: usize = 4096;
 const MAX_STEPS: usize = 2_000_000;
+#[path = "custom_icon_images.rs"]
+mod images;
+pub(crate) const MAX_ICON_INPUT_BYTES: usize = images::MAX_INPUT_BYTES;
+
+pub(crate) struct PreparedCustomIcon {
+    name: Option<String>,
+    png: Vec<u8>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomIconImportResult {
+    pub uuids: Vec<String>,
+    pub state: super::VaultState,
+}
+
+pub(crate) fn prepare_custom_icon(bytes: &[u8], name: Option<&str>) -> Result<PreparedCustomIcon, String> {
+    if name.is_some_and(|name| name.len() > MAX_ICON_NAME_BYTES || name.contains('\0')) {
+        return Err("图标名称无效；未导入任何内容".into());
+    }
+    Ok(PreparedCustomIcon {
+        name: name.filter(|name| !name.is_empty()).map(str::to_owned),
+        png: images::import_png(bytes)?,
+    })
+}
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -141,6 +166,46 @@ fn effective_name(name: &str) -> Result<&str, String> {
 }
 
 impl VaultSession {
+    pub(crate) fn import_custom_icons(
+        &mut self, icons: Vec<PreparedCustomIcon>, revision: u64, lifetime: Uuid,
+    ) -> Result<CustomIconImportResult, String> {
+        self.check_entry_quick_edit_origin(revision, lifetime)?;
+        let db = self.require_db()?;
+        let mut budget = IconBudget::new(db)?;
+        if icons.len() > 64 || db.num_custom_icons().saturating_add(icons.len()) > MAX_CUSTOM_ICONS {
+            return Err("图标导入数量超限；未导入任何内容".into());
+        }
+        if icons.is_empty() {
+            return Ok(CustomIconImportResult { uuids: Vec::new(), state: self.snapshot_without_icons()? });
+        }
+        catalog(db, &mut budget)?;
+        let mut candidate = db.clone();
+        let mut uuids = Vec::with_capacity(icons.len());
+        for prepared in icons {
+            budget.charge(1)?;
+            let mut icon = candidate.create_custom_icon(prepared.png);
+            icon.name = prepared.name;
+            uuids.push(icon.id().to_string());
+        }
+        catalog(&candidate, &mut budget)?;
+        Ok(CustomIconImportResult {
+            uuids,
+            state: self.publish_entry_candidate_snapshot(candidate, true)?,
+        })
+    }
+
+    pub(crate) fn export_custom_icon_png(
+        &self, uuid: &str, revision: u64, lifetime: Uuid,
+    ) -> Result<Vec<u8>, String> {
+        if self.custom_icon_catalog_origin(revision)? != lifetime {
+            return Err("数据库已改变，请重新打开图标管理".into());
+        }
+        let db = self.require_db()?;
+        let id = find_icon(db, uuid)?;
+        let icon = db.custom_icon(id).ok_or("自定义图标不存在")?;
+        images::export_png(&icon.data)
+    }
+
     pub(crate) fn custom_icon_catalog_origin(&self, revision: u64) -> Result<Uuid, String> {
         self.require_db()?;
         if self.revision != revision || self.history_lifetime.is_nil() {

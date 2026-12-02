@@ -146,7 +146,7 @@
     {
       "path": "src/db/types/icon.rs",
       "upstream_sha256": "370ac42ff23351ec227ea4c300e02e28cf01cd86acbae30c97c6f077abf6d404",
-      "patched_sha256": "3834a071e1bfe545c1532b2e74af7296fb744517d4e8cf28ad521b22a4410d8f"
+      "patched_sha256": "a44aefba2e51af8b7c6a53946e63dc5efa00612576825bf4763acb584891afd6"
     },
     {
       "path": "src/db/types/meta.rs",

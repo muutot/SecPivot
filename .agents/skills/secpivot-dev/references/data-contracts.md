@@ -1,3 +1,9 @@
+Custom-icons186 development (unverified): native prepare_custom_icon normalizes
+common raster inputs to bounded PNG; import_custom_icons creates64-or-fewer fresh
+unreferenced pool records in one candidate, returning ordered UUIDs/state.
+Export PNG retains existing geometry. File IPC follows separately; see
+docs/CUSTOM-ICON-RASTER-POOL.md for decoder/pool/resource boundaries.
+
 Custom-icons185 development (unverified): keyed page manager consumes184 catalog
 identity and copies rename/delete selections; own mutations adopt new revision
 and reload metadata. External revision clears stale catalog; tab/close/reload

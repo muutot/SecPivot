@@ -75,6 +75,28 @@ impl CustomIcon {
     }
 }
 
+impl Database {
+    /// Create an unreferenced custom icon without manufacturing an entry or
+    /// group. Caller owns image validation, metadata and candidate publication.
+    pub fn create_custom_icon(&mut self, data: Vec<u8>) -> CustomIconMut<'_> {
+        let id = loop {
+            let id = CustomIconId::new();
+            if !self.custom_icons.contains_key(&id) && !self.deleted_objects.contains_key(&id.uuid()) {
+                break id;
+            }
+        };
+        self.custom_icons.insert(id, CustomIcon {
+            id,
+            entries: HashSet::new(),
+            groups: HashSet::new(),
+            name: None,
+            last_modification_time: None,
+            data,
+        });
+        CustomIconMut::new(self, id)
+    }
+}
+
 impl Deref for CustomIcon {
     type Target = Vec<u8>;
 

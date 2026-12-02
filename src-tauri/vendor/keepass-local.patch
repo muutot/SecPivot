@@ -1484,10 +1484,33 @@ diff --git a/src/db/types/group.rs b/src/db/types/group.rs
 diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 --- a/src/db/types/icon.rs
 +++ b/src/db/types/icon.rs
-@@ -206 +206 @@
+@@ -74,0 +75,22 @@
++    }
++}
++
++impl Database {
++    /// Create an unreferenced custom icon without manufacturing an entry or
++    /// group. Caller owns image validation, metadata and candidate publication.
++    pub fn create_custom_icon(&mut self, data: Vec<u8>) -> CustomIconMut<'_> {
++        let id = loop {
++            let id = CustomIconId::new();
++            if !self.custom_icons.contains_key(&id) && !self.deleted_objects.contains_key(&id.uuid()) {
++                break id;
++            }
++        };
++        self.custom_icons.insert(id, CustomIcon {
++            id,
++            entries: HashSet::new(),
++            groups: HashSet::new(),
++            name: None,
++            last_modification_time: None,
++            data,
++        });
++        CustomIconMut::new(self, id)
+@@ -206 +228 @@
 -    pub fn remove(mut self) {
 +    pub fn remove(self) {
-@@ -209,10 +209,12 @@
+@@ -209,10 +231,12 @@
 -        self.foreach_entry_mut(
 -            |mut entry| {
 -                if entry.icon == Some(Icon::Custom(id)) {
@@ -1510,7 +1533,7 @@ diff --git a/src/db/types/icon.rs b/src/db/types/icon.rs
 +            }
 +        }
 +        for group in self.database.groups.values_mut() {
-@@ -220,3 +222,3 @@
+@@ -220,3 +244,3 @@
 -                group.icon = None;
 -            }
 -        });
