@@ -39,6 +39,7 @@
   import { canSaveDatabase } from "$lib/utils/database-actions";
   import DatabaseMaintenanceDialog from "$lib/components/DatabaseMaintenanceDialog.svelte";
   import EntryTagDialog from "$lib/components/EntryTagDialog.svelte";
+  import EntryColorDialog from "$lib/components/EntryColorDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
@@ -4140,6 +4141,20 @@
       </Button>
     {/snippet}
   </ModalShell>
+{/if}
+
+{#if entryColorDraft}
+  {#key entryColorDraft}
+    <EntryColorDialog
+      count={entryColorDraft.uuids.length}
+      initialColor={entryColorDraft.color}
+      onclose={() => (entryColorDraft = null)}
+      onconfirm={(color) => {
+        const target = entryColorDraft;
+        if (target && entryTagTargetCurrent(target)) void runEntryQuickEdit(target, { kind: "color", color });
+      }}
+    />
+  {/key}
 {/if}
 
 {#if entryTagDraft}

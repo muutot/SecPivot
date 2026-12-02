@@ -1,3 +1,7 @@
+Entry-color180 development (unverified): components/EntryColorDialog.svelte
+owns independent RGB/hex input/validation and Standard reset. Page keyed drafts
+retain captured UUID/view/epoch/revision until scalar confirmation. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-color179 development (unverified): utils/entry-quick-edit.ts owns pinned
 preset IDs/RGB and strict custom-draft parsing; menu-items.ts exposes shared
 background rows. Page runEntryQuickEdit shares source operation ownership and

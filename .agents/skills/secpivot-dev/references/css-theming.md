@@ -1,3 +1,9 @@
+Entry-color180 theme gate (development, unverified): EntryColorDialog uses
+small/scrollable ModalShell, TextField control/type=color and hex/invalid/mono,
+Button and settings-row/label/note/warn. RGB values are entry data, not theme
+tokens; no CSS/font/dimension is introduced. Actual themes/locale/320px/native
+picker evidence remains delegated. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-color179 theme gate (development, unverified): the background menu uses
 existing palette icon/MenuItem/separators. Official RGB constants are entry
 data, not UI theme tokens; no CSS/font/dimension or parallel token is added.

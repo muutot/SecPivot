@@ -1,4 +1,14 @@
-# Entry quick edit176–177 (development, unverified)
+# Entry quick edit176–180 (development, unverified)
+
+180 adds EntryColorDialog with a real HTML RGB picker through existing
+TextField(type=color), a strict hex field, Standard reset and independent keyed
+draft. Empty means Standard; invalid hex never becomes a clear request. Trimmed
+valid hex is uppercased on acceptance. Cancel writes nothing; stale source
+view/epoch/revision retires the dialog, and IME Enter cannot submit. The page
+captures scalar color and UUIDs before async offer/strict-flush. Both color
+inputs, ModalShell/Button and settings-row/label/note/warn reuse shared theme
+metrics without CSS/token changes. Native picker/WebView behavior and actual
+themes/locale/320px/keyboard evidence remain delegated with the combined batch.
 
 179 connects the four pinned presets and Standard under Quick Edit/Background
 Color, with native source guards and a single scalar/captured operation. On a

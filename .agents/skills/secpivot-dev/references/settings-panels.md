@@ -1,3 +1,8 @@
+Entry-color180 development (unverified): EntryColorDialog keeps an independent
+keyed RGB draft, HTML color picker via TextField, hex validation/Standard reset
+and existing Button/ModalShell notes. Invalid drafts/IME Enter cannot submit;
+Cancel stores no preference or database change. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-tags175 development (unverified): EntryTagDialog uses an independent
 keyed single-line draft, existing TextField/ModalShell/Button and wrapping
 settings-row/label/note/warn. Invalid/empty input or IME Enter cannot submit;
