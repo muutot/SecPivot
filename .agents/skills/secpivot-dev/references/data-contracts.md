@@ -71,7 +71,9 @@ Custom-previews192 development (unverified): get_custom_icon_previews takes
 sessionId/expectedRevision and returns origin, PNG UUID map and unavailable UUIDs.
 Read-only byte copies are bounded512/3MiB/12MiB; preview PNG output is256KiB each
 and16MiB URLs total. vault.getCustomIconPreviews validates copied replies without
-state publication. See docs/CUSTOM-ICON-PREVIEWS.md; assembled evidence pending.
+state publication. The internal CustomIconPreviewInput alias names the existing
+`(String, Zeroizing<Vec<u8>>)` raw UUID/image pair without changing data or IPC.
+See docs/CUSTOM-ICON-PREVIEWS.md; assembled evidence pending.
 
 Group-icons191 development (unverified): GroupFlow icon selection is now a nullable
 EntryIconSelection plus captured revision and exact-target/current predicates.

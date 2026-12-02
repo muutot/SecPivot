@@ -24,6 +24,8 @@ pub(crate) struct CustomIconImageSource {
     pub(crate) bytes: Vec<u8>,
 }
 
+pub(crate) type CustomIconPreviewInput = (String, zeroize::Zeroizing<Vec<u8>>);
+
 pub(crate) fn encode_custom_icon_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     images::export_png(bytes)
 }
@@ -238,7 +240,7 @@ impl VaultSession {
         &self,
         revision: u64,
         lifetime: Uuid,
-    ) -> Result<Vec<(String, zeroize::Zeroizing<Vec<u8>>)>, String> {
+    ) -> Result<Vec<CustomIconPreviewInput>, String> {
         if self.custom_icon_catalog_origin(revision)? != lifetime {
             return Err("数据库已改变，请重新打开图标选择器".into());
         }
