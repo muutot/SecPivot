@@ -7,6 +7,7 @@ export const zhCN = {
   "customIcons.title": "自定义图标",
   "customIcons.description": "管理此数据库中的图标。应用图标到条目是单独的操作。",
   "customIcons.loading": "正在读取自定义图标…",
+  "customIcons.previewUnavailable": "{count} 个图标无法预览，其余图标仍可使用。",
   "customIcons.readOnly": "此数据库为只读，无法修改图标。",
   "customIcons.changed": "数据库已改变，请刷新图标列表后继续。",
   "customIcons.failed": "图标操作失败：{e}",

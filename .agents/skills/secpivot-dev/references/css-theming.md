@@ -1,3 +1,8 @@
+Custom-previews193 theme gate (development, unverified): readonly preview loading
+and partial counts reuse settings-note/warn/status, existing image grids and shared
+ModalShell/Button. No CSS/token/metric/glyph; actual themes/locale/320px evidence
+remains delegated. See docs/CUSTOM-ICON-PREVIEWS.md.
+
 Group-icons191 theme gate (development, unverified): group picker composes the
 existing EntryIconDialog radio grids, ModalShell/Button and settings chrome.
 Optional group title/reset/busy behavior adds no CSS/token/metric/glyph. Shared

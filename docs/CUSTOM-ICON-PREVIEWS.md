@@ -1,4 +1,4 @@
-# Read-only custom icon previews192 (development, unverified)
+# Read-only custom icon previews192–193 (development, unverified)
 
 get_custom_icon_previews is a native read-only source-bound command. It accepts
 sessionId and expectedRevision and returns the lifetime token, revision, a UUID
@@ -26,7 +26,7 @@ vault.getCustomIconPreviews checks revision/source/epoch/page before and after
 the native reply, validates the returned origin, all PNG URLs, UUID uniqueness,
 success/failure disjointness and total count. It returns copied preview data;
 it neither publishes VaultState nor changes the existing raw image snapshot
-cache. Entry/group picker and manager consumers follow in the next frontend unit.
+cache. Entry/group picker and manager consumers are wired in193 below.
 
 This addresses the PNG-only picker rejecting an entire existing mixed-format
 pool without weakening the renderer's PNG-only guard. Snapshot MIME guessing,
@@ -35,3 +35,27 @@ Root performed static source/contract/ownership/Git review only. Seven-format,
 invalid siblings, byte/dimension/aggregate limits, readonly/old/queued-cancel
 origins, raw database unchanged, actual page/UI and real platform evidence are
 assigned to the sole assembled-batch verifier.
+
+## Picker and manager consumers193
+
+Entry/group picker drafts are reactive, preserving their exact object identity
+while copied previews arrive. The page checks draft/view/epoch/revision before
+and after the read; old replies neither replace another draft nor reset a user's
+current selection. Loading state covers preview acquisition. Built-in selection
+is available locally, while Apply and manager launch wait for the bounded read.
+Invalid/unsupported siblings report a localized count; valid custom previews
+remain selectable. A failed read shows the existing generic availability message.
+
+Manager load reads the catalog and then same-revision previews, also requiring
+matching lifetime tokens. Both commands run on the existing shared queue, without
+overlap. Names/UUIDs and delete/rename/export admission retain the catalog's full
+icon set, including unavailable previews. Reload/import/rename/delete refresh
+both catalog and previews. Closing back to entry/group reuses only a completed
+current-revision preview map; an incomplete/old map triggers a new source-bound
+read. The page never replaces the raw native icon cache with thumbnails.
+
+The UI uses existing settings-note/warn/status and shared grid/ModalShell/Button
+primitives. No CSS, token, glyph, metric or persisted setting is added. Complete
+page/service/component callbacks, seven formats, partial failures, selection
+retention, source changes, readonly manager and themes/locale/320px remain for
+the sole unified verifier; these are development changes only.

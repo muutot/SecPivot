@@ -20,9 +20,12 @@
     title?: string;
     description?: string;
     busy?: boolean;
+    loading?: boolean;
+    unavailable?: number;
+    error?: string;
   }
   let { count, initialSelection, customIcons, onconfirm, onclose, onmanage,
-    onreset, title, description, busy = false }: Props = $props();
+    onreset, title, description, busy = false, loading = false, unavailable = 0, error = "" }: Props = $props();
   let selection = $state.raw<EntryIconSelection | null>(untrack(() => ({ ...initialSelection })));
   let useDefault = $state(false);
   const lang = $derived($appSettings.general.language);
@@ -34,7 +37,7 @@
     if (!chosen) return false;
     return chosen.kind === "builtIn"
       ? Number.isInteger(chosen.index) && chosen.index >= 0 && chosen.index <= 68
-      : !!custom?.some((icon) => icon.uuid.toLowerCase() === chosen.uuid.toLowerCase());
+      : !loading && !!custom?.some((icon) => icon.uuid.toLowerCase() === chosen.uuid.toLowerCase());
   });
   const builtinTabStop = $derived(selection?.kind === "builtIn" && valid ? selection.index : 0);
   const customTabStop = $derived(Math.max(0, customOptions.findIndex((choice) => sameEntryIcon(selection, choice))));
@@ -51,6 +54,7 @@
     useDefault = true;
   }
   function accept(): void {
+    if (loading) return;
     if (!busy && useDefault && onreset) { onreset(); return; }
     if (!busy && selection && valid) onconfirm({ ...selection });
   }
@@ -98,7 +102,9 @@
     {/each}
   </div>
   <p class="settings-label">{t(lang, "entryQuickEdit.iconCustom")}</p>
-  {#if custom?.length}
+  {#if loading}
+    <p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>
+  {:else if custom?.length}
     <div class="icon-grid" role="radiogroup" aria-label={t(lang, "entryQuickEdit.iconCustom")}>
       {#each custom as icon, index (icon.uuid)}
         {@const choice = customOptions[index]}
@@ -113,10 +119,14 @@
       {/each}
     </div>
   {:else}
-    <p class="settings-note" class:warn={custom === null}>
-      {t(lang, custom === null ? "entryQuickEdit.iconsUnavailable" : "entryQuickEdit.iconsEmpty")}
+    <p class="settings-note" class:warn={custom === null || unavailable > 0}>
+      {t(lang, custom === null || unavailable > 0 ? "entryQuickEdit.iconsUnavailable" : "entryQuickEdit.iconsEmpty")}
     </p>
   {/if}
+  {#if !loading && unavailable > 0}
+    <p class="settings-note warn">{t(lang, "customIcons.previewUnavailable", { count: unavailable })}</p>
+  {/if}
+  {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
   <p class="settings-note">{t(lang, "entryQuickEdit.iconHint")}</p>
   {#if !valid}
     <p class="settings-note warn" role="alert">{t(lang, "entryQuickEdit.iconInvalid")}</p>
@@ -124,8 +134,8 @@
   {#snippet actions()}
     <Button disabled={busy} onclick={onclose}>{t(lang, "common.cancel")}</Button>
     {#if onreset}<Button disabled={busy} onclick={chooseDefault}>{t(lang, "page.resetGroupIcon")}</Button>{/if}
-    {#if onmanage}<Button disabled={busy} onclick={() => { if (!busy) onmanage?.(selection ? { ...selection } : null); }}>{t(lang, "customIcons.manage")}</Button>{/if}
-    <Button variant="primary" disabled={busy || !valid} onclick={accept}>{t(lang, "entryQuickEdit.iconApply")}</Button>
+    {#if onmanage}<Button disabled={busy || loading} onclick={() => { if (!busy && !loading) onmanage?.(selection ? { ...selection } : null); }}>{t(lang, "customIcons.manage")}</Button>{/if}
+    <Button variant="primary" disabled={busy || loading || !valid} onclick={accept}>{t(lang, "entryQuickEdit.iconApply")}</Button>
   {/snippet}
 </ModalShell>
 

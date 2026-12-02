@@ -284,12 +284,15 @@
     revision: number;
     uuids: string[];
   };
-  type GroupIconDraft = EntryTagTarget & {
-    uuid: string;
+  type IconPickerDraft = EntryTagTarget & {
     icon: EntryIconSelection;
     customIcons: Record<string, string> | null;
+    previewLoading: boolean;
+    previewUnavailable: number;
+    previewError: string;
   };
-  let groupIconDraft = $state.raw<GroupIconDraft | null>(null);
+  type GroupIconDraft = IconPickerDraft & { uuid: string };
+  let groupIconDraft = $state<GroupIconDraft | null>(null);
   $effect(() => {
     const draft = groupIconDraft;
     if (draft && (!entryTagOwnerCurrent(draft) || !currentVault || currentVault.readOnly
@@ -305,15 +308,13 @@
   let pendingEntryTagTarget = $state.raw<EntryTagTarget | null>(null);
   let pendingEntryQuickEditTarget = $state.raw<EntryTagTarget | null>(null);
   let entryColorDraft = $state.raw<(EntryTagTarget & { color: string }) | null>(null);
-  let entryIconDraft = $state.raw<(EntryTagTarget & {
-    icon: EntryIconSelection;
-    customIcons: Record<string, string> | null;
-  }) | null>(null);
+  let entryIconDraft = $state<IconPickerDraft | null>(null);
   interface CustomIconDraft extends EntryTagTarget {
     returnTo: "entry" | "group" | "standalone";
     groupUuid?: string;
     catalog: CustomIconCatalog | null;
     customIcons: Record<string, string> | null;
+    previewUnavailable: number;
     returnIcon: EntryIconSelection;
     loading: boolean;
     busy: boolean;
@@ -2604,6 +2605,29 @@
       && !isFileReloadBlocked() && !isVaultClosePending();
   }
 
+  async function loadIconPickerPreviews(draft: IconPickerDraft, kind: "entry" | "group"): Promise<void> {
+    if (!isTauriRuntime()) return;
+    const admitted = (): boolean => (kind === "entry" ? entryIconDraft === draft : groupIconDraft === draft)
+      && entryTagTargetCurrent(draft) && canMutateGroupIcons();
+    if (!admitted()) return;
+    draft.previewLoading = true;
+    draft.previewError = "";
+    try {
+      const previews = await vault.callInSession(draft.view.sessionId, () =>
+        vault.getCustomIconPreviews(draft.revision, admitted));
+      if (!admitted()) return;
+      draft.customIcons = { ...previews.icons };
+      draft.previewUnavailable = previews.unavailable.length;
+    } catch {
+      if (admitted()) {
+        draft.customIcons = null;
+        draft.previewError = t(settings.general.language, "entryQuickEdit.iconsUnavailable");
+      }
+    } finally {
+      if ((kind === "entry" ? entryIconDraft : groupIconDraft) === draft) draft.previewLoading = false;
+    }
+  }
+
   async function loadCustomIcons(draft: CustomIconDraft): Promise<void> {
     const revision = draft.revision;
     if (!customIconSourceCurrent(draft, revision)) return;
@@ -2615,8 +2639,12 @@
         vault.getCustomIconCatalog(revision, () => customIconSourceCurrent(draft, revision) && draft.request === request));
       if (!customIconSourceCurrent(draft, revision) || draft.request !== request) return;
       draft.catalog = catalog;
-      const icons = buildEntryCustomIconChoices(currentVault?.customIcons ?? {});
-      draft.customIcons = icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url]));
+      const previews = await vault.callInSession(draft.view.sessionId, () =>
+        vault.getCustomIconPreviews(revision, () => customIconSourceCurrent(draft, revision) && draft.request === request));
+      if (!customIconSourceCurrent(draft, revision) || draft.request !== request) return;
+      if (previews.token !== catalog.token) throw new Error("ICON_MANAGEMENT_CANCELLED");
+      draft.customIcons = { ...previews.icons };
+      draft.previewUnavailable = previews.unavailable.length;
     } catch (error) {
       if (customIconSourceCurrent(draft, revision) && draft.request === request) {
         draft.catalog = null;
@@ -2633,6 +2661,7 @@
     customIconDraft = {
       ...target, uuids: [...target.uuids], returnTo: "entry", returnIcon: { ...(icon ?? target.icon) },
       catalog: null, customIcons: target.customIcons ? { ...target.customIcons } : null,
+      previewUnavailable: target.previewUnavailable,
       loading: false, busy: false, error: "", request: 0, selectUuid: null,
     };
     // Use the actual reactive draft identity, rather than its pre-proxy input.
@@ -2647,7 +2676,8 @@
         || !canMutateGroupIcons()) return;
       const group = treeIndex?.groupByUuid.get(draft.groupUuid);
       if (!group) return;
-      const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
+      const reusable = !draft.loading && draft.catalog?.revision === currentVault.revision;
+      const icons = buildEntryCustomIconChoices(reusable ? draft.customIcons : null);
       const wanted = draft.returnIcon;
       const icon: EntryIconSelection = wanted.kind === "builtIn"
         || Object.keys(currentVault.customIcons ?? {}).some((uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase())
@@ -2657,9 +2687,11 @@
         view: draft.view, epoch: draft.epoch, revision: currentVault.revision,
         uuids: [], uuid: draft.groupUuid, icon,
         customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
+        previewLoading: !reusable, previewUnavailable: reusable ? draft.previewUnavailable : 0, previewError: "",
       };
       groupIconDialogUuid = draft.groupUuid;
       groupIconSaving = false;
+      if (!reusable) void loadIconPickerPreviews(groupIconDraft, "group");
       return;
     }
     if (draft.returnTo !== "entry") return;
@@ -2667,7 +2699,8 @@
       || !draft.uuids.every((uuid) => allEntries.some((entry) => entry.uuid === uuid))) return;
     const first = allEntries.find((entry) => entry.uuid === draft.uuids[0]);
     if (!first) return;
-    const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
+    const reusable = !draft.loading && draft.catalog?.revision === currentVault.revision;
+    const icons = buildEntryCustomIconChoices(reusable ? draft.customIcons : null);
     const wanted = draft.returnIcon;
     const icon: EntryIconSelection = wanted.kind === "builtIn"
       || Object.keys(currentVault.customIcons ?? {}).some((uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase())
@@ -2676,7 +2709,9 @@
     entryIconDraft = {
       view: draft.view, epoch: draft.epoch, revision: currentVault.revision, uuids: [...draft.uuids], icon,
       customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
+      previewLoading: !reusable, previewUnavailable: reusable ? draft.previewUnavailable : 0, previewError: "",
     };
+    if (!reusable) void loadIconPickerPreviews(entryIconDraft, "entry");
   }
 
   function openStandaloneCustomIcons(): void {
@@ -2688,6 +2723,7 @@
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
       uuids: [], returnTo: "standalone", returnIcon: { kind: "builtIn", index: 0 },
       catalog: null, customIcons: null, loading: false, busy: false,
+      previewUnavailable: 0,
       error: "", request: 0, selectUuid: null,
     };
     void loadCustomIcons(customIconDraft);
@@ -3005,9 +3041,11 @@
       icon: group.customIcon ? { kind: "custom", uuid: group.customIcon }
         : { kind: "builtIn", index: group.icon ?? 48 },
       customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
+      previewLoading: isTauriRuntime(), previewUnavailable: 0, previewError: "",
     };
     groupIconDialogUuid = uuid;
     groupIconSaving = false;
+    void loadIconPickerPreviews(groupIconDraft, "group");
   }
 
   function closeGroupIconDialog(draft: GroupIconDraft): void {
@@ -3024,6 +3062,7 @@
       view: draft.view, epoch: draft.epoch, revision: draft.revision, uuids: [],
       groupUuid: draft.uuid, returnTo: "group", returnIcon: { ...(icon ?? draft.icon) },
       catalog: null, customIcons: draft.customIcons ? { ...draft.customIcons } : null,
+      previewUnavailable: draft.previewUnavailable,
       loading: false, busy: false, error: "", request: 0, selectUuid: null,
     };
     void loadCustomIcons(customIconDraft);
@@ -3457,7 +3496,9 @@
         icon: first.customIcon ? { kind: "custom", uuid: first.customIcon }
           : { kind: "builtIn", index: first.icon ?? 0 },
         customIcons: icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url])),
+        previewLoading: true, previewUnavailable: 0, previewError: "",
       };
+      void loadIconPickerPreviews(entryIconDraft, "entry");
       return;
     }
     if (id === "entry-expire-now" || id === "entry-expire-never") {
@@ -4360,6 +4401,7 @@
       title={t(settings.general.language, "page.setGroupIcon")}
       description={t(settings.general.language, "page.setGroupIconDesc")}
       busy={groupIconSaving}
+      loading={draft.previewLoading} unavailable={draft.previewUnavailable} error={draft.previewError}
       onclose={() => closeGroupIconDialog(draft)}
       onreset={() => { void confirmChangeGroupIcon(draft, null); }}
       onmanage={isTauriRuntime() ? (icon) => openGroupCustomIcons(draft, icon) : undefined}
@@ -4446,6 +4488,7 @@
       count={draft.uuids.length}
       initialSelection={draft.icon}
       customIcons={draft.customIcons}
+      loading={draft.previewLoading} unavailable={draft.previewUnavailable} error={draft.previewError}
       onmanage={(icon) => openCustomIcons(draft, icon)}
       onclose={() => { if (entryIconDraft === draft) entryIconDraft = null; }}
       onconfirm={(icon) => {
@@ -4460,6 +4503,7 @@
   {@const draft = customIconDraft}
   {#key draft}
     <CustomIconsDialog catalog={draft.catalog} customIcons={draft.customIcons} selectUuid={draft.selectUuid}
+      unavailable={draft.previewUnavailable}
       loading={draft.loading} busy={draft.busy} readOnly={currentVault?.readOnly ?? true} error={draft.error}
       onclose={() => closeCustomIcons(draft)}
       onreload={() => { if (!draft.busy) void loadCustomIcons(draft); }}

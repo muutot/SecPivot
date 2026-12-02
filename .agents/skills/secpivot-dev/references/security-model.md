@@ -1,10 +1,16 @@
+Custom-previews193 development (unverified): exact reactive draft, view/epoch and
+revision guard readonly previews. Catalog and preview lifetime tokens must match;
+late replies cannot fill a new owner. Only completed current maps are reused;
+Apply/manage wait for acquisition. No raw snapshot-cache overwrite or new secret
+read occurs. See docs/CUSTOM-ICON-PREVIEWS.md; complete runtime evidence pending.
+
 Custom-previews192 development (unverified): caller-owned origin is checked before/
 after unlocked raster decoding and final reply. Shared icon/persistence workers
 hold permits through actual completion; private raw copies use Zeroizing. Only
 bounded PNG previews reach this IPC, invalid siblings are reported separately,
 and no database mutation/file/URL access occurs. See docs/CUSTOM-ICON-PREVIEWS.md.
 
-Group-icons191 development (unverified): captured raw draft/view/epoch/revision/
+Group-icons191 development (unverified): captured draft/view/epoch/revision/
 group UUID is checked across offer/flush/write/result and management return.
 Busy callbacks cannot close/replace another owner; source/readonly/removal effects
 discard stale dialogs. Returning from manager seeds a draft and never writes the

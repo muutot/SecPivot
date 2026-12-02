@@ -17,6 +17,7 @@
     busy: boolean;
     readOnly: boolean;
     error: string;
+    unavailable?: number;
     selectUuid?: string | null;
     onreload: () => void;
     onrename: (source: CustomIconCatalog, uuid: string, name: string) => void;
@@ -25,7 +26,7 @@
     onexport: (source: CustomIconCatalog, uuids: string[]) => void;
     onclose: () => void;
   }
-  let { catalog, customIcons, loading, busy, readOnly, error, selectUuid = null,
+  let { catalog, customIcons, loading, busy, readOnly, error, unavailable = 0, selectUuid = null,
     onreload, onrename, ondelete, onimport, onexport, onclose }: Props = $props();
   const lang = $derived($appSettings.general.language);
   let query = $state("");
@@ -137,6 +138,9 @@
   {#if loading}<p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>{/if}
   {#if busy}<p class="settings-note" role="status">{t(lang, "customIcons.processing")}</p>{/if}
   {#if error}<Feedback message={error} inline />{/if}
+  {#if !loading && unavailable > 0}
+    <p class="settings-note warn">{t(lang, "customIcons.previewUnavailable", { count: unavailable })}</p>
+  {/if}
   {#if readOnly}<p class="settings-note warn">{t(lang, "customIcons.readOnly")}</p>{/if}
   {#if deletion}
     <p class="settings-label">{t(lang, "customIcons.deleteQuestion", { count: deleting.length })}</p>

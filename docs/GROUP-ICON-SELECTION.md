@@ -48,7 +48,7 @@ after reset still writes nothing. The displayed default for an absent group icon
 is48. Browser demo retains builtin/reset choices; the custom manager launcher is
 native. Existing entry dialogs retain their original title, buttons and behavior.
 
-The page captures a raw group draft with real UUID, view, session epoch and
+The page captures a reactive group draft with real UUID, view, session epoch and
 revision at open. GroupFlow carries a copied selection and revision to the new
 service, checking exact draft/UUID and source before send, result, toast and busy
 cleanup. A busy group dialog refuses close/reset/selection/manage/arrow actions.
@@ -66,4 +66,5 @@ Shared ModalShell/Button/settings chrome and the existing compact keyboard grid
 are reused. No CSS, token, glyph or metric is introduced. Shared footer wrapping
 is being repaired by the designated repair agent; actual themes/locale/320px and
 four-button layout evidence remains delegated with the complete group workflow.
-Existing non-PNG preview and full group-editor parity remain separate open work.
+Read-only seven-format previews are connected in192–193; see
+docs/CUSTOM-ICON-PREVIEWS.md. Full group-editor parity remains separate open work.

@@ -9,6 +9,7 @@ export const en: Record<I18nKey, string> = {
   "customIcons.title": "Custom icons",
   "customIcons.description": "Manage icons stored in this database. Applying an icon to entries is a separate action.",
   "customIcons.loading": "Loading custom icons…",
+  "customIcons.previewUnavailable": "{count} icons could not be previewed. Other icons remain available.",
   "customIcons.readOnly": "This database is read-only. Icon changes are unavailable.",
   "customIcons.changed": "The database changed. Refresh the icon list before continuing.",
   "customIcons.failed": "Icon operation failed: {e}",

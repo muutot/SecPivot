@@ -1,10 +1,16 @@
+Custom-previews193 development (unverified): page loadIconPickerPreviews serves
+reactive entry/group drafts; loadCustomIcons combines metadata/PNG reads. Existing
+EntryIconDialog/CustomIconsDialog expose localized loading/partial availability;
+completed current maps survive manager return. No CSS/settings/cache publication.
+See docs/CUSTOM-ICON-PREVIEWS.md; assembled runtime/visual evidence pending.
+
 Custom-previews192 development (unverified): commands/custom_icon_previews.rs
 owns read-only PNG jobs, registered in mod.rs/lib.rs. custom_icons.rs copies bounded
 raw images; custom_icon_images.rs decodes/thumbnails outside the session lock.
 vault.ts validates the new CustomIconPreviews DTO. Existing image snapshots remain
-unchanged. See docs/CUSTOM-ICON-PREVIEWS.md; consumers/evidence pending.
+unchanged. See docs/CUSTOM-ICON-PREVIEWS.md; assembled evidence pending.
 
-Group-icons191 development (unverified): page owns raw group icon draft, exact
+Group-icons191 development (unverified): page owns reactive group icon draft, exact
 source/target/busy guards and explicit custom-manager group return. GroupFlow
 uses190 service; EntryIconDialog adds optional title/description/reset/busy props
 while sharing all69/custom grid chrome. No new component/CSS/settings schema.

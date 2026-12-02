@@ -1,12 +1,17 @@
+Custom-previews193 development (unverified): transient reactive picker drafts carry
+loading/unavailable/error state alongside copied PNG maps. Manager combines same-
+revision/catalog-lifetime reads; returning reuses only complete current previews.
+Snapshot caches and persisted contracts remain unchanged. See docs/CUSTOM-ICON-PREVIEWS.md.
+
 Custom-previews192 development (unverified): get_custom_icon_previews takes
 sessionId/expectedRevision and returns origin, PNG UUID map and unavailable UUIDs.
 Read-only byte copies are bounded512/3MiB/12MiB; preview PNG output is256KiB each
 and16MiB URLs total. vault.getCustomIconPreviews validates copied replies without
-state publication. See docs/CUSTOM-ICON-PREVIEWS.md; consumers/evidence pending.
+state publication. See docs/CUSTOM-ICON-PREVIEWS.md; assembled evidence pending.
 
 Group-icons191 development (unverified): GroupFlow icon selection is now a nullable
 EntryIconSelection plus captured revision and exact-target/current predicates.
-Raw GroupIconDraft retains source/view/epoch/UUID; CustomIconDraft explicitly
+Reactive GroupIconDraft retains source/view/epoch/UUID; CustomIconDraft explicitly
 returns to entry/group/standalone with optional groupUuid. No persisted field.
 See docs/GROUP-ICON-SELECTION.md; assembled runtime evidence remains delegated.
 

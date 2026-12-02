@@ -1,3 +1,8 @@
+Custom-previews193 development (unverified): existing entry/group icon and manager
+surfaces use settings-note/warn/status for loading and partial availability. Shared
+grids and buttons retain compact chrome. No CSS/token/metric/persisted preference.
+See docs/CUSTOM-ICON-PREVIEWS.md; actual component/theme/locale/320px evidence pending.
+
 Group-icons191 development (unverified): group picker reuses EntryIconDialog's
 all69/custom radio grids and shared ModalShell/Button/settings chrome. Optional
 title/description/reset/busy controls preserve entry mode. Native management
