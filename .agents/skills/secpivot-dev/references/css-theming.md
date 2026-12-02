@@ -1,3 +1,10 @@
+Settings-subnav210 layout gate (development, unverified): secondary navigation
+stays one bounded horizontally scrolling row at every width; natural button
+widths and nowrap labels retain existing2px gaps/4px10px padding. Thin scrollbar
+uses --scrollbar-color; focus uses existing inset-2px offset. No new theme token
+or control metric. Actual themes/locales/large-text/narrow/focus acceptance queues
+after197–209; see docs/SETTINGS-SUBNAV-LAYOUT.md.
+
 Icon-picker209 layout gate (development, unverified): existing44px columns also
 budget the current30px icon/gap/padding/border overhead plus2ch builtin/3ch custom
 labels using the secondary-font token and tabular numbers.16px images do not

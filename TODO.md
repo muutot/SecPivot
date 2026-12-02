@@ -1,3 +1,9 @@
+Settings-subnav210 layout development contains long labels in a single scrolling
+row at all widths, retaining natural button widths, visible themed scrollbars
+and inset focus outlines. Existing compact spacing and settings state remain.
+Final theme/locale/320/720/721/1280px/large-text/focus acceptance queues after
+197–209; see docs/SETTINGS-SUBNAV-LAYOUT.md. No broad TODO is checked.
+
 Icon-picker209 layout development adapts grid widths to configured text and
 two/three-digit positions while preserving16px images and existing controls.
 Guarded keyboard focus reveals only within its own modal; underlying editor/

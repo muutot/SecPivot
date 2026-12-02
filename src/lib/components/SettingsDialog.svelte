@@ -491,8 +491,15 @@
 
   .settings-subnav {
     display: flex;
+    flex-wrap: nowrap;
     gap: 2px;
+    min-width: 0;
+    max-width: 100%;
     margin-top: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-color) transparent;
   }
 
   .settings-subnav--single {
@@ -500,13 +507,19 @@
   }
 
   .settings-subnav-item {
+    flex: 0 0 auto;
     padding: 4px 10px;
     border: 1px solid transparent;
     border-radius: var(--settings-control-radius, 6px);
     color: var(--text-muted);
     background: transparent;
     font-size: var(--settings-control-size, var(--font-size-secondary, 11px));
+    white-space: nowrap;
     cursor: pointer;
+  }
+
+  .settings-subnav-item:focus-visible {
+    outline-offset: -2px;
   }
 
   .settings-subnav-item:hover {
@@ -644,20 +657,6 @@
 
     .settings-nav-item {
       min-height: 40px;
-    }
-
-    .settings-subnav {
-      max-width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .settings-subnav::-webkit-scrollbar {
-      display: none;
-    }
-
-    .settings-subnav-item {
-      flex: 0 0 auto;
     }
   }
 

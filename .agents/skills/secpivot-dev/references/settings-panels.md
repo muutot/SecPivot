@@ -1,3 +1,10 @@
+Settings-subnav210 (development, unverified): SettingsDialog secondary sections
+use bounded single-row horizontal overflow at all widths, including above720px
+where the primary sidebar reduces available space. Buttons do not shrink/wrap;
+the existing themed thin scrollbar and inset focus affordance remain visible.
+Section/category/drawer/save state is unchanged. Final combined acceptance is
+delegated; see docs/SETTINGS-SUBNAV-LAYOUT.md.
+
 Icon-picker209 layout development (unverified): the shared entry/group/nested
 picker adapts column widths to secondary text and2/3-digit indices, keeping the
 existing16px images/30px control height. Keyboard focus reveals within its own
