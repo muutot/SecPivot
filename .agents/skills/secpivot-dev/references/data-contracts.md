@@ -1,3 +1,9 @@
+Entry-icon181 development (unverified): set_entries_icon takes source
+sessionId/uuids/revision/token and selection {kind:builtIn,index:0..68} or
+{kind:custom,uuid}. Existing custom IDs only; missing icons refuse. Service
+copies nested scalar selection before offer/strict-flush. Replies changed/state;
+see docs/ENTRY-QUICK-EDIT.md for native effective-icon and fallback boundaries.
+
 Entry-color178 development (unverified): set_entries_color takes explicit
 sessionId/uuids, null or exact #RRGGBB color, expectedRevision and token.
 Native RGB equality skips no-ops; replies contain changed/state. Shared

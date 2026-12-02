@@ -592,6 +592,7 @@ export interface EntryPatch {
 
 export type EntryTagOperation = "add" | "remove";
 export type EntryExpiryAction = "now" | "never";
+export type EntryIconSelection = { kind: "builtIn"; index: number } | { kind: "custom"; uuid: string };
 export interface EntryQuickEditResult {
   changed: number;
   state: VaultState;

@@ -1,5 +1,17 @@
 # Entry quick edit176–180 (development, unverified)
 
+181 adds source-bound set_entries_icon for all69 standard KeePass indices
+(0–68) and existing database custom UUIDs. Missing/invalid custom icons and
+unknown/out-of-range selection shapes reject; parsed UUIDs deduplicate. Native
+same effective icon is inert, including absent native icon already displaying
+default0. Actual changes use one complete history version/limits and candidate
+publication with native icon setters; custom blobs are not uploaded/replaced or
+deleted. Service copies the nested scalar selection before async admission.
+The current native model stores one effective Icon enum; it cannot preserve an
+independent dormant built-in fallback underneath a custom UUID. Icon management
+(import/delete/rename) and complete reverse history-reference semantics remain
+open, as do native saved round trips/rollback and official/actual UI evidence.
+
 180 adds EntryColorDialog with a real HTML RGB picker through existing
 TextField(type=color), a strict hex field, Standard reset and independent keyed
 draft. Empty means Standard; invalid hex never becomes a clear request. Trimmed

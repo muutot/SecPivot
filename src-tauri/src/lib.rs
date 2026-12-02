@@ -730,6 +730,7 @@ pub fn run() {
             commands::entry_quick_edit_offer,
             commands::set_entries_expiry,
             commands::set_entries_color,
+            commands::set_entries_icon,
             commands::update_custom_field,
             commands::delete_entry,
             commands::delete_entries,

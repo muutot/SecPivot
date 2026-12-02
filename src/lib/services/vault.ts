@@ -34,6 +34,7 @@ import type {
   EntryPatch,
   EntryTagOperation,
   EntryExpiryAction,
+  EntryIconSelection,
   EntryQuickEditResult,
   EntryTagResult,
   AttachmentInput,
@@ -238,6 +239,9 @@ interface VaultStore {
   ) => Promise<EntryQuickEditResult>;
   setEntriesColor: (
     uuids: string[], color: string | null, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
+  setEntriesIcon: (
+    uuids: string[], selection: EntryIconSelection, revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   mutateEntryTags: (
     uuids: string[], tags: string[], operation: EntryTagOperation,
@@ -733,7 +737,7 @@ async function invokeSessionState(
 }
 
 async function mutateQuickEntries(
-  command: "set_entries_expiry" | "set_entries_color", uuids: string[],
+  command: "set_entries_expiry" | "set_entries_color" | "set_entries_icon", uuids: string[],
   args: Record<string, unknown>, revision: number, whenCurrent?: () => boolean,
 ): Promise<EntryQuickEditResult> {
   if (!isTauriRuntime()) throw browserUnsupported("menu.editEntry");
@@ -1873,6 +1877,20 @@ export const vault: VaultStore = {
     if (color !== null && (typeof color !== "string" || !/^#[\da-f]{6}$/i.test(color)))
       throw new Error("ENTRY_EDIT_CANCELLED");
     return mutateQuickEntries("set_entries_color", uuids, { color }, revision, whenCurrent);
+  },
+
+  async setEntriesIcon(
+    uuids: string[], selection: EntryIconSelection, revision: number, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (!selection || (selection.kind === "builtIn"
+      ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68
+      : selection.kind !== "custom" || typeof selection.uuid !== "string"
+        || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid)))
+      throw new Error("ENTRY_EDIT_CANCELLED");
+    // Copy the nested scalar selection before native offer/config flushing yields.
+    const icon = selection.kind === "builtIn" ? { kind: "builtIn", index: selection.index }
+      : { kind: "custom", uuid: selection.uuid };
+    return mutateQuickEntries("set_entries_icon", uuids, { selection: icon }, revision, whenCurrent);
   },
 
   async mutateEntryTags(

@@ -25,7 +25,7 @@ pub mod dto;
 mod ecma_regex;
 mod entries;
 mod entry_quick_edit;
-pub use entry_quick_edit::{EntryExpiryAction, EntryQuickEditOffer, EntryQuickEditResult};
+pub use entry_quick_edit::{EntryExpiryAction, EntryIconSelection, EntryQuickEditOffer, EntryQuickEditResult};
 pub(crate) mod entry_tags;
 pub use entry_tags::{EntryTagOffer, EntryTagOperation, EntryTagResult};
 mod otp_code;

@@ -1,3 +1,7 @@
+Entry-icon181 development (unverified): entry_quick_edit vault/command modules
+add all69 builtin/existing custom-icon selection. setEntriesIcon copies nested
+selection before mutateQuickEntries source admission. See docs/ENTRY-QUICK-EDIT.md.
+
 Entry-color180 development (unverified): components/EntryColorDialog.svelte
 owns independent RGB/hex input/validation and Standard reset. Page keyed drafts
 retain captured UUID/view/epoch/revision until scalar confirmation. See docs/ENTRY-QUICK-EDIT.md.
