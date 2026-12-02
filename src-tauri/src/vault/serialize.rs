@@ -701,7 +701,7 @@ pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch) {
 /// input conveniences. Preserve order and duplicates rather than rewriting history.
 pub(crate) fn parse_tags(value: &str) -> Vec<String> {
     value
-        .split(|ch| matches!(ch, ',' | ';' | '\t' | '，'))
+        .split([',', ';', '\t', '，'])
         .map(str::trim)
         .filter(|t| !t.is_empty())
         .map(str::to_owned)
