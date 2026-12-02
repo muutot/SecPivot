@@ -1,0 +1,41 @@
+# Group icon selection190 (development, unverified)
+
+The native set_group_icon_selection command accepts a real group UUID, nullable
+EntryIconSelection, expectedRevision and the session-lifetime token from the
+existing quick-edit offer. Built-in IDs cover all69 icons; custom UUIDs must name
+an existing icon in the originating database. Null removes the raw icon override.
+Virtual root is not a real group UUID and retains its existing frontend policy.
+
+The caller owns OpenGuard through completion. IconOrigin rejects cancelled,
+closed, replaced and switched-away/back sources before the worker mutates the
+database. The command uses the same single icon-worker semaphore and persistence
+permit as catalog, import, export, rename and delete. Actual worker completion
+releases both permits even when the invoking future is abandoned.
+
+The native group_icons module validates before cloning a private candidate.
+Same raw icon selection, and absent IconID already displaying builtin48, return
+changed0 without dirty/revision/time/history/index/pending-reload changes.
+Effective changes touch only the target group's icon and modification/access
+metadata. The existing native setter retains an independent built-in fallback
+under a custom UUID and maintains current group reverse references. Descendant
+groups, entries, their history, names, tags, settings and custom-icon bytes remain
+unchanged. Candidate publication restores the complete session on failure.
+
+vault.setGroupIconSelection copies scalar requests before awaiting the native
+offer or strict settings flush. Session epoch, active source and page predicate
+are checked before and after each await. Offer token and reply counts/revisions
+are validated before publishing the returned snapshot. Browser demo accepts
+built-ins/reset with the existing demo mutation path; custom selection is native.
+The previous setGroupIcon API remains available to existing callers. The picker
+and management return flow are the next frontend integration unit.
+
+The pinned KeePass GroupForm.OnBtnIcon initializes IconPickerForm with all
+PwIcon.Count choices and stores both ChosenIconId/ChosenCustomIconUuid. OnBtnOK
+touches the group and assigns both values. This implementation retains the
+fallback and adds same-value refusal; it does not claim full GroupForm parity.
+
+Root performed source/contract/ownership and Git review only. Sole-verifier
+coverage remains required for all69/custom/reset, same-value/raw fallback,
+readonly/invalid/missing/old sources, queued caller cancellation, publication
+failure, untouched descendants and real disposable KDBX save/reopen. Native
+WebView, provider and complete official-client behavior remain open.

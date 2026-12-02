@@ -1,3 +1,10 @@
+Group-icons190 development (unverified): set_group_icon_selection accepts real
+group UUID, nullable EntryIconSelection, expectedRevision and lifetime token;
+returns changed0/1 plus masked VaultState. vault.setGroupIconSelection copies
+requests and validates offer/reply with source/epoch/page guards. Builtins0–68,
+existing custom UUIDs and null reset are explicit; no settings schema change.
+See docs/GROUP-ICON-SELECTION.md; picker integration/evidence remain pending.
+
 Custom-icons189 development (unverified): toolbar canManageIcons is a transient
 default-false menu admission. CustomIconDraft adds explicit entry/standalone return
 mode; standalone has no entry UUIDs and carries the existing catalog/source token

@@ -1,3 +1,9 @@
+Group-icons190 development (unverified): vault/group_icons.rs owns one candidate
+group icon mutation; commands/groups.rs exposes set_group_icon_selection through
+the shared custom-icons worker/origin gates. lib.rs registers it; vault.ts owns
+copied request/offer/flush/reply guards. Legacy group API remains available.
+See docs/GROUP-ICON-SELECTION.md; frontend picker/evidence remain pending.
+
 Custom-icons189 development (unverified): menu-items.ts adds independent
 canManageIcons and custom-icons overflow action. Page openStandaloneCustomIcons
 captures native source/view/epoch/revision without entry UUIDs; explicit draft

@@ -1,3 +1,9 @@
+Group-icons190 development (unverified): caller-owned OpenGuard, IconOrigin and
+the shared icon/persistence permits reject stale/closed/cancelled/away-back
+mutation. Only one validated group icon/time candidate is published; failure
+restores the complete session. No entry secret or icon bytes enter this IPC.
+See docs/GROUP-ICON-SELECTION.md; runtime/official/platform evidence pending.
+
 Custom-icons189 development (unverified): standalone menu dispatch rechecks
 native current view/epoch/revision, busy/reload/close and all command surfaces
 before loading the reactive manager. Empty/readonly sources require no selected

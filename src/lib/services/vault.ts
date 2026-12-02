@@ -350,6 +350,9 @@ interface VaultStore {
   moveGroup: (uuid: string, parentUuid: string, beforeUuid?: string | null) => Promise<VaultState>;
   renameGroup: (uuid: string, name: string) => Promise<VaultState>;
   setGroupIcon: (uuid: string, icon: number | null) => Promise<VaultState>;
+  setGroupIconSelection: (
+    uuid: string, selection: EntryIconSelection | null, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   updateGroupMeta: (uuid: string, meta: GroupMeta) => Promise<VaultState>;
   setGroupExpanded: (uuid: string, expanded: boolean) => Promise<VaultState>;
   setGroupsExpanded: (uuids: string[], expanded: boolean) => Promise<VaultState>;
@@ -2682,6 +2685,61 @@ export const vault: VaultStore = {
     });
     state.set(applyBackendState(result));
     return result;
+  },
+
+  async setGroupIconSelection(
+    uuid: string, selection: EntryIconSelection | null, revision: number, whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (typeof uuid !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)
+      || !Number.isSafeInteger(revision) || revision < 0
+      || (selection !== null && (!selection || (selection.kind === "builtIn"
+        ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68
+        : selection.kind !== "custom" || typeof selection.uuid !== "string"
+          || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid)))))
+      throw new Error("GROUP_ICON_CANCELLED");
+    const chosen = selection === null ? null : selection.kind === "builtIn"
+      ? { kind: "builtIn" as const, index: selection.index }
+      : { kind: "custom" as const, uuid: selection.uuid };
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("GROUP_ICON_CANCELLED");
+    if (!isTauriRuntime()) {
+      const current = get(state);
+      if (!current || current.readOnly || current.revision !== revision)
+        throw new Error("GROUP_ICON_CANCELLED");
+      if (chosen?.kind === "custom") throw browserUnsupported("page.setGroupIcon");
+      const group = findGroup(current.root, uuid);
+      if (!group) throw new Error("GROUP_ICON_CANCELLED");
+      const index = chosen?.index;
+      if (!group.customIcon && (group.icon === index || (group.icon === undefined && index === 48)))
+        return { changed: 0, state: current };
+      const result = applyEdit((draft) => {
+        const target = findGroup(draft.root, uuid);
+        if (!target) throw new Error("GROUP_ICON_CANCELLED");
+        if (index === undefined) target.icon = undefined;
+        else target.icon = index;
+        target.customIcon = undefined;
+      });
+      state.set(applyBackendState(result));
+      return { changed: 1, state: result };
+    }
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    const origin = requireCustomIconOrigin(offer);
+    if (!admitted() || origin.revision !== revision) throw new Error("GROUP_ICON_CANCELLED");
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("GROUP_ICON_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>("set_group_icon_selection", {
+      uuid, selection: chosen, expectedRevision: revision, token: origin.token,
+    }, sessionId);
+    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
+      || result.changed < 0 || result.changed > 1 || !result.state
+      || !Number.isSafeInteger(result.state.revision) || result.state.revision < revision)
+      throw new Error("GROUP_ICON_CANCELLED");
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async updateGroupMeta(uuid: string, meta: GroupMeta): Promise<VaultState> {
