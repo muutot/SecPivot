@@ -603,6 +603,96 @@ pub struct DeletedObject {
 mod tests {
     #[cfg(feature = "save_kdbx4")]
     #[test]
+    fn secpivot_tag_storage_refuses_every_lossy_case_in_modeled_and_nested_locations() {
+        for location in [
+            "root",
+            "child",
+            "current",
+            "history",
+            "nested",
+            "disconnected",
+        ] {
+            for tags in [
+                vec!["sensitive-comma,tag"],
+                vec!["sensitive-semi;tag"],
+                vec!["sensitive-tab\ttag"],
+                vec![" leading"],
+                vec!["trailing "],
+                vec!["\u{0085}trim"],
+                vec![""],
+            ] {
+                let mut db = crate::db::Database::new();
+                let root = db.root().id();
+                let child = db.root_mut().add_group().id();
+                let id = db.group_mut(child).unwrap().add_entry().id();
+                db.entry_mut(id)
+                    .unwrap()
+                    .set_protected("Password", "synthetic-protected");
+                db.entry_mut(id)
+                    .unwrap()
+                    .add_attachment("data", crate::db::Value::protected(vec![1, 255]));
+                let tags: Vec<String> = tags.into_iter().map(str::to_owned).collect();
+                match location {
+                    "root" => db.group_mut(root).unwrap().tags = tags,
+                    "child" => db.group_mut(child).unwrap().tags = tags,
+                    "current" => db.entry_mut(id).unwrap().tags = tags,
+                    "history" | "nested" => {
+                        let mut old = db.entries[&id].clone();
+                        old.history = None;
+                        if location == "nested" {
+                            let mut nested = old.clone();
+                            nested.tags = tags;
+                            old.history = Some(crate::db::History {
+                                entries: vec![nested],
+                            });
+                        } else {
+                            old.tags = tags;
+                        }
+                        db.entries.get_mut(&id).unwrap().history =
+                            Some(crate::db::History { entries: vec![old] });
+                    }
+                    "disconnected" => {
+                        db.group_mut(child).unwrap().tags = tags;
+                        db.groups.get_mut(&root).unwrap().groups.clear();
+                    }
+                    _ => unreachable!(),
+                }
+                let before = db.clone();
+                let error = db.export_plain_xml().unwrap_err().to_string();
+                assert!(error.contains("Database contains tags that cannot round-trip in KDBX XML"));
+                assert!(!error.contains("sensitive-"));
+                assert_eq!(db, before, "{location}");
+            }
+        }
+    }
+
+    #[cfg(feature = "save_kdbx4")]
+    #[test]
+    fn secpivot_tag_storage_valid_lists_preserve_literal_order_duplicates_and_empty_elements() {
+        let lists = [
+            vec![],
+            vec!["two words"],
+            vec!["Case", "case", "Case"],
+            vec!["", "x", ""],
+            vec!["", ""],
+            vec!["a\u{00a0}b", "中文😀", "interior space"],
+        ];
+        for tags in lists {
+            let mut db = crate::db::Database::new();
+            let id = db.root_mut().add_entry().id();
+            let tags: Vec<String> = tags.into_iter().map(str::to_owned).collect();
+            db.entry_mut(id).unwrap().tags = tags.clone();
+            db.root_mut().tags = tags;
+            let before = db.clone();
+            assert!(validate_tag_storage(&db).is_ok());
+            let xml = db.export_plain_xml().unwrap();
+            assert!(!xml.is_empty());
+            assert_eq!(db, before);
+        }
+    }
+
+    #[cfg(feature = "save_kdbx4")]
+    #[test]
     fn secpivot_plain_xml_keeps_empty_protected_and_literal_date_named_fields() {
         let mut db = crate::db::Database::new();
         let mut root = db.root_mut();

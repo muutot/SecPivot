@@ -41,7 +41,9 @@ export function attachMenuKeyboard(
     const target = event.target as HTMLElement;
     const menu = target.closest<HTMLElement>('[role="menu"]');
     if (!menu) return false;
-    const matches = menuItems(menu).filter((row) => row.dataset?.menuAccessKey === event.key.toLowerCase());
+    const matches = menuItems(menu).filter(
+      (row) => row.dataset?.menuAccessKey === event.key.toLowerCase(),
+    );
     if (!matches.length) return false;
     clearPrefix();
     if (event.repeat) return true;
@@ -49,7 +51,8 @@ export function attachMenuKeyboard(
     const row = matches[(current + 1) % matches.length];
     focusMenuItem(row);
     // Focus can synchronously change the menu or transfer ownership to a dialog.
-    if (!row.isConnected || !root.contains(row) || doc.activeElement !== row || row.disabled) return true;
+    if (!row.isConnected || !root.contains(row) || doc.activeElement !== row || row.disabled)
+      return true;
     // Ambiguous custom metadata cycles focus instead of executing an action.
     if (matches.length === 1 && !activateItem?.(row)) row.click();
     return true;

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test, { describe, it } from "node:test";
+import { register } from "node:module";
 
-import { matchesAdvancedSearch, prepareAdvancedSearch } from "../src/lib/utils/entry-search.ts";
+register("./lib-alias-loader.mjs", new URL("./helpers/", import.meta.url));
+const { matchesAdvancedSearch, prepareAdvancedSearch } =
+  await import("../src/lib/utils/entry-search.ts");
 
 function entry(overrides = {}) {
   return {

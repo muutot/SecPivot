@@ -758,8 +758,10 @@ export const en: Record<I18nKey, string> = {
   "maintenance.emptyGroups": "Delete empty groups…",
   "maintenance.unusedIcons": "Delete unused custom icons…",
   "maintenance.repairTags": "Repair tag storage…",
-  "maintenance.repairTagsConfirm": "Repair only tags that cannot be saved without changing on reopen: trim surrounding whitespace, replace commas, semicolons and Tabs with dots, and clear singleton empty tags. This changes tag names in groups, current entries and existing histories. Other tag lists, fields, history structure and dates stay. Changes remain unsaved until you save the database.",
-  "maintenance.repairedTags": "Repaired {count} tag lists. Save the database to keep these changes.",
+  "maintenance.repairTagsConfirm":
+    "Repair only tags that cannot be saved without changing on reopen: trim surrounding whitespace, replace commas, semicolons and Tabs with dots, and clear singleton empty tags. This changes tag names in groups, current entries and existing histories. Other tag lists, fields, history structure and dates stay. Changes remain unsaved until you save the database.",
+  "maintenance.repairedTags":
+    "Repaired {count} tag lists. Save the database to keep these changes.",
   "maintenance.emptyGroupsConfirm":
     "Permanently delete every group that contains no entries or surviving child groups, including empty recycle bin and template groups. The root and nonempty content stay. Changes remain unsaved until you save the database.",
   "maintenance.unusedIconsConfirm":
@@ -1371,8 +1373,10 @@ export const en: Record<I18nKey, string> = {
   "search.exclude": "Exclude matches",
   "search.tagsLabel": "Required tags (all must match)",
   "search.tagsPlaceholder": 'work; "team alpha"',
-  "search.tagsNote": "Separate tags with spaces, commas or semicolons; quote tags containing spaces or separators. Matches exact current entry tags, including case, up to 128 conditions.",
-  "search.tagsInvalid": "Use at most 128 tag conditions. Quote tags containing spaces or separators.",
+  "search.tagsNote":
+    "Separate tags with spaces, commas or semicolons; quote tags containing spaces or separators. Matches exact current entry tags, including case, up to 128 conditions.",
+  "search.tagsInvalid":
+    "Use at most 128 tag conditions. Quote tags containing spaces or separators.",
   "search.onlyExpired": "Expired only",
   "search.excludeExpired": "Exclude expired",
   "search.ignoreGroupSearching": "Include search-disabled groups",

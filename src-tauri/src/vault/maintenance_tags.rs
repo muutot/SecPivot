@@ -30,7 +30,11 @@ fn needs_repair(tags: &[String], budget: &mut MaintenanceBudget) -> Result<bool,
 }
 
 pub(super) fn plan(db: &Database, budget: &mut MaintenanceBudget) -> Result<RepairPlan, String> {
-    let mut plan = RepairPlan { groups: Vec::new(), entries: Vec::new(), changed: 0 };
+    let mut plan = RepairPlan {
+        groups: Vec::new(),
+        entries: Vec::new(),
+        changed: 0,
+    };
     for group in db.iter_all_groups() {
         if needs_repair(&group.tags, budget)? {
             plan.groups.push(group.id());
@@ -66,9 +70,17 @@ fn repair(tags: &mut Vec<String>, budget: &mut MaintenanceBudget) -> Result<usiz
     }
     for tag in tags.iter_mut() {
         if invalid_tag(tag) {
-            *tag = tag.trim().chars().map(|ch| {
-                if matches!(ch, ',' | ';' | '\t') { '.' } else { ch }
-            }).collect();
+            *tag = tag
+                .trim()
+                .chars()
+                .map(|ch| {
+                    if matches!(ch, ',' | ';' | '\t') {
+                        '.'
+                    } else {
+                        ch
+                    }
+                })
+                .collect();
         }
     }
     if tags.len() == 1 && tags[0].is_empty() {

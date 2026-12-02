@@ -23,6 +23,143 @@ pub use group::{
 };
 pub use history::History;
 
+#[cfg(test)]
+mod tag_visitor_tests {
+    use super::*;
+
+    fn version(name: &str) -> Entry {
+        let mut db = Database::new();
+        let id = db.root_mut().add_entry().id();
+        let mut row = db.entry_mut(id).unwrap();
+        row.set_protected("Password", "synthetic-protected");
+        row.set_unprotected("Title", name);
+        row.add_attachment("synthetic.bin", Value::protected(vec![0, 1, 255]));
+        row.tags = vec![name.to_owned()];
+        drop(row);
+        db.entries[&id].clone()
+    }
+
+    fn without_tags(mut entry: Entry) -> Entry {
+        fn strip(entry: &mut Entry) {
+            entry.tags.clear();
+            if let Some(history) = &mut entry.history {
+                for child in &mut history.entries {
+                    strip(child);
+                }
+            }
+        }
+        strip(&mut entry);
+        entry
+    }
+
+    #[test]
+    fn secpivot_tag_visitor_preserves_direct_nested_shape_order_and_all_nontag_fields() {
+        let mut first = version("first");
+        first.history = Some(History {
+            entries: vec![version("first-child")],
+        });
+        let mut last = version("last");
+        last.history = Some(History {
+            entries: vec![version("last-child")],
+        });
+        let mut current = version("current");
+        current.history = Some(History {
+            entries: vec![first, last],
+        });
+        let before = current.clone();
+        let mut seen = Vec::new();
+        current
+            .history
+            .as_mut()
+            .unwrap()
+            .try_visit_tags_mut(|tags| {
+                seen.push(tags[0].clone());
+                tags[0].push_str("-repaired");
+                Ok::<(), ()>(())
+            })
+            .unwrap();
+        assert_eq!(seen, ["last", "last-child", "first", "first-child"]);
+        assert_eq!(
+            current.tags, before.tags,
+            "visitor does not visit current entry"
+        );
+        assert_eq!(without_tags(current.clone()), without_tags(before));
+        assert_eq!(
+            current.history.as_ref().unwrap().entries[0].tags,
+            ["first-repaired"]
+        );
+        assert_eq!(
+            current.history.as_ref().unwrap().entries[1].tags,
+            ["last-repaired"]
+        );
+    }
+
+    #[test]
+    fn secpivot_tag_visitor_failure_stops_after_partial_candidate_and_empty_is_inert() {
+        let mut history = History {
+            entries: vec![version("first"), version("second"), version("third")],
+        };
+        let source = history.clone();
+        let mut count = 0;
+        let result = history.try_visit_tags_mut(|tags| {
+            count += 1;
+            if count == 2 {
+                return Err("synthetic-fixed");
+            }
+            tags.push("changed".into());
+            Ok(())
+        });
+        assert_eq!(result, Err("synthetic-fixed"));
+        assert_eq!(count, 2);
+        assert_eq!(history.entries[0], source.entries[0]);
+        assert_eq!(history.entries[1], source.entries[1]);
+        assert_eq!(history.entries[2].tags, ["third", "changed"]);
+        let mut calls = 0;
+        History::default()
+            .try_visit_tags_mut(|_| {
+                calls += 1;
+                Ok::<(), ()>(())
+            })
+            .unwrap();
+        assert_eq!(calls, 0);
+    }
+
+    #[test]
+    fn secpivot_tag_visitor_direct_nested_depth65_is_not_factory_flattening() {
+        let mut entry = version("leaf");
+        for _ in 0..65 {
+            let mut parent = version("node");
+            parent.history = Some(History {
+                entries: vec![entry],
+            });
+            entry = parent;
+        }
+        let mut history = History {
+            entries: vec![entry],
+        };
+        let mut count = 0;
+        history
+            .try_visit_tags_mut(|tags| {
+                count += 1;
+                tags.push("visited".into());
+                Ok::<(), ()>(())
+            })
+            .unwrap();
+        assert_eq!(count, 66);
+        let mut current = &history.entries[0];
+        for _ in 0..65 {
+            assert_eq!(current.tags, ["node", "visited"]);
+            current = &current.history.as_ref().unwrap().entries[0];
+        }
+        assert_eq!(current.tags, ["leaf", "visited"]);
+        let flattened = History::from_entries(history.entries);
+        assert!(
+            flattened.entries[0].history.is_none(),
+            "factory remains a separate flattening boundary"
+        );
+    }
+}
+
 impl History {
     /// Retain snapshots by their original index without cloning or flattening
     /// surviving bodies. Callers precompute bounded decisions and reindex the

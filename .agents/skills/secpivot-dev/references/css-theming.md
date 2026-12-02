@@ -51,25 +51,14 @@ text carry the exact-tag view. Existing filter icon and semantic tokens/metrics
 are reused; no CSS, font, dimension or alternative primitive is introduced.
 Actual bilingual themes/narrow/focus evidence is delegated; see docs/TAG-FIND-MENU.md.
 
-Tag-repair165 theme gate (development, unverified): the new repair maintenance
-row uses shared MenuItem and existing separatorBefore. Consent/results reuse
-DatabaseMaintenanceDialog/ModalShell/Button/Feedback/SettingToggleCard with
-localized wrapping text. No CSS, theme token, font, metric or separate primitive
-is introduced. Actual themes/locale/narrow/keyboard evidence remains delegated;
-see docs/TAG-STORAGE-REPAIR.md.
-
-Tag-condition162 theme gate (development, unverified): AdvancedSearchDialog
-reuses TextField's existing invalid ring and localized accessible name, plus
-settings-note/warn for exact-tag/quote/128-condition guidance. No scoped CSS,
-token, font, dimension or new control is introduced. Mounted bilingual themes/
-narrow and refusal/recovery evidence is delegated; see
-docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
-
-Menu154 theme gate (development, unverified): MenuItem underlines one validated
-ASCII mnemonic with inherited text markup; label content/wrapping, all row
-metrics and colors remain shared. ContextMenu assigns keys per enabled level;
-no CSS/token/surface is added. Actual themes/narrow/accessibility evidence is
-delegated to the next combination; see docs/MENU-ACCESS-KEYS.md.
+Search/tag/menu153–165 theme gate is exercised in40 actual-component scenes
+across5 themes,2 locales,1280/320 widths and synthetic native/browser selectors.
+All160 PNGs are retained;4 were visually inspected. Menu mnemonic underlines
+preserve literal full labels and accessibility names; exact-tag notes and repair
+consent/result counts reuse existing shared controls without new tokens/metrics.
+Horizontal containment and keyboard/refusal/cancel controls pass in headless
+Chrome. Native WebView/OS/IME rendering remains open. See
+docs/SEARCH-TAG-MENU-VERIFICATION.md; historical139–152 records stay separate.
 
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.

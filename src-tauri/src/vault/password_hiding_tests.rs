@@ -234,7 +234,11 @@ fn native_tag_metadata_clones_literal_entry_parent_and_root_arrays_without_mutat
         db.entry_mut(id).unwrap().tags = own_tags.clone();
     }
     session.mark_dirty();
-    let before = session.export_xml_content().unwrap();
+    let before = session.require_db().unwrap().clone();
+    assert!(
+        session.export_xml_content().is_err(),
+        "literal tags refuse lossy XML export"
+    );
     let revision = session.revision;
     let state = session.snapshot_without_icons().unwrap();
     assert_eq!(state.root.tag_names, root_tags);
@@ -246,7 +250,8 @@ fn native_tag_metadata_clones_literal_entry_parent_and_root_arrays_without_mutat
         wire["root"]["children"][0]["entries"][0]["tagNames"],
         serde_json::json!(own_tags)
     );
-    assert_eq!(session.export_xml_content().unwrap(), before);
+    assert!(session.export_xml_content().is_err());
+    assert_eq!(session.require_db().unwrap(), &before);
     assert_eq!(session.revision, revision);
 }
 

@@ -42,9 +42,15 @@
   }: Props = $props();
 
   const mnemonic = $derived(
-    !disabled && accessKey && Number.isInteger(accessKey.index) && accessKey.index >= 0
-      && accessKey.index < label.length && /^[a-z0-9]$/.test(accessKey.key)
-      && label[accessKey.index].toLowerCase() === accessKey.key ? accessKey : undefined,
+    !disabled &&
+      accessKey &&
+      Number.isInteger(accessKey.index) &&
+      accessKey.index >= 0 &&
+      accessKey.index < label.length &&
+      /^[a-z0-9]$/.test(accessKey.key) &&
+      label[accessKey.index].toLowerCase() === accessKey.key
+      ? accessKey
+      : undefined,
   );
 </script>
 
@@ -66,7 +72,11 @@
   {onclick}
 >
   {#if leading}<span class="leading">{@render leading()}</span>{/if}
-  <span class="label">{#if mnemonic}{label.slice(0, mnemonic.index)}<u>{label[mnemonic.index]}</u>{label.slice(mnemonic.index + 1)}{:else}{label}{/if}</span>
+  <span class="label"
+    >{#if mnemonic}{label.slice(0, mnemonic.index)}<u>{label[mnemonic.index]}</u>{label.slice(
+        mnemonic.index + 1,
+      )}{:else}{label}{/if}</span
+  >
   {#if trailing}<span class="trailing">{@render trailing()}</span>{/if}
 </button>
 {#if children}{@render children()}{/if}

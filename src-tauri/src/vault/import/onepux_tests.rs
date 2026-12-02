@@ -71,6 +71,30 @@ fn session() -> (tempfile::TempDir, VaultSession, std::path::PathBuf) {
     (dir, session, path)
 }
 
+fn repair_imported_tags_before_save(session: &mut VaultSession, path: &std::path::Path) {
+    let original = session.require_db().unwrap().clone();
+    let disk = std::fs::read(path).unwrap();
+    let previous = (session.revision, session.dirty);
+    assert!(
+        session.save().is_err(),
+        "literal imported edge whitespace must refuse lossy output"
+    );
+    assert_eq!(session.require_db().unwrap(), &original);
+    assert_eq!((session.revision, session.dirty), previous);
+    assert_eq!(std::fs::read(path).unwrap(), disk);
+    let offer = session
+        .database_maintenance_offer(session.revision)
+        .unwrap();
+    let result = session
+        .maintain_database(
+            crate::vault::DatabaseMaintenanceKind::RepairTags,
+            offer.revision,
+            uuid::Uuid::parse_str(&offer.token).unwrap(),
+        )
+        .unwrap();
+    assert_eq!((result.deleted, result.changed), (0, 2));
+}
+
 #[test]
 fn native_migration_masks_secrets_and_preserves_identity_names_and_reopened_binaries() {
     let (_dir, mut session, path) = session();
@@ -103,6 +127,7 @@ fn native_migration_masks_secrets_and_preserves_identity_names_and_reopened_bina
     ] {
         assert!(!wire.contains(marker));
     }
+    repair_imported_tags_before_save(&mut session, &path);
     session.save().unwrap();
     session.close();
     session.open(&path, "synthetic-master", None).unwrap();
@@ -135,7 +160,7 @@ fn native_migration_masks_secrets_and_preserves_identity_names_and_reopened_bina
     );
     assert!(live.quality_check && !archived.quality_check);
     assert_eq!(live.get("SecPivot.Favorite"), Some("true"));
-    // Native KeePass tag reading trims edges; source JSON preserves originals.
+    // Explicit consent repairs only native tag metadata; source JSON keeps originals.
     assert_eq!(live.tags, ["a/b", "测试"]);
     assert_eq!(
         live.history
@@ -368,6 +393,7 @@ fn recognized_scalar_fields_return_usable_values_through_the_reopened_secret_get
     session
         .import_1pux(prepare_1pux_import(&fixture(&data())).unwrap(), "root")
         .unwrap();
+    repair_imported_tags_before_save(&mut session, &path);
     session.save().unwrap();
     session.close();
     session.open(&path, "synthetic-master", None).unwrap();
@@ -425,6 +451,7 @@ fn typed_string_values_keep_exact_bytes_protection_and_complete_source_typing() 
     for (_, value) in cases.iter().filter(|(_, value)| !value.is_empty()) {
         assert!(!wire.contains(&serde_json::to_string(value).unwrap()));
     }
+    repair_imported_tags_before_save(&mut session, &path);
     session.save().unwrap();
     session.close();
     session.open(&path, "synthetic-master", None).unwrap();

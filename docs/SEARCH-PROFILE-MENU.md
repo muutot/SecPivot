@@ -1,4 +1,4 @@
-# Search profile menu137/148 (137 verified; 148 development)
+# Search profile menu137/148 (bounded composite verified)
 
 More has an Advanced search submenu with Open, Clear filters and one named
 parent for each saved profile, containing four scoped Find/Open actions. See
@@ -26,12 +26,14 @@ viewport clamping and scrolling; no independent profile menu or CSS/token is add
 The official pinned `MainForm_Functions.UpdateFindProfilesMenu` / PerformSearchMenu
 has database-wide and selected-group Find/Open actions. This implementation
 now provides all four operation/range combinations under each profile name.
-Find/Open now have the official separator. The153–155 development overlay adds
+Find/Open now have the official separator. The153–155 overlay adds
 independent ASCII access-key assignment and explicit Alt activation; ordinary
 typing remains prefix navigation. See MENU-ACCESS-KEYS.md for WinForms differences.
 
-Actual mounted page/menu/dialog actions, invalid/refusal/deletion/reorder,
-native controller handoff, settings reload and themes/narrow layout are delegated
-to the next combined139–148 batch;130–138 freezes the initial flat menu version.
-Root ran no product or format checks. No broad TODO
-is checked from this development commit.
+The139–152 bounded composite verifies actual dispatch/range/source handlers,
+profile hierarchy, settings reload and mounted themes/narrow menus;130–138
+freezes the initial flat menu version. The153–165 composite adds57 allocation
+comparisons and40 actual-component mnemonic/profile-cascade scenes. See
+SEARCH-MENU-REGEX-VERIFICATION.md and SEARCH-TAG-MENU-VERIFICATION.md. The156
+old-DOM re-admission refusal branches and native WebView/platform behavior
+remain open; no broad TODO is checked.

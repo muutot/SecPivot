@@ -8,6 +8,131 @@ use serde_json::{json, Value};
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
+#[test]
+fn exact_tag_conditions_use_only_literal_current_own_tags_independent_of_keywords() {
+    let (_dir, mut session, id) = fixture();
+    {
+        let db = session.require_db_mut().unwrap();
+        let mut entry = db.entry_mut(id).unwrap();
+        let mut old = (*entry.as_ref()).clone();
+        old.tags = vec!["historical".into()];
+        old.history = None;
+        entry.history = Some(History::from_entries(vec![old]));
+        entry.tags = vec![
+            "two words".into(),
+            "a,b".into(),
+            "Case".into(),
+            "-tag".into(),
+            "back\\slash".into(),
+            "a\u{00a0}b".into(),
+        ];
+    }
+    let before = session.require_db().unwrap().clone();
+    let state = (session.revision, session.dirty);
+    for mode in [
+        json!({}),
+        json!({"caseSensitive":true}),
+        json!({"regex":true}),
+        json!({"matchAllTerms":true}),
+    ] {
+        let mut q = mode;
+        q["tags"] = json!("\"two words\" \"a,b\" Case -tag back\\slash \"a\u{00a0}b\"");
+        assert!(matches(&session, id, q));
+        for missing in [
+            "two",
+            "words",
+            "case",
+            "RootTag",
+            "InheritedTag",
+            "historical",
+        ] {
+            assert!(
+                !matches(
+                    &session,
+                    id,
+                    json!({"tags":missing,"exclude":true,"searchInHistory":true})
+                ),
+                "{missing}"
+            );
+        }
+    }
+    assert!(matches(
+        &session,
+        id,
+        json!({"tags":"Case Case","text":"missing","exclude":true})
+    ));
+    assert!(!matches(
+        &session,
+        id,
+        json!({"tags":"Case missing","exclude":true})
+    ));
+    assert!(session.require_db().unwrap() == &before);
+    assert_eq!((session.revision, session.dirty), state);
+}
+
+#[test]
+fn exact_tag_admission_covers_quotes_all_delimiters_and_utf16_condition_limits_without_database() {
+    let valid = [
+        "",
+        " \t\r\n,;，",
+        "\"two words\" a,b;c，d",
+        "ab\" c\"d \"open end",
+        "\"a,b;c\t，d\" -tag back\\slash",
+        "\"\" \"\" alpha alpha",
+        "a\u{00a0}b a\u{0085}b",
+    ];
+    for tags in valid {
+        assert!(validate_native_advanced_search(&query(json!({"tags":tags}))).is_ok());
+    }
+    for tags in [
+        "a".repeat(4096),
+        "😀".repeat(2048),
+        vec!["a"; 128].join(" "),
+    ] {
+        assert!(validate_native_advanced_search(&query(json!({"tags":tags,"regex":true}))).is_ok());
+    }
+    for (tags, expected) in [
+        ("a".repeat(4097), "ADVANCED_SEARCH_INVALID_QUERY"),
+        ("😀".repeat(2048) + "a", "ADVANCED_SEARCH_INVALID_QUERY"),
+        ("a\0b".into(), "ADVANCED_SEARCH_INVALID_QUERY"),
+        (vec!["a"; 129].join(" "), "ADVANCED_SEARCH_LIMIT"),
+    ] {
+        for exclude in [false, true] {
+            assert_eq!(
+                validate_native_advanced_search(&query(
+                    json!({"tags":tags,"exclude":exclude,"regex":true})
+                ))
+                .unwrap_err(),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
+fn exact_tag_member_and_value_bounds_refuse_readonly_without_partial_ids() {
+    for tags in [
+        vec!["Case".to_owned(); 4097],
+        vec!["x".repeat(64 * 1024 + 1), "Case".to_owned()],
+    ] {
+        let (_dir, mut session, id) = fixture();
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .tags = tags;
+        let before = session.require_db().unwrap().clone();
+        let state = (session.revision, session.dirty);
+        assert_eq!(
+            error(&session, json!({"tags":"Case","exclude":true})),
+            "ADVANCED_SEARCH_LIMIT"
+        );
+        assert!(session.require_db().unwrap() == &before);
+        assert_eq!((session.revision, session.dirty), state);
+    }
+}
+
 fn query(overrides: Value) -> AdvancedSearchQuery {
     let mut raw = json!({"text":"", "field":"title", "regex":false, "exclude":false});
     raw.as_object_mut()

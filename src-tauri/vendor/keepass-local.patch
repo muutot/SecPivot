@@ -1551,8 +1551,145 @@ diff --git a/src/db/types/meta.rs b/src/db/types/meta.rs
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
-@@ -25 +25,46 @@
+@@ -25 +25,183 @@
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
++
++#[cfg(test)]
++mod tag_visitor_tests {
++    use super::*;
++
++    fn version(name: &str) -> Entry {
++        let mut db = Database::new();
++        let id = db.root_mut().add_entry().id();
++        let mut row = db.entry_mut(id).unwrap();
++        row.set_protected("Password", "synthetic-protected");
++        row.set_unprotected("Title", name);
++        row.add_attachment("synthetic.bin", Value::protected(vec![0, 1, 255]));
++        row.tags = vec![name.to_owned()];
++        drop(row);
++        db.entries[&id].clone()
++    }
++
++    fn without_tags(mut entry: Entry) -> Entry {
++        fn strip(entry: &mut Entry) {
++            entry.tags.clear();
++            if let Some(history) = &mut entry.history {
++                for child in &mut history.entries {
++                    strip(child);
++                }
++            }
++        }
++        strip(&mut entry);
++        entry
++    }
++
++    #[test]
++    fn secpivot_tag_visitor_preserves_direct_nested_shape_order_and_all_nontag_fields() {
++        let mut first = version("first");
++        first.history = Some(History {
++            entries: vec![version("first-child")],
++        });
++        let mut last = version("last");
++        last.history = Some(History {
++            entries: vec![version("last-child")],
++        });
++        let mut current = version("current");
++        current.history = Some(History {
++            entries: vec![first, last],
++        });
++        let before = current.clone();
++        let mut seen = Vec::new();
++        current
++            .history
++            .as_mut()
++            .unwrap()
++            .try_visit_tags_mut(|tags| {
++                seen.push(tags[0].clone());
++                tags[0].push_str("-repaired");
++                Ok::<(), ()>(())
++            })
++            .unwrap();
++        assert_eq!(seen, ["last", "last-child", "first", "first-child"]);
++        assert_eq!(
++            current.tags, before.tags,
++            "visitor does not visit current entry"
++        );
++        assert_eq!(without_tags(current.clone()), without_tags(before));
++        assert_eq!(
++            current.history.as_ref().unwrap().entries[0].tags,
++            ["first-repaired"]
++        );
++        assert_eq!(
++            current.history.as_ref().unwrap().entries[1].tags,
++            ["last-repaired"]
++        );
++    }
++
++    #[test]
++    fn secpivot_tag_visitor_failure_stops_after_partial_candidate_and_empty_is_inert() {
++        let mut history = History {
++            entries: vec![version("first"), version("second"), version("third")],
++        };
++        let source = history.clone();
++        let mut count = 0;
++        let result = history.try_visit_tags_mut(|tags| {
++            count += 1;
++            if count == 2 {
++                return Err("synthetic-fixed");
++            }
++            tags.push("changed".into());
++            Ok(())
++        });
++        assert_eq!(result, Err("synthetic-fixed"));
++        assert_eq!(count, 2);
++        assert_eq!(history.entries[0], source.entries[0]);
++        assert_eq!(history.entries[1], source.entries[1]);
++        assert_eq!(history.entries[2].tags, ["third", "changed"]);
++        let mut calls = 0;
++        History::default()
++            .try_visit_tags_mut(|_| {
++                calls += 1;
++                Ok::<(), ()>(())
++            })
++            .unwrap();
++        assert_eq!(calls, 0);
++    }
++
++    #[test]
++    fn secpivot_tag_visitor_direct_nested_depth65_is_not_factory_flattening() {
++        let mut entry = version("leaf");
++        for _ in 0..65 {
++            let mut parent = version("node");
++            parent.history = Some(History {
++                entries: vec![entry],
++            });
++            entry = parent;
++        }
++        let mut history = History {
++            entries: vec![entry],
++        };
++        let mut count = 0;
++        history
++            .try_visit_tags_mut(|tags| {
++                count += 1;
++                tags.push("visited".into());
++                Ok::<(), ()>(())
++            })
++            .unwrap();
++        assert_eq!(count, 66);
++        let mut current = &history.entries[0];
++        for _ in 0..65 {
++            assert_eq!(current.tags, ["node", "visited"]);
++            current = &current.history.as_ref().unwrap().entries[0];
++        }
++        assert_eq!(current.tags, ["leaf", "visited"]);
++        let flattened = History::from_entries(history.entries);
++        assert!(
++            flattened.entries[0].history.is_none(),
++            "factory remains a separate flattening boundary"
++        );
++    }
++}
 +
 +impl History {
 +    /// Retain snapshots by their original index without cloning or flattening
@@ -1599,7 +1736,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +pub use icon::{
 +    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon,
 +};
-@@ -34,0 +80,135 @@
+@@ -34,0 +217,135 @@
 +#[cfg(test)]
 +mod duplication_tests {
 +    use super::*;
@@ -1735,15 +1872,15 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -36 +216 @@
+@@ -36 +353 @@
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +231,4 @@
+@@ -50,0 +368,4 @@
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
 +
-@@ -63,0 +248,90 @@
+@@ -63,0 +385,90 @@
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -1834,7 +1971,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +    }
 +}
 +
-@@ -64,0 +339,498 @@
+@@ -64,0 +476,498 @@
 +    /// Parse validated unencrypted inner XML with its prepared binary pool.
 +    /// Protected strings must be literal UTF-8 encoded as Base64 by the caller,
 +    /// not stream ciphertext. The caller owns format/resource validation.
@@ -2333,11 +2470,11 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +864 @@
+@@ -91,0 +1001 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -109,0 +883 @@
+@@ -109,0 +1020 @@
 +            pending_history_attachments: HashMap::new(),
-@@ -141,0 +916,316 @@
+@@ -141,0 +1053,316 @@
 +    }
 +
 +    /// Rebuild one entry's current/historical reverse references and collect
@@ -2654,7 +2791,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +            map.insert(id, dest_id);
 +        }
 +        map
-@@ -266,0 +1357,95 @@
+@@ -266,0 +1494,95 @@
 +    /// Duplicate a complete entry within its parent, without resolving or
 +    /// rewriting field references. Matches PwEntry.Duplicate plus AddEntry:
 +    /// fresh current/history UUIDs and current creation/access/location times;
@@ -2750,7 +2887,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1472,21 @@
+@@ -286,0 +1609,21 @@
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -2772,7 +2909,7 @@ diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
 +        parent.groups = next;
 +        Ok(())
 +    }
-@@ -287,0 +1494,349 @@
+@@ -287,0 +1631,349 @@
 +
 +fn remap_import_references(text: &str, ids: &HashMap<Uuid, Uuid>) -> zeroize::Zeroizing<String> {
 +    let mut output = zeroize::Zeroizing::new(String::new());
@@ -3931,7 +4068,97 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +        db: &crate::db::Database,
 +        inner_cipher: &mut dyn Cipher,
 +    ) -> Result<Self, CryptographyError> {
-@@ -307,0 +604,73 @@
+@@ -307,0 +604,163 @@
++    #[cfg(feature = "save_kdbx4")]
++    #[test]
++    fn secpivot_tag_storage_refuses_every_lossy_case_in_modeled_and_nested_locations() {
++        for location in [
++            "root",
++            "child",
++            "current",
++            "history",
++            "nested",
++            "disconnected",
++        ] {
++            for tags in [
++                vec!["sensitive-comma,tag"],
++                vec!["sensitive-semi;tag"],
++                vec!["sensitive-tab\ttag"],
++                vec![" leading"],
++                vec!["trailing "],
++                vec!["\u{0085}trim"],
++                vec![""],
++            ] {
++                let mut db = crate::db::Database::new();
++                let root = db.root().id();
++                let child = db.root_mut().add_group().id();
++                let id = db.group_mut(child).unwrap().add_entry().id();
++                db.entry_mut(id)
++                    .unwrap()
++                    .set_protected("Password", "synthetic-protected");
++                db.entry_mut(id)
++                    .unwrap()
++                    .add_attachment("data", crate::db::Value::protected(vec![1, 255]));
++                let tags: Vec<String> = tags.into_iter().map(str::to_owned).collect();
++                match location {
++                    "root" => db.group_mut(root).unwrap().tags = tags,
++                    "child" => db.group_mut(child).unwrap().tags = tags,
++                    "current" => db.entry_mut(id).unwrap().tags = tags,
++                    "history" | "nested" => {
++                        let mut old = db.entries[&id].clone();
++                        old.history = None;
++                        if location == "nested" {
++                            let mut nested = old.clone();
++                            nested.tags = tags;
++                            old.history = Some(crate::db::History {
++                                entries: vec![nested],
++                            });
++                        } else {
++                            old.tags = tags;
++                        }
++                        db.entries.get_mut(&id).unwrap().history =
++                            Some(crate::db::History { entries: vec![old] });
++                    }
++                    "disconnected" => {
++                        db.group_mut(child).unwrap().tags = tags;
++                        db.groups.get_mut(&root).unwrap().groups.clear();
++                    }
++                    _ => unreachable!(),
++                }
++                let before = db.clone();
++                let error = db.export_plain_xml().unwrap_err().to_string();
++                assert!(error.contains("Database contains tags that cannot round-trip in KDBX XML"));
++                assert!(!error.contains("sensitive-"));
++                assert_eq!(db, before, "{location}");
++            }
++        }
++    }
++
++    #[cfg(feature = "save_kdbx4")]
++    #[test]
++    fn secpivot_tag_storage_valid_lists_preserve_literal_order_duplicates_and_empty_elements() {
++        let lists = [
++            vec![],
++            vec!["two words"],
++            vec!["Case", "case", "Case"],
++            vec!["", "x", ""],
++            vec!["", ""],
++            vec!["a\u{00a0}b", "中文😀", "interior space"],
++        ];
++        for tags in lists {
++            let mut db = crate::db::Database::new();
++            let id = db.root_mut().add_entry().id();
++            let tags: Vec<String> = tags.into_iter().map(str::to_owned).collect();
++            db.entry_mut(id).unwrap().tags = tags.clone();
++            db.root_mut().tags = tags;
++            let before = db.clone();
++            assert!(validate_tag_storage(&db).is_ok());
++            let xml = db.export_plain_xml().unwrap();
++            assert!(!xml.is_empty());
++            assert_eq!(db, before);
++        }
++    }
++
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_plain_xml_keeps_empty_protected_and_literal_date_named_fields() {
@@ -4005,7 +4232,7 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +        assert!(db.export_plain_xml().is_err());
 +        assert_eq!(db, before);
 +    }
-@@ -312,0 +682,117 @@
+@@ -312,0 +772,117 @@
 +
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
@@ -4123,30 +4350,30 @@ diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
 +        let entry = root.entries().next().unwrap();
 +        assert_eq!(entry.get("Reference"), Some("synthetic\nline\ntail"));
 +    }
-@@ -320 +806,4 @@
+@@ -320 +896,4 @@
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -327 +816,2 @@
+@@ -327 +906,2 @@
 -            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +            0x0e, 0x0f,
-@@ -338 +828,2 @@
+@@ -338 +918,2 @@
 -                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                    .unwrap(),
-@@ -342 +833,2 @@
+@@ -342 +923,2 @@
 -        let serialized = quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
 +        let serialized =
 +            quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
-@@ -373 +865,3 @@
+@@ -373 +955,3 @@
 -        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
 +        let mut cipher = crate::config::InnerCipherConfig::Plain
 +            .get_cipher(&[])
 +            .unwrap();
-@@ -376 +870,2 @@
+@@ -376 +960,2 @@
 -        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects).unwrap();
 +        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
 +            .unwrap();

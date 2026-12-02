@@ -41,10 +41,12 @@
   const maxDepth = 8;
 
   function levelAccessKeys(list: ContextMenuItem[], depth: number) {
-    return assignMenuAccessKeys(list.map((item) => ({
-      label: item.label,
-      disabled: item.disabled || (depth >= maxDepth && Boolean(item.children?.length)),
-    })));
+    return assignMenuAccessKeys(
+      list.map((item) => ({
+        label: item.label,
+        disabled: item.disabled || (depth >= maxDepth && Boolean(item.children?.length)),
+      })),
+    );
   }
 
   $effect.pre(() => {
@@ -205,17 +207,31 @@
   function enterSubmenu(button: HTMLButtonElement): boolean {
     const anchor = button.parentElement;
     const current = anchor ? anchorItem(anchor) : null;
-    if (!anchor || !current || button.disabled || current.item.disabled || !current.item.children?.length
-      || current.path.length >= maxDepth) return false;
+    if (
+      !anchor ||
+      !current ||
+      button.disabled ||
+      current.item.disabled ||
+      !current.item.children?.length ||
+      current.path.length >= maxDepth
+    )
+      return false;
     const opened = current.path;
     const sourceItems = items;
     openSubmenu = opened;
     void tick().then(() => {
       // A close, Tab, outside focus or unmount must defeat delayed child focus.
       const latest = anchorItem(anchor);
-      if (!button.isConnected || items !== sourceItems || openSubmenu !== opened || document.activeElement !== button
-        || !latest || latest.item !== current.item || latest.path.length !== opened.length
-        || !latest.path.every((index, depth) => index === opened[depth]))
+      if (
+        !button.isConnected ||
+        items !== sourceItems ||
+        openSubmenu !== opened ||
+        document.activeElement !== button ||
+        !latest ||
+        latest.item !== current.item ||
+        latest.path.length !== opened.length ||
+        !latest.path.every((index, depth) => index === opened[depth])
+      )
         return;
       const submenu = Array.from(anchor.children).find(
         (child) => child.getAttribute("role") === "menu",
@@ -255,66 +271,63 @@
 </script>
 
 {#snippet rows(list: ContextMenuItem[], ancestors: number[])}
-    {@const accessKeys = levelAccessKeys(list, ancestors.length + 1)}
-    {#each list as item, index (item.id)}
-      {#if item.separatorBefore && index > 0}
-        <div class="submenu-divider" role="separator"></div>
-      {/if}
-      {@const path = [...ancestors, index]}
-      {@const hasChildren = Boolean(item.children?.length) && path.length < maxDepth}
-      {@const isExpanded = hasChildren && expanded(path)}
-      {@const submenuId = `${menuId}-${path.join("-")}`}
-      <div
-        class="submenu-anchor"
-        role="none"
-        data-submenu-owner={item.id}
-        data-submenu-path={path.join("-")}
-        onpointerenter={(event) => hoverItem(event, item, path)}
-        onfocusin={(event) => {
-          if (
-            (event.target as HTMLElement).parentElement === event.currentTarget &&
-            !expanded(path)
-          )
-            openSubmenu = path.slice(0, -1);
-        }}
+  {@const accessKeys = levelAccessKeys(list, ancestors.length + 1)}
+  {#each list as item, index (item.id)}
+    {#if item.separatorBefore && index > 0}
+      <div class="submenu-divider" role="separator"></div>
+    {/if}
+    {@const path = [...ancestors, index]}
+    {@const hasChildren = Boolean(item.children?.length) && path.length < maxDepth}
+    {@const isExpanded = hasChildren && expanded(path)}
+    {@const submenuId = `${menuId}-${path.join("-")}`}
+    <div
+      class="submenu-anchor"
+      role="none"
+      data-submenu-owner={item.id}
+      data-submenu-path={path.join("-")}
+      onpointerenter={(event) => hoverItem(event, item, path)}
+      onfocusin={(event) => {
+        if ((event.target as HTMLElement).parentElement === event.currentTarget && !expanded(path))
+          openSubmenu = path.slice(0, -1);
+      }}
+    >
+      <MenuItem
+        label={item.label}
+        accessKey={accessKeys[index]}
+        role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+        checked={item.checked ?? false}
+        destructive={item.destructive}
+        disabled={item.disabled || (Boolean(item.children?.length) && path.length >= maxDepth)}
+        submenuId={hasChildren ? submenuId : undefined}
+        expanded={isExpanded}
+        onclick={() => toggle(item, path)}
       >
-        <MenuItem
-          label={item.label}
-          accessKey={accessKeys[index]}
-          role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-          checked={item.checked ?? false}
-          destructive={item.destructive}
-          disabled={item.disabled || (Boolean(item.children?.length) && path.length >= maxDepth)}
-          submenuId={hasChildren ? submenuId : undefined}
-          expanded={isExpanded}
-          onclick={() => toggle(item, path)}
-        >
-          {#snippet leading()}<AppIcon name={item.icon} size={15} />{/snippet}
-          {#if hasChildren}
-            {#snippet trailing()}
-              <span class="submenu-chevron" class:open={isExpanded}>
-                <AppIcon name="chevron-right" size={12} />
-              </span>
-            {/snippet}
-          {/if}
-        </MenuItem>
-        {#if hasChildren && isExpanded}
-          <div
-            id={submenuId}
-            class="submenu"
-            role="menu"
-            aria-label={item.label}
-            tabindex="-1"
-            use:submenuFlip
-            use:liquidGlass
-          >
-            <div class="submenu-content">
-              {@render rows(item.children ?? [], path)}
-            </div>
-          </div>
+        {#snippet leading()}<AppIcon name={item.icon} size={15} />{/snippet}
+        {#if hasChildren}
+          {#snippet trailing()}
+            <span class="submenu-chevron" class:open={isExpanded}>
+              <AppIcon name="chevron-right" size={12} />
+            </span>
+          {/snippet}
         {/if}
-      </div>
-    {/each}
+      </MenuItem>
+      {#if hasChildren && isExpanded}
+        <div
+          id={submenuId}
+          class="submenu"
+          role="menu"
+          aria-label={item.label}
+          tabindex="-1"
+          use:submenuFlip
+          use:liquidGlass
+        >
+          <div class="submenu-content">
+            {@render rows(item.children ?? [], path)}
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/each}
 {/snippet}
 
 <ViewportMenuShell

@@ -112,78 +112,20 @@ JSON name identities and locale numeric display sorting are separate from query
 syntax. Refusal returns no partial result. Menu/filter wiring follows167–168;
 see docs/TAG-FIND-MENU.md.
 
-Tag-repair165 development (unverified): toolbar maintenance adds repair-tags
-through the shared DatabaseMaintenanceDialog and existing page/source/epoch/
-revision/service/config-flush path. Dialog count is generic; repair text reports
-result.changed while deletions retain result.deleted. Shared localized consent
-explains tag-name changes/history scope and unsaved persistence. Browser/readonly/
-busy gates remain; no CSS/IPC/setting added. See docs/TAG-STORAGE-REPAIR.md.
-
-Tag-repair164 development (unverified): vault/maintenance_tags.rs owns bounded
-invalid-tag analysis and candidate-only minimal group/current/history repair.
-maintenance.rs carries the RepairTags kind and separate changed-list count;
-TS maintenance kind/result are aligned, while existing commands/services own
-session/worker/persistence/publication. Public UI is connected in165; evidence is pending.
-See docs/TAG-STORAGE-REPAIR.md.
-
-Tag-repair163 development (unverified): the existing vendor types/mod.rs patch
-adds History::try_visit_tags_mut for metadata-only candidate maintenance without
-rebuilding nested snapshots. First-party bounds/native/UI wiring are pending;
-matching patch section/hash records reviewed candidate bytes, with other59
-package files unchanged. See docs/TAG-STORAGE-REPAIR.md.
-
-Tag-condition162 development (unverified): AdvancedSearchDialog uses localized
-Required tags, quoted placeholder/accessible name and the existing shared note,
-warning and invalid TextField. Actual Apply/Save input gates retain the draft
-on excess conditions. No CSS/setting/IPC; matching and mounted evidence are
-pending. See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
-
-Tag-condition161 development (unverified): vault/advanced_search.rs owns the
-native positive quoted-tag parser in Matcher::new and exact borrowed current
-tag comparison; validate_native_advanced_search uses the same admission without
-database access. Existing request/worker/IDs-only reply ownership is retained.
-See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; combined evidence remains pending.
-
-Tag-condition160 development (unverified): utils/tag-conditions.ts owns quoted
-positive128-condition/4096-unit parsing and authoritative own-tag metadata with
-legacy editor-display fallback. entry-search.ts prepares it once and compares
-exact tags independently of keyword modes. No UI/CSS/IPC change in this unit;
-native/dialog integration is connected in161–162; combined evidence is pending. See
-docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
-
-Tag159 development (unverified): utils/editable-tags.ts owns the browser's
-native-aligned comma/semicolon/Tab/fullwidth-comma parsing and canonical display.
-vault service create/import/full/batch/group edits reuse it; absent/undefined
-full-edit tags retain old values/hints, while explicit edits discard old tagNames.
-Existing editor/group localized hints add no markup/style/IPC. Combined native/
-browser/actual-component evidence is delegated; see docs/TAG-STORAGE-INTEGRITY.md.
-
-Context-menu156 development (unverified): captured click/hover re-admission
-requires the same current item object at its bounded path and enabled ancestors.
-Keyboard anchors match current IDs; entering parents rechecks source disabled/
-depth state, and deferred focus requires the same item/path after the tick.
-This extends source-array pre-update retirement through the old-DOM event gap;
-actual late/reordered/same-ID/disabled regressions await the sole verifier.
-See docs/NESTED-CONTEXT-MENUS.md; no style/setting/IPC is added.
-
-Menu153–155 development (unverified): utils/menu-access-keys.ts owns independent
-per-level first-unused ASCII letter/digit allocation over unchanged labels.
-Disabled rows consume no keys; each label scans4096 units and36 keys exhaust
-the alphabet. ContextMenu assigns each level and MenuItem validates key/offset
-metadata, underlines its unchanged label and exposes aria-keyshortcuts. Depth
-guards remain authoritative. menu-keyboard consumes unique current-level Alt
-mnemonics with repeat/modifier/focus/connection guards; ViewportMenuShell routes
-parent activation to ContextMenu.enterSubmenu's existing deferred-focus helper.
-Ambiguous metadata cycles focus; unmodified typeahead remains. Official and
-actual-component evidence are delegated. No setting/IPC is added. See
-docs/MENU-ACCESS-KEYS.md.
-
-Context-menu source replacement uses a pre-update effect to retire expanded
-paths and transfer owned focus before old rows leave the DOM. If keyed movement
-drops that transfer to BODY, a post-update tick restores only the same connected,
-enabled root target with unchanged source/retired-path identity. Close, another
-branch/source, unmount or external focus defeats recovery. The139–152 source-reorder
-and refusal verification is sealed; later156 re-admission remains pending; see docs/NESTED-CONTEXT-MENUS.md.
+Search/tag/menu153–165 bounded verification is recorded in
+docs/SEARCH-TAG-MENU-VERIFICATION.md. utils/menu-access-keys owns ASCII key/UTF16
+metadata; ContextMenu/MenuItem/menu-keyboard own level allocation/guarded Alt
+activation. utils/editable-tags and tag-conditions own editor/exact query parsing;
+native advanced_search performs current-own-tag matching. maintenance_tags owns
+bounded tag-only candidate planning/application through existing publication
+rollback; DatabaseMaintenanceDialog/page/service/command use generic result count
+with separate changed/deleted DTOs. Two existing vendor modules carry direct
+visitor/serializer tests; the frozen153–165 source reconstructs all60 package
+hashes and10 patch sections. Later183–186 development has12 declared sections;
+that later source is outside this verification receipt.
+ContextMenu owns captured-event re-admission;156 old-DOM/same-ID replacement/
+disabled-ancestor/in-place path refusal fixtures remain open for the next batch.
+Historical139–152 records below remain separate.
 
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.

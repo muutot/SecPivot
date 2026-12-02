@@ -1,8 +1,8 @@
-# Explicit tag storage repair163–165 (development, unverified)
+# Explicit tag storage repair163–165 (bounded verification)
 
 The157 serializer refuses tag arrays that would change when saved/reopened.
 Editing only a current tag cannot correct a nonrepresentable tag retained in its
-history. The next native maintenance action will explicitly repair tag metadata
+history. The explicit native maintenance action repairs tag metadata
 in modeled groups, current entries and existing nested historical snapshots.
 It must retain all nontag data and the snapshots' order/count/nesting without
 rebuilding history through the flattening History::from_entries factory.
@@ -17,9 +17,10 @@ The visitor does not clone secrets, normalize tags, touch dates or perform I/O.
 Only this already patched vendor file changes in this unit. Its reviewed
 candidate hash and corresponding zero-context patch section are regenerated
 against the pinned archive; all other published package bytes and Cargo locks
-remain unchanged. Root does not run product/format checks. Public UI
-wiring, visitor order/nesting/error controls and final save/reopen/rollback
-evidence remain pending; no TODO is checked.
+remain unchanged. The combined verifier reconstructs all60 package hashes and executes45 direct
+dependency tests, including direct depth65 visitor/nesting/error controls.
+Native/UI/save/reopen/rollback evidence is recorded in
+SEARCH-TAG-MENU-VERIFICATION.md; no broad TODO is checked.
 
 Native maintenance now accepts the explicit repairTags kind through the existing
 source/revision/lifetime/writable/worker/persistence path. maintenance_tags.rs
@@ -43,11 +44,11 @@ Preflight and application share the existing5-second/2-million-step/128MiB
 maintenance budget,4096 tags per list and64KiB per tag. History frontier also has
 a2-million-member ceiling. These finite bounds do not prove total heap/clone
 latency or process-memory erasure. Failure messages expose no tags or vault
-contents. The next combined verifier must exercise actual saved/reopened KDBX,
+contents. Combined verification exercises actual saved/reopened KDBX,
 all modeled locations, nested/empty/duplicate/no-op, nontag equality, readonly/
 stale/closed and partial candidate failure, publication rollback and existing
 complete command/persistence guards. Confirmation/result UI is connected in165
-and awaits combined evidence.
+and its bounded evidence is recorded.
 
 The desktop writable-database maintenance menu now has a separated Repair tag
 storage action. Its shared maintenance dialog explains the tag-name changes and
@@ -58,5 +59,8 @@ count prop is generic; native result.deleted and result.changed stay separate.
 Browser/readonly/busy states cannot run this native action. Result-dialog hiding
 retains completion messages and confirmations, with localized settings guidance.
 The menu and dialog reuse shared MenuItem/ModalShell/Button/Feedback primitives
-without CSS, tokens or new dimensions. Actual bilingual themes/narrow/keyboard/
-Cancel/failure/retry/stale-source and complete service/command evidence is pending.
+without CSS, tokens or new dimensions. Actual bilingual themes/narrow/keyboard/Cancel/failure/retry controls and complete
+synthetic service/page/command evidence are recorded in
+SEARCH-TAG-MENU-VERIFICATION.md. Nested-history preservation is directly tested;
+tag-specific nested KDBX repair, remote/scoped/separate-key writer wrappers,
+native WebView/IME/OS and complete heap/time/memory proof remain open.

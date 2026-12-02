@@ -18,7 +18,7 @@ semantics changes. The old flat/current-view identities remain dispatch-compatib
 
 Menu rows retain the existing wrapping MenuItem, icons, source-copy ordering,
 viewport constraints and theme tokens. A noninteractive separator between Find
-and Open mirrors the official action grouping. The153–155 development overlay
+and Open mirrors the official action grouping. The153–155 overlay
 adds per-level ASCII access-key assignment and Alt activation, preserving
 unmodified typeahead; see MENU-ACCESS-KEYS.md for explicit WinForms differences.
 Recursive
@@ -29,5 +29,8 @@ The139–152 composite executes exact dispatch/source/range handlers and verifie
 named parents/four leaves/Find-Open separator/disabled-empty state/settings
 reload/natural order. Forty mounted scenes cover expansion/exact actions, long
 labels, both languages, five themes including liquid modes and1280/320px. See
-SEARCH-MENU-REGEX-VERIFICATION.md. Automatic access keys and native Windows/
-WebView remain open; no broad search TODO is checked.
+SEARCH-MENU-REGEX-VERIFICATION.md. Bounded per-level allocation/Alt activation
+and the actual saved-profile cascade are exercised in153–165; see
+SEARCH-TAG-MENU-VERIFICATION.md. Unmodified WinForms mnemonics,156 old-DOM
+re-admission refusal branches and native Windows/WebView remain open; no broad
+search TODO is checked.

@@ -198,6 +198,174 @@ fn logical_ref(e: &keepass::db::EntryRef<'_>) -> LogicalEntry {
 }
 
 #[test]
+fn tag_editor_omission_clear_and_delimiters_preserve_history_and_reopen() {
+    for modern in [false, true] {
+        let (dir, mut session, id, _) = fixture();
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .tags = vec!["two words".into(), "Case".into(), "Case".into()];
+        session.mark_dirty();
+        reopen(&dir, &mut session);
+        let before = session.require_db().unwrap().clone();
+        let previous = state(&session);
+        let mut input = input_from(&session, id);
+        input.tags = None;
+        run(&mut session, id, modern, &request(id, input)).unwrap();
+        assert_eq!(session.require_db().unwrap(), &before);
+        assert_eq!(state(&session), previous);
+        for (raw, expected) in [
+            ("", vec![]),
+            (
+                " two words ;Case,Case\t中， last ",
+                vec!["two words", "Case", "Case", "中", "last"],
+            ),
+        ] {
+            let old_tags = session
+                .require_db()
+                .unwrap()
+                .entry(id)
+                .unwrap()
+                .tags
+                .clone();
+            let mut non_tag = logical(&session, id);
+            non_tag.tags = expected.iter().map(|s| (*s).to_owned()).collect();
+            let mut input = input_from(&session, id);
+            input.tags = Some(raw.into());
+            run(&mut session, id, modern, &request(id, input)).unwrap();
+            assert!(logical(&session, id) == non_tag);
+            assert_eq!(
+                session
+                    .require_db()
+                    .unwrap()
+                    .entry(id)
+                    .unwrap()
+                    .historical(0)
+                    .unwrap()
+                    .tags,
+                old_tags
+            );
+            reopen(&dir, &mut session);
+            assert_eq!(
+                session.require_db().unwrap().entry(id).unwrap().tags,
+                expected
+            );
+            assert_eq!(
+                session
+                    .require_db()
+                    .unwrap()
+                    .entry(id)
+                    .unwrap()
+                    .attachment_by_name("target.bin")
+                    .unwrap()
+                    .get()
+                    .as_slice(),
+                &[1, 2, 3]
+            );
+        }
+    }
+}
+
+#[test]
+fn tag_native_add_batch_import_and_partial_edit_use_the_same_delimiters() {
+    let (dir, mut session, source, _) = fixture();
+    let mut input = input_from(&session, source);
+    input.title = "Synthetic tag creation".into();
+    input.tags = Some(" two words ;Case,Case\t中， last ".into());
+    let expected = vec!["two words", "Case", "Case", "中", "last"];
+    session.add_entry(&input).unwrap();
+    session
+        .add_entries(&[input.clone(), input.clone()])
+        .unwrap();
+    let imported = ImportEntryInput {
+        input,
+        quality_check: Some(false),
+        favorite: Some(true),
+    };
+    session.import_entries(&[imported]).unwrap();
+    let ids: Vec<_> = session
+        .require_db()
+        .unwrap()
+        .root()
+        .entries()
+        .map(|entry| entry.id())
+        .filter(|id| *id != source)
+        .collect();
+    assert_eq!(ids.len(), 4);
+    for id in &ids {
+        assert_eq!(
+            session.require_db().unwrap().entry(*id).unwrap().tags,
+            expected
+        );
+    }
+    let before = session.require_db().unwrap().clone();
+    let previous = state(&session);
+    let uuids: Vec<_> = ids.iter().map(ToString::to_string).collect();
+    session
+        .update_entries(&uuids, &serde_json::from_value(json!({})).unwrap())
+        .unwrap();
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!(state(&session), previous);
+    session
+        .update_entries(&uuids, &serde_json::from_value(json!({"tags":""})).unwrap())
+        .unwrap();
+    for id in &ids {
+        let db = session.require_db().unwrap();
+        let entry = db.entry(*id).unwrap();
+        assert!(entry.tags.is_empty());
+        assert_eq!(entry.historical(0).unwrap().tags, expected);
+    }
+    session
+        .update_group_meta(
+            ROOT_GROUP_UUID,
+            None,
+            Some(" two words ;Case,Case\t中， last ".into()),
+            None,
+        )
+        .unwrap();
+    assert_eq!(session.require_db().unwrap().root().tags, expected);
+    session
+        .update_group_meta(ROOT_GROUP_UUID, None, None, None)
+        .unwrap();
+    assert_eq!(session.require_db().unwrap().root().tags, expected);
+    reopen(&dir, &mut session);
+    assert_eq!(session.require_db().unwrap().root().tags, expected);
+    for id in &ids {
+        assert!(session
+            .require_db()
+            .unwrap()
+            .entry(*id)
+            .unwrap()
+            .tags
+            .is_empty());
+    }
+    session
+        .update_group_meta(ROOT_GROUP_UUID, None, Some("".into()), None)
+        .unwrap();
+    reopen(&dir, &mut session);
+    assert!(session.require_db().unwrap().root().tags.is_empty());
+}
+
+#[test]
+fn tag_entry_candidate_snapshot_failure_restores_full_database_and_session() {
+    for modern in [false, true] {
+        let (_dir, mut session, id, _) = fixture();
+        session.snapshot().unwrap();
+        let before = session.require_db().unwrap().clone();
+        let previous = state(&session);
+        let mut input = input_from(&session, id);
+        input.tags = Some("changed;tags\tnew".into());
+        let path = session.path.take();
+        assert!(run(&mut session, id, modern, &request(id, input)).is_err());
+        session.path = path;
+        assert_eq!(session.require_db().unwrap(), &before);
+        assert_eq!(state(&session), previous);
+    }
+}
+
+#[test]
 fn full_editor_history_normalized_noops_keep_clean_dirty_cache_times_and_selections() {
     let mut results = Vec::new();
     for modern in [false, true] {

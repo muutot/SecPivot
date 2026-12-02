@@ -86,48 +86,17 @@ empty tagged groups. No DTO/config/IPC/persistence changes; native empty arrays
 remain authoritative. Exact-name JSON menu identity avoids query encoding loss.
 See docs/TAG-FIND-MENU.md; combined evidence is pending.
 
-Tag-repair164 development (unverified): maintenance adds RepairTags/repairTags
-and result.changed (zero for deletions; deleted zero for repair). The native
-maintenance_tags module preflights bounded group/current/nested-history tags,
-then minimally repairs only157-refused lists in a private candidate and reuses
-publication rollback. No-op preserves dirty/revision and all nontag data/dates/
-history remain unchanged. Existing command/source/writable/persistence guards
-apply;165 connects localized confirmation/results, with generic dialog count
-and separate changed/deleted native counts. Unified evidence is pending. See
-docs/TAG-STORAGE-REPAIR.md.
-
-Tag-repair163 development (unverified): the already patched vendor types/mod.rs
-adds History::try_visit_tags_mut, an iterative tag-only callback preserving
-history order/count/nesting. Caller owns bounds and private-candidate rollback;
-callback failure may leave earlier visits changed. No schema/IPC or native UI
-wiring in this unit. See docs/TAG-STORAGE-REPAIR.md; evidence is delegated.
-
-Tag-condition161 development (unverified): native Matcher::new prepares the same
-quoted positive128-tag conditions before vault access, including validation.
-Native matching compares exact borrowed own tags through a4096-member bounded
-set with existing64KiB-value and shared budgets; no actual-tag splitting or
-normalization occurs. Current/history/inherited keyword scopes remain separate.
-See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; unified evidence remains pending.
-
-Tag-condition160 development (unverified): tag-conditions.ts parses bounded
-positive quoted conditions and reads literal own tagNames, including empty hints;
-legacy display fallback uses editable-tag separators. Exact equality replaces
-old whitespace-split actual tags. Entry search validates128 conditions before
-Apply and fails closed under inversion. No query/schema/persistence change;
-native and localized dialog integration are connected in161–162. See
-docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; batch verification is delegated.
-
-Tag157–159 development (unverified): vendor to_xml refuses nonrepresentable modeled
-group/current/history tags before output construction, preserving extant tag
-arrays and returning a fixed content-free save error. Delimiter/trim/singleton
-empty cases are explicit; normalization/remediation stays open. Native editable
-entry/batch/group tags share comma/semicolon/Tab/fullwidth-comma splitting,
-trim/empty omission and preserved order/duplicates; absent retains and empty
-clears. Browser create/import/full/batch/group paths reuse editable-tags.ts with
-canonical display and stale-hint removal on explicit edits; omitted/undefined
-full-edit tags retain their previous state. Existing DTO schemas and
-publication/rollback are unchanged. See
-docs/TAG-STORAGE-INTEGRITY.md; combined native/round-trip evidence is pending.
+Search/tag/menu153–165 bounded contracts are verified; see
+docs/SEARCH-TAG-MENU-VERIFICATION.md. Required tags are positive, quoted, exact
+current-own-tag conditions (128/4096 UTF16), independent of keyword inversion.
+Native tagNames, including [], are authoritative; editable text uses comma,
+semicolon, Tab and fullwidth comma while keeping duplicate order/interior spaces.
+The serializer refuses lossy lists; explicit RepairTags preflights a private
+candidate and reports changed tag lists with deleted0. No-op/publication rollback
+retain session state, history/resources and protected import source archives.
+Actual local save/reopen and complete synthetic command/service/page paths are
+covered. Tag-specific remote/separate-key/scoped output and full platform/memory
+proof remain open. Historical139–152 records below retain their original scope.
 
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.

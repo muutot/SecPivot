@@ -43,6 +43,9 @@ class Element {
   scrollIntoView() {
     this.scrolled = true;
   }
+  click() {
+    this.clicks = (this.clicks ?? 0) + 1;
+  }
 }
 
 globalThis.HTMLElement = Element;
@@ -75,7 +78,8 @@ function fixture() {
   last.label = "Alpine";
   child.label = "项目 3";
   let closes = 0;
-  const attach = (navigate) => attachMenuKeyboard(root, () => closes++, navigate);
+  const attach = (navigate, activate) =>
+    attachMenuKeyboard(root, () => closes++, navigate, activate);
   function key(key, extras = {}) {
     const event = {
       key,
@@ -95,6 +99,125 @@ function fixture() {
   }
   return { doc, root, invoker, first, last, child, disabled, attach, key, closes: () => closes };
 }
+
+test("Alt access keys activate exactly one current-level enabled leaf and clear typeahead", () => {
+  const f = fixture();
+  f.first.dataset = { menuAccessKey: "a" };
+  f.last.dataset = { menuAccessKey: "b" };
+  f.child.dataset = { menuAccessKey: "b" };
+  f.disabled.dataset = { menuAccessKey: "b" };
+  const dispose = f.attach();
+  try {
+    f.key("a");
+    const event = f.key("B", { altKey: true });
+    assert(event.defaultPrevented && event.stopped);
+    assert.equal(f.doc.activeElement, f.last);
+    assert.equal(f.last.clicks, 1);
+    assert.equal(f.child.clicks, undefined);
+    assert.equal(f.disabled.clicks, undefined);
+    f.last.label = "Beta";
+    f.key("b");
+    assert.equal(f.doc.activeElement, f.last, "mnemonic clears prior prefix");
+    assert.equal(f.last.clicks, 1, "unmodified prefix never activates");
+    f.child.focus();
+    f.key("b", { altKey: true });
+    assert.equal(f.child.clicks, 1);
+    assert.equal(f.last.clicks, 1);
+  } finally {
+    dispose();
+  }
+});
+
+test("Alt access keys enter through the guarded submenu helper without a leaf click", () => {
+  const f = fixture();
+  f.last.dataset = { menuAccessKey: "2" };
+  const entered = [];
+  const dispose = f.attach(undefined, (row) => {
+    entered.push(row);
+    return true;
+  });
+  try {
+    const event = f.key("2", { altKey: true });
+    assert(event.defaultPrevented && event.stopped);
+    assert.deepEqual(entered, [f.last]);
+    assert.equal(f.last.clicks, undefined);
+    f.key("2", { altKey: true, repeat: true });
+    assert.deepEqual(entered, [f.last]);
+  } finally {
+    dispose();
+  }
+});
+
+test("ambiguous metadata cycles focus, held repeats do nothing and misses retain modifiers", () => {
+  const f = fixture();
+  f.first.dataset = f.last.dataset = { menuAccessKey: "a" };
+  const dispose = f.attach();
+  try {
+    f.key("a", { altKey: true });
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("a", { altKey: true, repeat: true });
+    assert.equal(f.doc.activeElement, f.last);
+    f.key("a", { altKey: true });
+    assert.equal(f.doc.activeElement, f.first);
+    assert.equal(f.first.clicks, undefined);
+    assert.equal(f.last.clicks, undefined);
+    for (const key of ["z", "&", "项目", "😀", "F2"]) {
+      const event = f.key(key, { altKey: true });
+      assert(!event.defaultPrevented && !event.stopped, key);
+    }
+  } finally {
+    dispose();
+  }
+});
+
+test("AltGraph, Ctrl, Meta and IME refuse mnemonic activation", () => {
+  const f = fixture();
+  f.last.dataset = { menuAccessKey: "b" };
+  const dispose = f.attach();
+  try {
+    for (const extras of [
+      { altKey: true, ctrlKey: true },
+      { altKey: true, metaKey: true },
+      { altKey: true, isComposing: true },
+      { altKey: true, getModifierState: (name) => name === "AltGraph" },
+      { altKey: true, defaultPrevented: true },
+    ]) {
+      const event = f.key("b", extras);
+      assert(!event.stopped);
+      assert.equal(f.doc.activeElement, f.first);
+      assert.equal(f.last.clicks, undefined);
+    }
+  } finally {
+    dispose();
+  }
+});
+
+test("synchronous focus handlers can retire, remove, disable or transfer the mnemonic row", () => {
+  for (const kind of ["disconnect", "remove", "disable", "foreign-focus"]) {
+    const f = fixture();
+    f.last.dataset = { menuAccessKey: "b" };
+    const focus = f.last.focus.bind(f.last);
+    f.last.focus = () => {
+      focus();
+      if (kind === "disconnect") f.last.isConnected = false;
+      if (kind === "remove") f.root.children = f.root.children.filter((row) => row !== f.last);
+      if (kind === "disable") f.last.disabled = true;
+      if (kind === "foreign-focus") f.invoker.focus();
+    };
+    let activations = 0;
+    const dispose = f.attach(undefined, () => {
+      activations++;
+      return false;
+    });
+    try {
+      assert.equal(f.key("b", { altKey: true }).defaultPrevented, true);
+      assert.equal(activations, 0, kind);
+      assert.equal(f.last.clicks, undefined, kind);
+    } finally {
+      dispose();
+    }
+  }
+});
 
 test("typeahead searches visible labels in the active level and repeated letters cycle enabled rows", () => {
   const f = fixture(),

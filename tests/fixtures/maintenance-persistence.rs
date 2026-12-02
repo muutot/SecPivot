@@ -75,11 +75,12 @@ mod vault {
         }
         pub(crate) fn maintain_database(
             &mut self,
-            _: DatabaseMaintenanceKind,
+            kind: DatabaseMaintenanceKind,
             revision: u64,
             lifetime: uuid::Uuid,
         ) -> Result<DatabaseMaintenanceResult, String> {
             self.check_database_maintenance(revision, lifetime)?;
+            assert!(matches!(kind, DatabaseMaintenanceKind::RepairTags));
             let receiver = self.observation.receiver.lock().unwrap().take().unwrap();
             self.observation.started.notify_one();
             receiver
@@ -90,16 +91,22 @@ mod vault {
                 Outcome::Panic => panic!("synthetic worker panic"),
                 Outcome::Success => {
                     self.observation.publications.fetch_add(1, Ordering::SeqCst);
-                    Ok(DatabaseMaintenanceResult)
+                    Ok(DatabaseMaintenanceResult {
+                        deleted: 0,
+                        changed: 5,
+                    })
                 }
             }
         }
     }
     pub(crate) enum DatabaseMaintenanceKind {
-        Synthetic,
+        RepairTags,
     }
     #[derive(Debug)]
-    pub(crate) struct DatabaseMaintenanceResult;
+    pub(crate) struct DatabaseMaintenanceResult {
+        pub(crate) deleted: usize,
+        pub(crate) changed: usize,
+    }
 }
 mod tauri {
     use super::*;
@@ -185,7 +192,7 @@ async fn run(app: tauri::AppHandle) -> Result<vault::DatabaseMaintenanceResult, 
         app.state(),
         app.state(),
         "synthetic-session".into(),
-        vault::DatabaseMaintenanceKind::Synthetic,
+        vault::DatabaseMaintenanceKind::RepairTags,
         7,
         uuid::Uuid::nil().to_string(),
     )
@@ -199,6 +206,19 @@ async fn until_idle(app: &tauri::AppHandle) {
     })
     .await
     .unwrap();
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+async fn repair_tags_command_forwards_kind_and_changed_list_count() {
+    let (app, observation, release) = fixture(Outcome::Success);
+    let caller = tokio::spawn(run(app.clone()));
+    tokio::time::timeout(Duration::from_secs(2), observation.started.notified())
+        .await
+        .unwrap();
+    release.send(()).unwrap();
+    let result = caller.await.unwrap().unwrap();
+    assert_eq!((result.deleted, result.changed), (0, 5));
+    until_idle(&app).await;
+    assert_eq!(observation.publications.load(Ordering::SeqCst), 1);
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn caller_abort_keeps_actual_persistence_permit_until_worker_publication() {

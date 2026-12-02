@@ -1835,7 +1835,17 @@
         selectedGroup = null;
       if (browseGroup !== null && !treeIndex?.groupByUuid.has(browseGroup)) browseGroup = null;
       const count = prompt.kind === "repairTags" ? (result.changed ?? 0) : result.deleted;
-      flash(t(settings.general.language, prompt.kind === "repairTags" ? "maintenance.repairedTags" : prompt.kind === "oldHistory" ? "maintenance.oldHistoryRemoved" : "maintenance.deleted", { count, days: prompt.historyDays }));
+      flash(
+        t(
+          settings.general.language,
+          prompt.kind === "repairTags"
+            ? "maintenance.repairedTags"
+            : prompt.kind === "oldHistory"
+              ? "maintenance.oldHistoryRemoved"
+              : "maintenance.deleted",
+          { count, days: prompt.historyDays },
+        ),
+      );
       if (settings.general.showDbMaintenanceResultsDialog) {
         prompt.phase = "result";
         prompt.count = count;

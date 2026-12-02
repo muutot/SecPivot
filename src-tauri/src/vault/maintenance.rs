@@ -5,6 +5,94 @@ use std::collections::HashSet;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
+#[cfg(test)]
+mod tag_budget_tests {
+    use super::*;
+
+    fn database() -> (Database, keepass::db::EntryId) {
+        let mut db = Database::new();
+        db.root_mut().tags = vec![" invalid;root ".into()];
+        let id = db.root_mut().add_entry().id();
+        db.entry_mut(id).unwrap().tags = vec!["invalid,entry".into()];
+        (db, id)
+    }
+
+    #[test]
+    fn tag_repair_preflight_limits_refuse_without_source_changes() {
+        for kind in ["steps", "bytes", "deadline", "tag-size", "tag-count"] {
+            let (mut db, id) = database();
+            if kind == "tag-size" {
+                db.entry_mut(id).unwrap().tags = vec!["x".repeat(64 * 1024 + 1)];
+            }
+            if kind == "tag-count" {
+                db.entry_mut(id).unwrap().tags = vec!["x".into(); 4097];
+            }
+            let before = db.clone();
+            let mut budget = MaintenanceBudget::new(&db).unwrap();
+            if kind == "steps" {
+                budget.steps = 0;
+            }
+            if kind == "bytes" {
+                budget.bytes = 0;
+            }
+            if kind == "deadline" {
+                budget.deadline = Instant::now() - Duration::from_secs(1);
+            }
+            assert!(tags::plan(&db, &mut budget).is_err(), "{kind}");
+            assert_eq!(db, before, "{kind}");
+        }
+    }
+
+    #[test]
+    fn tag_repair_partial_application_is_confined_to_private_candidate_on_failure() {
+        let (source, id) = database();
+        let before = source.clone();
+        let mut budget = MaintenanceBudget::new(&source).unwrap();
+        let plan = tags::plan(&source, &mut budget).unwrap();
+        assert_eq!(plan.changed, 2);
+        let mut candidate = source.clone();
+        candidate.entry_mut(id).unwrap().tags = vec!["x".repeat(64 * 1024 + 1)];
+        assert!(tags::apply(&mut candidate, &plan, &mut budget).is_err());
+        assert_eq!(
+            candidate.root().tags,
+            ["invalid.root"],
+            "one candidate list was already repaired"
+        );
+        assert_eq!(
+            source, before,
+            "source is never adopted on candidate failure"
+        );
+    }
+
+    #[test]
+    fn tag_repair_changed_plan_and_shared_application_budget_refuse() {
+        for kind in ["plan", "steps", "bytes", "deadline"] {
+            let (source, id) = database();
+            let mut budget = MaintenanceBudget::new(&source).unwrap();
+            let plan = tags::plan(&source, &mut budget).unwrap();
+            let mut candidate = source.clone();
+            if kind == "plan" {
+                candidate.entry_mut(id).unwrap().tags = vec!["valid".into()];
+            }
+            if kind == "steps" {
+                budget.steps = 0;
+            }
+            if kind == "bytes" {
+                budget.bytes = 0;
+            }
+            if kind == "deadline" {
+                budget.deadline = Instant::now() - Duration::from_secs(1);
+            }
+            assert!(
+                tags::apply(&mut candidate, &plan, &mut budget).is_err(),
+                "{kind}"
+            );
+            assert_eq!(source.root().tags, [" invalid;root "]);
+            assert_eq!(source.entry(id).unwrap().tags, ["invalid,entry"]);
+        }
+    }
+}
+
 #[path = "maintenance_duplicates.rs"]
 mod duplicates;
 #[path = "maintenance_tags.rs"]

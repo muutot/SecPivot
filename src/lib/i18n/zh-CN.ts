@@ -722,7 +722,8 @@ export const zhCN = {
   "maintenance.emptyGroups": "删除空分组…",
   "maintenance.unusedIcons": "删除未使用自定义图标…",
   "maintenance.repairTags": "修复标签存储…",
-  "maintenance.repairTagsConfirm": "仅修复无法无损保存的标签：去除首尾空白，把逗号、分号和 Tab 替换为点，清除只有一个空标签的列表。分组、当前条目和已有历史中的标签名称会改变；保留其他标签列表、字段、历史结构和日期。修改在保存数据库前不会写入文件。",
+  "maintenance.repairTagsConfirm":
+    "仅修复无法无损保存的标签：去除首尾空白，把逗号、分号和 Tab 替换为点，清除只有一个空标签的列表。分组、当前条目和已有历史中的标签名称会改变；保留其他标签列表、字段、历史结构和日期。修改在保存数据库前不会写入文件。",
   "maintenance.repairedTags": "已修复 {count} 个标签列表；请保存数据库以保留修改。",
   "maintenance.emptyGroupsConfirm":
     "永久删除没有条目且没有保留子组的所有分组，包括空的回收站与模板分组。保留根组及非空内容，修改在保存数据库前不会写入文件。",
@@ -1287,7 +1288,8 @@ export const zhCN = {
   "search.exclude": "排除匹配",
   "search.tagsLabel": "必需标签（需全部匹配）",
   "search.tagsPlaceholder": '工作; "项目 Alpha"',
-  "search.tagsNote": "用空格、逗号或分号分隔；含空格或分隔符的标签请加双引号。按完整标签区分大小写匹配当前条目，最多 128 个条件。",
+  "search.tagsNote":
+    "用空格、逗号或分号分隔；含空格或分隔符的标签请加双引号。按完整标签区分大小写匹配当前条目，最多 128 个条件。",
   "search.tagsInvalid": "标签条件最多 128 个；含空格或分隔符的标签请加双引号。",
   "search.onlyExpired": "仅过期",
   "search.excludeExpired": "排除过期",

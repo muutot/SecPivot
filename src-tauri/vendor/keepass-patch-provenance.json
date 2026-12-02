@@ -156,7 +156,7 @@
     {
       "path": "src/db/types/mod.rs",
       "upstream_sha256": "53f5fd72029a3de985b1fff7b9f5872f38f5d0385e07e5100d451514740424f9",
-      "patched_sha256": "42f3b150d2c6e9a0aed3190aed4fcee445b70df95cd7d3a7a6519fb53c48d99d"
+      "patched_sha256": "0fca6265a3ea9fdab9445b3dd72bb7256a045947effc5d3c16aa7fa8ced86c34"
     },
     {
       "path": "src/db/types/times.rs",
@@ -228,7 +228,7 @@
     {
       "path": "src/format/xml_db/mod.rs",
       "upstream_sha256": "8915a76daf1ef7d6b74d884af69b3bcbee7198a4a55366152abb0d955e28cc7e",
-      "patched_sha256": "f73adefdd7f890285d5e5f3cccbdd763afabf30256fd5c0e67d8b030128e8060"
+      "patched_sha256": "b2afea9089618ff7c0f0372d26996b2839472fa76301e9362427969faf12c8d3"
     },
     {
       "path": "src/format/xml_db/tags.rs",

@@ -29,19 +29,14 @@ disable editing. Cancel changes no database metadata. Results retain the
 existing hide-results preference and explicit save guidance. No application
 setting/CSS/primitive is added; see docs/OLD-HISTORY-MAINTENANCE.md.
 
-Tag-repair165 development (unverified): the shared maintenance dialog explains
-current/group/history tag-name changes before explicit repair confirmation and
-reports repaired-list counts with save guidance. Existing source/busy/config/
-result-preference guards remain; General result-hiding text now covers repairs
-and retains every maintenance confirmation. No CSS/setting/IPC is added. Mounted
-bilingual themes/narrow/refusal/retry evidence is pending. See docs/TAG-STORAGE-REPAIR.md.
-
-Tag-condition162 development (unverified): AdvancedSearchDialog labels the
-separate exact own-tag condition, includes a localized quoted example and
-shared wrapping note, and explains the128-condition refusal on the existing
-warning/invalid field. Existing Apply/Save guards retain failed drafts; no
-schema/CSS/setting is added. Actual theme/narrow/keyboard/state evidence remains
-pending. See docs/ADVANCED-SEARCH-TAG-CONDITIONS.md.
+Search/tag/menu153–165 bounded UI verification covers localized exact-tag
+labels/quoted guidance/128-condition refusal and RepairTags consent/result5
+changed-list text through shared ModalShell/TextField/MenuItem primitives. The
+actual page uses result.changed for repairs; deletion kinds retain result.deleted.
+Result hiding keeps confirmation/completion paths and source/epoch/config flush
+guards. Actual40 scene/160 PNG evidence and complete synthetic page/service
+fixtures are in docs/SEARCH-TAG-MENU-VERIFICATION.md; native WebView/IME/platform
+remain open. Historical139–152 records below retain their scope.
 
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.

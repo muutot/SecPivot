@@ -80,13 +80,16 @@ Only these upstream files are changed:
   membership removal, preserving retained bodies/order/nesting without cloning.
   First-party bounded planning and attachment reindex/publication remain required;
   old-history age maintenance follows170–171 and unified evidence is pending.
-  Development163 adds History::try_visit_tags_mut: an iterative tag-only visitor
+  The163 extension adds History::try_visit_tags_mut: an iterative tag-only visitor
   preserves snapshot order and existing nested history trees, without exposing
   fields/binaries or reconstructing snapshots through the flattening factory.
   Caller analysis owns resource bounds; an error can leave earlier candidate
   visits changed, so first-party publication/rollback is mandatory. Native repair
-  and consent/result UI are connected in164–165; direct visitor/rollback/save
-  evidence remains pending the sole combined verifier.
+  and consent/result UI are connected in164–165. Combined153–165 evidence directly
+  exercises depth65 nesting/order/error, candidate/publication rollback and actual
+  local repair/save/reopen; see docs/SEARCH-TAG-MENU-VERIFICATION.md. Tag-specific
+  nested KDBX/writer wrappers, native WebView and complete memory/heap/time proof
+  remain open.
   Database::reorder_groups validates exact sibling permutations without altering
   group metadata or previous-parent provenance. Its direct test covers valid
   order and atomic rejection of incomplete/duplicate/foreign IDs, with full
@@ -110,8 +113,10 @@ Only these upstream files are changed:
   through the standard encrypted writer and the shared owned-copy cleanup,
   including serializer failure/unwind. First-party code owns output credentials,
   version policy, source/destination/settings checks and atomic publication.
-  The88–90 extension is development pending unified verification; update patched
-  provenance only after exact-byte review and preserve the other upstream files.
+  Bounded88–90 verification is recorded in
+  docs/ENCRYPTED-KDBX-EXPORT-VERIFICATION.md; foreign metadata, native platform and
+  full process-memory erasure remain open. Preserve reviewed patched provenance
+  and all other upstream files.
   Database::from_unencrypted_inner_xml parses only caller-validated/normalized
   PlainXml with the prepared dense binary pool. Database::import_group_tree
   copies complete current/history trees, binaries and icons with fresh object
@@ -133,14 +138,14 @@ Only these upstream files are changed:
 - `src/format/xml_db/mod.rs`: reconstruct attachment ownership on load and map
   every current/history `Binary Ref` to the exact dense inner-header position on
   save. Missing references fail before destination publication.
-  The157 development overlay refuses nonrepresentable tags before constructing
+  The157 overlay refuses nonrepresentable tags before constructing
   owned serialization copies: delimiter-bearing, surrounding-whitespace and
   singleton-empty tags would change on reload. It scans all modeled groups and
   current/nested history entries without mutating them, with one content-free
-  error. Existing atomic publication stays first-party; explicit remediation is
-  in development through the163 tag-only visitor and later first-party wiring;
-  normalization/remediation
-  and actual save/reopen evidence remain delegated. See
+  error. Existing atomic publication stays first-party; explicit remediation uses
+  the163 tag-only visitor and164–165 first-party wiring. Minimal explicit
+  remediation and actual local save/reopen/refusal evidence
+  are recorded in153–165; foreign normalization and writer/platform limits remain. See
   `docs/TAG-STORAGE-INTEGRITY.md` in the repository root for exact boundaries.
   Serialize raw CR
   as XML character references so text values/keys retain their line endings.
@@ -214,7 +219,7 @@ truth for byte identity.
 
 Native application regressions cover replacement/removal, history deletion and
 retention, lease lifetime, sparse IDs, rejected writes and KDBX save/reopen.
-The forty dependency-specific tests can be run separately:
+The forty-five dependency-specific tests can be run separately:
 
 ```powershell
 npm run test:keepass-patch

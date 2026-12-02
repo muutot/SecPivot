@@ -2,6 +2,149 @@ use super::*;
 use keepass::db::{EntryId, Times, Value};
 use std::cell::Cell;
 
+#[test]
+fn tag_repair_changes_only_refused_lists_preserves_nontag_history_and_actual_save_reopen() {
+    let (directory, mut session) = fixture();
+    let id = add(&mut session, "Synthetic tagged", "synthetic-protected");
+    let empty = add(&mut session, "Synthetic empty", "");
+    let valid = add(&mut session, "Synthetic valid", "");
+    let child;
+    {
+        let db = session.require_db_mut().unwrap();
+        child = db.root_mut().add_group().id();
+        db.root_mut().tags = vec![" root;tag ".into()];
+        db.group_mut(child).unwrap().tags = vec!["x\ty".into(), "duplicate".into()];
+        let mut entry = db.entry_mut(id).unwrap();
+        entry.add_attachment("synthetic.bin", Value::protected(vec![0, 1, 255]));
+        let mut old = (*entry.as_ref()).clone();
+        old.tags = vec!["historic;tag".into()];
+        old.history = None;
+        entry.history = Some(keepass::db::History::from_entries(vec![old]));
+        entry.tags = vec!["one,two".into(), "Case".into(), "Case".into()];
+        db.entry_mut(empty).unwrap().tags = vec!["".into()];
+        db.entry_mut(valid).unwrap().tags = vec!["".into(), "x".into(), "".into()];
+    }
+    let mut expected = session.require_db().unwrap().clone();
+    expected.root_mut().tags = vec!["root.tag".into()];
+    expected.group_mut(child).unwrap().tags = vec!["x.y".into(), "duplicate".into()];
+    {
+        let mut entry = expected.entry_mut(id).unwrap();
+        entry.tags = vec!["one.two".into(), "Case".into(), "Case".into()];
+        entry
+            .history
+            .as_mut()
+            .unwrap()
+            .try_visit_tags_mut(|tags| {
+                *tags = vec!["historic.tag".into()];
+                Ok::<(), ()>(())
+            })
+            .unwrap();
+    }
+    expected.entry_mut(empty).unwrap().tags.clear();
+    let revision = session.revision;
+    let result = maintenance(&mut session, DatabaseMaintenanceKind::RepairTags);
+    assert_eq!((result.deleted, result.changed), (0, 5));
+    assert_eq!(session.revision, revision + 1);
+    assert!(
+        session.require_db().unwrap() == &expected,
+        "all nontag database state and existing history remain exact"
+    );
+    assert!(session.dirty);
+    session.save().unwrap();
+    session.close();
+    session
+        .open(
+            &directory.path().join("synthetic-options.kdbx"),
+            "synthetic-master",
+            None,
+        )
+        .unwrap();
+    let db = session.require_db().unwrap();
+    assert_eq!(db.root().tags, ["root.tag"]);
+    assert_eq!(db.group(child).unwrap().tags, ["x.y", "duplicate"]);
+    assert_eq!(db.entry(id).unwrap().tags, ["one.two", "Case", "Case"]);
+    assert_eq!(
+        db.entry(id)
+            .unwrap()
+            .history
+            .as_ref()
+            .unwrap()
+            .get_entries()[0]
+            .tags,
+        ["historic.tag"]
+    );
+    assert_eq!(
+        db.entry(id)
+            .unwrap()
+            .attachment_by_name("synthetic.bin")
+            .unwrap()
+            .get(),
+        &vec![0, 1, 255]
+    );
+    assert_eq!(db.entry(valid).unwrap().tags, ["", "x", ""]);
+    assert!(db.entry(empty).unwrap().tags.is_empty());
+}
+
+#[test]
+fn tag_repair_noop_and_refusal_preserve_revision_dirty_history_and_storage_bytes() {
+    let (_directory, mut session) = fixture();
+    let id = add(&mut session, "Synthetic", "");
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .tags = vec!["".into(), "valid".into(), "".into()];
+    let before = session.require_db().unwrap().clone();
+    let state = (session.revision, session.dirty);
+    let path = session.path.clone().unwrap();
+    let disk = std::fs::read(&path).unwrap();
+    let result = maintenance(&mut session, DatabaseMaintenanceKind::RepairTags);
+    assert_eq!((result.deleted, result.changed), (0, 0));
+    assert_eq!((session.revision, session.dirty), state);
+    assert!(session.require_db().unwrap() == &before);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .tags = vec![" invalid;tag".into()];
+    let before = session.require_db().unwrap().clone();
+    let offer = session
+        .database_maintenance_offer(session.revision)
+        .unwrap();
+    let token = uuid::Uuid::parse_str(&offer.token).unwrap();
+    assert!(session
+        .maintain_database(
+            DatabaseMaintenanceKind::RepairTags,
+            session.revision + 1,
+            token
+        )
+        .is_err());
+    assert!(session
+        .maintain_database(
+            DatabaseMaintenanceKind::RepairTags,
+            session.revision,
+            uuid::Uuid::new_v4()
+        )
+        .is_err());
+    let saved_path = session.path.take();
+    assert!(session
+        .maintain_database(DatabaseMaintenanceKind::RepairTags, session.revision, token)
+        .is_err());
+    session.path = saved_path;
+    assert!(session.require_db().unwrap() == &before);
+    assert_eq!((session.revision, session.dirty), state);
+    assert_eq!(std::fs::read(path).unwrap(), disk);
+    while !session.is_read_only() {
+        session.note_save_failure();
+    }
+    assert!(session
+        .maintain_database(DatabaseMaintenanceKind::RepairTags, session.revision, token)
+        .is_err());
+    assert!(session.require_db().unwrap() == &before);
+}
+
 fn fixture() -> (tempfile::TempDir, VaultSession) {
     let directory = tempfile::tempdir().unwrap();
     let mut session = VaultSession::default();

@@ -51,36 +51,16 @@ no field/secret read, logging, filesystem/provider/input or mutation is added.
 The WeakMap cache follows root lifetime, without whole-process erasure claims.
 See docs/TAG-FIND-MENU.md; verification is delegated.
 
-Tag-repair164 development (unverified): explicit native maintenance preflights
-all modeled tag lists within existing object/work/byte/deadline bounds plus
-4096 tags/list and64KiB/tag. Only a private candidate's invalid tag metadata is
-trimmed/delimiter-replaced; fields/protection/resources/dates/history and source
-archives remain unchanged, with no backup of invalid tag arrays. Existing
-source/writable/worker/persistence/publication rollback owns admission. No file
-write, secret read/return/log or automatic migration is added. Real rollback/
-save/reopen and platform evidence are pending. See docs/TAG-STORAGE-REPAIR.md.
-
-Tag-repair163 development (unverified): vendor History::try_visit_tags_mut
-exposes only tag lists and retains existing snapshot bodies/order/nesting.
-It adds no secret copy, field/binary ownership mutation, dates or I/O. Caller
-must preflight resources and mutate a rollback-owned candidate, because visitor
-error may leave partial candidate changes. See docs/TAG-STORAGE-REPAIR.md;
-native wiring and evidence remain pending.
-
-Tag-condition161 development (unverified): native validation/matching share
-quoted positive128-condition parsing before database access; owned parsed text
-zeroizes on success/error drop. Exact borrowed own-tag sets retain per-tag and
-shared work/byte/deadline/cancellation bounds without tag mutation or extra
-secret reads, writes, IPC payloads or logs. IDs/revision remain the only search
-reply. Full memory-erasure/platform proof stays open. See
-docs/ADVANCED-SEARCH-TAG-CONDITIONS.md; evidence is delegated to the verifier.
-
-Tag157 development (unverified): the shared vendor to_xml checks group/current/
-nested-history tags before owned serialization copies, refusing delimiter/trim/
-singleton-empty reload loss with a content-free error and no source mutation.
-First-party atomic publication/rollback remains authoritative; native target/
-state and official/round-trip evidence await the designated combined verifier.
-See docs/TAG-STORAGE-INTEGRITY.md; no settings/IPC or automatic repair is added.
+Search/tag/menu153–165 bounded verification covers fixed content-free tag
+serialization refusal, unchanged source/destination on rejected local writes,
+minimal candidate-only repair, nontag/history/resource equality and publication
+rollback. Direct nested History depth65 is exercised without its flattening
+factory. Actual local KDBX repair/save/reopen retains protected import archives.
+Native own-tag search uses existing finite budgets and returns IDs/revision only;
+no real user vault/provider/shared clipboard/OS input is used. This is not proof
+of native WebView, full Unicode/.NET parity, remote/scoped/separate-key tag paths
+or complete process-memory erasure. See docs/SEARCH-TAG-MENU-VERIFICATION.md.
+Historical139–152 records below remain separate.
 
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.

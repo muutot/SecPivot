@@ -15,7 +15,12 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
-export type DatabaseMaintenanceKind = "duplicateEntries" | "emptyGroups" | "unusedIcons" | "repairTags" | "oldHistory";
+export type DatabaseMaintenanceKind =
+  | "duplicateEntries"
+  | "emptyGroups"
+  | "unusedIcons"
+  | "repairTags"
+  | "oldHistory";
 
 export interface DatabaseMaintenanceOffer {
   token: string;
