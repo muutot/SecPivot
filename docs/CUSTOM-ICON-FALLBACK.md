@@ -30,8 +30,9 @@ Only references to the removed UUID switch to their own raw built-in fallback;
 all non-icon fields, timestamps, history order/bodies and attachment IDs stay
 untouched by this method. An absent raw number stays absent. This raw dependency
 operation does not add application history backups, publication or tombstones.
-First-party explicit icon deletion still needs source/consent/candidate guards
-and deleted-object bookkeeping.
+First-party184 explicit icon deletion now adds source/candidate guards and
+deleted-object bookkeeping;185 connects reference-count confirmation UI.
+See docs/CUSTOM-ICON-MANAGEMENT.md; combined proof remains pending.
 
 The vendor scope grows from10 to12 reviewed files: db/types/icon.rs and
 format/xml_db/group.rs join the previous explicitly patched set. The published
@@ -43,5 +44,5 @@ Direct dependency/current-history/group tests, disposable KDBX/PlainXml/exchange
 round trips, official-library comparison, merge/restore/no-op/rollback and the
 final combined gate remain pending. General nested-history handle/index and
 pending tracked-snapshot icon ownership are still independent boundaries.
-Custom import/delete/rename UI and full management remain open. No broad TODO
+Image import/export, group-editor access and full management remain open. No broad TODO
 is checked from this development change.

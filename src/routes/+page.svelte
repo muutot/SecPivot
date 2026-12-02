@@ -41,6 +41,7 @@
   import EntryTagDialog from "$lib/components/EntryTagDialog.svelte";
   import EntryColorDialog from "$lib/components/EntryColorDialog.svelte";
   import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
+  import CustomIconsDialog from "$lib/components/CustomIconsDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
@@ -101,6 +102,7 @@
     EntryTagOperation,
     EntryExpiryAction,
     EntryIconSelection,
+    CustomIconCatalog,
     EntryFlags,
     EntryAutoTypeConfig,
     ImportRow,
@@ -289,6 +291,32 @@
     icon: EntryIconSelection;
     customIcons: Record<string, string> | null;
   }) | null>(null);
+  interface CustomIconDraft extends EntryTagTarget {
+    catalog: CustomIconCatalog | null;
+    customIcons: Record<string, string> | null;
+    returnIcon: EntryIconSelection;
+    loading: boolean;
+    busy: boolean;
+    error: string;
+    request: number;
+  }
+  let customIconDraft = $state<CustomIconDraft | null>(null);
+  $effect(() => {
+    const draft = customIconDraft;
+    if (!draft) return;
+    const snapshot = currentVault;
+    void currentVaultEpoch;
+    if (!snapshot || !entryTagOwnerCurrent(draft) || $fileReloadApplying
+      || isFileReloadBlocked() || isVaultClosePending()) {
+      customIconDraft = null;
+    } else if (!draft.busy && snapshot.revision !== draft.revision) {
+      draft.request++;
+      draft.loading = false;
+      draft.catalog = null;
+      draft.revision = snapshot.revision;
+      draft.error = t(settings.general.language, "customIcons.changed");
+    }
+  });
   $effect(() => {
     const draft = entryTagDraft;
     if (draft && !entryTagTargetCurrent(draft)) entryTagDraft = null;
@@ -621,6 +649,7 @@
       pendingEntryQuickEditTarget = null;
       entryColorDraft = null;
       entryIconDraft = null;
+      customIconDraft = null;
       autotypePick = null;
       faviconDialog = null;
       remoteConflict = null;
@@ -2342,6 +2371,7 @@
       pendingEntryQuickEditTarget ||
       entryColorDraft ||
       entryIconDraft ||
+      customIconDraft ||
       entryMenu ||
       blankMenu ||
       toolbarMenu !== null ||
@@ -2533,6 +2563,97 @@
   function canMutateEntryTags(): boolean {
     return isTauriRuntime() && !!currentVault && !currentVault.readOnly && !busy
       && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function customIconSourceCurrent(draft: CustomIconDraft, revision: number): boolean {
+    return customIconDraft === draft && entryTagOwnerCurrent(draft)
+      && currentVault?.revision === revision && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  async function loadCustomIcons(draft: CustomIconDraft): Promise<void> {
+    const revision = draft.revision;
+    if (!customIconSourceCurrent(draft, revision)) return;
+    const request = ++draft.request;
+    draft.loading = true;
+    draft.error = "";
+    try {
+      const catalog = await vault.callInSession(draft.view.sessionId, () =>
+        vault.getCustomIconCatalog(revision, () => customIconSourceCurrent(draft, revision) && draft.request === request));
+      if (!customIconSourceCurrent(draft, revision) || draft.request !== request) return;
+      draft.catalog = catalog;
+      const icons = buildEntryCustomIconChoices(currentVault?.customIcons ?? {});
+      draft.customIcons = icons === null ? null : Object.fromEntries(icons.map((icon) => [icon.uuid, icon.url]));
+    } catch (error) {
+      if (customIconSourceCurrent(draft, revision) && draft.request === request) {
+        draft.catalog = null;
+        draft.error = t(settings.general.language, "customIcons.failed", { e: String(error) });
+      }
+    } finally {
+      if (customIconDraft === draft && draft.request === request) draft.loading = false;
+    }
+  }
+
+  function openCustomIcons(target: NonNullable<typeof entryIconDraft>, icon: EntryIconSelection | null): void {
+    if (entryIconDraft !== target || !entryTagTargetCurrent(target) || !canMutateEntryTags()) return;
+    entryIconDraft = null;
+    customIconDraft = {
+      ...target, uuids: [...target.uuids], returnIcon: { ...(icon ?? target.icon) },
+      catalog: null, customIcons: target.customIcons ? { ...target.customIcons } : null,
+      loading: false, busy: false, error: "", request: 0,
+    };
+    // Use the actual reactive draft identity, rather than its pre-proxy input.
+    void loadCustomIcons(customIconDraft);
+  }
+
+  function closeCustomIcons(draft: CustomIconDraft): void {
+    if (customIconDraft !== draft || draft.busy) return;
+    customIconDraft = null;
+    if (!entryTagOwnerCurrent(draft) || !currentVault || !canMutateEntryTags()
+      || !draft.uuids.every((uuid) => allEntries.some((entry) => entry.uuid === uuid))) return;
+    const first = allEntries.find((entry) => entry.uuid === draft.uuids[0]);
+    if (!first) return;
+    const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
+    const wanted = draft.returnIcon;
+    const icon: EntryIconSelection = wanted.kind === "builtIn"
+      || Object.keys(currentVault.customIcons ?? {}).some((uuid) => uuid.toLowerCase() === wanted.uuid.toLowerCase())
+      ? { ...wanted } : first.customIcon ? { kind: "custom", uuid: first.customIcon }
+        : { kind: "builtIn", index: first.icon ?? 0 };
+    entryIconDraft = {
+      view: draft.view, epoch: draft.epoch, revision: currentVault.revision, uuids: [...draft.uuids], icon,
+      customIcons: icons === null ? null : Object.fromEntries(icons.map((value) => [value.uuid, value.url])),
+    };
+  }
+
+  async function mutateCustomIconDraft(
+    draft: CustomIconDraft, source: CustomIconCatalog,
+    action: { kind: "rename"; uuid: string; name: string } | { kind: "delete"; uuids: string[] },
+  ): Promise<void> {
+    if (draft.busy || draft.loading || draft.catalog !== source || !canMutateEntryTags()
+      || !customIconSourceCurrent(draft, source.revision)) return;
+    const change = action.kind === "delete" ? { ...action, uuids: [...action.uuids] } : { ...action };
+    const ownedOperation = busyOperations.begin();
+    draft.busy = true;
+    draft.error = "";
+    busy = true;
+    try {
+      const admitted = (): boolean => draft.catalog === source && customIconSourceCurrent(draft, source.revision);
+      const result = await vault.callInSession(draft.view.sessionId, () => change.kind === "rename"
+        ? vault.renameCustomIcon(change.uuid, change.name, source, admitted)
+        : vault.deleteCustomIcons(change.uuids, source, admitted));
+      if (customIconDraft !== draft || !entryTagOwnerCurrent(draft)) return;
+      draft.revision = result.state.revision;
+      draft.catalog = null;
+      if (selection.selectedEntry) selection.selectedEntry = findEntryByUuid(result.state, selection.selectedEntry.uuid);
+      flash(t(settings.general.language, result.changed ? "customIcons.done" : "entryQuickEdit.unchanged", { count: result.changed }));
+      await loadCustomIcons(draft);
+    } catch (error) {
+      if (customIconDraft === draft && entryTagOwnerCurrent(draft))
+        draft.error = t(settings.general.language, "customIcons.failed", { e: String(error) });
+    } finally {
+      if (customIconDraft === draft) draft.busy = false;
+      if (entryTagOwnerCurrent(draft) && busyOperations.isCurrent(ownedOperation)) busy = false;
+    }
   }
 
   function handleEntryTagMenuAction(id: string, target: EntryTagTarget): void {
@@ -4181,12 +4302,25 @@
       count={draft.uuids.length}
       initialSelection={draft.icon}
       customIcons={draft.customIcons}
+      onmanage={(icon) => openCustomIcons(draft, icon)}
       onclose={() => { if (entryIconDraft === draft) entryIconDraft = null; }}
       onconfirm={(icon) => {
         if (entryIconDraft === draft && entryTagTargetCurrent(draft))
           void runEntryQuickEdit(draft, { kind: "icon", selection: { ...icon } });
       }}
     />
+  {/key}
+{/if}
+
+{#if customIconDraft}
+  {@const draft = customIconDraft}
+  {#key draft}
+    <CustomIconsDialog catalog={draft.catalog} customIcons={draft.customIcons}
+      loading={draft.loading} busy={draft.busy} readOnly={currentVault?.readOnly ?? true} error={draft.error}
+      onclose={() => closeCustomIcons(draft)}
+      onreload={() => { if (!draft.busy) void loadCustomIcons(draft); }}
+      onrename={(source, uuid, name) => { void mutateCustomIconDraft(draft, source, { kind: "rename", uuid, name }); }}
+      ondelete={(source, uuids) => { void mutateCustomIconDraft(draft, source, { kind: "delete", uuids: [...uuids] }); }} />
   {/key}
 {/if}
 

@@ -1,3 +1,9 @@
+Custom-icons185 development (unverified): keyed page manager consumes184 catalog
+identity and copies rename/delete selections; own mutations adopt new revision
+and reload metadata. External revision clears stale catalog; tab/close/reload
+retires the draft. Returning entry picker uses new revision and surviving exact
+UUIDs without applying an icon; see docs/CUSTOM-ICON-MANAGEMENT.md.
+
 Custom-icons184 development (unverified): get_custom_icon_catalog returns
 source token/revision and metadata rows with UUID/name/time and separate current,
 historical and group counts. rename_custom_icon/delete_custom_icons take explicit

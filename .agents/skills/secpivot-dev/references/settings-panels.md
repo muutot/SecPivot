@@ -1,3 +1,9 @@
+Custom-icons185 development (unverified): transient custom icon manager uses
+shared ModalShell/Button/TextField/Feedback and canonical settings rows. Names,
+selection and search stay in the captured dialog; no preference or settings
+schema is added. Rename and reference-count delete confirmation share the same
+modal; see docs/CUSTOM-ICON-MANAGEMENT.md for source/visual evidence boundaries.
+
 Entry-icon182 development (unverified): EntryIconDialog uses independent keyed
 selection, shared ModalShell/Button and labels/notes. All69 numbered builtin
 choices and bounded existing custom UUID/data-image choices use radio grids,

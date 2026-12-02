@@ -1,4 +1,4 @@
-# Custom icon management184 (development, unverified)
+# Custom icon management184–185 (development, unverified)
 
 Native catalog, rename and deletion commands are connected to the vault service.
 The catalog is metadata only: each UUID has its optional exact name/time and
@@ -42,8 +42,25 @@ full-icon publication. Repeated raw deletion scans are charged before cloning;
 deadline failure after candidate work still prevents publication. These are
 explicit local resource limits, not assertions about decoded image validity.
 
-CustomIconsDialog, import/export image pickers and their user confirmations are
-subsequent work. Pending tracked-snapshot ownership and general nested-history
+CustomIconsDialog185 now connects catalog/rename/delete from the entry icon
+picker. It lists optional names/UUIDs and separate reference counts, supports
+name/UUID search, unnamed-first natural sorting, multi-selection and arrow/Home/
+End focus. Inline rename and deletion steps keep exact catalog identity; deletion
+shows copied selected names and aggregate current/history/group counts. Cancel
+changes no icons. Mutations disable dismissal until their source-bound reply
+and metadata refresh complete; loading-only dismissal may retire the read.
+
+The page captures view/epoch/revision and selected UUIDs, retires the entry picker
+while managing icons, and guards keyed draft identity and request generations.
+An external revision clears stale metadata and requires Refresh; tab/close/reload
+retires the manager. After its own mutation, it adopts the returned revision
+and reloads metadata. Close recreates the entry picker with latest revision and
+images only if all original entries still exist in the same view/lifetime; a
+deleted selected custom icon reveals the first entry's current fallback. No
+manager action implicitly applies an icon to selected entries.
+
+Image import/export pickers and group-editor access remain subsequent work.
+Pending tracked-snapshot ownership and general nested-history
 handle APIs remain separate boundaries. Direct native/command/service/UI tests,
 disposable KDBX save/reopen, official comparison and final combined verification
 are delegated to the sole verifier. No broad TODO is checked from this commit.

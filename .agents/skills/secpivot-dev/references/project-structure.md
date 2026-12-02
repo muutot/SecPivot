@@ -1,3 +1,9 @@
+Custom-icons185 development (unverified): CustomIconsDialog.svelte owns search,
+selection and inline rename/deletion confirmation. Page open/load/close/mutate
+CustomIconDraft methods own origin, refresh and return-to-picker behavior.
+EntryIconDialog exposes onmanage; bilingual labels cover names/reference counts.
+See docs/CUSTOM-ICON-MANAGEMENT.md; image import/export follows separately.
+
 Custom-icons184 development (unverified): vault/custom_icons.rs owns bounded
 metadata catalogs and rename/delete candidate transactions; commands/custom_icons.rs
 owns the shared worker/persistence gate. Services/vault.ts and types/vault.ts

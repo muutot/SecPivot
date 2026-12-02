@@ -15,8 +15,9 @@
     customIcons: Record<string, string> | null;
     onconfirm: (selection: EntryIconSelection) => void;
     onclose: () => void;
+    onmanage?: (selection: EntryIconSelection | null) => void;
   }
-  let { count, initialSelection, customIcons, onconfirm, onclose }: Props = $props();
+  let { count, initialSelection, customIcons, onconfirm, onclose, onmanage }: Props = $props();
   let selection = $state.raw<EntryIconSelection | null>(untrack(() => ({ ...initialSelection })));
   const lang = $derived($appSettings.general.language);
   const custom = $derived(buildEntryCustomIconChoices(customIcons));
@@ -108,6 +109,7 @@
   {/if}
   {#snippet actions()}
     <Button onclick={onclose}>{t(lang, "common.cancel")}</Button>
+    {#if onmanage}<Button onclick={() => onmanage?.(selection ? { ...selection } : null)}>{t(lang, "customIcons.manage")}</Button>{/if}
     <Button variant="primary" disabled={!valid} onclick={accept}>{t(lang, "entryQuickEdit.iconApply")}</Button>
   {/snippet}
 </ModalShell>

@@ -1,3 +1,10 @@
+Custom-icons185 theme gate (development, unverified): manager composes existing
+ModalShell/Button/TextField/Feedback and settings row/label/note/warn. Compact
+list uses4px gaps,16px images and canonical border/input/hover/selection/text/
+font-mono/radius tokens. Names/UUIDs wrap; action groups wrap within the shared
+scrollable medium modal. No parallel token or new primitive. Actual themes/
+locale/320px/keyboard evidence is delegated; see docs/CUSTOM-ICON-MANAGEMENT.md.
+
 Entry-icon182 theme gate (development, unverified): EntryIconDialog uses shared
 medium/scrollable ModalShell, Button and settings-label/note/warn. Numbered all69
 choices use existing entry-editor30px cells,16px images, border/input/selection

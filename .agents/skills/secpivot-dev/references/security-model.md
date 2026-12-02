@@ -1,3 +1,10 @@
+Custom-icons185 development (unverified): manager callbacks require exact draft
+and catalog identity, captured view/session epoch/revision and read-only/reload/
+close guards. Names and reference counts come from native metadata only; no
+secret reads or automatic save/apply. Read generations suppress late replies;
+mutation dismissal is disabled through reply and metadata refresh. See
+docs/CUSTOM-ICON-MANAGEMENT.md for pending native/UI evidence.
+
 Custom-icons184 development (unverified): a shared native semaphore and worker-
 owned persistence permit guard catalog/rename/delete. Native lifetime/revision
 is rechecked after waiting; renderer copies origin/args, strictly flushes before
