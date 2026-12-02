@@ -453,9 +453,13 @@ More-menu children inherit ContextMenu. No CSS declarations, metrics, palette
 or theme tokens are added. Long duplicate-scope descriptions wrap inside the
 shared dialog; rendered dark/light/custom and320px synthetic cancellation/busy/result checks pass.
 
-DatabaseSaveDirectoryCard and ImportStatusDialog reuse existing setting-card,
-form/action/feedback primitives, settings-row and ModalShell. No new palette,
-metrics or font stacks. Actual drafts/live stages pass desktop/320px synthetic previews in three themes.
+DatabaseSaveDirectoryCard reuses setting-card/heading, TextField, field Button
+and Feedback. Its scoped flex controls sit 12px below the heading, with 8px gaps,
+a shrinkable input capped at 360px and content-width actions separated by 6px.
+The input/action group wraps only when space requires it; buttons retain the
+shared 30px input-aligned size. ImportStatusDialog retains ModalShell. No new
+palette, font stack or theme token is introduced. Actual drafts/live stages
+have desktop/320px synthetic preview evidence in three themes.
 
 Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
 setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
@@ -653,8 +657,11 @@ list focus uses preventScroll to avoid an outside-scroll dismissal. Chinese ligh
 English dark and320px renders cover mouse/keyboard selection, Escape, full path
 display and contained width with the shared Cascadia font.
 
-MasterKeyExpiryRuleCard uses existing settings cards, TextField, Button and
-Feedback, with a scoped note/action flex row and anywhere text wrapping.
+MasterKeyExpiryRuleCard uses existing settings cards, TextField, field Button
+and Feedback. Its scoped input/action flex row sits 12px below the heading with
+an 8px gap; the input is capped at 280px and shrinks while Apply retains its
+content width and shared 30px height. The format note follows below using the
+shared 8px margin and anywhere text wrapping.
 MasterKeyChangeForm retains existing field/keyfile spacing and uses a stretched
 shared submit Button: primary in settings, warning for opening renewal.
 MasterKeyExpiryDialog uses confirm/small ModalShell at prompt layer with only

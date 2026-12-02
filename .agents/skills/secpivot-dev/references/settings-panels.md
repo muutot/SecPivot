@@ -469,8 +469,10 @@ maintenance disables close/Escape/repeated submission while busy. The result
 dialog's hide-next draft publishes only on result close; future confirmations
 and completion tips remain. Actual dark/light/custom and320px synthetic rendering, preference write/reload, cancellation and busy/result checks pass; actual WebView/provider behavior remains partial.
 
-DatabaseSaveDirectoryCard composes setting-card/heading, TextField, Button and
-Feedback without new CSS. Choose Folder and Clear change a draft; Apply flushes
+DatabaseSaveDirectoryCard composes setting-card/heading, TextField, field Button
+and Feedback. Input and content-width actions share a scoped flex row 12px below
+the heading; the input caps at 360px and the controls wrap when space requires it.
+Choose Folder and Clear change a draft; Apply flushes
 typed settings with requireSuccess=true. Unmount/external replacement invalidates
 picker callbacks; mobile/browser disable folder controls. DatabaseSettingsPanel
 reuses SettingToggleCard for ShowImportStatusDialog. ImportStatusDialog uses small
@@ -625,10 +627,12 @@ Light/dark/320px candidates and settings render without horizontal overflow;
 explicit selection fills the readonly keyfile field and Escape closes only the list.
 
 SecuritySettingsPanel composes recommended/required MasterKeyExpiryRuleCard
-instances. Each reuses card/heading, control TextField, action Button and inline
+instances. Each reuses card/heading, control TextField, field Button and inline
 Feedback; local drafts require native validation and explicit Apply. Empty rules
 disable; XML duration/date cutoffs apply next opening. Drafts never persist on
-invalid or disposed replies. Compact note/action flex rows wrap text at320px.
+invalid or disposed replies. Each input and content-width 30px Apply button share
+a scoped flex row 12px below the heading, with an 8px gap and a shrinkable 280px
+input. The format note occupies its own wrapping line below the controls.
 MasterKeyChangeForm extracts the existing repetition/keyfile/weak-KDF flow and
 scoped layout, shared by the panel and MasterKeyExpiryDialog. Its submit uses
 shared primary Button for manual changes and pale-yellow warning for renewal.

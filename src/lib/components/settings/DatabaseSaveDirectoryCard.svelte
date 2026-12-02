@@ -80,35 +80,65 @@
       <p>{t(lang, "database.saveDirectoryDesc")}</p>
     </div>
   </div>
-  <TextField
-    id="database-save-directory"
-    ariaLabel={t(lang, "database.saveDirectory")}
-    size="control"
-    mono
-    maxlength={4096}
-    bind:value={draft}
-    disabled={!supported || busy}
-    placeholder={t(lang, "database.saveDirectoryDefault")}
-    oninput={() => (error = "")}
-  />
-  <div class="settings-row">
-    <Button variant="action" disabled={!supported || busy} onclick={() => void choose()}
-      >{t(lang, "database.saveDirectoryBrowse")}</Button
-    >
-    <Button
-      variant="action"
-      disabled={!supported || busy || draft === ""}
-      onclick={() => {
-        draft = "";
-        error = "";
-      }}>{t(lang, "common.clear")}</Button
-    >
-    <Button
-      variant="action"
-      {busy}
-      disabled={!supported || busy || (!error && draft === current)}
-      onclick={() => void apply()}>{t(lang, "common.apply")}</Button
-    >
+  <div class="directory-controls">
+    <div class="directory-input">
+      <TextField
+        id="database-save-directory"
+        ariaLabel={t(lang, "database.saveDirectory")}
+        size="control"
+        mono
+        maxlength={4096}
+        bind:value={draft}
+        disabled={!supported || busy}
+        placeholder={t(lang, "database.saveDirectoryDefault")}
+        oninput={() => (error = "")}
+      />
+    </div>
+    <div class="directory-actions">
+      <Button variant="field" disabled={!supported || busy} onclick={() => void choose()}>
+        {t(lang, "database.saveDirectoryBrowse")}
+      </Button>
+      <Button
+        variant="field"
+        disabled={!supported || busy || draft === ""}
+        onclick={() => {
+          draft = "";
+          error = "";
+        }}
+      >
+        {t(lang, "common.clear")}
+      </Button>
+      <Button
+        variant="field"
+        {busy}
+        disabled={!supported || busy || (!error && draft === current)}
+        onclick={() => void apply()}
+      >
+        {t(lang, "common.apply")}
+      </Button>
+    </div>
   </div>
   {#if error}<Feedback inline message={error} />{/if}
 </section>
+
+<style>
+  .directory-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .directory-input {
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 360px;
+  }
+
+  .directory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+</style>

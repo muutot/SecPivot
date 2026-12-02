@@ -67,34 +67,43 @@
       </div>
     </div>
   </div>
-  <TextField
-    size="control"
-    bind:value
-    disabled={busy}
-    ariaLabel={t(lang, required ? "security.keyExpiryForce" : "security.keyExpiryRec")}
-    placeholder="P90D / 2027-01-01T00:00:00Z"
-    oninput={() => (error = "")}
-  />
-  <div class="rule-actions">
-    <span class="settings-note">{t(lang, "security.keyExpiryFormat")}</span>
+  <div class="rule-controls">
+    <div class="rule-input">
+      <TextField
+        size="control"
+        bind:value
+        disabled={busy}
+        ariaLabel={t(lang, required ? "security.keyExpiryForce" : "security.keyExpiryRec")}
+        placeholder="P90D / 2027-01-01T00:00:00Z"
+        oninput={() => (error = "")}
+      />
+    </div>
     <Button
-      variant="action"
+      variant="field"
       disabled={busy || value === current || !isTauriRuntime()}
       {busy}
-      onclick={() => void applyRule()}>{t(lang, "common.apply")}</Button
+      onclick={() => void applyRule()}
     >
+      {t(lang, "common.apply")}
+    </Button>
   </div>
+  <p class="settings-note">{t(lang, "security.keyExpiryFormat")}</p>
   {#if error}<Feedback inline message={error} />{/if}
 </section>
 
 <style>
-  .rule-actions {
+  .rule-controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 12px;
   }
+
+  .rule-input {
+    flex: 0 1 280px;
+    min-width: 0;
+  }
+
   .settings-note {
     min-width: 0;
     overflow-wrap: anywhere;
