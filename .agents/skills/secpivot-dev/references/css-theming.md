@@ -1,3 +1,9 @@
+Group-properties205 theme gate (development, unverified): General icon action
+uses existing action Button,16px group glyph/PNG and settings-label/note. Nested
+EntryIconDialog retains its existing all69/custom keyboard grids and shared
+ModalShell/Button/focus/Escape. No CSS/token/metric/glyph addition; actual theme/
+locale/320px/nested focus evidence is delegated. See docs/GROUP-PROPERTIES.md.
+
 Group-properties203 theme gate (development, unverified): shared compact
 RadioGroup switches General/Auto-Type; parent-state labels, sequence source and
 readonly/literal multiline TextField reuse settings-row/label/note and existing

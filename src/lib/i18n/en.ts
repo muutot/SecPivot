@@ -1729,6 +1729,8 @@ export const en: Record<I18nKey, string> = {
   "groupmeta.unchanged": "Group properties are unchanged",
   "groupmeta.section": "Group property section",
   "groupmeta.general": "General",
+  "groupmeta.icon": "Icon",
+  "groupmeta.iconHint": "Apply changes the pending icon. The database changes when you save group properties.",
   "groupmeta.inheritState": "Inherit ({state})",
   "groupmeta.sequenceMode": "Default sequence source",
   "groupmeta.sequenceOverride": "Override",

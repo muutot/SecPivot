@@ -1,3 +1,11 @@
+Group-properties205 development (unverified): GroupPropertiesLocalDraft adds
+icon with raw/default/custom identity helpers. Nested EntryIconDialog applies
+only the exact picker draft; outer save emits changed icon/general/Auto-Type in
+one patch. GroupPropertiesDraft owns lazy previews with an independent request
+generation, source/revision admission and bounded existing service. Saving waits
+for that owned preview read; successful previews are reused, failures retry on
+reopen. Source/visual/native acceptance remains queued; see docs/GROUP-PROPERTIES.md.
+
 Group-properties204 development (unverified): raw DTO adds nullable iconIndex
 and customIcon; optional icon patch chooses default/builtIn/custom. All69 and
 existing-source UUID validation shares group_icons::resolve_group_icon_selection

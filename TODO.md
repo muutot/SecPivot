@@ -1,3 +1,10 @@
+Group-properties205 development connects a nested all69/existing-custom/default
+icon picker to the one property draft. Apply edits only the draft; outer Save
+combines icon/general/Auto-Type once, and Cancel writes nothing. Lazy readonly
+previews bind request/source and block only saving while their worker is owned.
+Unified acceptance queues after183–196; custom-data/resource return/wizard and
+full GroupForm/platform work remain open.
+
 Group-properties204 development includes raw icon/fallback metadata and optional
 default/builtIn/custom icon selection in the same group-property candidate.
 The standalone resolver is shared; missing/invalid choices refuse everything,

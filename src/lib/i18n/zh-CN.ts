@@ -1665,6 +1665,8 @@ export const zhCN = {
   "groupmeta.unchanged": "分组属性未发生变化",
   "groupmeta.section": "分组属性栏目",
   "groupmeta.general": "常规",
+  "groupmeta.icon": "图标",
+  "groupmeta.iconHint": "应用仅更新待保存的图标；保存分组属性时才修改数据库。",
   "groupmeta.inheritState": "继承（{state}）",
   "groupmeta.sequenceMode": "默认序列来源",
   "groupmeta.sequenceOverride": "覆盖",

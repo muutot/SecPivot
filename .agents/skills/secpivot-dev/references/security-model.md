@@ -1,3 +1,13 @@
+Group-properties205 development (unverified): nested icon Apply changes only
+the property draft, and both picker/outer Cancel write nothing. Exact local
+picker ownership rejects late callbacks; outer save/close/Escape cannot consume
+the nested owner. Lazy native previews capture independent generation and the
+original view/epoch/revision; late errors/finally cannot change a replacement.
+Saving waits for the owned read to release the existing icon worker. The final
+copied icon/general/Auto-Type patch uses the204 candidate/rollback. No new icon
+I/O, credentials/provider/input/clipboard or process guarantee is added. Acceptance
+is delegated; see docs/GROUP-PROPERTIES.md. Full GroupForm/platform work stays open.
+
 Group-properties204 development (unverified): icon selection is validated and
 resolved against the captured source before the complete property candidate is
 cloned. Missing/invalid resources refuse the whole patch. Existing group setters

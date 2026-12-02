@@ -1,4 +1,4 @@
-# Group properties200–204 (development, unverified)
+# Group properties200–205 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -127,7 +127,32 @@ Requested changes use existing group icon setters/reverse ownership in the one
 general/Auto-Type/icon candidate. One touch/publication occurs; failed publication
 restores all metadata/indices. TS validates/copies the new DTO and icon patch.
 The standalone icon command keeps the same validation and behavior through the
-shared resolver. No resource import/export or credentials are involved. UI is
-next; sole-verifier coverage requires default/all69/custom/fallback, combined
+shared resolver. No resource import/export or credentials are involved. The205
+UI is connected; sole-verifier coverage requires default/all69/custom/fallback, combined
 changes/no-op/refusal/rollback and disposable save-reopen. Complete GroupForm
 custom-data/management/wizard/platform work remains open.
+
+The205 General section opens an owned nested EntryIconDialog with all69 choices,
+existing custom previews and pending default reset. Applying the picker changes
+only GroupPropertiesLocalDraft.icon; cancelling the picker retains the previous
+choice, and cancelling the outer editor writes nothing. Outer Save combines the
+changed icon with general/Auto-Type edits. A legacy/raw unchanged icon is omitted;
+custom UUID identity is compared without changing its independent fallback.
+Picker callbacks bind to the exact local instance and refuse after close/reopen
+or while busy. The outer close/save and Escape cannot consume the nested picker;
+shared ModalShell retains its topmost escape and focus ownership.
+
+Previews load lazily when the picker opens, using the existing bounded read-only
+native command. The page captures a separate request generation and the original
+view/epoch/revision; late reads/finally cannot update another draft. Partial and
+failed previews retain the existing unavailable/error behavior. Close and reopen
+can retry a failed read, while successful same-source previews are reused.
+Outer saving waits for the owned preview read to release the single native icon
+worker, so it cannot collide with its own pending read. Metadata input can remain
+editable during that read; cancellation is always available on the outer editor
+once the nested picker is closed. No raw image/resource write or new I/O is added.
+The16px button preview and all menus/grids compose existing primitives, tokens
+and geometry without CSS. Sole-verifier coverage requires nested apply/cancel/
+reset/late callbacks, lazy/partial/retry/source-retired previews, combined save
+and actual theme/locale/320px/focus/Escape behavior. Unified custom-data, resource
+manager return and sequence wizard/suggestions remain open.

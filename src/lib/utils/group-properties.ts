@@ -68,6 +68,17 @@ export function copyGroupPropertyIcon(value: unknown): GroupPropertyIconChange {
   return fail();
 }
 
+export function groupPropertyIcon(group: GroupPropertyValues): GroupPropertyIconChange {
+  if (group.customIcon) return { kind: "custom", uuid: group.customIcon };
+  return group.iconIndex === null ? { kind: "default" } : { kind: "builtIn", index: group.iconIndex };
+}
+
+export function sameGroupPropertyIcon(a: GroupPropertyIconChange, b: GroupPropertyIconChange): boolean {
+  if (a.kind === "default") return b.kind === "default";
+  if (a.kind === "builtIn") return b.kind === "builtIn" && a.index === b.index;
+  return b.kind === "custom" && a.uuid.toLowerCase() === b.uuid.toLowerCase();
+}
+
 export function copyGroupPropertiesPatch(value: unknown): GroupPropertiesPatch {
   if (!value || typeof value !== "object" || Array.isArray(value)) return fail();
   const source = value as GroupPropertiesPatch;
@@ -160,6 +171,7 @@ export interface GroupPropertiesLocalDraft {
   autoType: GroupSearchingChoice;
   autoTypeSequenceMode: "inherit" | "override";
   autoTypeSequence: string;
+  icon: GroupPropertyIconChange;
 }
 
 export function groupSearchingChoice(flag: boolean | null): GroupSearchingChoice {
@@ -171,6 +183,7 @@ export function buildGroupPropertiesPatch(
 ): GroupPropertiesPatch {
   if (!["inherit", "override"].includes(draft.autoTypeSequenceMode)) return fail();
   const patch: GroupPropertiesPatch = {};
+  if (!sameGroupPropertyIcon(draft.icon, groupPropertyIcon(original))) patch.icon = copyGroupPropertyIcon(draft.icon);
   if (draft.name !== original.name) patch.name = draft.name;
   if (draft.notes !== (original.notes ?? "")) patch.notes = draft.notes;
   if (draft.tags !== original.tags.join(", ")) patch.tags = parseEditableTags(draft.tags);

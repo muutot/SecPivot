@@ -1,8 +1,10 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
+  import type { EntryIconSelection, GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
   import {
     buildGroupPropertiesPatch,
+    copyGroupPropertyIcon,
+    groupPropertyIcon,
     groupSearchingChoice,
     localGroupExpiry,
     type GroupPropertiesLocalDraft,
@@ -14,16 +16,24 @@
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import RadioGroup from "$lib/components/templates/form/RadioGroup.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
+  import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
+  import { keepassGroupIconName } from "$lib/utils/keepass-icons";
 
   interface Props {
     offer: GroupPropertiesOffer;
     initialTab?: "general" | "autoType";
+    customIcons?: Record<string, string> | null;
+    iconsLoading?: boolean;
+    iconsUnavailable?: number;
+    iconsError?: string;
+    onrequesticons?: () => void;
     busy?: boolean;
     error?: string;
     onconfirm: (patch: GroupPropertiesPatch) => Promise<void>;
     onclose: () => void;
   }
-  let { offer, initialTab = "general", busy = false, error = "", onconfirm, onclose }: Props = $props();
+  let { offer, initialTab = "general", customIcons = null, iconsLoading = false,
+    iconsUnavailable = 0, iconsError = "", onrequesticons, busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
   let tab = $state<"general" | "autoType">(untrack(() => initialTab));
   let input = $state<GroupPropertiesLocalDraft>(untrack(() => ({
@@ -36,17 +46,41 @@
     autoType: groupSearchingChoice(original.autoTypeSetting),
     autoTypeSequenceMode: original.autoTypeSequence ? "override" : "inherit",
     autoTypeSequence: original.autoTypeSequence || original.autoTypeInheritedSequence,
+    icon: groupPropertyIcon(original),
   })));
+  type PropertyIconPicker = { selection: EntryIconSelection; useDefault: boolean };
+  let iconPicker = $state.raw<PropertyIconPicker | null>(null);
   const fieldId = $props.id();
   const lang = $derived($appSettings.general.language);
+  const iconUrl = $derived(input.icon.kind === "custom" ? customIcons?.[input.icon.uuid] : undefined);
   const patch = $derived.by(() => {
     try { return buildGroupPropertiesPatch(original, input); }
     catch { return null; }
   });
 
   async function accept(): Promise<void> {
-    if (busy || !patch) return;
+    if (busy || iconsLoading || iconPicker || !patch) return;
     await onconfirm(buildGroupPropertiesPatch(original, input));
+  }
+
+  function openIconPicker(): void {
+    if (busy || iconPicker) return;
+    iconPicker = {
+      selection: input.icon.kind === "default" ? { kind: "builtIn", index: 48 } : { ...input.icon },
+      useDefault: input.icon.kind === "default",
+    };
+    onrequesticons?.();
+  }
+
+  function closeIconPicker(picker: PropertyIconPicker): void {
+    if (iconPicker === picker && !busy) iconPicker = null;
+  }
+
+  function applyIconPicker(picker: PropertyIconPicker, selection: EntryIconSelection | null): void {
+    if (iconPicker !== picker || busy || iconsLoading) return;
+    try { input.icon = copyGroupPropertyIcon(selection ?? { kind: "default" }); }
+    catch { return; }
+    iconPicker = null;
   }
 </script>
 
@@ -54,8 +88,8 @@
   title={t(lang, "groupmeta.title")}
   size="medium"
   scrollable
-  closeOnEscape={!busy}
-  onclose={() => { if (!busy) onclose(); }}
+  closeOnEscape={!busy && !iconPicker}
+  onclose={() => { if (!busy && !iconPicker) onclose(); }}
 >
   {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
   <RadioGroup bind:value={tab} disabled={busy} size="compact"
@@ -69,6 +103,22 @@
     <label class="settings-label" for={`${fieldId}-name`}>{t(lang, "groupmeta.name")}</label>
     <TextField id={`${fieldId}-name`} bind:value={input.name} disabled={busy} maxlength={4096} size="control" autofocus />
   </div>
+  <div class="settings-row">
+    <span class="settings-label">{t(lang, "groupmeta.icon")}</span>
+    <Button variant="action" disabled={busy || !!iconPicker} onclick={openIconPicker}>
+      {#if iconUrl}
+        <img src={iconUrl} alt="" width="16" height="16" draggable="false" />
+      {:else}
+        <AppIcon name={keepassGroupIconName(input.icon.kind === "builtIn" ? input.icon.index : 48)} size={16} />
+      {/if}
+      {t(lang, "groupnode.changeIcon")}
+    </Button>
+  </div>
+  <p class="settings-note">{input.icon.kind === "default" ? t(lang, "page.resetGroupIcon")
+    : input.icon.kind === "builtIn" ? t(lang, "page.builtinIcon", { i: input.icon.index })
+    : t(lang, "entryQuickEdit.iconCustomValue", { uuid: input.icon.uuid })}</p>
+  <p class="settings-note">{t(lang, "groupmeta.iconHint")}</p>
+  {#if iconsLoading && !iconPicker}<p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>{/if}
   <div class="settings-row">
     <label class="settings-label" for={`${fieldId}-notes`}>{t(lang, "groupmeta.notes")}</label>
     <TextField id={`${fieldId}-notes`} bind:value={input.notes} disabled={busy} multiline rows={3} maxlength={1_048_576} />
@@ -155,9 +205,21 @@
   {#if !patch}<p class="settings-note warn" role="alert">{t(lang, "groupmeta.invalid")}</p>{/if}
   {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
   {#snippet actions()}
-    <Button onclick={onclose} disabled={busy}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" busy={busy} disabled={busy || !patch} onclick={() => void accept()}>
+    <Button onclick={onclose} disabled={busy || !!iconPicker}>{t(lang, "common.cancel")}</Button>
+    <Button variant="primary" busy={busy} disabled={busy || iconsLoading || !!iconPicker || !patch} onclick={() => void accept()}>
       {busy ? t(lang, "groupautotype.saving") : t(lang, "common.save")}
     </Button>
   {/snippet}
 </ModalShell>
+
+{#if iconPicker}
+  {@const picker = iconPicker}
+  {#key picker}
+    <EntryIconDialog count={1} initialSelection={picker.selection} initialDefault={picker.useDefault}
+      {customIcons} busy={busy} loading={iconsLoading} unavailable={iconsUnavailable} error={iconsError}
+      title={t(lang, "page.setGroupIcon")} description={t(lang, "groupmeta.iconHint")}
+      onclose={() => closeIconPicker(picker)}
+      onreset={() => applyIconPicker(picker, null)}
+      onconfirm={(selection) => applyIconPicker(picker, selection)} />
+  {/key}
+{/if}

@@ -3,7 +3,7 @@
 The existing All entries row now exposes Change icon by context menu or the
 Context Menu / Shift+F10 keys. It opens the shared group picker with all69
 built-in choices, existing custom icons, local default reset and native icon
-management return. Apply is the only final group icon write; Cancel keeps the
+management return. That standalone picker's Apply is its final group icon write; Cancel keeps the
 database unchanged. The row retains its name, height, count and browsing scope.
 An explicit root icon uses the existing group glyph mapping or custom image at
 the row's13px icon size; an absent override keeps the existing grid glyph.
@@ -21,6 +21,11 @@ the same mapping as ordinary groups. The virtual UUID and approved root display
 name stay unchanged; no DTO field, application setting or KDBX schema is added.
 The service admits only the exact root sentinel or a syntactically valid UUID,
 and retains copied request, origin, settings-flush and result-publication checks.
+
+The201/203 root menu also opens General/Auto-Type sections of the source-bound
+group-property editor. Its205 nested icon picker updates only that editor's
+pending icon; the outer property Save publishes the combined candidate. Cancel
+retains the database. See GROUP-PROPERTIES.md for this separate queued scope.
 
 The root menu has a unique component owner and captures the current root object
 and session ID. Replacement, read-only state, competing menus and destruction

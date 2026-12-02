@@ -305,6 +305,11 @@
     busy: boolean;
     error: string;
     request: number;
+    customIcons: Record<string, string> | null;
+    previewLoading: boolean;
+    previewUnavailable: number;
+    previewError: string;
+    previewRequest: number;
   }
   let groupPropertiesDraft = $state<GroupPropertiesDraft | null>(null);
   $effect(() => {
@@ -3117,6 +3122,7 @@
     groupPropertiesDraft = {
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
       uuids: [], uuid, initialTab, offer: null, loading: false, busy: false, error: "", request: 0,
+      customIcons: null, previewLoading: false, previewUnavailable: 0, previewError: "", previewRequest: 0,
     };
     void loadGroupProperties(groupPropertiesDraft);
   }
@@ -3147,7 +3153,7 @@
   async function saveGroupProperties(
     draft: GroupPropertiesDraft, offer: GroupPropertiesOffer, patch: GroupPropertiesPatch,
   ): Promise<void> {
-    if (draft.busy || draft.loading || draft.offer !== offer || !groupPropertiesTargetCurrent(draft)) return;
+    if (draft.busy || draft.loading || draft.previewLoading || draft.offer !== offer || !groupPropertiesTargetCurrent(draft)) return;
     const admitted = (): boolean => draft.offer === offer && groupPropertiesTargetCurrent(draft);
     draft.busy = true;
     draft.error = "";
@@ -3161,6 +3167,28 @@
       if (groupPropertiesOwnerCurrent(draft)) draft.error = t(settings.general.language, "groupmeta.saveFailed");
     } finally {
       if (groupPropertiesDraft === draft) draft.busy = false;
+    }
+  }
+
+  async function loadGroupPropertyIconPreviews(draft: GroupPropertiesDraft): Promise<void> {
+    if (draft.busy || draft.previewLoading || draft.customIcons !== null || !groupPropertiesTargetCurrent(draft)) return;
+    const request = ++draft.previewRequest;
+    const admitted = (): boolean => draft.previewRequest === request && groupPropertiesTargetCurrent(draft);
+    draft.previewLoading = true;
+    draft.previewError = "";
+    try {
+      const previews = await vault.callInSession(draft.view.sessionId, () =>
+        vault.getCustomIconPreviews(draft.revision, admitted));
+      if (!admitted()) return;
+      draft.customIcons = { ...previews.icons };
+      draft.previewUnavailable = previews.unavailable.length;
+    } catch {
+      if (admitted()) {
+        draft.customIcons = null;
+        draft.previewError = t(settings.general.language, "entryQuickEdit.iconsUnavailable");
+      }
+    } finally {
+      if (groupPropertiesDraft === draft && draft.previewRequest === request) draft.previewLoading = false;
     }
   }
 
@@ -4593,6 +4621,9 @@
     {#if draft.offer}
       {@const offer = draft.offer}
       <GroupPropertiesDialog {offer} initialTab={draft.initialTab} busy={draft.busy} error={draft.error}
+        customIcons={draft.customIcons} iconsLoading={draft.previewLoading}
+        iconsUnavailable={draft.previewUnavailable} iconsError={draft.previewError}
+        onrequesticons={() => void loadGroupPropertyIconPreviews(draft)}
         onclose={() => closeGroupProperties(draft)}
         onconfirm={(patch) => saveGroupProperties(draft, offer, patch)} />
     {:else}
