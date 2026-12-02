@@ -1,0 +1,43 @@
+# Root group icon selection197 (development, unverified)
+
+The existing All entries row now exposes Change icon by context menu or the
+Context Menu / Shift+F10 keys. It opens the shared group picker with all69
+built-in choices, existing custom icons, local default reset and native icon
+management return. Apply is the only final group icon write; Cancel keeps the
+database unchanged. The row retains its name, height, count and browsing scope.
+An explicit root icon uses the existing group glyph mapping or custom image at
+the row's13px icon size; an absent override keeps the existing grid glyph.
+
+The scalar set_group_icon_selection contract accepts the virtual root handle
+in addition to real group UUIDs. Native resolves root through the admitted
+originating Database before looking up its group. Existing lifetime/revision,
+writable, icon/persistence-worker and candidate-publication gates remain in
+force. A missing group or foreign custom icon is rejected before mutation.
+Root receives the same same-value, default48, fallback, time and rollback
+semantics as other groups; entries and descendants are not edited.
+
+Snapshots now project the actual root's effective built-in/custom icon using
+the same mapping as ordinary groups. The virtual UUID and approved root display
+name stay unchanged; no DTO field, application setting or KDBX schema is added.
+The service admits only the exact root sentinel or a syntactically valid UUID,
+and retains copied request, origin, settings-flush and result-publication checks.
+
+The root menu has a unique component owner and captures the current root object
+and session ID. Replacement, read-only state, competing menus and destruction
+retire it; dispatch checks the captured source and closes its menu before
+opening a picker. The root menu exposes no deletion or movement operation.
+The page retains its captured view/epoch/revision/draft checks, including
+management return, busy callbacks and stale-source retirement.
+
+Theme gate: this uses ContextMenu/MenuItem, EntryIconDialog, the existing
+13px icon slot and palette glyph. No CSS, theme token or layout dimension is
+added. Built-in glyph aliases remain existing application mappings; this does
+not claim the original KeePass bitmap set or complete GroupForm parity.
+
+Root performed source and Git review only. The sole batch verifier must cover
+real-root and sentinel selection, all69/custom/reset/no-op behavior, imported
+root icon snapshots, read-only/stale/away-back sources, publication rollback,
+disposable KDBX save/reopen, context-menu keyboard/ownership and actual
+themes/locales/320px. This queues behind the frozen183–196 batch and does not
+change its recorded source. Native WebView/provider and full client parity
+remain open; no broad TODO is checked.

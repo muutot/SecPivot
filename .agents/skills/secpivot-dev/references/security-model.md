@@ -1,3 +1,10 @@
+Root-group197 development (unverified): virtual root resolves only through the
+admitted database; existing origin/persistence/candidate rollback guards remain.
+Root menu uses unique owner plus captured root/session, retires on replacement/
+readonly/other menu/destruction and closes before guarded picker dispatch.
+No secret read, new file access or root delete/move action; see
+docs/ROOT-GROUP-ICON-SELECTION.md. Runtime evidence remains delegated.
+
 Resource-history196 development (unverified): checked complete paths identify
 actual current/nested owners; stale callback paths are rechecked before use.
 Shared/pending resource retention and raw builtin fallbacks remain independent;

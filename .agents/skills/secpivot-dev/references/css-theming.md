@@ -1,3 +1,9 @@
+Root-group197 theme gate (development, unverified): the existing All entries row
+adds shared ContextMenu/MenuItem and group-picker dispatch. Explicit root icons
+reuse group glyphs/custom images in its13px slot; absent override retains grid.
+No CSS/token/layout/glyph addition; theme/locale/320px and keyboard evidence is
+queued for the sole verifier. See docs/ROOT-GROUP-ICON-SELECTION.md.
+
 Custom-previews193 theme gate (development, unverified): readonly preview loading
 and partial counts reuse settings-note/warn/status, existing image grids and shared
 ModalShell/Button. No CSS/token/metric/glyph; actual themes/locale/320px evidence

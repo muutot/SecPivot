@@ -2805,7 +2805,7 @@ export const vault: VaultStore = {
   async setGroupIconSelection(
     uuid: string, selection: EntryIconSelection | null, revision: number, whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (typeof uuid !== "string" || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)
+    if (typeof uuid !== "string" || (uuid !== "root" && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid))
       || !Number.isSafeInteger(revision) || revision < 0
       || (selection !== null && (!selection || (selection.kind === "builtIn"
         ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68

@@ -1,3 +1,9 @@
+Root-group197 development connects the All entries row context menu/keyboard
+to the shared icon picker, source-bound native real-root resolution and actual
+root icon snapshots. Existing default/reset/management guards remain in force;
+see docs/ROOT-GROUP-ICON-SELECTION.md. Verification queues behind183–196;
+complete group editor/icon/platform parity remains open. No broad TODO is checked.
+
 Resource-history196 development adds checked complete current/nested owner paths,
 actual resource rebuilding and XML slot reconstruction, preserving attachment
 aliases and complete duplicate/import ownership. New batch evidence remains

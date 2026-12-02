@@ -3087,7 +3087,7 @@
     if (!canMutateGroupIcons() || isCommandSurfaceOpen()) return;
     const group = treeIndex?.groupByUuid.get(uuid);
     const view = sessionView.capture();
-    if (!group || !view || !currentVault || uuid === "root") return;
+    if (!group || !view || !currentVault) return;
     const icons = buildEntryCustomIconChoices(currentVault.customIcons ?? {});
     groupIconDraft = {
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,

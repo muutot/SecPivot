@@ -1,5 +1,5 @@
 //! Source-bound group icon edits retain the independent built-in fallback.
-use super::helpers::{parse_group_id, touch_access};
+use super::helpers::{resolve_group_id, touch_access};
 use super::{EntryIconSelection, EntryQuickEditResult, VaultSession};
 use keepass::db::{Icon, Times};
 use uuid::Uuid;
@@ -16,8 +16,8 @@ impl VaultSession {
         if uuid.len() > 36 {
             return Err("分组来源无效；未修改任何内容".into());
         }
-        let id = parse_group_id(uuid)?;
         let db = self.require_db()?;
+        let id = resolve_group_id(db, uuid)?;
         if db.num_groups() > 100_000 || db.num_entries() > 100_000 {
             return Err("数据库对象过多；未修改任何内容".into());
         }

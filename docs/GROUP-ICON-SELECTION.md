@@ -4,7 +4,9 @@ The native set_group_icon_selection command accepts a real group UUID, nullable
 EntryIconSelection, expectedRevision and the session-lifetime token from the
 existing quick-edit offer. Built-in IDs cover all69 icons; custom UUIDs must name
 an existing icon in the originating database. Null removes the raw icon override.
-Virtual root is not a real group UUID and retains its existing frontend policy.
+The190 contract initially excluded virtual root. The197 development now resolves
+that handle to the admitted database's real root and adds a reachable row action;
+see ROOT-GROUP-ICON-SELECTION.md for its separate pending evidence.
 
 The caller owns OpenGuard through completion. IconOrigin rejects cancelled,
 closed, replaced and switched-away/back sources before the worker mutates the

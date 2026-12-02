@@ -1,3 +1,9 @@
+Root-group197 development (unverified): set_group_icon_selection admits the exact
+root sentinel and resolves it in the originating database. Root snapshots carry
+effective icon/customIcon with existing scalar mappings; no DTO/settings/KDBX
+schema changes. Service/page source guards and shared picker/manager return remain;
+see docs/ROOT-GROUP-ICON-SELECTION.md. Runtime evidence is queued after183–196.
+
 Resource-history196 development (unverified): vendor EntryRef/EntryMut and
 attachment/icon reverse owners use current owner IDs plus complete Vec<usize>
 paths. Relative historical navigation, XML reconstruction and import/duplicate

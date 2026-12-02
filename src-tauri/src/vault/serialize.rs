@@ -84,8 +84,14 @@ pub(crate) fn build_group_tree(db: &Database) -> VaultGroup {
         uuid: ROOT_GROUP_UUID.to_owned(),
         parent_uuid: None,
         name: ROOT_GROUP_NAME.to_owned(),
-        icon: None,
-        custom_icon: None,
+        icon: match root_ref.icon() {
+            Some(Icon::BuiltIn(id)) => Some(*id as u32),
+            _ => None,
+        },
+        custom_icon: match root_ref.icon() {
+            Some(Icon::Custom(id)) => Some(id.uuid().to_string()),
+            _ => None,
+        },
         is_recycle_bin: false,
         enable_searching: searchable,
         searching_setting: root_ref.enable_searching,

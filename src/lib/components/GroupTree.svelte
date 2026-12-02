@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { VaultGroup } from "$lib/types/vault";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import {
     buildEntryCounts,
     buildVaultTreeIndex,
@@ -12,6 +12,13 @@
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
+  import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
+  import { keepassGroupIconName } from "$lib/utils/keepass-icons";
+  import {
+    activeContextMenu,
+    closeContextMenu,
+    openContextMenu,
+  } from "$lib/stores/activeContextMenu.svelte";
   import { createGroupDrag, type GroupMove, type GroupPlacement } from "$lib/utils/group-drag";
 
   interface Props {
@@ -117,6 +124,62 @@
   });
 
   const lang = $derived(s.general.language);
+
+  const rootMenuOwner = `group-root-${$props.id()}`;
+  let rootMenu = $state.raw<{
+    x: number;
+    y: number;
+    root: VaultGroup;
+    sessionId: string | null;
+  } | null>(null);
+  const rootMenuItems: ContextMenuItem[] = $derived([
+    {
+      id: "change-icon",
+      label: t(lang, "groupnode.changeIcon"),
+      icon: "palette",
+      disabled: readOnly,
+    },
+  ]);
+
+  function closeRootMenu(): void {
+    rootMenu = null;
+    closeContextMenu(rootMenuOwner);
+  }
+
+  function openRootMenu(x: number, y: number): void {
+    if (readOnly) return;
+    onselect(null);
+    rootMenu = { x, y, root, sessionId };
+    openContextMenu(rootMenuOwner);
+  }
+
+  function rootMenuAction(id: string): void {
+    const target = rootMenu;
+    const ownsMenu = $activeContextMenu === rootMenuOwner;
+    closeRootMenu();
+    if (
+      !target ||
+      !ownsMenu ||
+      readOnly ||
+      target.root !== root ||
+      target.sessionId !== sessionId
+    )
+      return;
+    if (id === "change-icon") onchangeicon(target.root.uuid);
+  }
+
+  $effect(() => {
+    if (
+      rootMenu &&
+      (readOnly ||
+        rootMenu.root !== root ||
+        rootMenu.sessionId !== sessionId ||
+        $activeContextMenu !== rootMenuOwner)
+    )
+      closeRootMenu();
+  });
+
+  onDestroy(() => closeContextMenu(rootMenuOwner));
 
   // Collapsed groups already exist too; only genuinely new UUIDs auto-expand.
   let knownUuids = new Set(buildVaultTreeIndex(initialRoot).groupByUuid.keys());
@@ -287,13 +350,40 @@
       class:selected={selected === null}
       class:drop-target={dragTarget?.uuid === root.uuid}
       onclick={() => onselect(null)}
+      aria-haspopup={readOnly ? undefined : "menu"}
+      aria-expanded={rootMenu !== null}
+      oncontextmenu={(event) => {
+        event.preventDefault();
+        openRootMenu(event.clientX, event.clientY);
+      }}
+      onkeydown={(event) => {
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        event.preventDefault();
+        const rect = event.currentTarget.getBoundingClientRect();
+        openRootMenu(rect.left, rect.bottom);
+      }}
       ondragover={(e) => groupDrag.over(root.uuid, "inside", e)}
       ondragleave={() => {
         dragTarget = null;
       }}
       ondrop={(e) => groupDrag.drop(root.uuid, "inside", e)}
     >
-      <AppIcon name="grid" size={13} />
+      {#if root.customIcon && customIcons[root.customIcon]}
+        <img
+          src={customIcons[root.customIcon]}
+          alt=""
+          width="13"
+          height="13"
+          draggable="false"
+        />
+      {:else}
+        <AppIcon
+          name={root.icon !== undefined || root.customIcon
+            ? keepassGroupIconName(root.icon)
+            : "grid"}
+          size={13}
+        />
+      {/if}
       <span class="all-name">{t(lang, "group.allEntries")}</span>
       <span class="all-count">{total}</span>
     </button>
@@ -329,6 +419,16 @@
     {/each}
   </div>
 </div>
+
+{#if rootMenu}
+  <ContextMenu
+    x={rootMenu.x}
+    y={rootMenu.y}
+    items={rootMenuItems}
+    onclose={closeRootMenu}
+    onaction={rootMenuAction}
+  />
+{/if}
 
 <style>
   .group-tree {
