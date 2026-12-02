@@ -1,3 +1,10 @@
+Group-properties207 layout gate (development, unverified): the property editor
+uses full-width long fields and component-owned1:2 short label/control tracks,
+stacked at the existing480px breakpoint. Existing10px/6px gaps, shared labels,
+notes and large ModalShell retain control chrome and theme tokens. minmax0,
+min-width0 and wrapping contain long metadata. Scroll/footer/focus/theme/locale/
+320px checks queue to the sole verifier; see docs/GROUP-PROPERTIES-LAYOUT.md.
+
 Group-properties205 theme gate (development, unverified): General icon action
 uses existing action Button,16px group glyph/PNG and settings-label/note. Nested
 EntryIconDialog retains its existing all69/custom keyboard grids and shared

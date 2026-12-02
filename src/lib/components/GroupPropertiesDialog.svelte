@@ -86,12 +86,13 @@
 
 <ModalShell
   title={t(lang, "groupmeta.title")}
-  size="medium"
+  size="large"
   scrollable
   closeOnEscape={!busy && !iconPicker}
   onclose={() => { if (!busy && !iconPicker) onclose(); }}
 >
   {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
+  <div class="properties-body">
   <RadioGroup bind:value={tab} disabled={busy} size="compact"
     ariaLabel={t(lang, "groupmeta.section")}
     options={[
@@ -99,12 +100,13 @@
       { value: "autoType", label: t(lang, "groupautotype.title") },
     ]} />
   {#if tab === "general"}
-  <div class="settings-row">
+  <div class="property-field property-field--inline">
     <label class="settings-label" for={`${fieldId}-name`}>{t(lang, "groupmeta.name")}</label>
     <TextField id={`${fieldId}-name`} bind:value={input.name} disabled={busy} maxlength={4096} size="control" autofocus />
   </div>
-  <div class="settings-row">
+  <div class="property-field property-field--inline">
     <span class="settings-label">{t(lang, "groupmeta.icon")}</span>
+    <div class="property-value">
     <Button variant="action" disabled={busy || !!iconPicker} onclick={openIconPicker}>
       {#if iconUrl}
         <img src={iconUrl} alt="" width="16" height="16" draggable="false" />
@@ -113,21 +115,22 @@
       {/if}
       {t(lang, "groupnode.changeIcon")}
     </Button>
-  </div>
   <p class="settings-note">{input.icon.kind === "default" ? t(lang, "page.resetGroupIcon")
     : input.icon.kind === "builtIn" ? t(lang, "page.builtinIcon", { i: input.icon.index })
     : t(lang, "entryQuickEdit.iconCustomValue", { uuid: input.icon.uuid })}</p>
   <p class="settings-note">{t(lang, "groupmeta.iconHint")}</p>
   {#if iconsLoading && !iconPicker}<p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>{/if}
-  <div class="settings-row">
+    </div>
+  </div>
+  <div class="property-field">
     <label class="settings-label" for={`${fieldId}-notes`}>{t(lang, "groupmeta.notes")}</label>
     <TextField id={`${fieldId}-notes`} bind:value={input.notes} disabled={busy} multiline rows={3} maxlength={1_048_576} />
   </div>
-  <div class="settings-row">
+  <div class="property-field">
     <label class="settings-label" for={`${fieldId}-tags`}>{t(lang, "groupmeta.tags")}</label>
     <TextField id={`${fieldId}-tags`} bind:value={input.tags} disabled={busy} maxlength={1_048_576} size="control" />
   </div>
-  <div class="settings-row">
+  <div class="property-field">
     <span class="settings-label">{t(lang, "groupmeta.search")}</span>
     <RadioGroup
       bind:value={input.searching}
@@ -142,9 +145,9 @@
         { value: "disabled", label: t(lang, "groupautotype.disable") },
       ]}
     />
-  </div>
   <p class="settings-note">{t(lang, "groupmeta.hint")}</p>
-  <div class="settings-row">
+  </div>
+  <div class="property-field property-field--inline">
     <span class="settings-label">{t(lang, "groupmeta.expiry")}</span>
     <RadioGroup
       value={input.expiryEnabled ? "at" : "never"}
@@ -158,14 +161,14 @@
       ]}
     />
   </div>
-  <div class="settings-row">
+  <div class="property-field">
     <label class="settings-label" for={`${fieldId}-expiry`}>{t(lang, "groupmeta.expiryDate")}</label>
     <TextField id={`${fieldId}-expiry`} type="datetime-local" step={1}
       bind:value={input.expiryLocal} disabled={busy || !input.expiryEnabled} size="control" />
-  </div>
   <p class="settings-note">{t(lang, "groupmeta.expiryHint")}</p>
+  </div>
   {:else}
-    <div class="settings-row">
+    <div class="property-field">
       <span class="settings-label">{t(lang, "groupautotype.status")}</span>
       <RadioGroup bind:value={input.autoType} disabled={busy} size="compact"
         ariaLabel={t(lang, "groupautotype.status")}
@@ -177,7 +180,7 @@
           { value: "disabled", label: t(lang, "groupautotype.disable") },
         ]} />
     </div>
-    <div class="settings-row">
+    <div class="property-field">
       <span class="settings-label">{t(lang, "groupmeta.sequenceMode")}</span>
       <RadioGroup bind:value={input.autoTypeSequenceMode} disabled={busy} size="compact"
         ariaLabel={t(lang, "groupmeta.sequenceMode")}
@@ -186,7 +189,7 @@
           { value: "override", label: t(lang, "groupmeta.sequenceOverride") },
         ]} />
     </div>
-    <div class="settings-row">
+    <div class="property-field">
       <label class="settings-label" for={`${fieldId}-sequence`}>{t(lang, "editor.defaultSequence")}</label>
       {#if input.autoTypeSequenceMode === "inherit"}
         <TextField id={`${fieldId}-sequence`} value={original.autoTypeInheritedSequence} readonly
@@ -195,15 +198,16 @@
         <TextField id={`${fieldId}-sequence`} bind:value={input.autoTypeSequence} disabled={busy}
           multiline rows={2} mono maxlength={65_536} placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"} />
       {/if}
-    </div>
     <p class="settings-note">{t(lang, "groupmeta.sequenceHint")}</p>
+    </div>
   {/if}
-  <div class="settings-row">
+  <div class="property-field property-field--inline">
     <label class="settings-label" for={`${fieldId}-uuid`}>{t(lang, "groupmeta.uuid")}</label>
     <TextField id={`${fieldId}-uuid`} value={original.uuid} readonly mono size="control" />
   </div>
   {#if !patch}<p class="settings-note warn" role="alert">{t(lang, "groupmeta.invalid")}</p>{/if}
   {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
+  </div>
   {#snippet actions()}
     <Button onclick={onclose} disabled={busy || !!iconPicker}>{t(lang, "common.cancel")}</Button>
     <Button variant="primary" busy={busy} disabled={busy || iconsLoading || !!iconPicker || !patch} onclick={() => void accept()}>
@@ -223,3 +227,54 @@
       onconfirm={(selection) => applyIconPicker(picker, selection)} />
   {/key}
 {/if}
+
+<style>
+  .properties-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .property-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .property-field--inline {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .property-field--inline > .settings-label {
+    padding-top: 6px;
+  }
+
+  .property-value {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    min-width: 0;
+    justify-items: start;
+  }
+
+  .property-field > .settings-label,
+  .property-field > .settings-note,
+  .property-value > .settings-note,
+  .properties-body > .settings-note {
+    margin: 0;
+  }
+
+  @media (max-width: 480px) {
+    .property-field--inline {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .property-field--inline > .settings-label {
+      padding-top: 0;
+    }
+  }
+</style>

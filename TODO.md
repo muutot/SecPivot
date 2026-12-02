@@ -1,3 +1,8 @@
+Group-properties207 layout development removes half-width constraints from long
+fields/three-state choices/date inputs. Short fields align compactly and stack
+at480px; shared theme/control chrome and draft guards remain. Actual layout/
+locale/narrow/short-viewport acceptance is queued; see docs/GROUP-PROPERTIES-LAYOUT.md.
+
 Group-properties206 development adds bounded exact custom-data viewing metadata
 and selected-key deletion to the shared property transaction. Empty/absent/string/
 binary and raw modification timestamps stay distinct; unselected group data and

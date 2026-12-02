@@ -1,4 +1,4 @@
-# Group properties200–206 (development, unverified)
+# Group properties200–207 (development, unverified)
 
 The new get_group_properties and update_group_properties commands bind to the
 explicit originating session, revision and lifetime. Virtual root resolves in
@@ -186,3 +186,12 @@ and geometry without CSS. Sole-verifier coverage requires nested apply/cancel/
 reset/late callbacks, lazy/partial/retry/source-retired previews, combined save
 and actual theme/locale/320px/focus/Escape behavior. Unified custom-data, resource
 manager return and sequence wizard/suggestions remain open.
+
+The207 layout continuation replaces the original shared half-width field rows
+with full-width long fields and compact1:2 short label/control tracks, stacked
+below480px. Shared controls and existing spacing/theme tokens remain; the editor
+uses the standard large ModalShell. Original draft, patch and nested-picker logic
+are unchanged. The shared scrollable shell still includes its footer in scrolling.
+See GROUP-PROPERTIES-LAYOUT.md for source findings and delegated theme/locale/
+narrow/short-viewport/focus acceptance. Root reviewed the non-overlapping layout
+agent's change and Git whitespace only; no product or rendered check ran here.

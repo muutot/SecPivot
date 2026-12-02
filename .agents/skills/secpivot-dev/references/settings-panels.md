@@ -1,3 +1,11 @@
+Group-properties207 layout development (unverified): long property fields and
+three-state options use the full body width; short fields retain compact1:2
+label/control tracks and stack below480px. Local wrappers reuse10px/6px gaps,
+settings labels/notes and standard large ModalShell, with no child-control or
+theme-token changes. Existing draft/save/cancel/nested ownership stays intact.
+The shared shell scrolls the footer with its body; reachability and actual
+themes/locales/narrow rendering remain delegated. See docs/GROUP-PROPERTIES-LAYOUT.md.
+
 Group-icons194 development (unverified): default-reset draft survives manager
 return and remains distinct from explicit builtin48. Reset/manage/cancel does
 not write the icon; Apply does. No CSS/token/metric/native schema change.
