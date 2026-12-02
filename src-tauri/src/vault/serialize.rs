@@ -6,7 +6,7 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use chrono::NaiveDateTime;
 use keepass::db::{
     AttachmentRef, Color, CustomDataItem, CustomDataValue, Entry, EntryMut, EntryRef, GroupRef,
-    History, Icon, Meta, Value,
+    Icon, Meta, Value,
 };
 use keepass::Database;
 use std::collections::{BTreeMap, HashMap};

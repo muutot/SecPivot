@@ -23,6 +23,7 @@ pub(crate) fn database_maintenance_offer(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn maintain_database(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>,

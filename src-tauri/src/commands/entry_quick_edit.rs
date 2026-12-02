@@ -5,6 +5,7 @@ use tauri::Manager;
 use uuid::Uuid;
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn set_entries_icon(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>, session: tauri::State<'_, Mutex<VaultSession>>,
@@ -32,6 +33,7 @@ pub(crate) async fn set_entries_icon(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn set_entries_color(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>, session: tauri::State<'_, Mutex<VaultSession>>,
@@ -71,6 +73,7 @@ pub(crate) fn entry_quick_edit_offer(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn set_entries_expiry(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>, session: tauri::State<'_, Mutex<VaultSession>>,

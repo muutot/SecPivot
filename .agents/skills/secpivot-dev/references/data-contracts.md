@@ -1,3 +1,10 @@
+Entry/maintenance command lint repair: the five mutation entry points in
+entry_quick_edit.rs, entry_tags.rs and maintenance.rs retain their named IPC
+arguments and injected Tauri dependencies, with function-local
+`#[allow(clippy::too_many_arguments)]` matching existing commands/vault.rs policy.
+The serializer drops its unused History import. The 166–182 affected lint gate
+is delegated; see docs/ENTRY-MAINTENANCE-COMMAND-LINT-REPAIR.md.
+
 Custom-previews193 development (unverified): transient reactive picker drafts carry
 loading/unavailable/error state alongside copied PNG maps. Manager combines same-
 revision/catalog-lifetime reads; returning reuses only complete current previews.

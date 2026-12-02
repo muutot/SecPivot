@@ -17,6 +17,7 @@ pub(crate) fn entry_tag_offer(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn mutate_entry_tags(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>,
