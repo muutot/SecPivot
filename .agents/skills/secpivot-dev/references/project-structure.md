@@ -1,3 +1,7 @@
+Entry-tags175 development (unverified): components/EntryTagDialog.svelte owns
+independent input/validation; the page supplies captured UUID/view/epoch/revision
+and confirmation. No app configuration schema is introduced. See docs/ENTRY-TAG-MENU.md.
+
 Entry-tags174 development (unverified): utils/entry-tag-menu.ts owns bounded
 selected-own union/intersection and exact JSON action resolution; menu-items.ts
 owns shared nested add/remove rows. The page captures source UUIDs/revision and

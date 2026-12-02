@@ -1,3 +1,9 @@
+Entry-tags175 development (unverified): EntryTagDialog uses an independent
+keyed single-line draft, existing TextField/ModalShell/Button and wrapping
+settings-row/label/note/warn. Invalid/empty input or IME Enter cannot submit;
+Cancel stores no tags/preferences. Source view/epoch/revision retires stale
+drafts, confirmation invokes native transaction. See docs/ENTRY-TAG-MENU.md.
+
 Old-history171 development (unverified): shared maintenance consent composes
 TextField numeric/control plus settings-row/label/note/warn for 0–3650 whole
 days. Invalid/empty/fractional/exponent drafts refuse Run; preparing/working

@@ -37,6 +37,7 @@
   import { reportCloseError } from "$lib/services/vault-close";
   import { canSaveDatabase } from "$lib/utils/database-actions";
   import DatabaseMaintenanceDialog from "$lib/components/DatabaseMaintenanceDialog.svelte";
+  import EntryTagDialog from "$lib/components/EntryTagDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
@@ -4076,6 +4077,19 @@
       </Button>
     {/snippet}
   </ModalShell>
+{/if}
+
+{#if entryTagDraft}
+  {#key entryTagDraft}
+    <EntryTagDialog
+      count={entryTagDraft.uuids.length}
+      onclose={() => (entryTagDraft = null)}
+      onconfirm={(tags) => {
+        const target = entryTagDraft;
+        if (target && entryTagTargetCurrent(target)) void runEntryTagMutation(target, [...tags], "add");
+      }}
+    />
+  {/key}
 {/if}
 
 {#if duplicationDraft}

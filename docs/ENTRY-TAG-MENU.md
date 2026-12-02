@@ -1,5 +1,15 @@
 # Entry tag menu173–175 (development, unverified)
 
+175 supplies EntryTagDialog using existing ModalShell/TextField/Button and
+settings-row/label/note/warn primitives, without new CSS/token/metrics. An
+independent keyed draft accepts one line up to4096 UTF-16 units and1–128
+distinct names; comma/semicolon/tab/fullwidth comma are separator conveniences,
+ordinary interior spaces remain literal. Empty/invalid/IME Enter cannot submit.
+Cancel stores nothing; source revision/epoch/view changes retire the dialog.
+Confirmation captures IDs/names before asynchronous offer/config flush. No
+application preferences are added. Actual component/keyboard/theme checks remain
+delegated with the entire166+ batch.
+
 174 connects the selected-own union/intersection model, exact JSON-encoded
 add/remove actions and shared nested tag menus. Menu opening captures UUIDs,
 source view/epoch and revision; dispatch resolves the current bounded model and

@@ -1,3 +1,8 @@
+Entry-tags175 theme gate (development, unverified): EntryTagDialog composes
+existing small/scrollable ModalShell, TextField invalid ring, Button and
+settings-row/label/note/warn markup. No CSS/token/font/dimension is introduced;
+bilingual themes/320px/keyboard evidence remains delegated. See docs/ENTRY-TAG-MENU.md.
+
 Entry-tags174 theme gate (development, unverified): nested MenuItem rows reuse
 existing filter/plus icons, separators, viewport/wrapping and access-key behavior.
 No CSS/token/font/dimension or new primitive; actual locale/theme/narrow/focus
