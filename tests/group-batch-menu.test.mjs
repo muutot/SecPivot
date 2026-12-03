@@ -30,7 +30,11 @@ const nodeCode = functions("GroupNode", [
   "canOpenGroupExport",
   "handleMenuAction",
 ]);
-const rootCode = functions("GroupTree", ["canOpenRootSearch", "canOpenRootExport", "rootMenuAction"]);
+const rootCode = functions("GroupTree", [
+  "canOpenRootSearch",
+  "canOpenRootExport",
+  "rootMenuAction",
+]);
 function fixture(kind) {
   const root = { uuid: "root", name: "root", parentUuid: null, children: [], entries: [] },
     group = { uuid: "invoked", name: "invoked", parentUuid: "root", children: [], entries: [] };

@@ -280,9 +280,7 @@ test("every offer settings and mutation yield rejects caller active ABA epoch an
     for (const boundary of ["offer", "settings", "mutation"])
       for (const change of ["caller", "active", "aba", "epoch", "close"]) {
         const sessionId = await fixture();
-        let otherSessionId,
-          transition,
-          transitionReply;
+        let otherSessionId, transition, transitionReply;
         if (change === "active" || change === "aba") {
           await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
           otherSessionId = vault.getActiveSessionId();

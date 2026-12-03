@@ -111,12 +111,27 @@ const settings = read("src-tauri/src/config/settings.rs"),
 assert(settingsStart >= 0 && settingsEnd > settingsAt);
 const settingsType = settings.slice(settingsStart, settingsEnd);
 
+const entryReorderSource = read("src-tauri/src/vault/entry_reorder.rs");
+const entryReorderTypes = entryReorderSource.slice(
+  entryReorderSource.indexOf("#[derive("),
+  entryReorderSource.indexOf("impl VaultSession {"),
+);
+
 let fixture = read("tests/fixtures/custom-icons-command.rs");
 const sequenceSource = read("src-tauri/src/vault/autotype_sequences.rs");
 const sequenceStart = sequenceSource.indexOf("#[derive(serde::Serialize)]"),
   sequenceEnd = sequenceSource.indexOf("fn refusal()");
 assert(sequenceStart >= 0 && sequenceEnd > sequenceStart);
 for (const [marker, body] of [
+  ["// PRODUCTION_ENTRY_REORDER_TYPES", entryReorderTypes],
+  ...[
+    ["REORDER", "entry_reorder"],
+    ["PREVIOUS_PARENT", "entry_previous_parent"],
+    ["MOVE_GROUP", "entry_move_group"],
+  ].map(([marker, name]) => [
+    "// PRODUCTION_ENTRY_" + marker + "_COMMAND",
+    adapted(read("src-tauri/src/commands/" + name + ".rs")).replace(/^\/\/!([^\n]*)/gm, "//$1"),
+  ]),
   ["// PRODUCTION_GROUP_BATCH_TYPES", sortType + "\n" + dupType + "\n" + expType],
   ["// PRODUCTION_GROUP_BATCH_COMMANDS", batchCommands.join("\n")],
   ["// PRODUCTION_GROUP_DUPLICATION_SETTINGS", settingsType],

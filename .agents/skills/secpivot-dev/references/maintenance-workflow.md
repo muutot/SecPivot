@@ -658,3 +658,18 @@ cleanup oracles stay intact; affected-only sole-verifier continuation retains
 the original RED. See docs/ENTRY-SERVICES-HELD-ACK-FIXTURE-REPAIR.md.
 
 Entry257–273 real KDBX move fixtures keep pre-save full history equality. Reopening binds each historical parent to its known live destination because XML stores no parent field; expected-only rebinding must assert the captured live owner and preserve every other full payload field. The native fixture is registered under the existing duplication test module and original RED/affected-only execution remain recorded. See docs/ENTRY-HISTORY-OWNER-FIXTURE-REPAIR.md.
+
+> Bounded257–273 acceptance (2026-12-04) fixes a10c1fb1/treea8e4d292 plus
+> the sole formatter and acceptance-only fixture composition; later274–286 is
+> excluded. All29 canonical stages have composed PASS; the only full verify
+> remains RED and its only product build covers unchanged final production bytes.
+> Coverage is1366 distinct frontend,1512 fully exercised non-live lib cases,
+> seven explicit live opt-outs (one with3 empty-path guard assertions),three
+> ignored artifact emitters,ACL2,complete command27,replay42 plus other-platform1,
+> official45 vectors/128 assertions and direct metadata40/80 (31 agreements,
+> nine explicit differences). Actual UI covers22 scenes/81 retained PNGs;61
+> are non-failure supporting images and54 canonical support. Original failures
+> and snapshots remain sealed. Real native WebView/OS/IME/input/providers/shared
+> clipboard/full-client and whole-process limits remain; no broad TODO is checked.
+> See docs/ENTRY-BATCH-257-273-VERIFICATION.md for source hashes, dependencies,
+> affected-only continuations, exact seams and source-bound reuse.
