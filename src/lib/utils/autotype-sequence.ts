@@ -56,12 +56,13 @@ export function insertAutoTypeSequence(
 
 export const AUTO_TYPE_SEQUENCE_CATEGORIES = [
   "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp",
-  "keys", "function", "numpad", "timing",
+  "keys", "function", "numpad", "characters", "timing",
 ] as const;
 type InsertionCategory = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
 function commands(category: InsertionCategory, names: readonly string[]) {
   const parameterKind = category === "timing" ? "milliseconds"
-    : category === "keys" || category === "function" || category === "numpad" ? "repeat" : "none";
+    : category === "keys" || category === "function" || category === "numpad"
+      || category === "characters" ? "repeat" : "none";
   return names.map((name) => ({ id: name, category, parameterKind, sequence: `{${name}}` }));
 }
 
@@ -97,17 +98,32 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
     ...Array.from({ length: 10 }, (_, index) => `NUMPAD${index}`),
   ]),
   ...commands("timing", ["DELAY 1000", "DELAY=200"]),
+  ...commands("characters", [
+    ...Array.from({ length: 26 }, (_, index) => String.fromCharCode(97 + index)),
+    ...Array.from({ length: 10 }, (_, index) => String(index)),
+  ]),
+] as const;
+
+export const AUTO_TYPE_SEQUENCE_MODIFIERS = [
+  { id: "control", flag: 2, label: "sequenceEditor.control" },
+  { id: "alt", flag: 4, label: "sequenceEditor.alt" },
+  { id: "shift", flag: 1, label: "sequenceEditor.shift" },
 ] as const;
 
 export const AUTO_TYPE_SEQUENCE_RECIPES = ADVANCED_AUTOTYPE_COMMANDS;
 
 /** Build a fixed configuration token, never a field-derived command. */
-export function buildAutoTypeSequenceInsertion(id: string, parameter?: number): string {
+export function buildAutoTypeSequenceInsertion(
+  id: string, parameter?: number, modifierMask = 0,
+): string {
   const token = AUTO_TYPE_SEQUENCE_INSERTIONS.find((candidate) => candidate.id === id);
   const invalid = (): never => {
     throw new Error("AUTOTYPE_SEQUENCE_PARAMETER_INVALID");
   };
-  if (!token) return invalid();
+  if (!token || !Number.isSafeInteger(modifierMask) || modifierMask < 0 || modifierMask > 7) {
+    return invalid();
+  }
+  if (token.parameterKind !== "repeat" && modifierMask !== 0) return invalid();
   if (token.parameterKind === "none") {
     if (parameter !== undefined) return invalid();
     return token.sequence;
@@ -124,5 +140,6 @@ export function buildAutoTypeSequenceInsertion(id: string, parameter?: number): 
   if (!Number.isSafeInteger(count) || count < 0 || count > MAX_AUTO_TYPE_KEY_REPETITIONS) {
     return invalid();
   }
-  return count === 1 ? token.sequence : `{${token.id} ${count}}`;
+  const prefix = `${modifierMask & 2 ? "^" : ""}${modifierMask & 4 ? "%" : ""}${modifierMask & 1 ? "+" : ""}`;
+  return prefix + (count === 1 ? token.sequence : `{${token.id} ${count}}`);
 }

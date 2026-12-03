@@ -1,3 +1,5 @@
+Auto-Type229 development (unverified): autotype-sequence.ts exports the fixed Ctrl/Alt/Shift mask catalog and 36 ASCII character commands in a thirteenth category; i18n includes their fixed bilingual labels. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-CATALOG.md; batch acceptance is delegated.
+
 Auto-Type227–228 development (unverified): syntax.rs is the shared bounded validation/interactive planner; modifiers.rs owns fixed state bits. input.rs adds owned modifier replay and captured Windows character mapping. replay.rs owns shared/exclusive input permits, also used by Windows TCATO. See docs/AUTO-TYPE-MODIFIERS.md; product acceptance is delegated.
 
 Bounded197–209 plus reviewed216 acceptance is complete; see

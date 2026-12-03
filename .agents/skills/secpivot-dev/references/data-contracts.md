@@ -1,3 +1,5 @@
+Auto-Type229 development (unverified): buildAutoTypeSequenceInsertion(id, parameter?, modifierMask=0) strictly accepts integer masks0–7 only for repeat tokens, emitting ^%+ canonical prefixes. Value/timing tokens require0; two-argument defaults remain compatible. characters has26 lowercase letters/10 digits and repeat metadata. No persisted DTO/IPC change. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-CATALOG.md.
+
 Auto-Type227–228 development (unverified): AutotypeToken adds Modifiers; ReplayStep::Pick carries an optional following modifier state. Shared planning supports prefixes/groups/single-character repeat commands. Terminal values use official brace and metacharacter escapes; picker raw modifier text stays literal. No persisted DTO/config/IPC change. See docs/AUTO-TYPE-MODIFIERS.md; combined acceptance is pending.
 
 Bounded197–209 plus reviewed216 acceptance is complete; see
