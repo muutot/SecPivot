@@ -260,6 +260,8 @@
   const tcatoOperations = new LatestOperationGuard();
   let rememberedPath = $state<{ path: string; fileName: string } | null>(null);
   let search = $state("");
+  /** A fresh owner retires captured filters even when values return through ABA. */
+  let entryFilterOwner = $state.raw<object>({});
   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
   let tagView = $state.raw<{
     name: string;
@@ -293,6 +295,7 @@
   let expiryFindDisposed = false;
   onDestroy(() => {
     expiryFindDisposed = true;
+    entryFilterOwner = {};
     expiryView = null;
     entryReportView = null;
   });
@@ -794,6 +797,7 @@
         if (view?.sessionId === currentVaultSessionId) void notifyExpiredEntries(view);
       }
       if (!value) {
+        entryFilterOwner = {};
         advancedSearchDraft = null;
         xmlExportDraft = null;
         kdbxExportDraft = null;
@@ -840,6 +844,7 @@
       busy = false;
       groupCreating = false;
       groupIconSaving = false;
+      entryFilterOwner = {};
       search = "";
       advancedQuery = null;
       tagView = null;
@@ -1044,6 +1049,7 @@
   );
   $effect(() => {
     if (tagView && !tagViewCurrent) {
+      entryFilterOwner = {};
       tagView = null;
       expiryView = null;
       entryReportView = null;
@@ -1055,7 +1061,10 @@
   );
   $effect(() => {
     const owner = expiryView;
-    if (owner && !expiryViewCurrent) expiryView = null;
+    if (owner && !expiryViewCurrent) {
+      entryFilterOwner = {};
+      expiryView = null;
+    }
     return () => {
       if (owner) void vault.cancelAdvancedSearch(owner.requestId).catch(() => undefined);
     };
@@ -1067,7 +1076,10 @@
   );
   $effect(() => {
     const owner = entryReportView;
-    if (owner && !entryReportViewCurrent) entryReportView = null;
+    if (owner && !entryReportViewCurrent) {
+      entryFilterOwner = {};
+      entryReportView = null;
+    }
     return () => {
       if (owner?.requestId) void vault.cancelAdvancedSearch(owner.requestId).catch(() => undefined);
     };
@@ -1111,8 +1123,14 @@
 
   $effect(() => {
     if (!currentVault || !treeIndex) return;
-    if (selectedGroup !== null && !treeIndex.groupByUuid.has(selectedGroup)) selectedGroup = null;
-    if (browseGroup !== null && !treeIndex.groupByUuid.has(browseGroup)) browseGroup = null;
+    if (selectedGroup !== null && !treeIndex.groupByUuid.has(selectedGroup)) {
+      entryFilterOwner = {};
+      selectedGroup = null;
+    }
+    if (browseGroup !== null && !treeIndex.groupByUuid.has(browseGroup)) {
+      entryFilterOwner = {};
+      browseGroup = null;
+    }
   });
 
   /** Search/filter pipeline lives in the extracted composable; see
@@ -1509,6 +1527,7 @@
     const target = entry.groupUuid === currentVault.root.uuid ? null : entry.groupUuid;
     untrack(() => {
       if (selectedGroup === target) return;
+      entryFilterOwner = {};
       selectedGroup = target;
       revealGroupUuid = target;
     });
@@ -1538,6 +1557,7 @@
 
   function cycleSort(col: SortCol): void {
     if (entryReportView) {
+      entryFilterOwner = {};
       entryReportView = null;
       databaseOrder = false;
       sortCol = col;
@@ -2227,9 +2247,14 @@
       await tick();
       if (!isCurrent()) return;
       pruneSelectionToVisible();
-      if (selectedGroup !== null && !treeIndex?.groupByUuid.has(selectedGroup))
+      if (selectedGroup !== null && !treeIndex?.groupByUuid.has(selectedGroup)) {
+        entryFilterOwner = {};
         selectedGroup = null;
-      if (browseGroup !== null && !treeIndex?.groupByUuid.has(browseGroup)) browseGroup = null;
+      }
+      if (browseGroup !== null && !treeIndex?.groupByUuid.has(browseGroup)) {
+        entryFilterOwner = {};
+        browseGroup = null;
+      }
       const count = prompt.kind === "repairTags" ? (result.changed ?? 0) : result.deleted;
       flash(
         t(
@@ -2799,6 +2824,7 @@
     const request = ++entryLocateRequest;
     const query = search;
     const advanced = advancedQuery;
+    entryFilterOwner = {};
     selectedGroup = plan.selectedGroupUuid;
     browseGroup = plan.groupUuid;
     tagView = null;
@@ -2995,6 +3021,7 @@
         "new-entry": () => editor.openCreate(),
         "focus-search": () => toolbarEl?.focusSearch(),
         "clear-search": () => {
+          entryFilterOwner = {};
           search = "";
           tagView = null;
           expiryView = null;
@@ -3015,6 +3042,7 @@
       event.key.length === 1
     ) {
       event.preventDefault();
+      entryFilterOwner = {};
       toolbarEl.focusSearch(event.key);
     }
   }
@@ -3566,6 +3594,7 @@
         !isCommandSurfaceOpen() &&
         entryReorderTargetCurrent(target)
       ) {
+        entryFilterOwner = {};
         entryReportView = null;
         databaseOrder = true;
         flash(t(settings.general.language, "entryReorder.sortingDisabled"));
@@ -3917,6 +3946,7 @@
       selection.selectedUuids = new Set();
       selection.selectionAnchor = null;
       selectedGroup = result.uuid;
+      entryFilterOwner = {};
       browseGroup = result.uuid;
       tagView = null;
       expiryView = null;
@@ -4357,8 +4387,14 @@
       inBin,
       permanent: forcePermanent || !recycleBinEnabled || containsBin,
       resetSelectedGroup: () => {
-        if (selectedGroup === uuid) selectedGroup = null;
-        if (browseGroup === uuid) browseGroup = null;
+        if (selectedGroup === uuid) {
+          entryFilterOwner = {};
+          selectedGroup = null;
+        }
+        if (browseGroup === uuid) {
+          entryFilterOwner = {};
+          browseGroup = null;
+        }
         // The deleted group's entries left the visible tree; drop them from
         // the selection so a later batch action cannot hit invisible rows.
         pruneSelectionToVisible();
@@ -4522,6 +4558,7 @@
         selection.selectionAnchor = null;
       }
       selectedGroup = move.uuid;
+      entryFilterOwner = {};
       browseGroup = move.uuid;
       tagView = null;
       expiryView = null;
@@ -5449,6 +5486,7 @@
   function clearAdvancedSearchDraft(draft: AdvancedSearchDraft): boolean {
     if (!advancedSearchDraftCurrent(draft) || busy || $fileReloadApplying || isVaultClosePending())
       return false;
+    entryFilterOwner = {};
     search = "";
     advancedQuery = null;
     tagView = null;
@@ -5478,6 +5516,7 @@
       (range !== "database" && groupUuid !== null && !treeIndex?.groupByUuid.has(groupUuid))
     )
       return false;
+    entryFilterOwner = {};
     browseGroup = range === "database" ? null : groupUuid;
     if (range !== "current")
       selectedGroup = browseGroup === currentVault.root.uuid ? null : browseGroup;
@@ -5554,6 +5593,7 @@
       return true;
     if (id === "advanced-search") openAdvancedSearch();
     else if (id === "clear-search-filters") {
+      entryFilterOwner = {};
       search = "";
       advancedQuery = null;
       tagView = null;
@@ -5564,6 +5604,7 @@
       const view = sessionView.capture();
       if (!selected || !view || view.sessionId !== currentVaultSessionId) return true;
       const owner = { name: selected.name, view, epoch: currentVaultEpoch };
+      entryFilterOwner = {};
       tagView = owner;
       search = "";
       advancedQuery = null;
@@ -5631,9 +5672,11 @@
     const group = selectedGroup;
     const expiryOwner = expiryView;
     const reportOwner = entryReportView;
+    const filterOwner = entryFilterOwner;
     return { view, epoch: vault.getSessionEpoch(view.sessionId), revision, root,
       sourceCurrent: () => vault.get() === source && currentVault?.root === root,
-      filterCurrent: () => search === query && advancedQuery === advanced
+      filterCurrent: () => entryFilterOwner === filterOwner
+        && search === query && advancedQuery === advanced
         && tagView === tag && browseGroup === browse && selectedGroup === group
         && expiryView === expiryOwner && entryReportView === reportOwner,
     };
@@ -5645,6 +5688,7 @@
 
   async function applyExpiryFind(range: ExpiryFindRange, target: ExpiryFindTarget): Promise<void> {
     if (!expiryFindContext || !expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
+    entryFilterOwner = {};
     search = "";
     advancedQuery = null;
     tagView = null;
@@ -5694,6 +5738,7 @@
     const context = entryMetadataFindContext;
     const report = context?.[kind];
     if (!report || context?.root !== target.root) return;
+    entryFilterOwner = {};
     search = "";
     advancedQuery = null;
     tagView = null;
@@ -5730,6 +5775,7 @@
     const context = duplicatePasswordFindContext;
     if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
       || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    entryFilterOwner = {};
     search = "";
     advancedQuery = null;
     tagView = null;
@@ -5859,6 +5905,7 @@
     }
     if (id === "toggle-database-order") {
       if (entryDatabaseOrderTargetCurrent(orderTarget ?? null)) {
+        entryFilterOwner = {};
         entryReportView = null;
         databaseOrder = !orderTarget!.enabled;
       }
@@ -5878,8 +5925,10 @@
         appSettings.updateSecurity("hidePasswordsMain", !settings.security.hidePasswordsMain);
       }
     } else if (id === "toggle-detail") layout.detailVisible = !layout.detailVisible;
-    else if (id === "toggle-subgroup-entries")
+    else if (id === "toggle-subgroup-entries") {
+      entryFilterOwner = {};
       appSettings.updateGeneral("showEntriesOfSubGroups", !settings.general.showEntriesOfSubGroups);
+    }
     else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");
     else if (id === "list-grouping-on") appSettings.updateGeneral("listGrouping", "on");
     else if (id === "list-grouping-off") appSettings.updateGeneral("listGrouping", "off");
@@ -5998,6 +6047,7 @@
         onlock={handleLock}
         onnewentry={editor.openCreate}
         onclearsearch={() => {
+          entryFilterOwner = {};
           search = "";
           tagView = null;
           expiryView = null;
@@ -6018,6 +6068,7 @@
         onimportcsv={() => void handleImportCsv()}
         onsearchsubmit={handleQuickFindSubmit}
         onsearchinput={() => {
+          entryFilterOwner = {};
           searchFocusGeneration++;
           tagView = null;
           expiryView = null;
@@ -6066,6 +6117,7 @@
               showChevron={groupDensity.showGroupChevron}
               treeLines={settings.general.groupTreeLines}
               onselect={(uuid: string | null) => {
+                entryFilterOwner = {};
                 selectedGroup = uuid;
                 browseGroup = uuid;
                 tagView = null;
