@@ -133,7 +133,7 @@
     {
       "path": "src/db/types/entry.rs",
       "upstream_sha256": "1e68c36e6906ede54577e7e8e4bf1e80b344bcde6f46ff8ddd6b00e38f11b11b",
-      "patched_sha256": "74e6339e344eb9c319b055cbaa65ea51a678ef07c73780921a419ab15f4d773f"
+      "patched_sha256": "5219a957b481fab340b57a0313f157d7d3335264635957485f8f4db613fbf2f9"
     },
     {
       "path": "src/db/types/group.rs",

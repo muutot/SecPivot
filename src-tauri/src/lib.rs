@@ -728,6 +728,7 @@ pub fn run() {
             commands::entry_tag_offer,
             commands::mutate_entry_tags,
             commands::entry_quick_edit_offer,
+            commands::move_entries_previous_parent,
             commands::set_entries_expiry,
             commands::set_entries_color,
             commands::set_entries_icon,

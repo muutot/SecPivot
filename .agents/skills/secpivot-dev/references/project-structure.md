@@ -2494,3 +2494,5 @@ Group-search-menu255–256 development: utils/group-search-menu.ts owns bounded 
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
 
 Group-export257–258 development adds the compact export parent/two leaves in GroupTree and GroupNode, with independent exportSourceRoot propagated recursively and onexport routed to Page handleGroupExport. Existing XmlExportDialog/KdbxExportDialog accept initialScope and Page captures the clicked group without changing selection/search/browse state. Native exporters and service APIs are reused. See docs/GROUP-EXPORT-MENU.md and docs/GROUP-EXPORT-MENU-LAYOUT.md; assembled verification is pending.
+
+Development260 adds vault/entry_previous_parent.rs and commands/entry_previous_parent.rs, wired through command module/export/invoke registration. DTO/serialize expose optional existing entry previous-parent metadata. The already patched dependency entry.rs adds raw parent_id with matching reviewed zero-context patch/provenance. Frontend/menu wiring follows261–262; see docs/ENTRY-PREVIOUS-PARENT.md. No broad TODO completion is claimed.

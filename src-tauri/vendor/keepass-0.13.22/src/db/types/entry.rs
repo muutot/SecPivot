@@ -274,6 +274,13 @@ impl EntryRef<'_> {
         self.id
     }
 
+    /// Get the recorded parent group identity without resolving it.
+    ///
+    /// Callers validating damaged topology can inspect the raw parent ID first.
+    pub fn parent_id(&self) -> GroupId {
+        self.parent
+    }
+
     /// Get a reference to the parent group of this entry.
     pub fn parent(&self) -> GroupRef<'_> {
         #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // parent always exists

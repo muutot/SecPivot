@@ -13,6 +13,14 @@ Earlier development notes below are historical;197 onward is a separate batch.
 
 # KeePass dependency patch
 
+Development260 adds EntryRef::parent_id in the already patched entry.rs. It
+returns the current handle's raw parent identity without resolving a group or
+reading entry fields. First-party previous-parent movement uses it to reject
+broken ownership before cloning or publication; the existing parent() accessor
+and all move/history/resource behavior remain unchanged. Only the reviewed
+entry.rs zero-context section/hash changes. Product/dependency/formatting/KDBX
+acceptance remains delegated and pending; see docs/ENTRY-PREVIOUS-PARENT.md.
+
 Development245 adds Database::duplicate_group and the nonsecret DuplicatedGroup
 identity result in the already patched src/db/types/mod.rs. It validates the
 complete retained tree and resources before mutation, inserts the copy directly

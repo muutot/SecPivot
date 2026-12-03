@@ -2681,3 +2681,5 @@ path is added; native origin/worker ownership and already-started I/O semantics
 are unchanged. Earlier reorder receipts do not verify export; later257–259
 unified evidence is separate from frozen245–256. See
 docs/GROUP-EXPORT-ACTIVITY-GUARD.md; direct export/runtime evidence is pending.
+
+Development260 previous-parent entry movement uses active origin/lifetime/revision, writable policy, shared bounded worker and persistence permit through complete candidate publication/rollback. The renderer sends only captured entry IDs, never a destination. Metadata-only complete ownership validation precedes cloning; raw EntryRef::parent_id avoids resolving malformed parents. All selections qualify or refuse; source/target bins reject. No fields/secrets enter diagnostics. Counts/coarse planning deadline are not whole-process resource proof. See docs/ENTRY-PREVIOUS-PARENT.md; delegated verification remains pending.

@@ -27,6 +27,7 @@ pub(crate) mod custom_icons;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+mod entry_previous_parent;
 mod group_icons;
 mod group_expansion;
 pub use group_expansion::GroupExpansionResult;

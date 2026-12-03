@@ -3617,3 +3617,5 @@ scope copying, explicit session addressing, return contract and KDBX outputKey
 finally cleanup are unchanged. No IPC/config/native/UI contract changes. This
 later257–259 scope is excluded from frozen245–256 acceptance. See
 docs/GROUP-EXPORT-ACTIVITY-GUARD.md; direct export verification remains pending.
+
+Development260 exposes optional VaultEntry.previousParentUuid from native KDBX provenance, with the actual root mapped to root. move_entries_previous_parent({sessionId, uuids, expectedRevision, token}) returns EntryQuickEditResult after one complete candidate, derives destinations natively and reuses entry_quick_edit_offer authorization. Nonempty deduplicated selections are capped at10,000, metadata membership at100,000 groups/current entries; all targets must qualify. Source/target recycle bins refuse. See docs/ENTRY-PREVIOUS-PARENT.md; product/KDBX/command acceptance is pending.

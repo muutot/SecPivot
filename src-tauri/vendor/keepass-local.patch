@@ -865,7 +865,7 @@ index c2be04b3..cccb0d94 100644
 +            }
 +        }
 diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
-index 158f5df4..e5eb06e9 100644
+index 158f5df4..8253e020 100644
 --- a/src/db/types/entry.rs
 +++ b/src/db/types/entry.rs
 @@ -12,3 +12,3 @@ use crate::{
@@ -949,7 +949,7 @@ index 158f5df4..e5eb06e9 100644
 +    ) -> Option<EntryRef<'_>> {
 +        entry_at_path(database, id, &history_path)?;
 +        Some(EntryRef {
-@@ -209,2 +263,12 @@ impl EntryRef<'_> {
+@@ -209,2 +263,19 @@ impl EntryRef<'_> {
 -            history_index,
 -        }
 +            history_path,
@@ -964,7 +964,14 @@ index 158f5df4..e5eb06e9 100644
 +    /// Identity of the current entry that owns this version.
 +    pub fn owner_id(&self) -> EntryId {
 +        self.id
-@@ -227,13 +291,3 @@ impl EntryRef<'_> {
++    }
++
++    /// Get the recorded parent group identity without resolving it.
++    ///
++    /// Callers validating damaged topology can inspect the raw parent ID first.
++    pub fn parent_id(&self) -> GroupId {
++        self.parent
+@@ -227,13 +298,3 @@ impl EntryRef<'_> {
 -        if let Some(h) = &self.history {
 -            if index < h.entries.len() {
 -                Some(EntryRef {
@@ -981,13 +988,13 @@ index 158f5df4..e5eb06e9 100644
 +        let mut path = self.history_path.clone();
 +        path.push(index);
 +        Self::new_historical_path(self.database, self.id, path)
-@@ -279 +333,4 @@ impl EntryRef<'_> {
+@@ -279 +340,4 @@ impl EntryRef<'_> {
 -            (name.as_str(), AttachmentRef::new(self.database, attachment_id))
 +            (
 +                name.as_str(),
 +                AttachmentRef::new(self.database, attachment_id),
 +            )
-@@ -298,10 +355,2 @@ impl Deref for EntryRef<'_> {
+@@ -298,10 +362,2 @@ impl Deref for EntryRef<'_> {
 -        // UNWRAP safety: EntryRef can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 -
@@ -1000,16 +1007,16 @@ index 158f5df4..e5eb06e9 100644
 -        }
 +        entry_at_path(self.database, self.id, &self.history_path)
 +            .expect("Entry path is valid while immutably borrowed")
-@@ -315 +364 @@ pub struct EntryMut<'a> {
+@@ -315 +371 @@ pub struct EntryMut<'a> {
 -    history_index: Option<usize>,
 +    history_path: Vec<usize>,
-@@ -323 +372 @@ impl EntryMut<'_> {
+@@ -323 +379 @@ impl EntryMut<'_> {
 -            history_index: None,
 +            history_path: Vec::new(),
-@@ -327 +376 @@ impl EntryMut<'_> {
+@@ -327 +383 @@ impl EntryMut<'_> {
 -    pub(crate) fn new_historical(
 +    pub(crate) fn new_historical_path(
-@@ -330,3 +379,4 @@ impl EntryMut<'_> {
+@@ -330,3 +386,4 @@ impl EntryMut<'_> {
 -        history_index: Option<usize>,
 -    ) -> EntryMut<'_> {
 -        EntryMut {
@@ -1017,7 +1024,7 @@ index 158f5df4..e5eb06e9 100644
 +    ) -> Option<EntryMut<'_>> {
 +        entry_at_path(database, id, &history_path)?;
 +        Some(EntryMut {
-@@ -335,2 +385,12 @@ impl EntryMut<'_> {
+@@ -335,2 +392,12 @@ impl EntryMut<'_> {
 -            history_index,
 -        }
 +            history_path,
@@ -1032,7 +1039,7 @@ index 158f5df4..e5eb06e9 100644
 +    /// Identity of the current entry that owns this version.
 +    pub fn owner_id(&self) -> EntryId {
 +        self.id
-@@ -340,10 +400,4 @@ impl EntryMut<'_> {
+@@ -340,10 +407,4 @@ impl EntryMut<'_> {
 -    pub(crate) fn historical(&mut self, index: usize) -> Option<EntryMut<'_>> {
 -        if index < self.history.as_ref()?.entries.len() {
 -            Some(EntryMut {
@@ -1047,10 +1054,10 @@ index 158f5df4..e5eb06e9 100644
 +        let mut path = self.history_path.clone();
 +        path.push(index);
 +        Self::new_historical_path(self.database, self.id, path)
-@@ -357 +411 @@ impl EntryMut<'_> {
+@@ -357 +418 @@ impl EntryMut<'_> {
 -            history_index: self.history_index,
 +            history_path: self.history_path.clone(),
-@@ -381 +435,9 @@ impl EntryMut<'_> {
+@@ -381 +442,9 @@ impl EntryMut<'_> {
 -        let mut historical: Entry = self.deref().deref().clone();
 +        // Tracking and moving always address the current owner, even when
 +        // invoked through a historical reference.
@@ -1061,7 +1068,7 @@ index 158f5df4..e5eb06e9 100644
 +            .get(&self.id)
 +            .expect("Entry owner exists")
 +            .clone();
-@@ -385,0 +448,27 @@ impl EntryMut<'_> {
+@@ -385,0 +455,27 @@ impl EntryMut<'_> {
 +        let retained_attachments: Vec<_> = historical
 +            .attachments
 +            .values()
@@ -1089,16 +1096,16 @@ index 158f5df4..e5eb06e9 100644
 +                .or_default() += 1;
 +        }
 +
-@@ -389,0 +479,2 @@ impl EntryMut<'_> {
+@@ -389,0 +486,2 @@ impl EntryMut<'_> {
 +            retained_attachments,
 +            retained_icon,
-@@ -392,0 +484,5 @@ impl EntryMut<'_> {
+@@ -392,0 +491,5 @@ impl EntryMut<'_> {
 +    /// Refresh attachment and custom-icon ownership after rebuilding this entry's history.
 +    pub fn reindex_attachment_history(&mut self) {
 +        self.database.reindex_entry_attachments(self.id);
 +    }
 +
-@@ -427 +523,7 @@ impl EntryMut<'_> {
+@@ -427 +530,7 @@ impl EntryMut<'_> {
 -        let attachments: Vec<AttachmentId> = self.attachments.values().copied().collect();
 +        let attachments: Vec<AttachmentId> = self
 +            .attachments
@@ -1107,19 +1114,19 @@ index 158f5df4..e5eb06e9 100644
 +            .collect::<HashSet<_>>()
 +            .into_iter()
 +            .collect();
-@@ -434 +536,5 @@ impl EntryMut<'_> {
+@@ -434 +543,5 @@ impl EntryMut<'_> {
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -437 +543,3 @@ impl EntryMut<'_> {
+@@ -437 +550,3 @@ impl EntryMut<'_> {
 -        let entries: HashSet<(EntryId, Option<usize>)> = vec![(self.id, None)].into_iter().collect();
 +        let entries: HashSet<(EntryId, Vec<usize>)> = vec![(self.id, self.history_path.clone())]
 +            .into_iter()
 +            .collect();
-@@ -443,4 +551,4 @@ impl EntryMut<'_> {
+@@ -443,4 +558,4 @@ impl EntryMut<'_> {
 -        if let Some(old_id) = self.attachments.insert(name.into(), id) {
 -            // if there was an old attachment with this name, remove it
 -            self.remove_attachment_by_id(old_id);
@@ -1128,7 +1135,7 @@ index 158f5df4..e5eb06e9 100644
 +        // Rebuild from actual names/versions. Replacing one name must retain
 +        // other aliases of the old payload and any historical or pending owner.
 +        self.database.reindex_entry_attachments(self.id);
-@@ -455,12 +563,2 @@ impl EntryMut<'_> {
+@@ -455,12 +570,2 @@ impl EntryMut<'_> {
 -        let id = self.id;
 -
 -        // remove the attachment reference from this entry
@@ -1143,13 +1150,13 @@ index 158f5df4..e5eb06e9 100644
 -            }
 +        if self.attachments.remove(name).is_some() {
 +            self.database.reindex_entry_attachments(self.id);
-@@ -470,3 +568,2 @@ impl EntryMut<'_> {
+@@ -470,3 +575,2 @@ impl EntryMut<'_> {
 -    /// Remove an attachment by id from this entry.
 -    ///
 -    /// If it was the last reference to the attachment, remove it from the database.
 +    /// Remove all names for one payload from this version. Shared historical
 +    /// and pending owners retain the payload.
-@@ -474,21 +571,4 @@ impl EntryMut<'_> {
+@@ -474,21 +578,4 @@ impl EntryMut<'_> {
 -        let id = self.id;
 -
 -        // remove the attachment reference from this entry
@@ -1175,10 +1182,10 @@ index 158f5df4..e5eb06e9 100644
 +        self.attachments.retain(|_, id| *id != attachment_id);
 +        if self.attachments.len() != before {
 +            self.database.reindex_entry_attachments(self.id);
-@@ -501 +581 @@ impl EntryMut<'_> {
+@@ -501 +588 @@ impl EntryMut<'_> {
 -        let history_index = self.history_index;
 +        let history_path = self.history_path.clone();
-@@ -506,3 +586,5 @@ impl EntryMut<'_> {
+@@ -506,3 +593,5 @@ impl EntryMut<'_> {
 -                custom_icon.entries.retain(|&(entry_id, entry_history_index)| {
 -                    !(entry_id == id && entry_history_index == history_index)
 -                });
@@ -1187,9 +1194,9 @@ index 158f5df4..e5eb06e9 100644
 +                    .retain(|(entry_id, entry_history_path)| {
 +                        !(*entry_id == id && entry_history_path == &history_path)
 +                    });
-@@ -512,0 +595 @@ impl EntryMut<'_> {
+@@ -512,0 +602 @@ impl EntryMut<'_> {
 +        self.builtin_icon = None;
-@@ -521,2 +604,9 @@ impl EntryMut<'_> {
+@@ -521,2 +611,9 @@ impl EntryMut<'_> {
 -    /// Set a custom icon for this entry by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    /// Set a custom icon override, retaining the raw built-in IconID.
@@ -1201,15 +1208,18 @@ index 158f5df4..e5eb06e9 100644
 +            return Err(CustomIconNotFoundError(custom_icon_id));
 +        }
 +        let builtin_icon = self.icon_builtin();
-@@ -526 +616 @@ impl EntryMut<'_> {
+@@ -526 +623 @@ impl EntryMut<'_> {
 -        let history_index = self.history_index;
 +        let history_path = self.history_path.clone();
-@@ -533 +623 @@ impl EntryMut<'_> {
+@@ -533 +630 @@ impl EntryMut<'_> {
 -        custom_icon.entries.insert((id, history_index));
 +        custom_icon.entries.insert((id, history_path));
-@@ -535,0 +626 @@ impl EntryMut<'_> {
+@@ -535,0 +633,4 @@ impl EntryMut<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -539,0 +631,11 @@ impl EntryMut<'_> {
++
++        Ok(())
++    }
+@@ -536,0 +638,8 @@ impl EntryMut<'_> {
 +    /// Restore a custom override and its independent raw built-in IconID.
 +    pub fn set_icon_custom_with_builtin(
 +        &mut self,
@@ -1218,35 +1228,32 @@ index 158f5df4..e5eb06e9 100644
 +    ) -> Result<(), CustomIconNotFoundError> {
 +        self.set_icon_custom(custom_icon_id)?;
 +        self.builtin_icon = builtin_icon;
-+        Ok(())
-+    }
-+
-@@ -542,0 +645 @@ impl EntryMut<'_> {
+@@ -542,0 +652 @@ impl EntryMut<'_> {
 +        let builtin_icon = self.icon_builtin();
-@@ -548 +651 @@ impl EntryMut<'_> {
+@@ -548 +658 @@ impl EntryMut<'_> {
 -        let history_index = self.history_index;
 +        let history_path = self.history_path.clone();
-@@ -554 +657 @@ impl EntryMut<'_> {
+@@ -554 +664 @@ impl EntryMut<'_> {
 -                entries: vec![(id, history_index)].into_iter().collect(),
 +                entries: vec![(id, history_path)].into_iter().collect(),
-@@ -562,0 +666 @@ impl EntryMut<'_> {
+@@ -562,0 +673 @@ impl EntryMut<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -580,0 +685,3 @@ impl EntryMut<'_> {
+@@ -580,0 +692,3 @@ impl EntryMut<'_> {
 +        if !self.history_path.is_empty() {
 +            return EntryMut::new(self.database, self.id).move_to(group_id);
 +        }
-@@ -605 +712,2 @@ impl EntryMut<'_> {
+@@ -605 +719,2 @@ impl EntryMut<'_> {
 -    /// Remove this entry from the database, including all its attachments.
 +    /// Remove the current owner and its complete history from the database.
 +    /// Shared and pending resource owners remain; standalone icon data remains.
-@@ -607 +715 @@ impl EntryMut<'_> {
+@@ -607 +722 @@ impl EntryMut<'_> {
 -    pub fn remove(mut self) {
 +    pub fn remove(self) {
-@@ -608,0 +717,3 @@ impl EntryMut<'_> {
+@@ -608,0 +724,3 @@ impl EntryMut<'_> {
 +        // Refresh this owner's complete tree first, including directly assigned
 +        // nested history. Then erase only its paths and collect released binaries.
 +        self.database.reindex_entry_attachments(id);
-@@ -610,22 +721,6 @@ impl EntryMut<'_> {
+@@ -610,22 +728,6 @@ impl EntryMut<'_> {
 -        // remove this entry's back-reference from its custom icon (if any)
 -        self.set_icon_none();
 -
@@ -1275,7 +1282,7 @@ index 158f5df4..e5eb06e9 100644
 +            .remove(&self.id)
 +            .expect("Entry not found");
 +        self.database.reindex_entry_attachments(id);
-@@ -663,10 +758,2 @@ impl Deref for EntryMut<'_> {
+@@ -663,10 +765,2 @@ impl Deref for EntryMut<'_> {
 -        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 -
@@ -1288,7 +1295,7 @@ index 158f5df4..e5eb06e9 100644
 -        }
 +        entry_at_path(self.database, self.id, &self.history_path)
 +            .expect("Entry path has a live owner")
-@@ -679,10 +766,2 @@ impl DerefMut for EntryMut<'_> {
+@@ -679,10 +773,2 @@ impl DerefMut for EntryMut<'_> {
 -        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get_mut(&self.id).expect("Entry not found");
 -
@@ -1301,48 +1308,48 @@ index 158f5df4..e5eb06e9 100644
 -        }
 +        entry_at_path_mut(self.database, self.id, &self.history_path)
 +            .expect("Entry path has a live owner")
-@@ -698,0 +778,2 @@ pub struct EntryTrack<'a> {
+@@ -698,0 +785,2 @@ pub struct EntryTrack<'a> {
 +    retained_attachments: Vec<AttachmentId>,
 +    retained_icon: Option<CustomIconId>,
-@@ -707 +788 @@ impl EntryTrack<'_> {
+@@ -707 +795 @@ impl EntryTrack<'_> {
 -            history_index: None,
 +            history_path: Vec::new(),
-@@ -758 +839,5 @@ impl EntryTrack<'_> {
+@@ -758 +846,5 @@ impl EntryTrack<'_> {
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -781 +866,4 @@ impl EntryTrack<'_> {
+@@ -781 +873,4 @@ impl EntryTrack<'_> {
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -789,0 +878 @@ impl EntryTrack<'_> {
+@@ -789,0 +885 @@ impl EntryTrack<'_> {
 +        let builtin_icon = self.icon_builtin();
-@@ -795 +884 @@ impl EntryTrack<'_> {
+@@ -795 +891 @@ impl EntryTrack<'_> {
 -        let history_index = self.as_mut().history_index;
 +        let history_path = Vec::new();
-@@ -801 +890 @@ impl EntryTrack<'_> {
+@@ -801 +897 @@ impl EntryTrack<'_> {
 -                entries: vec![(id, history_index)].into_iter().collect(),
 +                entries: vec![(id, history_path)].into_iter().collect(),
-@@ -809,0 +899 @@ impl EntryTrack<'_> {
+@@ -809,0 +906 @@ impl EntryTrack<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -820 +910,4 @@ impl Deref for EntryTrack<'_> {
+@@ -820 +917,4 @@ impl Deref for EntryTrack<'_> {
 -        self.database.entries.get(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found")
-@@ -827 +920,4 @@ impl DerefMut for EntryTrack<'_> {
+@@ -827 +927,4 @@ impl DerefMut for EntryTrack<'_> {
 -        self.database.entries.get_mut(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found")
-@@ -839,0 +936,47 @@ impl Drop for EntryTrack<'_> {
+@@ -839,0 +943,47 @@ impl Drop for EntryTrack<'_> {
 +        for attachment_id in &self.retained_attachments {
 +            if let Some(count) = self
 +                .database
@@ -1390,7 +1397,7 @@ index 158f5df4..e5eb06e9 100644
 +                .attachments
 +                .retain(|id, _| !released.contains(id) || owned.contains(id));
 +        }
-@@ -875 +1018,7 @@ mod tests {
+@@ -875 +1025,7 @@ mod tests {
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1399,25 +1406,25 @@ index 158f5df4..e5eb06e9 100644
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -879 +1028,4 @@ mod tests {
+@@ -879 +1035,4 @@ mod tests {
 -        assert_eq!(db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(), "Entry 1");
 +        assert_eq!(
 +            db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(),
 +            "Entry 1"
 +        );
-@@ -885 +1037,4 @@ mod tests {
+@@ -885 +1044,4 @@ mod tests {
 -                crate::db::Value::unprotected(format!("modified_{}", e.get(fields::USERNAME).unwrap())),
 +                crate::db::Value::unprotected(format!(
 +                    "modified_{}",
 +                    e.get(fields::USERNAME).unwrap()
 +                )),
-@@ -888 +1043,4 @@ mod tests {
+@@ -888 +1050,4 @@ mod tests {
 -            e.add_attachment("Attachment 1", Value::protected(b"Attachment data".to_vec()));
 +            e.add_attachment(
 +                "Attachment 1",
 +                Value::protected(b"Attachment data".to_vec()),
 +            );
-@@ -894 +1052,7 @@ mod tests {
+@@ -894 +1059,7 @@ mod tests {
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1426,7 +1433,7 @@ index 158f5df4..e5eb06e9 100644
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -926,0 +1091,212 @@ mod tests {
+@@ -926,0 +1098,212 @@ mod tests {
 +
 +    #[test]
 +    fn secpivot_shared_attachment_keeps_other_entry_and_history_alive() {

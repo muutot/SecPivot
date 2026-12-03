@@ -57,6 +57,9 @@ pub struct GroupAutoTypeConfig {
 pub struct VaultEntry {
     pub uuid: String,
     pub group_uuid: String,
+    /// Existing KDBX provenance; never a renderer-selected move destination.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous_parent_uuid: Option<String>,
     pub title: String,
     pub username: String,
     pub url: String,

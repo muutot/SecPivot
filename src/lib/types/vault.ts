@@ -112,6 +112,8 @@ export interface AutoTypeOtpResult {
 export interface VaultEntry {
   uuid: string;
   groupUuid: string;
+  /** Existing native provenance; the actual database root maps to "root". */
+  previousParentUuid?: string;
   title: string;
   username: string;
   /** Absent in the Tauri runtime (fetched on demand via `get_entry_password`);

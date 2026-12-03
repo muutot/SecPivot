@@ -217,6 +217,13 @@ pub(crate) fn build_entry(entry: &EntryRef<'_>, group_uuid: &str) -> VaultEntry 
         linked_fields: linked_fields.clone(),
         uuid: entry.id().uuid().to_string(),
         group_uuid: group_uuid.to_owned(),
+        previous_parent_uuid: entry.previous_parent().map(|previous| {
+            if previous.id() == entry.database().root().id() {
+                ROOT_GROUP_UUID.to_owned()
+            } else {
+                previous.id().to_string()
+            }
+        }),
         title: entry.get_title().unwrap_or_default().to_owned(),
         username: entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
         url: entry.get(FIELD_URL).unwrap_or_default().to_owned(),
