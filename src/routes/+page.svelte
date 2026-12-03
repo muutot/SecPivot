@@ -62,7 +62,7 @@
     planEntriesMoveToGroup,
     type EntryMoveGroupChoice,
   } from "$lib/utils/entry-move-group";
-  import { planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
+  import { buildBrowserEntryParentNavigationContext, planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
   import { formatLocalDateTime } from "$lib/utils/date";
@@ -388,6 +388,12 @@
   };
   const entryPreviousParentContext = $derived(
     currentVault ? buildEntryPreviousParentContext(currentVault.root) : null,
+  );
+  const entryParentNavigationContext = $derived(
+    currentVault
+      ? (isTauriRuntime() ? entryPreviousParentContext
+        : buildBrowserEntryParentNavigationContext(currentVault.root))
+      : null,
   );
   const entryMetadataFindContext = $derived(
     currentVault ? buildEntryMetadataFindContext(currentVault.root) : null,
@@ -2716,7 +2722,7 @@
     const revision = currentVault?.revision;
     if (!view || !source || !root || !entryUuid || revision === undefined
       || !Number.isSafeInteger(revision) || revision < 0
-      || !planEntryParentNavigation(root, entryUuid, entryPreviousParentContext)) return null;
+      || !planEntryParentNavigation(root, entryUuid, entryParentNavigationContext)) return null;
     return {
       view, epoch: vault.getSessionEpoch(view.sessionId), revision, root, entryUuid,
       sourceCurrent: () => vault.get() === source && currentVault?.root === root,
@@ -2734,7 +2740,7 @@
   /** Menu, Ctrl+G and tree button share one captured navigation owner. */
   function locateEntryParentInTree(target: EntryParentNavigationTarget): void {
     if (!entryParentNavigationCurrent(target) || isCommandSurfaceOpen()) return;
-    const plan = planEntryParentNavigation(target.root, target.entryUuid, entryPreviousParentContext);
+    const plan = planEntryParentNavigation(target.root, target.entryUuid, entryParentNavigationContext);
     if (!plan) return;
     const request = ++entryLocateRequest;
     const query = search;

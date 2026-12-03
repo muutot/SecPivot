@@ -38,3 +38,9 @@ The sole verifier owns later formatting, behavior/type/build and mounted menu,
 root/bin/readonly/browser, multi-selection, repeated reveal, stale callbacks,
 source/session ABA, query/newer-selection and narrow/theme checks on the final
 assembled batch. No broad TODO is checked here.
+
+Browser demo IDs are opaque rather than strict UUIDs. The original272–273
+ownership default did not admit the bundled demo IDs;283 adds a separate
+read-only browser context for all three navigation paths. Native/default and
+mutation admission stay strict. See ENTRY-PARENT-NAVIGATION-BROWSER-IDS.md
+for the corrected implementation and pending composed acceptance.
