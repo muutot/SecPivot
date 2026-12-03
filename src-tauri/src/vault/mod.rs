@@ -30,6 +30,7 @@ mod entries;
 mod group_icons;
 mod group_reorder;
 pub use group_reorder::GroupReorder;
+mod group_duplication;
 pub(crate) mod group_properties;
 pub use custom_icons::{CustomIconCatalog, CustomIconCatalogRow, CustomIconImportResult};
 pub use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};
@@ -59,6 +60,13 @@ mod entry_menu_tests;
 #[serde(rename_all = "camelCase")]
 pub struct EntryDuplicationResult {
     pub uuids: Vec<String>,
+    pub state: VaultState,
+}
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupDuplicationResult {
+    pub uuid: String,
+    pub entry_count: usize,
     pub state: VaultState,
 }
 #[cfg(test)]

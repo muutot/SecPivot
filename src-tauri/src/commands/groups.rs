@@ -6,9 +6,10 @@ use crate::config::ConfigStore;
 use crate::vault::{
     AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput,
     GroupInput, GroupPropertiesOffer, GroupPropertiesPatch, MutationDelta, VaultSession,
-    GroupReorder, VaultSessions, VaultState,
+    GroupReorder, GroupDuplicationResult, VaultSessions, VaultState,
 };
 use std::sync::Mutex;
+use tauri::Manager;
 #[tauri::command]
 pub(crate) fn add_group(
     vaults: tauri::State<'_, VaultSessions>,
@@ -88,6 +89,42 @@ pub(crate) async fn reorder_group(
     })
     .await
     .map_err(|_| "分组排序任务异常；未发布任何修改")?
+}
+
+/// Copy a complete ordinary subtree under the captured source and saved options.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn duplicate_group(
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    uuid: String,
+    expected_revision: u64,
+    token: String,
+) -> Result<GroupDuplicationResult, String> {
+    if uuid.is_empty() || uuid.len() > 36 {
+        return Err("分组复制来源无效；未修改任何内容".into());
+    }
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+    )?;
+    let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let _persistence = persistence;
+        origin.with_target(&app, |target, lifetime| {
+            // Read the real persisted configuration after final source admission.
+            let settings = app.state::<ConfigStore>().get()?;
+            let suffix = if settings.general.language == "en" { "Copy" } else { "副本" };
+            target.duplicate_group(
+                &uuid, &settings.database.duplication, suffix, expected_revision, lifetime,
+            )
+        })
+    })
+    .await
+    .map_err(|_| "分组复制任务异常；未发布任何修改")?
 }
 
 #[tauri::command]

@@ -20,6 +20,7 @@ import type {
   EntrySaveRequest,
   EntrySaveResult,
   EntryDuplicationResult,
+  GroupDuplicationResult,
   DatabaseMaintenanceKind,
   DatabaseMaintenanceOffer,
   DatabaseMaintenanceResult,
@@ -390,6 +391,9 @@ interface VaultStore {
   reorderGroup: (
     uuid: string, movement: GroupReorder, revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
+  duplicateGroup: (
+    uuid: string, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<GroupDuplicationResult>;
   renameGroup: (uuid: string, name: string) => Promise<VaultState>;
   setGroupIcon: (uuid: string, icon: number | null) => Promise<VaultState>;
   setGroupIconSelection: (
@@ -2984,6 +2988,45 @@ export const vault: VaultStore = {
       || result.state.revision !== revision + result.changed)
       throw new Error("GROUP_REORDER_CANCELLED");
     return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+  },
+
+  async duplicateGroup(
+    uuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ): Promise<GroupDuplicationResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featGroupDuplication");
+    if (typeof uuid !== "string" || !uuid || uuid.length > 36
+      || !Number.isSafeInteger(revision) || revision < 0
+      || !Number.isSafeInteger(revision + 1)) throw new Error("GROUP_DUPLICATION_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("GROUP_DUPLICATION_CANCELLED");
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !offer || offer.revision !== revision)
+      throw new Error("GROUP_DUPLICATION_CANCELLED");
+    const source = requireCustomIconOrigin(offer);
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("GROUP_DUPLICATION_CANCELLED");
+    const result = await invokeSession<GroupDuplicationResult>(
+      "duplicate_group", { uuid, expectedRevision: revision, token: source.token }, sessionId,
+    );
+    if (!admitted() || !result || typeof result.uuid !== "string"
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.uuid)
+      || result.uuid.toLowerCase() === uuid.toLowerCase()
+      || !Number.isSafeInteger(result.entryCount) || result.entryCount < 0 || result.entryCount > 100_000
+      || !result.state || result.state.readOnly
+      || result.state.revision !== revision + 1)
+      throw new Error("GROUP_DUPLICATION_CANCELLED");
+    return {
+      uuid: result.uuid,
+      entryCount: result.entryCount,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async renameGroup(uuid: string, name: string): Promise<VaultState> {

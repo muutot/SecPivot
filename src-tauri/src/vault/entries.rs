@@ -306,6 +306,49 @@ fn history_times(times: &Times) -> HistoryTimes {
     }
 }
 
+/// Apply the same three saved preferences to a current entry copy.
+/// History identity/removal and current timestamps remain with the native clone.
+pub(super) fn apply_duplication_options(
+    entry: &mut EntryMut<'_>,
+    source_id: EntryId,
+    options: &crate::config::EntryDuplicationSettings,
+    copy_suffix: &str,
+    protection: &keepass::db::MemoryProtection,
+) {
+    if options.extend_title {
+        let title = format!(
+            "{} - {}",
+            entry.get_title().unwrap_or_default(),
+            copy_suffix
+        );
+        entry.set(
+            FIELD_TITLE,
+            if protection.protect_title {
+                Value::protected(title)
+            } else {
+                Value::unprotected(title)
+            },
+        );
+    }
+    if options.create_field_references {
+        let uuid = source_id.uuid().simple().to_string().to_uppercase();
+        for (field, code, protected) in [
+            (FIELD_USERNAME, "U", protection.protect_username),
+            (FIELD_PASSWORD, "P", protection.protect_password),
+        ] {
+            let reference = format!("{{REF:{code}@I:{uuid}}}");
+            entry.set(
+                field,
+                if protected {
+                    Value::protected(reference)
+                } else {
+                    Value::unprotected(reference)
+                },
+            );
+        }
+    }
+}
+
 impl VaultSession {
     /// Clone native objects on a candidate, then publish the whole batch once.
     /// Only the ordinary masked state and newly generated IDs cross IPC.
@@ -342,38 +385,7 @@ impl VaultSession {
             let mut entry = candidate
                 .entry_mut(id)
                 .ok_or_else(|| "条目不存在".to_owned())?;
-            if options.extend_title {
-                let title = format!(
-                    "{} - {}",
-                    entry.get_title().unwrap_or_default(),
-                    copy_suffix
-                );
-                entry.set(
-                    FIELD_TITLE,
-                    if protection.protect_title {
-                        Value::protected(title)
-                    } else {
-                        Value::unprotected(title)
-                    },
-                );
-            }
-            if options.create_field_references {
-                let uuid = source_id.uuid().simple().to_string().to_uppercase();
-                for (field, code, protected) in [
-                    (FIELD_USERNAME, "U", protection.protect_username),
-                    (FIELD_PASSWORD, "P", protection.protect_password),
-                ] {
-                    let reference = format!("{{REF:{code}@I:{uuid}}}");
-                    entry.set(
-                        field,
-                        if protected {
-                            Value::protected(reference)
-                        } else {
-                            Value::unprotected(reference)
-                        },
-                    );
-                }
-            }
+            apply_duplication_options(&mut entry, source_id, options, copy_suffix, &protection);
             created.push(id.uuid().to_string());
         }
         Ok(EntryDuplicationResult {

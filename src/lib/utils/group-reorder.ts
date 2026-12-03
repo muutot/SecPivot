@@ -12,25 +12,36 @@ export const GROUP_REORDER_ACTIONS = [
 export interface GroupReorderContext {
   root: VaultGroup;
   available: ReadonlyMap<string, ReadonlySet<GroupReorder>>;
+  duplicateEligible: ReadonlySet<string>;
 }
 
 /** Build once per root snapshot, rather than walking the full tree per row. */
 export function buildGroupReorderContext(root: VaultGroup): GroupReorderContext {
   const index = buildVaultTreeIndex(root);
   const available = new Map<string, ReadonlySet<GroupReorder>>();
+  const duplicateEligible = new Set<string>();
+  const containsBin = new Set<string>();
+  // Reverse preorder aggregates bin ancestry in one pass, without rescanning
+  // every subtree for each row. A malformed parent fails closed for that row.
+  for (let position = index.groups.length - 1; position >= 0; position -= 1) {
+    const group = index.groups[position];
+    if (index.recycleBinUuids.has(group.uuid)
+      || group.children.some((child) => containsBin.has(child.uuid))) containsBin.add(group.uuid);
+  }
   for (const parent of index.groups) {
     if (index.recycleBinUuids.has(parent.uuid)) continue;
     const siblings = parent.children.filter((child) => !index.recycleBinUuids.has(child.uuid));
     for (let position = 0; position < siblings.length; position += 1) {
       const child = siblings[position];
       if (child.parentUuid !== parent.uuid) continue;
+      if (!containsBin.has(child.uuid)) duplicateEligible.add(child.uuid);
       const actions = new Set<GroupReorder>();
       if (position > 0) { actions.add("top"); actions.add("up"); }
       if (position + 1 < siblings.length) { actions.add("down"); actions.add("bottom"); }
       available.set(child.uuid, actions);
     }
   }
-  return { root, available };
+  return { root, available, duplicateEligible };
 }
 
 export function resolveGroupReorderAction(id: string): GroupReorder | null {

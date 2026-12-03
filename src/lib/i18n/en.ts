@@ -308,6 +308,13 @@ export const en: Record<I18nKey, string> = {
   "shortcuts.duplicate.label": "Duplicate entries",
   "shortcuts.duplicate.description": "Open duplication options for the selected entries.",
   "browser.featEntryDuplication": "complete native entry duplication",
+  "browser.featGroupDuplication": "complete native group duplication",
+  "groupDuplication.title": "Duplicate group: {name}",
+  "groupDuplication.desc":
+    "Copy this group and its subgroups ({count} entries), immediately after the original. These entry options are remembered after confirmation.",
+  "groupDuplication.confirm": "Duplicate group",
+  "groupDuplication.done": "Group copied with {count} entries",
+  "groupDuplication.failed": "Group duplication failed: {e}",
   "duplication.title": "Duplicate entries ({count})",
   "duplication.desc":
     "Create independent copies in each original group. These options are remembered after confirmation.",
@@ -1901,6 +1908,7 @@ export const en: Record<I18nKey, string> = {
   "groupnode.deletePerm": "Delete permanently",
   "groupnode.addSubgroup": "New subgroup",
   "groupnode.rename": "Rename",
+  "groupnode.duplicate": "Duplicate group…",
   "groupnode.changeIcon": "Set icon",
   "groupnode.rearrange": "Rearrange",
   "groupnode.moveTop": "Move to top",

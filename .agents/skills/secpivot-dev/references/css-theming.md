@@ -1,3 +1,5 @@
+Group-duplication247 development reuses the existing small scrollable ModalShell, EntryDuplicationOptions rows/toggles, shared Button footer and context-menu copy icon. The new dialog adds no CSS or tokens and both group component style blocks retain their previous bytes. One ordinary top-level Duplicate group leaf follows Rename; no root/bin row or new nesting is added. Long names/counts use existing wrapping/scrolling and keyboard/focus primitives. Actual-component themes/locales/320px/short-window acceptance queues in the later batch; see docs/GROUP-DUPLICATION-LAYOUT.md.
+
 Group-rearrange243 theme gate (development, unverified): GroupNode adds one existing ContextMenu cascade with four fixed leaves, shared menu chrome/keyboard/access keys/viewport bounds and existing icons. Both GroupNode/GroupTree style blocks remain unchanged; no token/control metric is introduced. See docs/GROUP-REARRANGE-MENU-LAYOUT.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see

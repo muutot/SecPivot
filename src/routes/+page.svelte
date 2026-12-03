@@ -49,7 +49,7 @@
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
   import type { GroupReorder } from "$lib/types/vault";
-  import { planGroupReorder } from "$lib/utils/group-reorder";
+  import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
@@ -150,6 +150,7 @@
   import VaultTabs from "$lib/components/VaultTabs.svelte";
   import GroupAutoTypeDialog from "$lib/components/GroupAutoTypeDialog.svelte";
   import EntryDuplicationDialog from "$lib/components/EntryDuplicationDialog.svelte";
+  import GroupDuplicationDialog from "$lib/components/GroupDuplicationDialog.svelte";
   import GroupMetaDialog from "$lib/components/GroupMetaDialog.svelte";
   import EntryDetail from "$lib/components/EntryDetail.svelte";
   import EntryEditorDialog from "$lib/components/EntryEditorDialog.svelte";
@@ -285,6 +286,30 @@
     }
   });
   let duplicationDraft = $state<{ view: SessionViewToken; uuids: string[] } | null>(null);
+  type GroupDuplicationDraft = {
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    revision: number;
+    root: VaultGroup;
+    uuid: string;
+    name: string;
+    count: number;
+  };
+  let groupDuplicationDraft = $state.raw<GroupDuplicationDraft | null>(null);
+  let groupDuplicationRequest = 0;
+  let groupDuplicationDisposed = false;
+  onDestroy(() => {
+    groupDuplicationDisposed = true;
+    groupDuplicationRequest += 1;
+    groupDuplicationDraft = null;
+  });
+  $effect(() => {
+    const draft = groupDuplicationDraft;
+    if (draft && !groupDuplicationSourceCurrent(draft)) {
+      groupDuplicationDraft = null;
+      groupDuplicationRequest += 1;
+    }
+  });
   type EntryTagTarget = {
     view: SessionViewToken;
     epoch: symbol | undefined;
@@ -722,6 +747,8 @@
       dbSettingsOpen = false;
       confirmState = null;
       duplicationDraft = null;
+      groupDuplicationDraft = null;
+      groupDuplicationRequest += 1;
       entryTagDraft = null;
       pendingEntryTagTarget = null;
       pendingEntryQuickEditTarget = null;
@@ -2463,6 +2490,7 @@
       reportOpen ||
       confirmState ||
       duplicationDraft ||
+      groupDuplicationDraft ||
       entryTagDraft ||
       pendingEntryTagTarget ||
       pendingEntryQuickEditTarget ||
@@ -3176,6 +3204,76 @@
         flash(t(settings.general.language, "duplication.failed", { e: String(e) }), "error");
     } finally {
       if (sessionView.isCurrent(draft.view) && busyOperations.isCurrent(operation)) busy = false;
+    }
+  }
+
+  function groupDuplicationSourceCurrent(draft: GroupDuplicationDraft): boolean {
+    return !groupDuplicationDisposed && sessionView.isCurrent(draft.view)
+      && currentVaultEpoch === draft.epoch && !!currentVault && currentVault.root === draft.root
+      && currentVault.revision === draft.revision && !currentVault.readOnly
+      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function openGroupDuplication(uuid: string): void {
+    if (!isTauriRuntime() || !canMutateGroupIcons() || isCommandSurfaceOpen()) return;
+    const view = sessionView.capture();
+    const source = currentVault;
+    if (!view || !source) return;
+    const context = buildGroupReorderContext(source.root);
+    const group = treeIndex?.groupByUuid.get(uuid);
+    if (!group || !context.duplicateEligible.has(uuid)) return;
+    groupDuplicationRequest += 1;
+    groupDuplicationDraft = {
+      view, epoch: currentVaultEpoch, revision: source.revision, root: source.root,
+      uuid, name: group.name, count: collectEntries(group).length,
+    };
+  }
+
+  async function confirmGroupDuplication(
+    draft: GroupDuplicationDraft, options: EntryDuplicationSettings,
+  ): Promise<void> {
+    if (groupDuplicationDraft !== draft || busy || !groupDuplicationSourceCurrent(draft)) return;
+    groupDuplicationDraft = null;
+    const request = ++groupDuplicationRequest;
+    const operation = busyOperations.begin();
+    const priorSelected = selectedGroup;
+    const priorBrowse = browseGroup;
+    busy = true;
+    const whenCurrent = (): boolean => request === groupDuplicationRequest
+      && busyOperations.isCurrent(operation) && groupDuplicationSourceCurrent(draft);
+    try {
+      appSettings.updateDatabase("duplication", { ...options });
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.duplicateGroup(draft.uuid, draft.revision, whenCurrent),
+      );
+      const published = get(vault.state);
+      const publishedRoot = currentVault?.root;
+      if (groupDuplicationDisposed || request !== groupDuplicationRequest
+        || !sessionView.isCurrent(draft.view) || currentVaultEpoch !== draft.epoch
+        || published !== result.state || !publishedRoot || currentVault?.readOnly) return;
+      flash(t(settings.general.language, "groupDuplication.done", { count: result.entryCount }));
+      // Preserve a newer user selection while the native copy was in flight.
+      if (selectedGroup !== priorSelected || browseGroup !== priorBrowse
+        || !buildVaultTreeIndex(publishedRoot).groupByUuid.has(result.uuid)) return;
+      selection.selectedEntry = null;
+      selection.selectedUuids = new Set();
+      selection.selectionAnchor = null;
+      selectedGroup = result.uuid;
+      browseGroup = result.uuid;
+      tagView = null;
+      revealGroupUuid = null;
+      await tick();
+      if (!groupDuplicationDisposed && request === groupDuplicationRequest
+        && sessionView.isCurrent(draft.view) && currentVaultEpoch === draft.epoch
+        && get(vault.state) === published && currentVault?.root === publishedRoot
+        && selectedGroup === result.uuid && browseGroup === result.uuid)
+        revealGroupUuid = result.uuid;
+    } catch (error) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "groupDuplication.failed", { e: String(error) }), "error");
+    } finally {
+      if (!groupDuplicationDisposed && sessionView.isCurrent(draft.view)
+        && busyOperations.isCurrent(operation)) busy = false;
     }
   }
 
@@ -4519,6 +4617,7 @@
               allowReadOnlyProperties={isTauriRuntime()}
               ondropgroup={(move) => void moveGroupTo(move)}
               onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
+              onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
               selected={selectedGroup}
               reveal={revealGroupUuid}
               customIcons={currentVault.customIcons}
@@ -5171,6 +5270,23 @@
     onclose={() => (duplicationDraft = null)}
     onconfirm={(options) => void confirmEntryDuplication(options)}
   />
+{/if}
+
+{#if groupDuplicationDraft}
+  {@const draft = groupDuplicationDraft}
+  {#key draft}
+    <GroupDuplicationDialog
+      name={draft.name}
+      count={draft.count}
+      onclose={() => {
+        if (groupDuplicationDraft === draft) {
+          groupDuplicationDraft = null;
+          groupDuplicationRequest += 1;
+        }
+      }}
+      onconfirm={(options) => void confirmGroupDuplication(draft, options)}
+    />
+  {/key}
 {/if}
 
 {#if confirmState}

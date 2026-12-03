@@ -15,6 +15,12 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
+export interface GroupDuplicationResult {
+  uuid: string;
+  entryCount: number;
+  state: VaultState;
+}
+
 export type DatabaseMaintenanceKind =
   "duplicateEntries" | "emptyGroups" | "unusedIcons" | "repairTags" | "oldHistory";
 

@@ -1,3 +1,5 @@
+Group-duplication246–247 development reuses the shared EntryDuplicationOptions and existing database.duplication preferences (extendTitle/createFieldReferences/copyHistory defaults true/false/true). Every opening owns an independent draft; captured Cancel leaves settings untouched and captured Confirm updates preferences before the service's strict flush. A group-name title and subtree count description reuse small scrollable ModalShell; empty groups stay confirmable. No setting, persistence schema, new token or raw control is introduced. Native uses the saved locale/suffix after final source admission. See docs/GROUP-DUPLICATION.md and GROUP-DUPLICATION-LAYOUT.md; acceptance is pending.
+
 Auto-Type241 development (unverified): source/mode selectors reuse the237 compact shared guide grid and complete hint. Independent selections persist; preview and Insert share the names-only builder. No new primitive/control metric. See docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
