@@ -1,3 +1,5 @@
+Group-rearrange243 theme gate (development, unverified): GroupNode adds one existing ContextMenu cascade with four fixed leaves, shared menu chrome/keyboard/access keys/viewport bounds and existing icons. Both GroupNode/GroupTree style blocks remain unchanged; no token/control metric is introduced. See docs/GROUP-REARRANGE-MENU-LAYOUT.md.
+
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
 and supporting-byte reuse. The sole full verify stays RED and the only product

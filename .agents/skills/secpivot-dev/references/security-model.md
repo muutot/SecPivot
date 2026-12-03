@@ -1,3 +1,5 @@
+Group-rearrange243 UI ownership (development, unverified): menus/long presses bind group, read-only policy, active owner, shared context and root identity. Fixed enabled leaves recheck eligibility before dispatch; ordinary dangerous/property IDs retain enabled top-level-leaf admission. The renderer does not authorize native mutation. See docs/GROUP-REARRANGE-MENU-LAYOUT.md.
+
 Group-rearrange242 development (unverified): action args contain only source ID, fixed direction, revision and lifetime token. Native admission and final source-lock checks bind active origin/lifetime/revision/writability; root/bin refuse. Existing transactional mover publishes or rolls back complete state. Page guards prevent stale completion reveal/toasts. See docs/GROUP-REARRANGE.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see

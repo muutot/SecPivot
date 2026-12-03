@@ -1,3 +1,5 @@
+Group-rearrange243 UI contract (development, unverified): optional GroupTree/GroupNode onreorder(uuid,movement,sourceRoot) carries the captured complete root. A shared GroupReorderContext is passed recursively; fixed reorder IDs alone enter nested authorization. No extra IPC/schema. See docs/GROUP-REARRANGE-MENU-LAYOUT.md.
+
 Group-rearrange242 development (unverified): GroupReorder is exactly top/up/down/bottom. Native reorder_group({sessionId,uuid,movement,expectedRevision,token})->EntryQuickEditResult uses the existing quick-edit lifetime offer and group/icon origin queue; frontend validates0/1 change and exact native revision. No config/schema/vendor change. See docs/GROUP-REARRANGE.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see

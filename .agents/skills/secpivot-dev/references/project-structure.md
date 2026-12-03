@@ -1,4 +1,4 @@
-Group-rearrange242 development (unverified): vault/group_reorder.rs owns source-bound ordinary-sibling position planning and reuses entries.rs::move_group. group-reorder.ts owns fixed metadata and one shared root context; vault.reorderGroup and page guards connect the new command. Compact243 submenu follows. See docs/GROUP-REARRANGE.md.
+Group-rearrange242–243 development (unverified): vault/group_reorder.rs owns source-bound ordinary-sibling planning and reuses entries.rs::move_group. group-reorder.ts owns fixed metadata and one shared root context. GroupTree passes the context/callback to every recursive GroupNode; fixed submenu leaves dispatch captured root to the page/service/native command. See docs/GROUP-REARRANGE.md and docs/GROUP-REARRANGE-MENU-LAYOUT.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
