@@ -29,6 +29,8 @@ This batch preserves the user preference for unified verification and affected-o
 
 Reorder service fixture expected rejections permit at most100 event-loop turns. Unexpected stale mutation IPC is rejected/released and independently fails the oracle; cleanup never makes ABA accepted. Root's self-contained add-file integration retains the complete bounded fixture and original264c/preparation/direct-RED identities without replaying unrelated preparations. See docs/GROUP-REORDER-SERVICE-FIXTURE-PORTABLE.md; sole-verifier affected continuation remains pending.
 
+Native reorder command fixture cross-module result assertions read the existing serialized JSON `changed` integer instead of accessing the fixture's private field. Preserve its complete existing Serialize declaration, synthetic result seam, actual extracted command/type bodies and every source/ABA/permit/publication oracle; production DTO visibility is unchanged. See docs/GROUP-REORDER-COMMAND-RESULT-REPAIR.md for original E0616 evidence and delegated affected continuation.
+
 Icon-management183–196 bounded composite acceptance is complete; see
 `docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
 failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend
