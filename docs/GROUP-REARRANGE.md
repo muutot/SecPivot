@@ -45,7 +45,9 @@ bin as another manually movable group.
   snapshot failure use the mover's full database/cache/revision rollback.
 - The page binds the action to the captured root, visible session epoch and
   request generation. Successful completion reveals only a still-selected
-  source group in the returned snapshot; an intervening selection or snapshot
+  source group in the returned snapshot. Raw store publication and the page's
+  own Svelte root proxy are compared at their respective boundaries; an
+  intervening selection or snapshot
   cannot be overwritten by a late reveal or error.
 
 No config default, schema, vendor patch or dependency is added. Protected fields,

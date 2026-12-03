@@ -3779,14 +3779,19 @@
       const result = await vault.callInSession(view.sessionId, () =>
         vault.reorderGroup(uuid, movement, source.revision, whenCurrent),
       );
+      // The page wraps store values in Svelte state proxies; compare the raw
+      // publication at the store boundary and retain the page's own root proxy.
+      const published = get(vault.state);
+      const publishedRoot = currentVault?.root;
       if (result.changed !== 1 || request !== groupReorderRequest
         || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || currentVault?.root !== result.state.root || currentVault.readOnly
+        || published !== result.state || !publishedRoot || currentVault?.readOnly
         || selectedGroup !== uuid || browseGroup !== uuid) return;
       revealGroupUuid = null;
       await tick();
       if (request === groupReorderRequest && sessionView.isCurrent(view)
-        && currentVaultEpoch === epoch && currentVault?.root === result.state.root
+        && currentVaultEpoch === epoch && get(vault.state) === published
+        && currentVault?.root === publishedRoot
         && selectedGroup === uuid && browseGroup === uuid) revealGroupUuid = uuid;
     } catch (e) {
       if (whenCurrent())

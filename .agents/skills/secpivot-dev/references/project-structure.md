@@ -1,3 +1,5 @@
+Group-rearrange244 development correction (unverified): page completion compares the raw vault store publication with the service result, then captures the page root proxy for post-tick ownership. Svelte deep proxies must not be compared directly with native/raw snapshot objects. See docs/GROUP-REARRANGE.md.
+
 Group-rearrange242–243 development (unverified): vault/group_reorder.rs owns source-bound ordinary-sibling planning and reuses entries.rs::move_group. group-reorder.ts owns fixed metadata and one shared root context. GroupTree passes the context/callback to every recursive GroupNode; fixed submenu leaves dispatch captured root to the page/service/native command. See docs/GROUP-REARRANGE.md and docs/GROUP-REARRANGE-MENU-LAYOUT.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
