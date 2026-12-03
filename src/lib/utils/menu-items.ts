@@ -34,6 +34,7 @@ export type EntryMenuInput = {
   isDesktop: boolean;
   /** The complete selected batch has an admitted previous-parent move plan. */
   canMovePreviousParent?: boolean;
+  canMoveToGroup?: boolean;
   entryReorderAvailable?: ReadonlySet<GroupReorder>;
   canReorderEntries?: boolean;
   /** Refuse duplication for readonly or busy sessions. */
@@ -55,6 +56,7 @@ export function buildEntryMenuItems({
   selectedCount,
   isDesktop,
   canMovePreviousParent = false,
+  canMoveToGroup = false,
   entryReorderAvailable = new Set<GroupReorder>(),
   canReorderEntries = false,
   canDuplicate = true,
@@ -80,6 +82,12 @@ export function buildEntryMenuItems({
       icon: "folder",
       separatorBefore: true,
       disabled: !isDesktop || !canMovePreviousParent,
+    },
+    {
+      id: "entry-move-to-group",
+      label: t(locale, "entryMoveGroup.title"),
+      icon: "folder",
+      disabled: !isDesktop || !canMoveToGroup,
     },
   ];
   const items: ContextMenuItem[] = [
