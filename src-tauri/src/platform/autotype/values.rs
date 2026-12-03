@@ -119,6 +119,17 @@ fn expand(
                     out.push('}');
                     continue;
                 }
+                if name.eq_ignore_ascii_case("CLEARFIELD") {
+                    if literal_text {
+                        return Err(AutotypeError::Policy(
+                            "AUTOTYPE_CHARACTER_SELECTION_INVALID".into(),
+                        ));
+                    }
+                    // Only configured syntax reaches the fixed native macro;
+                    // resolved fields remain escaped terminal values.
+                    out.push_str("{CLEARFIELD}");
+                    continue;
+                }
                 if allow_picks && super::picking::is_internal(&name) {
                     return Err(AutotypeError::Policy(
                         "AUTOTYPE_CHARACTER_SELECTION_INVALID".into(),

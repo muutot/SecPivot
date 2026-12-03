@@ -1,3 +1,5 @@
+Auto-Type235 development adds the fixed official CLEARFIELD sequence within the shared native planner, retaining surrounding modifier scopes/budgets. Only configured syntax executes it; returned values stay terminal and picker sources refuse it. Guide access follows236; combined acceptance queues after210–230. See docs/AUTO-TYPE-CLEAR-FIELD.md; no broad TODO is checked.
+
 Auto-Type233–234 development completes conditional compact custom-field insertion and adds eight native-supported literal-symbol escapes to the fixed guide. All work is queued after the frozen210–230 batch; no broad TODO is checked. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md and AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
 
 Auto-Type231–232 development exposes names-only bounded custom-field tokens and captures visible entry-draft names for the shared guide. Existing native S: terminal resolution is unchanged. The conditional compact panel follows233; all verification belongs to a later combined batch. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md; no broad TODO is checked.

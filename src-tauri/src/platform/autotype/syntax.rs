@@ -117,6 +117,24 @@ impl Planner<'_> {
     }
 
     fn placeholder(&mut self, name: &str) -> Result<(), AutotypeError> {
+        if name.eq_ignore_ascii_case("CLEARFIELD") {
+            // Match SprEngine's fixed {HOME}+({END}){BKSP}{DELAY 50}
+            // replacement inside this planner, retaining the surrounding
+            // scopes and budgets. Never reinterpret a returned field value.
+            self.placeholder("HOME")?;
+            let pending = self.groups.last_mut().expect("root modifier scope");
+            *pending = pending.combine(ModifierState::SHIFT);
+            if self.groups.len() > MAX_GROUP_DEPTH {
+                return Err(limit());
+            }
+            self.groups.push(ModifierState::NONE);
+            self.placeholder("END")?;
+            self.groups.pop();
+            self.end_atom();
+            self.placeholder("BKSP")?;
+            self.placeholder("DELAY 50")?;
+            return Ok(());
+        }
         if !is_literal_escape(name) {
             self.placeholders += 1;
             if self.placeholders > 1024 {

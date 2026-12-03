@@ -1,3 +1,5 @@
+Auto-Type235 development (unverified): syntax.rs plans the fixed CLEARFIELD expansion inside the existing complete planner. values.rs preserves configured CLEARFIELD without field lookup and refuses it in literal picker sources. No new module or command. See docs/AUTO-TYPE-CLEAR-FIELD.md.
+
 Auto-Type234 development (unverified): autotype-sequence.ts adds eight fixed literal-symbol insertions in a fourteenth category. Existing shared guide selectors/none preview consume the exported metadata automatically; no component/CSS change. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
 
 Auto-Type233 development (unverified): AutoTypeSequenceDialog snapshots only approved custom-field insertion items, conditionally adds their category after entry fields and shares insertionLiteral across preview/Insert. Group/default callers omit names. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md; combined acceptance is pending.

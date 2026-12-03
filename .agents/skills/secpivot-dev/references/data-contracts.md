@@ -1,3 +1,5 @@
+Auto-Type235 development (unverified): configured case-insensitive CLEARFIELD plans the official HOME/Shift+END/BKSP/50ms sequence, sharing existing token/placeholder/group budgets. No token, DTO, IPC or config shape changes. See docs/AUTO-TYPE-CLEAR-FIELD.md.
+
 Auto-Type234 development (unverified): fixed literal symbol items generate official brace and ^+%~() escapes, declaring parameterKind none. Numeric parameters and nonzero masks remain rejected; the UI hides controls and uses the same literal for preview/Insert. No native/DTO/IPC/config change. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
 
 Auto-Type233 development (unverified): optional customFieldNames metadata is normalized by the shared names-only helper inside the initial untrack snapshot. Dynamic S: items use approved literal sequences directly; fixed tokens retain their existing strict builder. Late prop changes do not replace the active catalog. No DTO/IPC/value resolution change. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md.

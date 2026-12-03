@@ -29,6 +29,7 @@
 //! - `{DELAY X}` waits once; `{DELAY=X}` changes subsequent input pacing
 //! - `^` Ctrl, `%` Alt, `+` Shift and nested groups apply to input atoms
 //! - `{a 3}` repeats a literal Unicode scalar; `~` aliases Enter
+//! - `{CLEARFIELD}` expands to `{HOME}+({END}){BKSP}{DELAY 50}`
 //! - `{{}` / `{}}` escape literal braces; doubled source braces are accepted
 //! - `{C:...}` balanced comments are ignored, without expanding inner fields
 //! - resolved field values remain terminal literal text
