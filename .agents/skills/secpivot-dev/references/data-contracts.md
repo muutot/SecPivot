@@ -1,3 +1,11 @@
+Auto-Type220 development (unverified): the shared editor captures initial mode,
+custom text and inherited text once, retaining drafts across loading/suggestions.
+Typing/insertion converts the displayed inheritance to custom without changing
+its captured preview. Apply validates the selected mode and returns retained
+custom text; parents ignore invalid custom text when inheritance is selected.
+Actual selection replacement and delayed caret work repeat ownership guards.
+No vault/input/IPC API. See docs/AUTO-TYPE-SEQUENCE-LAYOUT.md; acceptance is delegated.
+
 Auto-Type221 development (unverified): GroupPropertiesDialog's nested editor
 captures the local mode/text and applies only to that same writable owner. The
 page owns lazy suggestions with a separate request and view/epoch/revision/source

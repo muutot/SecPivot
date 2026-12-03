@@ -1,3 +1,10 @@
+Auto-Type220 theme gate (development, unverified): one shared textarea and one
+active panel contain sequence editing. Existing RadioGroup/Select/TextField/
+Button/large scrollable ModalShell own all control and modal chrome. Component
+minmax0 grids use10px/6px spacing and stack selectors below480px; action rows
+wrap whole controls. No theme token, typography or primitive change. See
+docs/AUTO-TYPE-SEQUENCE-LAYOUT.md; five-theme/locale/narrow/focus acceptance is delegated.
+
 Auto-Type221 theme gate (development, unverified): native group properties add
 one existing action Button/edit glyph in the Auto-Type section. Existing wrapping
 property-actions and full-width sequence fields retain their metrics. The main

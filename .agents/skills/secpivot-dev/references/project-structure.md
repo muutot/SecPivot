@@ -1,3 +1,9 @@
+Auto-Type220 development (unverified): AutoTypeSequenceDialog.svelte owns captured
+inherit/custom text, UTF-16 textarea selection and one active insertion/recipe/
+suggestion panel. It calls only the literal utility and parent draft callbacks;
+no IPC or execution. Shared controls/modal retain focus/scroll ownership. Root
+owns parent wiring. See docs/AUTO-TYPE-SEQUENCE-LAYOUT.md; acceptance is delegated.
+
 Auto-Type221 development (unverified): GroupPropertiesDialog owns the nested
 local sequence-editor identity and mode/text application. The page's captured
 GroupPropertiesDraft owns lazy suggestion state and its independent generation.

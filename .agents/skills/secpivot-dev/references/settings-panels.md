@@ -1,3 +1,10 @@
+Auto-Type220 (development, unverified): shared sequence editor composes canonical
+modal/form/action primitives with one main textarea and one active compact panel.
+Insertion categories/tokens use Select; recipes/suggestions show one full preview
+and an explicit Use action. Inherit/custom mode preserves the captured preview
+and dormant custom draft. Existing spacing, wrapping and narrow stacking remain;
+see docs/AUTO-TYPE-SEQUENCE-LAYOUT.md. Combined UI acceptance is delegated.
+
 Group-properties215 (development, unverified): inherited tags are a conditional
 shared section with a General shortcut. GroupInheritedTags uses source/tag Select
 and full readonly name/UUID/tag TextFields plus previous/next Buttons/status.
