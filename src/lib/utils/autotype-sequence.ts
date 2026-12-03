@@ -92,6 +92,8 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
     "INSERT", "DELETE", "SPACE", "BACKSPACE", "BREAK", "CAPSLOCK", "ESC", "WIN",
     "LWIN", "RWIN", "APPS", "HELP", "NUMLOCK", "PRTSC", "SCROLLLOCK", "CLEAR",
   ]),
+  // A fixed multi-step command has neither repetition nor extra modifiers.
+  { id: "CLEARFIELD", category: "keys", parameterKind: "none", sequence: "{CLEARFIELD}" },
   ...commands("function", Array.from({ length: 24 }, (_, index) => `F${index + 1}`)),
   ...commands("numpad", [
     "ADD", "SUBTRACT", "MULTIPLY", "DIVIDE",

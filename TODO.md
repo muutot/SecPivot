@@ -1,3 +1,5 @@
+Auto-Type236 development adds CLEARFIELD to the existing keys guide category as a parameterless fixed item. Preview/Insert reuse the same literal; repeat/modifier controls stay hidden for this item. Native235 and all later231+ work queue after210–230 for one combined acceptance. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md; no broad TODO is checked.
+
 Auto-Type235 development adds the fixed official CLEARFIELD sequence within the shared native planner, retaining surrounding modifier scopes/budgets. Only configured syntax executes it; returned values stay terminal and picker sources refuse it. Guide access follows236; combined acceptance queues after210–230. See docs/AUTO-TYPE-CLEAR-FIELD.md; no broad TODO is checked.
 
 Auto-Type233–234 development completes conditional compact custom-field insertion and adds eight native-supported literal-symbol escapes to the fixed guide. All work is queued after the frozen210–230 batch; no broad TODO is checked. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md and AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.

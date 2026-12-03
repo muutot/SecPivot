@@ -1,3 +1,5 @@
+Auto-Type236 development (unverified): autotype-sequence.ts exposes the fixed CLEARFIELD item in keys with parameterKind none. Existing shared-dialog metadata branches consume it; no component/route/module added. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md.
+
 Auto-Type235 development (unverified): syntax.rs plans the fixed CLEARFIELD expansion inside the existing complete planner. values.rs preserves configured CLEARFIELD without field lookup and refuses it in literal picker sources. No new module or command. See docs/AUTO-TYPE-CLEAR-FIELD.md.
 
 Auto-Type234 development (unverified): autotype-sequence.ts adds eight fixed literal-symbol insertions in a fourteenth category. Existing shared guide selectors/none preview consume the exported metadata automatically; no component/CSS change. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.

@@ -1,3 +1,5 @@
+Auto-Type236 development (unverified): the CLEARFIELD fixed guide item is parameterless and rejects numeric parameters/nonzero masks. Normal keys remain repeatable. Preview/Insert share the existing builder literal; no DTO/config/IPC change. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md.
+
 Auto-Type235 development (unverified): configured case-insensitive CLEARFIELD plans the official HOME/Shift+END/BKSP/50ms sequence, sharing existing token/placeholder/group budgets. No token, DTO, IPC or config shape changes. See docs/AUTO-TYPE-CLEAR-FIELD.md.
 
 Auto-Type234 development (unverified): fixed literal symbol items generate official brace and ^+%~() escapes, declaring parameterKind none. Numeric parameters and nonzero masks remain rejected; the UI hides controls and uses the same literal for preview/Insert. No native/DTO/IPC/config change. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
