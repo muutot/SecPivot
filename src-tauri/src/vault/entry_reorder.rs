@@ -36,7 +36,8 @@ impl VaultSession {
         }
         let deadline = Instant::now() + Duration::from_secs(5);
         let root = db.root().id();
-        let bin = recycle_bin_id(db);
+        // KeePass writes the nil UUID when no recycle-bin group is assigned.
+        let bin = recycle_bin_id(db).filter(|id| !id.uuid().is_nil());
         if bin == Some(root) || bin.is_some_and(|id| db.group(id).is_none()) {
             return Err("回收站配置无效；未修改任何内容".into());
         }

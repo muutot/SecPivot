@@ -14,6 +14,13 @@ and a coarse five-second planning deadline. All selected entries must belong
 to the same retained parent. Root entries are supported; ordinary bin entries
 are refused in favor of existing Delete/Restore flows.
 
+A nil recycle-bin UUID represents an unassigned bin, matching the official
+PwDatabase default and KDBX writer. The vendor XML model preserves this as
+Some(nil), so reorder normalizes only that local identity to absent before
+checking an actual nonnil bin. A missing nonnil bin remains a refused malformed
+source; no database metadata is rewritten. Nil-bin/native/KDBX acceptance is
+included in the next delegated combined batch.
+
 Up swaps selected source indices in ascending order; down uses descending
 order. If the first selected index is zero, up is a complete no-op; down is a
 complete no-op if the last selected index is already last. Top/bottom perform
