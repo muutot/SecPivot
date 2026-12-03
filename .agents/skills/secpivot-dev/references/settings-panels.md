@@ -1,3 +1,5 @@
+Auto-Type241 development (unverified): source/mode selectors reuse the237 compact shared guide grid and complete hint. Independent selections persist; preview and Insert share the names-only builder. No new primitive/control metric. See docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
+
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
 and supporting-byte reuse. The sole full verify stays RED and the only product
