@@ -62,6 +62,7 @@
     planEntriesMoveToGroup,
     type EntryMoveGroupChoice,
   } from "$lib/utils/entry-move-group";
+  import { planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
@@ -276,6 +277,12 @@
   /** Tree selection can follow a result without changing the list's browse scope. */
   let browseGroup = $state<string | null>(null);
   let revealGroupUuid = $state<string | null>(null);
+  let entryLocateRequest = 0;
+  let entryLocateDisposed = false;
+  onDestroy(() => {
+    entryLocateDisposed = true;
+    entryLocateRequest += 1;
+  });
   let groupModalOpen = $state(false);
   let groupModalParent = $state<string | null>(null);
   let newGroupName = $state("");
@@ -2585,30 +2592,64 @@
     }
   }
 
-  /** Select and reveal the group that contains the selected entry (Ctrl+G and
-   *  the group-tree locate button). No-op without a selected entry/vault. */
-  function locateSelectedInTree(): void {
-    if (!selection.selectedEntry || !currentVault) return;
+  type EntryParentNavigationTarget = {
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    revision: number;
+    root: VaultGroup;
+    entryUuid: string;
+    sourceCurrent: () => boolean;
+  };
+
+  function captureEntryParentNavigation(): EntryParentNavigationTarget | null {
     const view = sessionView.capture();
-    if (!view) return;
-    const targetGroup = selection.selectedEntry.groupUuid;
-    selectedGroup = targetGroup;
-    browseGroup = targetGroup;
+    const source = vault.get();
+    const root = currentVault?.root;
+    const entryUuid = selection.selectedEntry?.uuid;
+    const revision = currentVault?.revision;
+    if (!view || !source || !root || !entryUuid || revision === undefined
+      || !Number.isSafeInteger(revision) || revision < 0
+      || !planEntryParentNavigation(root, entryUuid, entryPreviousParentContext)) return null;
+    return {
+      view, epoch: vault.getSessionEpoch(view.sessionId), revision, root, entryUuid,
+      sourceCurrent: () => vault.get() === source && currentVault?.root === root,
+    };
+  }
+
+  function entryParentNavigationCurrent(target: EntryParentNavigationTarget | null): boolean {
+    return !!target && !entryLocateDisposed && sessionView.isCurrent(target.view)
+      && vault.getSessionEpoch(target.view.sessionId) === target.epoch
+      && currentVault?.root === target.root && currentVault?.revision === target.revision
+      && target.sourceCurrent() && selection.selectedEntry?.uuid === target.entryUuid
+      && !busy && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  /** Menu, Ctrl+G and tree button share one captured navigation owner. */
+  function locateEntryParentInTree(target: EntryParentNavigationTarget): void {
+    if (!entryParentNavigationCurrent(target) || isCommandSurfaceOpen()) return;
+    const plan = planEntryParentNavigation(target.root, target.entryUuid, entryPreviousParentContext);
+    if (!plan) return;
+    const request = ++entryLocateRequest;
+    const query = search;
+    const advanced = advancedQuery;
+    selectedGroup = plan.selectedGroupUuid;
+    browseGroup = plan.groupUuid;
     tagView = null;
-    // Reset so a repeat locate on the same group still re-expands the tree
-    // even after a full collapse (setting the identical uuid again would not
-    // re-run the reveal effect).
+    // A fresh null-to-ID transition also reveals after repeated full collapse.
     revealGroupUuid = null;
     requestAnimationFrame(() => {
-      if (
-        !sessionView.isCurrent(view) ||
-        browseGroup !== targetGroup ||
-        selectedGroup !== targetGroup
-      )
-        return;
-      revealGroupUuid = targetGroup;
+      if (request !== entryLocateRequest || !entryParentNavigationCurrent(target)
+        || selectedGroup !== plan.selectedGroupUuid || browseGroup !== plan.groupUuid
+        || search !== query || advancedQuery !== advanced || tagView !== null
+        || isCommandSurfaceOpen()) return;
+      revealGroupUuid = plan.groupUuid;
     });
     flash(t(settings.general.language, "page.locatedGroup"));
+  }
+
+  function locateSelectedInTree(): void {
+    const target = captureEntryParentNavigation();
+    if (target) locateEntryParentInTree(target);
   }
 
   /** Page-owned command surfaces, plus dialogs owned by child components. */
@@ -4551,6 +4592,7 @@
     x: number;
     y: number;
     orderTarget: EntryDatabaseOrderTarget | null;
+    locateTarget: EntryParentNavigationTarget | null;
   } | null>(null);
 
   function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint): void {
@@ -4610,6 +4652,7 @@
     toolbarMenu = {
       x: rect.left,
       y: rect.bottom + 4,
+      locateTarget: captureEntryParentNavigation(),
       orderTarget: view && root ? {
         view,
         epoch: vault.getSessionEpoch(view.sessionId),
@@ -4677,6 +4720,7 @@
       canSearch: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       nativeSearchAvailable: isTauriRuntime(),
       canSearchSelectedGroup: Boolean(selectedGroup && treeIndex?.groupByUuid.has(selectedGroup)),
+      canLocateEntryParent: entryParentNavigationCurrent(toolbarMenu?.locateTarget ?? null),
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
@@ -5175,7 +5219,25 @@
       && !isFileReloadBlocked() && !isVaultClosePending();
   }
 
-  function handleToolbarMenuAction(id: string, orderTarget?: EntryDatabaseOrderTarget | null): void {
+  function handleToolbarMenuAction(
+    id: string,
+    orderTarget?: EntryDatabaseOrderTarget | null,
+    locateTarget?: EntryParentNavigationTarget | null,
+  ): void {
+    if (id === "locate-entry-parent") {
+      if (!locateTarget || !entryParentNavigationCurrent(locateTarget)
+        || isCommandSurfaceOpen()) return;
+      const parents = buildToolbarMenuItems({
+        detailVisible: layout.detailVisible, busy, locale: settings.general.language,
+        canSearch: !!currentVault && !$fileReloadApplying && !isVaultClosePending(),
+        canLocateEntryParent: entryParentNavigationCurrent(locateTarget),
+      }).filter((item) => item.id === "search");
+      if (parents.length !== 1 || parents[0].disabled) return;
+      const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      locateEntryParentInTree(locateTarget);
+      return;
+    }
     if (id === "toggle-database-order") {
       if (entryDatabaseOrderTargetCurrent(orderTarget ?? null)) databaseOrder = !orderTarget!.enabled;
       return;
@@ -6134,7 +6196,7 @@
       const menu = toolbarMenu;
       toolbarMenu = null;
       closeContextMenu("page");
-      handleToolbarMenuAction(id, menu?.orderTarget);
+      handleToolbarMenuAction(id, menu?.orderTarget, menu?.locateTarget);
     }}
   />
 {/if}
