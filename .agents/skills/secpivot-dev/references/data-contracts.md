@@ -1,3 +1,10 @@
+Auto-Type223 development (unverified): keys.rs parses fixed KEY/count commands,
+allowing unsigned counts0–4096 and at most16384 individual existing Key tokens.
+Pure parsing enforces256KiB/1024 placeholders; direct replay checks key totals
+and platform availability before native input. No DTO/settings/schema changes.
+See docs/AUTO-TYPE-KEY-REPETITIONS.md; aggregate/terminal/HOTP/replay acceptance
+is delegated to the sole verifier on the final assembled batch.
+
 Auto-Type222 development (unverified): EntryEditorDialog opens the shared guide
 for the local default or one association identity, capturing session epoch,
 original revision, selected group and template generation. Source/revision/

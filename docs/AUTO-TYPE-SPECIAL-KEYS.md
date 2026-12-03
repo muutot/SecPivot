@@ -6,9 +6,10 @@ the editor's `EditAutoTypeItemForm.InitPlaceholdersBox` catalog. It retains the
 existing PAGEUP/PAGEDOWN spelling alongside official PGUP/PGDN, and accepts
 BACKSPACE/BKSP/BS, DELETE/DEL, INSERT/INS and ESC/ESCAPE aliases. WIN and LWIN
 refer to the same left key. F1–F24 and CLEAR additionally cover names beyond the
-official editor's shorter F1–F16 list. Unknown names and repeat/modifier syntax
-remain subject to the existing parser; this change does not introduce VKEY or
-general OS commands.
+official editor's shorter F1–F16 list. Development223 subsequently adds bounded
+fixed-key repetition, documented in AUTO-TYPE-KEY-REPETITIONS.md. Unknown names
+and modifier syntax retain their existing behavior; these changes do not
+introduce VKEY or general OS commands.
 
 Windows maps the key enum to the locked enigo0.6.1 variants. BREAK maps Cancel,
 not Pause; PRTSC maps PrintScr, not Print; SCROLLLOCK maps Scroll. Left/right

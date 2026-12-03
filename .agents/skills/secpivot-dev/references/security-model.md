@@ -1,3 +1,10 @@
+Auto-Type223 development (unverified): fixed-key repetitions are fully planned
+before replay/HOTP finalization, with4096 per command/16384 total key bounds and
+static refusal errors. Fields remain escaped terminal text. Repetitions use
+existing guarded Key events; direct replay independently checks the whole key
+budget/platform before creating Enigo. No input/provider/credential API change.
+See docs/AUTO-TYPE-KEY-REPETITIONS.md; acceptance remains delegated.
+
 Group-properties215 development (unverified): ancestor source/tag selection is
 readonly local browsing in the keyed original offer. The viewer has no IPC,
 writer or parent mutation callback; source-tag callbacks require the current

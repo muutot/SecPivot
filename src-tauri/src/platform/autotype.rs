@@ -25,6 +25,7 @@
 //!   special keys; official aliases, Insert/Clear/lock/system keys, F1–F24 and
 //!   numeric-keypad digits/operators are also recognized. Platform-unavailable
 //!   keys refuse during complete sequence planning, before input.
+//! - `{TAB 3}` repeats any fixed special key, with per-command/sequence bounds
 //! - `{DELAY X}` waits once; `{DELAY=X}` changes subsequent input pacing
 //! - `{{` and `}}` escape literal braces
 //! - `{C:...}` balanced comments are ignored, without expanding inner fields
@@ -35,6 +36,7 @@
 
 use std::fmt;
 pub(crate) mod comments;
+pub(crate) mod keys;
 pub(crate) mod metadata;
 pub(crate) mod paths;
 pub(crate) mod picking;
@@ -577,10 +579,15 @@ pub fn parse_sequence(
     sequence: &str,
     ctx: &AutotypeContext,
 ) -> Result<Vec<AutotypeToken>, AutotypeError> {
+    if sequence.len() > 256 * 1024 {
+        return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+    }
     let filtered = zeroize::Zeroizing::new(comments::split_sequence_comments(sequence, false)?.0);
     let sequence = filtered.as_str();
     let mut tokens: Vec<AutotypeToken> = Vec::new();
     let mut literal = zeroize::Zeroizing::new(String::new());
+    let mut key_events = 0usize;
+    let mut placeholders = 0usize;
 
     fn flush_literal(tokens: &mut Vec<AutotypeToken>, literal: &mut String) {
         if !literal.is_empty() {
@@ -596,6 +603,10 @@ pub fn parse_sequence(
                     chars.next();
                     literal.push('{');
                     continue;
+                }
+                placeholders += 1;
+                if placeholders > 1024 {
+                    return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
                 }
                 let mut name = String::new();
                 let mut closed = false;
@@ -616,9 +627,10 @@ pub fn parse_sequence(
                     Some(AutotypeToken::Text(String::new()))
                 } else if let Some(delay) = timing::parse_token(&name)? {
                     Some(delay)
-                } else if let Some(key) = SpecialKey::from_name(&name) {
-                    key.ensure_supported()?;
-                    Some(AutotypeToken::Key(key))
+                } else if let Some((key, count)) = keys::parse_key(&name)? {
+                    flush_literal(&mut tokens, &mut literal);
+                    keys::append_keys(&mut tokens, key, count, &mut key_events)?;
+                    continue;
                 } else {
                     match name.to_ascii_uppercase().as_str() {
                         "USERNAME" | "USER" => Some(AutotypeToken::Text(ctx.username.clone())),
@@ -982,11 +994,7 @@ fn execute_tokens_guarded(
     if !current() || !session.check()? {
         return Ok(ReplayOutcome::Cancelled);
     }
-    for token in tokens {
-        if let AutotypeToken::Key(key) = token {
-            key.ensure_supported()?;
-        }
-    }
+    keys::validate_tokens(tokens)?;
     let mut clock = session.replay_clock()?;
     let mut layout = layout::LayoutGuard::new()?;
     let mut enigo = Enigo::new(&Settings::default())

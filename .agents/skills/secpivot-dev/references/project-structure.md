@@ -1,3 +1,9 @@
+Auto-Type223 development (unverified): platform/autotype/keys.rs owns bounded
+fixed special-key repetition parsing, expansion into existing Key events and
+direct-replay key-budget/platform validation. autotype.rs calls it during full
+planning and before creating Enigo. See docs/AUTO-TYPE-KEY-REPETITIONS.md;
+acceptance is delegated, with no new runtime/IPC/persistence surface.
+
 Auto-Type222 development (unverified): EntryEditorDialog owns the exact default/
 association sequence draft, group/template/session epoch/revision admission and
 native suggestion read. Shared tree indexing supplies displayed group inheritance.
