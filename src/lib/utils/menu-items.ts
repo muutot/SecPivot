@@ -553,14 +553,14 @@ export function buildToolbarMenuItems({
         {
           id: "find-last-modified",
           label: t(locale, "entryReportFind.lastModified"),
-          icon: "clock",
+          icon: selectedEntryReport === "lastModified" ? "check" : "clock",
           disabled: !canSearch || busy || !canFindLastModified,
           checked: selectedEntryReport === "lastModified",
         },
         {
           id: "find-large-entries",
           label: t(locale, "entryReportFind.large"),
-          icon: "database",
+          icon: selectedEntryReport === "large" ? "check" : "database",
           disabled: !canSearch || busy || !canFindLargeEntries,
           checked: selectedEntryReport === "large",
         },
