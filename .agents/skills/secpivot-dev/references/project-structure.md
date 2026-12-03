@@ -1,3 +1,5 @@
+Auto-Type240 development (unverified): autotype-sequence.ts owns fixed text-transform metadata and buildAutoTypeSequenceTransformInsertion over standard/custom field IDs, with bounded separator selection. Native transformation modules remain unchanged. Compact241 UI follows; see docs/AUTO-TYPE-TRANSFORM-GUIDE.md.
+
 Auto-Type239 development (unverified): autotype-sequence.ts exposes two fixed PICKCHARS examples; AutoTypeSequenceDialog consumes the metadata with the existing compact selectors/preview and one localized note. Native picking stays unchanged. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
 
 Select-navigation238 development (unverified): Select.svelte owns transient prefix/focus-request state and portal-only scrolling. No new module, store, route or native IPC. Menu keyboard ownership stays in menu-keyboard.ts. See docs/SELECT-KEYBOARD-NAVIGATION.md.

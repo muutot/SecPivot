@@ -1,3 +1,5 @@
+Auto-Type240 development (unverified): the guide adds a parameterless T-CONV default and separate names-only field/mode builder. Eight canonical mode IDs and16 fixed categories are exposed; numeric/mask admission stays strict. No config/DTO/IPC change. See docs/AUTO-TYPE-TRANSFORM-GUIDE.md.
+
 Auto-Type239 development (unverified): fixed selection category has PICKCHARS and PICKCHARS:Password:C=3 with parameterKind none, rejecting numeric parameters/nonzero masks. Catalog now has15 fixed categories plus conditional customFields. No native/DTO/config/IPC change. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
 
 Select-navigation238 development (unverified): shared Select props and value/onchange contract stay the same. Highlight/typeahead never publish; explicit selection checks current expected value and liveness, closing or disabling invalidates pending focus. No config/DTO/IPC change. See docs/SELECT-KEYBOARD-NAVIGATION.md.

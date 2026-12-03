@@ -10,6 +10,17 @@ export const MAX_AUTO_TYPE_SEQUENCE_BYTES = 65_536;
 export const MAX_AUTO_TYPE_KEY_REPETITIONS = 4096;
 export const MAX_AUTO_TYPE_DELAY_MILLISECONDS = 2_147_483_647;
 
+export const AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS = [
+  { id: "u", label: "sequenceEditor.transformUpper" },
+  { id: "l", label: "sequenceEditor.transformLower" },
+  { id: "base64", label: "sequenceEditor.transformBase64" },
+  { id: "base64-dec", label: "sequenceEditor.transformBase64Decode" },
+  { id: "hex", label: "sequenceEditor.transformHex" },
+  { id: "hex-dec", label: "sequenceEditor.transformHexDecode" },
+  { id: "uri", label: "sequenceEditor.transformUri" },
+  { id: "uri-dec", label: "sequenceEditor.transformUriDecode" },
+] as const;
+
 /** Validate literal configuration text without resolving fields or executing keys. */
 export function isAutoTypeSequenceLiteral(value: unknown): value is string {
   if (typeof value !== "string" || value.length > MAX_AUTO_TYPE_SEQUENCE_BYTES) return false;
@@ -55,7 +66,7 @@ export function insertAutoTypeSequence(
 }
 
 export const AUTO_TYPE_SEQUENCE_CATEGORIES = [
-  "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp", "selection",
+  "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp", "selection", "transforms",
   "keys", "function", "numpad", "characters", "literals", "timing",
 ] as const;
 type InsertionCategory = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
@@ -88,6 +99,7 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
   ]),
   ...commands("otp", ["TIMEOTP", "HMACOTP"]),
   ...commands("selection", ["PICKCHARS", "PICKCHARS:Password:C=3"]),
+  { id: "T-CONV", category: "transforms", parameterKind: "none", sequence: "{T-CONV:/{USERNAME}/u/}" },
   ...commands("keys", [
     "TAB", "ENTER", "UP", "DOWN", "LEFT", "RIGHT", "HOME", "END", "PGUP", "PGDN",
     "INSERT", "DELETE", "SPACE", "BACKSPACE", "BREAK", "CAPSLOCK", "ESC", "WIN",
@@ -154,6 +166,41 @@ export function buildAutoTypeCustomFieldInsertions(
       parameterKind: "none",
       sequence: `{S:${name}}`,
     }));
+}
+
+/** Construct a read-only field transform from names and fixed mode metadata. */
+export function buildAutoTypeSequenceTransformInsertion(fieldId: string, transformId: string): string {
+  const invalid = (): never => { throw new Error("AUTOTYPE_SEQUENCE_TRANSFORM_INVALID"); };
+  if (typeof fieldId !== "string" || typeof transformId !== "string"
+    || !AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.some((mode) => mode.id === transformId)) return invalid();
+  let source: string;
+  if (["TITLE", "USERNAME", "PASSWORD", "URL", "NOTES"].includes(fieldId)) {
+    source = `{${fieldId}}`;
+  } else if (fieldId.startsWith("S:")) {
+    const item = buildAutoTypeCustomFieldInsertions([fieldId.slice(2)])[0];
+    if (!item || item.id !== fieldId) return invalid();
+    source = item.sequence;
+  } else {
+    return invalid();
+  }
+  // Parameters are parsed before their field values. Pick one separator not
+  // present in the source token, retaining arbitrary admitted field names.
+  const used = new Set(source);
+  let separator = ["/", "|", ":", ";", "!", "#", "@", "~", "§", "¦", "¬"]
+    .find((candidate) => !used.has(candidate));
+  if (!separator) {
+    for (let scalar = 0x00a1; scalar <= 0x2fff; scalar += 1) {
+      const candidate = String.fromCodePoint(scalar);
+      if (!used.has(candidate) && !/[\p{C}\s]/u.test(candidate)) {
+        separator = candidate;
+        break;
+      }
+    }
+  }
+  if (!separator) return invalid();
+  const result = `{T-CONV:${separator}${source}${separator}${transformId}${separator}}`;
+  if (!isAutoTypeSequenceLiteral(result)) return invalid();
+  return result;
 }
 
 /** Build a fixed configuration token, never a field-derived command. */

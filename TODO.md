@@ -1,3 +1,5 @@
+Auto-Type240 development adds the names-only T-CONV field/mode builder and fixed default guide item. Eight native-supported modes and arbitrary admitted custom names use a safe absent separator; no field value is read while editing. Compact241 controls follow. This queues after fixed231–239; see docs/AUTO-TYPE-TRANSFORM-GUIDE.md. No broad TODO is checked.
+
 Auto-Type239 development exposes the two native-supported official PICKCHARS examples through a compact Character selection category, with localized execution-only hint. It reads no password or prompt data while editing. Combined acceptance queues with231–239 after210–230. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md; no broad TODO is checked.
 
 Select-navigation238 development adds bounded open-list label typeahead and local highlighted-row reveal, preserves28px option targets and guards stale focus/publication. No extra control or setting is added. Final product/rendered acceptance queues with231+ after210–230. See docs/SELECT-KEYBOARD-NAVIGATION.md; no broad TODO is checked.

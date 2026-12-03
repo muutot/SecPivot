@@ -1,3 +1,5 @@
+Auto-Type240 development (unverified): field transformation guide construction accepts only admitted standard/custom IDs and fixed modes, without a resolver/value read. Absent separators preserve parameter boundaries; source names cannot introduce nested/executable/OTP commands. Native terminal conversion/zeroization remains. See docs/AUTO-TYPE-TRANSFORM-GUIDE.md.
+
 Auto-Type235 development (unverified): only configured CLEARFIELD reaches its fixed planner expansion. Escaped returned fields/REF/transforms/OTP cannot introduce it; picker source syntax refuses it. Existing source/focus/layout/cancel/owned-input guards remain. See docs/AUTO-TYPE-CLEAR-FIELD.md.
 
 Auto-Type231–232 development (unverified): custom-field guide metadata contains names only and never requests protected values. Approved S: literals cannot inject braces/controls; ambiguous ASCII names are omitted. Source/view/revision/template/association guards and the keyed draft remain. Native existing resolution stays terminal and unchanged. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md; acceptance remains delegated.
