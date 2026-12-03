@@ -64,7 +64,7 @@
   } from "$lib/utils/entry-move-group";
   import { planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
-  import { EXPIRY_FIND_ACTIONS, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
+  import { EXPIRY_FIND_ACTIONS, buildBrowserExpiryFindContext, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
@@ -383,6 +383,11 @@
   };
   const entryPreviousParentContext = $derived(
     currentVault ? buildEntryPreviousParentContext(currentVault.root) : null,
+  );
+  const expiryFindContext = $derived(
+    currentVault
+      ? (isTauriRuntime() ? entryPreviousParentContext : buildBrowserExpiryFindContext(currentVault.root))
+      : null,
   );
   const entryReorderContext = $derived(
     currentVault ? buildEntryReorderContext(currentVault.root, entryPreviousParentContext) : null,
@@ -5315,7 +5320,7 @@
     const root = currentVault?.root;
     const revision = currentVault?.revision;
     if (!view || !source || !root || revision === undefined
-      || !Number.isSafeInteger(revision) || revision < 0 || !entryPreviousParentContext) return null;
+      || !Number.isSafeInteger(revision) || revision < 0 || !expiryFindContext) return null;
     const query = search;
     const advanced = advancedQuery;
     const tag = tagView;
@@ -5360,7 +5365,7 @@
           vault.findExpiry(range, owner.revision, owner.requestId, current))
         : null;
       if (!current()) return;
-      const ids = result ? copyExpiryFindIds(owner.root, result, owner.revision, entryPreviousParentContext)
+      const ids = result ? copyExpiryFindIds(owner.root, result, owner.revision, expiryFindContext)
         : browserExpiryFindIds(owner.root, range);
       if (!ids) throw new Error("EXPIRY_FIND_UNAVAILABLE");
       owner.status.ids = ids;

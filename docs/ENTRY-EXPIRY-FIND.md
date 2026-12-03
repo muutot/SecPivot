@@ -83,3 +83,8 @@ are unchanged and no extra settings card or dialog is introduced. Layout276
 adds the fixed compact submenu separately. Static source/whitespace/identity
 review is not runtime acceptance; the next combined verifier owns actual
 components, raw/proxy/late-response/cancellation and native/official boundaries.
+
+The279 browser-identifier correction is described in
+`ENTRY-EXPIRY-BROWSER-IDS.md`: the bundled opaque demo IDs use a separate bounded
+read-only membership context; native Page/service/result UUID admission remains
+strict. Actual demo acceptance is queued for the same next combined batch.

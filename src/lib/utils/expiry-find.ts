@@ -1,6 +1,35 @@
 import type { NativeAdvancedSearchResult, VaultGroup } from "$lib/types/vault";
-import { buildEntryPreviousParentContext, type EntryPreviousParentContext } from "$lib/utils/entry-previous-parent";
-import { buildGroupPreviousParentContext } from "$lib/utils/group-previous-parent";
+import { buildEntryPreviousParentContext } from "$lib/utils/entry-previous-parent";
+import { buildGroupExpansionContext, type GroupExpansionContext } from "$lib/utils/group-expansion";
+
+export type ExpiryFindMembership = {
+  root: VaultGroup;
+  entries: ReadonlyMap<string, { groupUuid: string }>;
+};
+
+/** Read-only demo identifiers are opaque; native mutation UUID admission stays strict. */
+export function buildBrowserExpiryFindContext(
+  root: VaultGroup,
+): (GroupExpansionContext & ExpiryFindMembership) | null {
+  const tree = buildGroupExpansionContext(root);
+  if (!tree) return null;
+  const validId = (value: unknown): value is string =>
+    typeof value === "string" && value.length > 0 && value.length <= 128
+      && !/[\u0000-\u001f\u007f]/.test(value);
+  const entries = new Map<string, { groupUuid: string }>();
+  for (const group of tree.groups) {
+    if (!validId(group.uuid) || typeof group.enableSearching !== "boolean"
+      || !Array.isArray(group.entries) || group.entries.length > 100_000) return null;
+    for (let index = 0; index < group.entries.length; index += 1) {
+      if (!(index in group.entries) || entries.size >= 100_000) return null;
+      const entry = group.entries[index];
+      if (!entry || !validId(entry.uuid) || entries.has(entry.uuid)
+        || entry.groupUuid !== group.uuid) return null;
+      entries.set(entry.uuid, { groupUuid: group.uuid });
+    }
+  }
+  return { ...tree, entries };
+}
 
 export const EXPIRY_FIND_ACTIONS = [
   { id: "expired", label: "expiryFind.expired" },
@@ -25,7 +54,7 @@ export function copyExpiryFindIds(
   root: VaultGroup,
   result: NativeAdvancedSearchResult,
   revision: number,
-  context: EntryPreviousParentContext | null = buildEntryPreviousParentContext(root),
+  context: ExpiryFindMembership | null = buildEntryPreviousParentContext(root),
 ): Set<string> | null {
   if (!context || context.root !== root || !result || result.revision !== revision
     || !Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(result.entryIds)
@@ -61,7 +90,9 @@ export function expiryFindLimit(range: ExpiryFindRange, now: number): number | n
   }
   if (!Number.isFinite(target.getTime()) || target.getUTCFullYear() > 9999) return null;
   target.setHours(23, 59, 59, 0);
-  return Number.isFinite(target.getTime()) ? target.getTime() : null;
+  return Number.isFinite(target.getTime()) && target.getFullYear() >= 1
+    && target.getFullYear() <= 9999 && target.getUTCFullYear() >= 1
+    && target.getUTCFullYear() <= 9999 ? target.getTime() : null;
 }
 
 /** No password, reference, history, custom-value or OTP resolution. */
@@ -71,11 +102,10 @@ export function browserExpiryFindIds(
   now = Date.now(),
 ): Set<string> | null {
   const limit = expiryFindLimit(range, now);
-  const context = buildEntryPreviousParentContext(root);
-  const tree = buildGroupPreviousParentContext(root);
-  if (limit === null || !context || !tree) return null;
+  const context = buildBrowserExpiryFindContext(root);
+  if (limit === null || !context) return null;
   const ids = new Set<string>();
-  for (const group of tree.groups) {
+  for (const group of context.groups) {
     if (!group.enableSearching) continue;
     for (const entry of group.entries) {
       if (entry.expires === undefined) continue;
