@@ -1,11 +1,16 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { registerFileReloadBlocker } from "$lib/services/file-reload";
-  import type { VaultGroup } from "$lib/types/vault";
+  import type { GroupReorder, VaultGroup } from "$lib/types/vault";
   import { countEntries, orderedChildren } from "$lib/utils/tree";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
   import { createLongPressTracker } from "$lib/utils/long-press";
+  import {
+    GROUP_REORDER_ACTIONS,
+    resolveGroupReorderAction,
+    type GroupReorderContext,
+  } from "$lib/utils/group-reorder";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
   import {
@@ -46,6 +51,8 @@
     onchangeicon: (uuid: string) => void;
     onautotype?: (uuid: string) => void;
     onmeta?: (uuid: string) => void;
+    reorderContext?: GroupReorderContext | null;
+    onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -78,6 +85,8 @@
     onchangeicon,
     onautotype,
     onmeta,
+    reorderContext = null,
+    onreorder,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -101,6 +110,8 @@
   let groupPressSource = $state.raw<{
     group: VaultGroup;
     readOnly: boolean;
+    reorderContext: GroupReorderContext | null;
+    sourceRoot: VaultGroup | null;
     activeOwner: string | null;
   } | null>(null);
   let menu = $state.raw<{
@@ -108,6 +119,8 @@
     y: number;
     group: VaultGroup;
     readOnly: boolean;
+    reorderContext: GroupReorderContext | null;
+    sourceRoot: VaultGroup | null;
   } | null>(null);
   onDestroy(() => {
     cancelGroupPress();
@@ -182,9 +195,19 @@
   const isExpanded = $derived(expanded.has(group.uuid));
   const hasChildren = $derived(group.children.length > 0);
   const isBin = $derived(group.isRecycleBin);
+  const isRoot = $derived(reorderContext?.root.uuid === group.uuid);
   const iconName = $derived(keepassGroupIconName(group.icon));
 
   const DRAG_MIME = "application/x-secpivot-entries";
+
+  const reorderMenuItems: ContextMenuItem[] = $derived(
+    GROUP_REORDER_ACTIONS.map((action) => ({
+      id: `reorder-${action.id}`,
+      label: t(lang, action.label),
+      icon: action.icon,
+      disabled: readOnly || !onreorder || !reorderContext?.available.get(group.uuid)?.has(action.id),
+    })),
+  );
 
   const menuItems: ContextMenuItem[] = $derived(
     isBin
@@ -222,6 +245,17 @@
             { id: "change-icon", label: t(lang, "groupnode.changeIcon"), icon: "palette" },
             { id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" },
             { id: "meta", label: t(lang, "groupnode.meta"), icon: "sliders" },
+            ...(!isRoot
+              ? [
+                  {
+                    id: "rearrange",
+                    label: t(lang, "groupnode.rearrange"),
+                    icon: "chevrons-down" as const,
+                    children: reorderMenuItems,
+                    disabled: !reorderMenuItems.some((item) => !item.disabled),
+                  },
+                ]
+              : []),
             {
               id: "templates",
               label: t(
@@ -298,13 +332,19 @@
 
   function openMenuAt(x: number, y: number): void {
     onselect(group.uuid);
-    menu = { x, y, group, readOnly };
+    menu = { x, y, group, readOnly, reorderContext, sourceRoot: reorderContext?.root ?? null };
     openContextMenu(menuOwner);
   }
 
   function startGroupPress(event: PointerEvent): void {
     if (event.button !== 0 || !event.isPrimary || renaming) return;
-    const source = { group, readOnly, activeOwner: $activeContextMenu };
+    const source = {
+      group,
+      readOnly,
+      reorderContext,
+      sourceRoot: reorderContext?.root ?? null,
+      activeOwner: $activeContextMenu,
+    };
     const row = event.currentTarget as HTMLElement;
     groupPressSource = source;
     groupPress.start(event.pointerType, { x: event.clientX, y: event.clientY }, (point) => {
@@ -312,6 +352,8 @@
         groupPressSource !== source ||
         source.group !== group ||
         source.readOnly !== readOnly ||
+        source.reorderContext !== reorderContext ||
+        source.sourceRoot !== (reorderContext?.root ?? null) ||
         source.activeOwner !== $activeContextMenu ||
         renaming ||
         !row.isConnected
@@ -332,6 +374,8 @@
       (renaming ||
         groupPressSource.group !== group ||
         groupPressSource.readOnly !== readOnly ||
+        groupPressSource.reorderContext !== reorderContext ||
+        groupPressSource.sourceRoot !== (reorderContext?.root ?? null) ||
         groupPressSource.activeOwner !== $activeContextMenu)
     )
       cancelGroupPress();
@@ -367,7 +411,11 @@
   $effect(() => {
     if (
       menu &&
-      ($activeContextMenu !== menuOwner || menu.group !== group || menu.readOnly !== readOnly)
+      ($activeContextMenu !== menuOwner ||
+        menu.group !== group ||
+        menu.readOnly !== readOnly ||
+        menu.reorderContext !== reorderContext ||
+        menu.sourceRoot !== (reorderContext?.root ?? null))
     )
       closeMenu();
   });
@@ -380,12 +428,36 @@
       !target ||
       !ownsMenu ||
       (readOnly && !canOpenGroupProperty(id)) ||
-      !displayedMenuItems.some((item) => item.id === id && !item.disabled) ||
       target.group !== group ||
-      target.readOnly !== readOnly
+      target.readOnly !== readOnly ||
+      target.reorderContext !== reorderContext ||
+      target.sourceRoot !== (reorderContext?.root ?? null)
     )
       return;
     const uuid = target.group.uuid;
+    const movement = resolveGroupReorderAction(id);
+    if (movement) {
+      const parent = displayedMenuItems.find((item) => item.id === "rearrange");
+      if (
+        !onreorder ||
+        isBin ||
+        inRecycleBin ||
+        !target.reorderContext ||
+        !target.sourceRoot ||
+        uuid === target.sourceRoot.uuid ||
+        !target.reorderContext.available.get(uuid)?.has(movement) ||
+        !parent ||
+        parent.disabled ||
+        !parent.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      )
+        return;
+      onreorder(uuid, movement, target.sourceRoot);
+      return;
+    }
+    // Only the four fixed reorder leaves receive nested authorization.
+    // Existing mutation/property actions must remain enabled top-level leaves.
+    if (!displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
+      return;
     if (id === "add-subgroup") onaddsubgroup(uuid);
     else if (id === "rename") renaming = true;
     else if (id === "change-icon") onchangeicon(uuid);
@@ -550,6 +622,8 @@
       {onchangeicon}
       {onautotype}
       {onmeta}
+      {reorderContext}
+      {onreorder}
       {templatesGroup}
       {ontemplates}
       {ondelete}

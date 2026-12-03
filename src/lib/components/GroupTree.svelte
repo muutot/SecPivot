@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { VaultGroup } from "$lib/types/vault";
+  import type { GroupReorder, VaultGroup } from "$lib/types/vault";
   import { onDestroy, untrack } from "svelte";
   import {
     buildEntryCounts,
@@ -15,6 +15,7 @@
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
   import { createLongPressTracker } from "$lib/utils/long-press";
+  import { buildGroupReorderContext, type GroupReorderContext } from "$lib/utils/group-reorder";
   import {
     activeContextMenu,
     closeContextMenu,
@@ -45,6 +46,7 @@
     onchangeicon: (uuid: string) => void;
     onautotype?: (uuid: string) => void;
     onmeta?: (uuid: string) => void;
+    onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -79,6 +81,7 @@
     onchangeicon,
     onautotype,
     onmeta,
+    onreorder,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -127,6 +130,7 @@
   });
 
   const lang = $derived(s.general.language);
+  const reorderContext = $derived(buildGroupReorderContext(root));
 
   const componentId = $props.id();
   const rootMenuOwner = `group-root-${componentId}`;
@@ -135,6 +139,7 @@
     root: VaultGroup;
     sessionId: string | null;
     readOnly: boolean;
+    reorderContext: GroupReorderContext;
     activeOwner: string | null;
   } | null>(null);
   let rootMenu = $state.raw<{
@@ -143,6 +148,7 @@
     root: VaultGroup;
     sessionId: string | null;
     readOnly: boolean;
+    reorderContext: GroupReorderContext;
   } | null>(null);
   const rootMenuItems: ContextMenuItem[] = $derived.by(() => {
     const items: ContextMenuItem[] = [
@@ -179,13 +185,13 @@
   function openRootMenu(x: number, y: number): void {
     if (!canOpenRootMenu) return;
     onselect(null);
-    rootMenu = { x, y, root, sessionId, readOnly };
+    rootMenu = { x, y, root, sessionId, readOnly, reorderContext };
     openContextMenu(rootMenuOwner);
   }
 
   function startRootPress(event: PointerEvent): void {
     if (event.button !== 0 || !event.isPrimary || !canOpenRootMenu) return;
-    const source = { root, sessionId, readOnly, activeOwner: $activeContextMenu };
+    const source = { root, sessionId, readOnly, reorderContext, activeOwner: $activeContextMenu };
     const row = event.currentTarget as HTMLElement;
     rootPressSource = source;
     rootPress.start(event.pointerType, { x: event.clientX, y: event.clientY }, (point) => {
@@ -195,6 +201,7 @@
         source.sessionId !== sessionId ||
         source.activeOwner !== $activeContextMenu ||
         source.readOnly !== readOnly ||
+        source.reorderContext !== reorderContext ||
         !canOpenRootMenu ||
         !row.isConnected
       )
@@ -214,6 +221,7 @@
       (rootPressSource.readOnly !== readOnly ||
         !canOpenRootMenu ||
         rootPressSource.root !== root ||
+        rootPressSource.reorderContext !== reorderContext ||
         rootPressSource.sessionId !== sessionId ||
         rootPressSource.activeOwner !== $activeContextMenu)
     )
@@ -228,6 +236,7 @@
       !target ||
       !ownsMenu ||
       target.readOnly !== readOnly ||
+      target.reorderContext !== reorderContext ||
       !rootMenuItems.some((item) => item.id === id && !item.disabled) ||
       target.root !== root ||
       target.sessionId !== sessionId
@@ -244,6 +253,7 @@
       (rootMenu.readOnly !== readOnly ||
         !canOpenRootMenu ||
         rootMenu.root !== root ||
+        rootMenu.reorderContext !== reorderContext ||
         rootMenu.sessionId !== sessionId ||
         $activeContextMenu !== rootMenuOwner)
     )
@@ -495,6 +505,8 @@
         {onchangeicon}
         {onautotype}
         {onmeta}
+        {reorderContext}
+        {onreorder}
         {templatesGroup}
         {ontemplates}
         {ondelete}
