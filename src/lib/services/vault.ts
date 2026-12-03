@@ -1,5 +1,6 @@
 import { writable, get } from "svelte/store";
 import { copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
+import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
 import {
   isAndroid,
@@ -12,6 +13,7 @@ import type {
   VaultState,
   QuickFindResult,
   NativeAdvancedSearchResult,
+  DuplicatePasswordFindResult,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
   EntryListValuesResult,
@@ -185,6 +187,7 @@ interface VaultStore {
     requestId: string,
   ) => Promise<NativeAdvancedSearchResult>;
   findExpiry: (range: ExpiryFindRange, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<NativeAdvancedSearchResult>;
+  findDuplicatePasswords: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<DuplicatePasswordFindResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -1303,6 +1306,32 @@ export const vault: VaultStore = {
     const ids = copyExpiryFindIds(root, result, revision, context);
     if (!ids) throw new Error("EXPIRY_FIND_UNAVAILABLE");
     return { revision, entryIds: [...ids] };
+  },
+  async findDuplicatePasswords(revision, requestId, whenCurrent): Promise<DuplicatePasswordFindResult> {
+    if (!isTauriRuntime()
+      || !Number.isSafeInteger(revision) || revision < 0
+      || typeof requestId !== "string"
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
+      throw new Error("DUPLICATE_PASSWORD_FIND_UNAVAILABLE");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const root = original?.root;
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology && activeSessionId === sessionId
+      && get(state) === original && original?.root === root && original?.revision === revision
+      && (!whenCurrent || whenCurrent());
+    if (!original || !root || !admitted()) throw new Error("DUPLICATE_PASSWORD_FIND_STALE");
+    const context = buildDuplicatePasswordFindContext(root);
+    if (!context) throw new Error("DUPLICATE_PASSWORD_FIND_UNAVAILABLE");
+    const result = await backendInvoke<DuplicatePasswordFindResult>("find_duplicate_passwords", {
+      sessionId, revision, requestId,
+    });
+    if (!admitted()) throw new Error("DUPLICATE_PASSWORD_FIND_STALE");
+    const report = copyDuplicatePasswordFindReport(root, result, revision, context);
+    if (!report) throw new Error("DUPLICATE_PASSWORD_FIND_UNAVAILABLE");
+    return { revision, groups: report.groups.map((group) => [...group]) };
   },
   async cancelAdvancedSearch(requestId): Promise<void> {
     if (isTauriRuntime()) await backendInvoke("cancel_advanced_search", { requestId });

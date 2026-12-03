@@ -15,6 +15,12 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
+/** Native read-only duplicate groups contain no password values or hashes. */
+export interface DuplicatePasswordFindResult {
+  revision: number;
+  groups: string[][];
+}
+
 export interface GroupDuplicationResult {
   uuid: string;
   entryCount: number;

@@ -65,6 +65,7 @@
   import { buildBrowserEntryParentNavigationContext, planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
+  import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import { formatLocalDateTime } from "$lib/utils/date";
   import { EXPIRY_FIND_ACTIONS, buildBrowserExpiryFindContext, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
@@ -282,8 +283,10 @@
     filterCurrent: () => boolean;
   };
   type EntryReportView = ExpiryFindSource & {
-    report: EntryMetadataReport;
+    report: EntryMetadataReport | DuplicatePasswordReport;
     columnState: { width: number };
+    requestId?: string;
+    status?: { pending: boolean; error: boolean };
   };
   let entryReportView = $state.raw<EntryReportView | null>(null);
   let expiryView = $state.raw<ExpiryFindView | null>(null);
@@ -400,6 +403,9 @@
   );
   const entryMetadataFindContext = $derived(
     currentVault ? buildEntryMetadataFindContext(currentVault.root) : null,
+  );
+  const duplicatePasswordFindContext = $derived(
+    isTauriRuntime() && currentVault ? buildDuplicatePasswordFindContext(currentVault.root) : null,
   );
   const expiryFindContext = $derived(
     currentVault
@@ -1059,7 +1065,11 @@
       && !search.trim() && !advancedQuery && !tagView && !expiryView,
   );
   $effect(() => {
-    if (entryReportView && !entryReportViewCurrent) entryReportView = null;
+    const owner = entryReportView;
+    if (owner && !entryReportViewCurrent) entryReportView = null;
+    return () => {
+      if (owner?.requestId) void vault.cancelAdvancedSearch(owner.requestId).catch(() => undefined);
+    };
   });
 
   const reportEntries = $derived.by(() => {
@@ -1336,7 +1346,8 @@
    *  live in the extracted service; see `columns.svelte.ts`. */
   const columns = useEntryColumns(() => allEntries);
   const reportColumn = $derived(entryReportViewCurrent && entryReportView
-    ? (entryReportView.report.kind === "lastModified" ? "modified" : "size") : null);
+    ? (entryReportView.report.kind === "lastModified" ? "modified"
+      : entryReportView.report.kind === "large" ? "size" : null) : null);
   const tableColumns = $derived.by((): EntryTableColumn[] => {
     if (!reportColumn || columns.visibleCols.some((column) => column.id === reportColumn))
       return columns.visibleCols;
@@ -1469,9 +1480,14 @@
     return out;
   });
 
-  const displayRowsBuilt = $derived(
-    buildDisplayRows(sortedEntries, treeIndex, entryListGrouped, true),
-  );
+  const displayRowsBuilt = $derived.by(() => {
+    const report = entryReportViewCurrent ? entryReportView?.report : null;
+    if (report?.kind === "duplicates") return buildDuplicatePasswordDisplayRows(
+      report, sortedEntries, (number, count) =>
+        t(settings.general.language, "duplicatePasswordFind.group", { number, count }),
+    );
+    return buildDisplayRows(sortedEntries, treeIndex, entryListGrouped, true);
+  });
   const displayRows = $derived(displayRowsBuilt.rows);
   /** Entry-only total counted inside the single display-rows build pass. */
   const displayEntryCount = $derived(displayRowsBuilt.entryCount);
@@ -5031,6 +5047,8 @@
         && !!entryMetadataFindContext?.lastModified,
       canFindLargeEntries: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!entryMetadataFindContext?.large,
+      canFindDuplicatePasswords: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
+        && !!duplicatePasswordFindContext,
       selectedEntryReport: entryReportViewCurrent ? entryReportView?.report.kind ?? null : null,
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
@@ -5666,6 +5684,53 @@
     }
   }
 
+  async function applyDuplicatePasswordFind(target: ExpiryFindTarget): Promise<void> {
+    const context = duplicatePasswordFindContext;
+    if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
+      || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    search = "";
+    advancedQuery = null;
+    tagView = null;
+    expiryView = null;
+    entryReportView = null;
+    browseGroup = null;
+    selectedGroup = null;
+    selection.selectedEntry = null;
+    selection.selectedUuids = new Set();
+    selection.selectionAnchor = null;
+    let report = $state.raw<DuplicatePasswordReport>({ kind: "duplicates",
+      groups: [], entryIds: new Set(), rank: new Map() });
+    const status = $state({ pending: true, error: false });
+    const owner: EntryReportView = {
+      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
+      sourceCurrent: target.sourceCurrent, requestId: crypto.randomUUID(),
+      get report() { return report; }, columnState: { width: 110 }, status,
+    };
+    entryReportView = owner;
+    const generation = ++searchFocusGeneration;
+    const current = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
+      && !search.trim() && !advancedQuery && !tagView && !expiryView;
+    try {
+      const result = await vault.callInSession(owner.view.sessionId, () =>
+        vault.findDuplicatePasswords(owner.revision, owner.requestId!, current));
+      if (!current()) return;
+      const copied = copyDuplicatePasswordFindReport(owner.root, result, owner.revision, context);
+      if (!copied) throw new Error("DUPLICATE_PASSWORD_FIND_UNAVAILABLE");
+      report = copied;
+      status.pending = false;
+      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
+        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
+        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      await tick();
+      if (focusCurrent()) resultTable?.focusResults(focusCurrent);
+    } catch {
+      if (!current()) return;
+      status.pending = false;
+      status.error = true;
+      flash(t(settings.general.language, "duplicatePasswordFind.failed"), "error");
+    }
+  }
+
   function entryDatabaseOrderTargetCurrent(target: EntryDatabaseOrderTarget | null): boolean {
     return (
       !entryDatabaseOrderDisposed &&
@@ -5688,6 +5753,20 @@
     locateTarget?: EntryParentNavigationTarget | null,
     expiryTarget?: ExpiryFindTarget | null,
   ): void {
+    if (id === "find-duplicate-passwords") {
+      if (!expiryTarget || !duplicatePasswordFindContext
+        || duplicatePasswordFindContext.root !== expiryTarget.root
+        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
+      const parents = buildToolbarMenuItems({ locale: settings.general.language,
+        detailVisible: layout.detailVisible, busy, canSearch: true,
+        canFindDuplicatePasswords: isTauriRuntime() && !!duplicatePasswordFindContext })
+        .filter((item) => item.id === "search");
+      if (parents.length !== 1 || parents[0].disabled) return;
+      const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      void applyDuplicatePasswordFind(expiryTarget);
+      return;
+    }
     const reportKind = resolveEntryMetadataFindAction(id);
     if (reportKind) {
       if (!expiryTarget || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
@@ -5859,7 +5938,10 @@
         toolbarMenuOpen={toolbarMenu !== null}
         advancedFilterActive={advancedQuery !== null}
         tagFilterLabel={entryReportViewCurrent && entryReportView
-          ? t(settings.general.language, ENTRY_METADATA_FIND_ACTIONS.find(
+          ? entryReportView.report.kind === "duplicates"
+          ? t(settings.general.language, entryReportView.status?.pending
+              ? "duplicatePasswordFind.pending" : "duplicatePasswordFind.title")
+          : t(settings.general.language, ENTRY_METADATA_FIND_ACTIONS.find(
               (action) => action.kind === entryReportView?.report.kind)!.label)
           : expiryViewCurrent && expiryView
           ? t(settings.general.language, expiryView.status.pending ? "expiryFind.pending"
@@ -5988,14 +6070,15 @@
             entryCount={displayEntryCount}
             visibleCols={tableColumns}
             entryGridCols={tableGridCols}
-            sortCol={reportColumn ?? (databaseOrder ? null : sortCol)}
+            sortCol={reportColumn ?? (databaseOrder || entryReportView ? null : sortCol)}
             sortDir={reportColumn ? "desc" : sortDir}
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
             searchActive={Boolean(search || advancedQuery || tagView || expiryView || entryReportView)}
             searchPending={quickFindState.pending || nativeAdvancedState.pending
-              || Boolean(expiryViewCurrent && expiryView?.status.pending)}
+              || Boolean(expiryViewCurrent && expiryView?.status.pending)
+              || Boolean(entryReportViewCurrent && entryReportView?.status?.pending)}
             mobileColumns={Boolean(reportColumn) || settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
             zebra={settings.general.alternatingRowColors}
