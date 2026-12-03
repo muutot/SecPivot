@@ -64,7 +64,7 @@ function pageFixture(searches = [profile("Work 2"), profile("Work 10")]) {
     context = {
       exports: {},
       settings: { general: { savedSearches: searches } },
-      currentVault: { revision: 7 },
+      currentVault: { revision: 7, root: { uuid: "synthetic-root", children: [], entries: [] } },
       busy: false,
       $fileReloadApplying: false,
       isVaultClosePending: () => false,

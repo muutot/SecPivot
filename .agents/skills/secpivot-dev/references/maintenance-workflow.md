@@ -558,6 +558,13 @@ bytes and later entry-accessor edits are preserved. Original RED stays immutable
 and the sole verifier owns affected continuation. See src-tauri/vendor/KEEPASS_PATCH.md;
 static whitespace/hash review does not establish product or full-gate acceptance.
 
+Frozen245–256 old frontend fixtures retain complete current production bodies
+and every original assertion. Supply groupDuplicationDraft to Escape/shortcut
+contexts, synthetic root.uuid to search-profile contexts and actual new group
+helper/derived dependencies with source-bound context identity. Preserve the
+original22 fixture failures and separate strict subtree ABA failure; delegate
+affected continuation. See docs/GROUP-BATCH-FRONTEND-FIXTURE-REPAIR.md.
+
 Frozen245–256 native acceptance adds the complete group_batch_245_256_tests.rs
 through entry_duplication_tests.rs. Its E0716 fixture correction binds the parent
 GroupMut before borrowing add_group, preserving every complete call and assertion.

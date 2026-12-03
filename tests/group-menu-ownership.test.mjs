@@ -8,6 +8,8 @@ import ts from "typescript";
 
 register("./helpers/lib-alias-loader.mjs", import.meta.url);
 const reorder = await import("../src/lib/utils/group-reorder.ts");
+const expansion = await import("../src/lib/utils/group-expansion.ts");
+const groupSearch = await import("../src/lib/utils/group-search-menu.ts");
 
 const read = (name) => readFileSync(new URL(`../src/lib/${name}`, import.meta.url), "utf8");
 const transpile = (source) =>
@@ -29,7 +31,15 @@ function fixture() {
     const script = source.match(/<script lang="ts">([\s\S]*?)<\/script>/)[1];
     const ast = ts.createSourceFile("group.ts", script, ts.ScriptTarget.Latest, true);
     const names = root
-      ? ["closeRootMenu", "openRootMenu", "startRootPress", "cancelRootPress", "rootMenuAction"]
+      ? [
+          "closeRootMenu",
+          "openRootMenu",
+          "startRootPress",
+          "cancelRootPress",
+          "rootMenuAction",
+          "canOpenRootSearch",
+          "applySubtreeExpansion",
+        ]
       : [
           "openMenuAt",
           "startGroupPress",
@@ -40,6 +50,8 @@ function fixture() {
           "handleMenuAction",
           "handleRowClick",
           "canOpenGroupProperty",
+          "canOpenGroupExpansion",
+          "canOpenGroupSearch",
         ];
     const functions = names.map((name) => {
       const node = ast.statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === name);
@@ -94,9 +106,15 @@ function fixture() {
     };
     const context = {
       ...reorder,
+      ...expansion,
+      ...groupSearch,
       root: root ? { uuid: "same", children: [], entries: [] } : nodeRoot,
       group,
       reorderContext: root ? null : reorder.buildGroupReorderContext(nodeRoot),
+      expansionContext: root ? null : expansion.buildGroupExpansionContext(nodeRoot),
+      searchContext: root ? null : groupSearch.buildGroupSearchContext(nodeRoot, [], "en", true),
+      searchProfiles: [],
+      isTauriRuntime: () => true,
       sessionId: "session-a",
       readOnly: false,
       allowReadOnlyProperties: false,
@@ -124,6 +142,11 @@ function fixture() {
       onrestore: (value) => actions.push(["restore", value]),
       onemptybin: () => actions.push(["empty"]),
       onreorder: (...value) => actions.push(["reorder", ...value]),
+      onpreviousparent: undefined,
+      onduplicate: undefined,
+      onsort: undefined,
+      onsearch: undefined,
+      onexpand: undefined,
       $effect: (callback) => guards.push(callback),
       onDestroy: (callback) => cleanup.push(callback),
       setTimeout: (callback) => {
@@ -137,16 +160,35 @@ function fixture() {
       context.$activeContextMenu = value;
     });
     const prefix = root
-      ? "let rootMenu = null, rootPressSource = null; const rootPress = createLongPressTracker();"
+      ? "let rootMenu = null, rootPressSource = null, disposed = false, subtreeExpansionRequest = 0; let expanded = new Set([root.uuid]); const rootPress = createLongPressTracker();"
       : "let menu = null, groupPressSource = null; const groupPress = createLongPressTracker();";
     const expose = root
       ? "globalThis.peek = () => rootMenu; globalThis.press = rootPress; globalThis.owner = rootMenuOwner;"
       : "globalThis.peek = () => menu; globalThis.press = groupPress; globalThis.owner = menuOwner;";
     let inline = "";
     const derivedNames = root
-      ? ["reorderContext", "rootMenuItems", "canOpenRootMenu"]
-      : ["isRoot", "reorderMenuItems", "menuItems", "displayedMenuItems"];
-    let cachedRoot, cachedReorderContext;
+      ? [
+          "reorderContext",
+          "expansionContext",
+          "searchContext",
+          "canExpandRootSubtree",
+          "rootExpansionMenuItems",
+          "rootSortMenuItems",
+          "rootSearchMenuItems",
+          "rootMenuItems",
+          "canOpenRootMenu",
+        ]
+      : [
+          "isRoot",
+          "reorderMenuItems",
+          "sortMenuItems",
+          "canExpandSubtree",
+          "expansionMenuItems",
+          "searchMenuItems",
+          "menuItems",
+          "displayedMenuItems",
+        ];
+    const capturedContexts = new Map();
     for (const name of derivedNames) {
       const declarations = ast.statements
         .filter(ts.isVariableStatement)
@@ -156,15 +198,23 @@ function fixture() {
       inline += `\nglobalThis.derive_${name} = () => (${declaration.initializer.getText(ast)});`;
       Object.defineProperty(context, name, {
         configurable: true,
+        enumerable: true,
         get: () => {
-          if (name !== "reorderContext") return context[`derive_${name}`]();
+          if (!["reorderContext", "expansionContext", "searchContext"].includes(name))
+            return context[`derive_${name}`]();
           // Match Svelte's source-bound derived identity, without rebuilding it
           // on every ordinary getter read during menu/hold admission.
-          if (cachedRoot !== context.root) {
-            cachedRoot = context.root;
-            cachedReorderContext = context[`derive_${name}`]();
+          const inputs =
+            name === "searchContext"
+              ? [context.root, context.searchProfiles, context.lang, context.isTauriRuntime()]
+              : [context.root];
+          const captured = capturedContexts.get(name);
+          if (!captured || inputs.some((value, index) => value !== captured.inputs[index])) {
+            const value = context[`derive_${name}`]();
+            capturedContexts.set(name, { inputs, value });
+            return value;
           }
-          return cachedReorderContext;
+          return captured.value;
         },
       });
     }

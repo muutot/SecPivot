@@ -55,6 +55,7 @@ const surfaces = [
   "reportOpen",
   "confirmState",
   "duplicationDraft",
+  "groupDuplicationDraft",
   "entryTagDraft",
   "pendingEntryTagTarget",
   "pendingEntryQuickEditTarget",
