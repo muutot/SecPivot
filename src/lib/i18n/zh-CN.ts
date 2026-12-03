@@ -335,6 +335,7 @@ export const zhCN = {
   "menu.hideDetail": "隐藏详情面板",
   "menu.showDetail": "显示详情面板",
   "menu.view": "视图",
+  "menu.databaseOrder": "按数据库顺序显示",
   "menu.showSubgroupEntries": "显示子分组条目",
   "settings.showEntriesOfSubGroups": "显示子分组条目",
   "settings.showEntriesOfSubGroupsDesc":

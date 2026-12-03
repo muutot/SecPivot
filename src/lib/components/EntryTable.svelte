@@ -64,7 +64,7 @@
     entryCount: number;
     visibleCols: EntryTableColumn[];
     entryGridCols: string;
-    sortCol: string;
+    sortCol: string | null;
     sortDir: "asc" | "desc";
     selectedUuids: Set<string>;
     showDescriptions: boolean;

@@ -1196,10 +1196,24 @@
   type SortCol = string;
   let sortCol = $state<SortCol>("title");
   let sortDir = $state<"asc" | "desc">("asc");
+  let databaseOrder = $state(false);
+  let entryDatabaseOrderDisposed = false;
+  onDestroy(() => {
+    entryDatabaseOrderDisposed = true;
+  });
+  type EntryDatabaseOrderTarget = {
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    root: VaultGroup;
+    enabled: boolean;
+    sourceCurrent: () => boolean;
+  };
   /** Column visibility/width/order, grid template, sort keys and cell text
    *  live in the extracted service; see `columns.svelte.ts`. */
   const columns = useEntryColumns(() => allEntries);
   const sortedEntries = $derived.by(() => {
+    // The filter retains group traversal and each group's stored entry order.
+    if (databaseOrder) return filteredEntries;
     const dir = sortDir === "asc" ? 1 : -1;
     const col = sortCol;
     if (filteredEntries.length === 0) return [];
@@ -1338,11 +1352,14 @@
   });
 
   function cycleSort(col: SortCol): void {
-    if (sortCol === col) {
-      sortDir = sortDir === "asc" ? "desc" : "asc";
-    } else {
+    if (databaseOrder || sortCol !== col) {
+      databaseOrder = false;
       sortCol = col;
       sortDir = "asc";
+    } else if (sortDir === "asc") {
+      sortDir = "desc";
+    } else {
+      databaseOrder = true;
     }
   }
 
@@ -4219,7 +4236,11 @@
     sourceCurrent: () => boolean;
   } | null>(null);
   let blankMenu = $state<{ x: number; y: number } | null>(null);
-  let toolbarMenu = $state<{ x: number; y: number } | null>(null);
+  let toolbarMenu = $state<{
+    x: number;
+    y: number;
+    orderTarget: EntryDatabaseOrderTarget | null;
+  } | null>(null);
 
   function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint): void {
     event.preventDefault();
@@ -4269,7 +4290,20 @@
     entryMenu = null;
     blankMenu = null;
     const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
-    toolbarMenu = { x: rect.left, y: rect.bottom + 4 };
+    const view = sessionView.capture();
+    const source = vault.get();
+    const root = currentVault?.root;
+    toolbarMenu = {
+      x: rect.left,
+      y: rect.bottom + 4,
+      orderTarget: view && root ? {
+        view,
+        epoch: vault.getSessionEpoch(view.sessionId),
+        root,
+        enabled: databaseOrder,
+        sourceCurrent: () => vault.get() === source && currentVault?.root === root,
+      } : null,
+    };
     openContextMenu("page");
   }
 
@@ -4327,6 +4361,8 @@
       detailVisible: layout.detailVisible,
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
+      databaseOrder,
+      canSetEntryOrder: entryDatabaseOrderTargetCurrent(toolbarMenu?.orderTarget ?? null),
       hidePasswordsMain: settings.security.hidePasswordsMain,
       canShowPasswords:
         Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
@@ -4773,7 +4809,19 @@
     return true;
   }
 
-  function handleToolbarMenuAction(id: string): void {
+  function entryDatabaseOrderTargetCurrent(target: EntryDatabaseOrderTarget | null): boolean {
+    return !entryDatabaseOrderDisposed && !!target && sessionView.isCurrent(target.view)
+      && vault.getSessionEpoch(target.view.sessionId) === target.epoch
+      && currentVault?.root === target.root && target.sourceCurrent()
+      && databaseOrder === target.enabled && !busy && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function handleToolbarMenuAction(id: string, orderTarget?: EntryDatabaseOrderTarget | null): void {
+    if (id === "toggle-database-order") {
+      if (entryDatabaseOrderTargetCurrent(orderTarget ?? null)) databaseOrder = !orderTarget!.enabled;
+      return;
+    }
     if (handleSearchMenuAction(id)) return;
     if (id === "save-as") void handleSaveAs();
     else if (id === "custom-icons") openStandaloneCustomIcons();
@@ -5003,7 +5051,7 @@
             entryCount={displayEntryCount}
             visibleCols={columns.visibleCols}
             entryGridCols={columns.entryGridCols}
-            {sortCol}
+            sortCol={databaseOrder ? null : sortCol}
             {sortDir}
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
@@ -5705,9 +5753,10 @@
       closeContextMenu("page");
     }}
     onaction={(id) => {
+      const menu = toolbarMenu;
       toolbarMenu = null;
       closeContextMenu("page");
-      handleToolbarMenuAction(id);
+      handleToolbarMenuAction(id, menu?.orderTarget);
     }}
   />
 {/if}
