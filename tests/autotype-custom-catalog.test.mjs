@@ -103,7 +103,7 @@ test("custom catalog admits one MiB of unique names and suppresses the entire ca
   assert.equal(api.buildAutoTypeCustomFieldInsertions([...names, names[0]]).length, 256);
 });
 
-test("final catalog fixes fifteen categories and all eight literal symbols with exact native escapes", () => {
+test("final catalog fixes sixteen categories and all eight literal symbols with exact native escapes", () => {
   assert.deepEqual(api.AUTO_TYPE_SEQUENCE_CATEGORIES, [
     "fields",
     "identity",
@@ -114,6 +114,7 @@ test("final catalog fixes fifteen categories and all eight literal symbols with 
     "paths",
     "otp",
     "selection",
+    "transforms",
     "keys",
     "function",
     "numpad",
@@ -132,10 +133,21 @@ test("final catalog fixes fifteen categories and all eight literal symbols with 
     symbols.map((symbol, index) => [symbol, escapes[index], "none"]),
   );
   const fixed = api.AUTO_TYPE_SEQUENCE_INSERTIONS;
-  assert.equal(fixed.length, 156);
+  assert.equal(fixed.length, 157);
   assert.equal(new Set(fixed.map((item) => item.id)).size, fixed.length);
   assert.equal(fixed.filter((item) => item.parameterKind === "repeat").length, 100);
-  assert.equal(fixed.filter((item) => item.parameterKind === "none").length, 54);
+  assert.equal(fixed.filter((item) => item.parameterKind === "none").length, 55);
+  assert.deepEqual(
+    fixed.filter((item) => item.category === "transforms"),
+    [
+      {
+        id: "T-CONV",
+        category: "transforms",
+        parameterKind: "none",
+        sequence: "{T-CONV:/{USERNAME}/u/}",
+      },
+    ],
+  );
 });
 
 test("CLEARFIELD and both modern PICKCHARS examples are exact parameterless fixed tokens", () => {

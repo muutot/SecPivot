@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { register } from "node:module";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { writable } from "svelte/store";
 import ts from "typescript";
+
+register("./helpers/lib-alias-loader.mjs", import.meta.url);
+const reorder = await import("../src/lib/utils/group-reorder.ts");
 
 const read = (name) => readFileSync(new URL(`../src/lib/${name}`, import.meta.url), "utf8");
 const transpile = (source) =>
@@ -78,9 +82,21 @@ function fixture() {
         return { left: 17, bottom: 29 };
       }
     }
+    const group = { uuid: "same", parentUuid: "root", children: [], entries: [] };
+    const nodeRoot = {
+      uuid: "root",
+      children: [
+        { uuid: "first", parentUuid: "root", children: [], entries: [] },
+        group,
+        { uuid: "last", parentUuid: "root", children: [], entries: [] },
+      ],
+      entries: [],
+    };
     const context = {
-      root: { uuid: "same" },
-      group: { uuid: "same" },
+      ...reorder,
+      root: root ? { uuid: "same", children: [], entries: [] } : nodeRoot,
+      group,
+      reorderContext: root ? null : reorder.buildGroupReorderContext(nodeRoot),
       sessionId: "session-a",
       readOnly: false,
       allowReadOnlyProperties: false,
@@ -92,6 +108,7 @@ function fixture() {
       $derived: Object.assign((value) => value, { by: (callback) => callback() }),
       renaming: false,
       hasChildren: false,
+      count: 0,
       componentId: `fixture-${++nextId}`,
       $activeContextMenu: null,
       openContextMenu: shared.openContextMenu,
@@ -106,6 +123,7 @@ function fixture() {
       ondelete: (...value) => actions.push(["delete", ...value]),
       onrestore: (value) => actions.push(["restore", value]),
       onemptybin: () => actions.push(["empty"]),
+      onreorder: (...value) => actions.push(["reorder", ...value]),
       $effect: (callback) => guards.push(callback),
       onDestroy: (callback) => cleanup.push(callback),
       setTimeout: (callback) => {
@@ -126,8 +144,9 @@ function fixture() {
       : "globalThis.peek = () => menu; globalThis.press = groupPress; globalThis.owner = menuOwner;";
     let inline = "";
     const derivedNames = root
-      ? ["rootMenuItems", "canOpenRootMenu"]
-      : ["menuItems", "displayedMenuItems"];
+      ? ["reorderContext", "rootMenuItems", "canOpenRootMenu"]
+      : ["isRoot", "reorderMenuItems", "menuItems", "displayedMenuItems"];
+    let cachedRoot, cachedReorderContext;
     for (const name of derivedNames) {
       const declarations = ast.statements
         .filter(ts.isVariableStatement)
@@ -135,7 +154,19 @@ function fixture() {
       const declaration = declarations.find((n) => n.name.getText(ast) === name);
       assert(declaration?.initializer, name);
       inline += `\nglobalThis.derive_${name} = () => (${declaration.initializer.getText(ast)});`;
-      Object.defineProperty(context, name, { get: () => context[`derive_${name}`]() });
+      Object.defineProperty(context, name, {
+        configurable: true,
+        get: () => {
+          if (name !== "reorderContext") return context[`derive_${name}`]();
+          // Match Svelte's source-bound derived identity, without rebuilding it
+          // on every ordinary getter read during menu/hold admission.
+          if (cachedRoot !== context.root) {
+            cachedRoot = context.root;
+            cachedReorderContext = context[`derive_${name}`]();
+          }
+          return cachedReorderContext;
+        },
+      });
     }
     if (root)
       for (const [event, name] of [
@@ -237,7 +268,8 @@ test("dispatch refuses same-UUID source replacement, session replacement and rea
       const f = fixture(),
         c = f.component(kind);
       c.open();
-      if (change === "source") c.context[kind === "root" ? "root" : "group"] = { uuid: "same" };
+      if (change === "source")
+        c.context[kind === "root" ? "root" : "group"] = { uuid: "same", children: [], entries: [] };
       if (change === "session") c.context.sessionId = "session-b";
       if (change === "readonly") c.context.readOnly = true;
       c.action("meta");
@@ -285,11 +317,24 @@ test("captured holds retire on source, owner, session, readonly, rename, disconn
   for (const kind of ["root", "node"])
     for (const change of kind === "root"
       ? ["source", "owner", "session", "readonly", "disconnect", "destroy"]
-      : ["source", "owner", "readonly", "rename", "disconnect", "destroy"]) {
+      : [
+          "source",
+          "reorder-context",
+          "reorder-root",
+          "owner",
+          "readonly",
+          "rename",
+          "disconnect",
+          "destroy",
+        ]) {
       const f = fixture(),
         c = f.component(kind);
       c.start();
-      if (change === "source") c.context[kind === "root" ? "root" : "group"] = { uuid: "same" };
+      if (change === "source")
+        c.context[kind === "root" ? "root" : "group"] = { uuid: "same", children: [], entries: [] };
+      if (change === "reorder-context")
+        c.context.reorderContext = reorder.buildGroupReorderContext(c.context.root);
+      if (change === "reorder-root") c.context.reorderContext.root = { ...c.context.root };
       if (change === "owner") f.shared.openContextMenu("foreign");
       if (change === "session") c.context.sessionId = "session-b";
       if (change === "readonly") c.context.readOnly = true;
@@ -387,4 +432,129 @@ test("native readonly root and normal menus allow exact property inspection whil
       assert.deepEqual(c.actions, [[action, "same"]]);
       c.dispose();
     }
+});
+
+test("only the four enabled reorder leaves dispatch once with the captured complete source root", () => {
+  for (const movement of ["top", "up", "down", "bottom"]) {
+    const c = fixture().component("node");
+    const sourceRoot = c.context.reorderContext.root;
+    const parent = c.context.displayedMenuItems.find((item) => item.id === "rearrange");
+    assert(parent && !parent.disabled);
+    assert(parent.children.some((item) => item.id === `reorder-${movement}` && !item.disabled));
+    c.open();
+    c.action(`reorder-${movement}`);
+    c.action(`reorder-${movement}`);
+    assert.deepEqual(c.actions, [["reorder", "same", movement, sourceRoot]]);
+    assert.equal(c.actions[0][3], sourceRoot);
+    assert.equal(c.context.peek(), null);
+    c.dispose();
+  }
+});
+
+test("nested mutation or property IDs never inherit reorder leaf authorization", () => {
+  for (const kind of ["root", "node"])
+    for (const id of [
+      "change-icon",
+      "meta",
+      "autotype",
+      "delete",
+      "delete-permanently",
+      "empty-bin",
+      "restore",
+      "add-subgroup",
+      "templates",
+      "rename",
+    ]) {
+      const c = fixture().component(kind);
+      Object.defineProperty(c.context, kind === "root" ? "rootMenuItems" : "displayedMenuItems", {
+        get: () => [{ id: "rearrange", children: [{ id, disabled: false }], disabled: false }],
+      });
+      c.open();
+      c.action(id);
+      c.action(id);
+      assert.deepEqual(c.actions, [], `${kind}/${id}`);
+      assert.equal(c.context.renaming, false);
+      assert.equal(c.context.peek(), null);
+      c.dispose();
+    }
+});
+
+test("reorder refuses forged IDs unavailable leaves replaced sources and disabled menu ownership", () => {
+  for (const id of ["rearrange", "top", "reorder-delete", "reorder-top-extra", "reorder-UP"]) {
+    const c = fixture().component("node");
+    c.open();
+    c.action(id);
+    assert.deepEqual(c.actions, [], id);
+    c.dispose();
+  }
+  for (const change of [
+    "context",
+    "source-root",
+    "owner",
+    "readonly",
+    "callback",
+    "boundary",
+    "root",
+    "bin",
+    "inside-bin",
+    "parent-disabled",
+    "leaf-disabled",
+    "leaf-nested",
+    "parent-missing",
+  ]) {
+    const f = fixture(),
+      c = f.component("node");
+    if (change === "boundary") {
+      c.context.root.children = [c.context.group];
+      c.context.reorderContext = reorder.buildGroupReorderContext(c.context.root);
+    }
+    if (change === "root") c.context.group = c.context.reorderContext.root;
+    if (change === "bin") {
+      c.context.group.isRecycleBin = true;
+      c.context.isBin = true;
+      c.context.reorderContext = reorder.buildGroupReorderContext(c.context.root);
+    }
+    if (change === "inside-bin") c.context.inRecycleBin = true;
+    c.open();
+    if (change === "context")
+      c.context.reorderContext = reorder.buildGroupReorderContext(c.context.root);
+    if (change === "source-root") c.context.reorderContext.root = { ...c.context.root };
+    if (change === "owner") f.shared.openContextMenu("foreign");
+    if (change === "readonly") c.context.readOnly = true;
+    if (change === "callback") c.context.onreorder = undefined;
+    if (change.startsWith("parent-") || change.startsWith("leaf-")) {
+      const items = c.context.displayedMenuItems;
+      const replaced = items.flatMap((item) => {
+        if (item.id !== "rearrange") return [item];
+        if (change === "parent-missing") return [];
+        return [
+          {
+            ...item,
+            disabled: change === "parent-disabled" || item.disabled,
+            children: item.children.map((leaf) => {
+              if (leaf.id !== "reorder-up") return leaf;
+              return {
+                ...leaf,
+                disabled: change === "leaf-disabled" || leaf.disabled,
+                ...(change === "leaf-nested" ? { children: [{ id: "delete", disabled: false }] } : {}),
+              };
+            }),
+          },
+        ];
+      });
+      Object.defineProperty(c.context, "displayedMenuItems", { get: () => replaced });
+    }
+    c.action("reorder-up");
+    c.action("reorder-up");
+    assert.deepEqual(c.actions, [], change);
+    assert.equal(c.context.peek(), null);
+    c.dispose();
+  }
+  for (const movement of ["top", "up", "down", "bottom"]) {
+    const c = fixture().component("root");
+    c.open();
+    c.action(`reorder-${movement}`);
+    assert.deepEqual(c.actions, []);
+    c.dispose();
+  }
 });

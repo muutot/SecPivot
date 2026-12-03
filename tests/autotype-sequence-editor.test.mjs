@@ -42,6 +42,8 @@ function editorFixture(value = "A🙂B") {
     parameterDraft: "1",
     modifierMask: 0,
     modifierCursor: "control",
+    transformSourceId: "USERNAME",
+    transformId: "u",
     recipeId: literal.AUTO_TYPE_SEQUENCE_RECIPES[0].id,
     suggestionIndex: 0,
     suggestions: [" \t ", "{HMACOTP}"],
@@ -61,6 +63,10 @@ function editorFixture(value = "A🙂B") {
     },
     tokens: {
       get: () => c.insertionCatalog.filter((t) => t.category === c.category),
+    },
+    transformSources: {
+      get: () =>
+        c.insertionCatalog.filter((t) => t.category === "fields" || t.category === "customFields"),
     },
     selectedToken: { get: () => c.tokens.find((t) => t.id === c.tokenId) ?? c.tokens[0] },
     insertionPreview: {
