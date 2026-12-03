@@ -4,8 +4,10 @@ The sequence editor's single insertion panel now exposes one parameter for the
 selected token. Special/function/numeric-keypad keys use repetitions from zero
 through 4096, initially one. Timing tokens use milliseconds from zero through
 2147483647; choosing DELAY 1000 starts at 1000 and choosing DELAY=200 starts at
-200. Selecting a token restores its initial parameter. Field tokens have no
-parameter control and call the fixed-catalog builder with undefined.
+200. Selecting a token restores its initial parameter. Value tokens have no
+parameter control and call the fixed-catalog builder with undefined. The current
+catalog's parameterKind declares none, repeat or milliseconds; the UI uses that
+contract independently of the category name.
 
 Parameter input uses the shared compact TextField as a text field, preserving
 the original string rather than browser number normalization. Only nonempty
@@ -18,7 +20,7 @@ mode, captured inheritance or dormant custom draft.
 
 A labelled readonly monospace TextField previews the complete generated literal.
 buildAutoTypeSequenceInsertion validates the fixed catalog identifier and the
-category's parameter contract. Count one retains the ordinary {KEY}; other
+token's parameterKind contract. Count one retains the ordinary {KEY}; other
 counts, including zero, use {KEY N}. Timing preserves the chosen {DELAY N} or
 {DELAY=N} form. Invalid input produces a generic translated error, an empty
 preview and a disabled Insert button. Main draft Apply remains governed only
@@ -35,8 +37,8 @@ Cancel and inherited/custom mode behavior retain their existing draft contract.
 The two existing category/token selectors remain above the parameter/preview
 row. Both rows use the existing two-column minmax-zero grid and ten-pixel gap;
 field labels use six-pixel spacing. Below the existing 480px breakpoint each
-row becomes a single column. Field-token previews occupy the full row at all
-widths. One concise category hint follows the row; there is no all-token table
+row becomes a single column. Value-token previews occupy the full row at all
+widths. One concise parameter hint follows the row; there is no all-token table
 or extra modal. Shared TextField/Button, note/error tokens and wrapping action
 rows retain their established chrome and typography. No theme token, palette,
 control metric or child-internal CSS is introduced. ModalShell owns scrolling,
@@ -51,7 +53,7 @@ The sole verifier must exercise the assembled 223–225 sources, including:
 - Empty, decimal, exponent, signs, whitespace, Unicode digits, unsafe integer
   and both range-overflow inputs remain visible, disable insertion and preserve
   main-draft Apply; leading-zero text is preserved.
-- Switching categories/tokens restores defaults and removes field parameters;
+- Switching categories/tokens restores defaults and removes value parameters;
   inheritance/custom, existing recipes/suggestions and Cancel remain intact.
 - Replacement of a real selection, repeated insertion, busy/disconnected/source
   focus changes and superseded requests retain prior ownership/caret guards.

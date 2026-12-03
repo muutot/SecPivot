@@ -1,3 +1,9 @@
+Auto-Type226 theme gate (development, unverified): grouped value placeholders
+reuse the existing category/token Select controls and full-width shared literal
+preview. ParameterKind determines optional numeric controls; OTP adds one shared
+note. No CSS/token/metric change; the480px stacking remains. See
+docs/AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md; visual acceptance is delegated.
+
 Auto-Type225 theme gate (development, unverified): insertion parameters and a
 readonly literal preview use shared compact TextFields in the existing two-column
 minmax0 grid, with10px/6px gaps and single-column stacking below480px. Fields

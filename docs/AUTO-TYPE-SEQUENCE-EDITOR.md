@@ -18,6 +18,10 @@ official keys plus CLEAR/F1–F24, keypad keys and the existing two delay comman
 Development224 adds a fixed-ID parameter builder for bounded special-key counts
 and the two distinct delay commands; see AUTO-TYPE-SEQUENCE-PARAMETERS.md. It
 builds literal configuration without coercing invalid numeric values.
+Development226 expands the fixed value catalog to43 already implemented entry,
+identity, group, local/UTC date, URL, path and OTP placeholders, using compact
+categories and parameterKind metadata. It does not add native resolution or
+expose resolved values; see AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md.
 The common-sequence catalog reuses the eight existing advanced Auto-Type recipes
 and their bilingual labels. It contains no entry-derived values. The bilingual
 editor copy distinguishes applying a draft from execution and explains platform

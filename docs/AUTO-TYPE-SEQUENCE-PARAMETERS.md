@@ -1,7 +1,7 @@
 # Auto-Type insertion parameters (development224, unverified)
 
 buildAutoTypeSequenceInsertion(id, parameter?) accepts only an exact fixed
-insertion-catalog ID. Standard fields reject supplied parameters. Fixed special,
+insertion-catalog ID. Value placeholders reject supplied parameters. Fixed special,
 function and numeric-keypad keys permit an optional safe integer count0–4096;
 omitting the count means one. One retains the short `{KEY}` spelling, while zero
 and other counts emit `{KEY N}` for the bounded native planner from unit223.
@@ -18,6 +18,12 @@ parsing/resolving the complete draft, executing input or changing a database.
 The final complete literal still passes the existing UTF-8/selection boundary
 checks before insertion. Bilingual parameter labels and range hints are present;
 the shared dialog's compact parameter controls are integrated in unit225.
+
+Development226 adds category/parameterKind metadata to the catalog. Forty-three
+already supported value placeholders across entry/identity/group/local date/UTC
+date/URL/path/OTP categories use parameterKind none. Key categories use repeat
+and timing uses milliseconds; category presentation no longer determines whether
+a numeric parameter is accepted. See AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md.
 
 The sole verifier owns builder type/range/default/zero checks, numeric draft
 preservation, actual caret/selection insertion and theme/narrow-window checks

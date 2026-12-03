@@ -8,6 +8,7 @@
   import RadioGroup from "$lib/components/templates/form/RadioGroup.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
   import {
+    AUTO_TYPE_SEQUENCE_CATEGORIES,
     AUTO_TYPE_SEQUENCE_INSERTIONS,
     AUTO_TYPE_SEQUENCE_RECIPES,
     MAX_AUTO_TYPE_DELAY_MILLISECONDS,
@@ -57,8 +58,9 @@
   let operationInvalid = $state(false);
 
   type Panel = "insert" | "recipes" | "suggestions";
-  type Category = (typeof AUTO_TYPE_SEQUENCE_INSERTIONS)[number]["category"];
-  const categories = ["fields", "keys", "function", "numpad", "timing"] as const;
+  type Category = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
+  type ParameterKind = (typeof AUTO_TYPE_SEQUENCE_INSERTIONS)[number]["parameterKind"];
+  const categories = AUTO_TYPE_SEQUENCE_CATEGORIES;
   let panel = $state<Panel>("insert");
   let category = $state<Category>("fields");
   let tokenId = $state(AUTO_TYPE_SEQUENCE_INSERTIONS[0]?.id ?? "");
@@ -73,7 +75,7 @@
   const selectedToken = $derived(tokens.find((token) => token.id === tokenId) ?? tokens[0] ?? null);
   const tokenOptions = $derived(tokens.map((token) => ({ value: token.id, label: token.sequence })));
   const insertionParameter = $derived(selectedToken
-    ? parseInsertionParameter(parameterDraft, selectedToken.category) : null);
+    ? parseInsertionParameter(parameterDraft, selectedToken.parameterKind) : null);
   const insertionPreview = $derived.by(() => {
     if (!selectedToken || insertionParameter === null) return null;
     try {
@@ -180,13 +182,13 @@
     return "1";
   }
 
-  function parseInsertionParameter(value: string, tokenCategory: Category): number | undefined | null {
-    if (tokenCategory === "fields") return undefined;
+  function parseInsertionParameter(value: string, parameterKind: ParameterKind): number | undefined | null {
+    if (parameterKind === "none") return undefined;
     // Preserve the user's raw text. Empty, fractional, signed, exponential
     // or whitespace-padded input must never become an implicit integer.
     if (!/^[0-9]+$/.test(value)) return null;
     const parameter = Number(value);
-    const maximum = tokenCategory === "timing"
+    const maximum = parameterKind === "milliseconds"
       ? MAX_AUTO_TYPE_DELAY_MILLISECONDS : MAX_AUTO_TYPE_KEY_REPETITIONS;
     return Number.isSafeInteger(parameter) && parameter >= 0 && parameter <= maximum
       ? parameter : null;
@@ -194,7 +196,7 @@
 
   function editParameter(event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }): void {
     if (busy || disposed || panel !== "insert" || !selectedToken
-      || selectedToken.category === "fields" || !event.currentTarget.isConnected) return;
+      || selectedToken.parameterKind === "none" || !event.currentTarget.isConnected) return;
     request += 1;
     parameterDraft = event.currentTarget.value;
   }
@@ -239,7 +241,7 @@
   function insertToken(): void {
     if (busy || disposed || panel !== "insert" || !selectedToken
       || !editor || !editor.isConnected || editor.disabled) return;
-    const parameter = parseInsertionParameter(parameterDraft, selectedToken.category);
+    const parameter = parseInsertionParameter(parameterDraft, selectedToken.parameterKind);
     if (parameter === null || insertionPreview === null) return;
     captureSelection(editor);
     try {
@@ -323,11 +325,11 @@
               disabled={busy || !selectedToken} onchange={selectToken} />
           </div>
         </div>
-        <div class="sequence-selectors" class:sequence-selectors--single={selectedToken?.category === "fields"}>
-          {#if selectedToken && selectedToken.category !== "fields"}
+        <div class="sequence-selectors" class:sequence-selectors--single={selectedToken?.parameterKind === "none"}>
+          {#if selectedToken && selectedToken.parameterKind !== "none"}
             <div class="sequence-field">
               <label class="settings-label" for={`${fieldId}-parameter`}>
-                {t(lang, selectedToken.category === "timing" ? "sequenceEditor.milliseconds" : "sequenceEditor.repeatCount")}
+                {t(lang, selectedToken.parameterKind === "milliseconds" ? "sequenceEditor.milliseconds" : "sequenceEditor.repeatCount")}
               </label>
               <TextField id={`${fieldId}-parameter`} value={parameterDraft} numeric size="control"
                 spellcheck={false} disabled={busy} invalid={insertionParameter === null} oninput={editParameter} />
@@ -339,8 +341,11 @@
               readonly mono size="control" spellcheck={false} />
           </div>
         </div>
-        {#if selectedToken && selectedToken.category !== "fields"}
-          <p class="settings-note">{t(lang, selectedToken.category === "timing" ? "sequenceEditor.delayHint" : "sequenceEditor.repeatHint")}</p>
+        {#if selectedToken && selectedToken.parameterKind !== "none"}
+          <p class="settings-note">{t(lang, selectedToken.parameterKind === "milliseconds" ? "sequenceEditor.delayHint" : "sequenceEditor.repeatHint")}</p>
+        {/if}
+        {#if selectedToken?.category === "otp"}
+          <p class="settings-note">{t(lang, "sequenceEditor.otpHint")}</p>
         {/if}
         {#if insertionPreview === null}
           <p class="settings-note warn" role="alert">{t(lang, "sequenceEditor.parameterInvalid")}</p>

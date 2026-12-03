@@ -54,14 +54,38 @@ export function insertAutoTypeSequence(
   return { value, caret: start + insertion.length };
 }
 
-type InsertionCategory = "fields" | "keys" | "function" | "numpad" | "timing";
+export const AUTO_TYPE_SEQUENCE_CATEGORIES = [
+  "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp",
+  "keys", "function", "numpad", "timing",
+] as const;
+type InsertionCategory = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
 function commands(category: InsertionCategory, names: readonly string[]) {
-  return names.map((name) => ({ id: name, category, sequence: `{${name}}` }));
+  const parameterKind = category === "timing" ? "milliseconds"
+    : category === "keys" || category === "function" || category === "numpad" ? "repeat" : "none";
+  return names.map((name) => ({ id: name, category, parameterKind, sequence: `{${name}}` }));
 }
 
 /** Fixed configuration tokens only; never populate this catalog from entry values. */
 export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
   ...commands("fields", ["TITLE", "USERNAME", "PASSWORD", "URL", "NOTES"]),
+  ...commands("identity", ["UUID"]),
+  ...commands("group", ["GROUP", "GROUP_PATH", "GROUP_NOTES"]),
+  ...commands("localDate", [
+    "DT_YEAR", "DT_MONTH", "DT_DAY", "DT_HOUR", "DT_MINUTE", "DT_SECOND", "DT_SIMPLE",
+  ]),
+  ...commands("utcDate", [
+    "DT_UTC_YEAR", "DT_UTC_MONTH", "DT_UTC_DAY", "DT_UTC_HOUR", "DT_UTC_MINUTE",
+    "DT_UTC_SECOND", "DT_UTC_SIMPLE",
+  ]),
+  ...commands("urlParts", [
+    "URL:RMVSCM", "URL:SCM", "URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY",
+    "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD",
+  ]),
+  ...commands("paths", [
+    "DB_PATH", "DB_DIR", "DB_NAME", "DB_BASENAME", "DB_EXT", "DOCDIR", "APPDIR",
+    "ENV_DIRSEP", "ENV_PROGRAMFILES_X86",
+  ]),
+  ...commands("otp", ["TIMEOTP", "HMACOTP"]),
   ...commands("keys", [
     "TAB", "ENTER", "UP", "DOWN", "LEFT", "RIGHT", "HOME", "END", "PGUP", "PGDN",
     "INSERT", "DELETE", "SPACE", "BACKSPACE", "BREAK", "CAPSLOCK", "ESC", "WIN",
@@ -84,11 +108,11 @@ export function buildAutoTypeSequenceInsertion(id: string, parameter?: number): 
     throw new Error("AUTOTYPE_SEQUENCE_PARAMETER_INVALID");
   };
   if (!token) return invalid();
-  if (token.category === "fields") {
+  if (token.parameterKind === "none") {
     if (parameter !== undefined) return invalid();
     return token.sequence;
   }
-  if (token.category === "timing") {
+  if (token.parameterKind === "milliseconds") {
     const milliseconds = parameter === undefined
       ? (id === "DELAY 1000" ? 1000 : 200)
       : parameter;

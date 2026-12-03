@@ -1,3 +1,10 @@
+Auto-Type226 development (unverified): the grouped value catalog contains only
+fixed command names, never resolved values or dynamic entry-derived menus.
+Editing/preview has no field/credential/OTP read or IPC/input side effect. OTP
+copy explains that executing HMACOTP advances the existing native counter;
+the one-pass terminal compiler and prior guards are unchanged. See
+docs/AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md; acceptance is delegated.
+
 Auto-Type224 development (unverified): insertion parameters construct only exact
 fixed catalog commands, validate safe integers/ranges without coercion and use
 static errors. No resolved field value can enter an insertion ID/parameter;

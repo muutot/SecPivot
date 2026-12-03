@@ -1,3 +1,10 @@
+Auto-Type226 development (unverified): the fixed insertion catalog exposes43
+existing native value placeholders across eight categories, plus the existing
+key/timing categories. Exported category order and parameterKind metadata keep
+none/repeat/milliseconds contracts independent of presentation. Value commands
+reject numeric parameters; no native/DTO/schema/IPC resolution changes. See
+docs/AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md; combined acceptance is delegated.
+
 Auto-Type225 development (unverified): the shared dialog preserves raw decimal
 parameter text and rejects invalid values without coercion; generated preview
 and explicit selection insertion share the fixed builder. Invalid parameters do

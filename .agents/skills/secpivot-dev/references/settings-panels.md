@@ -1,3 +1,9 @@
+Auto-Type226 (development, unverified): the shared insertion panel groups43
+existing value placeholders into entry/identity/group/local date/UTC date/URL/
+path/OTP selectors. Value previews occupy one full row without parameter fields;
+key/delay controls retain225 behavior. No extra modal or all-token grid. See
+docs/AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md; acceptance is delegated.
+
 Auto-Type225 (development, unverified): the existing insert panel keeps raw
 numeric parameter text, shows one generated literal and explicitly inserts into
 the real selection. Invalid counts/delays only disable insertion, leaving main

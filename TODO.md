@@ -1,3 +1,14 @@
+Auto-Type223–226 development (unverified) adds bounded fixed-key repetitions,
+literal key-count/delay builders and compact parameter/preview controls. The
+shared guide now exposes43 already implemented value placeholders across eight
+value categories, plus four key/timing categories; no values are resolved while
+editing. Invalid insertion parameters preserve the main draft, and existing
+source/caret/inheritance guards remain. See docs/AUTO-TYPE-KEY-REPETITIONS.md,
+docs/AUTO-TYPE-SEQUENCE-PARAMETERS.md and
+docs/AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md. Final assembled acceptance is delegated
+to the sole verifier. No broad TODO is checked;72 remain incomplete and8 need
+product decisions.
+
 Group-properties215 development connects inherited-tag source viewing through
 the shared section controls and a General shortcut. Bounded source/tag choices,
 full readonly name/UUID/tag and previous/next navigation stay local; raw blanks,

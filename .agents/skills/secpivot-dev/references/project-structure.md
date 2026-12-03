@@ -1,3 +1,10 @@
+Auto-Type226 development (unverified): autotype-sequence.ts exports value/key/
+timing category order and parameterKind metadata. AutoTypeSequenceDialog uses
+the shared category list, compact token selectors and fixed literal preview;
+OTP has one execution-counter hint. Native existing metadata/path/value modules
+remain unchanged. See docs/AUTO-TYPE-SEQUENCE-VALUE-CATALOG.md;
+acceptance is delegated.
+
 Auto-Type225 development (unverified): AutoTypeSequenceDialog owns raw numeric
 insertion drafts and guarded preview/explicit selection insertion. Parameter and
 preview controls reuse its responsive grid; source/caret/mode ownership remains.
