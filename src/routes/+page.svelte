@@ -64,6 +64,8 @@
   } from "$lib/utils/entry-move-group";
   import { planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
+  import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
+  import { formatLocalDateTime } from "$lib/utils/date";
   import { EXPIRY_FIND_ACTIONS, buildBrowserExpiryFindContext, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
@@ -85,7 +87,7 @@
   import { collectTemplateEntries } from "$lib/utils/templates";
   import { t } from "$lib/i18n";
   import { advancedAutoTypeSequence, advancedAutoTypeOtpKind } from "$lib/utils/autotype-commands";
-  import { BUILTIN_COLUMNS, columnLabel, useEntryColumns } from "$lib/services/columns.svelte";
+  import { BUILTIN_COLUMNS, COL_TITLE_DEFAULT, columnLabel, useEntryColumns } from "$lib/services/columns.svelte";
   import {
     cancelFaviconDownload,
     runFaviconDownload,
@@ -279,11 +281,14 @@
     /** Capture raw filter owners in a closure across the menu proxy boundary. */
     filterCurrent: () => boolean;
   };
+  type EntryReportView = ExpiryFindSource & { report: EntryMetadataReport };
+  let entryReportView = $state.raw<EntryReportView | null>(null);
   let expiryView = $state.raw<ExpiryFindView | null>(null);
   let expiryFindDisposed = false;
   onDestroy(() => {
     expiryFindDisposed = true;
     expiryView = null;
+    entryReportView = null;
   });
   type AdvancedSearchDraft = {
     view: SessionViewToken;
@@ -383,6 +388,9 @@
   };
   const entryPreviousParentContext = $derived(
     currentVault ? buildEntryPreviousParentContext(currentVault.root) : null,
+  );
+  const entryMetadataFindContext = $derived(
+    currentVault ? buildEntryMetadataFindContext(currentVault.root) : null,
   );
   const expiryFindContext = $derived(
     currentVault
@@ -778,6 +786,7 @@
         advancedQuery = null;
         tagView = null;
         expiryView = null;
+        entryReportView = null;
         selectedGroup = null;
         browseGroup = null;
         editor.reset();
@@ -817,6 +826,7 @@
       advancedQuery = null;
       tagView = null;
       expiryView = null;
+      entryReportView = null;
       selectedGroup = null;
       browseGroup = null;
       revealGroupUuid = null;
@@ -1018,6 +1028,7 @@
     if (tagView && !tagViewCurrent) {
       tagView = null;
       expiryView = null;
+      entryReportView = null;
     }
   });
 
@@ -1030,6 +1041,14 @@
     return () => {
       if (owner) void vault.cancelAdvancedSearch(owner.requestId).catch(() => undefined);
     };
+  });
+
+  const entryReportViewCurrent = $derived(
+    !!entryReportView && expirySourceCurrent(entryReportView)
+      && !search.trim() && !advancedQuery && !tagView && !expiryView,
+  );
+  $effect(() => {
+    if (entryReportView && !entryReportViewCurrent) entryReportView = null;
   });
 
   const reportEntries = $derived.by(() => {
@@ -1061,7 +1080,7 @@
 
   const selectedSubtree = $derived.by((): VaultGroup[] => {
     if (!currentVault) return [];
-    if (tagView !== null || expiryView !== null) return allGroups;
+    if (tagView !== null || expiryView !== null || entryReportView !== null) return allGroups;
     if (browseGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
     const group = treeIndex?.groupByUuid.get(browseGroup);
     if (!group) return allGroups;
@@ -1239,7 +1258,9 @@
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
-    expiryEntryIds: () => expiryView === null ? null
+    expiryEntryIds: () => entryReportView !== null
+      ? (entryReportViewCurrent ? entryReportView.report.entryIds : emptyQuickFindIds)
+      : expiryView === null ? null
       : expiryViewCurrent ? expiryView.status.ids : emptyQuickFindIds,
     tagEntryIds: () =>
       tagView === null
@@ -1278,7 +1299,7 @@
   });
   const filteredEntries = $derived(entryFilter.filteredEntries);
   const entryListGrouped = $derived(
-    shouldGroupEntries(
+    !entryReportView && shouldGroupEntries(
       settings.general.listGrouping,
       browseGroup === null || Boolean(search.trim() || advancedQuery),
       settings.general.showEntriesOfSubGroups,
@@ -1303,7 +1324,36 @@
   /** Column visibility/width/order, grid template, sort keys and cell text
    *  live in the extracted service; see `columns.svelte.ts`. */
   const columns = useEntryColumns(() => allEntries);
+  const reportColumn = $derived(entryReportViewCurrent && entryReportView
+    ? (entryReportView.report.kind === "lastModified" ? "modified" : "size") : null);
+  const tableColumns = $derived.by((): EntryTableColumn[] => {
+    if (!reportColumn || columns.visibleCols.some((column) => column.id === reportColumn))
+      return columns.visibleCols;
+    return [...columns.visibleCols, { id: reportColumn,
+      label: columnLabel(settings.general.language, reportColumn, reportColumn),
+      width: reportColumn === "modified" ? 190 : 110, sortable: true }];
+  });
+  const tableGridCols = $derived(tableColumns === columns.visibleCols
+    ? columns.entryGridCols
+    : ["34px", ...tableColumns.map((column) =>
+      (column.id === "title" && column.width <= 0 ? COL_TITLE_DEFAULT : column.width) + "px"), "70px"].join(" "));
+  function reportColumnText(entry: VaultEntry, colId: string): string {
+    if (reportColumn === "modified" && colId === "modified")
+      return formatLocalDateTime(entry.modified, settings.general.language);
+    return columns.columnText(entry, colId);
+  }
   const sortedEntries = $derived.by(() => {
+    if (entryReportView) {
+      if (!entryReportViewCurrent) return [];
+      const rows = new Map(filteredEntries.map((row) => [row.entry.uuid, row]));
+      const ordered: typeof filteredEntries = [];
+      for (const uuid of entryReportView.report.entryIds) {
+        const row = rows.get(uuid);
+        if (!row) return [];
+        ordered.push(row);
+      }
+      return ordered;
+    }
     // The filter retains group traversal and each group's stored entry order.
     if (databaseOrder) return filteredEntries;
     const dir = sortDir === "asc" ? 1 : -1;
@@ -1444,6 +1494,13 @@
   });
 
   function cycleSort(col: SortCol): void {
+    if (entryReportView) {
+      entryReportView = null;
+      databaseOrder = false;
+      sortCol = col;
+      sortDir = "asc";
+      return;
+    }
     if (databaseOrder || sortCol !== col) {
       databaseOrder = false;
       sortCol = col;
@@ -2874,6 +2931,7 @@
           search = "";
           tagView = null;
           expiryView = null;
+          entryReportView = null;
         },
         "locate-in-tree": locateSelectedInTree,
       })
@@ -3358,7 +3416,7 @@
   function entryReorderTargetCurrent(target: EntryReorderTarget): boolean {
     return !entryPreviousParentDisposed && !!target.sourceRoot && target.sourceCurrent()
       && entryTagTargetCurrent(target) && currentVault?.root === target.sourceRoot
-      && databaseOrder === target.databaseOrder && sortCol === target.sortCol
+      && (databaseOrder && !entryReportView) === target.databaseOrder && sortCol === target.sortCol
       && sortDir === target.sortDir;
   }
 
@@ -3371,6 +3429,7 @@
       // KeePass first deactivates column sorting, then requires another action.
       if (window.confirm(t(settings.general.language, "entryReorder.sortingConfirm"))
         && canMutateEntryTags() && !isCommandSurfaceOpen() && entryReorderTargetCurrent(target)) {
+        entryReportView = null;
         databaseOrder = true;
         flash(t(settings.general.language, "entryReorder.sortingDisabled"));
       }
@@ -3685,6 +3744,7 @@
       browseGroup = result.uuid;
       tagView = null;
       expiryView = null;
+      entryReportView = null;
       revealGroupUuid = null;
       await tick();
       if (
@@ -4289,6 +4349,7 @@
       browseGroup = move.uuid;
       tagView = null;
       expiryView = null;
+      entryReportView = null;
       // Force a fresh reveal even when the selected group was already revealed.
       revealGroupUuid = null;
       await tick();
@@ -4683,7 +4744,7 @@
         && selection.selectedEntry?.uuid === primaryUuid && selection.selectedUuids === selected
         && selection.selectedUuids.size === selectedIds.length
         && selectedIds.every((uuid) => selection.selectedUuids.has(uuid)),
-      databaseOrder,
+      databaseOrder: databaseOrder && !entryReportView,
       sortCol,
       sortDir,
     };
@@ -4712,6 +4773,7 @@
     const view = sessionView.capture();
     const source = vault.get();
     const root = currentVault?.root;
+    const reportOwner = entryReportView;
     toolbarMenu = {
       x: rect.left,
       y: rect.bottom + 4,
@@ -4721,8 +4783,9 @@
         view,
         epoch: vault.getSessionEpoch(view.sessionId),
         root,
-        enabled: databaseOrder,
-        sourceCurrent: () => vault.get() === source && currentVault?.root === root,
+        enabled: entryReportView ? false : databaseOrder,
+        sourceCurrent: () => vault.get() === source && currentVault?.root === root
+          && entryReportView === reportOwner,
       } : null,
     };
     openContextMenu("page");
@@ -4799,12 +4862,17 @@
       canLocateEntryParent: entryParentNavigationCurrent(toolbarMenu?.locateTarget ?? null),
       canFindExpiry: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
       selectedExpiryRange: expiryViewCurrent ? expiryView?.range ?? null : null,
+      canFindLastModified: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
+        && !!entryMetadataFindContext?.lastModified,
+      canFindLargeEntries: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
+        && !!entryMetadataFindContext?.large,
+      selectedEntryReport: entryReportViewCurrent ? entryReportView?.report.kind ?? null : null,
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
-      databaseOrder,
+      databaseOrder: entryReportView ? false : databaseOrder,
       canSetEntryOrder: entryDatabaseOrderTargetCurrent(toolbarMenu?.orderTarget ?? null),
       hidePasswordsMain: settings.security.hidePasswordsMain,
       canShowPasswords:
@@ -5153,6 +5221,7 @@
     advancedQuery = null;
     tagView = null;
     expiryView = null;
+    entryReportView = null;
     return true;
   }
 
@@ -5184,6 +5253,7 @@
     advancedQuery = copySearchProfileQuery(query);
     tagView = null;
     expiryView = null;
+    entryReportView = null;
     return true;
   }
 
@@ -5256,6 +5326,7 @@
       advancedQuery = null;
       tagView = null;
       expiryView = null;
+      entryReportView = null;
     } else if (id.startsWith("search-tag:")) {
       const selected = findTagViewAction(tagViewIndex, id);
       const view = sessionView.capture();
@@ -5327,11 +5398,12 @@
     const browse = browseGroup;
     const group = selectedGroup;
     const expiryOwner = expiryView;
+    const reportOwner = entryReportView;
     return { view, epoch: vault.getSessionEpoch(view.sessionId), revision, root,
       sourceCurrent: () => vault.get() === source && currentVault?.root === root,
       filterCurrent: () => search === query && advancedQuery === advanced
         && tagView === tag && browseGroup === browse && selectedGroup === group
-        && expiryView === expiryOwner,
+        && expiryView === expiryOwner && entryReportView === reportOwner,
     };
   }
 
@@ -5345,6 +5417,7 @@
     advancedQuery = null;
     tagView = null;
     expiryView = null;
+    entryReportView = null;
     browseGroup = null;
     selectedGroup = null;
     selection.selectedEntry = null;
@@ -5384,11 +5457,46 @@
     }
   }
 
+  async function applyEntryMetadataFind(kind: EntryMetadataFindKind, target: ExpiryFindTarget): Promise<void> {
+    if (!expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
+    const context = entryMetadataFindContext;
+    const report = context?.[kind];
+    if (!report || context?.root !== target.root) return;
+    search = "";
+    advancedQuery = null;
+    tagView = null;
+    expiryView = null;
+    entryReportView = null;
+    browseGroup = null;
+    selectedGroup = null;
+    selection.selectedEntry = null;
+    selection.selectedUuids = new Set();
+    selection.selectionAnchor = null;
+    const owner: EntryReportView = {
+      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
+      sourceCurrent: target.sourceCurrent,
+      report: { kind, entryIds: new Set(report.entryIds), rank: new Map(report.rank) },
+    };
+    entryReportView = owner;
+    const generation = ++searchFocusGeneration;
+    const focusCurrent = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
+      && generation === searchFocusGeneration && canFocusSearch() && !isCommandSurfaceOpen()
+      && !search.trim() && !advancedQuery && !tagView && !expiryView
+      && browseGroup === null && selectedGroup === null
+      && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+    try {
+      await tick();
+      if (focusCurrent()) resultTable?.focusResults(focusCurrent);
+    } catch {
+      /* Optional focus keeps the published report available. */
+    }
+  }
+
   function entryDatabaseOrderTargetCurrent(target: EntryDatabaseOrderTarget | null): boolean {
     return !entryDatabaseOrderDisposed && !!target && sessionView.isCurrent(target.view)
       && vault.getSessionEpoch(target.view.sessionId) === target.epoch
       && currentVault?.root === target.root && target.sourceCurrent()
-      && databaseOrder === target.enabled && !busy && !$fileReloadApplying
+      && (entryReportView ? false : databaseOrder) === target.enabled && !busy && !$fileReloadApplying
       && !isFileReloadBlocked() && !isVaultClosePending();
   }
 
@@ -5398,6 +5506,21 @@
     locateTarget?: EntryParentNavigationTarget | null,
     expiryTarget?: ExpiryFindTarget | null,
   ): void {
+    const reportKind = resolveEntryMetadataFindAction(id);
+    if (reportKind) {
+      if (!expiryTarget || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
+      const context = entryMetadataFindContext;
+      if (!context || context.root !== expiryTarget.root || !context[reportKind]) return;
+      const items = buildToolbarMenuItems({ locale: settings.general.language,
+        detailVisible: layout.detailVisible, busy, canSearch: true,
+        canFindLastModified: !!context.lastModified, canFindLargeEntries: !!context.large });
+      const parents = items.filter((item) => item.id === "search");
+      if (parents.length !== 1 || parents[0].disabled) return;
+      const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      void applyEntryMetadataFind(reportKind, expiryTarget);
+      return;
+    }
     if (id.startsWith("find-expiry-")) {
       const range = resolveExpiryFindAction(id);
       if (!range || !expiryTarget || !expiryFindTargetCurrent(expiryTarget)
@@ -5430,7 +5553,10 @@
       return;
     }
     if (id === "toggle-database-order") {
-      if (entryDatabaseOrderTargetCurrent(orderTarget ?? null)) databaseOrder = !orderTarget!.enabled;
+      if (entryDatabaseOrderTargetCurrent(orderTarget ?? null)) {
+        entryReportView = null;
+        databaseOrder = !orderTarget!.enabled;
+      }
       return;
     }
     if (handleSearchMenuAction(id)) return;
@@ -5548,7 +5674,10 @@
         showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
         toolbarMenuOpen={toolbarMenu !== null}
         advancedFilterActive={advancedQuery !== null}
-        tagFilterLabel={expiryViewCurrent && expiryView
+        tagFilterLabel={entryReportViewCurrent && entryReportView
+          ? t(settings.general.language, ENTRY_METADATA_FIND_ACTIONS.find(
+              (action) => action.kind === entryReportView?.report.kind)!.label)
+          : expiryViewCurrent && expiryView
           ? t(settings.general.language, expiryView.status.pending ? "expiryFind.pending"
             : EXPIRY_FIND_ACTIONS.find((action) => action.id === expiryView?.range)!.label)
           : tagViewCurrent && tagView
@@ -5564,6 +5693,7 @@
           search = "";
           tagView = null;
           expiryView = null;
+          entryReportView = null;
         }}
         onadvancedsearch={() => openAdvancedSearch()}
         ontoggledetail={() =>
@@ -5583,6 +5713,7 @@
           searchFocusGeneration++;
           tagView = null;
           expiryView = null;
+          entryReportView = null;
         }}
         bind:this={toolbarEl}
       />
@@ -5631,6 +5762,7 @@
                 browseGroup = uuid;
                 tagView = null;
                 expiryView = null;
+                entryReportView = null;
                 selection.selectedEntry = null;
                 selection.selectedUuids = new Set();
                 selection.selectionAnchor = null;
@@ -5670,24 +5802,24 @@
             bind:this={resultTable}
             rows={displayRows}
             entryCount={displayEntryCount}
-            visibleCols={columns.visibleCols}
-            entryGridCols={columns.entryGridCols}
-            sortCol={databaseOrder ? null : sortCol}
-            {sortDir}
+            visibleCols={tableColumns}
+            entryGridCols={tableGridCols}
+            sortCol={reportColumn ?? (databaseOrder ? null : sortCol)}
+            sortDir={reportColumn ? "desc" : sortDir}
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
-            searchActive={Boolean(search || advancedQuery || tagView || expiryView)}
+            searchActive={Boolean(search || advancedQuery || tagView || expiryView || entryReportView)}
             searchPending={quickFindState.pending || nativeAdvancedState.pending
               || Boolean(expiryViewCurrent && expiryView?.status.pending)}
-            mobileColumns={settings.general.mobileColumns}
+            mobileColumns={Boolean(reportColumn) || settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
             zebra={settings.general.alternatingRowColors}
             zebraColor={settings.general.alternatingRowColor}
             autoResizeColumns={settings.general.entryListAutoResizeColumns}
             {customIconUrl}
             {entryIconName}
-            colText={columns.columnText}
+            colText={reportColumnText}
             {listValuesContext}
             onlistvalues={(context, ids, cols, requestId, whenCurrent) =>
               vault.entryListValues(

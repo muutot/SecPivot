@@ -1410,6 +1410,8 @@ export const en: Record<I18nKey, string> = {
     'Combine words across selected scopes, quote phrases ("work account"), or exclude terms (-old). Regular expressions use the whole pattern.',
   "search.termsInvalid":
     "Term search allows up to 4096 characters and 128 terms, without NUL characters. Invalid input matches nothing, including inverted searches.",
+  "entryReportFind.lastModified": "Last modified entries",
+  "entryReportFind.large": "Large entries",
   "expiryFind.menu": "Find by expiry",
   "expiryFind.expired": "Expired",
   "expiryFind.day1": "Expires within 1 day",
