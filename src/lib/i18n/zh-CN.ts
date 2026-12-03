@@ -313,6 +313,8 @@ export const zhCN = {
   "duplication.done": "已复制 {count} 条条目",
   "duplication.failed": "复制条目失败：{e}",
   "menu.editEntry": "编辑条目",
+  "menu.copyValues": "复制字段",
+  "menu.autotypeDefault": "使用已保存的序列",
   "menu.copyUsername": "复制用户名",
   "menu.copyPassword": "复制密码",
   "menu.copyUrl": "复制网址",

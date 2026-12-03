@@ -346,6 +346,8 @@ export const en: Record<I18nKey, string> = {
   "duplication.done": "Duplicated {count} entries",
   "duplication.failed": "Could not duplicate entries: {e}",
   "menu.editEntry": "Edit entry",
+  "menu.copyValues": "Copy fields",
+  "menu.autotypeDefault": "Use saved sequence",
   "menu.copyUsername": "Copy username",
   "menu.copyPassword": "Copy password",
   "menu.copyUrl": "Copy URL",

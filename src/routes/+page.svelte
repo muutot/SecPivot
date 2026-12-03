@@ -63,6 +63,7 @@
     type EntryMoveGroupChoice,
   } from "$lib/utils/entry-move-group";
   import { planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
+  import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
   import { EXPIRY_FIND_ACTIONS, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
@@ -371,6 +372,9 @@
   type EntryPreviousParentTarget = EntryTagTarget & {
     sourceRoot: VaultGroup | null;
     sourceCurrent: () => boolean;
+  };
+  type EntryGroupedActionTarget = EntryPreviousParentTarget & {
+    selectionCurrent: () => boolean;
   };
   type EntryReorderTarget = EntryPreviousParentTarget & {
     databaseOrder: boolean;
@@ -4627,6 +4631,7 @@
     uuids: string[];
     sourceRoot: VaultGroup | null;
     sourceCurrent: () => boolean;
+    selectionCurrent: () => boolean;
     databaseOrder: boolean;
     sortCol: string;
     sortDir: "asc" | "desc";
@@ -4655,6 +4660,10 @@
     selection.selectedEntry = entry;
     const source = vault.get();
     const sourceRoot = currentVault?.root ?? null;
+    const selected = selection.selectedUuids;
+    const selectedIds = [...selected];
+    const version = selection.selectionVersion;
+    const primaryUuid = entry.uuid;
     entryMenu = {
       x: point?.x ?? event.clientX,
       y: point?.y ?? event.clientY,
@@ -4665,6 +4674,10 @@
       uuids: collectSelectedEntries().map((value) => value.uuid),
       sourceRoot,
       sourceCurrent: () => vault.get() === source && currentVault?.root === sourceRoot,
+      selectionCurrent: () => selection.selectionVersion === version
+        && selection.selectedEntry?.uuid === primaryUuid && selection.selectedUuids === selected
+        && selection.selectedUuids.size === selectedIds.length
+        && selectedIds.every((uuid) => selection.selectedUuids.has(uuid)),
       databaseOrder,
       sortCol,
       sortDir,
@@ -4716,6 +4729,15 @@
     selection.selectedEntry = sortedEntries[0]?.entry ?? null;
   }
 
+  function entryGroupedSourceCurrent(target: EntryGroupedActionTarget | null, entry: VaultEntry): boolean {
+    return !!target && !entryPreviousParentDisposed && entryTagTargetCurrent(target)
+      && target.sourceRoot === currentVault?.root && target.sourceCurrent()
+      && target.selectionCurrent() && selection.selectedEntry?.uuid === entry.uuid
+      && target.uuids.includes(entry.uuid)
+      && treeIndex?.entryByUuid.get(entry.uuid)?.groupUuid === entry.groupUuid
+      && !busy && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
   function entryMenuItems(entry: VaultEntry): ContextMenuItem[] {
     return buildEntryMenuItems({
       entry,
@@ -4723,6 +4745,8 @@
       tagMenu: entryMenu ? entryTagModel(entryMenu) : null,
       canEditTags: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canQuickEdit: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
+      canCopyValues: entryGroupedSourceCurrent(entryMenu, entry),
+      canTcato: isTauriRuntime() && !isMobile() && entryGroupedSourceCurrent(entryMenu, entry),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canMovePreviousParent: canMutateEntryTags() && !isMobile() && !!entryMenu
         && !!entryPreviousParentPlan(entryMenu),
@@ -4734,6 +4758,7 @@
         ? availableEntryReorders(entryMenu.sourceRoot, entryMenu.uuids, entryReorderContext)
         : new Set<EntryReorder>(),
       canAutoType:
+        entryGroupedSourceCurrent(entryMenu, entry) &&
         isTauriRuntime() &&
         !isMobile() &&
         !busy &&
@@ -4818,7 +4843,20 @@
     tagTarget?: EntryTagTarget,
     previousParentTarget?: EntryPreviousParentTarget,
     reorderTarget?: EntryReorderTarget,
+    groupedTarget?: EntryGroupedActionTarget,
   ): void {
+    if (entryGroupedMenuPath(id)) {
+      if (!groupedTarget || !entryGroupedSourceCurrent(groupedTarget, entry)
+        || isCommandSurfaceOpen()) return;
+      const nativeInput = isTauriRuntime() && !isMobile();
+      const items = buildEntryMenuItems({
+        entry, selectedCount: groupedTarget.uuids.length, locale: settings.general.language,
+        isDesktop: isTauriRuntime(), canCopyValues: true, canAutoType: nativeInput,
+        canTcato: nativeInput, canAutoTypeHotp: nativeInput && !currentVault?.readOnly,
+        showAdvAutoTypeCommands: settings.general.showAdvAutoTypeCommands,
+      });
+      if (!enabledEntryGroupedAction(items, id)) return;
+    }
     const movement = resolveEntryReorderAction(id);
     if (id === "entry-move-previous-parent" || id === "entry-move-to-group" || movement) {
       if (!previousParentTarget || !canMutateEntryTags() || isMobile()
@@ -6316,7 +6354,7 @@
         vault.getSessionEpoch(menu.view.sessionId) !== menu.epoch
       )
         return;
-      handleEntryMenuAction(id, menu.entry, menu, menu, menu);
+      handleEntryMenuAction(id, menu.entry, menu, menu, menu, menu);
     }}
   />
 {/if}
