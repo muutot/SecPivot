@@ -1,3 +1,10 @@
+Auto-Type224 development (unverified): buildAutoTypeSequenceInsertion(id,
+parameter?) accepts only fixed catalog IDs, fields without parameters, special
+keys with safe integer0–4096 counts and timing with safe integer0–2147483647ms.
+Defaults retain short key/default delay literals; malformed values throw a static
+category without coercion. No field/IPC/schema/input access. See
+docs/AUTO-TYPE-SEQUENCE-PARAMETERS.md; combined acceptance is delegated.
+
 Auto-Type223 development (unverified): keys.rs parses fixed KEY/count commands,
 allowing unsigned counts0–4096 and at most16384 individual existing Key tokens.
 Pure parsing enforces256KiB/1024 placeholders; direct replay checks key totals

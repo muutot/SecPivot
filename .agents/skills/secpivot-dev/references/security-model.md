@@ -1,3 +1,9 @@
+Auto-Type224 development (unverified): insertion parameters construct only exact
+fixed catalog commands, validate safe integers/ranges without coercion and use
+static errors. No resolved field value can enter an insertion ID/parameter;
+no vault/credential/input/IPC API is used. See
+docs/AUTO-TYPE-SEQUENCE-PARAMETERS.md; acceptance is delegated.
+
 Auto-Type223 development (unverified): fixed-key repetitions are fully planned
 before replay/HOTP finalization, with4096 per command/16384 total key bounds and
 static refusal errors. Fields remain escaped terminal text. Repetitions use

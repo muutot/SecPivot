@@ -15,6 +15,9 @@ invalid input produces a fixed error category without including source text.
 
 The insertion catalog is fixed source configuration: standard entry placeholders,
 official keys plus CLEAR/F1–F24, keypad keys and the existing two delay commands.
+Development224 adds a fixed-ID parameter builder for bounded special-key counts
+and the two distinct delay commands; see AUTO-TYPE-SEQUENCE-PARAMETERS.md. It
+builds literal configuration without coercing invalid numeric values.
 The common-sequence catalog reuses the eight existing advanced Auto-Type recipes
 and their bilingual labels. It contains no entry-derived values. The bilingual
 editor copy distinguishes applying a draft from execution and explains platform

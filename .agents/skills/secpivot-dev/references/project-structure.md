@@ -1,3 +1,8 @@
+Auto-Type224 development (unverified): autotype-sequence.ts owns the fixed-ID
+key-count/delay builder and exported parameter limits; bilingual editor labels
+and hints accompany it. No field/IPC/input dependency is added. See
+docs/AUTO-TYPE-SEQUENCE-PARAMETERS.md; acceptance is delegated.
+
 Auto-Type223 development (unverified): platform/autotype/keys.rs owns bounded
 fixed special-key repetition parsing, expansion into existing Key events and
 direct-replay key-budget/platform validation. autotype.rs calls it during full

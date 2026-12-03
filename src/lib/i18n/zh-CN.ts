@@ -2093,6 +2093,12 @@ export const zhCN = {
   "sequenceEditor.function": "功能键",
   "sequenceEditor.numpad": "数字键盘",
   "sequenceEditor.timing": "延时",
+  "sequenceEditor.repeatCount": "重复次数",
+  "sequenceEditor.milliseconds": "毫秒",
+  "sequenceEditor.parameterInvalid": "请输入允许范围内的整数。",
+  "sequenceEditor.insertionPreview": "待插入占位符",
+  "sequenceEditor.repeatHint": "0 表示省略此按键，每个占位符最多重复 4096 次。",
+  "sequenceEditor.delayHint": "0–2147483647 毫秒，可单次等待或调整后续按键间隔。",
 } as const;
 
 export type I18nKey = keyof typeof zhCN;

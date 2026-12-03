@@ -2235,4 +2235,10 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.function": "Function keys",
   "sequenceEditor.numpad": "Numeric keypad",
   "sequenceEditor.timing": "Timing",
+  "sequenceEditor.repeatCount": "Repeat count",
+  "sequenceEditor.milliseconds": "Milliseconds",
+  "sequenceEditor.parameterInvalid": "Enter a whole number within the allowed range.",
+  "sequenceEditor.insertionPreview": "Token to insert",
+  "sequenceEditor.repeatHint": "0 omits this key. Maximum: 4096 repetitions per token.",
+  "sequenceEditor.delayHint": "0–2147483647 ms. Pause once, or change the interval for following keys.",
 };

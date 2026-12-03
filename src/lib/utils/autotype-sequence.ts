@@ -7,6 +7,8 @@ export interface AutoTypeSequenceEdit {
 }
 
 export const MAX_AUTO_TYPE_SEQUENCE_BYTES = 65_536;
+export const MAX_AUTO_TYPE_KEY_REPETITIONS = 4096;
+export const MAX_AUTO_TYPE_DELAY_MILLISECONDS = 2_147_483_647;
 
 /** Validate literal configuration text without resolving fields or executing keys. */
 export function isAutoTypeSequenceLiteral(value: unknown): value is string {
@@ -74,3 +76,29 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
 ] as const;
 
 export const AUTO_TYPE_SEQUENCE_RECIPES = ADVANCED_AUTOTYPE_COMMANDS;
+
+/** Build a fixed configuration token, never a field-derived command. */
+export function buildAutoTypeSequenceInsertion(id: string, parameter?: number): string {
+  const token = AUTO_TYPE_SEQUENCE_INSERTIONS.find((candidate) => candidate.id === id);
+  const invalid = (): never => {
+    throw new Error("AUTOTYPE_SEQUENCE_PARAMETER_INVALID");
+  };
+  if (!token) return invalid();
+  if (token.category === "fields") {
+    if (parameter !== undefined) return invalid();
+    return token.sequence;
+  }
+  if (token.category === "timing") {
+    const milliseconds = parameter === undefined
+      ? (id === "DELAY 1000" ? 1000 : 200)
+      : parameter;
+    if (!Number.isSafeInteger(milliseconds) || milliseconds < 0
+      || milliseconds > MAX_AUTO_TYPE_DELAY_MILLISECONDS) return invalid();
+    return id === "DELAY 1000" ? `{DELAY ${milliseconds}}` : `{DELAY=${milliseconds}}`;
+  }
+  const count = parameter === undefined ? 1 : parameter;
+  if (!Number.isSafeInteger(count) || count < 0 || count > MAX_AUTO_TYPE_KEY_REPETITIONS) {
+    return invalid();
+  }
+  return count === 1 ? token.sequence : `{${token.id} ${count}}`;
+}
