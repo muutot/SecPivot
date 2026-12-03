@@ -409,3 +409,6 @@ fn entry_duplication_reference_chains_follow_live_credentials_and_refuse_cycles_
         .unwrap_err()
         .contains("不存在"));
 }
+
+#[path = "group_batch_245_256_tests.rs"]
+mod group_batch_acceptance;

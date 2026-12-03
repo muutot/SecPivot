@@ -558,6 +558,13 @@ bytes and later entry-accessor edits are preserved. Original RED stays immutable
 and the sole verifier owns affected continuation. See src-tauri/vendor/KEEPASS_PATCH.md;
 static whitespace/hash review does not establish product or full-gate acceptance.
 
+Frozen245–256 native acceptance adds the complete group_batch_245_256_tests.rs
+through entry_duplication_tests.rs. Its E0716 fixture correction binds the parent
+GroupMut before borrowing add_group, preserving every complete call and assertion.
+Root receives the full portable fixture; an existing frozen fixture needs only
+the loop correction. Preserve both native/lint RED logs and delegate affected
+continuation. See docs/GROUP-BATCH-NATIVE-FIXTURE-REPAIR.md; no acceptance is claimed.
+
 > Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
 > docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
 > 1282 distinct frontend cases, 1498 exercised native cases plus two provider
