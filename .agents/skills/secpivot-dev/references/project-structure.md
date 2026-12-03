@@ -1,4 +1,4 @@
-Auto-Type240 development (unverified): autotype-sequence.ts owns fixed text-transform metadata and buildAutoTypeSequenceTransformInsertion over standard/custom field IDs, with bounded separator selection. Native transformation modules remain unchanged. Compact241 UI follows; see docs/AUTO-TYPE-TRANSFORM-GUIDE.md.
+Auto-Type240–241 development (unverified): autotype-sequence.ts owns fixed text-transform metadata and buildAutoTypeSequenceTransformInsertion over standard/custom field IDs, with bounded separator selection. AutoTypeSequenceDialog owns captured names-only source and localized mode selectors, preserved independent selections and the shared preview/Insert builder branch. Native transformation modules remain unchanged. See docs/AUTO-TYPE-TRANSFORM-GUIDE.md and docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
 
 Auto-Type239 development (unverified): autotype-sequence.ts exposes two fixed PICKCHARS examples; AutoTypeSequenceDialog consumes the metadata with the existing compact selectors/preview and one localized note. Native picking stays unchanged. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
 

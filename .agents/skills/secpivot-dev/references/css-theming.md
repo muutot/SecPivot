@@ -1,3 +1,5 @@
+Auto-Type241 theme gate (development, unverified): field transformation source/mode selectors reuse the237 shrinking two-column grid, shared Select, complete settings-note and compact preview/Insert row. Existing480px DOM-order stacking remains; no CSS/theme token/control metric is added. See docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
+
 Auto-Type239 theme gate (development, unverified): Character selection reuses category/token Select, compact readonly preview/Insert and settings-note. No CSS/theme token/metric added;237 wrapper grids and480px stacking remain. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
 
 Select-navigation238 theme/layout gate (development, unverified): shared Select preserves its existing chrome/tokens/metrics and adds only option flex-shrink0, retaining28px targets in long capped lists. Keyboard reveal changes only portal scrollTop, keeping modal/settings scroll stable. See docs/SELECT-KEYBOARD-NAVIGATION.md; rendered acceptance is delegated.
