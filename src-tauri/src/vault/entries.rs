@@ -1533,6 +1533,7 @@ impl VaultSession {
         let revision = self.revision;
         let modified = self.modified_at.clone();
         let cache = self.cached_snapshot.take();
+        let pending_reload = self.pending_file_reload.take();
         self.mark_dirty();
         match self.snapshot_without_icons() {
             Ok(state) => Ok(state),
@@ -1542,6 +1543,7 @@ impl VaultSession {
                 self.revision = revision;
                 self.modified_at = modified;
                 self.cached_snapshot = cache;
+                self.pending_file_reload = pending_reload;
                 Err(error)
             }
         }

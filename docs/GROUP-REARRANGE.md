@@ -45,7 +45,9 @@ bin as another manually movable group.
   the existing complete `move_group` transaction. Only an effective move
   changes `LocationChanged`, dirty state and edit revision. Boundary no-ops
   return a snapshot without modifying these values. Candidate publication and
-  snapshot failure use the mover's full database/cache/revision rollback.
+  snapshot failure use the mover's database/cache/revision rollback, including
+  ownership of the actual staged file-reload candidate. See
+  GROUP-MOVER-RELOAD-ROLLBACK-REPAIR.md for the retained failure and correction.
 - The page binds the action to the captured root, visible session epoch and
   request generation. Successful completion reveals only a still-selected
   source group in the returned snapshot. Raw store publication and the page's
