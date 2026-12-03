@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { GroupReorder, GroupSort, VaultGroup } from "$lib/types/vault";
   import { onDestroy, untrack } from "svelte";
+  import { get } from "svelte/store";
   import {
     buildEntryCounts,
     buildVaultTreeIndex,
@@ -8,7 +9,7 @@
     orderedChildren,
     totalExcludingBin,
   } from "$lib/utils/tree";
-  import { appSettings } from "$lib/services/settings";
+  import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
@@ -29,6 +30,11 @@
     type GroupExpansionCommit,
     type GroupExpansionContext,
   } from "$lib/utils/group-expansion";
+  import {
+    buildGroupSearchContext,
+    resolveGroupSearchAction,
+    type GroupSearchContext,
+  } from "$lib/utils/group-search-menu";
   import {
     activeContextMenu,
     closeContextMenu,
@@ -63,6 +69,7 @@
     onpreviousparent?: (uuid: string, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
     onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
+    onsearch?: (uuid: string, id: string, context: GroupSearchContext) => void;
     onexpand?: (
       uuid: string,
       expanded: boolean,
@@ -106,6 +113,7 @@
     onpreviousparent,
     onduplicate,
     onsort,
+    onsearch,
     onexpand,
     templatesGroup = null,
     ontemplates,
@@ -149,9 +157,11 @@
   });
 
   let s = $state($appSettings);
+  let searchProfiles = $state.raw(get(appSettings).general.savedSearches);
   $effect(() => {
     const unsubscribe = appSettings.subscribe((value) => {
       s = value;
+      searchProfiles = value.general.savedSearches;
     });
     return unsubscribe;
   });
@@ -159,6 +169,9 @@
   const lang = $derived(s.general.language);
   const reorderContext = $derived(buildGroupReorderContext(root));
   const expansionContext = $derived(buildGroupExpansionContext(root));
+  const searchContext = $derived(
+    buildGroupSearchContext(root, searchProfiles, lang, isTauriRuntime()),
+  );
 
   const componentId = $props.id();
   const rootMenuOwner = `group-root-${componentId}`;
@@ -170,6 +183,8 @@
     reorderContext: GroupReorderContext;
     expansionContext: GroupExpansionContext | null;
     expansionSourceRoot: VaultGroup | null;
+    searchContext: GroupSearchContext;
+    searchSourceRoot: VaultGroup;
     activeOwner: string | null;
   } | null>(null);
   let rootMenu = $state.raw<{
@@ -181,6 +196,8 @@
     reorderContext: GroupReorderContext;
     expansionContext: GroupExpansionContext | null;
     expansionSourceRoot: VaultGroup | null;
+    searchContext: GroupSearchContext;
+    searchSourceRoot: VaultGroup;
   } | null>(null);
   const canExpandRootSubtree = $derived.by(() => {
     const range = expansionContext?.ranges.get(root.uuid);
@@ -202,6 +219,38 @@
       disabled: readOnly || !onsort || !reorderContext.sortAvailable.get(root.uuid)?.has(action.id),
     })),
   );
+  const rootSearchMenuItems: ContextMenuItem[] = $derived.by(() => {
+    const profiles = searchContext.profiles.map<ContextMenuItem>((profile) => {
+      const children = profile.leaves.map<ContextMenuItem>((leaf) => ({
+        ...leaf,
+        label: t(lang, leaf.label),
+        disabled: !onsearch || leaf.disabled,
+      }));
+      return {
+        id: `group-search-profile:${JSON.stringify(profile.name)}`,
+        label: profile.name,
+        icon: "search",
+        children,
+        disabled: !children.some((item) => !item.disabled),
+      };
+    });
+    return [
+      {
+        id: "find-in-group",
+        label: t(lang, "groupnode.findInGroup"),
+        icon: "search",
+        separatorBefore: true,
+        disabled: !onsearch || !resolveGroupSearchAction(searchContext, "find-in-group"),
+      },
+      {
+        id: "search-profiles",
+        label: t(lang, "search.savedTitle"),
+        icon: "search",
+        children: profiles,
+        disabled: !profiles.some((item) => !item.disabled),
+      },
+    ];
+  });
   const rootMenuItems: ContextMenuItem[] = $derived.by(() => {
     const items: ContextMenuItem[] = [
       {
@@ -234,9 +283,32 @@
         disabled: !rootSortMenuItems.some((item) => !item.disabled),
       });
     if (onexpand) items.push(...rootExpansionMenuItems);
+    items.push(...rootSearchMenuItems);
     return items;
   });
   const canOpenRootMenu = $derived(rootMenuItems.some((item) => !item.disabled));
+
+  function canOpenRootSearch(id: string): boolean {
+    if (!onsearch) return false;
+    const action = resolveGroupSearchAction(searchContext, id);
+    if (!action) return false;
+    if (!action.profile)
+      return (
+        id === "find-in-group" &&
+        rootMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      );
+    const parent = rootMenuItems.find((item) => item.id === "search-profiles");
+    const profile = parent?.children?.find(
+      (item) => item.id === `group-search-profile:${JSON.stringify(action.profile?.name)}`,
+    );
+    return (
+      !!parent &&
+      !parent.disabled &&
+      !!profile &&
+      !profile.disabled &&
+      !!profile.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+    );
+  }
 
   function closeRootMenu(): void {
     rootMenu = null;
@@ -255,6 +327,8 @@
       reorderContext,
       expansionContext,
       expansionSourceRoot: expansionContext?.root ?? null,
+      searchContext,
+      searchSourceRoot: searchContext.root,
     };
     openContextMenu(rootMenuOwner);
   }
@@ -268,6 +342,8 @@
       reorderContext,
       expansionContext,
       expansionSourceRoot: expansionContext?.root ?? null,
+      searchContext,
+      searchSourceRoot: searchContext.root,
       activeOwner: $activeContextMenu,
     };
     const row = event.currentTarget as HTMLElement;
@@ -282,6 +358,8 @@
         source.reorderContext !== reorderContext ||
         source.expansionContext !== expansionContext ||
         source.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+        source.searchContext !== searchContext ||
+        source.searchSourceRoot !== searchContext.root ||
         !canOpenRootMenu ||
         !row.isConnected
       )
@@ -304,6 +382,8 @@
         rootPressSource.reorderContext !== reorderContext ||
         rootPressSource.expansionContext !== expansionContext ||
         rootPressSource.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+        rootPressSource.searchContext !== searchContext ||
+        rootPressSource.searchSourceRoot !== searchContext.root ||
         rootPressSource.sessionId !== sessionId ||
         rootPressSource.activeOwner !== $activeContextMenu)
     )
@@ -321,10 +401,17 @@
       target.reorderContext !== reorderContext ||
       target.expansionContext !== expansionContext ||
       target.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+      target.searchContext !== searchContext ||
+      target.searchSourceRoot !== searchContext.root ||
       target.root !== root ||
       target.sessionId !== sessionId
     )
       return;
+    if (resolveGroupSearchAction(target.searchContext, id)) {
+      if (!onsearch || target.searchSourceRoot !== target.root || !canOpenRootSearch(id)) return;
+      onsearch(target.root.uuid, id, target.searchContext);
+      return;
+    }
     const expand = resolveGroupExpansionAction(id);
     if (expand !== null) {
       if (
@@ -372,6 +459,8 @@
         rootMenu.reorderContext !== reorderContext ||
         rootMenu.expansionContext !== expansionContext ||
         rootMenu.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+        rootMenu.searchContext !== searchContext ||
+        rootMenu.searchSourceRoot !== searchContext.root ||
         rootMenu.sessionId !== sessionId ||
         $activeContextMenu !== rootMenuOwner)
     )
@@ -674,6 +763,8 @@
         {onduplicate}
         {onsort}
         {expansionContext}
+        {searchContext}
+        {onsearch}
         onexpand={onexpand ? applySubtreeExpansion : undefined}
         {templatesGroup}
         {ontemplates}

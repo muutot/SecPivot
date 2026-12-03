@@ -19,6 +19,10 @@
     type GroupExpansionCommit,
     type GroupExpansionContext,
   } from "$lib/utils/group-expansion";
+  import {
+    resolveGroupSearchAction,
+    type GroupSearchContext,
+  } from "$lib/utils/group-search-menu";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
   import {
@@ -65,6 +69,8 @@
     onduplicate?: (uuid: string) => void;
     onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
     expansionContext?: GroupExpansionContext | null;
+    searchContext?: GroupSearchContext | null;
+    onsearch?: (uuid: string, id: string, context: GroupSearchContext) => void;
     onexpand?: (
       uuid: string,
       expanded: boolean,
@@ -108,6 +114,8 @@
     onduplicate,
     onsort,
     expansionContext = null,
+    searchContext = null,
+    onsearch,
     onexpand,
     templatesGroup = null,
     ontemplates,
@@ -136,6 +144,8 @@
     sourceRoot: VaultGroup | null;
     expansionContext: GroupExpansionContext | null;
     expansionSourceRoot: VaultGroup | null;
+    searchContext: GroupSearchContext | null;
+    searchSourceRoot: VaultGroup | null;
     activeOwner: string | null;
   } | null>(null);
   let menu = $state.raw<{
@@ -147,6 +157,8 @@
     sourceRoot: VaultGroup | null;
     expansionContext: GroupExpansionContext | null;
     expansionSourceRoot: VaultGroup | null;
+    searchContext: GroupSearchContext | null;
+    searchSourceRoot: VaultGroup | null;
   } | null>(null);
   onDestroy(() => {
     cancelGroupPress();
@@ -263,6 +275,39 @@
     })),
   );
 
+  const searchMenuItems: ContextMenuItem[] = $derived.by(() => {
+    const profiles = (searchContext?.profiles ?? []).map<ContextMenuItem>((profile) => {
+      const children = profile.leaves.map<ContextMenuItem>((leaf) => ({
+        ...leaf,
+        label: t(lang, leaf.label),
+        disabled: !onsearch || leaf.disabled,
+      }));
+      return {
+        id: `group-search-profile:${JSON.stringify(profile.name)}`,
+        label: profile.name,
+        icon: "search",
+        children,
+        disabled: !children.some((item) => !item.disabled),
+      };
+    });
+    return [
+      {
+        id: "find-in-group",
+        label: t(lang, "groupnode.findInGroup"),
+        icon: "search",
+        separatorBefore: true,
+        disabled: !onsearch || !resolveGroupSearchAction(searchContext, "find-in-group"),
+      },
+      {
+        id: "search-profiles",
+        label: t(lang, "search.savedTitle"),
+        icon: "search",
+        children: profiles,
+        disabled: !profiles.some((item) => !item.disabled),
+      },
+    ];
+  });
+
   const menuItems: ContextMenuItem[] = $derived(
     isBin
       ? [
@@ -367,6 +412,28 @@
     return resolveGroupExpansionAction(id) !== null && !!onexpand && canExpandSubtree;
   }
 
+  function canOpenGroupSearch(id: string, items: ContextMenuItem[]): boolean {
+    if (!onsearch || !searchContext) return false;
+    const action = resolveGroupSearchAction(searchContext, id);
+    if (!action) return false;
+    if (!action.profile)
+      return (
+        id === "find-in-group" &&
+        items.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      );
+    const parent = items.find((item) => item.id === "search-profiles");
+    const profile = parent?.children?.find(
+      (item) => item.id === `group-search-profile:${JSON.stringify(action.profile?.name)}`,
+    );
+    return (
+      !!parent &&
+      !parent.disabled &&
+      !!profile &&
+      !profile.disabled &&
+      !!profile.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+    );
+  }
+
   const displayedMenuItems = $derived.by(() => {
     const items: ContextMenuItem[] = [...menuItems];
     if (allowReadOnlyProperties && (isBin || inRecycleBin)) {
@@ -375,6 +442,7 @@
         items.push({ id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" });
     }
     if (onexpand) items.push(...expansionMenuItems);
+    items.push(...searchMenuItems);
     return items.map((item) => ({
       ...item,
       disabled:
@@ -383,7 +451,9 @@
           ? !canOpenGroupProperty(item.id)
           : resolveGroupExpansionAction(item.id) !== null
             ? !canOpenGroupExpansion(item.id)
-            : readOnly),
+            : item.id === "find-in-group" || item.id === "search-profiles"
+              ? false
+              : readOnly),
     }));
   });
 
@@ -425,6 +495,8 @@
       sourceRoot: reorderContext?.root ?? null,
       expansionContext,
       expansionSourceRoot: expansionContext?.root ?? null,
+      searchContext,
+      searchSourceRoot: searchContext?.root ?? null,
     };
     openContextMenu(menuOwner);
   }
@@ -438,6 +510,8 @@
       sourceRoot: reorderContext?.root ?? null,
       expansionContext,
       expansionSourceRoot: expansionContext?.root ?? null,
+      searchContext,
+      searchSourceRoot: searchContext?.root ?? null,
       activeOwner: $activeContextMenu,
     };
     const row = event.currentTarget as HTMLElement;
@@ -451,6 +525,8 @@
         source.sourceRoot !== (reorderContext?.root ?? null) ||
         source.expansionContext !== expansionContext ||
         source.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+        source.searchContext !== searchContext ||
+        source.searchSourceRoot !== (searchContext?.root ?? null) ||
         source.activeOwner !== $activeContextMenu ||
         renaming ||
         !row.isConnected
@@ -475,6 +551,8 @@
         groupPressSource.sourceRoot !== (reorderContext?.root ?? null) ||
         groupPressSource.expansionContext !== expansionContext ||
         groupPressSource.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+        groupPressSource.searchContext !== searchContext ||
+        groupPressSource.searchSourceRoot !== (searchContext?.root ?? null) ||
         groupPressSource.activeOwner !== $activeContextMenu)
     )
       cancelGroupPress();
@@ -516,7 +594,9 @@
         menu.reorderContext !== reorderContext ||
         menu.sourceRoot !== (reorderContext?.root ?? null) ||
         menu.expansionContext !== expansionContext ||
-        menu.expansionSourceRoot !== (expansionContext?.root ?? null))
+        menu.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+        menu.searchContext !== searchContext ||
+        menu.searchSourceRoot !== (searchContext?.root ?? null))
     )
       closeMenu();
   });
@@ -528,16 +608,32 @@
     if (
       !target ||
       !ownsMenu ||
-      (readOnly && !canOpenGroupProperty(id) && !canOpenGroupExpansion(id)) ||
+      (readOnly &&
+        !canOpenGroupProperty(id) &&
+        !canOpenGroupExpansion(id) &&
+        !canOpenGroupSearch(id, displayedMenuItems)) ||
       target.group !== group ||
       target.readOnly !== readOnly ||
       target.reorderContext !== reorderContext ||
       target.sourceRoot !== (reorderContext?.root ?? null) ||
       target.expansionContext !== expansionContext ||
-      target.expansionSourceRoot !== (expansionContext?.root ?? null)
+      target.expansionSourceRoot !== (expansionContext?.root ?? null) ||
+      target.searchContext !== searchContext ||
+      target.searchSourceRoot !== (searchContext?.root ?? null)
     )
       return;
     const uuid = target.group.uuid;
+    if (resolveGroupSearchAction(target.searchContext, id)) {
+      if (
+        !onsearch ||
+        !target.searchContext ||
+        !target.searchSourceRoot ||
+        !canOpenGroupSearch(id, displayedMenuItems)
+      )
+        return;
+      onsearch(uuid, id, target.searchContext);
+      return;
+    }
     const expand = resolveGroupExpansionAction(id);
     if (expand !== null) {
       if (
@@ -607,7 +703,7 @@
       onsort(uuid, scope, target.sourceRoot);
       return;
     }
-    // Only fixed previous-parent/reorder/sort leaves receive nested authorization.
+    // Only the fixed search/previous-parent/reorder/sort scopes admit nested leaves.
     // Existing mutation/property actions must remain enabled top-level leaves.
     if (!displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
       return;
@@ -793,6 +889,8 @@
       {onduplicate}
       {onsort}
       {expansionContext}
+      {searchContext}
+      {onsearch}
       {onexpand}
       {templatesGroup}
       {ontemplates}
