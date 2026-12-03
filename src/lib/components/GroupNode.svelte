@@ -1,14 +1,16 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { registerFileReloadBlocker } from "$lib/services/file-reload";
-  import type { GroupReorder, VaultGroup } from "$lib/types/vault";
+  import type { GroupReorder, GroupSort, VaultGroup } from "$lib/types/vault";
   import { countEntries, orderedChildren } from "$lib/utils/tree";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
   import { createLongPressTracker } from "$lib/utils/long-press";
   import {
     GROUP_REORDER_ACTIONS,
+    GROUP_SORT_ACTIONS,
     resolveGroupReorderAction,
+    resolveGroupSortAction,
     type GroupReorderContext,
   } from "$lib/utils/group-reorder";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
@@ -54,6 +56,7 @@
     reorderContext?: GroupReorderContext | null;
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
+    onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -89,6 +92,7 @@
     reorderContext = null,
     onreorder,
     onduplicate,
+    onsort,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -211,6 +215,15 @@
     })),
   );
 
+  const sortMenuItems: ContextMenuItem[] = $derived(
+    GROUP_SORT_ACTIONS.map((action) => ({
+      id: `sort-${action.id}`,
+      label: t(lang, action.label),
+      icon: action.icon,
+      disabled: readOnly || !onsort || !reorderContext?.sortAvailable.get(group.uuid)?.has(action.id),
+    })),
+  );
+
   const menuItems: ContextMenuItem[] = $derived(
     isBin
       ? [
@@ -265,6 +278,17 @@
                     icon: "chevrons-down" as const,
                     children: reorderMenuItems,
                     disabled: !reorderMenuItems.some((item) => !item.disabled),
+                  },
+                ]
+              : []),
+            ...(onsort
+              ? [
+                  {
+                    id: "sort-groups",
+                    label: t(lang, "groupnode.sortGroups"),
+                    icon: "chevrons-down" as const,
+                    children: sortMenuItems,
+                    disabled: !sortMenuItems.some((item) => !item.disabled),
                   },
                 ]
               : []),
@@ -466,7 +490,25 @@
       onreorder(uuid, movement, target.sourceRoot);
       return;
     }
-    // Only the four fixed reorder leaves receive nested authorization.
+    const scope = resolveGroupSortAction(id);
+    if (scope) {
+      const parent = displayedMenuItems.find((item) => item.id === "sort-groups");
+      if (
+        !onsort ||
+        isBin ||
+        inRecycleBin ||
+        !target.reorderContext ||
+        !target.sourceRoot ||
+        !target.reorderContext.sortAvailable.get(uuid)?.has(scope) ||
+        !parent ||
+        parent.disabled ||
+        !parent.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      )
+        return;
+      onsort(uuid, scope, target.sourceRoot);
+      return;
+    }
+    // Only fixed reorder/sort leaves receive guarded nested authorization.
     // Existing mutation/property actions must remain enabled top-level leaves.
     if (!displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
       return;
@@ -649,6 +691,7 @@
       {reorderContext}
       {onreorder}
       {onduplicate}
+      {onsort}
       {templatesGroup}
       {ontemplates}
       {ondelete}

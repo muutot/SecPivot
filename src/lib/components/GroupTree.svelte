@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GroupReorder, VaultGroup } from "$lib/types/vault";
+  import type { GroupReorder, GroupSort, VaultGroup } from "$lib/types/vault";
   import { onDestroy, untrack } from "svelte";
   import {
     buildEntryCounts,
@@ -15,7 +15,12 @@
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
   import { createLongPressTracker } from "$lib/utils/long-press";
-  import { buildGroupReorderContext, type GroupReorderContext } from "$lib/utils/group-reorder";
+  import {
+    buildGroupReorderContext,
+    GROUP_SORT_ACTIONS,
+    resolveGroupSortAction,
+    type GroupReorderContext,
+  } from "$lib/utils/group-reorder";
   import {
     activeContextMenu,
     closeContextMenu,
@@ -48,6 +53,7 @@
     onmeta?: (uuid: string) => void;
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
+    onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -84,6 +90,7 @@
     onmeta,
     onreorder,
     onduplicate,
+    onsort,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -152,6 +159,14 @@
     readOnly: boolean;
     reorderContext: GroupReorderContext;
   } | null>(null);
+  const rootSortMenuItems: ContextMenuItem[] = $derived(
+    GROUP_SORT_ACTIONS.map((action) => ({
+      id: `sort-${action.id}`,
+      label: t(lang, action.label),
+      icon: action.icon,
+      disabled: readOnly || !onsort || !reorderContext.sortAvailable.get(root.uuid)?.has(action.id),
+    })),
+  );
   const rootMenuItems: ContextMenuItem[] = $derived.by(() => {
     const items: ContextMenuItem[] = [
       {
@@ -174,6 +189,14 @@
         label: t(lang, "groupautotype.title"),
         icon: "keyboard",
         disabled: readOnly && !allowReadOnlyProperties,
+      });
+    if (onsort)
+      items.push({
+        id: "sort-groups",
+        label: t(lang, "groupnode.sortGroups"),
+        icon: "chevrons-down",
+        children: rootSortMenuItems,
+        disabled: !rootSortMenuItems.some((item) => !item.disabled),
       });
     return items;
   });
@@ -239,10 +262,29 @@
       !ownsMenu ||
       target.readOnly !== readOnly ||
       target.reorderContext !== reorderContext ||
-      !rootMenuItems.some((item) => item.id === id && !item.disabled) ||
       target.root !== root ||
       target.sessionId !== sessionId
     )
+      return;
+    const scope = resolveGroupSortAction(id);
+    if (scope) {
+      const parent = rootMenuItems.find((item) => item.id === "sort-groups");
+      if (
+        !onsort ||
+        readOnly ||
+        target.root.isRecycleBin ||
+        target.reorderContext.root !== target.root ||
+        !target.reorderContext.sortAvailable.get(target.root.uuid)?.has(scope) ||
+        !parent ||
+        parent.disabled ||
+        !parent.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      )
+        return;
+      onsort(target.root.uuid, scope, target.root);
+      return;
+    }
+    // Root properties remain enabled top-level leaves, never arbitrary descendants.
+    if (!rootMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
       return;
     if (id === "change-icon") onchangeicon(target.root.uuid);
     else if (id === "meta") onmeta?.(target.root.uuid);
@@ -510,6 +552,7 @@
         {reorderContext}
         {onreorder}
         {onduplicate}
+        {onsort}
         {templatesGroup}
         {ontemplates}
         {ondelete}
