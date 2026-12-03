@@ -12,10 +12,12 @@
     AUTO_TYPE_SEQUENCE_INSERTIONS,
     AUTO_TYPE_SEQUENCE_MODIFIERS,
     AUTO_TYPE_SEQUENCE_RECIPES,
+    AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS,
     MAX_AUTO_TYPE_DELAY_MILLISECONDS,
     MAX_AUTO_TYPE_KEY_REPETITIONS,
     buildAutoTypeCustomFieldInsertions,
     buildAutoTypeSequenceInsertion,
+    buildAutoTypeSequenceTransformInsertion,
     insertAutoTypeSequence,
     isAutoTypeSequenceLiteral,
     type AutoTypeSequenceEdit,
@@ -68,6 +70,10 @@
   type InsertionItem = (typeof insertionCatalog)[number];
   type ParameterKind = InsertionItem["parameterKind"];
   type ModifierId = (typeof AUTO_TYPE_SEQUENCE_MODIFIERS)[number]["id"];
+  type TransformId = (typeof AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS)[number]["id"];
+  const transformSources = insertionCatalog.filter((token) => token.category === "fields"
+    || token.category === "customFields");
+  const transformSourceOptions = transformSources.map((token) => ({ value: token.id, label: token.sequence }));
   const categories: readonly Category[] = original.customInsertions.length > 0
     ? [AUTO_TYPE_SEQUENCE_CATEGORIES[0], "customFields", ...AUTO_TYPE_SEQUENCE_CATEGORIES.slice(1)]
     : AUTO_TYPE_SEQUENCE_CATEGORIES;
@@ -77,6 +83,8 @@
   let parameterDraft = $state("1");
   let modifierMask = $state(0);
   let modifierCursor = $state<ModifierId>("control");
+  let transformSourceId = $state("USERNAME");
+  let transformId = $state<TransformId>("u");
   let recipeId = $state<string>(AUTO_TYPE_SEQUENCE_RECIPES[0]?.id ?? "");
   let suggestionIndex = $state(0);
   const categoryOptions = $derived(categories.map((value) => ({
@@ -85,7 +93,14 @@
   })));
   const tokens = $derived(insertionCatalog.filter((token) => token.category === category));
   const selectedToken = $derived(tokens.find((token) => token.id === tokenId) ?? tokens[0] ?? null);
-  const tokenOptions = $derived(tokens.map((token) => ({ value: token.id, label: token.sequence })));
+  const tokenOptions = $derived(tokens.map((token) => ({
+    value: token.id,
+    label: token.category === "transforms" ? token.id : token.sequence,
+  })));
+  const transformOptions = $derived(AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.map((transform) => ({
+    value: transform.id,
+    label: t(lang, transform.label),
+  })));
   const modifierOptions = $derived(AUTO_TYPE_SEQUENCE_MODIFIERS.map((modifier) => ({
     value: modifier.id,
     label: t(lang, modifier.label),
@@ -201,10 +216,30 @@
     return "1";
   }
 
+  function selectTransformSource(value: string): void {
+    if (busy || disposed || panel !== "insert" || selectedToken?.category !== "transforms"
+      || !transformSources.some((source) => source.id === value)) return;
+    request += 1;
+    transformSourceId = value;
+  }
+
+  function selectTransformMode(value: TransformId): void {
+    if (busy || disposed || panel !== "insert" || selectedToken?.category !== "transforms"
+      || !AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.some((transform) => transform.id === value)) return;
+    request += 1;
+    transformId = value;
+  }
+
   function insertionLiteral(token: InsertionItem, parameter: number | undefined): string {
     // Custom items have already been admitted by the names-only snapshot
     // helper. Their dynamic identifiers must never enter the fixed builder.
     if (token.category === "customFields") return token.sequence;
+    if (token.category === "transforms") {
+      if (!transformSources.some((source) => source.id === transformSourceId)) {
+        throw new Error("AUTOTYPE_SEQUENCE_TRANSFORM_INVALID");
+      }
+      return buildAutoTypeSequenceTransformInsertion(transformSourceId, transformId);
+    }
     return token.parameterKind === "repeat"
       ? buildAutoTypeSequenceInsertion(token.id, parameter, modifierMask)
       : buildAutoTypeSequenceInsertion(token.id, parameter);
@@ -386,6 +421,20 @@
             <p class="settings-note">{t(lang, "sequenceEditor.repeatHint")}</p>
           </div>
         {/if}
+        {#if selectedToken?.category === "transforms"}
+          <div class="sequence-selectors">
+            <div class="sequence-field">
+              <label class="settings-label" for={`${fieldId}-transform-source`}>{t(lang, "sequenceEditor.transformSource")}</label>
+              <Select id={`${fieldId}-transform-source`} value={transformSourceId} options={transformSourceOptions}
+                ariaLabel={t(lang, "sequenceEditor.transformSource")} disabled={busy} onchange={selectTransformSource} />
+            </div>
+            <div class="sequence-field">
+              <label class="settings-label" for={`${fieldId}-transform-mode`}>{t(lang, "sequenceEditor.transformMode")}</label>
+              <Select id={`${fieldId}-transform-mode`} value={transformId} options={transformOptions}
+                ariaLabel={t(lang, "sequenceEditor.transformMode")} disabled={busy} onchange={selectTransformMode} />
+            </div>
+          </div>
+        {/if}
         <div class="sequence-insertion" class:sequence-insertion--timed={selectedToken?.parameterKind === "milliseconds"}>
           {#if selectedToken?.parameterKind === "milliseconds"}
             <div class="sequence-field">
@@ -417,8 +466,12 @@
         {#if selectedToken?.category === "customFields"}
           <p class="settings-note">{t(lang, "sequenceEditor.customFieldsHint")}</p>
         {/if}
+        {#if selectedToken?.category === "transforms"}
+          <p class="settings-note">{t(lang, "sequenceEditor.transformHint")}</p>
+        {/if}
         {#if insertionPreview === null}
-          <p class="settings-note warn" role="alert">{t(lang, "sequenceEditor.parameterInvalid")}</p>
+          <p class="settings-note warn" role="alert">{t(lang, selectedToken?.category === "transforms"
+            ? "sequenceEditor.transformInvalid" : "sequenceEditor.parameterInvalid")}</p>
         {/if}
       </div>
     {:else if panel === "recipes" && selectedRecipe}
