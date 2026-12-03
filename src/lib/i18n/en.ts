@@ -2237,6 +2237,8 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.invalid": "Sequence text or selection is invalid, or exceeds 64 KiB of UTF-8 text.",
   "sequenceEditor.apply": "Apply to draft",
   "sequenceEditor.fields": "Entry fields",
+  "sequenceEditor.customFields": "Custom fields",
+  "sequenceEditor.customFieldsHint": "Only field names are listed. Values are resolved when Auto-Type runs.",
   "sequenceEditor.identity": "Entry identity",
   "sequenceEditor.group": "Group values",
   "sequenceEditor.localDate": "Local date and time",

@@ -1,3 +1,5 @@
+Auto-Type231–232 development exposes names-only bounded custom-field tokens and captures visible entry-draft names for the shared guide. Existing native S: terminal resolution is unchanged. The conditional compact panel follows233; all verification belongs to a later combined batch. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md; no broad TODO is checked.
+
 Auto-Type227–228 development adds bounded modifier/group syntax, terminal symbol escaping, shared picker scopes, owned key cleanup and exclusive input admission. Captured Windows mapping preflights modified text; other-platform modified text remains refused. See docs/AUTO-TYPE-MODIFIERS.md. Root has not run product verification; no broad TODO is checked.
 
 Bounded197–209 plus reviewed216 acceptance is complete; see

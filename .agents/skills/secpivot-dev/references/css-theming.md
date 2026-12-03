@@ -1,3 +1,5 @@
+Auto-Type232 theme gate (development, unverified): EntryEditorDialog passes only names metadata to its existing keyed shared sequence guide. No CSS, token, metric or outer-dialog markup hierarchy changes. Conditional selector layout is delegated to233; see docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.
+
 Auto-Type230 theme gate (development, unverified): Ctrl/Alt/Shift reuse the existing compact multiple RadioGroup and settings-label/note primitives. No CSS, theme tokens or control metrics are introduced; existing wrapping and480px stacking remain. Narrow/large-text/theme/keyboard acceptance is delegated; see docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md.
 
 Bounded197–209 plus reviewed216 acceptance is complete; see

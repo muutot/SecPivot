@@ -2090,6 +2090,8 @@ export const zhCN = {
   "sequenceEditor.invalid": "序列文本或选区无效，或 UTF-8 文本超过 64 KiB。",
   "sequenceEditor.apply": "应用到草稿",
   "sequenceEditor.fields": "条目字段",
+  "sequenceEditor.customFields": "自定义字段",
+  "sequenceEditor.customFieldsHint": "这里只列出字段名。执行自动填充时才解析字段值。",
   "sequenceEditor.identity": "条目标识",
   "sequenceEditor.group": "分组内容",
   "sequenceEditor.localDate": "本地日期和时间",

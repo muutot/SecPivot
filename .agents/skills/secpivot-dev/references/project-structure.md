@@ -1,3 +1,5 @@
+Auto-Type231–232 development (unverified): autotype-sequence.ts builds bounded approved customFields items from names-only metadata. EntryEditorDialog snapshots visible normalized names in its keyed default/association sequence draft and passes the optional names prop. The shared guide is integrated in233; see docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.
+
 Auto-Type230 development (unverified): the shared AutoTypeSequenceDialog reuses compact RadioGroup multiple for Ctrl/Alt/Shift only on repeat tokens, including the fixed character category. Preview and Insert use the same three-argument builder. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md; product/visual acceptance is delegated.
 
 Auto-Type229 development (unverified): autotype-sequence.ts exports the fixed Ctrl/Alt/Shift mask catalog and 36 ASCII character commands in a thirteenth category; i18n includes their fixed bilingual labels. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-CATALOG.md; batch acceptance is delegated.

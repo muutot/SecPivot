@@ -276,6 +276,7 @@
     revision: number;
     templateOperation: number;
     inheritedSequence: string;
+    customFieldNames: string[];
     suggestions: string[];
     loading: boolean;
     error: string;
@@ -796,6 +797,8 @@
       edit: { mode: sequence.length ? "override" : "inherit", sequence }, association,
       groupUuid: targetGroupUuid, revision: state.revision, templateOperation,
       inheritedSequence: inherited, suggestions: [], loading: false, error: "",
+      // Match the editor's existing Save name normalization, without values.
+      customFieldNames: visibleCustomFields.map((field) => field.name.trim()),
     };
     if (isTauriRuntime()) void loadEntrySequenceSuggestions(sequenceDraft);
   }
@@ -1869,6 +1872,7 @@
   {#key draft}
     <AutoTypeSequenceDialog initialMode={draft.edit.mode} initialSequence={draft.edit.sequence}
       inheritedSequence={draft.inheritedSequence} suggestions={draft.suggestions}
+      customFieldNames={draft.customFieldNames}
       loading={draft.loading} error={draft.error} busy={saving || templateLoading || !editorCurrent}
       onclose={() => closeEntrySequenceEditor(draft)} onapply={(edited) => applyEntrySequenceEditor(draft, edited)} />
   {/key}

@@ -112,6 +112,46 @@ export const AUTO_TYPE_SEQUENCE_MODIFIERS = [
 
 export const AUTO_TYPE_SEQUENCE_RECIPES = ADVANCED_AUTOTYPE_COMMANDS;
 
+export interface AutoTypeCustomFieldInsertion {
+  id: string;
+  category: "customFields";
+  parameterKind: "none";
+  sequence: string;
+}
+
+/** Build names-only metadata; never accept field values or execute a command. */
+export function buildAutoTypeCustomFieldInsertions(
+  names: readonly string[],
+): AutoTypeCustomFieldInsertion[] {
+  if (!Array.isArray(names) || names.length > 4096) return [];
+  const encoder = new TextEncoder();
+  const accepted = new Set<string>();
+  const foldedCounts = new Map<string, number>();
+  const fold = (name: string): string => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  const standard = new Set(["title", "username", "password", "url", "notes"]);
+  let bytes = 0;
+  for (const name of names) {
+    if (typeof name !== "string" || !name.length || !isAutoTypeSequenceLiteral(name)
+      || /[{}\u0000-\u001f\u007f]/u.test(name)) continue;
+    const size = encoder.encode(name).length;
+    if (size > 4096) continue;
+    if (accepted.has(name)) continue;
+    bytes += size;
+    if (bytes > 1_048_576) return [];
+    accepted.add(name);
+    const key = fold(name);
+    foldedCounts.set(key, (foldedCounts.get(key) ?? 0) + 1);
+  }
+  return Array.from(accepted)
+    .filter((name) => !standard.has(fold(name)) && foldedCounts.get(fold(name)) === 1)
+    .map<AutoTypeCustomFieldInsertion>((name) => ({
+      id: `S:${name}`,
+      category: "customFields",
+      parameterKind: "none",
+      sequence: `{S:${name}}`,
+    }));
+}
+
 /** Build a fixed configuration token, never a field-derived command. */
 export function buildAutoTypeSequenceInsertion(
   id: string, parameter?: number, modifierMask = 0,
