@@ -2659,6 +2659,14 @@ Group-previous-parent253–254 development uses only UUID/revision/token metadat
 
 Group-search-menu255–256 development reads only existing authored search profiles/names to build menu metadata, with bounded all-or-nothing dynamic admission. No entry value/password/REF/OTP read or native search occurs while constructing the menu. Raw settings/root/view and exact enabled action/ancestor guards reject stale commands; selected-group scope uses existing engines/filtering, without a new credential/clipboard/input/provider/config path. Group dialog roots and query/browse/tick focus remain source-bound. See docs/GROUP-SEARCH-MENU.md; real platform/full-dialect limits remain open.
 
+Frozen245–256 subtree activity repair (unverified): expansion service admission
+also requires the originally captured existing topology generation, independently
+covering completed active ABA despite unchanged epoch/revision/callback. Original
+offer/native-delta ownership and publication refusals remain; no credentials,
+clipboard, input or new persistence path is added. Preserve the actual original
+offer/ABA failure and strict rejection oracle. See
+docs/GROUP-SUBTREE-ACTIVITY-REPAIR.md; affected acceptance remains pending.
+
 > Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
 > docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
 > 1282 distinct frontend cases, 1498 exercised native cases plus two provider

@@ -3458,8 +3458,10 @@ export const vault: VaultStore = {
       throw new Error("GROUP_EXPANSION_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
     const original = get(state);
     const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology
       && activeSessionId === sessionId && get(state)?.revision === revision
       && (!whenCurrent || whenCurrent());
     if (!original || !admitted()) throw new Error("GROUP_EXPANSION_CANCELLED");

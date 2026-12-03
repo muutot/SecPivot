@@ -3596,6 +3596,13 @@ Group-previous-parent253–254 development adds optional VaultGroup.previousPare
 
 Group-search-menu255–256 development adds no IPC/config/KDBX schema. GroupSearchContext carries root, raw saved-search array, locale/capability, copied supported queries and fixed action IDs. onsearch(uuid,id,context) binds exact current source/catalog; page opens the existing captured group dialog or applies the existing supported profile. Group-source drafts retain root identity across native prevalidation, while dialog profile save remains allowed. Root tree selection stays null for an explicit root browse scope. Raw settings and page proxies are compared only at their respective boundaries. See docs/GROUP-SEARCH-MENU.md; later combined acceptance remains pending.
 
+Frozen245–256 subtree activity repair (unverified): setGroupSubtreeExpanded
+captures the existing topology generation before awaiting its offer and adds
+equality to original admitted. All epoch/active/revision/caller, complete scope,
+origin/delta/count/status and publication checks remain; no IPC or UI contract
+changes. The original offer/ABA mutation failure and strict fixture are retained.
+See docs/GROUP-SUBTREE-ACTIVITY-REPAIR.md; affected verification is delegated.
+
 > Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
 > docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
 > 1282 distinct frontend cases, 1498 exercised native cases plus two provider
