@@ -39,11 +39,14 @@
     entryPasswordEmpty,
     hiddenPasswordText,
   } from "$lib/utils/password-hiding";
-  import { autoEntryGrid, zebraRowIndices } from "$lib/utils/entry-list-layout";
+  import { zebraRowIndices } from "$lib/utils/entry-list-layout";
+  import { readableAutoEntryGrid } from "$lib/utils/entry-column-widths";
 
   export interface EntryTableColumn {
     id: string;
     label: string;
+    /** Optional non-secret explanation for the header's action tooltip. */
+    hint?: string;
     width: number;
     sortable: boolean;
   }
@@ -292,7 +295,7 @@
   const columnOrder = $derived(visibleCols.map((column) => column.id).join("\0"));
   const autoGridCols = $derived(
     autoResizeColumns && (!narrow || mobileColumns)
-      ? autoEntryGrid(visibleCols.length, viewportWidth)
+      ? readableAutoEntryGrid(visibleCols, viewportWidth)
       : null,
   );
   const renderedGridCols = $derived(manualGridCols ?? autoGridCols ?? entryGridCols);
@@ -326,6 +329,17 @@
   });
 
   const lang = $derived(s.general.language);
+
+  function columnHeaderTitle(column: EntryTableColumn): string {
+    const action = t(lang, column.sortable ? "table.sortCycle" : "table.reorderOnly");
+    const hint = column.hint;
+    const hasHint =
+      typeof hint === "string" &&
+      hint.length <= 2048 &&
+      hint.trim().length > 0 &&
+      !/[\u0000-\u001f\u007f]/.test(hint);
+    return hasHint ? `${hint} — ${action}` : action;
+  }
 
   const rowHeight = $derived(narrow ? Math.max(NARROW_ROW_HEIGHT, entryRowHeight) : entryRowHeight);
   const separatorHeight = $derived(Math.max(14, Math.round(rowHeight / 2)));
@@ -956,7 +970,7 @@
             if (suppressColumnSort) return;
             if (col.sortable) oncyclesort(col.id);
           }}
-          title={col.sortable ? t(lang, "table.sortCycle") : t(lang, "table.reorderOnly")}
+          title={columnHeaderTitle(col)}
           aria-label={screenReaderEnabled
             ? columnLabel(lang, col.id, col.label) +
               (sortCol === col.id
