@@ -16,6 +16,8 @@ Group-duplication246–247 development keeps all current/history values, prefere
 
 Group-rearrange244 development correction (unverified): successful reveal requires exact raw store publication and retained page root proxy; separate comparisons prevent false refusal across Svelte proxy boundaries while still rejecting newer snapshots/selections. See docs/GROUP-REARRANGE.md.
 
+Reorder service ABA correction (unverified): active session ID plus its content epoch do not detect leaving a tab and returning. `reorderGroup` also captures the existing topology revision before the first await and independently refuses any changed generation after offer, strict settings flush or mutation completion. Existing lifetime, revision, caller and raw publication guards remain; stale native results are not published. See docs/GROUP-REORDER-ACTIVITY-REPAIR.md for retained failure and delegated continuation.
+
 Group-rearrange243 UI ownership (development, unverified): menus/long presses bind group, read-only policy, active owner, shared context and root identity. Fixed enabled leaves recheck eligibility before dispatch; ordinary dangerous/property IDs retain enabled top-level-leaf admission. The renderer does not authorize native mutation. See docs/GROUP-REARRANGE-MENU-LAYOUT.md.
 
 Group-rearrange242 development (unverified): action args contain only source ID, fixed direction, revision and lifetime token. Native admission and final source-lock checks bind active origin/lifetime/revision/writability; root/bin refuse. Existing transactional mover publishes or rolls back complete state. Page guards prevent stale completion reveal/toasts. See docs/GROUP-REARRANGE.md.

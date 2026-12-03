@@ -26,6 +26,8 @@ Group publication accessor contract: `VaultStore.get()` returns the raw `VaultSt
 
 Later group publication accessor repair (development, unverified): duplicate completion has two raw reads, sort completion has one, and subtree expansion completion has two. All use `vault.get()` while keeping their existing raw-result, page-proxy and asynchronous ownership checks. This later repair depends explicitly on the separate frozen 240–244 repair; it adds no public store property, IPC or settings. Baseline and dependency identities are recorded in docs/GROUP-BATCH-ACCESSOR-REPAIR.md; later unified acceptance remains pending.
 
+Reorder service activity correction (unverified): `vault.reorderGroup` captures the existing `topologyRevision` alongside session ID/epoch and requires equality at every existing admission boundary. Successful open/create/close/switch transitions invalidate it, including active A-to-B-to-A with an unchanged original session epoch. Caller callback checks remain additional; the service rejects independently. No public DTO/IPC/global topology behavior changes. See docs/GROUP-REORDER-ACTIVITY-REPAIR.md.
+
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
 and supporting-byte reuse. The sole full verify stays RED and the only product

@@ -30,9 +30,12 @@ bin as another manually movable group.
   root snapshot and a pure move plan. Available directions exclude boundaries,
   root, recycle-bin ancestry and inconsistent parent links.
 - `vault.reorderGroup(uuid, movement, revision, whenCurrent?)` captures session
-  identity and epoch, obtains the existing nonsecret `entry_quick_edit_offer`,
+  identity, epoch and the existing topology revision, obtains the nonsecret
+  `entry_quick_edit_offer`,
   validates its lifetime token, flushes settings and rechecks the caller before
-  mutation. It verifies the native result's0/1 change count and exact revision.
+  mutation. Every admission also requires the captured topology revision,
+  independently refusing active A-to-B-to-A even without a page callback.
+  It verifies the native result's0/1 change count and exact revision.
 - `reorder_group({sessionId,uuid,movement,expectedRevision,token})` returns
   `EntryQuickEditResult`. It shares the group/icon worker admission and
   persistence queue, captures actual active-origin ownership before awaiting,

@@ -2974,7 +2974,10 @@ export const vault: VaultStore = {
       throw new Error("GROUP_REORDER_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    // Leaving and returning to this tab does not replace its session epoch.
+    const topology = topologyRevision;
     const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology
       && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_REORDER_CANCELLED");
     if (!isTauriRuntime()) {
