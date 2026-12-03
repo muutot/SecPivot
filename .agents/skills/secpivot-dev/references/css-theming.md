@@ -1,3 +1,10 @@
+Auto-Type225 theme gate (development, unverified): insertion parameters and a
+readonly literal preview use shared compact TextFields in the existing two-column
+minmax0 grid, with10px/6px gaps and single-column stacking below480px. Fields
+without parameters use a full-width preview; notes/errors/actions wrap. No theme
+token/primitive/control metric changes. See
+docs/AUTO-TYPE-SEQUENCE-PARAMETER-LAYOUT.md; rendered acceptance is delegated.
+
 Auto-Type222 theme gate (development, unverified): entry Auto-Type adds shared
 action Buttons/edit glyphs for default and association sequences. Default actions
 wrap with6px spacing; the existing two shrinking association fields retain their

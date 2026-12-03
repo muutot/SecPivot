@@ -1,3 +1,10 @@
+Auto-Type225 development (unverified): the shared dialog preserves raw decimal
+parameter text and rejects invalid values without coercion; generated preview
+and explicit selection insertion share the fixed builder. Invalid parameters do
+not affect main draft Apply. Parameter edits retire pending caret work. No IPC
+or persistence change. See docs/AUTO-TYPE-SEQUENCE-PARAMETER-LAYOUT.md;
+combined acceptance is delegated.
+
 Auto-Type224 development (unverified): buildAutoTypeSequenceInsertion(id,
 parameter?) accepts only fixed catalog IDs, fields without parameters, special
 keys with safe integer0–4096 counts and timing with safe integer0–2147483647ms.

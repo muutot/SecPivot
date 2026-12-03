@@ -22,6 +22,10 @@ One compact RadioGroup selects among insertions, common recipes and existing
 sequence suggestions. Only the active panel is rendered. Insertion categories
 and their tokens use two Select controls rather than a full grid of commands.
 At the existing 480px breakpoint those controls stack into a single column.
+Development225 adds a compact parameter/generated-preview row using the same
+responsive grid. Raw invalid numeric text only disables insertion; the main
+draft's Apply contract remains unchanged. See
+AUTO-TYPE-SEQUENCE-PARAMETER-LAYOUT.md for the complete behavior.
 Recipes and suggestions show one Select and one complete readonly textarea.
 Selection changes preview text only; an explicit Use action replaces the custom
 draft. Suggestions are never automatically appended. Menu labels are shortened

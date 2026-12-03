@@ -1,3 +1,8 @@
+Auto-Type225 development (unverified): AutoTypeSequenceDialog owns raw numeric
+insertion drafts and guarded preview/explicit selection insertion. Parameter and
+preview controls reuse its responsive grid; source/caret/mode ownership remains.
+See docs/AUTO-TYPE-SEQUENCE-PARAMETER-LAYOUT.md; acceptance is delegated.
+
 Auto-Type224 development (unverified): autotype-sequence.ts owns the fixed-ID
 key-count/delay builder and exported parameter limits; bilingual editor labels
 and hints accompany it. No field/IPC/input dependency is added. See

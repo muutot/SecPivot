@@ -10,6 +10,9 @@
   import {
     AUTO_TYPE_SEQUENCE_INSERTIONS,
     AUTO_TYPE_SEQUENCE_RECIPES,
+    MAX_AUTO_TYPE_DELAY_MILLISECONDS,
+    MAX_AUTO_TYPE_KEY_REPETITIONS,
+    buildAutoTypeSequenceInsertion,
     insertAutoTypeSequence,
     isAutoTypeSequenceLiteral,
     type AutoTypeSequenceEdit,
@@ -59,6 +62,7 @@
   let panel = $state<Panel>("insert");
   let category = $state<Category>("fields");
   let tokenId = $state(AUTO_TYPE_SEQUENCE_INSERTIONS[0]?.id ?? "");
+  let parameterDraft = $state("1");
   let recipeId = $state<string>(AUTO_TYPE_SEQUENCE_RECIPES[0]?.id ?? "");
   let suggestionIndex = $state(0);
   const categoryOptions = $derived(categories.map((value) => ({
@@ -68,6 +72,16 @@
   const tokens = $derived(AUTO_TYPE_SEQUENCE_INSERTIONS.filter((token) => token.category === category));
   const selectedToken = $derived(tokens.find((token) => token.id === tokenId) ?? tokens[0] ?? null);
   const tokenOptions = $derived(tokens.map((token) => ({ value: token.id, label: token.sequence })));
+  const insertionParameter = $derived(selectedToken
+    ? parseInsertionParameter(parameterDraft, selectedToken.category) : null);
+  const insertionPreview = $derived.by(() => {
+    if (!selectedToken || insertionParameter === null) return null;
+    try {
+      return buildAutoTypeSequenceInsertion(selectedToken.id, insertionParameter);
+    } catch {
+      return null;
+    }
+  });
   const selectedRecipe = $derived(AUTO_TYPE_SEQUENCE_RECIPES.find((recipe) => recipe.id === recipeId)
     ?? AUTO_TYPE_SEQUENCE_RECIPES[0] ?? null);
   const recipeOptions = $derived(AUTO_TYPE_SEQUENCE_RECIPES.map((recipe) => ({
@@ -150,12 +164,39 @@
     request += 1;
     category = value;
     tokenId = AUTO_TYPE_SEQUENCE_INSERTIONS.find((token) => token.category === value)?.id ?? "";
+    parameterDraft = defaultInsertionParameter(tokenId);
   }
 
   function selectToken(value: string): void {
     if (busy || disposed || panel !== "insert" || !tokens.some((token) => token.id === value)) return;
     request += 1;
     tokenId = value;
+    parameterDraft = defaultInsertionParameter(value);
+  }
+
+  function defaultInsertionParameter(id: string): string {
+    if (id === "DELAY 1000") return "1000";
+    if (id === "DELAY=200") return "200";
+    return "1";
+  }
+
+  function parseInsertionParameter(value: string, tokenCategory: Category): number | undefined | null {
+    if (tokenCategory === "fields") return undefined;
+    // Preserve the user's raw text. Empty, fractional, signed, exponential
+    // or whitespace-padded input must never become an implicit integer.
+    if (!/^[0-9]+$/.test(value)) return null;
+    const parameter = Number(value);
+    const maximum = tokenCategory === "timing"
+      ? MAX_AUTO_TYPE_DELAY_MILLISECONDS : MAX_AUTO_TYPE_KEY_REPETITIONS;
+    return Number.isSafeInteger(parameter) && parameter >= 0 && parameter <= maximum
+      ? parameter : null;
+  }
+
+  function editParameter(event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }): void {
+    if (busy || disposed || panel !== "insert" || !selectedToken
+      || selectedToken.category === "fields" || !event.currentTarget.isConnected) return;
+    request += 1;
+    parameterDraft = event.currentTarget.value;
   }
 
   function selectRecipe(value: string): void {
@@ -198,9 +239,12 @@
   function insertToken(): void {
     if (busy || disposed || panel !== "insert" || !selectedToken
       || !editor || !editor.isConnected || editor.disabled) return;
+    const parameter = parseInsertionParameter(parameterDraft, selectedToken.category);
+    if (parameter === null || insertionPreview === null) return;
     captureSelection(editor);
     try {
-      const result = insertAutoTypeSequence(displayedSequence, selectedToken.sequence, selectionStart, selectionEnd);
+      const insertion = buildAutoTypeSequenceInsertion(selectedToken.id, parameter);
+      const result = insertAutoTypeSequence(displayedSequence, insertion, selectionStart, selectionEnd);
       void replaceDraft(result.value, result.caret);
     } catch {
       request += 1;
@@ -279,8 +323,30 @@
               disabled={busy || !selectedToken} onchange={selectToken} />
           </div>
         </div>
+        <div class="sequence-selectors" class:sequence-selectors--single={selectedToken?.category === "fields"}>
+          {#if selectedToken && selectedToken.category !== "fields"}
+            <div class="sequence-field">
+              <label class="settings-label" for={`${fieldId}-parameter`}>
+                {t(lang, selectedToken.category === "timing" ? "sequenceEditor.milliseconds" : "sequenceEditor.repeatCount")}
+              </label>
+              <TextField id={`${fieldId}-parameter`} value={parameterDraft} numeric size="control"
+                spellcheck={false} disabled={busy} invalid={insertionParameter === null} oninput={editParameter} />
+            </div>
+          {/if}
+          <div class="sequence-field">
+            <label class="settings-label" for={`${fieldId}-insertion-preview`}>{t(lang, "sequenceEditor.insertionPreview")}</label>
+            <TextField id={`${fieldId}-insertion-preview`} value={insertionPreview ?? ""}
+              readonly mono size="control" spellcheck={false} />
+          </div>
+        </div>
+        {#if selectedToken && selectedToken.category !== "fields"}
+          <p class="settings-note">{t(lang, selectedToken.category === "timing" ? "sequenceEditor.delayHint" : "sequenceEditor.repeatHint")}</p>
+        {/if}
+        {#if insertionPreview === null}
+          <p class="settings-note warn" role="alert">{t(lang, "sequenceEditor.parameterInvalid")}</p>
+        {/if}
         <div class="sequence-actions">
-          <Button variant="field" disabled={busy || !valid || !selectedToken} onclick={insertToken}>
+          <Button variant="field" disabled={busy || !valid || !selectedToken || insertionPreview === null} onclick={insertToken}>
             {t(lang, "sequenceEditor.insertToken")}
           </Button>
         </div>
@@ -365,6 +431,10 @@
     justify-content: flex-end;
     gap: 6px;
     min-width: 0;
+  }
+
+  .sequence-selectors--single {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .settings-label,

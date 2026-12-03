@@ -1,3 +1,10 @@
+Auto-Type225 (development, unverified): the existing insert panel keeps raw
+numeric parameter text, shows one generated literal and explicitly inserts into
+the real selection. Invalid counts/delays only disable insertion, leaving main
+draft Apply unchanged. Shared compact TextFields and existing responsive grids
+retain the modal/section/preview hierarchy. See
+docs/AUTO-TYPE-SEQUENCE-PARAMETER-LAYOUT.md; acceptance is delegated.
+
 Auto-Type220 (development, unverified): shared sequence editor composes canonical
 modal/form/action primitives with one main textarea and one active compact panel.
 Insertion categories/tokens use Select; recipes/suggestions show one full preview
