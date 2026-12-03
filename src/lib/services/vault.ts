@@ -50,6 +50,7 @@ import type {
   EntryAutoTypeConfig,
   GroupInput,
   GroupReorder,
+  GroupSort,
   GroupAutoTypeConfig,
   GroupMeta,
   GroupPropertiesOffer,
@@ -102,7 +103,7 @@ import { computeTotp } from "$lib/utils/totp";
 import { computeSecurityReport } from "$lib/utils/security-report";
 import { resolveDemoGroupSearching } from "$lib/utils/group-search";
 import { validateGroupMove } from "$lib/utils/group-drag";
-import { GROUP_REORDER_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
+import { GROUP_REORDER_ACTIONS, GROUP_SORT_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
 import {
   collectGroups as collectAllGroups,
   findBinGroup,
@@ -394,6 +395,9 @@ interface VaultStore {
   duplicateGroup: (
     uuid: string, revision: number, whenCurrent?: () => boolean,
   ) => Promise<GroupDuplicationResult>;
+  sortGroups: (
+    uuid: string, scope: GroupSort, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   renameGroup: (uuid: string, name: string) => Promise<VaultState>;
   setGroupIcon: (uuid: string, icon: number | null) => Promise<VaultState>;
   setGroupIconSelection: (
@@ -3027,6 +3031,40 @@ export const vault: VaultStore = {
       entryCount: result.entryCount,
       state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
     };
+  },
+
+  async sortGroups(
+    uuid: string,
+    scope: GroupSort,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featGroupSorting");
+    if (typeof uuid !== "string" || !uuid || uuid.length > 36
+      || !GROUP_SORT_ACTIONS.some((action) => action.id === scope)
+      || !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(revision + 1))
+      throw new Error("GROUP_SORT_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("GROUP_SORT_CANCELLED");
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !offer || offer.revision !== revision)
+      throw new Error("GROUP_SORT_CANCELLED");
+    const source = requireCustomIconOrigin(offer);
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("GROUP_SORT_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>(
+      "sort_groups", { uuid, scope, expectedRevision: revision, token: source.token }, sessionId,
+    );
+    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
+      || result.changed < 0 || result.changed > 100_000 || !result.state || result.state.readOnly
+      || result.state.revision !== revision + (result.changed > 0 ? 1 : 0))
+      throw new Error("GROUP_SORT_CANCELLED");
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async renameGroup(uuid: string, name: string): Promise<VaultState> {

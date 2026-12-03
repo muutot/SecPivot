@@ -31,6 +31,8 @@ mod group_icons;
 mod group_reorder;
 pub use group_reorder::GroupReorder;
 mod group_duplication;
+mod group_sorting;
+pub use group_sorting::GroupSort;
 pub(crate) mod group_properties;
 pub use custom_icons::{CustomIconCatalog, CustomIconCatalogRow, CustomIconImportResult};
 pub use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};

@@ -1,4 +1,4 @@
-import type { GroupReorder, VaultGroup } from "$lib/types/vault";
+import type { GroupReorder, GroupSort, VaultGroup } from "$lib/types/vault";
 import { buildVaultTreeIndex } from "$lib/utils/tree";
 import { validateGroupMove, type GroupMove } from "$lib/utils/group-drag";
 
@@ -9,10 +9,16 @@ export const GROUP_REORDER_ACTIONS = [
   { id: "bottom", label: "groupnode.moveBottom", icon: "download" },
 ] as const;
 
+export const GROUP_SORT_ACTIONS = [
+  { id: "children", label: "groupnode.sortChildren", icon: "chevrons-down" },
+  { id: "recursive", label: "groupnode.sortRecursive", icon: "chevrons-down" },
+] as const;
+
 export interface GroupReorderContext {
   root: VaultGroup;
   available: ReadonlyMap<string, ReadonlySet<GroupReorder>>;
   duplicateEligible: ReadonlySet<string>;
+  sortAvailable: ReadonlyMap<string, ReadonlySet<GroupSort>>;
 }
 
 /** Build once per root snapshot, rather than walking the full tree per row. */
@@ -21,12 +27,22 @@ export function buildGroupReorderContext(root: VaultGroup): GroupReorderContext 
   const available = new Map<string, ReadonlySet<GroupReorder>>();
   const duplicateEligible = new Set<string>();
   const containsBin = new Set<string>();
+  const sortAvailable = new Map<string, ReadonlySet<GroupSort>>();
   // Reverse preorder aggregates bin ancestry in one pass, without rescanning
   // every subtree for each row. A malformed parent fails closed for that row.
   for (let position = index.groups.length - 1; position >= 0; position -= 1) {
     const group = index.groups[position];
     if (index.recycleBinUuids.has(group.uuid)
       || group.children.some((child) => containsBin.has(child.uuid))) containsBin.add(group.uuid);
+    if (!index.recycleBinUuids.has(group.uuid)) {
+      const children = group.children.filter((child) => !index.recycleBinUuids.has(child.uuid));
+      const actions = new Set<GroupSort>();
+      if (children.length >= 2) actions.add("children");
+      if (actions.has("children")
+        || children.some((child) => sortAvailable.get(child.uuid)?.has("recursive")))
+        actions.add("recursive");
+      sortAvailable.set(group.uuid, actions);
+    }
   }
   for (const parent of index.groups) {
     if (index.recycleBinUuids.has(parent.uuid)) continue;
@@ -41,11 +57,15 @@ export function buildGroupReorderContext(root: VaultGroup): GroupReorderContext 
       available.set(child.uuid, actions);
     }
   }
-  return { root, available, duplicateEligible };
+  return { root, available, duplicateEligible, sortAvailable };
 }
 
 export function resolveGroupReorderAction(id: string): GroupReorder | null {
   return GROUP_REORDER_ACTIONS.find((action) => `reorder-${action.id}` === id)?.id ?? null;
+}
+
+export function resolveGroupSortAction(id: string): GroupSort | null {
+  return GROUP_SORT_ACTIONS.find((action) => `sort-${action.id}` === id)?.id ?? null;
 }
 
 /** Match the native sibling policy; boundary actions are harmless no-ops. */

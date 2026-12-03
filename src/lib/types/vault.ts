@@ -674,6 +674,7 @@ export interface EntrySaveResult {
 
 /** Reorder one group among its ordinary siblings, preserving its parent. */
 export type GroupReorder = "top" | "up" | "down" | "bottom";
+export type GroupSort = "children" | "recursive";
 
 export interface GroupInput {
   parentUuid: string | null;

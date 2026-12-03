@@ -48,7 +48,7 @@
   import CustomIconsDialog from "$lib/components/CustomIconsDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
-  import type { GroupReorder } from "$lib/types/vault";
+  import type { GroupReorder, GroupSort } from "$lib/types/vault";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
@@ -3897,6 +3897,45 @@
     }
   }
 
+  let groupSortRequest = 0;
+  let groupSortDisposed = false;
+  onDestroy(() => {
+    groupSortDisposed = true;
+    groupSortRequest += 1;
+  });
+
+  async function sortGroups(uuid: string, scope: GroupSort, sourceRoot: VaultGroup): Promise<void> {
+    if (!isTauriRuntime() || !canMutateGroupIcons() || isCommandSurfaceOpen()) return;
+    const view = sessionView.capture();
+    const source = currentVault;
+    if (!view || !source || source.root !== sourceRoot
+      || !buildGroupReorderContext(sourceRoot).sortAvailable.get(uuid)?.has(scope)) return;
+    const epoch = currentVaultEpoch;
+    const request = ++groupSortRequest;
+    const operation = busyOperations.begin();
+    busy = true;
+    const whenCurrent = (): boolean => !groupSortDisposed && request === groupSortRequest
+      && busyOperations.isCurrent(operation) && sessionView.isCurrent(view)
+      && currentVaultEpoch === epoch && !!currentVault && currentVault.root === sourceRoot
+      && !currentVault.readOnly && currentVault.revision === source.revision
+      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    try {
+      const result = await vault.callInSession(view.sessionId, () =>
+        vault.sortGroups(uuid, scope, source.revision, whenCurrent),
+      );
+      if (groupSortDisposed || request !== groupSortRequest || !sessionView.isCurrent(view)
+        || currentVaultEpoch !== epoch || get(vault.state) !== result.state) return;
+      flash(t(settings.general.language, result.changed > 0 ? "groupSorting.done" : "groupSorting.noChange",
+        { count: result.changed }));
+    } catch (error) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "groupSorting.failed", { e: String(error) }), "error");
+    } finally {
+      if (!groupSortDisposed && sessionView.isCurrent(view)
+        && busyOperations.isCurrent(operation)) busy = false;
+    }
+  }
+
   /** Remove selected uuids that are no longer present in the visible rows. */
   function pruneSelectionToVisible(): void {
     selection.reconcileVisibleSelection();
@@ -4618,6 +4657,7 @@
               ondropgroup={(move) => void moveGroupTo(move)}
               onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
               onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
+              onsort={isTauriRuntime() ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot) : undefined}
               selected={selectedGroup}
               reveal={revealGroupUuid}
               customIcons={currentVault.customIcons}

@@ -794,6 +794,7 @@ pub fn run() {
             commands::move_group,
             commands::reorder_group,
             commands::duplicate_group,
+            commands::sort_groups,
             commands::rename_group,
             commands::set_group_icon,
             commands::set_group_icon_selection,
