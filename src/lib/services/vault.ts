@@ -2519,8 +2519,10 @@ export const vault: VaultStore = {
           : undefined;
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
     const admitted = () =>
       currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
       activeSessionId === sessionId &&
       (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("EXPORT_CANCELLED");
@@ -2548,11 +2550,13 @@ export const vault: VaultStore = {
     if (!isTauriRuntime() || isMobile()) throw browserUnsupported("menu.exportKdbx");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
     const exportScope =
       scope.kind === "entries" ? { ...scope, uuids: [...scope.uuids] } : { ...scope };
     let outputKey = key ? { password: key.password, keyfile: key.keyfile } : null;
     const admitted = () =>
       currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
       activeSessionId === sessionId &&
       (!whenCurrent || whenCurrent());
     try {

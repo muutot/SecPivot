@@ -2671,3 +2671,13 @@ Group-search-menu255–256 development reads only existing authored search profi
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
 
 Group-export257–258 development binds each group request to captured page root/member and exact raw publication, additionally retaining session view/epoch, busy/reload/close/Auto-Type and picker/service callback guards. Replaced sources refuse before export; no renderer secret values or output keys are stored in page drafts. XML retains its plaintext warning; KDBX retains existing transient key handling. Desktop capability is required while read-only/root/bin sources may export. See docs/GROUP-EXPORT-MENU.md; product/platform/official-client acceptance remains pending.
+
+Export activity guard259 (static discovery, unverified): both export services
+independently require their captured existing topology generation, so completed
+active A→B→A cannot reuse an unchanged content epoch and still-true callback.
+The original scope/key copies, strict flush, all caller checks and outputKey
+finally cleanup remain. No credential logging, persistence or new disclosure
+path is added; native origin/worker ownership and already-started I/O semantics
+are unchanged. Earlier reorder receipts do not verify export; later257–259
+unified evidence is separate from frozen245–256. See
+docs/GROUP-EXPORT-ACTIVITY-GUARD.md; direct export/runtime evidence is pending.
