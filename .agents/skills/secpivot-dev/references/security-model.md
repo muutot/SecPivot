@@ -2654,12 +2654,10 @@ credential read or clipboard operation is introduced. Existing replay owners,
 focus/revision/layout guards and pacing retain their bodies. Combined acceptance
 is delegated; see docs/AUTO-TYPE-SPECIAL-KEYS.md.
 
-
 Group-previous-parent253–254 development uses only UUID/revision/token metadata in its new IPC. Native derives the destination under captured active origin and final writable revision/lifetime checks; malformed/oversized/pending-history/self/descendant/bin paths refuse before the complete mover. Shared worker/persistence permits remain owned through cancellation. No password/master-key/OTP/provider/clipboard/input API is added. Exact raw publication and page proxy guards reject stale reveal/error. Existing mover pending_file_reload rollback is a separate direct-verification concern and is not claimed complete here. See docs/GROUP-PREVIOUS-PARENT.md; combined evidence remains pending.
 
 Group-search-menu255–256 development reads only existing authored search profiles/names to build menu metadata, with bounded all-or-nothing dynamic admission. No entry value/password/REF/OTP read or native search occurs while constructing the menu. Raw settings/root/view and exact enabled action/ancestor guards reject stale commands; selected-group scope uses existing engines/filtering, without a new credential/clipboard/input/provider/config path. Group dialog roots and query/browse/tick focus remain source-bound. See docs/GROUP-SEARCH-MENU.md; real platform/full-dialect limits remain open.
 
-Frozen245–256 subtree activity repair (unverified): expansion service admission
 also requires the originally captured existing topology generation, independently
 covering completed active ABA despite unchanged epoch/revision/callback. Original
 offer/native-delta ownership and publication refusals remain; no credentials,
@@ -2677,6 +2675,27 @@ docs/GROUP-SUBTREE-ACTIVITY-REPAIR.md; affected acceptance remains pending.
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+> Bounded245–256 acceptance (2026-12-03) uses fixed ec0643cf/tree508dd1ba
+> plus reviewed repairs, including integrated240. Later257+ source is excluded.
+> The sole full verify stays RED;29 canonical stages were attempted,28 have
+> final/supporting-source PASS and the sole historical build predates the
+> subtree/ContextMenu repairs. Their final combination build is deferred.
+> Coverage is1310 frontend,1507 fully exercised non-provider native plus ACL2,
+> complete command24, official46 vectors/365 assertions, helper24/32 and
+> actual-component16 scenes/50 passing PNGs with four manual inspections.
+> Original v8 callback-absence timeouts retain RED/input/trace sources. Only
+> two failed scenes rerun after real settings flush/tick; both controlled late
+> ACK retirement oracles pass. Production guards and TODO bytes are retained.
+> See docs/GROUP-BATCH-245-256-VERIFICATION.md for source mapping and limits.
+
+Frozen245–256 subtree activity repair (bounded acceptance recorded): expansion service admission
+also requires the originally captured existing topology generation, independently
+covering completed active ABA despite unchanged epoch/revision/callback. Original
+offer/native-delta ownership and publication refusals remain; no credentials,
+clipboard, input or new persistence path is added. Preserve the actual original
+offer/ABA failure and strict rejection oracle. See
+docs/GROUP-SUBTREE-ACTIVITY-REPAIR.md; the actual strict offer/ABA failure now passes in the588-case affected closure. Final combined build remains deferred.
 
 Group-export257–258 development binds each group request to captured page root/member and exact raw publication, additionally retaining session view/epoch, busy/reload/close/Auto-Type and picker/service callback guards. Replaced sources refuse before export; no renderer secret values or output keys are stored in page drafts. XML retains its plaintext warning; KDBX retains existing transient key handling. Desktop capability is required while read-only/root/bin sources may export. See docs/GROUP-EXPORT-MENU.md; product/platform/official-client acceptance remains pending.
 

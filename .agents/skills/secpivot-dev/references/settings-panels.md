@@ -1134,4 +1134,17 @@ docs/SCOPED-XML-EXPORT-VERIFICATION.md for exact retained failures and limits.
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
 
+> Bounded245–256 acceptance (2026-12-03) uses fixed ec0643cf/tree508dd1ba
+> plus reviewed repairs, including integrated240. Later257+ source is excluded.
+> The sole full verify stays RED;29 canonical stages were attempted,28 have
+> final/supporting-source PASS and the sole historical build predates the
+> subtree/ContextMenu repairs. Their final combination build is deferred.
+> Coverage is1310 frontend,1507 fully exercised non-provider native plus ACL2,
+> complete command24, official46 vectors/365 assertions, helper24/32 and
+> actual-component16 scenes/50 passing PNGs with four manual inspections.
+> Original v8 callback-absence timeouts retain RED/input/trace sources. Only
+> two failed scenes rerun after real settings flush/tick; both controlled late
+> ACK retirement oracles pass. Production guards and TODO bytes are retained.
+> See docs/GROUP-BATCH-245-256-VERIFICATION.md for source mapping and limits.
+
 Group-export257–258 development reuses the existing XML/KDBX ModalShell, Select, parent-group SettingToggleCard and encrypted-output key controls. Optional initialScope all|group is captured once at keyed mount; the group entry point defaults group, leaves the existing explicit all choice available and supplies no unrelated selected entries. Settings defaults/persistence and dialog CSS are unchanged. See docs/GROUP-EXPORT-MENU.md; narrow/theme/actual-component acceptance remains pending.

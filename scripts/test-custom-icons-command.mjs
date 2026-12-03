@@ -72,12 +72,54 @@ const reorderCommand = [
 ];
 assert.equal(reorderCommand.length, 1);
 
+const commandSource = read("src-tauri/src/commands/groups.rs");
+const batchCommands = [
+  "duplicate_group",
+  "sort_groups",
+  "move_group_previous_parent",
+  "group_expansion_offer",
+  "set_group_subtree_expanded",
+].map((name) => {
+  const matches = [
+    ...commandSource.matchAll(
+      new RegExp("^pub\\(crate\\) (?:async )?fn " + name + "\\([^]*?^}", "gm"),
+    ),
+  ];
+  assert.equal(matches.length, 1, name);
+  return adapted(matches[0][0]);
+});
+const sorting = read("src-tauri/src/vault/group_sorting.rs"),
+  sortStart = sorting.indexOf("#[derive("),
+  sortEnd = sorting.indexOf("struct SortName");
+assert(sortStart >= 0 && sortEnd > sortStart);
+const sortType = sorting.slice(sortStart, sortEnd);
+const vaultMod = read("src-tauri/src/vault/mod.rs"),
+  dupAt = vaultMod.indexOf("pub struct GroupDuplicationResult {"),
+  dupStart = vaultMod.lastIndexOf("#[derive(", dupAt),
+  dupEnd = vaultMod.indexOf("\n#[cfg(test)]", dupAt);
+assert(dupStart >= 0 && dupEnd > dupAt);
+const dupType = vaultMod.slice(dupStart, dupEnd);
+const expansion = read("src-tauri/src/vault/group_expansion.rs"),
+  expStart = expansion.indexOf("#[derive("),
+  expEnd = expansion.indexOf("impl VaultSession");
+assert(expStart >= 0 && expEnd > expStart);
+const expType = expansion.slice(expStart, expEnd);
+const settings = read("src-tauri/src/config/settings.rs"),
+  settingsAt = settings.indexOf("pub struct EntryDuplicationSettings {"),
+  settingsStart = settings.lastIndexOf("#[derive(", settingsAt),
+  settingsEnd = settings.indexOf("/// Favicon", settingsAt);
+assert(settingsStart >= 0 && settingsEnd > settingsAt);
+const settingsType = settings.slice(settingsStart, settingsEnd);
+
 let fixture = read("tests/fixtures/custom-icons-command.rs");
 const sequenceSource = read("src-tauri/src/vault/autotype_sequences.rs");
 const sequenceStart = sequenceSource.indexOf("#[derive(serde::Serialize)]"),
   sequenceEnd = sequenceSource.indexOf("fn refusal()");
 assert(sequenceStart >= 0 && sequenceEnd > sequenceStart);
 for (const [marker, body] of [
+  ["// PRODUCTION_GROUP_BATCH_TYPES", sortType + "\n" + dupType + "\n" + expType],
+  ["// PRODUCTION_GROUP_BATCH_COMMANDS", batchCommands.join("\n")],
+  ["// PRODUCTION_GROUP_DUPLICATION_SETTINGS", settingsType],
   ["// PRODUCTION_GROUP_REORDER_TYPES", reorderTypes],
   ["// PRODUCTION_GROUP_REORDER_COMMAND", adapted(reorderCommand[0][0])],
   ["// PRODUCTION_CUSTOM_DATA_DTO", dataDto],

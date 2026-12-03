@@ -546,7 +546,6 @@ and protected-path seams retain the canonical directory returned by the actual
 folder resolver. Ordinary verify runs it after maintenance. See the bounded
 183–196 report for original failures and current source-matched acceptance.
 
-
 Group-previous-parent253–254 development is separate from frozen240–244 and next245–252. Root implements and integrates source/DTO/helper/service/page; the layout agent owns only GroupNode/GroupTree/layout documentation and the sole verifier owns later product checks. Native previous-parent movement reuses the complete mover; its suspected pending_file_reload snapshot-rollback omission is being checked with a real synthetic staged reload before an independent repair. No product check/build/formatter runs on Root and no broad TODO is closed. See docs/GROUP-PREVIOUS-PARENT.md; retain original failures and one product build per frozen batch.
 
 Group-search-menu255–256 remains a later development batch, separate from frozen240–244 and245–252. Root owns bounded helper/page/locales/shared references; layout owns GroupNode/GroupTree/layout documentation; the sole verifier owns later checks, one product build and affected-only continuations. No Root product test/check/build/formatter or TODO closure occurs. Existing profile scope/search engine differences and raw/proxy ownership are recorded in docs/GROUP-SEARCH-MENU.md.
@@ -582,6 +581,40 @@ continuation. See docs/GROUP-BATCH-NATIVE-FIXTURE-REPAIR.md; no acceptance is cl
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+> Bounded245–256 acceptance (2026-12-03) uses fixed ec0643cf/tree508dd1ba
+> plus reviewed repairs, including integrated240. Later257+ source is excluded.
+> The sole full verify stays RED;29 canonical stages were attempted,28 have
+> final/supporting-source PASS and the sole historical build predates the
+> subtree/ContextMenu repairs. Their final combination build is deferred.
+> Coverage is1310 frontend,1507 fully exercised non-provider native plus ACL2,
+> complete command24, official46 vectors/365 assertions, helper24/32 and
+> actual-component16 scenes/50 passing PNGs with four manual inspections.
+> Original v8 callback-absence timeouts retain RED/input/trace sources. Only
+> two failed scenes rerun after real settings flush/tick; both controlled late
+> ACK retirement oracles pass. Production guards and TODO bytes are retained.
+> See docs/GROUP-BATCH-245-256-VERIFICATION.md for source mapping and limits.
+
+Frozen245–256 stopped at the first keepass provenance-format stage. Its repair
+formats only the already patched db/types/mod.rs with skip_children=true and
+updates only that file's zero-context section and reviewed hash; other package
+bytes and later entry-accessor edits are preserved. Original RED stays immutable
+and the sole verifier owns affected continuation. See src-tauri/vendor/KEEPASS_PATCH.md;
+static whitespace/hash review does not establish product or full-gate acceptance.
+
+Frozen245–256 native acceptance adds the complete group_batch_245_256_tests.rs
+through entry_duplication_tests.rs. Its E0716 fixture correction binds the parent
+GroupMut before borrowing add_group, preserving every complete call and assertion.
+Root receives the full portable fixture; an existing frozen fixture needs only
+the loop correction. Preserve both native/lint RED logs and delegate affected
+continuation. See docs/GROUP-BATCH-NATIVE-FIXTURE-REPAIR.md; the affected native/lint continuation now passes1507 fully exercised non-provider cases plus ACL2, while both original REDs remain retained.
+
+Frozen245–256 old frontend fixtures retain complete current production bodies
+and every original assertion. Supply groupDuplicationDraft to Escape/shortcut
+contexts, synthetic root.uuid to search-profile contexts and actual new group
+helper/derived dependencies with source-bound context identity. Preserve the
+original22 fixture failures and separate strict subtree ABA failure; delegate
+affected continuation. See docs/GROUP-BATCH-FRONTEND-FIXTURE-REPAIR.md; all original23 failures pass in the63-file588-case affected closure.
 
 Entry-previous-parent260–262 development is separate from frozen245–256 and queued with257–259 for the next unified milestone. Root develops/reviews/commits and integrates via explicit-hash cherry-pick; the sole verifier owns product checks, formatting and one product build. The reviewed vendor entry.rs section/hash was reconstructed against its original bytes and staged identity, without running the product dependency gate on Root. Native transaction, complete selection/raw-proxy/Page/menu and KDBX/UI/official acceptance remains pending. See docs/ENTRY-PREVIOUS-PARENT-INTEGRATION.md; no broad TODO is closed.
 

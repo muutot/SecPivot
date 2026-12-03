@@ -3591,12 +3591,10 @@ fallible platform mapping; complete planning and replay preflight refuse names
 unavailable on that platform before input. No IPC/settings/KDBX schema change.
 See docs/AUTO-TYPE-SPECIAL-KEYS.md for exact mappings and acceptance limits.
 
-
 Group-previous-parent253–254 development adds optional VaultGroup.previousParentUuid / previous_parent_uuid, projecting existing nonsecret KDBX provenance and mapping the actual root to the virtual root. move_group_previous_parent({sessionId,uuid,expectedRevision,token})->EntryQuickEditResult takes no destination argument, re-resolves native provenance, shares writable origin/worker/persistence admission and returns changed1/exact next revision. The service checks expected parent/provenance and source publication/epoch before commit; browser cross-parent moves record their old parent. New raw/proxy page guards retain newer selection/reveal. Product/formatting/native/KDBX/official/actual-component acceptance is pending; see docs/GROUP-PREVIOUS-PARENT.md.
 
 Group-search-menu255–256 development adds no IPC/config/KDBX schema. GroupSearchContext carries root, raw saved-search array, locale/capability, copied supported queries and fixed action IDs. onsearch(uuid,id,context) binds exact current source/catalog; page opens the existing captured group dialog or applies the existing supported profile. Group-source drafts retain root identity across native prevalidation, while dialog profile save remains allowed. Root tree selection stays null for an explicit root browse scope. Raw settings and page proxies are compared only at their respective boundaries. See docs/GROUP-SEARCH-MENU.md; later combined acceptance remains pending.
 
-Frozen245–256 subtree activity repair (unverified): setGroupSubtreeExpanded
 captures the existing topology generation before awaiting its offer and adds
 equality to original admitted. All epoch/active/revision/caller, complete scope,
 origin/delta/count/status and publication checks remain; no IPC or UI contract
@@ -3613,6 +3611,26 @@ See docs/GROUP-SUBTREE-ACTIVITY-REPAIR.md; affected verification is delegated.
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+> Bounded245–256 acceptance (2026-12-03) uses fixed ec0643cf/tree508dd1ba
+> plus reviewed repairs, including integrated240. Later257+ source is excluded.
+> The sole full verify stays RED;29 canonical stages were attempted,28 have
+> final/supporting-source PASS and the sole historical build predates the
+> subtree/ContextMenu repairs. Their final combination build is deferred.
+> Coverage is1310 frontend,1507 fully exercised non-provider native plus ACL2,
+> complete command24, official46 vectors/365 assertions, helper24/32 and
+> actual-component16 scenes/50 passing PNGs with four manual inspections.
+> Original v8 callback-absence timeouts retain RED/input/trace sources. Only
+> two failed scenes rerun after real settings flush/tick; both controlled late
+> ACK retirement oracles pass. Production guards and TODO bytes are retained.
+> See docs/GROUP-BATCH-245-256-VERIFICATION.md for source mapping and limits.
+
+Frozen245–256 subtree activity repair (bounded acceptance recorded): setGroupSubtreeExpanded
+captures the existing topology generation before awaiting its offer and adds
+equality to original admitted. All epoch/active/revision/caller, complete scope,
+origin/delta/count/status and publication checks remain; no IPC or UI contract
+changes. The original offer/ABA mutation failure and strict fixture are retained.
+See docs/GROUP-SUBTREE-ACTIVITY-REPAIR.md. The affected63-file588-case continuation includes the original strict offer/ABA failure and passes; final build remains deferred.
 
 Group-export257–258 development adds optional onexport(uuid,format,sourceRoot), exact xml|kdbx menu leaves and a separate Node exportSourceRoot. Page group drafts keep an optional sourceCurrent closure binding raw vault publication and page-root identity without raw/proxy comparison; existing session/view/epoch checks remain. Both export dialogs accept optional initialScope all|group, default all; group requests start at group with no unrelated selected entries. Existing XML/KDBX IPC, settings and schema are unchanged. See docs/GROUP-EXPORT-MENU.md; assembled acceptance is pending and separate from frozen245–256.
 

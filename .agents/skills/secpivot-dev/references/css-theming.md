@@ -1337,7 +1337,6 @@ including three themes, two languages and1280/320px. Visual inspection retained
 compact shared metrics/tokens without horizontal overflow; preview setup failures
 remain in docs/SCOPED-XML-EXPORT-VERIFICATION.md. Native WebView remains unverified.
 
-
 Group-previous-parent253–254 theme gate (development, unverified): one exact Move to previous parent group leaf is appended to the existing four-direction ContextMenu cascade using the existing undo glyph/chrome. The parent enables when any leaf is available, including a source with no sibling rearrangement. Existing root/bin/readonly/source/fixed-leaf guards remain. GroupNode and GroupTree style blocks keep their prior bytes; no token, control, dialog, setting or metric is added. Actual keyboard/touch/locale/theme/320px/short-window acceptance is delegated; see docs/GROUP-PREVIOUS-PARENT-LAYOUT.md.
 
 Group-search-menu255–256 theme gate (development, unverified): Find in this group and Saved searches reuse existing ContextMenu rows, search/sliders glyphs, named-profile cascade and four localized action labels. No CSS/token/metric/dialog/settings primitive is introduced; the existing AdvancedSearchDialog owns editing. Exact enabled hierarchy and read-only search exceptions retain mutation boundaries. Both group style blocks remain unchanged. Current locale/theme/320px/short-window/keyboard/long-label inspection is delegated; see docs/GROUP-SEARCH-MENU-LAYOUT.md.
@@ -1353,13 +1352,26 @@ Group-search-menu255–256 theme gate (development, unverified): Find in this gr
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
 
+> Bounded245–256 acceptance (2026-12-03) uses fixed ec0643cf/tree508dd1ba
+> plus reviewed repairs, including integrated240. Later257+ source is excluded.
+> The sole full verify stays RED;29 canonical stages were attempted,28 have
+> final/supporting-source PASS and the sole historical build predates the
+> subtree/ContextMenu repairs. Their final combination build is deferred.
+> Coverage is1310 frontend,1507 fully exercised non-provider native plus ACL2,
+> complete command24, official46 vectors/365 assertions, helper24/32 and
+> actual-component16 scenes/50 passing PNGs with four manual inspections.
+> Original v8 callback-absence timeouts retain RED/input/trace sources. Only
+> two failed scenes rerun after real settings flush/tick; both controlled late
+> ACK retirement oracles pass. Production guards and TODO bytes are retained.
+> See docs/GROUP-BATCH-245-256-VERIFICATION.md for source mapping and limits.
+
 Group-export257–258 theme gate: the existing ContextMenu supplies the export parent and two exact leaves, with existing download/lock icons; group components and both export dialogs keep their existing CSS bytes. initialScope affects the existing Select value only. No theme token, metric, layout hierarchy or alternate settings primitive is added. See docs/GROUP-EXPORT-MENU.md and docs/GROUP-EXPORT-MENU-LAYOUT.md; rendered acceptance is pending.
 
 
 Entry-rearrange266–267 integration adds EntryReorder and metadata-only entry-reorder.ts, vault.reorderEntries(uuids,movement,revision,whenCurrent), exact returned complete-order/provenance validation, source/view/epoch/revision/mode-bound Page menu capture and enabled ancestor/direct-leaf dispatch. Sorted mode asks for deactivation and returns before IPC; accepted database order needs another action. Existing exclusive pending/disposal/view cleanup is shared with previous-parent. Current selection/browse/search are preserved at exact-publication completion. The compact entry-rearrange cascade replaces262 standalone previous-parent with four fixed directions plus its independent separated leaf. Product/formatter/actual-render/native/KDBX/official acceptance is delegated with257–267; no TODO is closed. See docs/ENTRY-REARRANGE-INTEGRATION.md and docs/ENTRY-REARRANGE-LAYOUT.md.
 
 
-ContextMenu pointer ownership repair (frozen245–256, acceptance pending) keeps keyboard-focused cascades open when focus/scroll moves a row beneath a stationary mouse or pen. Mouse/pen hover is admitted from pointermove only at the event target's nearest submenu-anchor; nested bubbling cannot mutate an ancestor path. Touch retains pointerenter admission and touch movement is ignored for hover. Existing complete item/source/focus/scroll/disposal bodies and all previous tests remain; six real-function regressions are added. Style bytes remain unchanged. Preserve the original short-window RED/trace and delegate only affected menu/UI/check continuation to the sole verifier, without a second build/full gate. See docs/CONTEXT-MENU-POINTER-OWNERSHIP-REPAIR.md.
+ContextMenu pointer ownership repair (frozen245–256, bounded acceptance recorded) keeps keyboard-focused cascades open when focus/scroll moves a row beneath a stationary mouse or pen. Mouse/pen hover is admitted from pointermove only at the event target's nearest submenu-anchor; nested bubbling cannot mutate an ancestor path. Touch retains pointerenter admission and touch movement is ignored for hover. Existing complete item/source/focus/scroll/disposal bodies and all previous tests remain. Six new regressions pass in the212-case affected closure; actual16-scene composition retains the original REDs and late-ACK test synchronization controls. Style bytes remain unchanged. The historical build predates this repair; the final assembled build belongs to the pending257–273 milestone. See docs/CONTEXT-MENU-POINTER-OWNERSHIP-REPAIR.md and docs/GROUP-BATCH-245-256-VERIFICATION.md.
 
 
 Entry-move-group269 layout adds EntryMoveGroupDialog and the exact enabled direct entry-move-to-group leaf under entry-rearrange, with independent canMoveToGroup. Initial admitted uuid/name/path labels are captured once; later targets cannot appear. Current UUID intersection and first100 match presentation both guard Select and submit. The whole admitted list participates in name/path search; complete count over100 prompts narrower search and selected complete path uses a readonly two-row shared TextField. ModalShell/Select/TextField/Button and existing8/6px/minmax0 compact layout are reused; no theme token or existing CSS metrics change. Root supplies bounded targets, bilingual keys and source-owned Page integration; actual-component/narrow/theme/keyboard/product acceptance remains delegated. See docs/ENTRY-MOVE-GROUP-LAYOUT.md.

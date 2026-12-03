@@ -2477,7 +2477,6 @@ Scoped85–87 combined coverage and four repaired test ownership points are seal
 in docs/SCOPED-XML-EXPORT-VERIFICATION.md; production bytes remain frozen. The
 verification overlay does not add a runtime surface or complete platform claims.
 
-
 Group-previous-parent253–254 development: utils/group-previous-parent.ts owns bounded metadata preorder ranges, bin ancestry and previous-target eligibility; GroupReorderContext.previousParents shares it with the existing menu. vault/group_previous_parent.rs resolves native provenance and validates raw membership before the complete mover. commands/groups.rs owns the captured async command; dto/serialize and services/vault.ts project and check provenance, while page owns busy/source/reveal lifetime. GroupNode/GroupTree carry onpreviousparent(uuid,sourceRoot). Layout254 owns only these two components and its document. See docs/GROUP-PREVIOUS-PARENT.md; final combined acceptance is delegated.
 
 Group-search-menu255–256 development: utils/group-search-menu.ts owns bounded exact profile identities, display metadata and query copies; GroupTree owns one raw-profile context and recursive GroupNode forwarding. Fixed context Find/profile leaves dispatch through page.handleGroupSearch into existing openAdvancedSearch/applyAdvancedSearchRange. Page binds group-source drafts and guarded result focus. The shared dialog, engines, config and native IPC are unchanged. Layout owns only the two group components and docs/GROUP-SEARCH-MENU-LAYOUT.md; product evidence stays delegated.
@@ -2492,6 +2491,19 @@ Group-search-menu255–256 development: utils/group-search-menu.ts owns bounded 
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+> Bounded245–256 acceptance (2026-12-03) uses fixed ec0643cf/tree508dd1ba
+> plus reviewed repairs, including integrated240. Later257+ source is excluded.
+> The sole full verify stays RED;29 canonical stages were attempted,28 have
+> final/supporting-source PASS and the sole historical build predates the
+> subtree/ContextMenu repairs. Their final combination build is deferred.
+> Coverage is1310 frontend,1507 fully exercised non-provider native plus ACL2,
+> complete command24, official46 vectors/365 assertions, helper24/32 and
+> actual-component16 scenes/50 passing PNGs with four manual inspections.
+> Original v8 callback-absence timeouts retain RED/input/trace sources. Only
+> two failed scenes rerun after real settings flush/tick; both controlled late
+> ACK retirement oracles pass. Production guards and TODO bytes are retained.
+> See docs/GROUP-BATCH-245-256-VERIFICATION.md for source mapping and limits.
 
 Group-export257–258 development adds the compact export parent/two leaves in GroupTree and GroupNode, with independent exportSourceRoot propagated recursively and onexport routed to Page handleGroupExport. Existing XmlExportDialog/KdbxExportDialog accept initialScope and Page captures the clicked group without changing selection/search/browse state. Native exporters and service APIs are reused. See docs/GROUP-EXPORT-MENU.md and docs/GROUP-EXPORT-MENU-LAYOUT.md; assembled verification is pending.
 

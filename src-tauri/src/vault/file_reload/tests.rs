@@ -357,3 +357,76 @@ fn group_mover_snapshot_refusal_restores_the_real_staged_reload_candidate() {
         session.close();
     }
 }
+
+#[test]
+fn assembled_group_previous_duplicate_sort_refusals_restore_real_reload_tokens() {
+    for action in ["previous", "duplicate", "sort"] {
+        let (_dir, path, mut session) = fixture();
+        add(&mut session, "Z10");
+        add(&mut session, "Z2");
+        let ids = session
+            .require_db()
+            .unwrap()
+            .root()
+            .group_ids()
+            .collect::<Vec<_>>();
+        if action == "previous" {
+            session
+                .move_group(&ids[0].to_string(), &ids[1].to_string(), None)
+                .unwrap();
+        }
+        session.save().unwrap();
+        external(&path, "external candidate");
+        let token = offer(&mut session).token.unwrap();
+        session.snapshot().unwrap();
+        let original = session.require_db().unwrap().clone();
+        let revision = session.revision;
+        let dirty = session.dirty;
+        let modified = session.modified_at.clone();
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        let saved_path = session.path.take();
+        let refused = match action {
+            "previous" => session
+                .move_group_previous_parent(&ids[0].to_string(), revision, session.history_lifetime)
+                .is_err(),
+            "duplicate" => session
+                .duplicate_group(
+                    &ids[0].to_string(),
+                    &crate::config::EntryDuplicationSettings::default(),
+                    "Copy",
+                    revision,
+                    session.history_lifetime,
+                )
+                .is_err(),
+            _ => session
+                .sort_groups(
+                    ROOT_GROUP_UUID,
+                    crate::vault::GroupSort::Children,
+                    revision,
+                    session.history_lifetime,
+                )
+                .is_err(),
+        };
+        assert!(refused, "{action}");
+        assert_eq!(*session.require_db().unwrap(), original);
+        assert_eq!(session.revision, revision);
+        assert_eq!(session.dirty, dirty);
+        assert_eq!(session.modified_at, modified);
+        assert_eq!(
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+            cache
+        );
+        assert!(session.pending_file_reload.is_some(), "{action}");
+        session.path = saved_path;
+        let result = session.apply_file_reload(&token).unwrap();
+        assert_eq!(result.status, ReloadStatus::Reloaded);
+        assert!(result
+            .state
+            .unwrap()
+            .root
+            .children
+            .iter()
+            .any(|g| g.name == "external candidate"));
+        session.close();
+    }
+}

@@ -41,6 +41,51 @@ impl Block {
         self.done.store(true, Ordering::Release);
     }
 }
+mod config {
+    use super::*;
+    use serde::{Deserialize, Serialize};
+    // PRODUCTION_GROUP_DUPLICATION_SETTINGS
+    #[derive(Clone)]
+    pub(crate) struct General {
+        pub language: String,
+    }
+    #[derive(Clone)]
+    pub(crate) struct Database {
+        pub duplication: EntryDuplicationSettings,
+    }
+    #[derive(Clone)]
+    pub(crate) struct Settings {
+        pub general: General,
+        pub database: Database,
+    }
+    pub(crate) struct ConfigStore {
+        pub settings: Mutex<Settings>,
+        pub reads: AtomicUsize,
+        pub refuse: AtomicBool,
+    }
+    impl ConfigStore {
+        pub(crate) fn get(&self) -> Result<Settings, String> {
+            self.reads.fetch_add(1, Ordering::AcqRel);
+            if self.refuse.load(Ordering::Acquire) {
+                return Err("synthetic persisted config refusal".into());
+            }
+            Ok(self.settings.lock().unwrap().clone())
+        }
+    }
+    pub(crate) static STORE: std::sync::LazyLock<ConfigStore> =
+        std::sync::LazyLock::new(|| ConfigStore {
+            settings: Mutex::new(Settings {
+                general: General {
+                    language: "en".into(),
+                },
+                database: Database {
+                    duplication: EntryDuplicationSettings::default(),
+                },
+            }),
+            reads: AtomicUsize::new(0),
+            refuse: AtomicBool::new(false),
+        });
+}
 mod vault {
     // PRODUCTION_SEQUENCE_DTO
     // PRODUCTION_CUSTOM_DATA_DTO
@@ -139,6 +184,15 @@ mod vault {
         BuiltIn { index: u32 },
         Custom { uuid: String },
     }
+    #[derive(serde::Serialize)]
+    pub struct VaultState;
+    pub type MutationDelta = serde_json::Value;
+    #[derive(serde::Serialize)]
+    pub struct EntryQuickEditOffer {
+        pub token: String,
+        pub revision: u64,
+    }
+    // PRODUCTION_GROUP_BATCH_TYPES
     // PRODUCTION_GROUP_REORDER_TYPES
     pub(crate) struct VaultSession {
         pub(crate) revision: u64,
@@ -304,7 +358,93 @@ mod vault {
             self.check_entry_quick_edit_origin(revision, token)?;
             self.mutate(format!("delete:{ids:?}"))
         }
-        pub(crate) fn reorder_group(&mut self,id:&str,_movement:GroupReorder,revision:u64,token:Uuid)->Result<EntryQuickEditResult,String>{self.check_entry_quick_edit_origin(revision,token)?;self.mutate(format!("reorder:{id}"))}
+        pub(crate) fn sort_groups(
+            &mut self,
+            id: &str,
+            scope: GroupSort,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.check_entry_quick_edit_origin(revision, token)?;
+            self.mutate(format!(
+                "sort:{id}:{}",
+                match scope {
+                    GroupSort::Children => "children",
+                    GroupSort::Recursive => "recursive",
+                }
+            ))
+        }
+        pub(crate) fn move_group_previous_parent(
+            &mut self,
+            id: &str,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.check_entry_quick_edit_origin(revision, token)?;
+            self.mutate(format!("previous:{id}"))
+        }
+        pub(crate) fn duplicate_group(
+            &mut self,
+            id: &str,
+            options: &crate::config::EntryDuplicationSettings,
+            suffix: &str,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<GroupDuplicationResult, String> {
+            self.check_entry_quick_edit_origin(revision, token)?;
+            self.mutate(format!(
+                "duplicate:{id}:{suffix}:{}{}{}",
+                u8::from(options.extend_title),
+                u8::from(options.create_field_references),
+                u8::from(options.copy_history)
+            ))?;
+            Ok(GroupDuplicationResult {
+                uuid: icon_id(3),
+                entry_count: 2,
+                state: VaultState,
+            })
+        }
+        pub(crate) fn group_expansion_offer(
+            &self,
+            revision: u64,
+        ) -> Result<EntryQuickEditOffer, String> {
+            let token = self.custom_icon_catalog_origin(revision)?;
+            Ok(EntryQuickEditOffer {
+                token: token.to_string(),
+                revision,
+            })
+        }
+        pub(crate) fn set_group_subtree_expanded(
+            &mut self,
+            id: &str,
+            expanded: bool,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<GroupExpansionResult, String> {
+            assert_eq!(self.custom_icon_catalog_origin(revision)?, token);
+            if self.outcome == 1 {
+                return Err("synthetic domain refusal".into());
+            }
+            if self.outcome == 2 {
+                panic!("synthetic domain unwind")
+            }
+            self.requests.push(format!("expand:{id}:{expanded}"));
+            self.publications.fetch_add(1, Ordering::AcqRel);
+            Ok(GroupExpansionResult {
+                changed: 1,
+                delta: serde_json::json!({"kind":"groupsExpanded","groups":{id:expanded}}),
+            })
+        }
+        pub(crate) fn reorder_group(
+            &mut self,
+            id: &str,
+            _movement: GroupReorder,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.check_entry_quick_edit_origin(revision, token)?;
+            self.mutate(format!("reorder:{id}"))
+        }
         pub(crate) fn set_group_icon_selection(
             &mut self,
             id: &str,
@@ -487,6 +627,11 @@ mod tauri {
             &app.session
         }
     }
+    impl Resource for crate::config::ConfigStore {
+        fn from_app(_app: &AppHandle) -> &Self {
+            &crate::config::STORE
+        }
+    }
     pub(crate) trait Manager {
         fn state<T: Resource>(&self) -> State<'_, T>;
     }
@@ -605,11 +750,18 @@ mod command {
     }
     pub(crate) mod groups {
         use super::custom_icons::{capture_icon_origin, reserve_icon_worker};
+        use super::with_vault_session;
+        use crate::config::ConfigStore;
+        use crate::tauri::Manager;
         use crate::vault::{
             AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult,
             GroupPropertiesOffer, GroupPropertiesPatch, GroupReorder, VaultSession, VaultSessions,
         };
+        use crate::vault::{
+            EntryQuickEditOffer, GroupDuplicationResult, GroupExpansionResult, GroupSort,
+        };
         use std::sync::Mutex;
+        // PRODUCTION_GROUP_BATCH_COMMANDS
         // PRODUCTION_GROUP_REORDER_COMMAND
         // PRODUCTION_GROUP_ICON_COMMAND
         // PRODUCTION_GROUP_READ_COMMAND
@@ -813,6 +965,20 @@ mod command {
         }
 
         fn fixture_app() -> tauri::AppHandle {
+            crate::config::STORE.reads.store(0, Ordering::Release);
+            crate::config::STORE.refuse.store(false, Ordering::Release);
+            crate::config::STORE
+                .settings
+                .lock()
+                .unwrap()
+                .general
+                .language = "en".into();
+            crate::config::STORE
+                .settings
+                .lock()
+                .unwrap()
+                .database
+                .duplication = crate::config::EntryDuplicationSettings::default();
             tauri::AppHandle {
                 vaults: Arc::default(),
                 session: Arc::default(),
@@ -1385,15 +1551,325 @@ mod command {
             }
         }
 
-        async fn reorder(app:tauri::AppHandle,movement:vault::GroupReorder)->Result<vault::EntryQuickEditResult,String>{command::groups::reorder_group(app.clone(),app.state(),app.state(),ID.into(),icon_id(2),movement,7,lifetime().to_string()).await}
-        #[tokio::test(flavor="multi_thread",worker_threads=1)]
-        async fn actual_reorder_command_four_directions_and_refusal_panic_release_both_permits(){
-            for movement in [vault::GroupReorder::Top,vault::GroupReorder::Up,vault::GroupReorder::Down,vault::GroupReorder::Bottom]{let app=fixture_app();assert_eq!(serde_json::to_value(reorder(app.clone(),movement).await.unwrap()).unwrap()["changed"],serde_json::json!(1));assert_eq!(app.session.lock().unwrap().requests,vec![format!("reorder:{}",icon_id(2))]);assert!(!app.vaults.busy());}
-            for stage in ["readonly","revision","lifetime","refusal","panic"]{let app=fixture_app();{let mut s=app.session.lock().unwrap();match stage{"readonly"=>s.readonly=true,"revision"=>s.revision=8,"lifetime"=>s.lifetime=Uuid::new_v4(),"refusal"=>s.outcome=1,_=>s.outcome=2}}assert!(reorder(app.clone(),vault::GroupReorder::Up).await.is_err());assert_eq!(app.session.lock().unwrap_or_else(|e|e.into_inner()).publications.load(Ordering::Acquire),0);assert!(!app.vaults.busy());assert!(command::custom_icons::reserve_icon_worker().is_ok());}
+        async fn group_batch(
+            app: tauri::AppHandle,
+            action: &str,
+        ) -> Result<serde_json::Value, String> {
+            let result = match action {
+                "duplicate" => serde_json::to_value(
+                    command::groups::duplicate_group(
+                        app.clone(),
+                        app.state(),
+                        app.state(),
+                        ID.into(),
+                        icon_id(2),
+                        7,
+                        lifetime().to_string(),
+                    )
+                    .await?,
+                ),
+                "sort" => serde_json::to_value(
+                    command::groups::sort_groups(
+                        app.clone(),
+                        app.state(),
+                        app.state(),
+                        ID.into(),
+                        icon_id(2),
+                        vault::GroupSort::Recursive,
+                        7,
+                        lifetime().to_string(),
+                    )
+                    .await?,
+                ),
+                "previous" => serde_json::to_value(
+                    command::groups::move_group_previous_parent(
+                        app.clone(),
+                        app.state(),
+                        app.state(),
+                        ID.into(),
+                        icon_id(2),
+                        7,
+                        lifetime().to_string(),
+                    )
+                    .await?,
+                ),
+                _ => serde_json::to_value(
+                    command::groups::set_group_subtree_expanded(
+                        app.clone(),
+                        app.state(),
+                        app.state(),
+                        ID.into(),
+                        icon_id(2),
+                        false,
+                        7,
+                        lifetime().to_string(),
+                    )
+                    .await?,
+                ),
+            };
+            result.map_err(|e| e.to_string())
         }
-        #[tokio::test(flavor="multi_thread",worker_threads=1)]
-        async fn actual_reorder_worker_queued_abort_readonly_stale_lifetime_and_aba_refuse_without_publication(){
-            for stage in ["abort","readonly","revision","lifetime","aba"]{let app=fixture_app();let(block,release)=Block::new();*tauri::async_runtime::QUEUE.lock().unwrap()=Some(block.clone());let task_app=app.clone();let task=tokio::spawn(async move{reorder(task_app,vault::GroupReorder::Up).await.map(|_|())});block.started.notified().await;assert!(app.vaults.busy());assert!(command::custom_icons::reserve_icon_worker().is_err());let task=if stage=="abort"{task.abort();assert!(task.await.unwrap_err().is_cancelled());None}else{if stage=="aba"{app.vaults.switch("other");app.vaults.switch(ID);}else{let mut s=app.session.lock().unwrap();match stage{"readonly"=>s.readonly=true,"revision"=>s.revision=8,_=>s.lifetime=Uuid::new_v4()}}Some(task)};release.send(()).unwrap();if let Some(task)=task{assert!(task.await.unwrap().is_err());}wait(||!app.vaults.busy()).await;assert_eq!(app.session.lock().unwrap().publications.load(Ordering::Acquire),0);assert!(command::custom_icons::reserve_icon_worker().is_ok());}
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_batch_commands_publish_exact_domains_and_release_both_permits() {
+            for action in ["duplicate", "sort", "previous", "expand"] {
+                let app = fixture_app();
+                let value = group_batch(app.clone(), action).await.unwrap();
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap()
+                        .publications
+                        .load(Ordering::Acquire),
+                    1
+                );
+                assert!(!app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
+                if action == "duplicate" {
+                    assert_eq!(value["entryCount"], 2);
+                    assert_eq!(crate::config::STORE.reads.load(Ordering::Acquire), 1);
+                } else {
+                    assert_eq!(value["changed"], 1);
+                    assert_eq!(crate::config::STORE.reads.load(Ordering::Acquire), 0);
+                }
+            }
+            let app = fixture_app();
+            app.session.lock().unwrap().readonly = true;
+            let offer =
+                command::groups::group_expansion_offer(app.state(), app.state(), ID.into(), 7)
+                    .unwrap();
+            assert_eq!(offer.token, lifetime().to_string());
+            assert_eq!(offer.revision, 7);
+            assert!(group_batch(app, "expand").await.is_ok());
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_batch_commands_readonly_stale_refusal_and_panic_leave_no_publication(
+        ) {
+            for action in ["duplicate", "sort", "previous", "expand"] {
+                for stage in ["readonly", "revision", "lifetime", "refusal", "panic"] {
+                    if action == "expand" && stage == "readonly" {
+                        continue;
+                    }
+                    let app = fixture_app();
+                    {
+                        let mut s = app.session.lock().unwrap();
+                        match stage {
+                            "readonly" => s.readonly = true,
+                            "revision" => s.revision = 8,
+                            "lifetime" => s.lifetime = Uuid::new_v4(),
+                            "refusal" => s.outcome = 1,
+                            _ => s.outcome = 2,
+                        }
+                    }
+                    assert!(group_batch(app.clone(), action).await.is_err());
+                    assert_eq!(
+                        app.session
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .publications
+                            .load(Ordering::Acquire),
+                        0
+                    );
+                    assert!(!app.vaults.busy());
+                    assert!(command::custom_icons::reserve_icon_worker().is_ok());
+                }
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_batch_queued_worker_abort_aba_and_source_loss_refuse() {
+            for action in ["duplicate", "sort", "previous", "expand"] {
+                for stage in ["abort", "aba", "revision", "lifetime"] {
+                    let app = fixture_app();
+                    let (block, release) = Block::new();
+                    *tauri::async_runtime::QUEUE.lock().unwrap() = Some(block.clone());
+                    let task_app = app.clone();
+                    let owned = action.to_owned();
+                    let task = tokio::spawn(async move { group_batch(task_app, &owned).await });
+                    block.started.notified().await;
+                    assert!(app.vaults.busy());
+                    assert!(command::custom_icons::reserve_icon_worker().is_err());
+                    let task = if stage == "abort" {
+                        task.abort();
+                        assert!(task.await.unwrap_err().is_cancelled());
+                        None
+                    } else {
+                        if stage == "aba" {
+                            app.vaults.switch("other");
+                            app.vaults.switch(ID);
+                        } else {
+                            let mut s = app.session.lock().unwrap();
+                            if stage == "revision" {
+                                s.revision = 8
+                            } else {
+                                s.lifetime = Uuid::new_v4()
+                            }
+                        }
+                        Some(task)
+                    };
+                    release.send(()).unwrap();
+                    if let Some(task) = task {
+                        assert!(task.await.unwrap().is_err());
+                    }
+                    wait(|| !app.vaults.busy()).await;
+                    assert_eq!(
+                        app.session
+                            .lock()
+                            .unwrap()
+                            .publications
+                            .load(Ordering::Acquire),
+                        0
+                    );
+                    assert!(command::custom_icons::reserve_icon_worker().is_ok());
+                    assert_eq!(crate::config::STORE.reads.load(Ordering::Acquire), 0);
+                }
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn duplicate_reads_latest_persisted_locale_and_options_only_after_final_source_admission(
+        ) {
+            let app = fixture_app();
+            let (block, release) = Block::new();
+            *tauri::async_runtime::QUEUE.lock().unwrap() = Some(block.clone());
+            let task_app = app.clone();
+            let task = tokio::spawn(async move { group_batch(task_app, "duplicate").await });
+            block.started.notified().await;
+            assert_eq!(crate::config::STORE.reads.load(Ordering::Acquire), 0);
+            {
+                let mut settings = crate::config::STORE.settings.lock().unwrap();
+                settings.general.language = "zh-CN".into();
+                settings.database.duplication = crate::config::EntryDuplicationSettings {
+                    extend_title: false,
+                    create_field_references: true,
+                    copy_history: false,
+                };
+            }
+            release.send(()).unwrap();
+            task.await.unwrap().unwrap();
+            assert_eq!(
+                app.session.lock().unwrap().requests,
+                vec![format!("duplicate:{}:副本:010", icon_id(2))]
+            );
+            assert_eq!(crate::config::STORE.reads.load(Ordering::Acquire), 1);
+            let app = fixture_app();
+            crate::config::STORE.refuse.store(true, Ordering::Release);
+            assert!(group_batch(app.clone(), "duplicate").await.is_err());
+            assert_eq!(
+                app.session
+                    .lock()
+                    .unwrap()
+                    .publications
+                    .load(Ordering::Acquire),
+                0
+            );
+            assert!(!app.vaults.busy());
+        }
+        async fn reorder(
+            app: tauri::AppHandle,
+            movement: vault::GroupReorder,
+        ) -> Result<vault::EntryQuickEditResult, String> {
+            command::groups::reorder_group(
+                app.clone(),
+                app.state(),
+                app.state(),
+                ID.into(),
+                icon_id(2),
+                movement,
+                7,
+                lifetime().to_string(),
+            )
+            .await
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn actual_reorder_command_four_directions_and_refusal_panic_release_both_permits() {
+            for movement in [
+                vault::GroupReorder::Top,
+                vault::GroupReorder::Up,
+                vault::GroupReorder::Down,
+                vault::GroupReorder::Bottom,
+            ] {
+                let app = fixture_app();
+                assert_eq!(
+                    serde_json::to_value(reorder(app.clone(), movement).await.unwrap()).unwrap()
+                        ["changed"],
+                    serde_json::json!(1)
+                );
+                assert_eq!(
+                    app.session.lock().unwrap().requests,
+                    vec![format!("reorder:{}", icon_id(2))]
+                );
+                assert!(!app.vaults.busy());
+            }
+            for stage in ["readonly", "revision", "lifetime", "refusal", "panic"] {
+                let app = fixture_app();
+                {
+                    let mut s = app.session.lock().unwrap();
+                    match stage {
+                        "readonly" => s.readonly = true,
+                        "revision" => s.revision = 8,
+                        "lifetime" => s.lifetime = Uuid::new_v4(),
+                        "refusal" => s.outcome = 1,
+                        _ => s.outcome = 2,
+                    }
+                }
+                assert!(reorder(app.clone(), vault::GroupReorder::Up).await.is_err());
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .publications
+                        .load(Ordering::Acquire),
+                    0
+                );
+                assert!(!app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn actual_reorder_worker_queued_abort_readonly_stale_lifetime_and_aba_refuse_without_publication(
+        ) {
+            for stage in ["abort", "readonly", "revision", "lifetime", "aba"] {
+                let app = fixture_app();
+                let (block, release) = Block::new();
+                *tauri::async_runtime::QUEUE.lock().unwrap() = Some(block.clone());
+                let task_app = app.clone();
+                let task = tokio::spawn(async move {
+                    reorder(task_app, vault::GroupReorder::Up).await.map(|_| ())
+                });
+                block.started.notified().await;
+                assert!(app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_err());
+                let task = if stage == "abort" {
+                    task.abort();
+                    assert!(task.await.unwrap_err().is_cancelled());
+                    None
+                } else {
+                    if stage == "aba" {
+                        app.vaults.switch("other");
+                        app.vaults.switch(ID);
+                    } else {
+                        let mut s = app.session.lock().unwrap();
+                        match stage {
+                            "readonly" => s.readonly = true,
+                            "revision" => s.revision = 8,
+                            _ => s.lifetime = Uuid::new_v4(),
+                        }
+                    }
+                    Some(task)
+                };
+                release.send(()).unwrap();
+                if let Some(task) = task {
+                    assert!(task.await.unwrap().is_err());
+                }
+                wait(|| !app.vaults.busy()).await;
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap()
+                        .publications
+                        .load(Ordering::Acquire),
+                    0
+                );
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
+            }
         }
     }
 }

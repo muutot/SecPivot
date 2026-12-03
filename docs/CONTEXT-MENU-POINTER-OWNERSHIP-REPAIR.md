@@ -60,7 +60,13 @@ The DOM seam is synthetic; it does not establish actual browser rendering or
 native WebView behavior.
 
 The repair agent has not run product tests, type/build checks or formatters.
-The sole verifier owns the affected frontend/type/format closure and reruns the
-unchanged failing UI scene against the assembled batch. This repair is pending
-that execution. Static inspection and a logical commit do not change the
-original failed gate into a passing result. No broad TODO is checked.
+The sole verifier's affected check now has zero errors/warnings; the21-file
+ContextMenu closure passes212 cases, including the six new regressions.
+The actual320×400 original-input scene passes with real pointer/deep-bubble
+controls. The composed actual-component matrix has16 scenes/50 passing PNGs.
+Two separate v8 settings-publication timeouts remain archived; only those
+scenes rerun after real flush/tick with controlled late-ACK retirement checks.
+Their PASS does not establish the exact closing event in each original trace.
+See docs/GROUP-BATCH-245-256-VERIFICATION.md for source hashes and limits.
+The sole full gate stays RED and the historical build predates this repair;
+the final combined build belongs to the next fixed batch. No broad TODO is checked.
