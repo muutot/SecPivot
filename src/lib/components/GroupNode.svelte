@@ -19,10 +19,7 @@
     type GroupExpansionCommit,
     type GroupExpansionContext,
   } from "$lib/utils/group-expansion";
-  import {
-    resolveGroupSearchAction,
-    type GroupSearchContext,
-  } from "$lib/utils/group-search-menu";
+  import { resolveGroupSearchAction, type GroupSearchContext } from "$lib/utils/group-search-menu";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
   import {
@@ -249,7 +246,8 @@
       id: `reorder-${action.id}`,
       label: t(lang, action.label),
       icon: action.icon,
-      disabled: readOnly || !onreorder || !reorderContext?.available.get(group.uuid)?.has(action.id),
+      disabled:
+        readOnly || !onreorder || !reorderContext?.available.get(group.uuid)?.has(action.id),
     })),
     {
       id: "move-previous-parent",
@@ -264,7 +262,8 @@
       id: `sort-${action.id}`,
       label: t(lang, action.label),
       icon: action.icon,
-      disabled: readOnly || !onsort || !reorderContext?.sortAvailable.get(group.uuid)?.has(action.id),
+      disabled:
+        readOnly || !onsort || !reorderContext?.sortAvailable.get(group.uuid)?.has(action.id),
     })),
   );
 
@@ -695,7 +694,9 @@
         !canExpandSubtree ||
         !target.expansionContext ||
         !target.expansionSourceRoot ||
-        !displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length)
+        !displayedMenuItems.some(
+          (item) => item.id === id && !item.disabled && !item.children?.length,
+        )
       )
         return;
       void onexpand(uuid, expand, target.expansionSourceRoot);
@@ -759,7 +760,9 @@
     }
     // Only fixed export/search/previous-parent/reorder/sort scopes admit nested leaves.
     // Existing mutation/property actions must remain enabled top-level leaves.
-    if (!displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
+    if (
+      !displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length)
+    )
       return;
     if (id === "add-subgroup") onaddsubgroup(uuid);
     else if (id === "rename") renaming = true;

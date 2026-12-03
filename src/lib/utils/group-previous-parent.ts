@@ -8,7 +8,9 @@ export interface GroupPreviousParentContext extends GroupExpansionContext {
 }
 
 /** One bounded metadata walk; descendant rejection uses contiguous preorder ranges. */
-export function buildGroupPreviousParentContext(root: VaultGroup): GroupPreviousParentContext | null {
+export function buildGroupPreviousParentContext(
+  root: VaultGroup,
+): GroupPreviousParentContext | null {
   const tree = buildGroupExpansionContext(root);
   if (!tree) return null;
   const recycleBinUuids = new Set<string>();
@@ -19,9 +21,17 @@ export function buildGroupPreviousParentContext(root: VaultGroup): GroupPrevious
   }
   for (const group of tree.groups) {
     const previous = group.previousParentUuid;
-    if (group === root || !group.parentUuid || typeof previous !== "string"
-      || !previous || previous.length > 36 || previous === group.parentUuid
-      || recycleBinUuids.has(group.uuid) || recycleBinUuids.has(previous)) continue;
+    if (
+      group === root ||
+      !group.parentUuid ||
+      typeof previous !== "string" ||
+      !previous ||
+      previous.length > 36 ||
+      previous === group.parentUuid ||
+      recycleBinUuids.has(group.uuid) ||
+      recycleBinUuids.has(previous)
+    )
+      continue;
     const sourceRange = tree.ranges.get(group.uuid)!;
     const targetRange = tree.ranges.get(previous);
     if (!targetRange || (targetRange[0] >= sourceRange[0] && targetRange[0] < sourceRange[1]))

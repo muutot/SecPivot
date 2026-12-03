@@ -55,9 +55,17 @@ export function insertAutoTypeSequence(
     const next = sequence.charCodeAt(index);
     return previous >= 0xd800 && previous <= 0xdbff && next >= 0xdc00 && next <= 0xdfff;
   };
-  if (!isAutoTypeSequenceLiteral(sequence) || !isAutoTypeSequenceLiteral(insertion)
-    || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)
-    || start < 0 || end < start || end > sequence.length || splitPair(start) || splitPair(end)) {
+  if (
+    !isAutoTypeSequenceLiteral(sequence) ||
+    !isAutoTypeSequenceLiteral(insertion) ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start < 0 ||
+    end < start ||
+    end > sequence.length ||
+    splitPair(start) ||
+    splitPair(end)
+  ) {
     throw new Error("AUTOTYPE_SEQUENCE_EDIT_INVALID");
   }
   const value = sequence.slice(0, start) + insertion + sequence.slice(end);
@@ -66,14 +74,34 @@ export function insertAutoTypeSequence(
 }
 
 export const AUTO_TYPE_SEQUENCE_CATEGORIES = [
-  "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp", "selection", "transforms",
-  "keys", "function", "numpad", "characters", "literals", "timing",
+  "fields",
+  "identity",
+  "group",
+  "localDate",
+  "utcDate",
+  "urlParts",
+  "paths",
+  "otp",
+  "selection",
+  "transforms",
+  "keys",
+  "function",
+  "numpad",
+  "characters",
+  "literals",
+  "timing",
 ] as const;
 type InsertionCategory = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
 function commands(category: InsertionCategory, names: readonly string[]) {
-  const parameterKind = category === "timing" ? "milliseconds"
-    : category === "keys" || category === "function" || category === "numpad"
-      || category === "characters" ? "repeat" : "none";
+  const parameterKind =
+    category === "timing"
+      ? "milliseconds"
+      : category === "keys" ||
+          category === "function" ||
+          category === "numpad" ||
+          category === "characters"
+        ? "repeat"
+        : "none";
   return names.map((name) => ({ id: name, category, parameterKind, sequence: `{${name}}` }));
 }
 
@@ -83,33 +111,92 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
   ...commands("identity", ["UUID"]),
   ...commands("group", ["GROUP", "GROUP_PATH", "GROUP_NOTES"]),
   ...commands("localDate", [
-    "DT_YEAR", "DT_MONTH", "DT_DAY", "DT_HOUR", "DT_MINUTE", "DT_SECOND", "DT_SIMPLE",
+    "DT_YEAR",
+    "DT_MONTH",
+    "DT_DAY",
+    "DT_HOUR",
+    "DT_MINUTE",
+    "DT_SECOND",
+    "DT_SIMPLE",
   ]),
   ...commands("utcDate", [
-    "DT_UTC_YEAR", "DT_UTC_MONTH", "DT_UTC_DAY", "DT_UTC_HOUR", "DT_UTC_MINUTE",
-    "DT_UTC_SECOND", "DT_UTC_SIMPLE",
+    "DT_UTC_YEAR",
+    "DT_UTC_MONTH",
+    "DT_UTC_DAY",
+    "DT_UTC_HOUR",
+    "DT_UTC_MINUTE",
+    "DT_UTC_SECOND",
+    "DT_UTC_SIMPLE",
   ]),
   ...commands("urlParts", [
-    "URL:RMVSCM", "URL:SCM", "URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY",
-    "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD",
+    "URL:RMVSCM",
+    "URL:SCM",
+    "URL:HOST",
+    "URL:PORT",
+    "URL:PATH",
+    "URL:QUERY",
+    "URL:USERINFO",
+    "URL:USERNAME",
+    "URL:PASSWORD",
   ]),
   ...commands("paths", [
-    "DB_PATH", "DB_DIR", "DB_NAME", "DB_BASENAME", "DB_EXT", "DOCDIR", "APPDIR",
-    "ENV_DIRSEP", "ENV_PROGRAMFILES_X86",
+    "DB_PATH",
+    "DB_DIR",
+    "DB_NAME",
+    "DB_BASENAME",
+    "DB_EXT",
+    "DOCDIR",
+    "APPDIR",
+    "ENV_DIRSEP",
+    "ENV_PROGRAMFILES_X86",
   ]),
   ...commands("otp", ["TIMEOTP", "HMACOTP"]),
   ...commands("selection", ["PICKCHARS", "PICKCHARS:Password:C=3"]),
-  { id: "T-CONV", category: "transforms", parameterKind: "none", sequence: "{T-CONV:/{USERNAME}/u/}" },
+  {
+    id: "T-CONV",
+    category: "transforms",
+    parameterKind: "none",
+    sequence: "{T-CONV:/{USERNAME}/u/}",
+  },
   ...commands("keys", [
-    "TAB", "ENTER", "UP", "DOWN", "LEFT", "RIGHT", "HOME", "END", "PGUP", "PGDN",
-    "INSERT", "DELETE", "SPACE", "BACKSPACE", "BREAK", "CAPSLOCK", "ESC", "WIN",
-    "LWIN", "RWIN", "APPS", "HELP", "NUMLOCK", "PRTSC", "SCROLLLOCK", "CLEAR",
+    "TAB",
+    "ENTER",
+    "UP",
+    "DOWN",
+    "LEFT",
+    "RIGHT",
+    "HOME",
+    "END",
+    "PGUP",
+    "PGDN",
+    "INSERT",
+    "DELETE",
+    "SPACE",
+    "BACKSPACE",
+    "BREAK",
+    "CAPSLOCK",
+    "ESC",
+    "WIN",
+    "LWIN",
+    "RWIN",
+    "APPS",
+    "HELP",
+    "NUMLOCK",
+    "PRTSC",
+    "SCROLLLOCK",
+    "CLEAR",
   ]),
   // A fixed multi-step command has neither repetition nor extra modifiers.
   { id: "CLEARFIELD", category: "keys", parameterKind: "none", sequence: "{CLEARFIELD}" },
-  ...commands("function", Array.from({ length: 24 }, (_, index) => `F${index + 1}`)),
+  ...commands(
+    "function",
+    Array.from({ length: 24 }, (_, index) => `F${index + 1}`),
+  ),
   ...commands("numpad", [
-    "ADD", "SUBTRACT", "MULTIPLY", "DIVIDE",
+    "ADD",
+    "SUBTRACT",
+    "MULTIPLY",
+    "DIVIDE",
     ...Array.from({ length: 10 }, (_, index) => `NUMPAD${index}`),
   ]),
   ...commands("timing", ["DELAY 1000", "DELAY=200"]),
@@ -147,8 +234,13 @@ export function buildAutoTypeCustomFieldInsertions(
   const standard = new Set(["title", "username", "password", "url", "notes"]);
   let bytes = 0;
   for (const name of names) {
-    if (typeof name !== "string" || !name.length || !isAutoTypeSequenceLiteral(name)
-      || /[{}\u0000-\u001f\u007f]/u.test(name)) continue;
+    if (
+      typeof name !== "string" ||
+      !name.length ||
+      !isAutoTypeSequenceLiteral(name) ||
+      /[{}\u0000-\u001f\u007f]/u.test(name)
+    )
+      continue;
     const size = encoder.encode(name).length;
     if (size > 4096) continue;
     if (accepted.has(name)) continue;
@@ -169,10 +261,19 @@ export function buildAutoTypeCustomFieldInsertions(
 }
 
 /** Construct a read-only field transform from names and fixed mode metadata. */
-export function buildAutoTypeSequenceTransformInsertion(fieldId: string, transformId: string): string {
-  const invalid = (): never => { throw new Error("AUTOTYPE_SEQUENCE_TRANSFORM_INVALID"); };
-  if (typeof fieldId !== "string" || typeof transformId !== "string"
-    || !AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.some((mode) => mode.id === transformId)) return invalid();
+export function buildAutoTypeSequenceTransformInsertion(
+  fieldId: string,
+  transformId: string,
+): string {
+  const invalid = (): never => {
+    throw new Error("AUTOTYPE_SEQUENCE_TRANSFORM_INVALID");
+  };
+  if (
+    typeof fieldId !== "string" ||
+    typeof transformId !== "string" ||
+    !AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.some((mode) => mode.id === transformId)
+  )
+    return invalid();
   let source: string;
   if (["TITLE", "USERNAME", "PASSWORD", "URL", "NOTES"].includes(fieldId)) {
     source = `{${fieldId}}`;
@@ -186,8 +287,9 @@ export function buildAutoTypeSequenceTransformInsertion(fieldId: string, transfo
   // Parameters are parsed before their field values. Pick one separator not
   // present in the source token, retaining arbitrary admitted field names.
   const used = new Set(source);
-  let separator = ["/", "|", ":", ";", "!", "#", "@", "~", "§", "¦", "¬"]
-    .find((candidate) => !used.has(candidate));
+  let separator = ["/", "|", ":", ";", "!", "#", "@", "~", "§", "¦", "¬"].find(
+    (candidate) => !used.has(candidate),
+  );
   if (!separator) {
     for (let scalar = 0x00a1; scalar <= 0x2fff; scalar += 1) {
       const candidate = String.fromCodePoint(scalar);
@@ -205,7 +307,9 @@ export function buildAutoTypeSequenceTransformInsertion(fieldId: string, transfo
 
 /** Build a fixed configuration token, never a field-derived command. */
 export function buildAutoTypeSequenceInsertion(
-  id: string, parameter?: number, modifierMask = 0,
+  id: string,
+  parameter?: number,
+  modifierMask = 0,
 ): string {
   const token = AUTO_TYPE_SEQUENCE_INSERTIONS.find((candidate) => candidate.id === id);
   const invalid = (): never => {
@@ -220,11 +324,13 @@ export function buildAutoTypeSequenceInsertion(
     return token.sequence;
   }
   if (token.parameterKind === "milliseconds") {
-    const milliseconds = parameter === undefined
-      ? (id === "DELAY 1000" ? 1000 : 200)
-      : parameter;
-    if (!Number.isSafeInteger(milliseconds) || milliseconds < 0
-      || milliseconds > MAX_AUTO_TYPE_DELAY_MILLISECONDS) return invalid();
+    const milliseconds = parameter === undefined ? (id === "DELAY 1000" ? 1000 : 200) : parameter;
+    if (
+      !Number.isSafeInteger(milliseconds) ||
+      milliseconds < 0 ||
+      milliseconds > MAX_AUTO_TYPE_DELAY_MILLISECONDS
+    )
+      return invalid();
     return id === "DELAY 1000" ? `{DELAY ${milliseconds}}` : `{DELAY=${milliseconds}}`;
   }
   const count = parameter === undefined ? 1 : parameter;

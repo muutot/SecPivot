@@ -16,9 +16,15 @@ pub struct GroupExpansionResult {
 }
 
 impl VaultSession {
-    pub(crate) fn group_expansion_offer(&self, revision: u64) -> Result<EntryQuickEditOffer, String> {
+    pub(crate) fn group_expansion_offer(
+        &self,
+        revision: u64,
+    ) -> Result<EntryQuickEditOffer, String> {
         let lifetime = self.custom_icon_catalog_origin(revision)?;
-        Ok(EntryQuickEditOffer { token: lifetime.to_string(), revision })
+        Ok(EntryQuickEditOffer {
+            token: lifetime.to_string(),
+            revision,
+        })
     }
 
     pub(crate) fn set_group_subtree_expanded(
@@ -82,8 +88,10 @@ impl VaultSession {
             targets.clear();
             changes.clear();
         }
-        let groups: HashMap<String, bool> = targets.into_iter()
-            .map(|id| (id.to_string(), expanded)).collect();
+        let groups: HashMap<String, bool> = targets
+            .into_iter()
+            .map(|id| (id.to_string(), expanded))
+            .collect();
         let changed = changes.len();
         if Instant::now() >= deadline || (changed > 0 && revision == u64::MAX) {
             return Err("分组展开分析超限；未修改任何内容".into());
@@ -93,7 +101,9 @@ impl VaultSession {
         if changed > 0 {
             let db = self.require_db_mut()?;
             for id in changes {
-                db.group_mut(id).expect("validated expansion group").is_expanded = expanded;
+                db.group_mut(id)
+                    .expect("validated expansion group")
+                    .is_expanded = expanded;
             }
             self.bump_revision();
         }

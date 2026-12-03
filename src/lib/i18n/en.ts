@@ -1730,7 +1730,8 @@ export const en: Record<I18nKey, string> = {
   "similar.count_one": "{count} group:",
   "similar.groupTitle": "Group {index} ({count} entries)",
   "groupmeta.title": "Group properties",
-  "groupmeta.readOnly": "This database is read-only. You can view group properties without changing them.",
+  "groupmeta.readOnly":
+    "This database is read-only. You can view group properties without changing them.",
   "groupmeta.name": "Name",
   "groupmeta.expiry": "Expiry",
   "groupmeta.never": "Never",
@@ -1742,7 +1743,8 @@ export const en: Record<I18nKey, string> = {
   "groupmeta.uuidEncoded": "UUID (Hex / Base64)",
   "groupmeta.inheritedTags": "Inherited tags",
   "groupmeta.inheritedLink": "View inherited tags ({count} groups)",
-  "groupmeta.inheritedHint": "These tags come from ancestor groups. Editing this group's own tags does not change them.",
+  "groupmeta.inheritedHint":
+    "These tags come from ancestor groups. Editing this group's own tags does not change them.",
   "groupmeta.inheritedSource": "Ancestor group",
   "groupmeta.inheritedSourceName": "Ancestor group name",
   "groupmeta.inheritedSourceUuid": "Ancestor group UUID",
@@ -2246,7 +2248,8 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.inherit": "Use inherited sequence",
   "sequenceEditor.override": "Use custom sequence",
   "sequenceEditor.sequence": "Sequence",
-  "sequenceEditor.hint": "Apply updates this draft. Editing does not resolve fields or send keystrokes. Some special keys are platform specific.",
+  "sequenceEditor.hint":
+    "Apply updates this draft. Editing does not resolve fields or send keystrokes. Some special keys are platform specific.",
   "sequenceEditor.insert": "Insert token",
   "sequenceEditor.recipes": "Common sequences",
   "sequenceEditor.suggestions": "Existing sequences",
@@ -2258,12 +2261,15 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.suggestionCount": "{count} existing sequences",
   "sequenceEditor.emptySuggestions": "No existing sequence suggestions",
   "sequenceEditor.loading": "Loading existing sequences…",
-  "sequenceEditor.readFailed": "Existing sequences could not be read. You can still edit this draft.",
-  "sequenceEditor.invalid": "Sequence text or selection is invalid, or exceeds 64 KiB of UTF-8 text.",
+  "sequenceEditor.readFailed":
+    "Existing sequences could not be read. You can still edit this draft.",
+  "sequenceEditor.invalid":
+    "Sequence text or selection is invalid, or exceeds 64 KiB of UTF-8 text.",
   "sequenceEditor.apply": "Apply to draft",
   "sequenceEditor.fields": "Entry fields",
   "sequenceEditor.customFields": "Custom fields",
-  "sequenceEditor.customFieldsHint": "Only field names are listed. Values are resolved when Auto-Type runs.",
+  "sequenceEditor.customFieldsHint":
+    "Only field names are listed. Values are resolved when Auto-Type runs.",
   "sequenceEditor.identity": "Entry identity",
   "sequenceEditor.group": "Group values",
   "sequenceEditor.localDate": "Local date and time",
@@ -2276,7 +2282,8 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.transformSource": "Source field",
   "sequenceEditor.transformMode": "Conversion",
   "sequenceEditor.transformInvalid": "Choose a valid field and conversion.",
-  "sequenceEditor.transformHint": "Editing reads only field names. Execution converts the field's value to literal text; decoder inputs must use the selected encoding.",
+  "sequenceEditor.transformHint":
+    "Editing reads only field names. Execution converts the field's value to literal text; decoder inputs must use the selected encoding.",
   "sequenceEditor.transformUpper": "Uppercase",
   "sequenceEditor.transformLower": "Lowercase",
   "sequenceEditor.transformBase64": "Base64 encode",
@@ -2285,8 +2292,10 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.transformHexDecode": "Hex decode",
   "sequenceEditor.transformUri": "URI encode",
   "sequenceEditor.transformUriDecode": "URI decode",
-  "sequenceEditor.selectionHint": "Execution opens character selection for the password. Editing only inserts the token.",
-  "sequenceEditor.otpHint": "Editing does not generate a code. Executing HMACOTP advances the entry's HOTP counter.",
+  "sequenceEditor.selectionHint":
+    "Execution opens character selection for the password. Editing only inserts the token.",
+  "sequenceEditor.otpHint":
+    "Editing does not generate a code. Executing HMACOTP advances the entry's HOTP counter.",
   "sequenceEditor.keys": "Special keys",
   "sequenceEditor.function": "Function keys",
   "sequenceEditor.numpad": "Numeric keypad",
@@ -2296,12 +2305,14 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.control": "Ctrl",
   "sequenceEditor.alt": "Alt",
   "sequenceEditor.shift": "Shift",
-  "sequenceEditor.modifierHint": "Choose modifiers for the inserted key. They do not change your draft until you insert.",
+  "sequenceEditor.modifierHint":
+    "Choose modifiers for the inserted key. They do not change your draft until you insert.",
   "sequenceEditor.timing": "Timing",
   "sequenceEditor.repeatCount": "Repeat count",
   "sequenceEditor.milliseconds": "Milliseconds",
   "sequenceEditor.parameterInvalid": "Enter a whole number within the allowed range.",
   "sequenceEditor.insertionPreview": "Token to insert",
   "sequenceEditor.repeatHint": "0 omits this key. Maximum: 4096 repetitions per token.",
-  "sequenceEditor.delayHint": "0–2147483647 ms. Pause once, or change the interval for following keys.",
+  "sequenceEditor.delayHint":
+    "0–2147483647 ms. Pause once, or change the interval for following keys.",
 };

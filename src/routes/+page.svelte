@@ -3353,10 +3353,18 @@
   }
 
   function groupDuplicationSourceCurrent(draft: GroupDuplicationDraft): boolean {
-    return !groupDuplicationDisposed && sessionView.isCurrent(draft.view)
-      && currentVaultEpoch === draft.epoch && !!currentVault && currentVault.root === draft.root
-      && currentVault.revision === draft.revision && !currentVault.readOnly
-      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !groupDuplicationDisposed &&
+      sessionView.isCurrent(draft.view) &&
+      currentVaultEpoch === draft.epoch &&
+      !!currentVault &&
+      currentVault.root === draft.root &&
+      currentVault.revision === draft.revision &&
+      !currentVault.readOnly &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function openGroupDuplication(uuid: string): void {
@@ -3369,13 +3377,19 @@
     if (!group || !context.duplicateEligible.has(uuid)) return;
     groupDuplicationRequest += 1;
     groupDuplicationDraft = {
-      view, epoch: currentVaultEpoch, revision: source.revision, root: source.root,
-      uuid, name: group.name, count: collectEntries(group).length,
+      view,
+      epoch: currentVaultEpoch,
+      revision: source.revision,
+      root: source.root,
+      uuid,
+      name: group.name,
+      count: collectEntries(group).length,
     };
   }
 
   async function confirmGroupDuplication(
-    draft: GroupDuplicationDraft, options: EntryDuplicationSettings,
+    draft: GroupDuplicationDraft,
+    options: EntryDuplicationSettings,
   ): Promise<void> {
     if (groupDuplicationDraft !== draft || busy || !groupDuplicationSourceCurrent(draft)) return;
     groupDuplicationDraft = null;
@@ -3384,8 +3398,10 @@
     const priorSelected = selectedGroup;
     const priorBrowse = browseGroup;
     busy = true;
-    const whenCurrent = (): boolean => request === groupDuplicationRequest
-      && busyOperations.isCurrent(operation) && groupDuplicationSourceCurrent(draft);
+    const whenCurrent = (): boolean =>
+      request === groupDuplicationRequest &&
+      busyOperations.isCurrent(operation) &&
+      groupDuplicationSourceCurrent(draft);
     try {
       appSettings.updateDatabase("duplication", { ...options });
       const result = await vault.callInSession(draft.view.sessionId, () =>
@@ -3393,13 +3409,24 @@
       );
       const published = vault.get();
       const publishedRoot = currentVault?.root;
-      if (groupDuplicationDisposed || request !== groupDuplicationRequest
-        || !sessionView.isCurrent(draft.view) || currentVaultEpoch !== draft.epoch
-        || published !== result.state || !publishedRoot || currentVault?.readOnly) return;
+      if (
+        groupDuplicationDisposed ||
+        request !== groupDuplicationRequest ||
+        !sessionView.isCurrent(draft.view) ||
+        currentVaultEpoch !== draft.epoch ||
+        published !== result.state ||
+        !publishedRoot ||
+        currentVault?.readOnly
+      )
+        return;
       flash(t(settings.general.language, "groupDuplication.done", { count: result.entryCount }));
       // Preserve a newer user selection while the native copy was in flight.
-      if (selectedGroup !== priorSelected || browseGroup !== priorBrowse
-        || !buildVaultTreeIndex(publishedRoot).groupByUuid.has(result.uuid)) return;
+      if (
+        selectedGroup !== priorSelected ||
+        browseGroup !== priorBrowse ||
+        !buildVaultTreeIndex(publishedRoot).groupByUuid.has(result.uuid)
+      )
+        return;
       selection.selectedEntry = null;
       selection.selectedUuids = new Set();
       selection.selectionAnchor = null;
@@ -3408,17 +3435,30 @@
       tagView = null;
       revealGroupUuid = null;
       await tick();
-      if (!groupDuplicationDisposed && request === groupDuplicationRequest
-        && sessionView.isCurrent(draft.view) && currentVaultEpoch === draft.epoch
-        && vault.get() === published && currentVault?.root === publishedRoot
-        && selectedGroup === result.uuid && browseGroup === result.uuid)
+      if (
+        !groupDuplicationDisposed &&
+        request === groupDuplicationRequest &&
+        sessionView.isCurrent(draft.view) &&
+        currentVaultEpoch === draft.epoch &&
+        vault.get() === published &&
+        currentVault?.root === publishedRoot &&
+        selectedGroup === result.uuid &&
+        browseGroup === result.uuid
+      )
         revealGroupUuid = result.uuid;
     } catch (error) {
       if (whenCurrent())
-        flash(t(settings.general.language, "groupDuplication.failed", { e: String(error) }), "error");
+        flash(
+          t(settings.general.language, "groupDuplication.failed", { e: String(error) }),
+          "error",
+        );
     } finally {
-      if (!groupDuplicationDisposed && sessionView.isCurrent(draft.view)
-        && busyOperations.isCurrent(operation)) busy = false;
+      if (
+        !groupDuplicationDisposed &&
+        sessionView.isCurrent(draft.view) &&
+        busyOperations.isCurrent(operation)
+      )
+        busy = false;
     }
   }
 
@@ -4008,16 +4048,29 @@
 
   let groupReorderRequest = 0;
 
-  async function reorderGroup(uuid: string, movement: GroupReorder, sourceRoot: VaultGroup): Promise<void> {
+  async function reorderGroup(
+    uuid: string,
+    movement: GroupReorder,
+    sourceRoot: VaultGroup,
+  ): Promise<void> {
     const view = sessionView.capture();
     const source = currentVault;
-    if (!view || !source || source.readOnly || source.root !== sourceRoot
-      || !planGroupReorder(sourceRoot, uuid, movement)) return;
+    if (
+      !view ||
+      !source ||
+      source.readOnly ||
+      source.root !== sourceRoot ||
+      !planGroupReorder(sourceRoot, uuid, movement)
+    )
+      return;
     const epoch = currentVaultEpoch;
     const request = ++groupReorderRequest;
-    const whenCurrent = (): boolean => request === groupReorderRequest
-      && sessionView.isCurrent(view) && currentVaultEpoch === epoch
-      && currentVault?.root === sourceRoot && !currentVault.readOnly;
+    const whenCurrent = (): boolean =>
+      request === groupReorderRequest &&
+      sessionView.isCurrent(view) &&
+      currentVaultEpoch === epoch &&
+      currentVault?.root === sourceRoot &&
+      !currentVault.readOnly;
     try {
       const result = await vault.callInSession(view.sessionId, () =>
         vault.reorderGroup(uuid, movement, source.revision, whenCurrent),
@@ -4026,16 +4079,30 @@
       // publication at the store boundary and retain the page's own root proxy.
       const published = vault.get();
       const publishedRoot = currentVault?.root;
-      if (result.changed !== 1 || request !== groupReorderRequest
-        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || published !== result.state || !publishedRoot || currentVault?.readOnly
-        || selectedGroup !== uuid || browseGroup !== uuid) return;
+      if (
+        result.changed !== 1 ||
+        request !== groupReorderRequest ||
+        !sessionView.isCurrent(view) ||
+        currentVaultEpoch !== epoch ||
+        published !== result.state ||
+        !publishedRoot ||
+        currentVault?.readOnly ||
+        selectedGroup !== uuid ||
+        browseGroup !== uuid
+      )
+        return;
       revealGroupUuid = null;
       await tick();
-      if (request === groupReorderRequest && sessionView.isCurrent(view)
-        && currentVaultEpoch === epoch && vault.get() === published
-        && currentVault?.root === publishedRoot
-        && selectedGroup === uuid && browseGroup === uuid) revealGroupUuid = uuid;
+      if (
+        request === groupReorderRequest &&
+        sessionView.isCurrent(view) &&
+        currentVaultEpoch === epoch &&
+        vault.get() === published &&
+        currentVault?.root === publishedRoot &&
+        selectedGroup === uuid &&
+        browseGroup === uuid
+      )
+        revealGroupUuid = uuid;
     } catch (e) {
       if (whenCurrent())
         flash(t(settings.general.language, "groupflow.moveFailed", { e: String(e) }), "error");
@@ -4053,44 +4120,78 @@
     if (!canMutateGroupIcons() || isCommandSurfaceOpen()) return;
     const view = sessionView.capture();
     const source = currentVault;
-    if (!view || !source || source.root !== sourceRoot || !planGroupPreviousParent(sourceRoot, uuid))
+    if (
+      !view ||
+      !source ||
+      source.root !== sourceRoot ||
+      !planGroupPreviousParent(sourceRoot, uuid)
+    )
       return;
     const epoch = currentVaultEpoch;
     const request = ++groupPreviousParentRequest;
     const operation = busyOperations.begin();
     busy = true;
-    const whenCurrent = (): boolean => !groupPreviousParentDisposed
-      && request === groupPreviousParentRequest && busyOperations.isCurrent(operation)
-      && sessionView.isCurrent(view) && currentVaultEpoch === epoch
-      && !!currentVault && currentVault.root === sourceRoot && !currentVault.readOnly
-      && currentVault.revision === source.revision && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    const whenCurrent = (): boolean =>
+      !groupPreviousParentDisposed &&
+      request === groupPreviousParentRequest &&
+      busyOperations.isCurrent(operation) &&
+      sessionView.isCurrent(view) &&
+      currentVaultEpoch === epoch &&
+      !!currentVault &&
+      currentVault.root === sourceRoot &&
+      !currentVault.readOnly &&
+      currentVault.revision === source.revision &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending();
     try {
       const result = await vault.callInSession(view.sessionId, () =>
         vault.moveGroupPreviousParent(uuid, source.revision, whenCurrent),
       );
       const published = vault.get();
       const publishedRoot = currentVault?.root;
-      if (groupPreviousParentDisposed || result.changed !== 1
-        || request !== groupPreviousParentRequest || !busyOperations.isCurrent(operation)
-        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || published !== result.state || !publishedRoot || currentVault?.readOnly
-        || selectedGroup !== uuid || browseGroup !== uuid) return;
+      if (
+        groupPreviousParentDisposed ||
+        result.changed !== 1 ||
+        request !== groupPreviousParentRequest ||
+        !busyOperations.isCurrent(operation) ||
+        !sessionView.isCurrent(view) ||
+        currentVaultEpoch !== epoch ||
+        published !== result.state ||
+        !publishedRoot ||
+        currentVault?.readOnly ||
+        selectedGroup !== uuid ||
+        browseGroup !== uuid
+      )
+        return;
       revealGroupUuid = null;
       await tick();
-      if (!groupPreviousParentDisposed && request === groupPreviousParentRequest
-        && busyOperations.isCurrent(operation) && sessionView.isCurrent(view)
-        && currentVaultEpoch === epoch && vault.get() === published
-        && currentVault?.root === publishedRoot && selectedGroup === uuid
-        && browseGroup === uuid && !currentVault.readOnly
-        && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending())
+      if (
+        !groupPreviousParentDisposed &&
+        request === groupPreviousParentRequest &&
+        busyOperations.isCurrent(operation) &&
+        sessionView.isCurrent(view) &&
+        currentVaultEpoch === epoch &&
+        vault.get() === published &&
+        currentVault?.root === publishedRoot &&
+        selectedGroup === uuid &&
+        browseGroup === uuid &&
+        !currentVault.readOnly &&
+        !$fileReloadApplying &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending()
+      )
         revealGroupUuid = uuid;
     } catch (error) {
       if (whenCurrent())
         flash(t(settings.general.language, "groupflow.moveFailed", { e: String(error) }), "error");
     } finally {
-      if (!groupPreviousParentDisposed && sessionView.isCurrent(view)
-        && busyOperations.isCurrent(operation)) busy = false;
+      if (
+        !groupPreviousParentDisposed &&
+        sessionView.isCurrent(view) &&
+        busyOperations.isCurrent(operation)
+      )
+        busy = false;
     }
   }
 
@@ -4105,31 +4206,55 @@
     if (!isTauriRuntime() || !canMutateGroupIcons() || isCommandSurfaceOpen()) return;
     const view = sessionView.capture();
     const source = currentVault;
-    if (!view || !source || source.root !== sourceRoot
-      || !buildGroupReorderContext(sourceRoot).sortAvailable.get(uuid)?.has(scope)) return;
+    if (
+      !view ||
+      !source ||
+      source.root !== sourceRoot ||
+      !buildGroupReorderContext(sourceRoot).sortAvailable.get(uuid)?.has(scope)
+    )
+      return;
     const epoch = currentVaultEpoch;
     const request = ++groupSortRequest;
     const operation = busyOperations.begin();
     busy = true;
-    const whenCurrent = (): boolean => !groupSortDisposed && request === groupSortRequest
-      && busyOperations.isCurrent(operation) && sessionView.isCurrent(view)
-      && currentVaultEpoch === epoch && !!currentVault && currentVault.root === sourceRoot
-      && !currentVault.readOnly && currentVault.revision === source.revision
-      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    const whenCurrent = (): boolean =>
+      !groupSortDisposed &&
+      request === groupSortRequest &&
+      busyOperations.isCurrent(operation) &&
+      sessionView.isCurrent(view) &&
+      currentVaultEpoch === epoch &&
+      !!currentVault &&
+      currentVault.root === sourceRoot &&
+      !currentVault.readOnly &&
+      currentVault.revision === source.revision &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending();
     try {
       const result = await vault.callInSession(view.sessionId, () =>
         vault.sortGroups(uuid, scope, source.revision, whenCurrent),
       );
-      if (groupSortDisposed || request !== groupSortRequest || !sessionView.isCurrent(view)
-        || currentVaultEpoch !== epoch || vault.get() !== result.state) return;
-      flash(t(settings.general.language, result.changed > 0 ? "groupSorting.done" : "groupSorting.noChange",
-        { count: result.changed }));
+      if (
+        groupSortDisposed ||
+        request !== groupSortRequest ||
+        !sessionView.isCurrent(view) ||
+        currentVaultEpoch !== epoch ||
+        vault.get() !== result.state
+      )
+        return;
+      flash(
+        t(
+          settings.general.language,
+          result.changed > 0 ? "groupSorting.done" : "groupSorting.noChange",
+          { count: result.changed },
+        ),
+      );
     } catch (error) {
       if (whenCurrent())
         flash(t(settings.general.language, "groupSorting.failed", { e: String(error) }), "error");
     } finally {
-      if (!groupSortDisposed && sessionView.isCurrent(view)
-        && busyOperations.isCurrent(operation)) busy = false;
+      if (!groupSortDisposed && sessionView.isCurrent(view) && busyOperations.isCurrent(operation))
+        busy = false;
     }
   }
 
@@ -4159,32 +4284,56 @@
     if (!uuids) return null;
     const epoch = currentVaultEpoch;
     const request = ++groupExpansionRequest;
-    const whenCurrent = (): boolean => !groupExpansionDisposed
-      && request === groupExpansionRequest && sessionView.isCurrent(view)
-      && currentVaultEpoch === epoch && currentVault?.root === sourceRoot
-      && currentVault.revision === source.revision && currentVault.readOnly === source.readOnly
-      && !busy && !$fileReloadApplying && !isFileReloadBlocked()
-      && !isVaultClosePending() && !isCommandSurfaceOpen();
+    const whenCurrent = (): boolean =>
+      !groupExpansionDisposed &&
+      request === groupExpansionRequest &&
+      sessionView.isCurrent(view) &&
+      currentVaultEpoch === epoch &&
+      currentVault?.root === sourceRoot &&
+      currentVault.revision === source.revision &&
+      currentVault.readOnly === source.readOnly &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending() &&
+      !isCommandSurfaceOpen();
     try {
       const result = await vault.callInSession(view.sessionId, () =>
         vault.setGroupSubtreeExpanded(uuid, expanded, source.revision, whenCurrent),
       );
-      if (groupExpansionDisposed || request !== groupExpansionRequest
-        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || vault.get() !== result.state) return null;
+      if (
+        groupExpansionDisposed ||
+        request !== groupExpansionRequest ||
+        !sessionView.isCurrent(view) ||
+        currentVaultEpoch !== epoch ||
+        vault.get() !== result.state
+      )
+        return null;
       const published = result.state;
       await tick();
-      if (groupExpansionDisposed || request !== groupExpansionRequest
-        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || vault.get() !== published || !currentVault || busy
-        || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending()
-        || isCommandSurfaceOpen()) return null;
+      if (
+        groupExpansionDisposed ||
+        request !== groupExpansionRequest ||
+        !sessionView.isCurrent(view) ||
+        currentVaultEpoch !== epoch ||
+        vault.get() !== published ||
+        !currentVault ||
+        busy ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending() ||
+        isCommandSurfaceOpen()
+      )
+        return null;
       // The child owns its local expansion Set; it decides whether newer
       // chevron/reveal/toolbar input has superseded this exact completion.
       return { uuids, root: currentVault.root };
     } catch (error) {
       if (whenCurrent())
-        flash(t(settings.general.language, "groupflow.expandFailed", { e: String(error) }), "error");
+        flash(
+          t(settings.general.language, "groupflow.expandFailed", { e: String(error) }),
+          "error",
+        );
       return null;
     }
   }
@@ -4618,9 +4767,13 @@
       return;
     const view = sessionView.capture();
     if (!view || view.sessionId !== currentVaultSessionId) return;
-    if (groupSource && (groupSource.root !== currentVault.root
-      || !treeIndex?.groupByUuid.has(groupSource.uuid))) return;
-    const groupUuid = groupSource?.uuid ??
+    if (
+      groupSource &&
+      (groupSource.root !== currentVault.root || !treeIndex?.groupByUuid.has(groupSource.uuid))
+    )
+      return;
+    const groupUuid =
+      groupSource?.uuid ??
       (selectedGroup && treeIndex?.groupByUuid.has(selectedGroup) ? selectedGroup : null);
     if (range === "selectedGroup" && groupUuid === null) return;
     advancedSearchDraft = {
@@ -4706,13 +4859,20 @@
   }
 
   function handleGroupSearch(uuid: string, id: string, context: GroupSearchContext): void {
-    if (!currentVault || busy || $fileReloadApplying || isFileReloadBlocked()
-      || isVaultClosePending() || isCommandSurfaceOpen()
-      || context.root !== currentVault.root
-      || context.sourceProfiles !== get(appSettings).general.savedSearches
-      || context.locale !== settings.general.language
-      || context.nativeAvailable !== isTauriRuntime()
-      || !treeIndex?.groupByUuid.has(uuid)) return;
+    if (
+      !currentVault ||
+      busy ||
+      $fileReloadApplying ||
+      isFileReloadBlocked() ||
+      isVaultClosePending() ||
+      isCommandSurfaceOpen() ||
+      context.root !== currentVault.root ||
+      context.sourceProfiles !== get(appSettings).general.savedSearches ||
+      context.locale !== settings.general.language ||
+      context.nativeAvailable !== isTauriRuntime() ||
+      !treeIndex?.groupByUuid.has(uuid)
+    )
+      return;
     const action = resolveGroupSearchAction(context, id);
     const view = sessionView.capture();
     if (!action || !view || view.sessionId !== currentVaultSessionId) return;
@@ -4729,11 +4889,17 @@
     const appliedQuery = advancedQuery;
     const appliedGroup = browseGroup;
     const generation = ++searchFocusGeneration;
-    const whenCurrent = (): boolean => generation === searchFocusGeneration
-      && sessionView.isCurrent(view) && currentVaultEpoch === epoch
-      && currentVault?.root === sourceRoot && advancedQuery === appliedQuery
-      && browseGroup === appliedGroup && !search && tagView === null
-      && !$fileReloadApplying && canFocusSearch();
+    const whenCurrent = (): boolean =>
+      generation === searchFocusGeneration &&
+      sessionView.isCurrent(view) &&
+      currentVaultEpoch === epoch &&
+      currentVault?.root === sourceRoot &&
+      advancedQuery === appliedQuery &&
+      browseGroup === appliedGroup &&
+      !search &&
+      tagView === null &&
+      !$fileReloadApplying &&
+      canFocusSearch();
     void tick().then(() => {
       if (whenCurrent()) resultTable?.focusResults(whenCurrent);
     });
@@ -4993,12 +5159,16 @@
               readOnly={currentVault.readOnly}
               allowReadOnlyProperties={isTauriRuntime()}
               ondropgroup={(move) => void moveGroupTo(move)}
-              onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
-              onpreviousparent={(uuid, sourceRoot) => void moveGroupPreviousParent(uuid, sourceRoot)}
+              onreorder={(uuid, movement, sourceRoot) =>
+                void reorderGroup(uuid, movement, sourceRoot)}
+              onpreviousparent={(uuid, sourceRoot) =>
+                void moveGroupPreviousParent(uuid, sourceRoot)}
               onsearch={handleGroupSearch}
               onexport={isTauriRuntime() && !isMobile() ? handleGroupExport : undefined}
               onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
-              onsort={isTauriRuntime() ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot) : undefined}
+              onsort={isTauriRuntime()
+                ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot)
+                : undefined}
               onexpand={expandGroupSubtree}
               selected={selectedGroup}
               reveal={revealGroupUuid}

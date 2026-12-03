@@ -71,12 +71,21 @@
   type ParameterKind = InsertionItem["parameterKind"];
   type ModifierId = (typeof AUTO_TYPE_SEQUENCE_MODIFIERS)[number]["id"];
   type TransformId = (typeof AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS)[number]["id"];
-  const transformSources = insertionCatalog.filter((token) => token.category === "fields"
-    || token.category === "customFields");
-  const transformSourceOptions = transformSources.map((token) => ({ value: token.id, label: token.sequence }));
-  const categories: readonly Category[] = original.customInsertions.length > 0
-    ? [AUTO_TYPE_SEQUENCE_CATEGORIES[0], "customFields", ...AUTO_TYPE_SEQUENCE_CATEGORIES.slice(1)]
-    : AUTO_TYPE_SEQUENCE_CATEGORIES;
+  const transformSources = insertionCatalog.filter(
+    (token) => token.category === "fields" || token.category === "customFields",
+  );
+  const transformSourceOptions = transformSources.map((token) => ({
+    value: token.id,
+    label: token.sequence,
+  }));
+  const categories: readonly Category[] =
+    original.customInsertions.length > 0
+      ? [
+          AUTO_TYPE_SEQUENCE_CATEGORIES[0],
+          "customFields",
+          ...AUTO_TYPE_SEQUENCE_CATEGORIES.slice(1),
+        ]
+      : AUTO_TYPE_SEQUENCE_CATEGORIES;
   let panel = $state<Panel>("insert");
   let category = $state<Category>("fields");
   let tokenId = $state(AUTO_TYPE_SEQUENCE_INSERTIONS[0]?.id ?? "");
@@ -87,29 +96,40 @@
   let transformId = $state<TransformId>("u");
   let recipeId = $state<string>(AUTO_TYPE_SEQUENCE_RECIPES[0]?.id ?? "");
   let suggestionIndex = $state(0);
-  const categoryOptions = $derived(categories.map((value) => ({
-    value,
-    label: t(lang, `sequenceEditor.${value}`),
-  })));
+  const categoryOptions = $derived(
+    categories.map((value) => ({
+      value,
+      label: t(lang, `sequenceEditor.${value}`),
+    })),
+  );
   const tokens = $derived(insertionCatalog.filter((token) => token.category === category));
   const selectedToken = $derived(tokens.find((token) => token.id === tokenId) ?? tokens[0] ?? null);
-  const tokenOptions = $derived(tokens.map((token) => ({
-    value: token.id,
-    label: token.category === "transforms" ? token.id : token.sequence,
-  })));
-  const transformOptions = $derived(AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.map((transform) => ({
-    value: transform.id,
-    label: t(lang, transform.label),
-  })));
-  const modifierOptions = $derived(AUTO_TYPE_SEQUENCE_MODIFIERS.map((modifier) => ({
-    value: modifier.id,
-    label: t(lang, modifier.label),
-  })));
-  const selectedModifiers = $derived(AUTO_TYPE_SEQUENCE_MODIFIERS
-    .filter((modifier) => (modifierMask & modifier.flag) !== 0)
-    .map((modifier) => modifier.id));
-  const insertionParameter = $derived(selectedToken
-    ? parseInsertionParameter(parameterDraft, selectedToken.parameterKind) : null);
+  const tokenOptions = $derived(
+    tokens.map((token) => ({
+      value: token.id,
+      label: token.category === "transforms" ? token.id : token.sequence,
+    })),
+  );
+  const transformOptions = $derived(
+    AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.map((transform) => ({
+      value: transform.id,
+      label: t(lang, transform.label),
+    })),
+  );
+  const modifierOptions = $derived(
+    AUTO_TYPE_SEQUENCE_MODIFIERS.map((modifier) => ({
+      value: modifier.id,
+      label: t(lang, modifier.label),
+    })),
+  );
+  const selectedModifiers = $derived(
+    AUTO_TYPE_SEQUENCE_MODIFIERS.filter((modifier) => (modifierMask & modifier.flag) !== 0).map(
+      (modifier) => modifier.id,
+    ),
+  );
+  const insertionParameter = $derived(
+    selectedToken ? parseInsertionParameter(parameterDraft, selectedToken.parameterKind) : null,
+  );
   const insertionPreview = $derived.by(() => {
     if (!selectedToken || insertionParameter === null) return null;
     try {
@@ -118,18 +138,27 @@
       return null;
     }
   });
-  const selectedRecipe = $derived(AUTO_TYPE_SEQUENCE_RECIPES.find((recipe) => recipe.id === recipeId)
-    ?? AUTO_TYPE_SEQUENCE_RECIPES[0] ?? null);
-  const recipeOptions = $derived(AUTO_TYPE_SEQUENCE_RECIPES.map((recipe) => ({
-    value: recipe.id,
-    label: t(lang, recipe.label),
-  })));
-  const activeSuggestionIndex = $derived(suggestionIndex < suggestions.length ? suggestionIndex : 0);
+  const selectedRecipe = $derived(
+    AUTO_TYPE_SEQUENCE_RECIPES.find((recipe) => recipe.id === recipeId) ??
+      AUTO_TYPE_SEQUENCE_RECIPES[0] ??
+      null,
+  );
+  const recipeOptions = $derived(
+    AUTO_TYPE_SEQUENCE_RECIPES.map((recipe) => ({
+      value: recipe.id,
+      label: t(lang, recipe.label),
+    })),
+  );
+  const activeSuggestionIndex = $derived(
+    suggestionIndex < suggestions.length ? suggestionIndex : 0,
+  );
   const selectedSuggestion = $derived(suggestions[activeSuggestionIndex] ?? null);
-  const suggestionOptions = $derived(suggestions.map((sequence, index) => ({
-    value: index,
-    label: `${index + 1}. ${preview(sequence)}`,
-  })));
+  const suggestionOptions = $derived(
+    suggestions.map((sequence, index) => ({
+      value: index,
+      label: `${index + 1}. ${preview(sequence)}`,
+    })),
+  );
 
   let editor: HTMLTextAreaElement | null = null;
   let selectionStart = original.sequence.length;
@@ -204,7 +233,8 @@
   }
 
   function selectToken(value: string): void {
-    if (busy || disposed || panel !== "insert" || !tokens.some((token) => token.id === value)) return;
+    if (busy || disposed || panel !== "insert" || !tokens.some((token) => token.id === value))
+      return;
     request += 1;
     tokenId = value;
     parameterDraft = defaultInsertionParameter(value);
@@ -217,15 +247,27 @@
   }
 
   function selectTransformSource(value: string): void {
-    if (busy || disposed || panel !== "insert" || selectedToken?.category !== "transforms"
-      || !transformSources.some((source) => source.id === value)) return;
+    if (
+      busy ||
+      disposed ||
+      panel !== "insert" ||
+      selectedToken?.category !== "transforms" ||
+      !transformSources.some((source) => source.id === value)
+    )
+      return;
     request += 1;
     transformSourceId = value;
   }
 
   function selectTransformMode(value: TransformId): void {
-    if (busy || disposed || panel !== "insert" || selectedToken?.category !== "transforms"
-      || !AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.some((transform) => transform.id === value)) return;
+    if (
+      busy ||
+      disposed ||
+      panel !== "insert" ||
+      selectedToken?.category !== "transforms" ||
+      !AUTO_TYPE_SEQUENCE_TEXT_TRANSFORMS.some((transform) => transform.id === value)
+    )
+      return;
     request += 1;
     transformId = value;
   }
@@ -245,28 +287,49 @@
       : buildAutoTypeSequenceInsertion(token.id, parameter);
   }
 
-  function parseInsertionParameter(value: string, parameterKind: ParameterKind): number | undefined | null {
+  function parseInsertionParameter(
+    value: string,
+    parameterKind: ParameterKind,
+  ): number | undefined | null {
     if (parameterKind === "none") return undefined;
     // Preserve the user's raw text. Empty, fractional, signed, exponential
     // or whitespace-padded input must never become an implicit integer.
     if (!/^[0-9]+$/.test(value)) return null;
     const parameter = Number(value);
-    const maximum = parameterKind === "milliseconds"
-      ? MAX_AUTO_TYPE_DELAY_MILLISECONDS : MAX_AUTO_TYPE_KEY_REPETITIONS;
+    const maximum =
+      parameterKind === "milliseconds"
+        ? MAX_AUTO_TYPE_DELAY_MILLISECONDS
+        : MAX_AUTO_TYPE_KEY_REPETITIONS;
     return Number.isSafeInteger(parameter) && parameter >= 0 && parameter <= maximum
-      ? parameter : null;
+      ? parameter
+      : null;
   }
 
-  function editParameter(event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }): void {
-    if (busy || disposed || panel !== "insert" || !selectedToken
-      || selectedToken.parameterKind === "none" || !event.currentTarget.isConnected) return;
+  function editParameter(
+    event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement },
+  ): void {
+    if (
+      busy ||
+      disposed ||
+      panel !== "insert" ||
+      !selectedToken ||
+      selectedToken.parameterKind === "none" ||
+      !event.currentTarget.isConnected
+    )
+      return;
     request += 1;
     parameterDraft = event.currentTarget.value;
   }
 
   function selectModifiers(values: ModifierId[]): void {
-    if (busy || disposed || panel !== "insert" || selectedToken?.parameterKind !== "repeat"
-      || !Array.isArray(values)) return;
+    if (
+      busy ||
+      disposed ||
+      panel !== "insert" ||
+      selectedToken?.parameterKind !== "repeat" ||
+      !Array.isArray(values)
+    )
+      return;
     let nextMask = 0;
     for (const id of values) {
       const modifier = AUTO_TYPE_SEQUENCE_MODIFIERS.find((candidate) => candidate.id === id);
@@ -279,15 +342,28 @@
   }
 
   function selectRecipe(value: string): void {
-    if (busy || disposed || panel !== "recipes"
-      || !AUTO_TYPE_SEQUENCE_RECIPES.some((recipe) => recipe.id === value)) return;
+    if (
+      busy ||
+      disposed ||
+      panel !== "recipes" ||
+      !AUTO_TYPE_SEQUENCE_RECIPES.some((recipe) => recipe.id === value)
+    )
+      return;
     request += 1;
     recipeId = value;
   }
 
   function selectSuggestion(value: number): void {
-    if (busy || disposed || loading || panel !== "suggestions" || !Number.isSafeInteger(value)
-      || value < 0 || value >= suggestions.length) return;
+    if (
+      busy ||
+      disposed ||
+      loading ||
+      panel !== "suggestions" ||
+      !Number.isSafeInteger(value) ||
+      value < 0 ||
+      value >= suggestions.length
+    )
+      return;
     request += 1;
     suggestionIndex = value;
   }
@@ -306,9 +382,18 @@
     mode = "override";
     operationInvalid = false;
     await tick();
-    if (busy || disposed || ownRequest !== request || !target || editor !== target
-      || !target.isConnected || target.disabled || displayedSequence !== value
-      || document.activeElement !== sourceFocus) return;
+    if (
+      busy ||
+      disposed ||
+      ownRequest !== request ||
+      !target ||
+      editor !== target ||
+      !target.isConnected ||
+      target.disabled ||
+      displayedSequence !== value ||
+      document.activeElement !== sourceFocus
+    )
+      return;
     target.focus();
     if (document.activeElement !== target) return;
     target.setSelectionRange(caret, caret);
@@ -316,14 +401,27 @@
   }
 
   function insertToken(): void {
-    if (busy || disposed || panel !== "insert" || !selectedToken
-      || !editor || !editor.isConnected || editor.disabled) return;
+    if (
+      busy ||
+      disposed ||
+      panel !== "insert" ||
+      !selectedToken ||
+      !editor ||
+      !editor.isConnected ||
+      editor.disabled
+    )
+      return;
     const parameter = parseInsertionParameter(parameterDraft, selectedToken.parameterKind);
     if (parameter === null || insertionPreview === null) return;
     captureSelection(editor);
     try {
       const insertion = insertionLiteral(selectedToken, parameter);
-      const result = insertAutoTypeSequence(displayedSequence, insertion, selectionStart, selectionEnd);
+      const result = insertAutoTypeSequence(
+        displayedSequence,
+        insertion,
+        selectionStart,
+        selectionEnd,
+      );
       void replaceDraft(result.value, result.caret);
     } catch {
       request += 1;
@@ -337,7 +435,8 @@
   }
 
   function useSuggestion(value: string): void {
-    if (busy || disposed || loading || panel !== "suggestions" || selectedSuggestion !== value) return;
+    if (busy || disposed || loading || panel !== "suggestions" || selectedSuggestion !== value)
+      return;
     void replaceDraft(value, value.length);
   }
 
@@ -359,61 +458,121 @@
   }
 </script>
 
-<ModalShell title={t(lang, "sequenceEditor.title")} size="large" scrollable
-  closeOnEscape={!busy} onclose={close}>
+<ModalShell
+  title={t(lang, "sequenceEditor.title")}
+  size="large"
+  scrollable
+  closeOnEscape={!busy}
+  onclose={close}
+>
   <div class="sequence-editor">
     <div class="sequence-field">
       <p class="settings-label">{t(lang, "sequenceEditor.mode")}</p>
-      <RadioGroup value={mode} disabled={busy} size="compact" onchange={selectMode}
-        ariaLabel={t(lang, "sequenceEditor.mode")} options={[
+      <RadioGroup
+        value={mode}
+        disabled={busy}
+        size="compact"
+        onchange={selectMode}
+        ariaLabel={t(lang, "sequenceEditor.mode")}
+        options={[
           { value: "inherit", label: t(lang, "sequenceEditor.inherit") },
           { value: "override", label: t(lang, "sequenceEditor.override") },
-        ]} />
+        ]}
+      />
     </div>
     <div class="sequence-field">
-      <label class="settings-label" for={`${fieldId}-sequence`}>{t(lang, "sequenceEditor.sequence")}</label>
+      <label class="settings-label" for={`${fieldId}-sequence`}
+        >{t(lang, "sequenceEditor.sequence")}</label
+      >
       <div class="sequence-input" use:trackSelection>
-        <TextField id={`${fieldId}-sequence`} value={displayedSequence} multiline rows={4}
-          mono spellcheck={false} maxlength={65_536} disabled={busy} oninput={edit} />
+        <TextField
+          id={`${fieldId}-sequence`}
+          value={displayedSequence}
+          multiline
+          rows={4}
+          mono
+          spellcheck={false}
+          maxlength={65_536}
+          disabled={busy}
+          oninput={edit}
+        />
       </div>
       <p class="settings-note">{t(lang, "sequenceEditor.hint")}</p>
       {#if !valid || operationInvalid}
         <p class="settings-note warn" role="alert">{t(lang, "sequenceEditor.invalid")}</p>
       {/if}
     </div>
-    <RadioGroup value={panel} disabled={busy} size="compact" onchange={selectPanel}
-      ariaLabel={t(lang, "sequenceEditor.title")} options={[
+    <RadioGroup
+      value={panel}
+      disabled={busy}
+      size="compact"
+      onchange={selectPanel}
+      ariaLabel={t(lang, "sequenceEditor.title")}
+      options={[
         { value: "insert", label: t(lang, "sequenceEditor.insert") },
         { value: "recipes", label: t(lang, "sequenceEditor.recipes") },
         { value: "suggestions", label: t(lang, "sequenceEditor.suggestions") },
-      ]} />
+      ]}
+    />
 
     {#if panel === "insert"}
       <div class="sequence-panel">
         <div class="sequence-selectors">
           <div class="sequence-field">
-            <label class="settings-label" for={`${fieldId}-category`}>{t(lang, "sequenceEditor.category")}</label>
-            <Select id={`${fieldId}-category`} value={category} options={categoryOptions}
-              disabled={busy} onchange={selectCategory} />
+            <label class="settings-label" for={`${fieldId}-category`}
+              >{t(lang, "sequenceEditor.category")}</label
+            >
+            <Select
+              id={`${fieldId}-category`}
+              value={category}
+              options={categoryOptions}
+              disabled={busy}
+              onchange={selectCategory}
+            />
           </div>
           <div class="sequence-field">
-            <label class="settings-label" for={`${fieldId}-token`}>{t(lang, "sequenceEditor.token")}</label>
-            <Select id={`${fieldId}-token`} value={selectedToken?.id ?? ""} options={tokenOptions}
-              disabled={busy || !selectedToken} onchange={selectToken} />
+            <label class="settings-label" for={`${fieldId}-token`}
+              >{t(lang, "sequenceEditor.token")}</label
+            >
+            <Select
+              id={`${fieldId}-token`}
+              value={selectedToken?.id ?? ""}
+              options={tokenOptions}
+              disabled={busy || !selectedToken}
+              onchange={selectToken}
+            />
           </div>
         </div>
         {#if selectedToken?.parameterKind === "repeat"}
           <div class="sequence-selectors sequence-selectors--parameters">
             <div class="sequence-field">
               <p class="settings-label">{t(lang, "sequenceEditor.modifiers")}</p>
-              <RadioGroup multiple bind:value={modifierCursor} values={selectedModifiers}
-                options={modifierOptions} disabled={busy} size="compact" stretch={false}
-                ariaLabel={t(lang, "sequenceEditor.modifiers")} onvalueschange={selectModifiers} />
+              <RadioGroup
+                multiple
+                bind:value={modifierCursor}
+                values={selectedModifiers}
+                options={modifierOptions}
+                disabled={busy}
+                size="compact"
+                stretch={false}
+                ariaLabel={t(lang, "sequenceEditor.modifiers")}
+                onvalueschange={selectModifiers}
+              />
             </div>
             <div class="sequence-field">
-              <label class="settings-label" for={`${fieldId}-parameter`}>{t(lang, "sequenceEditor.repeatCount")}</label>
-              <TextField id={`${fieldId}-parameter`} value={parameterDraft} numeric size="control"
-                spellcheck={false} disabled={busy} invalid={insertionParameter === null} oninput={editParameter} />
+              <label class="settings-label" for={`${fieldId}-parameter`}
+                >{t(lang, "sequenceEditor.repeatCount")}</label
+              >
+              <TextField
+                id={`${fieldId}-parameter`}
+                value={parameterDraft}
+                numeric
+                size="control"
+                spellcheck={false}
+                disabled={busy}
+                invalid={insertionParameter === null}
+                oninput={editParameter}
+              />
             </div>
           </div>
           <div class="sequence-field">
@@ -424,32 +583,73 @@
         {#if selectedToken?.category === "transforms"}
           <div class="sequence-selectors">
             <div class="sequence-field">
-              <label class="settings-label" for={`${fieldId}-transform-source`}>{t(lang, "sequenceEditor.transformSource")}</label>
-              <Select id={`${fieldId}-transform-source`} value={transformSourceId} options={transformSourceOptions}
-                ariaLabel={t(lang, "sequenceEditor.transformSource")} disabled={busy} onchange={selectTransformSource} />
+              <label class="settings-label" for={`${fieldId}-transform-source`}
+                >{t(lang, "sequenceEditor.transformSource")}</label
+              >
+              <Select
+                id={`${fieldId}-transform-source`}
+                value={transformSourceId}
+                options={transformSourceOptions}
+                ariaLabel={t(lang, "sequenceEditor.transformSource")}
+                disabled={busy}
+                onchange={selectTransformSource}
+              />
             </div>
             <div class="sequence-field">
-              <label class="settings-label" for={`${fieldId}-transform-mode`}>{t(lang, "sequenceEditor.transformMode")}</label>
-              <Select id={`${fieldId}-transform-mode`} value={transformId} options={transformOptions}
-                ariaLabel={t(lang, "sequenceEditor.transformMode")} disabled={busy} onchange={selectTransformMode} />
+              <label class="settings-label" for={`${fieldId}-transform-mode`}
+                >{t(lang, "sequenceEditor.transformMode")}</label
+              >
+              <Select
+                id={`${fieldId}-transform-mode`}
+                value={transformId}
+                options={transformOptions}
+                ariaLabel={t(lang, "sequenceEditor.transformMode")}
+                disabled={busy}
+                onchange={selectTransformMode}
+              />
             </div>
           </div>
         {/if}
-        <div class="sequence-insertion" class:sequence-insertion--timed={selectedToken?.parameterKind === "milliseconds"}>
+        <div
+          class="sequence-insertion"
+          class:sequence-insertion--timed={selectedToken?.parameterKind === "milliseconds"}
+        >
           {#if selectedToken?.parameterKind === "milliseconds"}
             <div class="sequence-field">
-              <label class="settings-label" for={`${fieldId}-parameter`}>{t(lang, "sequenceEditor.milliseconds")}</label>
-              <TextField id={`${fieldId}-parameter`} value={parameterDraft} numeric size="control"
-                spellcheck={false} disabled={busy} invalid={insertionParameter === null} oninput={editParameter} />
+              <label class="settings-label" for={`${fieldId}-parameter`}
+                >{t(lang, "sequenceEditor.milliseconds")}</label
+              >
+              <TextField
+                id={`${fieldId}-parameter`}
+                value={parameterDraft}
+                numeric
+                size="control"
+                spellcheck={false}
+                disabled={busy}
+                invalid={insertionParameter === null}
+                oninput={editParameter}
+              />
             </div>
           {/if}
           <div class="sequence-field">
-            <label class="settings-label" for={`${fieldId}-insertion-preview`}>{t(lang, "sequenceEditor.insertionPreview")}</label>
-            <TextField id={`${fieldId}-insertion-preview`} value={insertionPreview ?? ""}
-              readonly mono size="control" spellcheck={false} />
+            <label class="settings-label" for={`${fieldId}-insertion-preview`}
+              >{t(lang, "sequenceEditor.insertionPreview")}</label
+            >
+            <TextField
+              id={`${fieldId}-insertion-preview`}
+              value={insertionPreview ?? ""}
+              readonly
+              mono
+              size="control"
+              spellcheck={false}
+            />
           </div>
           <div class="sequence-actions">
-            <Button variant="field" disabled={busy || !valid || !selectedToken || insertionPreview === null} onclick={insertToken}>
+            <Button
+              variant="field"
+              disabled={busy || !valid || !selectedToken || insertionPreview === null}
+              onclick={insertToken}
+            >
               {t(lang, "sequenceEditor.insertToken")}
             </Button>
           </div>
@@ -470,19 +670,39 @@
           <p class="settings-note">{t(lang, "sequenceEditor.transformHint")}</p>
         {/if}
         {#if insertionPreview === null}
-          <p class="settings-note warn" role="alert">{t(lang, selectedToken?.category === "transforms"
-            ? "sequenceEditor.transformInvalid" : "sequenceEditor.parameterInvalid")}</p>
+          <p class="settings-note warn" role="alert">
+            {t(
+              lang,
+              selectedToken?.category === "transforms"
+                ? "sequenceEditor.transformInvalid"
+                : "sequenceEditor.parameterInvalid",
+            )}
+          </p>
         {/if}
       </div>
     {:else if panel === "recipes" && selectedRecipe}
       {@const recipe = selectedRecipe}
       <div class="sequence-panel">
         <div class="sequence-field">
-          <label class="settings-label" for={`${fieldId}-recipe`}>{t(lang, "sequenceEditor.recipes")}</label>
-          <Select id={`${fieldId}-recipe`} value={recipe.id} options={recipeOptions}
-            disabled={busy} onchange={selectRecipe} />
-          <TextField value={recipe.sequence} readonly multiline rows={2} mono spellcheck={false}
-            ariaLabel={t(lang, "sequenceEditor.sequence")} />
+          <label class="settings-label" for={`${fieldId}-recipe`}
+            >{t(lang, "sequenceEditor.recipes")}</label
+          >
+          <Select
+            id={`${fieldId}-recipe`}
+            value={recipe.id}
+            options={recipeOptions}
+            disabled={busy}
+            onchange={selectRecipe}
+          />
+          <TextField
+            value={recipe.sequence}
+            readonly
+            multiline
+            rows={2}
+            mono
+            spellcheck={false}
+            ariaLabel={t(lang, "sequenceEditor.sequence")}
+          />
         </div>
         <div class="sequence-actions">
           <Button variant="field" disabled={busy} onclick={() => useRecipe(recipe.id)}>
@@ -492,21 +712,43 @@
       </div>
     {:else if panel === "suggestions"}
       <div class="sequence-panel">
-        {#if loading}<p class="settings-note" role="status">{t(lang, "sequenceEditor.loading")}</p>{/if}
+        {#if loading}<p class="settings-note" role="status">
+            {t(lang, "sequenceEditor.loading")}
+          </p>{/if}
         {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
         {#if selectedSuggestion !== null}
           {@const suggestion = selectedSuggestion}
           <div class="sequence-field">
-            <label class="settings-label" for={`${fieldId}-suggestion`}>{t(lang, "sequenceEditor.suggestions")}</label>
-            <Select id={`${fieldId}-suggestion`} value={activeSuggestionIndex} options={suggestionOptions}
-              disabled={busy || loading} onchange={selectSuggestion} />
-            <TextField value={suggestion} readonly multiline rows={3} mono spellcheck={false}
-              ariaLabel={t(lang, "sequenceEditor.sequence")} />
-            <p class="settings-note" role="status">{t(lang, "sequenceEditor.suggestionCount", { count: suggestions.length })}</p>
+            <label class="settings-label" for={`${fieldId}-suggestion`}
+              >{t(lang, "sequenceEditor.suggestions")}</label
+            >
+            <Select
+              id={`${fieldId}-suggestion`}
+              value={activeSuggestionIndex}
+              options={suggestionOptions}
+              disabled={busy || loading}
+              onchange={selectSuggestion}
+            />
+            <TextField
+              value={suggestion}
+              readonly
+              multiline
+              rows={3}
+              mono
+              spellcheck={false}
+              ariaLabel={t(lang, "sequenceEditor.sequence")}
+            />
+            <p class="settings-note" role="status">
+              {t(lang, "sequenceEditor.suggestionCount", { count: suggestions.length })}
+            </p>
           </div>
           <div class="sequence-actions">
-            <Button variant="field" disabled={busy || loading || !isAutoTypeSequenceLiteral(suggestion)}
-              onclick={() => useSuggestion(suggestion)}>{t(lang, "sequenceEditor.useSuggestion")}</Button>
+            <Button
+              variant="field"
+              disabled={busy || loading || !isAutoTypeSequenceLiteral(suggestion)}
+              onclick={() => useSuggestion(suggestion)}
+              >{t(lang, "sequenceEditor.useSuggestion")}</Button
+            >
           </div>
         {:else if !loading}
           <p class="settings-note">{t(lang, "sequenceEditor.emptySuggestions")}</p>
@@ -516,7 +758,9 @@
   </div>
   {#snippet actions()}
     <Button disabled={busy} onclick={close}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" disabled={busy || !valid} onclick={apply}>{t(lang, "sequenceEditor.apply")}</Button>
+    <Button variant="primary" disabled={busy || !valid} onclick={apply}
+      >{t(lang, "sequenceEditor.apply")}</Button
+    >
   {/snippet}
 </ModalShell>
 

@@ -41,8 +41,10 @@ impl SortName {
             // This is the same Windows comparator used by KeePass.
             unsafe {
                 windows_sys::Win32::UI::Shell::StrCmpLogicalW(
-                    self.wide.as_ptr(), other.wide.as_ptr(),
-                ).cmp(&0)
+                    self.wide.as_ptr(),
+                    other.wide.as_ptr(),
+                )
+                .cmp(&0)
             }
         }
         #[cfg(not(target_os = "windows"))]
@@ -61,8 +63,11 @@ fn compare_natural_fallback(mut left: &str, mut right: &str) -> Ordering {
         if numeric != right.as_bytes()[0].is_ascii_digit() {
             return left.cmp(right);
         }
-        let length = |text: &str| text.bytes()
-            .take_while(|byte| byte.is_ascii_digit() == numeric).count();
+        let length = |text: &str| {
+            text.bytes()
+                .take_while(|byte| byte.is_ascii_digit() == numeric)
+                .count()
+        };
         let (left_run, left_rest) = left.split_at(length(left));
         let (right_run, right_rest) = right.split_at(length(right));
         let order = if numeric {
@@ -104,7 +109,8 @@ impl VaultSession {
         let mut reachable = HashSet::new();
         let mut pending = vec![(root, false)];
         while let Some((id, inherited_bin)) = pending.pop() {
-            if !reachable.insert(id) || reachable.len() > MAX_OBJECTS || Instant::now() >= deadline {
+            if !reachable.insert(id) || reachable.len() > MAX_OBJECTS || Instant::now() >= deadline
+            {
                 return Err("分组排序层级无效或分析超限；未修改任何内容".into());
             }
             let group = db.group(id).ok_or("分组来源不存在")?;
@@ -131,8 +137,11 @@ impl VaultSession {
             }
             let group = db.group(id).ok_or("分组来源不存在")?;
             let current = group.group_ids().collect::<Vec<_>>();
-            let mut ordinary = current.iter().copied()
-                .filter(|child| Some(*child) != bin).collect::<Vec<_>>();
+            let mut ordinary = current
+                .iter()
+                .copied()
+                .filter(|child| Some(*child) != bin)
+                .collect::<Vec<_>>();
             if scope == GroupSort::Recursive {
                 pending.extend(ordinary.iter().copied());
             }
@@ -144,7 +153,9 @@ impl VaultSession {
                 if child_group.name.len() > MAX_NAME_BYTES || child_group.name.contains('\0') {
                     return Err("分组名称无法安全排序；未修改任何内容".into());
                 }
-                key_bytes = key_bytes.checked_add(child_group.name.len()).ok_or("排序名称处理量超限")?;
+                key_bytes = key_bytes
+                    .checked_add(child_group.name.len())
+                    .ok_or("排序名称处理量超限")?;
                 if key_bytes > MAX_KEY_BYTES {
                     return Err("排序名称处理量超限；未修改任何内容".into());
                 }
@@ -156,24 +167,39 @@ impl VaultSession {
                 return Err("分组排序分析超时；未修改任何内容".into());
             }
             let mut ordinary = ordinary.into_iter();
-            let order = current.iter().map(|child| {
-                if Some(*child) == bin { *child } else { ordinary.next().expect("exact siblings") }
-            }).collect::<Vec<_>>();
+            let order = current
+                .iter()
+                .map(|child| {
+                    if Some(*child) == bin {
+                        *child
+                    } else {
+                        ordinary.next().expect("exact siblings")
+                    }
+                })
+                .collect::<Vec<_>>();
             if order != current {
                 plan.push((id, order));
             }
         }
         if plan.is_empty() {
-            return Ok(EntryQuickEditResult { changed: 0, state: self.snapshot_without_icons()? });
+            return Ok(EntryQuickEditResult {
+                changed: 0,
+                state: self.snapshot_without_icons()?,
+            });
         }
         let changed = plan.len();
         let mut candidate = db.clone();
         for (parent, order) in plan {
-            candidate.reorder_groups(parent, &order).map_err(str::to_owned)?;
+            candidate
+                .reorder_groups(parent, &order)
+                .map_err(str::to_owned)?;
         }
         if Instant::now() >= deadline {
             return Err("分组排序候选准备超时；未修改任何内容".into());
         }
-        Ok(EntryQuickEditResult { changed, state: self.publish_entry_candidate(candidate)? })
+        Ok(EntryQuickEditResult {
+            changed,
+            state: self.publish_entry_candidate(candidate)?,
+        })
     }
 }

@@ -2130,7 +2130,8 @@ export const zhCN = {
   "sequenceEditor.transformSource": "来源字段",
   "sequenceEditor.transformMode": "转换方式",
   "sequenceEditor.transformInvalid": "请选择有效的字段和转换方式。",
-  "sequenceEditor.transformHint": "编辑时只读取字段名。执行时转换字段值并作为字面量输入；解码内容须符合所选编码。",
+  "sequenceEditor.transformHint":
+    "编辑时只读取字段名。执行时转换字段值并作为字面量输入；解码内容须符合所选编码。",
   "sequenceEditor.transformUpper": "转为大写",
   "sequenceEditor.transformLower": "转为小写",
   "sequenceEditor.transformBase64": "Base64 编码",

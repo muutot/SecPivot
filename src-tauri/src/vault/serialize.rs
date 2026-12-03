@@ -104,7 +104,15 @@ pub(crate) fn build_group_tree(db: &Database) -> VaultGroup {
         autotype: group_autotype_config(&root_ref),
         children: root_ref
             .groups()
-            .filter_map(|g| build_group(&g, ROOT_GROUP_UUID, db.meta.recyclebin_uuid, searchable, root_ref.id().uuid()))
+            .filter_map(|g| {
+                build_group(
+                    &g,
+                    ROOT_GROUP_UUID,
+                    db.meta.recyclebin_uuid,
+                    searchable,
+                    root_ref.id().uuid(),
+                )
+            })
             .collect(),
         entries: root_ref
             .entries()

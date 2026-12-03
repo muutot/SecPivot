@@ -104,9 +104,17 @@ import { computeTotp } from "$lib/utils/totp";
 import { computeSecurityReport } from "$lib/utils/security-report";
 import { resolveDemoGroupSearching } from "$lib/utils/group-search";
 import { validateGroupMove } from "$lib/utils/group-drag";
-import { GROUP_REORDER_ACTIONS, GROUP_SORT_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
+import {
+  GROUP_REORDER_ACTIONS,
+  GROUP_SORT_ACTIONS,
+  buildGroupReorderContext,
+  planGroupReorder,
+} from "$lib/utils/group-reorder";
 import { buildGroupExpansionContext, planGroupExpansion } from "$lib/utils/group-expansion";
-import { buildGroupPreviousParentContext, planGroupPreviousParent } from "$lib/utils/group-previous-parent";
+import {
+  buildGroupPreviousParentContext,
+  planGroupPreviousParent,
+} from "$lib/utils/group-previous-parent";
 import { buildEntryPreviousParentContext, planEntriesPreviousParent } from "$lib/utils/entry-previous-parent";
 import {
   collectGroups as collectAllGroups,
@@ -394,19 +402,29 @@ interface VaultStore {
   addGroup: (input: GroupInput) => Promise<VaultState>;
   moveGroup: (uuid: string, parentUuid: string, beforeUuid?: string | null) => Promise<VaultState>;
   reorderGroup: (
-    uuid: string, movement: GroupReorder, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    movement: GroupReorder,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   moveGroupPreviousParent: (
-    uuid: string, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   moveEntriesPreviousParent: (
     uuids: readonly string[], revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   duplicateGroup: (
-    uuid: string, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<GroupDuplicationResult>;
   sortGroups: (
-    uuid: string, scope: GroupSort, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    scope: GroupSort,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   renameGroup: (uuid: string, name: string) => Promise<VaultState>;
   setGroupIcon: (uuid: string, icon: number | null) => Promise<VaultState>;
@@ -2976,17 +2994,24 @@ export const vault: VaultStore = {
     revision: number,
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (typeof uuid !== "string" || !uuid || uuid.length > 36
-      || !GROUP_REORDER_ACTIONS.some((action) => action.id === movement)
-      || !Number.isSafeInteger(revision) || revision < 0)
+    if (
+      typeof uuid !== "string" ||
+      !uuid ||
+      uuid.length > 36 ||
+      !GROUP_REORDER_ACTIONS.some((action) => action.id === movement) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
       throw new Error("GROUP_REORDER_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     // Leaving and returning to this tab does not replace its session epoch.
     const topology = topologyRevision;
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_REORDER_CANCELLED");
     if (!isTauriRuntime()) {
       const current = browserState;
@@ -3001,7 +3026,9 @@ export const vault: VaultStore = {
       return { changed: 1, state: result };
     }
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("GROUP_REORDER_CANCELLED");
@@ -3009,13 +3036,23 @@ export const vault: VaultStore = {
     await appSettings.flush(true);
     if (!admitted()) throw new Error("GROUP_REORDER_CANCELLED");
     const result = await invokeSession<EntryQuickEditResult>(
-      "reorder_group", { uuid, movement, expectedRevision: revision, token: source.token }, sessionId,
+      "reorder_group",
+      { uuid, movement, expectedRevision: revision, token: source.token },
+      sessionId,
     );
-    if (!admitted() || !result || (result.changed !== 0 && result.changed !== 1) || !result.state
-      || !Number.isSafeInteger(result.state.revision)
-      || result.state.revision !== revision + result.changed)
+    if (
+      !admitted() ||
+      !result ||
+      (result.changed !== 0 && result.changed !== 1) ||
+      !result.state ||
+      !Number.isSafeInteger(result.state.revision) ||
+      result.state.revision !== revision + result.changed
+    )
       throw new Error("GROUP_REORDER_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async moveGroupPreviousParent(
@@ -3023,17 +3060,25 @@ export const vault: VaultStore = {
     revision: number,
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (typeof uuid !== "string" || !uuid || uuid.length > 36
-      || !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(revision + 1))
+    if (
+      typeof uuid !== "string" ||
+      !uuid ||
+      uuid.length > 36 ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !Number.isSafeInteger(revision + 1)
+    )
       throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const topology = topologyRevision;
     const original = get(state);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology
-      && activeSessionId === sessionId && get(state) === original
-      && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      (!whenCurrent || whenCurrent());
     if (!original || original.readOnly || original.revision !== revision || !admitted())
       throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
     const context = buildGroupPreviousParentContext(original.root);
@@ -3046,7 +3091,9 @@ export const vault: VaultStore = {
       return { changed: 1, state: result };
     }
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
@@ -3054,10 +3101,18 @@ export const vault: VaultStore = {
     await appSettings.flush(true);
     if (!admitted()) throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
     const result = await invokeSession<EntryQuickEditResult>(
-      "move_group_previous_parent", { uuid, expectedRevision: revision, token: origin.token }, sessionId,
+      "move_group_previous_parent",
+      { uuid, expectedRevision: revision, token: origin.token },
+      sessionId,
     );
-    if (!admitted() || !result || result.changed !== 1 || !result.state || result.state.readOnly
-      || result.state.revision !== revision + 1)
+    if (
+      !admitted() ||
+      !result ||
+      result.changed !== 1 ||
+      !result.state ||
+      result.state.readOnly ||
+      result.state.revision !== revision + 1
+    )
       throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
     const returned = buildGroupPreviousParentContext(result.state.root);
     const returnedRange = returned?.ranges.get(uuid);
@@ -3127,18 +3182,28 @@ export const vault: VaultStore = {
     whenCurrent?: () => boolean,
   ): Promise<GroupDuplicationResult> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featGroupDuplication");
-    if (typeof uuid !== "string" || !uuid || uuid.length > 36
-      || !Number.isSafeInteger(revision) || revision < 0
-      || !Number.isSafeInteger(revision + 1)) throw new Error("GROUP_DUPLICATION_CANCELLED");
+    if (
+      typeof uuid !== "string" ||
+      !uuid ||
+      uuid.length > 36 ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !Number.isSafeInteger(revision + 1)
+    )
+      throw new Error("GROUP_DUPLICATION_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const topology = topologyRevision;
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_DUPLICATION_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("GROUP_DUPLICATION_CANCELLED");
@@ -3146,14 +3211,23 @@ export const vault: VaultStore = {
     await appSettings.flush(true);
     if (!admitted()) throw new Error("GROUP_DUPLICATION_CANCELLED");
     const result = await invokeSession<GroupDuplicationResult>(
-      "duplicate_group", { uuid, expectedRevision: revision, token: source.token }, sessionId,
+      "duplicate_group",
+      { uuid, expectedRevision: revision, token: source.token },
+      sessionId,
     );
-    if (!admitted() || !result || typeof result.uuid !== "string"
-      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.uuid)
-      || result.uuid.toLowerCase() === uuid.toLowerCase()
-      || !Number.isSafeInteger(result.entryCount) || result.entryCount < 0 || result.entryCount > 100_000
-      || !result.state || result.state.readOnly
-      || result.state.revision !== revision + 1)
+    if (
+      !admitted() ||
+      !result ||
+      typeof result.uuid !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.uuid) ||
+      result.uuid.toLowerCase() === uuid.toLowerCase() ||
+      !Number.isSafeInteger(result.entryCount) ||
+      result.entryCount < 0 ||
+      result.entryCount > 100_000 ||
+      !result.state ||
+      result.state.readOnly ||
+      result.state.revision !== revision + 1
+    )
       throw new Error("GROUP_DUPLICATION_CANCELLED");
     return {
       uuid: result.uuid,
@@ -3169,19 +3243,29 @@ export const vault: VaultStore = {
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featGroupSorting");
-    if (typeof uuid !== "string" || !uuid || uuid.length > 36
-      || !GROUP_SORT_ACTIONS.some((action) => action.id === scope)
-      || !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(revision + 1))
+    if (
+      typeof uuid !== "string" ||
+      !uuid ||
+      uuid.length > 36 ||
+      !GROUP_SORT_ACTIONS.some((action) => action.id === scope) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !Number.isSafeInteger(revision + 1)
+    )
       throw new Error("GROUP_SORT_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const topology = topologyRevision;
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_SORT_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("GROUP_SORT_CANCELLED");
@@ -3189,13 +3273,25 @@ export const vault: VaultStore = {
     await appSettings.flush(true);
     if (!admitted()) throw new Error("GROUP_SORT_CANCELLED");
     const result = await invokeSession<EntryQuickEditResult>(
-      "sort_groups", { uuid, scope, expectedRevision: revision, token: source.token }, sessionId,
+      "sort_groups",
+      { uuid, scope, expectedRevision: revision, token: source.token },
+      sessionId,
     );
-    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
-      || result.changed < 0 || result.changed > 100_000 || !result.state || result.state.readOnly
-      || result.state.revision !== revision + (result.changed > 0 ? 1 : 0))
+    if (
+      !admitted() ||
+      !result ||
+      !Number.isSafeInteger(result.changed) ||
+      result.changed < 0 ||
+      result.changed > 100_000 ||
+      !result.state ||
+      result.state.readOnly ||
+      result.state.revision !== revision + (result.changed > 0 ? 1 : 0)
+    )
       throw new Error("GROUP_SORT_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async renameGroup(uuid: string, name: string): Promise<VaultState> {
@@ -3453,25 +3549,32 @@ export const vault: VaultStore = {
     revision: number,
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (!isGroupPropertyHandle(uuid) || typeof expanded !== "boolean"
-      || !Number.isSafeInteger(revision) || revision < 0)
+    if (
+      !isGroupPropertyHandle(uuid) ||
+      typeof expanded !== "boolean" ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
       throw new Error("GROUP_EXPANSION_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const topology = topologyRevision;
     const original = get(state);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology
-      && activeSessionId === sessionId && get(state)?.revision === revision
-      && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state)?.revision === revision &&
+      (!whenCurrent || whenCurrent());
     if (!original || !admitted()) throw new Error("GROUP_EXPANSION_CANCELLED");
     const context = buildGroupExpansionContext(original.root);
     const targets = planGroupExpansion(original.root, uuid, context);
     if (!targets) throw new Error("GROUP_EXPANSION_CANCELLED");
     if (!isTauriRuntime()) {
       const desired = new Set(targets);
-      const changed = context!.groups.filter((group) => desired.has(group.uuid)
-        && (group.isExpanded ?? false) !== expanded).length;
+      const changed = context!.groups.filter(
+        (group) => desired.has(group.uuid) && (group.isExpanded ?? false) !== expanded,
+      ).length;
       if (!changed) return { changed: 0, state: original };
       const result = applyEdit((draft) => {
         setGroupsExpandedInTree(draft.root, targets, expanded);
@@ -3480,7 +3583,9 @@ export const vault: VaultStore = {
       return { changed, state: get(state)! };
     }
     const offer = await invokeSession<CustomIconOrigin>(
-      "group_expansion_offer", { expectedRevision: revision }, sessionId,
+      "group_expansion_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("GROUP_EXPANSION_CANCELLED");
@@ -3490,21 +3595,32 @@ export const vault: VaultStore = {
       { uuid, expanded, expectedRevision: revision, token: origin.token },
       sessionId,
     );
-    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
-      || result.changed < 0 || result.changed > targets.length
-      || result.delta?.kind !== "groupsExpanded"
-      || !Number.isSafeInteger(result.delta.revision)
-      || result.delta.revision !== revision + (result.changed > 0 ? 1 : 0)
-      || !result.delta.groups || typeof result.delta.groups !== "object"
-      || Array.isArray(result.delta.groups)
-      || !Number.isSafeInteger(result.delta.statusRevision) || result.delta.statusRevision! < 0
-      || typeof result.delta.dirty !== "boolean" || typeof result.delta.readOnly !== "boolean"
-      || typeof result.delta.modifiedAt !== "string")
+    if (
+      !admitted() ||
+      !result ||
+      !Number.isSafeInteger(result.changed) ||
+      result.changed < 0 ||
+      result.changed > targets.length ||
+      result.delta?.kind !== "groupsExpanded" ||
+      !Number.isSafeInteger(result.delta.revision) ||
+      result.delta.revision !== revision + (result.changed > 0 ? 1 : 0) ||
+      !result.delta.groups ||
+      typeof result.delta.groups !== "object" ||
+      Array.isArray(result.delta.groups) ||
+      !Number.isSafeInteger(result.delta.statusRevision) ||
+      result.delta.statusRevision! < 0 ||
+      typeof result.delta.dirty !== "boolean" ||
+      typeof result.delta.readOnly !== "boolean" ||
+      typeof result.delta.modifiedAt !== "string"
+    )
       throw new Error("GROUP_EXPANSION_CANCELLED");
     const keys = Object.keys(result.delta.groups);
-    if (keys.length !== targets.length
-      || targets.some((id) => !Object.hasOwn(result.delta.groups, id)
-        || result.delta.groups[id] !== expanded))
+    if (
+      keys.length !== targets.length ||
+      targets.some(
+        (id) => !Object.hasOwn(result.delta.groups, id) || result.delta.groups[id] !== expanded,
+      )
+    )
       throw new Error("GROUP_EXPANSION_CANCELLED");
     const published = applyBackendDelta(sessionId, result.delta);
     if (!published) throw new Error("GROUP_EXPANSION_CANCELLED");

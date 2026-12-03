@@ -16,7 +16,8 @@ impl VaultSession {
     ) -> Result<EntryQuickEditResult, String> {
         self.check_entry_quick_edit_origin(revision, lifetime)?;
         let db = self.require_db()?;
-        if db.has_pending_history() || db.num_groups() > MAX_OBJECTS
+        if db.has_pending_history()
+            || db.num_groups() > MAX_OBJECTS
             || db.num_entries() > MAX_OBJECTS
         {
             return Err("分组移动来源尚未就绪或对象过多；未修改任何内容".into());
@@ -44,15 +45,18 @@ impl VaultSession {
                 pending.push((child, Some(id)));
             }
         }
-        if previous.uuid().is_nil() || seen.len() != db.num_groups()
-            || !seen.contains(&source) || !seen.contains(&previous)
-            || previous == parent || group_contains(db, source, previous)
+        if previous.uuid().is_nil()
+            || seen.len() != db.num_groups()
+            || !seen.contains(&source)
+            || !seen.contains(&previous)
+            || previous == parent
+            || group_contains(db, source, previous)
         {
             return Err("原父分组不可用于本次移动；未修改任何内容".into());
         }
-        if recycle_bin_id(db).is_some_and(|bin| {
-            group_contains(db, bin, source) || group_contains(db, bin, previous)
-        }) {
+        if recycle_bin_id(db)
+            .is_some_and(|bin| group_contains(db, bin, source) || group_contains(db, bin, previous))
+        {
             return Err("请使用删除或恢复操作处理回收站分组".into());
         }
         if Instant::now() >= deadline {

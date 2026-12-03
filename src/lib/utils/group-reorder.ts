@@ -36,14 +36,19 @@ export function buildGroupReorderContext(root: VaultGroup): GroupReorderContext 
   // every subtree for each row. A malformed parent fails closed for that row.
   for (let position = index.groups.length - 1; position >= 0; position -= 1) {
     const group = index.groups[position];
-    if (index.recycleBinUuids.has(group.uuid)
-      || group.children.some((child) => containsBin.has(child.uuid))) containsBin.add(group.uuid);
+    if (
+      index.recycleBinUuids.has(group.uuid) ||
+      group.children.some((child) => containsBin.has(child.uuid))
+    )
+      containsBin.add(group.uuid);
     if (!index.recycleBinUuids.has(group.uuid)) {
       const children = group.children.filter((child) => !index.recycleBinUuids.has(child.uuid));
       const actions = new Set<GroupSort>();
       if (children.length >= 2) actions.add("children");
-      if (actions.has("children")
-        || children.some((child) => sortAvailable.get(child.uuid)?.has("recursive")))
+      if (
+        actions.has("children") ||
+        children.some((child) => sortAvailable.get(child.uuid)?.has("recursive"))
+      )
         actions.add("recursive");
       sortAvailable.set(group.uuid, actions);
     }
@@ -56,8 +61,14 @@ export function buildGroupReorderContext(root: VaultGroup): GroupReorderContext 
       if (child.parentUuid !== parent.uuid) continue;
       if (!containsBin.has(child.uuid)) duplicateEligible.add(child.uuid);
       const actions = new Set<GroupReorder>();
-      if (position > 0) { actions.add("top"); actions.add("up"); }
-      if (position + 1 < siblings.length) { actions.add("down"); actions.add("bottom"); }
+      if (position > 0) {
+        actions.add("top");
+        actions.add("up");
+      }
+      if (position + 1 < siblings.length) {
+        actions.add("down");
+        actions.add("bottom");
+      }
       available.set(child.uuid, actions);
     }
   }
@@ -82,13 +93,25 @@ export function planGroupReorder(
   const index = buildVaultTreeIndex(root);
   const source = index.groupByUuid.get(uuid);
   const parent = source?.parentUuid ? index.groupByUuid.get(source.parentUuid) : null;
-  if (!source || source === root || !parent || index.recycleBinUuids.has(uuid)
-    || index.recycleBinUuids.has(parent.uuid)) return null;
+  if (
+    !source ||
+    source === root ||
+    !parent ||
+    index.recycleBinUuids.has(uuid) ||
+    index.recycleBinUuids.has(parent.uuid)
+  )
+    return null;
   const siblings = parent.children.filter((child) => !index.recycleBinUuids.has(child.uuid));
   const position = siblings.findIndex((child) => child === source);
   if (position < 0) return null;
-  const destination = movement === "top" ? 0 : movement === "up" ? Math.max(0, position - 1)
-    : movement === "down" ? Math.min(siblings.length - 1, position + 1) : siblings.length - 1;
+  const destination =
+    movement === "top"
+      ? 0
+      : movement === "up"
+        ? Math.max(0, position - 1)
+        : movement === "down"
+          ? Math.min(siblings.length - 1, position + 1)
+          : siblings.length - 1;
   if (destination === position) return null;
   const remaining = siblings.filter((child) => child !== source);
   const move = { uuid, parentUuid: parent.uuid, beforeUuid: remaining[destination]?.uuid ?? null };

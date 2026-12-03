@@ -4,10 +4,10 @@ use super::custom_icons::{capture_icon_origin, reserve_icon_worker};
 use super::with_vault_session;
 use crate::config::ConfigStore;
 use crate::vault::{
-    AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput,
-    GroupInput, GroupPropertiesOffer, GroupPropertiesPatch, MutationDelta, VaultSession,
-    GroupReorder, GroupSort, GroupDuplicationResult, GroupExpansionResult, EntryQuickEditOffer,
-    VaultSessions, VaultState,
+    AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditOffer, EntryQuickEditResult,
+    GroupAutoTypeInput, GroupDuplicationResult, GroupExpansionResult, GroupInput,
+    GroupPropertiesOffer, GroupPropertiesPatch, GroupReorder, GroupSort, MutationDelta,
+    VaultSession, VaultSessions, VaultState,
 };
 use std::sync::Mutex;
 use tauri::Manager;
@@ -77,7 +77,12 @@ pub(crate) async fn reorder_group(
         return Err("分组来源无效；未修改任何内容".into());
     }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        true,
     )?;
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
@@ -108,7 +113,12 @@ pub(crate) async fn move_group_previous_parent(
         return Err("分组来源无效；未修改任何内容".into());
     }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        true,
     )?;
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
@@ -140,7 +150,12 @@ pub(crate) async fn sort_groups(
         return Err("分组排序来源无效；未修改任何内容".into());
     }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        true,
     )?;
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
@@ -171,7 +186,12 @@ pub(crate) async fn duplicate_group(
         return Err("分组复制来源无效；未修改任何内容".into());
     }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        true,
     )?;
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
@@ -181,9 +201,17 @@ pub(crate) async fn duplicate_group(
         origin.with_target(&app, |target, lifetime| {
             // Read the real persisted configuration after final source admission.
             let settings = app.state::<ConfigStore>().get()?;
-            let suffix = if settings.general.language == "en" { "Copy" } else { "副本" };
+            let suffix = if settings.general.language == "en" {
+                "Copy"
+            } else {
+                "副本"
+            };
             target.duplicate_group(
-                &uuid, &settings.database.duplication, suffix, expected_revision, lifetime,
+                &uuid,
+                &settings.database.duplication,
+                suffix,
+                expected_revision,
+                lifetime,
             )
         })
     })
@@ -395,12 +423,22 @@ pub(crate) fn group_expansion_offer(
     expected_revision: u64,
 ) -> Result<EntryQuickEditOffer, String> {
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, None, false,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        None,
+        false,
     )?;
-    with_vault_session(vaults.inner(), session.inner(), Some(&origin.session_id), |target| {
-        origin.ensure_target(target, vaults.inner())?;
-        target.group_expansion_offer(expected_revision)
-    })
+    with_vault_session(
+        vaults.inner(),
+        session.inner(),
+        Some(&origin.session_id),
+        |target| {
+            origin.ensure_target(target, vaults.inner())?;
+            target.group_expansion_offer(expected_revision)
+        },
+    )
 }
 
 /// Resolve the whole subtree under the captured source instead of trusting renderer IDs.
@@ -420,7 +458,12 @@ pub(crate) async fn set_group_subtree_expanded(
         return Err("分组展开来源无效；未修改任何内容".into());
     }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), false,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        false,
     )?;
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;

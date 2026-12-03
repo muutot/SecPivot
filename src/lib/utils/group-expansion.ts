@@ -38,10 +38,17 @@ export function buildGroupExpansionContext(root: VaultGroup): GroupExpansionCont
       ranges.set(group.uuid, [item.start, groups.length]);
       continue;
     }
-    if (!group || typeof group.uuid !== "string" || !group.uuid
-      || (group.parentUuid ?? null) !== item.parent || seen.has(group.uuid)
-      || !Array.isArray(group.children) || groups.length >= 100_000
-      || group.children.length > 100_000) return null;
+    if (
+      !group ||
+      typeof group.uuid !== "string" ||
+      !group.uuid ||
+      (group.parentUuid ?? null) !== item.parent ||
+      seen.has(group.uuid) ||
+      !Array.isArray(group.children) ||
+      groups.length >= 100_000 ||
+      group.children.length > 100_000
+    )
+      return null;
     seen.add(group.uuid);
     const start = groups.length;
     groups.push(group);
@@ -63,6 +70,8 @@ export function planGroupExpansion(
   if (!context || context.root !== root) return null;
   const range = context.ranges.get(uuid === "root" ? root.uuid : uuid);
   if (!range || range[1] - range[0] <= 1) return null;
-  return context.groups.slice(range[0], range[1])
-    .filter((group) => group !== root).map((group) => group.uuid);
+  return context.groups
+    .slice(range[0], range[1])
+    .filter((group) => group !== root)
+    .map((group) => group.uuid);
 }

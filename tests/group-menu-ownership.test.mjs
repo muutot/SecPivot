@@ -536,7 +536,9 @@ test("reorder refuses forged IDs unavailable leaves replaced sources and disable
               return {
                 ...leaf,
                 disabled: change === "leaf-disabled" || leaf.disabled,
-                ...(change === "leaf-nested" ? { children: [{ id: "delete", disabled: false }] } : {}),
+                ...(change === "leaf-nested"
+                  ? { children: [{ id: "delete", disabled: false }] }
+                  : {}),
               };
             }),
           },

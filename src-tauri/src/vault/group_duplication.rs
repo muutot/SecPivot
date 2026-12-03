@@ -62,7 +62,11 @@ impl VaultSession {
             if Some(current) == bin {
                 return Err("不能复制包含回收站的分组".into());
             }
-            if db.num_groups().checked_add(groups.len()).is_none_or(|n| n > MAX_OBJECTS) {
+            if db
+                .num_groups()
+                .checked_add(groups.len())
+                .is_none_or(|n| n > MAX_OBJECTS)
+            {
                 return Err("复制后的分组数量超限；未修改任何内容".into());
             }
             let group = db.group(current).ok_or("分组来源不存在")?;
@@ -71,7 +75,11 @@ impl VaultSession {
                     return Err("条目归属无效；未修改任何内容".into());
                 }
             }
-            if db.num_entries().checked_add(entries.len()).is_none_or(|n| n > MAX_OBJECTS) {
+            if db
+                .num_entries()
+                .checked_add(entries.len())
+                .is_none_or(|n| n > MAX_OBJECTS)
+            {
                 return Err("复制后的条目数量超限；未修改任何内容".into());
             }
             pending.extend(group.group_ids());
