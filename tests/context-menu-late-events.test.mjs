@@ -15,6 +15,7 @@ const names = [
   "anchorItem",
   "close",
   "dispatch",
+  "pointerHover",
   "hoverItem",
   "navigateSubmenu",
   "enterSubmenu",
@@ -254,4 +255,154 @@ test("late keyboard events with stale anchors cannot close or enter another bran
     assert.deepEqual(f.focused, []);
     assert.equal(f.ticks.length, 0);
   }
+});
+
+test("stationary mouse and pen entry retain keyboard focus until movement in the same row", async () => {
+  for (const pointerType of ["mouse", "pen"]) {
+    const parent = row("parent", [row("leaf")]),
+      disabled = { ...row("disabled"), disabled: true },
+      f = fixture([parent, disabled]),
+      a = f.anchor([0], "parent"),
+      b = f.anchor([1], "disabled");
+    const submenu = a.owner.children[0];
+    submenu.parentElement = a.owner;
+    submenu.closest = () => a.root;
+    a.child.closest = (selector) => (selector === ".submenu" ? submenu : null);
+    a.owner.querySelector = () => a.button;
+    b.owner.closest = () => a.root;
+    b.owner.querySelector = () => b.button;
+    f.context.document.activeElement = a.button;
+    assert.equal(f.api.navigateSubmenu({ key: "ArrowRight", target: a.button }), true);
+    await f.flush();
+    assert.equal(f.context.document.activeElement, a.child);
+    const opened = f.state().path;
+    const target = { closest: () => b.owner };
+    f.api.pointerHover(
+      { type: "pointerenter", pointerType, target, currentTarget: b.owner },
+      disabled,
+      [1],
+    );
+    assert.equal(f.state().path, opened, `${pointerType} layout entry retains the branch`);
+    assert.equal(f.context.document.activeElement, a.child);
+    assert.deepEqual(f.focused, [a.child]);
+    f.api.pointerHover(
+      { type: "pointermove", pointerType, target, currentTarget: b.owner },
+      disabled,
+      [1],
+    );
+    assert.deepEqual(Array.from(f.state().path), []);
+    assert.equal(f.context.document.activeElement, a.button);
+    assert.deepEqual(f.focused, [a.child, a.button]);
+  }
+});
+
+test("movement over an enabled sibling opens it after transferring owned child focus", async () => {
+  const parent = row("parent", [row("leaf")]),
+    sibling = row("sibling", [row("other-leaf")]),
+    f = fixture([parent, sibling]),
+    a = f.anchor([0], "parent"),
+    b = f.anchor([1], "sibling");
+  const submenu = a.owner.children[0];
+  submenu.parentElement = a.owner;
+  submenu.closest = () => a.root;
+  a.child.closest = (selector) => (selector === ".submenu" ? submenu : null);
+  b.owner.closest = () => a.root;
+  b.owner.querySelector = () => b.button;
+  f.context.document.activeElement = a.button;
+  assert.equal(f.api.enterSubmenu(a.button), true);
+  await f.flush();
+  f.api.pointerHover(
+    {
+      type: "pointermove",
+      pointerType: "mouse",
+      currentTarget: b.owner,
+      target: { closest: () => b.owner },
+    },
+    sibling,
+    [1],
+  );
+  assert.deepEqual(Array.from(f.state().path), [1]);
+  assert.equal(f.context.document.activeElement, b.button);
+  assert.deepEqual(f.focused, [a.child, b.button]);
+});
+
+test("nested pointer movement cannot reopen an ancestor or retire a deeper branch", () => {
+  const branch = row("branch", [row("leaf")]),
+    parent = row("parent", [branch]),
+    f = fixture([parent]),
+    a = f.anchor([0], "parent"),
+    b = f.anchor([0, 0], "branch");
+  f.context.document.activeElement = null;
+  const opened = [0, 0];
+  f.setPath(opened);
+  f.api.pointerHover(
+    {
+      type: "pointermove",
+      pointerType: "mouse",
+      currentTarget: a.owner,
+      target: { closest: () => b.owner },
+    },
+    parent,
+    [0],
+  );
+  assert.equal(f.state().path, opened);
+  assert.deepEqual(f.focused, []);
+});
+
+test("touch entry retains existing admission while touch scrolling cannot change the branch", () => {
+  const parent = row("parent", [row("leaf")]),
+    leaf = row("other"),
+    f = fixture([parent, leaf]),
+    a = f.anchor([0], "parent"),
+    b = f.anchor([1], "other");
+  f.context.document.activeElement = null;
+  f.api.pointerHover(
+    { type: "pointerenter", pointerType: "touch", currentTarget: a.owner },
+    parent,
+    [0],
+  );
+  assert.deepEqual(Array.from(f.state().path), [0]);
+  const opened = f.state().path;
+  f.api.pointerHover(
+    {
+      type: "pointermove",
+      pointerType: "touch",
+      currentTarget: b.owner,
+      target: { closest: () => b.owner },
+    },
+    leaf,
+    [1],
+  );
+  assert.equal(f.state().path, opened);
+  assert.deepEqual(f.focused, []);
+});
+
+test("admitted pointer movement still refuses a same-ID replacement source", () => {
+  const parent = row("parent", [row("leaf")]),
+    f = fixture([parent]),
+    a = f.anchor([0], "parent");
+  const opened = [0];
+  f.setPath(opened);
+  f.replace([row("parent", [row("new-leaf")])]);
+  f.api.pointerHover(
+    {
+      type: "pointermove",
+      pointerType: "mouse",
+      currentTarget: a.owner,
+      target: { closest: () => a.owner },
+    },
+    parent,
+    [0],
+  );
+  assert.equal(f.state().path, opened);
+  assert.deepEqual(f.focused, []);
+});
+
+test("recursive rows bind both pointer events to the actual admission helper", () => {
+  const component = readFileSync("src/lib/components/ContextMenu.svelte", "utf8");
+  for (const event of ["pointerenter", "pointermove"])
+    assert.match(
+      component,
+      new RegExp(`on${event}=\\{\\(event\\) => pointerHover\\(event, item, path\\)\\}`),
+    );
 });

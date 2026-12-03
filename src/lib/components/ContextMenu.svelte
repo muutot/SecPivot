@@ -155,6 +155,19 @@
     onaction(id);
   }
 
+  function pointerHover(event: PointerEvent, item: ContextMenuItem, path: number[]): void {
+    if (event.type === "pointerenter") {
+      // Preserve touch admission; layout can move a row under a stationary mouse.
+      if (event.pointerType !== "touch") return;
+    } else if (
+      event.type !== "pointermove" ||
+      event.pointerType === "touch" ||
+      (event.target as Element).closest(".submenu-anchor") !== event.currentTarget
+    )
+      return;
+    hoverItem(event, item, path);
+  }
+
   function hoverItem(event: PointerEvent, item: ContextMenuItem, path: number[]): void {
     if (itemAt(path) !== item) return;
     const anchor = event.currentTarget as HTMLElement;
@@ -287,7 +300,8 @@
       role="none"
       data-submenu-owner={item.id}
       data-submenu-path={path.join("-")}
-      onpointerenter={(event) => hoverItem(event, item, path)}
+      onpointerenter={(event) => pointerHover(event, item, path)}
+      onpointermove={(event) => pointerHover(event, item, path)}
       onfocusin={(event) => {
         if ((event.target as HTMLElement).parentElement === event.currentTarget && !expanded(path))
           openSubmenu = path.slice(0, -1);
