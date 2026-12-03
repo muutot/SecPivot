@@ -3020,8 +3020,10 @@ export const vault: VaultStore = {
       throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
     const original = get(state);
     const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology
       && activeSessionId === sessionId && get(state) === original
       && (!whenCurrent || whenCurrent());
     if (!original || original.readOnly || original.revision !== revision || !admitted())
@@ -3068,7 +3070,9 @@ export const vault: VaultStore = {
       || !Number.isSafeInteger(revision + 1)) throw new Error("GROUP_DUPLICATION_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
     const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology
       && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_DUPLICATION_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
@@ -3109,7 +3113,9 @@ export const vault: VaultStore = {
       throw new Error("GROUP_SORT_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
     const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology
       && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_SORT_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(

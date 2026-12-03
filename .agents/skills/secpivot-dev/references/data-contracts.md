@@ -28,6 +28,8 @@ Later group publication accessor repair (development, unverified): duplicate com
 
 Reorder service activity correction (unverified): `vault.reorderGroup` captures the existing `topologyRevision` alongside session ID/epoch and requires equality at every existing admission boundary. Successful open/create/close/switch transitions invalidate it, including active A-to-B-to-A with an unchanged original session epoch. Caller callback checks remain additional; the service rejects independently. No public DTO/IPC/global topology behavior changes. See docs/GROUP-REORDER-ACTIVITY-REPAIR.md.
 
+Later group service activity propagation (unverified): duplicateGroup, sortGroups and moveGroupPreviousParent independently capture/check the existing topologyRevision at every existing admission. Epoch/active/caller/lifetime/revision/result and previous-parent raw publication guards remain. Explicit frozen reorder and real staged-reload mover repairs are dependencies; later source is excluded from240–244 acceptance and awaits its own combined verification. See docs/GROUP-LATER-ACTIVITY-PROPAGATION.md.
+
 Group mover snapshot rollback correction (unverified): `entries.rs::move_group` takes ownership of the actual `pending_file_reload` before `mark_dirty` and restores it together with database, dirty/revision/modifiedAt and cached snapshot on snapshot refusal. Effective success still invalidates that old candidate, and boundary no-op never takes it. No DTO/IPC/persistence shape changes. The real encrypted staged-candidate regression and retained original native failure are recorded in docs/GROUP-MOVER-RELOAD-ROLLBACK-REPAIR.md.
 
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
