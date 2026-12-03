@@ -667,3 +667,5 @@ holding only synthetic native replies, then retire epoch/topology at the capture
 mutation yield. Complete service bodies and original rejection/payload/key
 cleanup oracles stay intact; affected-only sole-verifier continuation retains
 the original RED. See docs/ENTRY-SERVICES-HELD-ACK-FIXTURE-REPAIR.md.
+
+Entry257–273 real KDBX move fixtures keep pre-save full history equality. Reopening binds each historical parent to its known live destination because XML stores no parent field; expected-only rebinding must assert the captured live owner and preserve every other full payload field. The native fixture is registered under the existing duplication test module and original RED/affected-only execution remain recorded. See docs/ENTRY-HISTORY-OWNER-FIXTURE-REPAIR.md.

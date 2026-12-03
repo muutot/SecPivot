@@ -2554,3 +2554,5 @@ Entry metadata-find280 adds utils/entry-metadata-find.ts: one complete bounded c
 Metadata-find281 connects Page raw entryReportView, copied source-bound IDs/ranks, shared toolbar source/filter capture and current row mapping. Explicit all-group flat results, temporary modified/size columns and existing localized date text follow helper280; exact direct Search leaf dispatch follows layout282. See docs/ENTRY-METADATA-FIND-VIEW.md.
 
 Find-layout282 integrates source62ed8c29aa3b1acf55394e73f92744ae526be2ae by cherry-pick: two fixed direct Search leaves after expiry/before tags, connected to helper280/Page281. See docs/ENTRY-METADATA-FIND-LAYOUT.md.
+
+Entry257–273 native acceptance fixture is registered as entry_batch_257_273_acceptance inside entry_duplication_tests.rs, retaining its private actual fixture/modeled helpers without widening visibility. Portable repair source5b5f640d88cbe88d22d402b2cb6d1d5be288703b corrects only expected reopened history parents. See docs/ENTRY-HISTORY-OWNER-FIXTURE-REPAIR.md.

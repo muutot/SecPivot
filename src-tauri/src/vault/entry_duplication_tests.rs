@@ -412,3 +412,6 @@ fn entry_duplication_reference_chains_follow_live_credentials_and_refuse_cycles_
 
 #[path = "group_batch_245_256_tests.rs"]
 mod group_batch_acceptance;
+
+#[path = "entry_batch_257_273_tests.rs"]
+mod entry_batch_257_273_acceptance;
