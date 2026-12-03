@@ -368,20 +368,28 @@
           </div>
         </div>
         {#if selectedToken?.parameterKind === "repeat"}
+          <div class="sequence-selectors sequence-selectors--parameters">
+            <div class="sequence-field">
+              <p class="settings-label">{t(lang, "sequenceEditor.modifiers")}</p>
+              <RadioGroup multiple bind:value={modifierCursor} values={selectedModifiers}
+                options={modifierOptions} disabled={busy} size="compact" stretch={false}
+                ariaLabel={t(lang, "sequenceEditor.modifiers")} onvalueschange={selectModifiers} />
+            </div>
+            <div class="sequence-field">
+              <label class="settings-label" for={`${fieldId}-parameter`}>{t(lang, "sequenceEditor.repeatCount")}</label>
+              <TextField id={`${fieldId}-parameter`} value={parameterDraft} numeric size="control"
+                spellcheck={false} disabled={busy} invalid={insertionParameter === null} oninput={editParameter} />
+            </div>
+          </div>
           <div class="sequence-field">
-            <p class="settings-label">{t(lang, "sequenceEditor.modifiers")}</p>
-            <RadioGroup multiple bind:value={modifierCursor} values={selectedModifiers}
-              options={modifierOptions} disabled={busy} size="compact" stretch={false}
-              ariaLabel={t(lang, "sequenceEditor.modifiers")} onvalueschange={selectModifiers} />
             <p class="settings-note">{t(lang, "sequenceEditor.modifierHint")}</p>
+            <p class="settings-note">{t(lang, "sequenceEditor.repeatHint")}</p>
           </div>
         {/if}
-        <div class="sequence-selectors" class:sequence-selectors--single={selectedToken?.parameterKind === "none"}>
-          {#if selectedToken && selectedToken.parameterKind !== "none"}
+        <div class="sequence-insertion" class:sequence-insertion--timed={selectedToken?.parameterKind === "milliseconds"}>
+          {#if selectedToken?.parameterKind === "milliseconds"}
             <div class="sequence-field">
-              <label class="settings-label" for={`${fieldId}-parameter`}>
-                {t(lang, selectedToken.parameterKind === "milliseconds" ? "sequenceEditor.milliseconds" : "sequenceEditor.repeatCount")}
-              </label>
+              <label class="settings-label" for={`${fieldId}-parameter`}>{t(lang, "sequenceEditor.milliseconds")}</label>
               <TextField id={`${fieldId}-parameter`} value={parameterDraft} numeric size="control"
                 spellcheck={false} disabled={busy} invalid={insertionParameter === null} oninput={editParameter} />
             </div>
@@ -391,9 +399,14 @@
             <TextField id={`${fieldId}-insertion-preview`} value={insertionPreview ?? ""}
               readonly mono size="control" spellcheck={false} />
           </div>
+          <div class="sequence-actions">
+            <Button variant="field" disabled={busy || !valid || !selectedToken || insertionPreview === null} onclick={insertToken}>
+              {t(lang, "sequenceEditor.insertToken")}
+            </Button>
+          </div>
         </div>
-        {#if selectedToken && selectedToken.parameterKind !== "none"}
-          <p class="settings-note">{t(lang, selectedToken.parameterKind === "milliseconds" ? "sequenceEditor.delayHint" : "sequenceEditor.repeatHint")}</p>
+        {#if selectedToken?.parameterKind === "milliseconds"}
+          <p class="settings-note">{t(lang, "sequenceEditor.delayHint")}</p>
         {/if}
         {#if selectedToken?.category === "otp"}
           <p class="settings-note">{t(lang, "sequenceEditor.otpHint")}</p>
@@ -404,11 +417,6 @@
         {#if insertionPreview === null}
           <p class="settings-note warn" role="alert">{t(lang, "sequenceEditor.parameterInvalid")}</p>
         {/if}
-        <div class="sequence-actions">
-          <Button variant="field" disabled={busy || !valid || !selectedToken || insertionPreview === null} onclick={insertToken}>
-            {t(lang, "sequenceEditor.insertToken")}
-          </Button>
-        </div>
       </div>
     {:else if panel === "recipes" && selectedRecipe}
       {@const recipe = selectedRecipe}
@@ -492,8 +500,20 @@
     min-width: 0;
   }
 
-  .sequence-selectors--single {
-    grid-template-columns: minmax(0, 1fr);
+  .sequence-selectors--parameters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .sequence-insertion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sequence-insertion--timed {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
   }
 
   .settings-label,
@@ -502,7 +522,10 @@
   }
 
   @media (max-width: 480px) {
-    .sequence-selectors {
+    .sequence-selectors,
+    .sequence-selectors--parameters,
+    .sequence-insertion,
+    .sequence-insertion--timed {
       grid-template-columns: minmax(0, 1fr);
     }
   }
