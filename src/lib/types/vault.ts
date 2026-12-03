@@ -15,6 +15,13 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
+/** Native quality scores are metadata from the explicitly identified model. */
+export interface PasswordQualityFindResult {
+  revision: number;
+  model: "secpivot-pattern-v1";
+  rows: { entryId: string; quality: number }[];
+}
+
 /** Native read-only duplicate groups contain no password values or hashes. */
 export interface DuplicatePasswordFindResult {
   revision: number;

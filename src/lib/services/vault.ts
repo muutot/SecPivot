@@ -1,5 +1,6 @@
 import { writable, get } from "svelte/store";
 import { copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
+import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, PASSWORD_QUALITY_MODEL } from "$lib/utils/password-quality-find";
 import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -14,6 +15,7 @@ import type {
   QuickFindResult,
   NativeAdvancedSearchResult,
   DuplicatePasswordFindResult,
+  PasswordQualityFindResult,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
   EntryListValuesResult,
@@ -188,6 +190,7 @@ interface VaultStore {
   ) => Promise<NativeAdvancedSearchResult>;
   findExpiry: (range: ExpiryFindRange, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<NativeAdvancedSearchResult>;
   findDuplicatePasswords: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<DuplicatePasswordFindResult>;
+  findPasswordQuality: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<PasswordQualityFindResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -1332,6 +1335,34 @@ export const vault: VaultStore = {
     const report = copyDuplicatePasswordFindReport(root, result, revision, context);
     if (!report) throw new Error("DUPLICATE_PASSWORD_FIND_UNAVAILABLE");
     return { revision, groups: report.groups.map((group) => [...group]) };
+  },
+  async findPasswordQuality(revision, requestId, whenCurrent): Promise<PasswordQualityFindResult> {
+    if (!isTauriRuntime()
+      || !Number.isSafeInteger(revision) || revision < 0
+      || typeof requestId !== "string"
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
+      throw new Error("PASSWORD_QUALITY_FIND_UNAVAILABLE");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const root = original?.root;
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology && activeSessionId === sessionId
+      && get(state) === original && original?.root === root && original?.revision === revision
+      && (!whenCurrent || whenCurrent());
+    if (!original || !root || !admitted()) throw new Error("PASSWORD_QUALITY_FIND_STALE");
+    const context = buildPasswordQualityFindContext(root);
+    if (!context) throw new Error("PASSWORD_QUALITY_FIND_UNAVAILABLE");
+    const result = await backendInvoke<PasswordQualityFindResult>("find_password_quality", {
+      sessionId, revision, requestId,
+    });
+    if (!admitted()) throw new Error("PASSWORD_QUALITY_FIND_STALE");
+    const report = copyPasswordQualityFindReport(root, result, revision, context);
+    if (!report) throw new Error("PASSWORD_QUALITY_FIND_UNAVAILABLE");
+    return { revision, model: PASSWORD_QUALITY_MODEL, rows: [...report.entryIds].map((entryId) => ({
+      entryId, quality: report.qualities.get(entryId)!,
+    })) };
   },
   async cancelAdvancedSearch(requestId): Promise<void> {
     if (isTauriRuntime()) await backendInvoke("cancel_advanced_search", { requestId });

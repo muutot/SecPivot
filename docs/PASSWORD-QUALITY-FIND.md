@@ -57,3 +57,20 @@ will execute the estimator and native membership/refusal/order/cleanup cases,
 complete command admission/cancellation, service/Page malformed results and ABA,
 and actual dark/light/narrow/keyboard/touch UI in a later combined batch.
 Frozen274–286 evidence does not cover this implementation. No TODO is closed.
+
+## Client metadata contract (development294)
+
+`password-quality-find.ts` captures native UUID topology/preorder and public
+searching/quality-check/TAN membership without password fields. Whole incoming
+rows must use the fixed model, match the captured revision, contain unique admitted
+current UUIDs and integer scores0..4096, ascend by quality and use preorder ties.
+Sparse arrays, malformed rows, foreign IDs, unknown models and order drift refuse
+all output. Omitted entries may have empty expanded passwords; frontend metadata
+cannot infer them. Copied Sets/Maps retain only IDs and aggregate estimates.
+
+`vault.findPasswordQuality(revision,requestId,whenCurrent?)` validates native-only
+admission/request UUID and brackets IPC with exact raw publication/root, active
+session, epoch, topology, revision and caller-current checks. It returns fresh
+metadata rows after complete validation and never modifies vault state or config.
+Page/menu integration and all runtime/formatter/behavior verification remain later
+batch work; no TODO is closed.
