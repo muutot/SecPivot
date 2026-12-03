@@ -13,6 +13,12 @@
     resolveGroupSortAction,
     type GroupReorderContext,
   } from "$lib/utils/group-reorder";
+  import {
+    GROUP_EXPANSION_ACTIONS,
+    resolveGroupExpansionAction,
+    type GroupExpansionCommit,
+    type GroupExpansionContext,
+  } from "$lib/utils/group-expansion";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
   import {
@@ -57,6 +63,12 @@
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
     onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
+    expansionContext?: GroupExpansionContext | null;
+    onexpand?: (
+      uuid: string,
+      expanded: boolean,
+      sourceRoot: VaultGroup,
+    ) => Promise<GroupExpansionCommit | null>;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -93,6 +105,8 @@
     onreorder,
     onduplicate,
     onsort,
+    expansionContext = null,
+    onexpand,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -118,6 +132,8 @@
     readOnly: boolean;
     reorderContext: GroupReorderContext | null;
     sourceRoot: VaultGroup | null;
+    expansionContext: GroupExpansionContext | null;
+    expansionSourceRoot: VaultGroup | null;
     activeOwner: string | null;
   } | null>(null);
   let menu = $state.raw<{
@@ -127,6 +143,8 @@
     readOnly: boolean;
     reorderContext: GroupReorderContext | null;
     sourceRoot: VaultGroup | null;
+    expansionContext: GroupExpansionContext | null;
+    expansionSourceRoot: VaultGroup | null;
   } | null>(null);
   onDestroy(() => {
     cancelGroupPress();
@@ -221,6 +239,19 @@
       label: t(lang, action.label),
       icon: action.icon,
       disabled: readOnly || !onsort || !reorderContext?.sortAvailable.get(group.uuid)?.has(action.id),
+    })),
+  );
+
+  const canExpandSubtree = $derived.by(() => {
+    const range = expansionContext?.ranges.get(group.uuid);
+    return !!range && range[1] - range[0] > 1 && expansionContext?.groups[range[0]] === group;
+  });
+  const expansionMenuItems: ContextMenuItem[] = $derived(
+    GROUP_EXPANSION_ACTIONS.map((action) => ({
+      id: `${action.id}-recursive`,
+      label: t(lang, action.label),
+      icon: action.icon,
+      disabled: !onexpand || !canExpandSubtree,
     })),
   );
 
@@ -324,6 +355,10 @@
     );
   }
 
+  function canOpenGroupExpansion(id: string): boolean {
+    return resolveGroupExpansionAction(id) !== null && !!onexpand && canExpandSubtree;
+  }
+
   const displayedMenuItems = $derived.by(() => {
     const items: ContextMenuItem[] = [...menuItems];
     if (allowReadOnlyProperties && (isBin || inRecycleBin)) {
@@ -331,11 +366,16 @@
       if (onautotype)
         items.push({ id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" });
     }
+    if (onexpand) items.push(...expansionMenuItems);
     return items.map((item) => ({
       ...item,
       disabled:
         item.disabled ||
-        (item.id === "meta" || item.id === "autotype" ? !canOpenGroupProperty(item.id) : readOnly),
+        (item.id === "meta" || item.id === "autotype"
+          ? !canOpenGroupProperty(item.id)
+          : resolveGroupExpansionAction(item.id) !== null
+            ? !canOpenGroupExpansion(item.id)
+            : readOnly),
     }));
   });
 
@@ -368,7 +408,16 @@
 
   function openMenuAt(x: number, y: number): void {
     onselect(group.uuid);
-    menu = { x, y, group, readOnly, reorderContext, sourceRoot: reorderContext?.root ?? null };
+    menu = {
+      x,
+      y,
+      group,
+      readOnly,
+      reorderContext,
+      sourceRoot: reorderContext?.root ?? null,
+      expansionContext,
+      expansionSourceRoot: expansionContext?.root ?? null,
+    };
     openContextMenu(menuOwner);
   }
 
@@ -379,6 +428,8 @@
       readOnly,
       reorderContext,
       sourceRoot: reorderContext?.root ?? null,
+      expansionContext,
+      expansionSourceRoot: expansionContext?.root ?? null,
       activeOwner: $activeContextMenu,
     };
     const row = event.currentTarget as HTMLElement;
@@ -390,6 +441,8 @@
         source.readOnly !== readOnly ||
         source.reorderContext !== reorderContext ||
         source.sourceRoot !== (reorderContext?.root ?? null) ||
+        source.expansionContext !== expansionContext ||
+        source.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         source.activeOwner !== $activeContextMenu ||
         renaming ||
         !row.isConnected
@@ -412,6 +465,8 @@
         groupPressSource.readOnly !== readOnly ||
         groupPressSource.reorderContext !== reorderContext ||
         groupPressSource.sourceRoot !== (reorderContext?.root ?? null) ||
+        groupPressSource.expansionContext !== expansionContext ||
+        groupPressSource.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         groupPressSource.activeOwner !== $activeContextMenu)
     )
       cancelGroupPress();
@@ -451,7 +506,9 @@
         menu.group !== group ||
         menu.readOnly !== readOnly ||
         menu.reorderContext !== reorderContext ||
-        menu.sourceRoot !== (reorderContext?.root ?? null))
+        menu.sourceRoot !== (reorderContext?.root ?? null) ||
+        menu.expansionContext !== expansionContext ||
+        menu.expansionSourceRoot !== (expansionContext?.root ?? null))
     )
       closeMenu();
   });
@@ -463,14 +520,29 @@
     if (
       !target ||
       !ownsMenu ||
-      (readOnly && !canOpenGroupProperty(id)) ||
+      (readOnly && !canOpenGroupProperty(id) && !canOpenGroupExpansion(id)) ||
       target.group !== group ||
       target.readOnly !== readOnly ||
       target.reorderContext !== reorderContext ||
-      target.sourceRoot !== (reorderContext?.root ?? null)
+      target.sourceRoot !== (reorderContext?.root ?? null) ||
+      target.expansionContext !== expansionContext ||
+      target.expansionSourceRoot !== (expansionContext?.root ?? null)
     )
       return;
     const uuid = target.group.uuid;
+    const expand = resolveGroupExpansionAction(id);
+    if (expand !== null) {
+      if (
+        !onexpand ||
+        !canExpandSubtree ||
+        !target.expansionContext ||
+        !target.expansionSourceRoot ||
+        !displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      )
+        return;
+      void onexpand(uuid, expand, target.expansionSourceRoot);
+      return;
+    }
     const movement = resolveGroupReorderAction(id);
     if (movement) {
       const parent = displayedMenuItems.find((item) => item.id === "rearrange");
@@ -692,6 +764,8 @@
       {onreorder}
       {onduplicate}
       {onsort}
+      {expansionContext}
+      {onexpand}
       {templatesGroup}
       {ontemplates}
       {ondelete}

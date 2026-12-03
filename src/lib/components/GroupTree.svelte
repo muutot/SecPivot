@@ -22,6 +22,14 @@
     type GroupReorderContext,
   } from "$lib/utils/group-reorder";
   import {
+    GROUP_EXPANSION_ACTIONS,
+    buildGroupExpansionContext,
+    planGroupExpansion,
+    resolveGroupExpansionAction,
+    type GroupExpansionCommit,
+    type GroupExpansionContext,
+  } from "$lib/utils/group-expansion";
+  import {
     activeContextMenu,
     closeContextMenu,
     openContextMenu,
@@ -54,6 +62,11 @@
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
     onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
+    onexpand?: (
+      uuid: string,
+      expanded: boolean,
+      sourceRoot: VaultGroup,
+    ) => Promise<GroupExpansionCommit | null>;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -91,6 +104,7 @@
     onreorder,
     onduplicate,
     onsort,
+    onexpand,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -119,6 +133,8 @@
   })();
 
   let expanded = $state<Set<string>>(initialExpanded);
+  let subtreeExpansionRequest = 0;
+  let disposed = false;
   let dragTarget = $state<{ uuid: string; placement: GroupPlacement } | null>(null);
   const groupDrag = createGroupDrag({
     root: () => root,
@@ -140,6 +156,7 @@
 
   const lang = $derived(s.general.language);
   const reorderContext = $derived(buildGroupReorderContext(root));
+  const expansionContext = $derived(buildGroupExpansionContext(root));
 
   const componentId = $props.id();
   const rootMenuOwner = `group-root-${componentId}`;
@@ -149,6 +166,8 @@
     sessionId: string | null;
     readOnly: boolean;
     reorderContext: GroupReorderContext;
+    expansionContext: GroupExpansionContext | null;
+    expansionSourceRoot: VaultGroup | null;
     activeOwner: string | null;
   } | null>(null);
   let rootMenu = $state.raw<{
@@ -158,7 +177,21 @@
     sessionId: string | null;
     readOnly: boolean;
     reorderContext: GroupReorderContext;
+    expansionContext: GroupExpansionContext | null;
+    expansionSourceRoot: VaultGroup | null;
   } | null>(null);
+  const canExpandRootSubtree = $derived.by(() => {
+    const range = expansionContext?.ranges.get(root.uuid);
+    return !!range && range[1] - range[0] > 1 && expansionContext?.groups[range[0]] === root;
+  });
+  const rootExpansionMenuItems: ContextMenuItem[] = $derived(
+    GROUP_EXPANSION_ACTIONS.map((action) => ({
+      id: `${action.id}-recursive`,
+      label: t(lang, action.label),
+      icon: action.icon,
+      disabled: !onexpand || !canExpandRootSubtree,
+    })),
+  );
   const rootSortMenuItems: ContextMenuItem[] = $derived(
     GROUP_SORT_ACTIONS.map((action) => ({
       id: `sort-${action.id}`,
@@ -198,6 +231,7 @@
         children: rootSortMenuItems,
         disabled: !rootSortMenuItems.some((item) => !item.disabled),
       });
+    if (onexpand) items.push(...rootExpansionMenuItems);
     return items;
   });
   const canOpenRootMenu = $derived(rootMenuItems.some((item) => !item.disabled));
@@ -210,13 +244,30 @@
   function openRootMenu(x: number, y: number): void {
     if (!canOpenRootMenu) return;
     onselect(null);
-    rootMenu = { x, y, root, sessionId, readOnly, reorderContext };
+    rootMenu = {
+      x,
+      y,
+      root,
+      sessionId,
+      readOnly,
+      reorderContext,
+      expansionContext,
+      expansionSourceRoot: expansionContext?.root ?? null,
+    };
     openContextMenu(rootMenuOwner);
   }
 
   function startRootPress(event: PointerEvent): void {
     if (event.button !== 0 || !event.isPrimary || !canOpenRootMenu) return;
-    const source = { root, sessionId, readOnly, reorderContext, activeOwner: $activeContextMenu };
+    const source = {
+      root,
+      sessionId,
+      readOnly,
+      reorderContext,
+      expansionContext,
+      expansionSourceRoot: expansionContext?.root ?? null,
+      activeOwner: $activeContextMenu,
+    };
     const row = event.currentTarget as HTMLElement;
     rootPressSource = source;
     rootPress.start(event.pointerType, { x: event.clientX, y: event.clientY }, (point) => {
@@ -227,6 +278,8 @@
         source.activeOwner !== $activeContextMenu ||
         source.readOnly !== readOnly ||
         source.reorderContext !== reorderContext ||
+        source.expansionContext !== expansionContext ||
+        source.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         !canOpenRootMenu ||
         !row.isConnected
       )
@@ -247,6 +300,8 @@
         !canOpenRootMenu ||
         rootPressSource.root !== root ||
         rootPressSource.reorderContext !== reorderContext ||
+        rootPressSource.expansionContext !== expansionContext ||
+        rootPressSource.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         rootPressSource.sessionId !== sessionId ||
         rootPressSource.activeOwner !== $activeContextMenu)
     )
@@ -262,10 +317,25 @@
       !ownsMenu ||
       target.readOnly !== readOnly ||
       target.reorderContext !== reorderContext ||
+      target.expansionContext !== expansionContext ||
+      target.expansionSourceRoot !== (expansionContext?.root ?? null) ||
       target.root !== root ||
       target.sessionId !== sessionId
     )
       return;
+    const expand = resolveGroupExpansionAction(id);
+    if (expand !== null) {
+      if (
+        !onexpand ||
+        !canExpandRootSubtree ||
+        !target.expansionContext ||
+        !target.expansionSourceRoot ||
+        !rootMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      )
+        return;
+      void applySubtreeExpansion(target.root.uuid, expand, target.expansionSourceRoot);
+      return;
+    }
     const scope = resolveGroupSortAction(id);
     if (scope) {
       const parent = rootMenuItems.find((item) => item.id === "sort-groups");
@@ -298,6 +368,8 @@
         !canOpenRootMenu ||
         rootMenu.root !== root ||
         rootMenu.reorderContext !== reorderContext ||
+        rootMenu.expansionContext !== expansionContext ||
+        rootMenu.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         rootMenu.sessionId !== sessionId ||
         $activeContextMenu !== rootMenuOwner)
     )
@@ -305,9 +377,54 @@
   });
 
   onDestroy(() => {
+    disposed = true;
+    subtreeExpansionRequest += 1;
     cancelRootPress();
     closeContextMenu(rootMenuOwner);
   });
+
+  async function applySubtreeExpansion(
+    uuid: string,
+    expand: boolean,
+    sourceRoot: VaultGroup,
+  ): Promise<GroupExpansionCommit | null> {
+    if (
+      disposed ||
+      !onexpand ||
+      sourceRoot !== root ||
+      !planGroupExpansion(sourceRoot, uuid, expansionContext)
+    )
+      return null;
+    const capturedRoot = root;
+    const capturedSession = sessionId;
+    const capturedExpanded = expanded;
+    const request = ++subtreeExpansionRequest;
+    let result: GroupExpansionCommit | null;
+    try {
+      result = await onexpand(uuid, expand, capturedRoot);
+    } catch {
+      return null;
+    }
+    // The page returns its newly published proxy root after tick. A later local
+    // toggle/reveal/toolbar replacement owns the Set and must not be overwritten.
+    if (
+      !result ||
+      disposed ||
+      request !== subtreeExpansionRequest ||
+      sessionId !== capturedSession ||
+      expanded !== capturedExpanded ||
+      result.root !== root
+    )
+      return null;
+    const next = new Set(expanded);
+    for (const id of result.uuids) {
+      if (expand) next.add(id);
+      else next.delete(id);
+    }
+    next.add(root.uuid);
+    expanded = next;
+    return result;
+  }
 
   // Collapsed groups already exist too; only genuinely new UUIDs auto-expand.
   let knownUuids = new Set(buildVaultTreeIndex(initialRoot).groupByUuid.keys());
@@ -553,6 +670,8 @@
         {onreorder}
         {onduplicate}
         {onsort}
+        {expansionContext}
+        onexpand={onexpand ? applySubtreeExpansion : undefined}
         {templatesGroup}
         {ontemplates}
         {ondelete}
