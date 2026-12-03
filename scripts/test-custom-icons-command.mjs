@@ -60,12 +60,26 @@ const dataDto = dto
   .slice(dataStart, dataEnd)
   .replace("Clone, Serialize)", "Clone, serde::Serialize)");
 
+const reorderSource = read("src-tauri/src/vault/group_reorder.rs");
+const reorderTypes = reorderSource.slice(
+  reorderSource.indexOf("#[derive("),
+  reorderSource.indexOf("impl VaultSession {"),
+);
+const reorderCommand = [
+  ...read("src-tauri/src/commands/groups.rs").matchAll(
+    /^pub\(crate\) async fn reorder_group\([^]*?^}/gm,
+  ),
+];
+assert.equal(reorderCommand.length, 1);
+
 let fixture = read("tests/fixtures/custom-icons-command.rs");
 const sequenceSource = read("src-tauri/src/vault/autotype_sequences.rs");
 const sequenceStart = sequenceSource.indexOf("#[derive(serde::Serialize)]"),
   sequenceEnd = sequenceSource.indexOf("fn refusal()");
 assert(sequenceStart >= 0 && sequenceEnd > sequenceStart);
 for (const [marker, body] of [
+  ["// PRODUCTION_GROUP_REORDER_TYPES", reorderTypes],
+  ["// PRODUCTION_GROUP_REORDER_COMMAND", adapted(reorderCommand[0][0])],
   ["// PRODUCTION_CUSTOM_DATA_DTO", dataDto],
   ["// PRODUCTION_GROUP_PROPERTY_TYPES", groupProperties.slice(propertyStart, propertyEnd)],
   ["// PRODUCTION_GROUP_READ_COMMAND", propertyCommands[0]],

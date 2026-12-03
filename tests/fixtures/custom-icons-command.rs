@@ -139,6 +139,7 @@ mod vault {
         BuiltIn { index: u32 },
         Custom { uuid: String },
     }
+    // PRODUCTION_GROUP_REORDER_TYPES
     pub(crate) struct VaultSession {
         pub(crate) revision: u64,
         pub(crate) lifetime: Uuid,
@@ -303,6 +304,7 @@ mod vault {
             self.check_entry_quick_edit_origin(revision, token)?;
             self.mutate(format!("delete:{ids:?}"))
         }
+        pub(crate) fn reorder_group(&mut self,id:&str,_movement:GroupReorder,revision:u64,token:Uuid)->Result<EntryQuickEditResult,String>{self.check_entry_quick_edit_origin(revision,token)?;self.mutate(format!("reorder:{id}"))}
         pub(crate) fn set_group_icon_selection(
             &mut self,
             id: &str,
@@ -605,9 +607,10 @@ mod command {
         use super::custom_icons::{capture_icon_origin, reserve_icon_worker};
         use crate::vault::{
             AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult,
-            GroupPropertiesOffer, GroupPropertiesPatch, VaultSession, VaultSessions,
+            GroupPropertiesOffer, GroupPropertiesPatch, GroupReorder, VaultSession, VaultSessions,
         };
         use std::sync::Mutex;
+        // PRODUCTION_GROUP_REORDER_COMMAND
         // PRODUCTION_GROUP_ICON_COMMAND
         // PRODUCTION_GROUP_READ_COMMAND
         // PRODUCTION_GROUP_WRITE_COMMAND
@@ -1380,6 +1383,17 @@ mod command {
                 assert!(!app.vaults.busy());
                 assert!(command::custom_icons::reserve_icon_worker().is_ok());
             }
+        }
+
+        async fn reorder(app:tauri::AppHandle,movement:vault::GroupReorder)->Result<vault::EntryQuickEditResult,String>{command::groups::reorder_group(app.clone(),app.state(),app.state(),ID.into(),icon_id(2),movement,7,lifetime().to_string()).await}
+        #[tokio::test(flavor="multi_thread",worker_threads=1)]
+        async fn actual_reorder_command_four_directions_and_refusal_panic_release_both_permits(){
+            for movement in [vault::GroupReorder::Top,vault::GroupReorder::Up,vault::GroupReorder::Down,vault::GroupReorder::Bottom]{let app=fixture_app();assert_eq!(reorder(app.clone(),movement).await.unwrap().changed,1);assert_eq!(app.session.lock().unwrap().requests,vec![format!("reorder:{}",icon_id(2))]);assert!(!app.vaults.busy());}
+            for stage in ["readonly","revision","lifetime","refusal","panic"]{let app=fixture_app();{let mut s=app.session.lock().unwrap();match stage{"readonly"=>s.readonly=true,"revision"=>s.revision=8,"lifetime"=>s.lifetime=Uuid::new_v4(),"refusal"=>s.outcome=1,_=>s.outcome=2}}assert!(reorder(app.clone(),vault::GroupReorder::Up).await.is_err());assert_eq!(app.session.lock().unwrap_or_else(|e|e.into_inner()).publications.load(Ordering::Acquire),0);assert!(!app.vaults.busy());assert!(command::custom_icons::reserve_icon_worker().is_ok());}
+        }
+        #[tokio::test(flavor="multi_thread",worker_threads=1)]
+        async fn actual_reorder_worker_queued_abort_readonly_stale_lifetime_and_aba_refuse_without_publication(){
+            for stage in ["abort","readonly","revision","lifetime","aba"]{let app=fixture_app();let(block,release)=Block::new();*tauri::async_runtime::QUEUE.lock().unwrap()=Some(block.clone());let task_app=app.clone();let task=tokio::spawn(async move{reorder(task_app,vault::GroupReorder::Up).await.map(|_|())});block.started.notified().await;assert!(app.vaults.busy());assert!(command::custom_icons::reserve_icon_worker().is_err());let task=if stage=="abort"{task.abort();assert!(task.await.unwrap_err().is_cancelled());None}else{if stage=="aba"{app.vaults.switch("other");app.vaults.switch(ID);}else{let mut s=app.session.lock().unwrap();match stage{"readonly"=>s.readonly=true,"revision"=>s.revision=8,_=>s.lifetime=Uuid::new_v4()}}Some(task)};release.send(()).unwrap();if let Some(task)=task{assert!(task.await.unwrap().is_err());}wait(||!app.vaults.busy()).await;assert_eq!(app.session.lock().unwrap().publications.load(Ordering::Acquire),0);assert!(command::custom_icons::reserve_icon_worker().is_ok());}
         }
     }
 }
