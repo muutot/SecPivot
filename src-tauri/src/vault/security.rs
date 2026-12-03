@@ -21,7 +21,19 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use keepass::db::{EntryId, GroupId, Icon, Times, Value};
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::time::{SystemTime, UNIX_EPOCH};
+use zeroize::Zeroizing;
+
+// Index keys own one temporary copy and wipe it even when a duplicate key is
+// discarded. Equality and hashing retain the original String key semantics.
+#[derive(Eq, PartialEq)]
+struct SecurityReportPassword(Zeroizing<String>);
+impl Hash for SecurityReportPassword {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.0.as_str().hash(state);
+    }
+}
 
 /// Display copies only: single-line, <=4096 UTF-8 bytes, no placeholder expansion.
 fn picker_display_text(value: &str) -> String {
@@ -1101,7 +1113,7 @@ impl VaultSession {
         let mut total = 0usize;
         let mut empty: Vec<String> = Vec::new();
         let mut weak: Vec<WeakEntry> = Vec::new();
-        let mut by_password: HashMap<String, Vec<String>> = HashMap::new();
+        let mut by_password: HashMap<SecurityReportPassword, Vec<String>> = HashMap::new();
 
         fn scan(
             group: &keepass::db::GroupRef<'_>,
@@ -1109,7 +1121,7 @@ impl VaultSession {
             total: &mut usize,
             empty: &mut Vec<String>,
             weak: &mut Vec<WeakEntry>,
-            by_password: &mut HashMap<String, Vec<String>>,
+            by_password: &mut HashMap<SecurityReportPassword, Vec<String>>,
         ) {
             // Recycled entries are excluded like every other maintenance
             // view (expired/similar/timeline): deleted junk must not inflate
@@ -1119,9 +1131,9 @@ impl VaultSession {
             }
             for entry in group.entries() {
                 *total += 1;
-                let password = entry.get(FIELD_PASSWORD).unwrap_or_default().to_owned();
+                let password = entry.get(FIELD_PASSWORD).unwrap_or_default();
                 by_password
-                    .entry(password.clone())
+                    .entry(SecurityReportPassword(Zeroizing::new(password.to_owned())))
                     .or_default()
                     .push(entry.id().uuid().to_string());
                 // `QualityCheck=false` opts the entry out of password-quality
@@ -1135,7 +1147,7 @@ impl VaultSession {
                     empty.push(entry.id().uuid().to_string());
                     continue;
                 }
-                let bits = estimate_entropy(&password);
+                let bits = estimate_entropy(password);
                 if bits < 72 {
                     weak.push(WeakEntry {
                         uuid: entry.id().uuid().to_string(),
@@ -1186,11 +1198,11 @@ impl VaultSession {
         let db = self.require_db()?;
         let bin_id = recycle_bin_id(db);
 
-        let mut entries: Vec<(String, String, String, String)> = Vec::new();
+        let mut entries: Vec<(String, String, String, Zeroizing<String>)> = Vec::new();
         fn collect(
             group: &keepass::db::GroupRef<'_>,
             bin_id: Option<GroupId>,
-            entries: &mut Vec<(String, String, String, String)>,
+            entries: &mut Vec<(String, String, String, Zeroizing<String>)>,
         ) {
             if Some(group.id()) == bin_id {
                 return;
@@ -1204,7 +1216,7 @@ impl VaultSession {
                     entry.id().uuid().to_string(),
                     entry.get_title().unwrap_or_default().to_owned(),
                     entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
-                    password.to_owned(),
+                    Zeroizing::new(password.to_owned()),
                 ));
             }
             for child in group.groups() {
@@ -1588,8 +1600,8 @@ fn escape_html(value: &str) -> String {
 /// Whether `a` and `b` are at most `k` edits apart (Levenshtein with early
 /// exit; `None` when the DP exceeds the bound).
 fn levenshtein_at_most(a: &str, b: &str, k: usize) -> bool {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
+    let a: Zeroizing<Vec<char>> = Zeroizing::new(a.chars().collect());
+    let b: Zeroizing<Vec<char>> = Zeroizing::new(b.chars().collect());
     if a.len().abs_diff(b.len()) > k {
         return false;
     }
