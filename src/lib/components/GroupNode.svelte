@@ -53,6 +53,7 @@
     onmeta?: (uuid: string) => void;
     reorderContext?: GroupReorderContext | null;
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
+    onduplicate?: (uuid: string) => void;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -87,6 +88,7 @@
     onmeta,
     reorderContext = null,
     onreorder,
+    onduplicate,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -242,6 +244,16 @@
         : [
             { id: "add-subgroup", label: t(lang, "groupnode.addSubgroup"), icon: "folder-plus" },
             { id: "rename", label: t(lang, "groupnode.rename"), icon: "edit" },
+            ...(onduplicate && !isRoot
+              ? [
+                  {
+                    id: "duplicate",
+                    label: t(lang, "groupnode.duplicate"),
+                    icon: "copy" as const,
+                    disabled: readOnly || !reorderContext?.duplicateEligible.has(group.uuid),
+                  },
+                ]
+              : []),
             { id: "change-icon", label: t(lang, "groupnode.changeIcon"), icon: "palette" },
             { id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" },
             { id: "meta", label: t(lang, "groupnode.meta"), icon: "sliders" },
@@ -460,7 +472,19 @@
       return;
     if (id === "add-subgroup") onaddsubgroup(uuid);
     else if (id === "rename") renaming = true;
-    else if (id === "change-icon") onchangeicon(uuid);
+    else if (id === "duplicate") {
+      if (
+        !onduplicate ||
+        isBin ||
+        inRecycleBin ||
+        !target.reorderContext ||
+        !target.sourceRoot ||
+        uuid === target.sourceRoot.uuid ||
+        !target.reorderContext.duplicateEligible.has(uuid)
+      )
+        return;
+      onduplicate(uuid);
+    } else if (id === "change-icon") onchangeicon(uuid);
     else if (id === "autotype") onautotype?.(uuid);
     else if (id === "meta") onmeta?.(uuid);
     else if (id === "templates") ontemplates?.(uuid);
@@ -624,6 +648,7 @@
       {onmeta}
       {reorderContext}
       {onreorder}
+      {onduplicate}
       {templatesGroup}
       {ontemplates}
       {ondelete}

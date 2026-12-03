@@ -47,6 +47,7 @@
     onautotype?: (uuid: string) => void;
     onmeta?: (uuid: string) => void;
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
+    onduplicate?: (uuid: string) => void;
     /** UUID of the database's configured entry-templates group, if any. */
     templatesGroup?: string | null;
     ontemplates?: (uuid: string) => void;
@@ -82,6 +83,7 @@
     onautotype,
     onmeta,
     onreorder,
+    onduplicate,
     templatesGroup = null,
     ontemplates,
     ondelete,
@@ -507,6 +509,7 @@
         {onmeta}
         {reorderContext}
         {onreorder}
+        {onduplicate}
         {templatesGroup}
         {ontemplates}
         {ondelete}
