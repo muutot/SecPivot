@@ -414,7 +414,8 @@ export type ToolbarMenuInput = {
   selectedExpiryRange?: ExpiryFindRange | null;
   canFindLastModified?: boolean;
   canFindLargeEntries?: boolean;
-  selectedEntryReport?: "lastModified" | "large" | null;
+  canFindDuplicatePasswords?: boolean;
+  selectedEntryReport?: "lastModified" | "large" | "duplicates" | null;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -495,6 +496,7 @@ export function buildToolbarMenuItems({
   selectedExpiryRange = null,
   canFindLastModified = false,
   canFindLargeEntries = false,
+  canFindDuplicatePasswords = false,
   selectedEntryReport = null,
   canExportKdbx = false,
   detailVisible,
@@ -563,6 +565,13 @@ export function buildToolbarMenuItems({
           icon: selectedEntryReport === "large" ? "check" : "database",
           disabled: !canSearch || busy || !canFindLargeEntries,
           checked: selectedEntryReport === "large",
+        },
+        {
+          id: "find-duplicate-passwords",
+          label: t(locale, "duplicatePasswordFind.title"),
+          icon: selectedEntryReport === "duplicates" ? "check" : "copy",
+          disabled: !canSearch || busy || !canFindDuplicatePasswords,
+          checked: selectedEntryReport === "duplicates",
         },
         {
           id: "search-tags",
