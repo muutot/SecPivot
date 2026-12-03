@@ -12,6 +12,8 @@ mod autotype_snapshot_tests;
 #[cfg(test)]
 mod autotype_transform_tests;
 mod autotype_values;
+mod autotype_sequences;
+pub use autotype_sequences::AutoTypeSequenceSuggestions;
 #[cfg(all(test, desktop))]
 mod autotype_values_tests;
 #[cfg(test)]

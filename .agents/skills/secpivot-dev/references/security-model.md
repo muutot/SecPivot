@@ -2556,6 +2556,14 @@ no metadata payload. No credentials, provider/file/clipboard/input or automatic
 save is introduced. Verification remains delegated after183–196; native WebView
 and whole-process guarantees stay open. See docs/GROUP-PROPERTIES.md.
 
+Auto-Type219 development (unverified): existing-sequence projection reads only
+literal current group/entry/association configuration under source/lifetime/
+revision ownership. It does not expand fields, read history, update counters,
+save or send input. Whole-response count/text/tree limits refuse partial output.
+The frontend rejects stale responses before copying and clears caller-owned UI
+state on source loss. Configuration text never enters logs or settings; errors
+use static/localized categories. See docs/AUTO-TYPE-SEQUENCE-SUGGESTIONS.md.
+
 Auto-Type217 development (unverified): complete fixed official special keys and
 aliases map through the locked enigo dependency. Unsupported platform keys fail
 with a static category during complete parsing and again before replay setup;

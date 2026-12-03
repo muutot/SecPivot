@@ -6,6 +6,7 @@ use crate::config::ConfigStore;
 use crate::vault::{
     EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput, GroupInput, MutationDelta,
     GroupPropertiesOffer, GroupPropertiesPatch,
+    AutoTypeSequenceSuggestions,
     VaultSession, VaultSessions, VaultState,
 };
 use std::sync::Mutex;
@@ -138,6 +139,33 @@ pub(crate) async fn get_group_properties(
     })
     .await
     .map_err(|_| "分组属性读取任务异常")?
+}
+
+/// Read sequence suggestions from the complete originating database, without execution.
+#[tauri::command]
+pub(crate) async fn get_auto_type_sequence_suggestions(
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    group_uuid: String,
+    expected_revision: u64,
+) -> Result<AutoTypeSequenceSuggestions, String> {
+    if group_uuid.len() > 36 { return Err("自动填充序列来源无效".into()); }
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, None, false,
+    )?;
+    let permit = reserve_icon_worker()?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let _persistence = persistence;
+        origin.with_target(&app, |target, lifetime| {
+            target.auto_type_sequence_suggestions(&group_uuid, expected_revision, lifetime)
+        })
+    })
+    .await
+    .map_err(|_| "自动填充序列建议读取任务异常")?
 }
 
 /// Publish one validated group-property candidate; caller cancellation is owned.

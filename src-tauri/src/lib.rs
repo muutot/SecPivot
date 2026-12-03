@@ -796,6 +796,7 @@ pub fn run() {
             commands::set_group_icon,
             commands::set_group_icon_selection,
             commands::get_group_properties,
+            commands::get_auto_type_sequence_suggestions,
             commands::update_group_properties,
             commands::update_group_meta,
             commands::set_group_expanded,

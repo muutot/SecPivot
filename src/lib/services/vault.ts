@@ -51,6 +51,7 @@ import type {
   GroupAutoTypeConfig,
   GroupMeta,
   GroupPropertiesOffer,
+  AutoTypeSequenceSuggestions,
   GroupPropertiesPatch,
   CreateVaultRequest,
   TotpCode,
@@ -92,6 +93,7 @@ import {
   isGroupPropertyHandle,
 } from "$lib/utils/group-properties";
 import { buildEntryCustomIconChoices } from "$lib/utils/entry-quick-edit";
+import { copyAutoTypeSequenceSuggestions } from "$lib/utils/autotype-sequence-suggestions";
 import { ROOT_GROUP_NAME } from "$lib/types/vault";
 import { buildDemoVaultState } from "$lib/data/demo-vault";
 import { computeTotp } from "$lib/utils/totp";
@@ -393,6 +395,7 @@ interface VaultStore {
   ) => Promise<EntryQuickEditResult>;
   updateGroupMeta: (uuid: string, meta: GroupMeta) => Promise<VaultState>;
   getGroupProperties: (uuid: string, revision: number, whenCurrent?: () => boolean) => Promise<GroupPropertiesOffer>;
+  getAutoTypeSequenceSuggestions: (groupUuid: string, revision: number, whenCurrent?: () => boolean) => Promise<AutoTypeSequenceSuggestions>;
   updateGroupProperties: (
     uuid: string, patch: GroupPropertiesPatch, origin: CustomIconOrigin, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
@@ -3052,6 +3055,28 @@ export const vault: VaultStore = {
     if (uuid !== "root" && group.uuid.toLowerCase() !== uuid.toLowerCase())
       throw new Error("GROUP_PROPERTIES_CANCELLED");
     return { ...origin, group };
+  },
+
+  async getAutoTypeSequenceSuggestions(
+    groupUuid: string, revision: number, whenCurrent?: () => boolean,
+  ): Promise<AutoTypeSequenceSuggestions> {
+    if (!isTauriRuntime()) throw browserUnsupported("sequenceEditor.title");
+    if (!isGroupPropertyHandle(groupUuid) || !Number.isSafeInteger(revision) || revision < 0)
+      throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && get(state)?.revision === revision && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
+    const response = await invokeSession<unknown>(
+      "get_auto_type_sequence_suggestions", { groupUuid, expectedRevision: revision }, sessionId,
+    );
+    if (!admitted()) throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
+    const result = copyAutoTypeSequenceSuggestions(response);
+    if (!admitted() || result.revision !== revision
+      || (groupUuid !== "root" && result.groupUuid.toLowerCase() !== groupUuid.toLowerCase()))
+      throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
+    return result;
   },
 
   async updateGroupProperties(

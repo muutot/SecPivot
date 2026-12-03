@@ -1,3 +1,13 @@
+Auto-Type219 development (unverified): get_auto_type_sequence_suggestions uses
+sessionId/groupUuid/expectedRevision and the existing caller-owned worker/source
+queue. AutoTypeSequenceSuggestions contains revision/groupUuid/groupSequence/
+sequences; root/descendants/current entries/associations plus official defaults
+contribute exact deduplicated literals, never history or resolved field values.
+Whole-response limits and source/epoch/revision guards preserve all-or-refuse
+behavior. Strict TS copying requires the effective/default sequences in the list.
+No settings/KDBX/mutation surface. See docs/AUTO-TYPE-SEQUENCE-SUGGESTIONS.md for
+limits and the retained culture-sort difference. Combined acceptance is delegated.
+
 Auto-Type218 development (unverified): AutoTypeSequenceMode/AutoTypeSequenceEdit
 describe local inherit/override drafts. Literal text and UTF-16 insertion helpers
 reject NUL, broken surrogate pairs, invalid selections and output over64KiB UTF-8,

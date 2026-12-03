@@ -721,6 +721,14 @@ export interface GroupPropertiesOffer extends CustomIconOrigin {
   group: GroupPropertyValues;
 }
 
+/** Literal configuration suggestions and effective sequence for the originating group. */
+export interface AutoTypeSequenceSuggestions {
+  revision: number;
+  groupUuid: string;
+  groupSequence: string;
+  sequences: string[];
+}
+
 /** Omitted fields keep their native values, including dormant expiry dates. */
 export interface GroupPropertiesPatch {
   name?: string;

@@ -1,3 +1,10 @@
+Auto-Type219 development (unverified): vault/autotype_sequences.rs owns bounded
+literal configuration collection and effective source-group sequence. commands/
+groups.rs owns the caller-bound async read and lib.rs registers it. types/vault.ts,
+utils/autotype-sequence-suggestions.ts and services/vault.ts own exact DTO copying
+and session/view/revision admission. No history/field resolution or mutation is
+introduced. See docs/AUTO-TYPE-SEQUENCE-SUGGESTIONS.md; acceptance is delegated.
+
 Auto-Type218 development (unverified): utils/autotype-sequence.ts owns bounded
 literal validation, UTF-16 selection replacement/caret and fixed insertion/common
 sequence catalogs. It has no vault, field-resolution, clipboard or input API.
