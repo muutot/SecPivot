@@ -29,8 +29,8 @@ mod ecma_regex;
 mod entries;
 mod group_icons;
 pub(crate) mod group_properties;
-pub use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};
 pub use custom_icons::{CustomIconCatalog, CustomIconCatalogRow, CustomIconImportResult};
+pub use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};
 mod entry_quick_edit;
 pub use entry_quick_edit::{
     EntryExpiryAction, EntryIconSelection, EntryQuickEditOffer, EntryQuickEditResult,

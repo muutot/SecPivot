@@ -1,3 +1,14 @@
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+Group property None/omitted and fieldless choices retain their wire shapes; Never, Inherit and Default use empty struct variants so internal-tag Serde rejects payload extras. Read/write DTO plus actual command/validator execute in the affected complete fixture.
+
 Auto-Type226 development (unverified): the fixed insertion catalog exposes43
 existing native value placeholders across eight categories, plus the existing
 key/timing categories. Exported category order and parameterKind metadata keep

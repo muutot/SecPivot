@@ -1,3 +1,14 @@
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+No visual redesign or theme token is added by verification; implementation markup/CSS is only formatted. Current frozen actual Layout/dialog images prove bounded compact appearance and configured-font label containment.
+
 Auto-Type226 theme gate (development, unverified): grouped value placeholders
 reuse the existing category/token Select controls and full-width shared literal
 preview. ParameterKind determines optional numeric controls; OTP adds one shared

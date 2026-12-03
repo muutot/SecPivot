@@ -1,4 +1,17 @@
-# Icon picker layout (development, unverified)
+# Icon picker layout (bounded composite acceptance)
+
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+Configured base20/secondary16 with512 icons and End keyboard executes in v6; computed numeric label size is16px. Older base-token-only boundary attempts remain historical.
+
+Development descriptions below are historical implementation notes; pending-verifier statements describe the original pre-acceptance state.
 
 EntryIconDialog's keyboard grid previously focused its Arrow/Home/End target
 with preventScroll: true and no follow-up scrolling. A long grid could therefore

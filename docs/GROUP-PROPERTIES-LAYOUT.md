@@ -1,4 +1,17 @@
-# Group properties layout (development, unverified)
+# Group properties layout (bounded composite acceptance)
+
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+Actual five-theme/two-locale/1280/320 scenes,32/33/4096 CustomData and320x240 boundary scenes pass. This frozen layout uses whole-modal scrolling;213 independent-body scrolling is excluded.
+
+Development descriptions below are historical implementation notes; pending-verifier statements describe the original pre-acceptance state.
 
 GroupPropertiesDialog previously placed each field label and its control in
 the shared settings-row two-equal-column grid. This divided the available

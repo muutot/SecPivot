@@ -6,21 +6,25 @@ use keepass::Database;
 use uuid::Uuid;
 
 pub(super) fn resolve_group_icon_selection(
-    db: &Database, selection: Option<&EntryIconSelection>,
+    db: &Database,
+    selection: Option<&EntryIconSelection>,
 ) -> Result<Option<Icon>, String> {
     match selection {
         None => Ok(None),
         Some(EntryIconSelection::BuiltIn { index }) if *index <= 68 => {
             Ok(Some(Icon::BuiltIn(*index as usize)))
         }
-        Some(EntryIconSelection::BuiltIn { .. }) => {
-            Err("内置图标编号无效；未修改任何内容".into())
-        }
+        Some(EntryIconSelection::BuiltIn { .. }) => Err("内置图标编号无效；未修改任何内容".into()),
         Some(EntryIconSelection::Custom { uuid }) => {
-            if uuid.len() > 36 { return Err("自定义图标无效；未修改任何内容".into()); }
+            if uuid.len() > 36 {
+                return Err("自定义图标无效；未修改任何内容".into());
+            }
             let uuid = Uuid::parse_str(uuid).map_err(|_| "自定义图标无效")?;
-            let id = db.iter_all_custom_icons().find(|icon| icon.id().uuid() == uuid)
-                .map(|icon| icon.id()).ok_or("自定义图标不存在；未修改任何内容")?;
+            let id = db
+                .iter_all_custom_icons()
+                .find(|icon| icon.id().uuid() == uuid)
+                .map(|icon| icon.id())
+                .ok_or("自定义图标不存在；未修改任何内容")?;
             Ok(Some(Icon::Custom(id)))
         }
     }

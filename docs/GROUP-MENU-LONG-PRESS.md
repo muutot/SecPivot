@@ -1,4 +1,17 @@
-# Group menu long press199 (development, unverified)
+# Group menu long press199 (bounded composite acceptance)
+
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+Actual tracker/component functions cover primary/mouse, tap/move/cancel/leave/destroy and captured-source guards; headless Page covers a normal primary-touch hold. Real OS/WebView input remains open.
+
+Development descriptions below are historical implementation notes; pending-verifier statements describe the original pre-acceptance state.
 
 The All entries row and every ordinary group row now reuse the existing
 createLongPressTracker defaults: a500ms non-mouse hold opens that row's context

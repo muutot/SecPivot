@@ -1,4 +1,17 @@
-# Group properties200–215 (development, unverified)
+# Group properties
+
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+Native10, frontend contract/service/page28, current complete command16 and official54/9/5 vectors cover one combined property candidate. The216 fieldless tagged choices are empty struct variants, rejecting extra payload fields.
+
+Earlier 200–209 descriptions are historical; the following 210–215 continuation remains development awaiting separate acceptance.
 
 The215 continuation connects inherited-tag viewing as a conditional shared
 section, with a shortcut beside General own tags. Its source/tag choices and

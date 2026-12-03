@@ -48,6 +48,7 @@ const surfaces = [
   "groupModalOpen",
   "groupIconDialogUuid",
   "groupIconDraft",
+  "groupPropertiesDraft",
   "customIconDraft",
   "groupAutoTypeUuid",
   "groupMetaUuid",

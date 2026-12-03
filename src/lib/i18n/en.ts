@@ -1728,7 +1728,8 @@ export const en: Record<I18nKey, string> = {
   "groupmeta.never": "Never",
   "groupmeta.expiresOn": "At a date",
   "groupmeta.expiryDate": "Local date and time",
-  "groupmeta.expiryHint": "Expiry belongs to this group. Disabling it retains the stored date and leaves entries unchanged.",
+  "groupmeta.expiryHint":
+    "Expiry belongs to this group. Disabling it retains the stored date and leaves entries unchanged.",
   "groupmeta.uuid": "Group UUID",
   "groupmeta.uuidEncoded": "UUID (Hex / Base64)",
   "groupmeta.inheritedTags": "Inherited tags",
@@ -1745,13 +1746,16 @@ export const en: Record<I18nKey, string> = {
   "groupmeta.invalid": "Check the text and selection limits and enter a valid local date and time.",
   "groupmeta.loading": "Loading group properties…",
   "groupmeta.reload": "Retry",
-  "groupmeta.readFailed": "Unable to read group properties. Retry while this database is unchanged.",
-  "groupmeta.saveFailed": "Unable to save group properties. Your draft is retained while this database is unchanged.",
+  "groupmeta.readFailed":
+    "Unable to read group properties. Retry while this database is unchanged.",
+  "groupmeta.saveFailed":
+    "Unable to save group properties. Your draft is retained while this database is unchanged.",
   "groupmeta.unchanged": "Group properties are unchanged",
   "groupmeta.section": "Group property section",
   "groupmeta.general": "General",
   "groupmeta.customData": "Custom data",
-  "groupmeta.dataHint": "View metadata values and select items to remove. Removals take effect when you save; Cancel keeps the original data.",
+  "groupmeta.dataHint":
+    "View metadata values and select items to remove. Removals take effect when you save; Cancel keeps the original data.",
   "groupmeta.dataSelectPage": "Select page",
   "groupmeta.dataDeselect": "Deselect all",
   "groupmeta.dataRemove": "Remove selected",
@@ -1770,11 +1774,13 @@ export const en: Record<I18nKey, string> = {
   "groupmeta.dataNext": "Next",
   "groupmeta.dataPage": "Page {page} of {total}",
   "groupmeta.icon": "Icon",
-  "groupmeta.iconHint": "Apply changes the pending icon. The database changes when you save group properties.",
+  "groupmeta.iconHint":
+    "Apply changes the pending icon. The database changes when you save group properties.",
   "groupmeta.inheritState": "Inherit ({state})",
   "groupmeta.sequenceMode": "Default sequence source",
   "groupmeta.sequenceOverride": "Override",
-  "groupmeta.sequenceHint": "Inheritance uses the nearest parent sequence, or the application default when none is stored. An empty override restores inheritance. Spaces in a nonempty sequence are kept.",
+  "groupmeta.sequenceHint":
+    "Inheritance uses the nearest parent sequence, or the application default when none is stored. An empty override restores inheritance. Spaces in a nonempty sequence are kept.",
   "groupmeta.notes": "Notes",
   "groupmeta.notesPh": "Group notes",
   "groupmeta.tags": "Tags (comma, semicolon or Tab separated)",

@@ -1,3 +1,14 @@
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+This batch preserves the user preference for unified verification and affected-only reruns. Worktree/dependency disappearance is recorded; npm installed-lock metadata is insufficient when actual package roots drift.
+
 Icon-management183–196 bounded composite acceptance is complete; see
 `docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
 failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend

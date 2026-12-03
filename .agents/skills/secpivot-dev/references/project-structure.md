@@ -1,3 +1,14 @@
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+New tests/group-properties-{contract,service,page}.test.mjs and group-menu-ownership.test.mjs accompany src-tauri/src/vault/group_property_batch_tests.rs included from full_editor_history_tests.rs. Existing page/service/command ownership stays intact.
+
 Auto-Type226 development (unverified): autotype-sequence.ts exports value/key/
 timing category order and parameterKind metadata. AutoTypeSequenceDialog uses
 the shared category list, compact token selectors and fixed literal preview;

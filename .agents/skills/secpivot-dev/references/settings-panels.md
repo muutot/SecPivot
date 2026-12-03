@@ -1,3 +1,14 @@
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+GroupPropertiesDialog reuses ModalShell/TextField/RadioGroup/Button and existing row/note/warn primitives.197–209 whole-modal scroll is accepted; later213 body-scroll structure and210 subnavigation are excluded from this source.
+
 Auto-Type226 (development, unverified): the shared insertion panel groups43
 existing value placeholders into entry/identity/group/local date/UTC date/URL/
 path/OTP selectors. Value previews occupy one full row without parameter fields;

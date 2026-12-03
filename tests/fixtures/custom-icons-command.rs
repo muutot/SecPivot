@@ -42,7 +42,16 @@ impl Block {
     }
 }
 mod vault {
+    // PRODUCTION_CUSTOM_DATA_DTO
+    pub(crate) mod group_properties {
+        use super::CustomDataEntry;
+        use chrono::{Datelike, NaiveDateTime, Timelike};
+        use std::collections::HashSet;
+        use uuid::Uuid;
+        // PRODUCTION_GROUP_PROPERTY_TYPES
+    }
     use super::*;
+    pub(crate) use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};
     use std::sync::Condvar;
     use std::time::Instant;
     // PRODUCTION_PERSISTENCE_GATE
@@ -154,6 +163,58 @@ mod vault {
         }
     }
     impl VaultSession {
+        pub(crate) fn group_properties_offer(
+            &self,
+            id: &str,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<GroupPropertiesOffer, String> {
+            assert_eq!(self.custom_icon_catalog_origin(revision)?, token);
+            if id != "root" && Uuid::parse_str(id).is_err() {
+                return Err("synthetic missing group".into());
+            }
+            Ok(GroupPropertiesOffer {
+                token: token.to_string(),
+                revision,
+                group: group_properties::GroupPropertyValues {
+                    uuid: icon_id(2),
+                    name: " exact group ".into(),
+                    notes: None,
+                    tags: vec!["one".into(), "one".into()],
+                    searching_setting: None,
+                    expiry_enabled: None,
+                    expiry: Some("2026-01-02T03:04:05.123456789Z".into()),
+                    auto_type_setting: None,
+                    auto_type_sequence: Some(" ".into()),
+                    searching_inherited: false,
+                    auto_type_inherited: true,
+                    auto_type_inherited_sequence: "parent".into(),
+                    icon_index: Some(7),
+                    custom_icon: None,
+                    custom_data: vec![CustomDataEntry {
+                        key: String::new(),
+                        value: None,
+                        binary: Some(String::new()),
+                        modified: Some("2026-01-02T03:04:05.123456789Z".into()),
+                    }],
+                },
+            })
+        }
+        pub(crate) fn update_group_properties(
+            &mut self,
+            id: &str,
+            patch: &GroupPropertiesPatch,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<EntryQuickEditResult, String> {
+            self.check_entry_quick_edit_origin(revision, token)?;
+            group_properties::validate_group_properties_patch(patch)?;
+            if id != "root" && Uuid::parse_str(id).is_err() {
+                return Err("synthetic missing group".into());
+            }
+            self.mutate(format!("properties:{id}"))
+        }
+
         pub(crate) fn custom_icon_catalog_origin(&self, revision: u64) -> Result<Uuid, String> {
             if self.revision != revision || self.lifetime.is_nil() {
                 Err("synthetic revision refusal".into())
@@ -513,14 +574,211 @@ mod command {
     }
     pub(crate) mod groups {
         use super::custom_icons::{capture_icon_origin, reserve_icon_worker};
-        use crate::vault::{EntryIconSelection, EntryQuickEditResult, VaultSession, VaultSessions};
+        use crate::vault::{
+            EntryIconSelection, EntryQuickEditResult, GroupPropertiesOffer, GroupPropertiesPatch,
+            VaultSession, VaultSessions,
+        };
         use std::sync::Mutex;
         // PRODUCTION_GROUP_ICON_COMMAND
+        // PRODUCTION_GROUP_READ_COMMAND
+        // PRODUCTION_GROUP_WRITE_COMMAND
     }
     #[cfg(test)]
     mod tests {
         use crate::tauri::Manager;
         use crate::*;
+        async fn group_read(app: tauri::AppHandle) -> Result<vault::GroupPropertiesOffer, String> {
+            command::groups::get_group_properties(
+                app.clone(),
+                app.state(),
+                app.state(),
+                ID.into(),
+                "root".into(),
+                7,
+            )
+            .await
+        }
+        async fn group_write(
+            app: tauri::AppHandle,
+            patch: serde_json::Value,
+        ) -> Result<vault::EntryQuickEditResult, String> {
+            command::groups::update_group_properties(
+                app.clone(),
+                app.state(),
+                app.state(),
+                ID.into(),
+                "root".into(),
+                serde_json::from_value(patch).unwrap(),
+                7,
+                lifetime().to_string(),
+            )
+            .await
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_properties_raw_readonly_offer_and_one_combined_write_use_actual_dto(
+        ) {
+            let app = fixture_app();
+            app.session.lock().unwrap().readonly = true;
+            let value = serde_json::to_value(group_read(app.clone()).await.unwrap()).unwrap();
+            assert_eq!(value["group"]["uuid"], icon_id(2));
+            assert_eq!(value["group"]["tags"], serde_json::json!(["one", "one"]));
+            assert_eq!(value["group"]["customData"][0]["binary"], "");
+            assert!(value["group"]["customData"][0].get("value").is_none());
+            assert_eq!(value["group"]["expiry"], "2026-01-02T03:04:05.123456789Z");
+            assert!(
+                group_write(app.clone(), serde_json::json!({"name":"changed"}))
+                    .await
+                    .is_err()
+            );
+            assert!(!app.vaults.busy());
+            app.session.lock().unwrap().readonly = false;
+            group_write(app.clone(),serde_json::json!({"name":" literal ","tags":["one","two"],"searching":"inherit","expiry":{"kind":"at","value":"2028-02-29T00:00:00Z"},"autoType":{"enabled":"disabled","sequence":{"kind":"override","value":" "}},"icon":{"kind":"builtIn","index":68},"customDataRemove":[""]})).await.unwrap();
+            assert_eq!(
+                app.session
+                    .lock()
+                    .unwrap()
+                    .publications
+                    .load(Ordering::Acquire),
+                1
+            );
+            assert!(!app.vaults.busy());
+            assert!(command::custom_icons::reserve_icon_worker().is_ok());
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_properties_validate_entire_patch_before_watching_or_worker_admission(
+        ) {
+            for patch in [
+                serde_json::json!({"name":"changed","customDataRemove":["a","a"]}),
+                serde_json::json!({"expiry":{"kind":"at","value":"bad"}}),
+                serde_json::json!({"icon":{"kind":"builtIn","index":69}}),
+                serde_json::json!({"autoType":{"sequence":{"kind":"override","value":"x\0y"}}}),
+            ] {
+                let app = fixture_app();
+                assert!(group_write(app.clone(), patch).await.is_err());
+                assert!(!app.vaults.watched.load(Ordering::Acquire));
+                assert!(!app.vaults.busy());
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap()
+                        .publications
+                        .load(Ordering::Acquire),
+                    0
+                );
+            }
+            let app = fixture_app();
+            let permit = command::custom_icons::reserve_icon_worker().unwrap();
+            assert!(group_read(app.clone()).await.is_err());
+            assert!(!app.vaults.busy());
+            drop(permit);
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_properties_queued_caller_abort_releases_slot_without_mutation() {
+            for write in [false, true] {
+                let app = fixture_app();
+                let persistence = app.vaults.acquire_persistence_async().await.unwrap();
+                let task = tokio::spawn({
+                    let app = app.clone();
+                    async move {
+                        if write {
+                            group_write(app, serde_json::json!({"name":"changed"}))
+                                .await
+                                .map(|_| ())
+                        } else {
+                            group_read(app).await.map(|_| ())
+                        }
+                    }
+                });
+                wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                assert!(command::custom_icons::reserve_icon_worker().is_err());
+                task.abort();
+                assert!(task.await.unwrap_err().is_cancelled());
+                drop(persistence);
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap()
+                        .publications
+                        .load(Ordering::Acquire),
+                    0
+                );
+                assert!(!app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_properties_running_abort_awayback_and_revision_refuse_after_worker_ownership(
+        ) {
+            for write in [false, true] {
+                for refusal in ["abort", "awayback", "revision", "lifetime"] {
+                    let app = fixture_app();
+                    let (block, release) = Block::new();
+                    *tauri::async_runtime::QUEUE.lock().unwrap() = Some(block.clone());
+                    let task = tokio::spawn({
+                        let app = app.clone();
+                        async move {
+                            if write {
+                                group_write(app, serde_json::json!({"name":"changed"}))
+                                    .await
+                                    .map(|_| ())
+                            } else {
+                                group_read(app).await.map(|_| ())
+                            }
+                        }
+                    });
+                    block.started.notified().await;
+                    assert!(app.vaults.busy());
+                    assert!(command::custom_icons::reserve_icon_worker().is_err());
+                    let task = if refusal == "abort" {
+                        task.abort();
+                        assert!(task.await.unwrap_err().is_cancelled());
+                        None
+                    } else {
+                        if refusal == "awayback" {
+                            app.vaults.switch("other");
+                            app.vaults.switch(ID);
+                        }
+                        if refusal == "revision" {
+                            app.session.lock().unwrap().revision += 1;
+                        }
+                        if refusal == "lifetime" {
+                            app.session.lock().unwrap().lifetime = Uuid::new_v4();
+                        }
+                        Some(task)
+                    };
+                    assert!(app.vaults.busy());
+                    release.send(()).unwrap();
+                    if let Some(task) = task {
+                        assert!(task.await.unwrap().is_err());
+                    }
+                    wait(|| !app.vaults.busy()).await;
+                    assert_eq!(
+                        app.session
+                            .lock()
+                            .unwrap()
+                            .publications
+                            .load(Ordering::Acquire),
+                        0
+                    );
+                    assert!(command::custom_icons::reserve_icon_worker().is_ok());
+                }
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_group_properties_domain_failure_and_panic_release_both_owned_permits() {
+            for outcome in [1, 2] {
+                let app = fixture_app();
+                app.session.lock().unwrap().outcome = outcome;
+                assert!(
+                    group_write(app.clone(), serde_json::json!({"name":"changed"}))
+                        .await
+                        .is_err()
+                );
+                assert!(!app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
+            }
+        }
+
         fn fixture_app() -> tauri::AppHandle {
             tauri::AppHandle {
                 vaults: Arc::default(),

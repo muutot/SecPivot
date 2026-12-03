@@ -223,7 +223,7 @@ fn native_group_icon_admission_invalid_missing_readonly_and_old_origins_are_atom
             revision,
             token,
         ),
-        ("root".into(), None, revision, token),
+        ("ROOT".into(), None, revision, token),
         (uuid::Uuid::new_v4().to_string(), None, revision, token),
         (destination.clone(), None, revision + 1, token),
         (destination.clone(), None, revision, uuid::Uuid::new_v4()),

@@ -1,3 +1,14 @@
+Bounded197–209 plus reviewed216 acceptance is complete; see
+`docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
+supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
+non-provider native cases plus ACL2, complete command16 and28 actual-component
+scenes/88 PNGs with four manual inspections. All29 canonical stages have composed
+passing evidence; the sole full verify remains RED. No broad TODO is checked.
+Native WebView/OS/IME/input/providers/full-client and whole-process limits remain
+open. Earlier development notes below are historical;210–215 and217+ are separate.
+
+Group metadata edits do not read passwords/master keys or start OS Auto-Type. Synthetic diagnostic assertions print only constructed test patches. Source/admission/candidate/pending-reload rollback and caller permits are exercised without user vaults/providers/shared clipboard.
+
 Auto-Type226 development (unverified): the grouped value catalog contains only
 fixed command names, never resolved values or dynamic entry-derived menus.
 Editing/preview has no field/credential/OTP read or IPC/input side effect. OTP

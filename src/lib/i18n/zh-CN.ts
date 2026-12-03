@@ -1705,7 +1705,8 @@ export const zhCN = {
   "groupmeta.inheritState": "继承（{state}）",
   "groupmeta.sequenceMode": "默认序列来源",
   "groupmeta.sequenceOverride": "覆盖",
-  "groupmeta.sequenceHint": "继承最近上级分组的序列；上级未设置时使用应用默认序列。空覆盖会恢复继承，非空序列中的空格会保留。",
+  "groupmeta.sequenceHint":
+    "继承最近上级分组的序列；上级未设置时使用应用默认序列。空覆盖会恢复继承，非空序列中的空格会保留。",
   "groupmeta.notes": "备注",
   "groupmeta.notesPh": "分组备注",
   "groupmeta.tags": "标签（逗号、分号或 Tab 分隔）",

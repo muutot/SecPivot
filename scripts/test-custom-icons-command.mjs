@@ -34,8 +34,34 @@ const group = [
   ),
 ];
 assert.equal(group.length, 1);
+const groupProperties = read("src-tauri/src/vault/group_properties.rs");
+const propertyStart = groupProperties.indexOf("#[derive(Clone, Copy, serde::Deserialize)]"),
+  propertyEnd = groupProperties.indexOf("impl VaultSession {");
+assert(propertyStart >= 0 && propertyEnd > propertyStart);
+const propertyCommands = ["get_group_properties", "update_group_properties"].map((name) => {
+  const matches = [
+    ...read("src-tauri/src/commands/groups.rs").matchAll(
+      new RegExp("^pub\\(crate\\) async fn " + name + "\\([^]*?^}", "gm"),
+    ),
+  ];
+  assert.equal(matches.length, 1, name);
+  return adapted(matches[0][0]);
+});
+const dto = read("src-tauri/src/vault/dto.rs"),
+  dataAt = dto.indexOf("pub struct CustomDataEntry {");
+const dataStart = dto.lastIndexOf("#[derive(", dataAt),
+  dataEnd = dto.indexOf("\n#[derive(", dataAt);
+assert(dataAt >= 0 && dataStart >= 0 && dataEnd > dataAt);
+const dataDto = dto
+  .slice(dataStart, dataEnd)
+  .replace("Clone, Serialize)", "Clone, serde::Serialize)");
+
 let fixture = read("tests/fixtures/custom-icons-command.rs");
 for (const [marker, body] of [
+  ["// PRODUCTION_CUSTOM_DATA_DTO", dataDto],
+  ["// PRODUCTION_GROUP_PROPERTY_TYPES", groupProperties.slice(propertyStart, propertyEnd)],
+  ["// PRODUCTION_GROUP_READ_COMMAND", propertyCommands[0]],
+  ["// PRODUCTION_GROUP_WRITE_COMMAND", propertyCommands[1]],
   ["// PRODUCTION_PERSISTENCE_GATE", sessions.slice(start, end)],
   ["// PRODUCTION_ASYNC_ACQUISITION", acquisition[0][0]],
   ["// PRODUCTION_OPEN_GUARD", opening.slice(openStart, openEnd)],
@@ -73,7 +99,8 @@ const temporaryRoot = realpathSync(tmpdir()),
 try {
   writeFileSync(join(workspace, "fixture.rs"), fixture);
   copyFileSync(join(root, "src-tauri/Cargo.lock"), join(workspace, "Cargo.lock"));
-  const manifest = `[package]\nname = "secpivot-custom-icons-command-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[dependencies]\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"\nbase64 = "=0.22.1"\nzeroize = "=${version("zeroize")}"\nimage = { version = "=${version("image")}", default-features = false, features = ["png", "jpeg", "gif", "bmp", "ico", "tiff", "webp"] }\ntempfile = "=${version("tempfile")}"\n[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`;
+  const manifest = `[package]\nname = "secpivot-custom-icons-command-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[dependencies]\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"
+chrono = "=${version("chrono")}"\nbase64 = "=0.22.1"\nzeroize = "=${version("zeroize")}"\nimage = { version = "=${version("image")}", default-features = false, features = ["png", "jpeg", "gif", "bmp", "ico", "tiff", "webp"] }\ntempfile = "=${version("tempfile")}"\n[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`;
   assert(lock.includes('name = "windows-sys"\nversion = "0.61.2"'));
   writeFileSync(join(workspace, "Cargo.toml"), manifest);
   const result = spawnSync(

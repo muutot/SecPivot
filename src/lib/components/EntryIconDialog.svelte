@@ -136,7 +136,13 @@
     pick(choices[next]);
     const request = focusRequest;
     void tick().then(() => {
-      if (busy || request !== focusRequest || !group.isConnected || document.activeElement !== source) return;
+      if (
+        busy ||
+        request !== focusRequest ||
+        !group.isConnected ||
+        document.activeElement !== source
+      )
+        return;
       const target = group.querySelector<HTMLElement>(`[data-icon-index="${next}"]`);
       if (!target || target.matches(":disabled")) return;
       target.focus({ preventScroll: true });
@@ -183,7 +189,9 @@
         onclick={() => pick(choice)}
         onkeydown={(event) => handleGridKeydown(event, index, builtinOptions)}
       >
-        <span class="icon-symbol"><AppIcon name={keepassIconName(index)} size={16} /></span><span class="icon-number">{index}</span>
+        <span class="icon-symbol"><AppIcon name={keepassIconName(index)} size={16} /></span><span
+          class="icon-number">{index}</span
+        >
       </button>
     {/each}
   </div>
@@ -191,7 +199,11 @@
   {#if loading}
     <p class="settings-note" role="status">{t(lang, "customIcons.loading")}</p>
   {:else if custom?.length}
-    <div class="icon-grid icon-grid--custom" role="radiogroup" aria-label={t(lang, "entryQuickEdit.iconCustom")}>
+    <div
+      class="icon-grid icon-grid--custom"
+      role="radiogroup"
+      aria-label={t(lang, "entryQuickEdit.iconCustom")}
+    >
       {#each custom as icon, index (icon.uuid)}
         {@const choice = customOptions[index]}
         <button
@@ -208,7 +220,9 @@
           onclick={() => pick(choice)}
           onkeydown={(event) => handleGridKeydown(event, index, customOptions)}
         >
-          <img class="icon-image" src={icon.url} alt="" draggable="false" /><span class="icon-number">{index + 1}</span>
+          <img class="icon-image" src={icon.url} alt="" draggable="false" /><span
+            class="icon-number">{index + 1}</span
+          >
         </button>
       {/each}
     </div>
