@@ -304,3 +304,56 @@ async fn abandoned_running_checks_keep_the_single_worker_budget_until_work_finis
     .await
     .unwrap();
 }
+#[test]
+fn group_mover_snapshot_refusal_restores_the_real_staged_reload_candidate() {
+    for effective in [false, true] {
+        let (_dir, path, mut session) = fixture();
+        add(&mut session, "first");
+        add(&mut session, "second");
+        session.save().unwrap();
+        external(&path, "external candidate");
+        let token = offer(&mut session).token.unwrap();
+        session.snapshot().unwrap();
+        let original = session.require_db().unwrap().clone();
+        let revision = session.revision;
+        let dirty = session.dirty;
+        let modified = session.modified_at.clone();
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        let ids = original
+            .root()
+            .groups()
+            .map(|g| g.id().to_string())
+            .collect::<Vec<_>>();
+        // Inject a missing path after a real encrypted external candidate was staged.
+        // This makes the actual snapshot method refuse; no production body is stubbed.
+        let saved_path = session.path.take();
+        let source = if effective { &ids[1] } else { &ids[0] };
+        let before = if effective { &ids[0] } else { &ids[1] };
+        assert!(session
+            .move_group(source, ROOT_GROUP_UUID, Some(before))
+            .is_err());
+        assert_eq!(*session.require_db().unwrap(), original);
+        assert_eq!(session.revision, revision);
+        assert_eq!(session.dirty, dirty);
+        assert_eq!(session.modified_at, modified);
+        assert_eq!(
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+            cache
+        );
+        assert!(
+            session.pending_file_reload.is_some(),
+            "effective={effective}: refused mover lost the staged external candidate"
+        );
+        session.path = saved_path;
+        let result = session.apply_file_reload(&token).unwrap();
+        assert_eq!(result.status, ReloadStatus::Reloaded);
+        assert!(result
+            .state
+            .unwrap()
+            .root
+            .children
+            .iter()
+            .any(|g| g.name == "external candidate"));
+        session.close();
+    }
+}
