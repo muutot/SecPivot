@@ -10,6 +10,7 @@
   import {
     AUTO_TYPE_SEQUENCE_CATEGORIES,
     AUTO_TYPE_SEQUENCE_INSERTIONS,
+    AUTO_TYPE_SEQUENCE_MODIFIERS,
     AUTO_TYPE_SEQUENCE_RECIPES,
     MAX_AUTO_TYPE_DELAY_MILLISECONDS,
     MAX_AUTO_TYPE_KEY_REPETITIONS,
@@ -60,11 +61,14 @@
   type Panel = "insert" | "recipes" | "suggestions";
   type Category = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
   type ParameterKind = (typeof AUTO_TYPE_SEQUENCE_INSERTIONS)[number]["parameterKind"];
+  type ModifierId = (typeof AUTO_TYPE_SEQUENCE_MODIFIERS)[number]["id"];
   const categories = AUTO_TYPE_SEQUENCE_CATEGORIES;
   let panel = $state<Panel>("insert");
   let category = $state<Category>("fields");
   let tokenId = $state(AUTO_TYPE_SEQUENCE_INSERTIONS[0]?.id ?? "");
   let parameterDraft = $state("1");
+  let modifierMask = $state(0);
+  let modifierCursor = $state<ModifierId>("control");
   let recipeId = $state<string>(AUTO_TYPE_SEQUENCE_RECIPES[0]?.id ?? "");
   let suggestionIndex = $state(0);
   const categoryOptions = $derived(categories.map((value) => ({
@@ -74,12 +78,21 @@
   const tokens = $derived(AUTO_TYPE_SEQUENCE_INSERTIONS.filter((token) => token.category === category));
   const selectedToken = $derived(tokens.find((token) => token.id === tokenId) ?? tokens[0] ?? null);
   const tokenOptions = $derived(tokens.map((token) => ({ value: token.id, label: token.sequence })));
+  const modifierOptions = $derived(AUTO_TYPE_SEQUENCE_MODIFIERS.map((modifier) => ({
+    value: modifier.id,
+    label: t(lang, modifier.label),
+  })));
+  const selectedModifiers = $derived(AUTO_TYPE_SEQUENCE_MODIFIERS
+    .filter((modifier) => (modifierMask & modifier.flag) !== 0)
+    .map((modifier) => modifier.id));
   const insertionParameter = $derived(selectedToken
     ? parseInsertionParameter(parameterDraft, selectedToken.parameterKind) : null);
   const insertionPreview = $derived.by(() => {
     if (!selectedToken || insertionParameter === null) return null;
     try {
-      return buildAutoTypeSequenceInsertion(selectedToken.id, insertionParameter);
+      return selectedToken.parameterKind === "repeat"
+        ? buildAutoTypeSequenceInsertion(selectedToken.id, insertionParameter, modifierMask)
+        : buildAutoTypeSequenceInsertion(selectedToken.id, insertionParameter);
     } catch {
       return null;
     }
@@ -201,6 +214,20 @@
     parameterDraft = event.currentTarget.value;
   }
 
+  function selectModifiers(values: ModifierId[]): void {
+    if (busy || disposed || panel !== "insert" || selectedToken?.parameterKind !== "repeat"
+      || !Array.isArray(values)) return;
+    let nextMask = 0;
+    for (const id of values) {
+      const modifier = AUTO_TYPE_SEQUENCE_MODIFIERS.find((candidate) => candidate.id === id);
+      if (!modifier) return;
+      nextMask |= modifier.flag;
+    }
+    if (!Number.isSafeInteger(nextMask) || nextMask < 0 || nextMask > 7) return;
+    request += 1;
+    modifierMask = nextMask;
+  }
+
   function selectRecipe(value: string): void {
     if (busy || disposed || panel !== "recipes"
       || !AUTO_TYPE_SEQUENCE_RECIPES.some((recipe) => recipe.id === value)) return;
@@ -245,7 +272,9 @@
     if (parameter === null || insertionPreview === null) return;
     captureSelection(editor);
     try {
-      const insertion = buildAutoTypeSequenceInsertion(selectedToken.id, parameter);
+      const insertion = selectedToken.parameterKind === "repeat"
+        ? buildAutoTypeSequenceInsertion(selectedToken.id, parameter, modifierMask)
+        : buildAutoTypeSequenceInsertion(selectedToken.id, parameter);
       const result = insertAutoTypeSequence(displayedSequence, insertion, selectionStart, selectionEnd);
       void replaceDraft(result.value, result.caret);
     } catch {
@@ -325,6 +354,15 @@
               disabled={busy || !selectedToken} onchange={selectToken} />
           </div>
         </div>
+        {#if selectedToken?.parameterKind === "repeat"}
+          <div class="sequence-field">
+            <p class="settings-label">{t(lang, "sequenceEditor.modifiers")}</p>
+            <RadioGroup multiple bind:value={modifierCursor} values={selectedModifiers}
+              options={modifierOptions} disabled={busy} size="compact" stretch={false}
+              ariaLabel={t(lang, "sequenceEditor.modifiers")} onvalueschange={selectModifiers} />
+            <p class="settings-note">{t(lang, "sequenceEditor.modifierHint")}</p>
+          </div>
+        {/if}
         <div class="sequence-selectors" class:sequence-selectors--single={selectedToken?.parameterKind === "none"}>
           {#if selectedToken && selectedToken.parameterKind !== "none"}
             <div class="sequence-field">

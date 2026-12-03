@@ -1,9 +1,10 @@
 # Sequence insertion parameters (225 development, unverified)
 
 The sequence editor's single insertion panel now exposes one parameter for the
-selected token. Special/function/numeric-keypad keys use repetitions from zero
-through 4096, initially one. Timing tokens use milliseconds from zero through
-2147483647; choosing DELAY 1000 starts at 1000 and choosing DELAY=200 starts at
+selected token. Special/function/numeric-keypad keys and fixed ASCII characters
+use repetitions from zero through 4096, initially one. Timing tokens use
+milliseconds from zero through 2147483647; choosing DELAY 1000 starts at 1000
+and choosing DELAY=200 starts at
 200. Selecting a token restores its initial parameter. Value tokens have no
 parameter control and call the fixed-catalog builder with undefined. The current
 catalog's parameterKind declares none, repeat or milliseconds; the UI uses that
@@ -21,8 +22,10 @@ mode, captured inheritance or dormant custom draft.
 A labelled readonly monospace TextField previews the complete generated literal.
 buildAutoTypeSequenceInsertion validates the fixed catalog identifier and the
 token's parameterKind contract. Count one retains the ordinary {KEY}; other
-counts, including zero, use {KEY N}. Timing preserves the chosen {DELAY N} or
-{DELAY=N} form. Invalid input produces a generic translated error, an empty
+counts, including zero, use {KEY N}. Repeat tokens additionally accept the local
+Control/Alt/Shift mask; value/delay tokens omit modifiers. Timing preserves the
+chosen {DELAY N} or {DELAY=N} form. Invalid input produces a generic translated
+error, an empty
 preview and a disabled Insert button. Main draft Apply remains governed only
 by its existing mode-aware literal validation, so an invalid insertion parameter
 does not prevent applying a valid draft.

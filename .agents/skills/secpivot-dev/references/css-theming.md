@@ -1,3 +1,5 @@
+Auto-Type230 theme gate (development, unverified): Ctrl/Alt/Shift reuse the existing compact multiple RadioGroup and settings-label/note primitives. No CSS, theme tokens or control metrics are introduced; existing wrapping and480px stacking remain. Narrow/large-text/theme/keyboard acceptance is delegated; see docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised

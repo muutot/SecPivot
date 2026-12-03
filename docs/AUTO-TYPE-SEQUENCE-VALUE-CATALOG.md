@@ -3,7 +3,7 @@
 The sequence editor's insertion category Select now follows the exported
 AUTO_TYPE_SEQUENCE_CATEGORIES order. Fixed value placeholders are grouped into
 entry fields, identity, group, local date, UTC date, URL parts, paths and OTP,
-followed by the existing special/function/numeric-keypad/timing categories.
+followed by special/function/numeric-keypad/ASCII-character/timing categories.
 The expanded catalog contains 43 fixed value placeholders matching capabilities
 already implemented by the native compiler. This unit adds literal UI access;
 it does not add a value resolver or change native execution.
@@ -30,8 +30,10 @@ Each catalog item declares parameterKind: none, repeat or milliseconds. The
 component derives parameter visibility, parsing, range and hint from that
 declaration rather than treating only fields as unparameterized. All value
 tokens pass undefined to buildAutoTypeSequenceInsertion and show no numeric
-input. Key/delay raw-text validation, range limits, defaults and generated
-literal previews retain the 225 behavior. An invalid dormant parameter draft
+input or modifier controls. Repeat-key/ASCII-character modifiers remain local
+and are omitted from the builder for every value/delay token. Key/delay raw-text
+validation, range limits, defaults and generated literal previews retain the
+225 behavior. An invalid dormant parameter draft
 cannot block a value-token insertion or the main draft Apply.
 
 Only the OTP category adds a concise existing-style note: editing does not
@@ -57,7 +59,7 @@ Only source review and owned-file whitespace checks were performed. Product
 tests/check/build/Cargo, formatting and rendering belong to the sole verifier
 on the final assembled sources, including:
 
-- All 12 category options in exported order and all 43 fixed value tokens;
+- All 13 category options in exported order and all 43 fixed value tokens;
   preview and explicit inserted literal agree, with no expanded values.
 - Value categories omit parameters and occupy a full-width preview even after
   invalid key/delay input; key/delay ranges/defaults and main Apply remain intact.

@@ -1,3 +1,5 @@
+Auto-Type230 development (unverified): the insertion panel retains two columns/480px single-column stacking and the full-row readonly literal preview. Three compact modifier choices reuse existing wrapping controls; hiding them for value/timing preserves the local mask and roving cursor. They update preview only until explicit Insert. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised
