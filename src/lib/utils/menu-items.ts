@@ -433,7 +433,8 @@ export type ToolbarMenuInput = {
   canFindLastModified?: boolean;
   canFindLargeEntries?: boolean;
   canFindDuplicatePasswords?: boolean;
-  selectedEntryReport?: "lastModified" | "large" | "duplicates" | null;
+  canFindPasswordQuality?: boolean;
+  selectedEntryReport?: "lastModified" | "large" | "duplicates" | "quality" | null;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -515,6 +516,7 @@ export function buildToolbarMenuItems({
   canFindLastModified = false,
   canFindLargeEntries = false,
   canFindDuplicatePasswords = false,
+  canFindPasswordQuality = false,
   selectedEntryReport = null,
   canExportKdbx = false,
   detailVisible,
@@ -590,6 +592,13 @@ export function buildToolbarMenuItems({
           icon: selectedEntryReport === "duplicates" ? "check" : "copy",
           disabled: !canSearch || busy || !canFindDuplicatePasswords,
           checked: selectedEntryReport === "duplicates",
+        },
+        {
+          id: "find-password-quality",
+          label: t(locale, "passwordQualityFind.menu"),
+          icon: selectedEntryReport === "quality" ? "check" : "shield",
+          disabled: !canSearch || busy || !canFindPasswordQuality,
+          checked: selectedEntryReport === "quality",
         },
         {
           id: "search-tags",
