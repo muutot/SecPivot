@@ -561,3 +561,5 @@ Group-search-menu255–256 remains a later development batch, separate from froz
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+Entry-previous-parent260–262 development is separate from frozen245–256 and queued with257–259 for the next unified milestone. Root develops/reviews/commits and integrates via explicit-hash cherry-pick; the sole verifier owns product checks, formatting and one product build. The reviewed vendor entry.rs section/hash was reconstructed against its original bytes and staged identity, without running the product dependency gate on Root. Native transaction, complete selection/raw-proxy/Page/menu and KDBX/UI/official acceptance remains pending. See docs/ENTRY-PREVIOUS-PARENT-INTEGRATION.md; no broad TODO is closed.

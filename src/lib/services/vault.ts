@@ -107,6 +107,7 @@ import { validateGroupMove } from "$lib/utils/group-drag";
 import { GROUP_REORDER_ACTIONS, GROUP_SORT_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
 import { buildGroupExpansionContext, planGroupExpansion } from "$lib/utils/group-expansion";
 import { buildGroupPreviousParentContext, planGroupPreviousParent } from "$lib/utils/group-previous-parent";
+import { buildEntryPreviousParentContext, planEntriesPreviousParent } from "$lib/utils/entry-previous-parent";
 import {
   collectGroups as collectAllGroups,
   findBinGroup,
@@ -397,6 +398,9 @@ interface VaultStore {
   ) => Promise<EntryQuickEditResult>;
   moveGroupPreviousParent: (
     uuid: string, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
+  moveEntriesPreviousParent: (
+    uuids: readonly string[], revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   duplicateGroup: (
     uuid: string, revision: number, whenCurrent?: () => boolean,
@@ -3061,6 +3065,60 @@ export const vault: VaultStore = {
     if (!moved || moved.parentUuid !== move.parentUuid || moved.previousParentUuid !== oldParent)
       throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
     return { changed: 1, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+  },
+
+  async moveEntriesPreviousParent(
+    uuids: readonly string[],
+    revision: number,
+    whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (!isTauriRuntime() || isMobile()) throw new Error("ENTRY_PREVIOUS_PARENT_UNAVAILABLE");
+    if (!Array.isArray(uuids) || !uuids.length || uuids.length > 10_000
+      || !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(revision + 1))
+      throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const selected = [...uuids];
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology && activeSessionId === sessionId
+      && get(state) === original && (!whenCurrent || whenCurrent());
+    if (!original || original.readOnly !== false || original.revision !== revision || !admitted())
+      throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const context = buildEntryPreviousParentContext(original.root);
+    const plan = planEntriesPreviousParent(original.root, selected, context);
+    if (!plan) throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !offer || offer.revision !== revision)
+      throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const origin = requireCustomIconOrigin(offer);
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>(
+      "move_entries_previous_parent",
+      { uuids: plan.map((move) => move.uuid), expectedRevision: revision, token: origin.token },
+      sessionId,
+    );
+    if (!admitted() || !result || result.changed !== plan.length || !result.state
+      || result.state.readOnly !== false || result.state.revision !== revision + 1)
+      throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const returned = buildEntryPreviousParentContext(result.state.root);
+    if (!returned || !context || returned.entries.size !== context.entries.size
+      || returned.groupUuids.size !== context.groupUuids.size
+      || [...context.groupUuids].some((uuid) => !returned.groupUuids.has(uuid)))
+      throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    const moves = new Map(plan.map((move) => [move.uuid, move]));
+    for (const [uuid, entry] of context.entries) {
+      const moved = returned.entries.get(uuid);
+      const move = moves.get(uuid);
+      if (!moved || moved.groupUuid !== (move?.parentUuid ?? entry.groupUuid)
+        || moved.previousParentUuid !== (move?.sourceGroupUuid ?? entry.previousParentUuid))
+        throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
+    }
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async duplicateGroup(

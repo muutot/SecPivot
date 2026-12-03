@@ -199,6 +199,10 @@
     buildToolbarMenuItems,
   } from "$lib/utils/menu-items";
   import {
+    buildEntryPreviousParentContext,
+    planEntriesPreviousParent,
+  } from "$lib/utils/entry-previous-parent";
+  import {
     buildGroupPathIndex,
     buildVaultTreeIndex,
     collectGroups,
@@ -321,6 +325,19 @@
     revision: number;
     uuids: string[];
   };
+  type EntryPreviousParentTarget = EntryTagTarget & {
+    sourceRoot: VaultGroup | null;
+    sourceCurrent: () => boolean;
+  };
+  const entryPreviousParentContext = $derived(
+    currentVault ? buildEntryPreviousParentContext(currentVault.root) : null,
+  );
+  let pendingEntryPreviousParentTarget = $state.raw<EntryPreviousParentTarget | null>(null);
+  let entryPreviousParentDisposed = false;
+  onDestroy(() => {
+    entryPreviousParentDisposed = true;
+    pendingEntryPreviousParentTarget = null;
+  });
   type IconPickerDraft = EntryTagTarget & {
     icon: EntryIconSelection;
     customIcons: Record<string, string> | null;
@@ -762,6 +779,7 @@
       entryTagDraft = null;
       pendingEntryTagTarget = null;
       pendingEntryQuickEditTarget = null;
+      pendingEntryPreviousParentTarget = null;
       entryColorDraft = null;
       entryIconDraft = null;
       customIconDraft = null;
@@ -2558,6 +2576,7 @@
       entryTagDraft ||
       pendingEntryTagTarget ||
       pendingEntryQuickEditTarget ||
+      pendingEntryPreviousParentTarget ||
       entryColorDraft ||
       entryIconDraft ||
       customIconDraft ||
@@ -3116,6 +3135,51 @@
     }
     const action = resolveEntryTagAction(entryTagModel(captured), id);
     if (action) void runEntryTagMutation(captured, [action.name], action.operation);
+  }
+
+  function entryPreviousParentPlan(target: EntryPreviousParentTarget) {
+    if (!target.sourceRoot || !target.sourceCurrent() || !entryTagTargetCurrent(target)
+      || currentVault?.root !== target.sourceRoot) return null;
+    return planEntriesPreviousParent(target.sourceRoot, target.uuids, entryPreviousParentContext);
+  }
+
+  async function moveEntriesPreviousParent(target: EntryPreviousParentTarget): Promise<void> {
+    if (!canMutateEntryTags() || isMobile() || isCommandSurfaceOpen()) return;
+    const plan = entryPreviousParentPlan(target);
+    if (!plan) return;
+    const captured = { ...target, uuids: plan.map((move) => move.uuid) };
+    pendingEntryPreviousParentTarget = captured;
+    const operation = busyOperations.begin();
+    busy = true;
+    const ownerCurrent = (): boolean => !entryPreviousParentDisposed
+      && pendingEntryPreviousParentTarget === captured
+      && busyOperations.isCurrent(operation) && entryTagOwnerCurrent(captured);
+    const whenCurrent = (): boolean => ownerCurrent() && captured.sourceCurrent()
+      && currentVault?.root === captured.sourceRoot && !currentVault.readOnly
+      && currentVault.revision === captured.revision
+      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    try {
+      const result = await vault.callInSession(captured.view.sessionId, () =>
+        vault.moveEntriesPreviousParent(captured.uuids, captured.revision, whenCurrent),
+      );
+      const published = vault.get();
+      const publishedRoot = currentVault?.root;
+      if (!ownerCurrent() || published !== result.state || !publishedRoot
+        || currentVault?.readOnly || currentVault?.revision !== captured.revision + 1
+        || result.changed !== plan.length || $fileReloadApplying
+        || isFileReloadBlocked() || isVaultClosePending()) return;
+      // Refresh whichever entry is selected now; preserve browse/search and selection IDs.
+      const selectedUuid = selection.selectedEntry?.uuid;
+      if (selectedUuid) selection.selectedEntry = findEntryIn(publishedRoot, selectedUuid);
+      flash(t(settings.general.language, "groupflow.moved", { n: result.changed }));
+    } catch (error) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "groupflow.moveFailed", { e: String(error) }), "error");
+    } finally {
+      if (pendingEntryPreviousParentTarget === captured) pendingEntryPreviousParentTarget = null;
+      if (!entryPreviousParentDisposed && entryTagOwnerCurrent(captured)
+        && busyOperations.isCurrent(operation)) busy = false;
+    }
   }
 
   type EntryQuickEdit =
@@ -4151,6 +4215,8 @@
     epoch: symbol | undefined;
     revision: number;
     uuids: string[];
+    sourceRoot: VaultGroup | null;
+    sourceCurrent: () => boolean;
   } | null>(null);
   let blankMenu = $state<{ x: number; y: number } | null>(null);
   let toolbarMenu = $state<{ x: number; y: number } | null>(null);
@@ -4168,6 +4234,8 @@
     if (selection.selectedEntry !== entry) layout.suppressNextAutoOpen();
     if (!selection.selectedUuids.has(entry.uuid)) setSingleSelection(entry);
     selection.selectedEntry = entry;
+    const source = vault.get();
+    const sourceRoot = currentVault?.root ?? null;
     entryMenu = {
       x: point?.x ?? event.clientX,
       y: point?.y ?? event.clientY,
@@ -4176,6 +4244,8 @@
       epoch: vault.getSessionEpoch(view.sessionId),
       revision: currentVault?.revision ?? 0,
       uuids: collectSelectedEntries().map((value) => value.uuid),
+      sourceRoot,
+      sourceCurrent: () => vault.get() === source && currentVault?.root === sourceRoot,
     };
     openContextMenu("page");
   }
@@ -4217,6 +4287,8 @@
       canEditTags: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canQuickEdit: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
+      canMovePreviousParent: canMutateEntryTags() && !isMobile() && !!entryMenu
+        && !!entryPreviousParentPlan(entryMenu),
       canAutoType:
         isTauriRuntime() &&
         !isMobile() &&
@@ -4291,7 +4363,16 @@
     }),
   );
 
-  function handleEntryMenuAction(id: string, entry: VaultEntry, tagTarget?: EntryTagTarget): void {
+  function handleEntryMenuAction(
+    id: string,
+    entry: VaultEntry,
+    tagTarget?: EntryTagTarget,
+    previousParentTarget?: EntryPreviousParentTarget,
+  ): void {
+    if (id === "entry-move-previous-parent") {
+      if (previousParentTarget) void moveEntriesPreviousParent(previousParentTarget);
+      return;
+    }
     if (id === "entry-icon") {
       if (
         !tagTarget ||
@@ -5592,7 +5673,7 @@
         vault.getSessionEpoch(menu.view.sessionId) !== menu.epoch
       )
         return;
-      handleEntryMenuAction(id, menu.entry, menu);
+      handleEntryMenuAction(id, menu.entry, menu, menu);
     }}
   />
 {/if}
