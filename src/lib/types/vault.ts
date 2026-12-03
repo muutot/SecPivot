@@ -666,6 +666,9 @@ export interface EntrySaveResult {
   state: VaultState;
 }
 
+/** Reorder one group among its ordinary siblings, preserving its parent. */
+export type GroupReorder = "top" | "up" | "down" | "bottom";
+
 export interface GroupInput {
   parentUuid: string | null;
   name: string;

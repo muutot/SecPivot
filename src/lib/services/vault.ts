@@ -48,6 +48,7 @@ import type {
   EntryFlags,
   EntryAutoTypeConfig,
   GroupInput,
+  GroupReorder,
   GroupAutoTypeConfig,
   GroupMeta,
   GroupPropertiesOffer,
@@ -100,6 +101,7 @@ import { computeTotp } from "$lib/utils/totp";
 import { computeSecurityReport } from "$lib/utils/security-report";
 import { resolveDemoGroupSearching } from "$lib/utils/group-search";
 import { validateGroupMove } from "$lib/utils/group-drag";
+import { GROUP_REORDER_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
 import {
   collectGroups as collectAllGroups,
   findBinGroup,
@@ -385,6 +387,9 @@ interface VaultStore {
   addAttachments: (uuid: string, attachments: AttachmentInput[]) => Promise<VaultState>;
   addGroup: (input: GroupInput) => Promise<VaultState>;
   moveGroup: (uuid: string, parentUuid: string, beforeUuid?: string | null) => Promise<VaultState>;
+  reorderGroup: (
+    uuid: string, movement: GroupReorder, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   renameGroup: (uuid: string, name: string) => Promise<VaultState>;
   setGroupIcon: (uuid: string, icon: number | null) => Promise<VaultState>;
   setGroupIconSelection: (
@@ -2934,6 +2939,51 @@ export const vault: VaultStore = {
     });
     state.set(applyBackendState(result));
     return result;
+  },
+
+  async reorderGroup(
+    uuid: string,
+    movement: GroupReorder,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (typeof uuid !== "string" || !uuid || uuid.length > 36
+      || !GROUP_REORDER_ACTIONS.some((action) => action.id === movement)
+      || !Number.isSafeInteger(revision) || revision < 0)
+      throw new Error("GROUP_REORDER_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    if (!admitted()) throw new Error("GROUP_REORDER_CANCELLED");
+    if (!isTauriRuntime()) {
+      const current = browserState;
+      if (!current || current.readOnly || current.revision !== revision)
+        throw new Error("GROUP_REORDER_CANCELLED");
+      const available = buildGroupReorderContext(current.root).available.get(uuid);
+      if (!available) throw new Error("GROUP_REORDER_CANCELLED");
+      if (!available.has(movement)) return { changed: 0, state: deepClone(current) };
+      const move = planGroupReorder(current.root, uuid, movement);
+      if (!move) throw new Error("GROUP_REORDER_CANCELLED");
+      const result = await vault.moveGroup(move.uuid, move.parentUuid, move.beforeUuid);
+      return { changed: 1, state: result };
+    }
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !offer || offer.revision !== revision)
+      throw new Error("GROUP_REORDER_CANCELLED");
+    const source = requireCustomIconOrigin(offer);
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("GROUP_REORDER_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>(
+      "reorder_group", { uuid, movement, expectedRevision: revision, token: source.token }, sessionId,
+    );
+    if (!admitted() || !result || (result.changed !== 0 && result.changed !== 1) || !result.state
+      || !Number.isSafeInteger(result.state.revision)
+      || result.state.revision !== revision + result.changed)
+      throw new Error("GROUP_REORDER_CANCELLED");
+    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async renameGroup(uuid: string, name: string): Promise<VaultState> {

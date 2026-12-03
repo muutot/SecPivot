@@ -48,6 +48,8 @@
   import CustomIconsDialog from "$lib/components/CustomIconsDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
+  import type { GroupReorder } from "$lib/types/vault";
+  import { planGroupReorder } from "$lib/utils/group-reorder";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
@@ -3761,6 +3763,37 @@
     }
   }
 
+  let groupReorderRequest = 0;
+
+  async function reorderGroup(uuid: string, movement: GroupReorder, sourceRoot: VaultGroup): Promise<void> {
+    const view = sessionView.capture();
+    const source = currentVault;
+    if (!view || !source || source.readOnly || source.root !== sourceRoot
+      || !planGroupReorder(sourceRoot, uuid, movement)) return;
+    const epoch = currentVaultEpoch;
+    const request = ++groupReorderRequest;
+    const whenCurrent = (): boolean => request === groupReorderRequest
+      && sessionView.isCurrent(view) && currentVaultEpoch === epoch
+      && currentVault?.root === sourceRoot && !currentVault.readOnly;
+    try {
+      const result = await vault.callInSession(view.sessionId, () =>
+        vault.reorderGroup(uuid, movement, source.revision, whenCurrent),
+      );
+      if (result.changed !== 1 || request !== groupReorderRequest
+        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
+        || currentVault?.root !== result.state.root || currentVault.readOnly
+        || selectedGroup !== uuid || browseGroup !== uuid) return;
+      revealGroupUuid = null;
+      await tick();
+      if (request === groupReorderRequest && sessionView.isCurrent(view)
+        && currentVaultEpoch === epoch && currentVault?.root === result.state.root
+        && selectedGroup === uuid && browseGroup === uuid) revealGroupUuid = uuid;
+    } catch (e) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "groupflow.moveFailed", { e: String(e) }), "error");
+    }
+  }
+
   /** Remove selected uuids that are no longer present in the visible rows. */
   function pruneSelectionToVisible(): void {
     selection.reconcileVisibleSelection();
@@ -4480,6 +4513,7 @@
               readOnly={currentVault.readOnly}
               allowReadOnlyProperties={isTauriRuntime()}
               ondropgroup={(move) => void moveGroupTo(move)}
+              onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
               selected={selectedGroup}
               reveal={revealGroupUuid}
               customIcons={currentVault.customIcons}

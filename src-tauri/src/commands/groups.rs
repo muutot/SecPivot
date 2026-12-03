@@ -6,7 +6,7 @@ use crate::config::ConfigStore;
 use crate::vault::{
     AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput,
     GroupInput, GroupPropertiesOffer, GroupPropertiesPatch, MutationDelta, VaultSession,
-    VaultSessions, VaultState,
+    GroupReorder, VaultSessions, VaultState,
 };
 use std::sync::Mutex;
 #[tauri::command]
@@ -56,6 +56,38 @@ pub(crate) fn move_group(
         Some(&session_id),
         |target| target.move_group(&uuid, &parent_uuid, before_uuid.as_deref()),
     )
+}
+
+/// Capture the exact source before queueing, then rearrange under the source lock.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn reorder_group(
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    uuid: String,
+    movement: GroupReorder,
+    expected_revision: u64,
+    token: String,
+) -> Result<EntryQuickEditResult, String> {
+    if uuid.is_empty() || uuid.len() > 36 {
+        return Err("分组来源无效；未修改任何内容".into());
+    }
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+    )?;
+    let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let _persistence = persistence;
+        origin.with_target(&app, |target, lifetime| {
+            target.reorder_group(&uuid, movement, expected_revision, lifetime)
+        })
+    })
+    .await
+    .map_err(|_| "分组排序任务异常；未发布任何修改")?
 }
 
 #[tauri::command]

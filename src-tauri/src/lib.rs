@@ -792,6 +792,7 @@ pub fn run() {
             commands::close_tcato_overlay,
             commands::add_group,
             commands::move_group,
+            commands::reorder_group,
             commands::rename_group,
             commands::set_group_icon,
             commands::set_group_icon_selection,

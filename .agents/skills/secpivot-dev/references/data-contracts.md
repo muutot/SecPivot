@@ -1,3 +1,5 @@
+Group-rearrange242 development (unverified): GroupReorder is exactly top/up/down/bottom. Native reorder_group({sessionId,uuid,movement,expectedRevision,token})->EntryQuickEditResult uses the existing quick-edit lifetime offer and group/icon origin queue; frontend validates0/1 change and exact native revision. No config/schema/vendor change. See docs/GROUP-REARRANGE.md.
+
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
 and supporting-byte reuse. The sole full verify stays RED and the only product

@@ -28,6 +28,8 @@ pub mod dto;
 mod ecma_regex;
 mod entries;
 mod group_icons;
+mod group_reorder;
+pub use group_reorder::GroupReorder;
 pub(crate) mod group_properties;
 pub use custom_icons::{CustomIconCatalog, CustomIconCatalogRow, CustomIconImportResult};
 pub use group_properties::{GroupPropertiesOffer, GroupPropertiesPatch};
