@@ -2246,6 +2246,8 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.urlParts": "URL components",
   "sequenceEditor.paths": "Paths",
   "sequenceEditor.otp": "One-time passwords",
+  "sequenceEditor.selection": "Character selection",
+  "sequenceEditor.selectionHint": "Execution opens character selection for the password. Editing only inserts the token.",
   "sequenceEditor.otpHint": "Editing does not generate a code. Executing HMACOTP advances the entry's HOTP counter.",
   "sequenceEditor.keys": "Special keys",
   "sequenceEditor.function": "Function keys",

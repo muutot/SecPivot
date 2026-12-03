@@ -411,6 +411,9 @@
         {#if selectedToken?.category === "otp"}
           <p class="settings-note">{t(lang, "sequenceEditor.otpHint")}</p>
         {/if}
+        {#if selectedToken?.category === "selection"}
+          <p class="settings-note">{t(lang, "sequenceEditor.selectionHint")}</p>
+        {/if}
         {#if selectedToken?.category === "customFields"}
           <p class="settings-note">{t(lang, "sequenceEditor.customFieldsHint")}</p>
         {/if}

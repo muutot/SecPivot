@@ -2099,6 +2099,8 @@ export const zhCN = {
   "sequenceEditor.urlParts": "网址分量",
   "sequenceEditor.paths": "路径",
   "sequenceEditor.otp": "一次性密码",
+  "sequenceEditor.selection": "字符选择",
+  "sequenceEditor.selectionHint": "执行时打开密码字符选择。编辑时只插入占位符。",
   "sequenceEditor.otpHint": "编辑不会生成验证码。执行 HMACOTP 会推进条目的 HOTP 计数器。",
   "sequenceEditor.keys": "特殊键",
   "sequenceEditor.function": "功能键",

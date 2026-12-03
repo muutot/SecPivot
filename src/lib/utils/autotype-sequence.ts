@@ -55,7 +55,7 @@ export function insertAutoTypeSequence(
 }
 
 export const AUTO_TYPE_SEQUENCE_CATEGORIES = [
-  "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp",
+  "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp", "selection",
   "keys", "function", "numpad", "characters", "literals", "timing",
 ] as const;
 type InsertionCategory = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
@@ -87,6 +87,7 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
     "ENV_DIRSEP", "ENV_PROGRAMFILES_X86",
   ]),
   ...commands("otp", ["TIMEOTP", "HMACOTP"]),
+  ...commands("selection", ["PICKCHARS", "PICKCHARS:Password:C=3"]),
   ...commands("keys", [
     "TAB", "ENTER", "UP", "DOWN", "LEFT", "RIGHT", "HOME", "END", "PGUP", "PGDN",
     "INSERT", "DELETE", "SPACE", "BACKSPACE", "BREAK", "CAPSLOCK", "ESC", "WIN",

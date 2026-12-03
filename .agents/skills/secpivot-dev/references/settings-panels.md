@@ -1,3 +1,5 @@
+Auto-Type239 development (unverified): Character selection follows OTP in the existing shared sequence guide. Two fixed native-supported examples hide parameter/modifier controls, retain dormant state and show a localized execution-only hint. Compact237 layout stays. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
+
 Select-navigation238 development (unverified): shared Select adds open-list label typeahead, Home/End/arrow reveal within its portal, Enter/Space publication and guarded frame/focus/disabled/stale-choice ownership. No settings/schema/label/control change. See docs/SELECT-KEYBOARD-NAVIGATION.md.
 
 Sequence-layout237 development (unverified): AutoTypeSequenceDialog groups repeat modifiers/count, preview/Insert and timed parameter/preview/action within compact wrapper grids. None/custom/literal/CLEARFIELD show only preview/action. Labels, full hints, DOM/Tab order and all scripts remain. This supersedes older dedicated-action/full-row-preview descriptions. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.

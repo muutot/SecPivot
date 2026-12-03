@@ -1,3 +1,5 @@
+Auto-Type239 theme gate (development, unverified): Character selection reuses category/token Select, compact readonly preview/Insert and settings-note. No CSS/theme token/metric added;237 wrapper grids and480px stacking remain. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
+
 Select-navigation238 theme/layout gate (development, unverified): shared Select preserves its existing chrome/tokens/metrics and adds only option flex-shrink0, retaining28px targets in long capped lists. Keyboard reveal changes only portal scrollTop, keeping modal/settings scroll stable. See docs/SELECT-KEYBOARD-NAVIGATION.md; rendered acceptance is delegated.
 
 Sequence-layout237 development (unverified) supersedes the225/230/233 dedicated full-width preview/action-row arrangement. Shared guide now uses shrinking modifier/count and preview/Insert rows, timed1:2:auto tracks, complete full-width notes and480px DOM-order stacking. Existing theme/control metrics remain. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.

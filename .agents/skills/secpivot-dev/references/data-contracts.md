@@ -1,3 +1,5 @@
+Auto-Type239 development (unverified): fixed selection category has PICKCHARS and PICKCHARS:Password:C=3 with parameterKind none, rejecting numeric parameters/nonzero masks. Catalog now has15 fixed categories plus conditional customFields. No native/DTO/config/IPC change. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
+
 Select-navigation238 development (unverified): shared Select props and value/onchange contract stay the same. Highlight/typeahead never publish; explicit selection checks current expected value and liveness, closing or disabling invalidates pending focus. No config/DTO/IPC change. See docs/SELECT-KEYBOARD-NAVIGATION.md.
 
 Auto-Type236 development (unverified): the CLEARFIELD fixed guide item is parameterless and rejects numeric parameters/nonzero masks. Normal keys remain repeatable. Preview/Insert share the existing builder literal; no DTO/config/IPC change. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md.

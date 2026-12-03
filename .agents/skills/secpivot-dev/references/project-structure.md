@@ -1,3 +1,5 @@
+Auto-Type239 development (unverified): autotype-sequence.ts exposes two fixed PICKCHARS examples; AutoTypeSequenceDialog consumes the metadata with the existing compact selectors/preview and one localized note. Native picking stays unchanged. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
+
 Select-navigation238 development (unverified): Select.svelte owns transient prefix/focus-request state and portal-only scrolling. No new module, store, route or native IPC. Menu keyboard ownership stays in menu-keyboard.ts. See docs/SELECT-KEYBOARD-NAVIGATION.md.
 
 Sequence-layout237 development (unverified): only shared AutoTypeSequenceDialog insertion markup/local grids change. Root/entry/association paths continue to share its unchanged draft/lifetime and guard owners. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
