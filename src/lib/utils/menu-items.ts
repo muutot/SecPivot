@@ -17,6 +17,7 @@ import {
 } from "$lib/utils/entry-tag-menu";
 import { QUICK_ENTRY_COLORS } from "$lib/utils/entry-quick-edit";
 import { GROUP_REORDER_ACTIONS } from "$lib/utils/group-reorder";
+import { EXPIRY_FIND_ACTIONS, type ExpiryFindRange } from "$lib/utils/expiry-find";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -375,6 +376,8 @@ export type ToolbarMenuInput = {
   nativeSearchAvailable?: boolean;
   canSearchSelectedGroup?: boolean;
   canLocateEntryParent?: boolean;
+  canFindExpiry?: boolean;
+  selectedExpiryRange?: ExpiryFindRange | null;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -451,6 +454,8 @@ export function buildToolbarMenuItems({
   nativeSearchAvailable = false,
   canSearchSelectedGroup = false,
   canLocateEntryParent = false,
+  canFindExpiry = false,
+  selectedExpiryRange = null,
   canExportKdbx = false,
   detailVisible,
   showEntriesOfSubGroups = false,
@@ -490,6 +495,20 @@ export function buildToolbarMenuItems({
           label: t(locale, "shortcuts.locate-in-tree.label"),
           icon: "folder",
           disabled: !canSearch || busy || !canLocateEntryParent,
+        },
+        {
+          id: "search-expiry",
+          label: t(locale, "expiryFind.menu"),
+          icon: "clock",
+          separatorBefore: true,
+          disabled: !canSearch || busy || !canFindExpiry,
+          children: EXPIRY_FIND_ACTIONS.map<ContextMenuItem>((action) => ({
+            id: `find-expiry-${action.id}`,
+            label: t(locale, action.label),
+            icon: "clock",
+            checked: action.id === selectedExpiryRange,
+            disabled: !canSearch || busy || !canFindExpiry,
+          })),
         },
         {
           id: "search-tags",
