@@ -1336,3 +1336,6 @@ Scoped85–87 actual component rendering now has26 passing combined previews,
 including three themes, two languages and1280/320px. Visual inspection retained
 compact shared metrics/tokens without horizontal overflow; preview setup failures
 remain in docs/SCOPED-XML-EXPORT-VERIFICATION.md. Native WebView remains unverified.
+
+
+Group-previous-parent253–254 theme gate (development, unverified): one exact Move to previous parent group leaf is appended to the existing four-direction ContextMenu cascade using the existing undo glyph/chrome. The parent enables when any leaf is available, including a source with no sibling rearrangement. Existing root/bin/readonly/source/fixed-leaf guards remain. GroupNode and GroupTree style blocks keep their prior bytes; no token, control, dialog, setting or metric is added. Actual keyboard/touch/locale/theme/320px/short-window acceptance is delegated; see docs/GROUP-PREVIOUS-PARENT-LAYOUT.md.

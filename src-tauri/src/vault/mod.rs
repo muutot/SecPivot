@@ -30,6 +30,7 @@ mod entries;
 mod group_icons;
 mod group_expansion;
 pub use group_expansion::GroupExpansionResult;
+mod group_previous_parent;
 mod group_reorder;
 pub use group_reorder::GroupReorder;
 mod group_duplication;

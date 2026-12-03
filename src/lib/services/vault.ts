@@ -106,6 +106,7 @@ import { resolveDemoGroupSearching } from "$lib/utils/group-search";
 import { validateGroupMove } from "$lib/utils/group-drag";
 import { GROUP_REORDER_ACTIONS, GROUP_SORT_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
 import { buildGroupExpansionContext, planGroupExpansion } from "$lib/utils/group-expansion";
+import { buildGroupPreviousParentContext, planGroupPreviousParent } from "$lib/utils/group-previous-parent";
 import {
   collectGroups as collectAllGroups,
   findBinGroup,
@@ -393,6 +394,9 @@ interface VaultStore {
   moveGroup: (uuid: string, parentUuid: string, beforeUuid?: string | null) => Promise<VaultState>;
   reorderGroup: (
     uuid: string, movement: GroupReorder, revision: number, whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
+  moveGroupPreviousParent: (
+    uuid: string, revision: number, whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   duplicateGroup: (
     uuid: string, revision: number, whenCurrent?: () => boolean,
@@ -2951,6 +2955,7 @@ export const vault: VaultStore = {
           ? destination.children.length
           : destination.children.findIndex((g) => g.uuid === beforeUuid);
       destination.children.splice(at, 0, source);
+      if (oldParent.uuid !== parentUuid) source.previousParentUuid = oldParent.uuid;
       source.parentUuid = parentUuid;
     });
     state.set(applyBackendState(result));
@@ -3000,6 +3005,53 @@ export const vault: VaultStore = {
       || result.state.revision !== revision + result.changed)
       throw new Error("GROUP_REORDER_CANCELLED");
     return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+  },
+
+  async moveGroupPreviousParent(
+    uuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (typeof uuid !== "string" || !uuid || uuid.length > 36
+      || !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(revision + 1))
+      throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const original = get(state);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && get(state) === original
+      && (!whenCurrent || whenCurrent());
+    if (!original || original.readOnly || original.revision !== revision || !admitted())
+      throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    const context = buildGroupPreviousParentContext(original.root);
+    const move = planGroupPreviousParent(original.root, uuid, context);
+    const sourceRange = context?.ranges.get(uuid);
+    const oldParent = sourceRange ? context!.groups[sourceRange[0]].parentUuid : null;
+    if (!move || !oldParent) throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    if (!isTauriRuntime()) {
+      const result = await vault.moveGroup(move.uuid, move.parentUuid, move.beforeUuid);
+      return { changed: 1, state: result };
+    }
+    const offer = await invokeSession<{ token: string; revision: number }>(
+      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !offer || offer.revision !== revision)
+      throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    const origin = requireCustomIconOrigin(offer);
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    const result = await invokeSession<EntryQuickEditResult>(
+      "move_group_previous_parent", { uuid, expectedRevision: revision, token: origin.token }, sessionId,
+    );
+    if (!admitted() || !result || result.changed !== 1 || !result.state || result.state.readOnly
+      || result.state.revision !== revision + 1)
+      throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    const returned = buildGroupPreviousParentContext(result.state.root);
+    const returnedRange = returned?.ranges.get(uuid);
+    const moved = returnedRange ? returned!.groups[returnedRange[0]] : null;
+    if (!moved || moved.parentUuid !== move.parentUuid || moved.previousParentUuid !== oldParent)
+      throw new Error("GROUP_PREVIOUS_PARENT_CANCELLED");
+    return { changed: 1, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
   },
 
   async duplicateGroup(

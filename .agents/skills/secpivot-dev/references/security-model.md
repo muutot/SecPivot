@@ -2647,3 +2647,6 @@ earlier literal text is not sent before that refusal. No VKEY, generic OS comman
 credential read or clipboard operation is introduced. Existing replay owners,
 focus/revision/layout guards and pacing retain their bodies. Combined acceptance
 is delegated; see docs/AUTO-TYPE-SPECIAL-KEYS.md.
+
+
+Group-previous-parent253–254 development uses only UUID/revision/token metadata in its new IPC. Native derives the destination under captured active origin and final writable revision/lifetime checks; malformed/oversized/pending-history/self/descendant/bin paths refuse before the complete mover. Shared worker/persistence permits remain owned through cancellation. No password/master-key/OTP/provider/clipboard/input API is added. Exact raw publication and page proxy guards reject stale reveal/error. Existing mover pending_file_reload rollback is a separate direct-verification concern and is not claimed complete here. See docs/GROUP-PREVIOUS-PARENT.md; combined evidence remains pending.

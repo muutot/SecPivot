@@ -2476,3 +2476,6 @@ fixture coverage. See `docs/SCOPED-XML-EXPORT.md` for contracts and evidence gap
 Scoped85–87 combined coverage and four repaired test ownership points are sealed
 in docs/SCOPED-XML-EXPORT-VERIFICATION.md; production bytes remain frozen. The
 verification overlay does not add a runtime surface or complete platform claims.
+
+
+Group-previous-parent253–254 development: utils/group-previous-parent.ts owns bounded metadata preorder ranges, bin ancestry and previous-target eligibility; GroupReorderContext.previousParents shares it with the existing menu. vault/group_previous_parent.rs resolves native provenance and validates raw membership before the complete mover. commands/groups.rs owns the captured async command; dto/serialize and services/vault.ts project and check provenance, while page owns busy/source/reveal lifetime. GroupNode/GroupTree carry onpreviousparent(uuid,sourceRoot). Layout254 owns only these two components and its document. See docs/GROUP-PREVIOUS-PARENT.md; final combined acceptance is delegated.

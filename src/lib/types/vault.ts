@@ -264,6 +264,8 @@ export interface AttachmentInput {
 export interface VaultGroup {
   uuid: string;
   parentUuid: string | null;
+  /** Existing KDBX previous parent; the actual root maps to the virtual root ID. */
+  previousParentUuid?: string;
   name: string;
   icon?: number;
   /** UUID of the database custom icon used by this group, if any. */

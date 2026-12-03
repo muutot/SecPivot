@@ -83,6 +83,7 @@ pub(crate) fn build_group_tree(db: &Database) -> VaultGroup {
     VaultGroup {
         uuid: ROOT_GROUP_UUID.to_owned(),
         parent_uuid: None,
+        previous_parent_uuid: None,
         name: ROOT_GROUP_NAME.to_owned(),
         icon: match root_ref.icon() {
             Some(Icon::BuiltIn(id)) => Some(*id as u32),
@@ -103,7 +104,7 @@ pub(crate) fn build_group_tree(db: &Database) -> VaultGroup {
         autotype: group_autotype_config(&root_ref),
         children: root_ref
             .groups()
-            .filter_map(|g| build_group(&g, ROOT_GROUP_UUID, db.meta.recyclebin_uuid, searchable))
+            .filter_map(|g| build_group(&g, ROOT_GROUP_UUID, db.meta.recyclebin_uuid, searchable, root_ref.id().uuid()))
             .collect(),
         entries: root_ref
             .entries()
@@ -120,6 +121,7 @@ fn build_group(
     parent_uuid: &str,
     recyclebin_uuid: Option<Uuid>,
     inherited_searchable: bool,
+    root_uuid: Uuid,
 ) -> Option<VaultGroup> {
     let uuid = group.id().uuid().to_string();
     let is_bin = Some(group.id().uuid()) == recyclebin_uuid;
@@ -127,7 +129,7 @@ fn build_group(
         super::helpers::group_searching_enabled(group.enable_searching, inherited_searchable);
     let children = group
         .groups()
-        .filter_map(|g| build_group(&g, &uuid, recyclebin_uuid, searchable))
+        .filter_map(|g| build_group(&g, &uuid, recyclebin_uuid, searchable, root_uuid))
         .collect::<Vec<_>>();
     let entries = group
         .entries()
@@ -139,6 +141,13 @@ fn build_group(
     Some(VaultGroup {
         uuid: uuid.clone(),
         parent_uuid: Some(parent_uuid.to_owned()),
+        previous_parent_uuid: group.previous_parent().map(|previous| {
+            if previous.id().uuid() == root_uuid {
+                ROOT_GROUP_UUID.to_owned()
+            } else {
+                previous.id().to_string()
+            }
+        }),
         name: group.name.clone(),
         icon: match group.icon() {
             Some(Icon::BuiltIn(id)) => Some(*id as u32),

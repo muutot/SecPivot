@@ -541,3 +541,6 @@ accesses no user vault/provider/shared clipboard. Proper ICO fixtures use RGBA,
 and protected-path seams retain the canonical directory returned by the actual
 folder resolver. Ordinary verify runs it after maintenance. See the bounded
 183–196 report for original failures and current source-matched acceptance.
+
+
+Group-previous-parent253–254 development is separate from frozen240–244 and next245–252. Root implements and integrates source/DTO/helper/service/page; the layout agent owns only GroupNode/GroupTree/layout documentation and the sole verifier owns later product checks. Native previous-parent movement reuses the complete mover; its suspected pending_file_reload snapshot-rollback omission is being checked with a real synthetic staged reload before an independent repair. No product check/build/formatter runs on Root and no broad TODO is closed. See docs/GROUP-PREVIOUS-PARENT.md; retain original failures and one product build per frozen batch.

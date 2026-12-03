@@ -793,6 +793,7 @@ pub fn run() {
             commands::add_group,
             commands::move_group,
             commands::reorder_group,
+            commands::move_group_previous_parent,
             commands::duplicate_group,
             commands::sort_groups,
             commands::rename_group,

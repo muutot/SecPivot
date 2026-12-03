@@ -51,6 +51,7 @@
   import type { GroupReorder, GroupSort } from "$lib/types/vault";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
+  import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
@@ -3898,6 +3899,58 @@
     }
   }
 
+  let groupPreviousParentRequest = 0;
+  let groupPreviousParentDisposed = false;
+  onDestroy(() => {
+    groupPreviousParentDisposed = true;
+    groupPreviousParentRequest += 1;
+  });
+
+  async function moveGroupPreviousParent(uuid: string, sourceRoot: VaultGroup): Promise<void> {
+    if (!canMutateGroupIcons() || isCommandSurfaceOpen()) return;
+    const view = sessionView.capture();
+    const source = currentVault;
+    if (!view || !source || source.root !== sourceRoot || !planGroupPreviousParent(sourceRoot, uuid))
+      return;
+    const epoch = currentVaultEpoch;
+    const request = ++groupPreviousParentRequest;
+    const operation = busyOperations.begin();
+    busy = true;
+    const whenCurrent = (): boolean => !groupPreviousParentDisposed
+      && request === groupPreviousParentRequest && busyOperations.isCurrent(operation)
+      && sessionView.isCurrent(view) && currentVaultEpoch === epoch
+      && !!currentVault && currentVault.root === sourceRoot && !currentVault.readOnly
+      && currentVault.revision === source.revision && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+    try {
+      const result = await vault.callInSession(view.sessionId, () =>
+        vault.moveGroupPreviousParent(uuid, source.revision, whenCurrent),
+      );
+      const published = vault.get();
+      const publishedRoot = currentVault?.root;
+      if (groupPreviousParentDisposed || result.changed !== 1
+        || request !== groupPreviousParentRequest || !busyOperations.isCurrent(operation)
+        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
+        || published !== result.state || !publishedRoot || currentVault?.readOnly
+        || selectedGroup !== uuid || browseGroup !== uuid) return;
+      revealGroupUuid = null;
+      await tick();
+      if (!groupPreviousParentDisposed && request === groupPreviousParentRequest
+        && busyOperations.isCurrent(operation) && sessionView.isCurrent(view)
+        && currentVaultEpoch === epoch && vault.get() === published
+        && currentVault?.root === publishedRoot && selectedGroup === uuid
+        && browseGroup === uuid && !currentVault.readOnly
+        && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending())
+        revealGroupUuid = uuid;
+    } catch (error) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "groupflow.moveFailed", { e: String(error) }), "error");
+    } finally {
+      if (!groupPreviousParentDisposed && sessionView.isCurrent(view)
+        && busyOperations.isCurrent(operation)) busy = false;
+    }
+  }
+
   let groupSortRequest = 0;
   let groupSortDisposed = false;
   onDestroy(() => {
@@ -4708,6 +4761,7 @@
               allowReadOnlyProperties={isTauriRuntime()}
               ondropgroup={(move) => void moveGroupTo(move)}
               onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
+              onpreviousparent={(uuid, sourceRoot) => void moveGroupPreviousParent(uuid, sourceRoot)}
               onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
               onsort={isTauriRuntime() ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot) : undefined}
               onexpand={expandGroupSubtree}

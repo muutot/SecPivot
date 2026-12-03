@@ -191,6 +191,9 @@ pub struct AttachmentInput {
 pub struct VaultGroup {
     pub uuid: String,
     pub parent_uuid: Option<String>,
+    /// Existing KDBX previous-parent identity, never a renderer-selected destination.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous_parent_uuid: Option<String>,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<u32>,

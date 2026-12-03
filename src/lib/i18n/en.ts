@@ -1924,6 +1924,7 @@ export const en: Record<I18nKey, string> = {
   "groupnode.moveUp": "Move one up",
   "groupnode.moveDown": "Move one down",
   "groupnode.moveBottom": "Move to bottom",
+  "groupnode.movePreviousParent": "Move to previous parent group",
   "groupnode.autotype": "Auto-type settings",
   "groupnode.meta": "Properties",
   "groupnode.setTemplates": "Use as entry templates group",

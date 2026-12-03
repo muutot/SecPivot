@@ -3582,3 +3582,6 @@ PGUP/PGDN/BKSP/BS/DEL/INS aliases alongside existing names. Key execution uses
 fallible platform mapping; complete planning and replay preflight refuse names
 unavailable on that platform before input. No IPC/settings/KDBX schema change.
 See docs/AUTO-TYPE-SPECIAL-KEYS.md for exact mappings and acceptance limits.
+
+
+Group-previous-parent253–254 development adds optional VaultGroup.previousParentUuid / previous_parent_uuid, projecting existing nonsecret KDBX provenance and mapping the actual root to the virtual root. move_group_previous_parent({sessionId,uuid,expectedRevision,token})->EntryQuickEditResult takes no destination argument, re-resolves native provenance, shares writable origin/worker/persistence admission and returns changed1/exact next revision. The service checks expected parent/provenance and source publication/epoch before commit; browser cross-parent moves record their old parent. New raw/proxy page guards retain newer selection/reveal. Product/formatting/native/KDBX/official/actual-component acceptance is pending; see docs/GROUP-PREVIOUS-PARENT.md.
