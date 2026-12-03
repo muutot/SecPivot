@@ -126,6 +126,8 @@ pub(crate) use self::master_key_expiry::validate_expiry_rule;
 pub use self::master_key_expiry::MasterKeyExpiryOffer;
 mod expiry_find;
 pub(crate) use expiry_find::{ExpiryFindRange, ExpiryFindWindow};
+mod duplicate_password_find;
+pub(crate) use duplicate_password_find::DuplicatePasswordFindResult;
 mod advanced_search;
 #[cfg(test)]
 mod advanced_search_tests;

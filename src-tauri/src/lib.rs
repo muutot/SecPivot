@@ -670,6 +670,7 @@ pub fn run() {
             commands::quick_find_entries,
             commands::advanced_search_entries,
             commands::find_expiry_entries,
+            commands::find_duplicate_passwords,
             commands::validate_advanced_search_query,
             commands::cancel_advanced_search,
             commands::entry_list_values,
