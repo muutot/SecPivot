@@ -117,6 +117,11 @@ impl Group {
         self.id
     }
 
+    /// Get the raw parent identity without resolving a possibly missing group.
+    pub fn parent_id(&self) -> Option<GroupId> {
+        self.parent
+    }
+
     pub(crate) fn new(parent: Option<GroupId>) -> Group {
         Group {
             id: GroupId::new(),
@@ -324,6 +329,29 @@ impl GroupMut<'_> {
         self.entries
             .contains(&id)
             .then(move || EntryMut::new(self.database, id))
+    }
+
+    /// Install an exact permutation of this group's current entry identities.
+    ///
+    /// Reject missing, duplicate, foreign or incorrectly owned entries before
+    /// mutation. Entry contents, history, parent provenance and all timestamps
+    /// remain unchanged; the caller owns location timestamps and publication.
+    pub fn reorder_entries(&mut self, order: &[EntryId]) -> Result<(), &'static str> {
+        if order.len() > 100_000 || order.len() != self.entries.len() {
+            return Err("entry permutation size mismatch");
+        }
+        let desired: IndexSet<_> = order.iter().copied().collect();
+        if desired.len() != order.len()
+            || self.entries.iter().any(|id| !desired.contains(id))
+            || desired.iter().any(|id| {
+                id.uuid().is_nil()
+                    || self.database.entries.get(id).map(|entry| entry.parent) != Some(self.id)
+            })
+        {
+            return Err("invalid entry permutation ownership");
+        }
+        self.entries = desired;
+        Ok(())
     }
 
     /// Convenience method to edit the group in a closure.

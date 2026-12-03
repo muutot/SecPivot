@@ -138,7 +138,7 @@
     {
       "path": "src/db/types/group.rs",
       "upstream_sha256": "3301fbf93dc7651b914d7f125c817c91a4b6ab9c6835ed7cdcd0f05a8313b29b",
-      "patched_sha256": "030dec673b363389e85e0fc3eaa3f6879d6f85d94899159eaa7ec417a902acaf"
+      "patched_sha256": "add2430eb041596c4beaab90c128d2b167a235b884dd17712404f40c39a9ff87"
     },
     {
       "path": "src/db/types/history.rs",

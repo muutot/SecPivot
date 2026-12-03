@@ -28,6 +28,8 @@ pub mod dto;
 mod ecma_regex;
 mod entries;
 mod entry_previous_parent;
+mod entry_reorder;
+pub use entry_reorder::EntryReorder;
 mod group_expansion;
 mod group_icons;
 pub use group_expansion::GroupExpansionResult;

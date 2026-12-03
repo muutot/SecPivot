@@ -1647,7 +1647,7 @@ index 158f5df4..8253e020 100644
 +        }
 +    }
 diff --git a/src/db/types/group.rs b/src/db/types/group.rs
-index dda25271..05b9ee35 100644
+index dda25271..425069a2 100644
 --- a/src/db/types/group.rs
 +++ b/src/db/types/group.rs
 @@ -12,2 +12,2 @@ use crate::{
@@ -1663,11 +1663,17 @@ index dda25271..05b9ee35 100644
 +    )]
 +    pub(crate) builtin_icon: Option<usize>,
 +
-@@ -120,0 +128 @@ impl Group {
+@@ -112,0 +120,5 @@ impl Group {
++    /// Get the raw parent identity without resolving a possibly missing group.
++    pub fn parent_id(&self) -> Option<GroupId> {
++        self.parent
++    }
++
+@@ -120,0 +133 @@ impl Group {
 +            builtin_icon: None,
-@@ -141,0 +150 @@ impl Group {
+@@ -141,0 +155 @@ impl Group {
 +            builtin_icon: None,
-@@ -168,0 +178,9 @@ impl Group {
+@@ -168,0 +183,9 @@ impl Group {
 +
 +    /// Get the raw built-in IconID, including one beneath a custom override.
 +    pub fn icon_builtin(&self) -> Option<usize> {
@@ -1677,21 +1683,45 @@ index dda25271..05b9ee35 100644
 +            None => None,
 +        }
 +    }
-@@ -373 +391,4 @@ impl GroupMut<'_> {
+@@ -310,0 +334,23 @@ impl GroupMut<'_> {
++    /// Install an exact permutation of this group's current entry identities.
++    ///
++    /// Reject missing, duplicate, foreign or incorrectly owned entries before
++    /// mutation. Entry contents, history, parent provenance and all timestamps
++    /// remain unchanged; the caller owns location timestamps and publication.
++    pub fn reorder_entries(&mut self, order: &[EntryId]) -> Result<(), &'static str> {
++        if order.len() > 100_000 || order.len() != self.entries.len() {
++            return Err("entry permutation size mismatch");
++        }
++        let desired: IndexSet<_> = order.iter().copied().collect();
++        if desired.len() != order.len()
++            || self.entries.iter().any(|id| !desired.contains(id))
++            || desired.iter().any(|id| {
++                id.uuid().is_nil()
++                    || self.database.entries.get(id).map(|entry| entry.parent) != Some(self.id)
++            })
++        {
++            return Err("invalid entry permutation ownership");
++        }
++        self.entries = desired;
++        Ok(())
++    }
++
+@@ -373 +419,4 @@ impl GroupMut<'_> {
 -    pub fn add_entry_with_id(&mut self, id: EntryId) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
 +    pub fn add_entry_with_id(
 +        &mut self,
 +        id: EntryId,
 +    ) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
-@@ -404 +425,4 @@ impl GroupMut<'_> {
+@@ -404 +453,4 @@ impl GroupMut<'_> {
 -    pub fn add_group_with_id(&mut self, id: GroupId) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
 +    pub fn add_group_with_id(
 +        &mut self,
 +        id: GroupId,
 +    ) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
-@@ -487,0 +512 @@ impl GroupMut<'_> {
+@@ -487,0 +540 @@ impl GroupMut<'_> {
 +        self.builtin_icon = None;
-@@ -496,2 +521,9 @@ impl GroupMut<'_> {
+@@ -496,2 +549,9 @@ impl GroupMut<'_> {
 -    /// Set a custom icon for this group by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    /// Set a custom icon override, retaining the raw built-in IconID.
@@ -1703,12 +1733,12 @@ index dda25271..05b9ee35 100644
 +            return Err(CustomIconNotFoundError(custom_icon_id));
 +        }
 +        let builtin_icon = self.icon_builtin();
-@@ -509,0 +542,4 @@ impl GroupMut<'_> {
+@@ -509,0 +570,4 @@ impl GroupMut<'_> {
 +        self.builtin_icon = builtin_icon;
 +
 +        Ok(())
 +    }
-@@ -510,0 +547,8 @@ impl GroupMut<'_> {
+@@ -510,0 +575,8 @@ impl GroupMut<'_> {
 +    /// Restore a custom override and its independent raw built-in IconID.
 +    pub fn set_icon_custom_with_builtin(
 +        &mut self,
@@ -1717,28 +1747,28 @@ index dda25271..05b9ee35 100644
 +    ) -> Result<(), CustomIconNotFoundError> {
 +        self.set_icon_custom(custom_icon_id)?;
 +        self.builtin_icon = builtin_icon;
-@@ -516,0 +561 @@ impl GroupMut<'_> {
+@@ -516,0 +589 @@ impl GroupMut<'_> {
 +        let builtin_icon = self.icon_builtin();
-@@ -535,0 +581 @@ impl GroupMut<'_> {
+@@ -535,0 +609 @@ impl GroupMut<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -572 +618,2 @@ impl GroupMut<'_> {
+@@ -572 +646,2 @@ impl GroupMut<'_> {
 -        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that old_parent_id exists
 +        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 +        // we checked that old_parent_id exists
-@@ -577 +624,2 @@ impl GroupMut<'_> {
+@@ -577 +652,2 @@ impl GroupMut<'_> {
 -        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that new_parent_id exists
 +        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 +        // we checked that new_parent_id exists
-@@ -721 +769 @@ impl GroupTrack<'_> {
+@@ -721 +797 @@ impl GroupTrack<'_> {
 -    pub fn remove(self) -> Result<(), CannotDeleteRootError> {
 +    pub fn remove(mut self) -> Result<(), CannotDeleteRootError> {
-@@ -750,2 +798,3 @@ impl GroupTrack<'_> {
+@@ -750,2 +826,3 @@ impl GroupTrack<'_> {
 -        // Finally, remove this group from the database and add to deleted groups
 -        self.database.groups.remove(&self.id);
 +        // Tracked recursion already recorded every descendant. Reuse raw final
 +        // cleanup for this group's icon back-reference and Meta UUID fields.
 +        self.as_mut().remove();
-@@ -779 +828,65 @@ impl DerefMut for GroupTrack<'_> {
+@@ -779 +856,65 @@ impl DerefMut for GroupTrack<'_> {
 -        self.database.groups.get_mut(&self.id).expect("Group not found")
 +        self.database
 +            .groups
@@ -1805,14 +1835,14 @@ index dda25271..05b9ee35 100644
 +        let before = db.clone();
 +        assert!(db.root_mut().track_changes().remove().is_err());
 +        assert!(db == before);
-@@ -798 +911,5 @@ mod group_tests {
+@@ -798 +939,5 @@ mod group_tests {
 -        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
 +        let general_group_id = db
 +            .root_mut()
 +            .add_group()
 +            .edit(|g| g.name = "General".into())
 +            .id();
-@@ -838 +955,5 @@ mod group_tests {
+@@ -838 +983,5 @@ mod group_tests {
 -        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
 +        let general_group_id = db
 +            .root_mut()
