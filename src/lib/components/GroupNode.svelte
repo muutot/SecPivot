@@ -30,7 +30,7 @@
     closeContextMenu,
     openContextMenu,
   } from "$lib/stores/activeContextMenu.svelte";
-  import { appSettings } from "$lib/services/settings";
+  import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import {
     GROUP_DRAG_MIME,
@@ -71,6 +71,8 @@
     expansionContext?: GroupExpansionContext | null;
     searchContext?: GroupSearchContext | null;
     onsearch?: (uuid: string, id: string, context: GroupSearchContext) => void;
+    exportSourceRoot?: VaultGroup | null;
+    onexport?: (uuid: string, format: "xml" | "kdbx", sourceRoot: VaultGroup) => void;
     onexpand?: (
       uuid: string,
       expanded: boolean,
@@ -116,6 +118,8 @@
     expansionContext = null,
     searchContext = null,
     onsearch,
+    exportSourceRoot = null,
+    onexport,
     onexpand,
     templatesGroup = null,
     ontemplates,
@@ -146,6 +150,7 @@
     expansionSourceRoot: VaultGroup | null;
     searchContext: GroupSearchContext | null;
     searchSourceRoot: VaultGroup | null;
+    exportSourceRoot: VaultGroup | null;
     activeOwner: string | null;
   } | null>(null);
   let menu = $state.raw<{
@@ -159,6 +164,7 @@
     expansionSourceRoot: VaultGroup | null;
     searchContext: GroupSearchContext | null;
     searchSourceRoot: VaultGroup | null;
+    exportSourceRoot: VaultGroup | null;
   } | null>(null);
   onDestroy(() => {
     cancelGroupPress();
@@ -308,6 +314,23 @@
     ];
   });
 
+  const exportMenuItems: ContextMenuItem[] = $derived.by(() => {
+    if (!isTauriRuntime() || isMobile()) return [];
+    const disabled = !onexport || !exportSourceRoot;
+    return [
+      {
+        id: "export",
+        label: t(lang, "menu.export"),
+        icon: "download",
+        disabled,
+        children: [
+          { id: "export-xml", label: t(lang, "menu.exportXml"), icon: "download", disabled },
+          { id: "export-kdbx", label: t(lang, "menu.exportKdbx"), icon: "lock", disabled },
+        ],
+      },
+    ];
+  });
+
   const menuItems: ContextMenuItem[] = $derived(
     isBin
       ? [
@@ -434,6 +457,23 @@
     );
   }
 
+  function canOpenGroupExport(id: string, items: ContextMenuItem[]): boolean {
+    if (
+      (id !== "export-xml" && id !== "export-kdbx") ||
+      !onexport ||
+      !exportSourceRoot ||
+      !isTauriRuntime() ||
+      isMobile()
+    )
+      return false;
+    const parent = items.find((item) => item.id === "export");
+    return (
+      !!parent &&
+      !parent.disabled &&
+      !!parent.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+    );
+  }
+
   const displayedMenuItems = $derived.by(() => {
     const items: ContextMenuItem[] = [...menuItems];
     if (allowReadOnlyProperties && (isBin || inRecycleBin)) {
@@ -443,6 +483,7 @@
     }
     if (onexpand) items.push(...expansionMenuItems);
     items.push(...searchMenuItems);
+    items.push(...exportMenuItems);
     return items.map((item) => ({
       ...item,
       disabled:
@@ -451,7 +492,7 @@
           ? !canOpenGroupProperty(item.id)
           : resolveGroupExpansionAction(item.id) !== null
             ? !canOpenGroupExpansion(item.id)
-            : item.id === "find-in-group" || item.id === "search-profiles"
+            : item.id === "find-in-group" || item.id === "search-profiles" || item.id === "export"
               ? false
               : readOnly),
     }));
@@ -497,6 +538,7 @@
       expansionSourceRoot: expansionContext?.root ?? null,
       searchContext,
       searchSourceRoot: searchContext?.root ?? null,
+      exportSourceRoot,
     };
     openContextMenu(menuOwner);
   }
@@ -512,6 +554,7 @@
       expansionSourceRoot: expansionContext?.root ?? null,
       searchContext,
       searchSourceRoot: searchContext?.root ?? null,
+      exportSourceRoot,
       activeOwner: $activeContextMenu,
     };
     const row = event.currentTarget as HTMLElement;
@@ -527,6 +570,7 @@
         source.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         source.searchContext !== searchContext ||
         source.searchSourceRoot !== (searchContext?.root ?? null) ||
+        source.exportSourceRoot !== exportSourceRoot ||
         source.activeOwner !== $activeContextMenu ||
         renaming ||
         !row.isConnected
@@ -553,6 +597,7 @@
         groupPressSource.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         groupPressSource.searchContext !== searchContext ||
         groupPressSource.searchSourceRoot !== (searchContext?.root ?? null) ||
+        groupPressSource.exportSourceRoot !== exportSourceRoot ||
         groupPressSource.activeOwner !== $activeContextMenu)
     )
       cancelGroupPress();
@@ -596,7 +641,8 @@
         menu.expansionContext !== expansionContext ||
         menu.expansionSourceRoot !== (expansionContext?.root ?? null) ||
         menu.searchContext !== searchContext ||
-        menu.searchSourceRoot !== (searchContext?.root ?? null))
+        menu.searchSourceRoot !== (searchContext?.root ?? null) ||
+        menu.exportSourceRoot !== exportSourceRoot)
     )
       closeMenu();
   });
@@ -611,7 +657,8 @@
       (readOnly &&
         !canOpenGroupProperty(id) &&
         !canOpenGroupExpansion(id) &&
-        !canOpenGroupSearch(id, displayedMenuItems)) ||
+        !canOpenGroupSearch(id, displayedMenuItems) &&
+        !canOpenGroupExport(id, displayedMenuItems)) ||
       target.group !== group ||
       target.readOnly !== readOnly ||
       target.reorderContext !== reorderContext ||
@@ -619,10 +666,17 @@
       target.expansionContext !== expansionContext ||
       target.expansionSourceRoot !== (expansionContext?.root ?? null) ||
       target.searchContext !== searchContext ||
-      target.searchSourceRoot !== (searchContext?.root ?? null)
+      target.searchSourceRoot !== (searchContext?.root ?? null) ||
+      target.exportSourceRoot !== exportSourceRoot
     )
       return;
     const uuid = target.group.uuid;
+    if (id === "export-xml" || id === "export-kdbx") {
+      if (!onexport || !target.exportSourceRoot || !canOpenGroupExport(id, displayedMenuItems))
+        return;
+      onexport(uuid, id === "export-xml" ? "xml" : "kdbx", target.exportSourceRoot);
+      return;
+    }
     if (resolveGroupSearchAction(target.searchContext, id)) {
       if (
         !onsearch ||
@@ -703,7 +757,7 @@
       onsort(uuid, scope, target.sourceRoot);
       return;
     }
-    // Only the fixed search/previous-parent/reorder/sort scopes admit nested leaves.
+    // Only fixed export/search/previous-parent/reorder/sort scopes admit nested leaves.
     // Existing mutation/property actions must remain enabled top-level leaves.
     if (!displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
       return;
@@ -891,6 +945,8 @@
       {expansionContext}
       {searchContext}
       {onsearch}
+      {exportSourceRoot}
+      {onexport}
       {onexpand}
       {templatesGroup}
       {ontemplates}
