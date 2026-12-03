@@ -5,7 +5,7 @@
 //! action dispatchers. Extracted from `+page.svelte`.
 
 import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
-import type { VaultEntry } from "$lib/types/vault";
+import type { GroupReorder, VaultEntry } from "$lib/types/vault";
 import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
@@ -16,6 +16,7 @@ import {
   type EntryTagMenuModel,
 } from "$lib/utils/entry-tag-menu";
 import { QUICK_ENTRY_COLORS } from "$lib/utils/entry-quick-edit";
+import { GROUP_REORDER_ACTIONS } from "$lib/utils/group-reorder";
 import { t } from "$lib/i18n";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
@@ -33,6 +34,8 @@ export type EntryMenuInput = {
   isDesktop: boolean;
   /** The complete selected batch has an admitted previous-parent move plan. */
   canMovePreviousParent?: boolean;
+  entryReorderAvailable?: ReadonlySet<GroupReorder>;
+  canReorderEntries?: boolean;
   /** Refuse duplication for readonly or busy sessions. */
   canDuplicate?: boolean;
   canEditTags?: boolean;
@@ -52,6 +55,8 @@ export function buildEntryMenuItems({
   selectedCount,
   isDesktop,
   canMovePreviousParent = false,
+  entryReorderAvailable = new Set<GroupReorder>(),
+  canReorderEntries = false,
   canDuplicate = true,
   canEditTags = false,
   canQuickEdit = false,
@@ -62,6 +67,21 @@ export function buildEntryMenuItems({
   locale,
 }: EntryMenuInput): ContextMenuItem[] {
   const multi = selectedCount > 1;
+  const rearrangeItems: ContextMenuItem[] = [
+    ...GROUP_REORDER_ACTIONS.map<ContextMenuItem>((action) => ({
+      id: `entry-reorder-${action.id}`,
+      label: t(locale, action.label),
+      icon: action.icon,
+      disabled: !isDesktop || !canReorderEntries || !entryReorderAvailable.has(action.id),
+    })),
+    {
+      id: "entry-move-previous-parent",
+      label: t(locale, "groupnode.movePreviousParent"),
+      icon: "folder",
+      separatorBefore: true,
+      disabled: !isDesktop || !canMovePreviousParent,
+    },
+  ];
   const items: ContextMenuItem[] = [
     ...(multi
       ? [
@@ -272,10 +292,11 @@ export function buildEntryMenuItems({
       disabled: !isDesktop,
     },
     {
-      id: "entry-move-previous-parent",
-      label: t(locale, "groupnode.movePreviousParent"),
-      icon: "folder",
-      disabled: !isDesktop || !canMovePreviousParent,
+      id: "entry-rearrange",
+      label: t(locale, "groupnode.rearrange"),
+      icon: "chevrons-down",
+      children: rearrangeItems,
+      disabled: !rearrangeItems.some((item) => !item.disabled),
     },
     {
       id: "duplicate",
