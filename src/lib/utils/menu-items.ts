@@ -412,6 +412,9 @@ export type ToolbarMenuInput = {
   canLocateEntryParent?: boolean;
   canFindExpiry?: boolean;
   selectedExpiryRange?: ExpiryFindRange | null;
+  canFindLastModified?: boolean;
+  canFindLargeEntries?: boolean;
+  selectedEntryReport?: "lastModified" | "large" | null;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -490,6 +493,9 @@ export function buildToolbarMenuItems({
   canLocateEntryParent = false,
   canFindExpiry = false,
   selectedExpiryRange = null,
+  canFindLastModified = false,
+  canFindLargeEntries = false,
+  selectedEntryReport = null,
   canExportKdbx = false,
   detailVisible,
   showEntriesOfSubGroups = false,
@@ -543,6 +549,20 @@ export function buildToolbarMenuItems({
             checked: action.id === selectedExpiryRange,
             disabled: !canSearch || busy || !canFindExpiry,
           })),
+        },
+        {
+          id: "find-last-modified",
+          label: t(locale, "entryReportFind.lastModified"),
+          icon: "clock",
+          disabled: !canSearch || busy || !canFindLastModified,
+          checked: selectedEntryReport === "lastModified",
+        },
+        {
+          id: "find-large-entries",
+          label: t(locale, "entryReportFind.large"),
+          icon: "database",
+          disabled: !canSearch || busy || !canFindLargeEntries,
+          checked: selectedEntryReport === "large",
         },
         {
           id: "search-tags",

@@ -2552,3 +2552,5 @@ Expiry279 adds buildBrowserExpiryFindContext in expiry-find.ts and a Page-derive
 Entry metadata-find280 adds utils/entry-metadata-find.ts: one complete bounded current snapshot preorder and copied ID/rank reports for lastModified and large. Page281 and Search layout282 follow. See docs/ENTRY-METADATA-FIND.md; product evidence queues after frozen257–273.
 
 Metadata-find281 connects Page raw entryReportView, copied source-bound IDs/ranks, shared toolbar source/filter capture and current row mapping. Explicit all-group flat results, temporary modified/size columns and existing localized date text follow helper280; exact direct Search leaf dispatch follows layout282. See docs/ENTRY-METADATA-FIND-VIEW.md.
+
+Find-layout282 integrates source62ed8c29aa3b1acf55394e73f92744ae526be2ae by cherry-pick: two fixed direct Search leaves after expiry/before tags, connected to helper280/Page281. See docs/ENTRY-METADATA-FIND-LAYOUT.md.
