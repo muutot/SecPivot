@@ -43,8 +43,12 @@ export type EntryMenuInput = {
   canEditTags?: boolean;
   canQuickEdit?: boolean;
   tagMenu?: EntryTagMenuModel | null;
+  /** Current captured source admits copying; defaults to true for existing callers. */
+  canCopyValues?: boolean;
   canAutoType?: boolean;
   canAutoTypeHotp?: boolean;
+  /** Current desktop/source state admits TCATO independently of ordinary Auto-Type. */
+  canTcato?: boolean;
   showAdvAutoTypeCommands?: boolean;
   /** UI locale for labels. */
   locale: Language;
@@ -64,12 +68,76 @@ export function buildEntryMenuItems({
   canEditTags = false,
   canQuickEdit = false,
   tagMenu = null,
+  canCopyValues = true,
   canAutoType = isDesktop,
   canAutoTypeHotp = canAutoType,
+  canTcato = isDesktop,
   showAdvAutoTypeCommands = false,
   locale,
 }: EntryMenuInput): ContextMenuItem[] {
   const multi = selectedCount > 1;
+  const copyItems: ContextMenuItem[] = [
+    {
+      id: "copy-username",
+      label: t(locale, "menu.copyUsername"),
+      icon: "user",
+      disabled: !canCopyValues || !entry.username,
+    },
+    {
+      id: "copy-password",
+      label: t(locale, "menu.copyPassword"),
+      icon: "copy",
+      disabled: !canCopyValues || (!isDesktop && !entry.password),
+    },
+    {
+      id: "copy-url",
+      label: t(locale, "menu.copyUrl"),
+      icon: "link",
+      disabled: !canCopyValues || !entry.url,
+    },
+  ];
+  const autoTypeItems: ContextMenuItem[] = [
+    {
+      id: "autotype",
+      label: t(locale, "menu.autotypeDefault"),
+      icon: "keyboard",
+      disabled: !canAutoType,
+    },
+    {
+      id: "autotype-password",
+      label: t(locale, "menu.autotypePassword"),
+      icon: "key",
+      disabled: !canAutoType,
+    },
+    ...(showAdvAutoTypeCommands
+      ? [
+          {
+            id: "autotype-advanced",
+            label: t(locale, "autoType.advancedMenu"),
+            icon: "keyboard" as const,
+            disabled: !canAutoType,
+            children: [...ADVANCED_AUTOTYPE_COMMANDS, ...ADVANCED_AUTOTYPE_OTP_COMMANDS].map(
+              (command) => ({
+                id: command.id,
+                label: t(locale, command.label),
+                icon: "keyboard" as const,
+                disabled:
+                  !canAutoType ||
+                  (!!advancedAutoTypeOtpKind(command.id) &&
+                    (!entry.hasTotp ||
+                      (advancedAutoTypeOtpKind(command.id) === "hotp" && !canAutoTypeHotp))),
+              }),
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "tcato",
+      label: t(locale, "menu.tcato"),
+      icon: "shield",
+      disabled: !isDesktop || !canTcato,
+    },
+  ];
   const rearrangeItems: ContextMenuItem[] = [
     ...GROUP_REORDER_ACTIONS.map<ContextMenuItem>((action) => ({
       id: `entry-reorder-${action.id}`,
@@ -222,47 +290,19 @@ export function buildEntryMenuItems({
       ],
     },
     {
-      id: "copy-username",
-      label: t(locale, "menu.copyUsername"),
-      icon: "user",
-      disabled: !entry.username,
-    },
-    {
-      id: "copy-password",
-      label: t(locale, "menu.copyPassword"),
+      id: "entry-copy-values",
+      label: t(locale, "menu.copyValues"),
       icon: "copy",
-      disabled: !isDesktop && !entry.password,
+      children: copyItems,
+      disabled: copyItems.every((item) => item.disabled),
     },
-    { id: "copy-url", label: t(locale, "menu.copyUrl"), icon: "link", disabled: !entry.url },
-    { id: "autotype", label: t(locale, "menu.autotype"), icon: "keyboard", disabled: !canAutoType },
     {
-      id: "autotype-password",
-      label: t(locale, "menu.autotypePassword"),
-      icon: "key",
-      disabled: !canAutoType,
+      id: "entry-autotype-menu",
+      label: t(locale, "menu.autotype"),
+      icon: "keyboard",
+      children: autoTypeItems,
+      disabled: autoTypeItems.every((item) => item.disabled),
     },
-    ...(showAdvAutoTypeCommands
-      ? [
-          {
-            id: "autotype-advanced",
-            label: t(locale, "autoType.advancedMenu"),
-            icon: "keyboard" as const,
-            disabled: !canAutoType,
-            children: [...ADVANCED_AUTOTYPE_COMMANDS, ...ADVANCED_AUTOTYPE_OTP_COMMANDS].map(
-              (command) => ({
-                id: command.id,
-                label: t(locale, command.label),
-                icon: "keyboard" as const,
-                disabled:
-                  !canAutoType ||
-                  (!!advancedAutoTypeOtpKind(command.id) &&
-                    (!entry.hasTotp ||
-                      (advancedAutoTypeOtpKind(command.id) === "hotp" && !canAutoTypeHotp))),
-              }),
-            ),
-          },
-        ]
-      : []),
     {
       id: "download-favicon",
       label: multi
@@ -270,12 +310,6 @@ export function buildEntryMenuItems({
         : t(locale, "menu.downloadFavicon"),
       icon: "globe",
       disabled: !isDesktop || (!multi && !entry.url),
-    },
-    {
-      id: "tcato",
-      label: t(locale, "menu.tcato"),
-      icon: "shield",
-      disabled: !isDesktop,
     },
     {
       id: "favorite",
