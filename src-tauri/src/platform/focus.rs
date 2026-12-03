@@ -150,6 +150,7 @@ pub(crate) fn send_text_to_destination_admitted(
     #[cfg(target_os = "windows")]
     {
         use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CHAR};
+        let _input_permit = replay.admit_text_input().map_err(|error| error.to_string())?;
         // SAFETY: the captured opaque destination is revalidated per scalar.
         unsafe {
             let hwnd = destination.handle() as windows_sys::Win32::Foundation::HWND;

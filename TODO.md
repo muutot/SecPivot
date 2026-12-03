@@ -1,3 +1,5 @@
+Auto-Type227–228 development adds bounded modifier/group syntax, terminal symbol escaping, shared picker scopes, owned key cleanup and exclusive input admission. Captured Windows mapping preflights modified text; other-platform modified text remains refused. See docs/AUTO-TYPE-MODIFIERS.md. Root has not run product verification; no broad TODO is checked.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised

@@ -1,3 +1,5 @@
+Auto-Type227–228 development (unverified): terminal fields/REF/transforms/OTP cannot introduce ^+%~() syntax. Replay owns only its modifier presses, attempts release on all exits, preflights modified Windows text against the captured layout and excludes concurrent input while modifiers may be held. Named-key combinations on other platforms remain bounded; modified text explicitly refuses without an adapter. See docs/AUTO-TYPE-MODIFIERS.md for physical-input/OS/HOTP and verification limits.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised

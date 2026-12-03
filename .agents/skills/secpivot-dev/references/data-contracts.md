@@ -1,3 +1,5 @@
+Auto-Type227–228 development (unverified): AutotypeToken adds Modifiers; ReplayStep::Pick carries an optional following modifier state. Shared planning supports prefixes/groups/single-character repeat commands. Terminal values use official brace and metacharacter escapes; picker raw modifier text stays literal. No persisted DTO/config/IPC change. See docs/AUTO-TYPE-MODIFIERS.md; combined acceptance is pending.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised

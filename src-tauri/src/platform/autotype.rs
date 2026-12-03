@@ -27,9 +27,11 @@
 //!   keys refuse during complete sequence planning, before input.
 //! - `{TAB 3}` repeats any fixed special key, with per-command/sequence bounds
 //! - `{DELAY X}` waits once; `{DELAY=X}` changes subsequent input pacing
-//! - `{{` and `}}` escape literal braces
+//! - `^` Ctrl, `%` Alt, `+` Shift and nested groups apply to input atoms
+//! - `{a 3}` repeats a literal Unicode scalar; `~` aliases Enter
+//! - `{{}` / `{}}` escape literal braces; doubled source braces are accepted
 //! - `{C:...}` balanced comments are ignored, without expanding inner fields
-//! - any other text is typed as-is
+//! - resolved field values remain terminal literal text
 //!
 //! Parsing is pure logic and unit-tested; execution runs on a background
 //! thread so the UI never blocks while keystrokes are being sent.
@@ -38,11 +40,13 @@ use std::fmt;
 pub(crate) mod comments;
 pub(crate) mod keys;
 pub(crate) mod metadata;
+pub(crate) mod modifiers;
 pub(crate) mod paths;
 pub(crate) mod picking;
 #[cfg(test)]
 mod picking_tests;
 pub(crate) mod timing;
+pub(crate) mod syntax;
 #[cfg(test)]
 mod timing_tests;
 pub(crate) mod values;
@@ -52,10 +56,12 @@ use std::time::Duration;
 use tauri::Manager;
 
 #[cfg(desktop)]
-use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+use enigo::{Enigo, Key, Settings};
 
 #[cfg(desktop)]
 pub(crate) mod layout;
+#[cfg(desktop)]
+mod input;
 #[cfg(desktop)]
 mod replay;
 #[cfg(desktop)]
@@ -116,6 +122,8 @@ pub enum AutotypeToken {
     Delay(u32),
     /// Override the subsequent per-input interval for this replay only.
     SetDelay(u32),
+    /// Desired modifiers; replay presses them only at an actual input atom.
+    Modifiers(modifiers::ModifierState),
 }
 
 impl zeroize::Zeroize for AutotypeToken {
@@ -264,7 +272,7 @@ const REF_SEARCH_FIELDS: &str = "TUPANIO";
 /// `resolve` receives each parsed reference and returns the value to insert
 /// (or `None` when nothing matches). Non-`REF` placeholders and `{{`/`}}`
 /// escapes are preserved verbatim so `parse_sequence` can process them later.
-/// Resolved values have their braces escaped (`{` -> `{{`, `}` -> `}}`) so a
+/// Resolved values have executable metacharacters escaped so a
 /// referenced field can never be re-interpreted as placeholders or keys.
 pub fn expand_refs(
     sequence: &str,
@@ -320,14 +328,19 @@ pub fn expand_refs(
     Ok(std::mem::take(&mut *out))
 }
 
-/// Escape braces in a resolved REF value so `parse_sequence` treats it as
+/// Escape executable metacharacters in a resolved value so parsing treats it as
 /// literal text rather than placeholders or special keys.
 fn escape_value(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for c in value.chars() {
         match c {
-            '{' => out.push_str("{{"),
-            '}' => out.push_str("}}"),
+            '{' => out.push_str("{{}"),
+            '}' => out.push_str("{}}"),
+            '^' | '+' | '%' | '~' | '(' | ')' => {
+                out.push('{');
+                out.push(c);
+                out.push('}');
+            }
             _ => out.push(c),
         }
     }
@@ -579,87 +592,13 @@ pub fn parse_sequence(
     sequence: &str,
     ctx: &AutotypeContext,
 ) -> Result<Vec<AutotypeToken>, AutotypeError> {
-    if sequence.len() > 256 * 1024 {
-        return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
-    }
-    let filtered = zeroize::Zeroizing::new(comments::split_sequence_comments(sequence, false)?.0);
-    let sequence = filtered.as_str();
-    let mut tokens: Vec<AutotypeToken> = Vec::new();
-    let mut literal = zeroize::Zeroizing::new(String::new());
-    let mut key_events = 0usize;
-    let mut placeholders = 0usize;
-
-    fn flush_literal(tokens: &mut Vec<AutotypeToken>, literal: &mut String) {
-        if !literal.is_empty() {
-            tokens.push(AutotypeToken::Text(std::mem::take(literal)));
+    let mut plan = syntax::plan(sequence, ctx, false)?;
+    let mut tokens = Vec::new();
+    for step in &mut plan {
+        if let picking::ReplayStep::Tokens(part) = step {
+            tokens.append(part);
         }
     }
-
-    let mut chars = sequence.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '{' => {
-                if chars.peek() == Some(&'{') {
-                    chars.next();
-                    literal.push('{');
-                    continue;
-                }
-                placeholders += 1;
-                if placeholders > 1024 {
-                    return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
-                }
-                let mut name = String::new();
-                let mut closed = false;
-                for inner in chars.by_ref() {
-                    if inner == '}' {
-                        closed = true;
-                        break;
-                    }
-                    name.push(inner);
-                }
-                if !closed {
-                    return Err(AutotypeError::UnclosedPlaceholder);
-                }
-                let resolved = if picking::is_internal(&name) {
-                    // Validation of an interactive token does not select or expose
-                    // its source. Replay resolves the complete plan before input.
-                    let _spec = picking::decode(&name)?;
-                    Some(AutotypeToken::Text(String::new()))
-                } else if let Some(delay) = timing::parse_token(&name)? {
-                    Some(delay)
-                } else if let Some((key, count)) = keys::parse_key(&name)? {
-                    flush_literal(&mut tokens, &mut literal);
-                    keys::append_keys(&mut tokens, key, count, &mut key_events)?;
-                    continue;
-                } else {
-                    match name.to_ascii_uppercase().as_str() {
-                        "USERNAME" | "USER" => Some(AutotypeToken::Text(ctx.username.clone())),
-                        "PASSWORD" | "PASS" => Some(AutotypeToken::Text(ctx.password.clone())),
-                        "TITLE" => Some(AutotypeToken::Text(ctx.title.clone())),
-                        "URL" => Some(AutotypeToken::Text(ctx.url.clone())),
-                        "NOTES" => Some(AutotypeToken::Text(ctx.notes.clone())),
-                        _ => None,
-                    }
-                };
-                match resolved {
-                    Some(token) => {
-                        flush_literal(&mut tokens, &mut literal);
-                        tokens.push(token);
-                    }
-                    None => return Err(AutotypeError::UnknownPlaceholder(name)),
-                }
-            }
-            '}' => {
-                if chars.peek() == Some(&'}') {
-                    chars.next();
-                }
-                literal.push('}');
-            }
-            _ => literal.push(c),
-        }
-    }
-
-    flush_literal(&mut tokens, &mut literal);
     Ok(tokens)
 }
 
@@ -880,6 +819,11 @@ impl ReplaySession {
         Ok(timing::ReplayClock::new(value))
     }
 
+    #[cfg(target_os = "windows")]
+    pub(crate) fn admit_text_input(&self) -> Result<replay::InputPermit, AutotypeError> {
+        self.permit.admit_input(false).map_err(AutotypeError::Policy)
+    }
+
     /// Bounded waits retain source/foreground/policy guards. Explicit cancel
     /// wakes immediately, without keeping the coordinator lock during input.
     fn wait_guarded(
@@ -995,10 +939,16 @@ fn execute_tokens_guarded(
         return Ok(ReplayOutcome::Cancelled);
     }
     keys::validate_tokens(tokens)?;
+    let target_layout = input::TargetLayout::preflight(tokens, session.initial_focus.as_ref())?;
+    let has_modifiers = tokens.iter().any(|token| {
+        matches!(token, AutotypeToken::Modifiers(state) if !state.is_empty())
+    });
+    let _input_permit = session.permit.admit_input(has_modifiers).map_err(AutotypeError::Policy)?;
     let mut clock = session.replay_clock()?;
     let mut layout = layout::LayoutGuard::new()?;
-    let mut enigo = Enigo::new(&Settings::default())
+    let enigo = Enigo::new(&Settings::default())
         .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_UNAVAILABLE".into()))?;
+    let mut input = input::OwnedInput::new(enigo, target_layout);
     for token in tokens {
         if !current() || !session.check()? {
             return Ok(ReplayOutcome::Cancelled);
@@ -1020,11 +970,12 @@ fn execute_tokens_guarded(
                     if !session.sync_keyboard_layout(&mut layout, &current)? {
                         return Ok(ReplayOutcome::Cancelled);
                     }
+                    if !input.current_layout(session.initial_focus.as_ref()) {
+                        return Ok(ReplayOutcome::Cancelled);
+                    }
                     let end = chars.peek().map_or(text.len(), |(end, _)| *end);
                     clock.mark_input();
-                    enigo
-                        .text(&text[start..end])
-                        .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
+                    input.text(scalar, &text[start..end])?;
                     if scalar == '\t' {
                         if let Some(delay) = clock.after_tab() {
                             if !session.wait_guarded(clock.remaining(delay), &current)? {
@@ -1048,10 +999,11 @@ fn execute_tokens_guarded(
                 if !session.sync_keyboard_layout(&mut layout, &current)? {
                     return Ok(ReplayOutcome::Cancelled);
                 }
+                if !input.current_layout(session.initial_focus.as_ref()) {
+                    return Ok(ReplayOutcome::Cancelled);
+                }
                 clock.mark_input();
-                enigo
-                    .key(key.to_enigo()?, Direction::Click)
-                    .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
+                input.key(key.to_enigo()?)?;
                 if *key == SpecialKey::Tab {
                     if let Some(delay) = clock.after_tab() {
                         if !session.wait_guarded(clock.remaining(delay), &current)? {
@@ -1069,8 +1021,10 @@ fn execute_tokens_guarded(
                 clock.mark_delay();
             }
             AutotypeToken::SetDelay(ms) => clock.set_delay(*ms),
+            AutotypeToken::Modifiers(state) => input.set_modifiers(*state)?,
         }
     }
+    input.set_modifiers(modifiers::ModifierState::NONE)?;
     Ok(ReplayOutcome::Completed)
 }
 
@@ -1233,6 +1187,7 @@ mod tests {
                 AutotypeToken::Key(k) => format!("[{k:?}]"),
                 AutotypeToken::Delay(ms) => format!("[DELAY {ms}]"),
                 AutotypeToken::SetDelay(ms) => format!("[DELAY={ms}]"),
+                AutotypeToken::Modifiers(state) => format!("[MODIFIERS {state:?}]"),
             })
             .collect();
         assert_eq!(combined, "site: GitHub user alice");

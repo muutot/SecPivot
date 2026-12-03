@@ -152,7 +152,7 @@ pub(crate) fn compile_source(
     source: &str,
     resolve: &mut dyn FnMut(&str) -> Result<Option<String>, AutotypeError>,
 ) -> Result<String, AutotypeError> {
-    let expanded = Zeroizing::new(super::values::expand_values(source, |name| {
+    let expanded = Zeroizing::new(super::values::expand_literal_values(source, |name| {
         if is_internal(name) || name.eq_ignore_ascii_case("HMACOTP") || request(name)?.is_some() {
             return Err(invalid());
         }
@@ -297,13 +297,13 @@ impl PickSpec {
 
 pub(crate) enum ReplayStep {
     Tokens(Vec<AutotypeToken>),
-    Pick(PickSpec),
+    Pick(PickSpec, Option<super::modifiers::ModifierState>),
 }
 impl Zeroize for ReplayStep {
     fn zeroize(&mut self) {
         match self {
             Self::Tokens(tokens) => tokens.zeroize(),
-            Self::Pick(spec) => spec.zeroize(),
+            Self::Pick(spec, _) => spec.zeroize(),
         }
     }
 }
@@ -317,62 +317,7 @@ pub(crate) fn plan(
     sequence: &str,
     context: &AutotypeContext,
 ) -> Result<Vec<ReplayStep>, AutotypeError> {
-    let filtered = Zeroizing::new(super::comments::split_sequence_comments(sequence, false)?.0);
-    let mut steps = Vec::new();
-    let mut segment = Zeroizing::new(String::new());
-    let mut chars = filtered.chars().peekable();
-    fn flush(
-        steps: &mut Vec<ReplayStep>,
-        segment: &mut String,
-        context: &AutotypeContext,
-    ) -> Result<(), AutotypeError> {
-        if !segment.is_empty() {
-            steps.push(ReplayStep::Tokens(super::parse_sequence(segment, context)?));
-            segment.zeroize();
-            segment.clear();
-        }
-        Ok(())
-    }
-    while let Some(ch) = chars.next() {
-        match ch {
-            '{' if chars.peek() == Some(&'{') => {
-                chars.next();
-                segment.push_str("{{");
-            }
-            '{' => {
-                let mut name = Zeroizing::new(String::new());
-                let mut closed = false;
-                for inner in chars.by_ref() {
-                    if inner == '}' {
-                        closed = true;
-                        break;
-                    }
-                    name.push(inner);
-                }
-                if !closed {
-                    return Err(AutotypeError::UnclosedPlaceholder);
-                }
-                if is_internal(&name) {
-                    flush(&mut steps, &mut segment, context)?;
-                    steps.push(ReplayStep::Pick(decode(&name)?));
-                } else {
-                    segment.push('{');
-                    segment.push_str(&name);
-                    segment.push('}');
-                }
-            }
-            '}' if chars.peek() == Some(&'}') => {
-                chars.next();
-                segment.push_str("}}");
-            }
-            _ => segment.push(ch),
-        }
-    }
-    flush(&mut steps, &mut segment, context)?;
-    if steps.len() > 2048 {
-        return Err(limit());
-    }
-    Ok(steps)
+    super::syntax::plan(sequence, context, true)
 }
 
 pub(crate) fn resolve(
@@ -385,7 +330,7 @@ pub(crate) fn resolve(
     for step in steps {
         let resolved = match step {
             ReplayStep::Tokens(part) => part.clone(),
-            ReplayStep::Pick(spec) => {
+            ReplayStep::Pick(spec, following) => {
                 let selected = if spec.source.is_empty() {
                     if let Some((_, value)) =
                         cache.iter_mut().find(|(key, _)| key.as_str() == spec.key)
@@ -414,7 +359,29 @@ pub(crate) fn resolve(
                     ));
                     selected
                 };
-                spec.output(&selected)?
+                let mut output = spec.output(&selected)?;
+                if let Some(following) = following {
+                    let mut prefix = Vec::new();
+                    if !output.is_empty() {
+                        let mut first = output.remove(0);
+                        if let AutotypeToken::Text(text) = &mut first {
+                            if let Some(scalar) = text.chars().next() {
+                                prefix.push(AutotypeToken::Text(scalar.to_string()));
+                                text.replace_range(..scalar.len_utf8(), "");
+                            }
+                            prefix.push(AutotypeToken::Modifiers(*following));
+                            if !text.is_empty() { prefix.push(first); }
+                        } else {
+                            prefix.push(first);
+                            prefix.push(AutotypeToken::Modifiers(*following));
+                        }
+                    } else {
+                        prefix.push(AutotypeToken::Modifiers(*following));
+                    }
+                    prefix.append(&mut output);
+                    output = prefix;
+                }
+                output
             }
         };
         for token in &resolved {
@@ -427,6 +394,9 @@ pub(crate) fn resolve(
             }
         }
         tokens.extend(resolved);
+        if tokens.len() > super::syntax::MAX_TOKEN_EVENTS {
+            return Err(limit());
+        }
     }
     Ok(Some(tokens))
 }

@@ -8,6 +8,8 @@ use std::time::Duration;
 struct State {
     active: usize,
     cancelled: u64,
+    typing: usize,
+    modifiers: bool,
 }
 
 #[derive(Default)]
@@ -19,6 +21,12 @@ pub(super) struct ReplayCoordinator {
 pub(super) struct ReplayPermit {
     coordinator: Arc<ReplayCoordinator>,
     epoch: u64,
+}
+
+/// The gate outlives keyboard cleanup. Cancellation never clears a live owner.
+pub(crate) struct InputPermit {
+    coordinator: Arc<ReplayCoordinator>,
+    exclusive: bool,
 }
 
 impl ReplayCoordinator {
@@ -57,6 +65,19 @@ impl ReplayCoordinator {
 }
 
 impl ReplayPermit {
+    pub(super) fn admit_input(&self, exclusive: bool) -> Result<InputPermit, String> {
+        let mut state = self.coordinator.state.lock()
+            .map_err(|_| "AUTOTYPE_REPLAY_UNAVAILABLE")?;
+        if state.cancelled != self.epoch {
+            return Err("AUTOTYPE_REPLAY_CANCELLED".into());
+        }
+        if state.modifiers || (exclusive && state.typing != 0) {
+            return Err("AUTOTYPE_MODIFIER_REPLAY_BUSY".into());
+        }
+        state.typing = state.typing.checked_add(1).ok_or("AUTOTYPE_REPLAY_UNAVAILABLE")?;
+        state.modifiers = exclusive;
+        Ok(InputPermit { coordinator: Arc::clone(&self.coordinator), exclusive })
+    }
     pub(super) fn current(&self) -> bool {
         self.coordinator
             .state
@@ -87,6 +108,16 @@ impl ReplayPermit {
             .wake
             .wait_timeout_while(state, delay, |state| state.cancelled == self.epoch)
             .is_ok_and(|(state, _)| state.cancelled == self.epoch)
+    }
+}
+
+impl Drop for InputPermit {
+    fn drop(&mut self) {
+        if let Ok(mut state) = self.coordinator.state.lock() {
+            state.typing = state.typing.saturating_sub(1);
+            if self.exclusive { state.modifiers = false; }
+            self.coordinator.wake.notify_all();
+        }
     }
 }
 

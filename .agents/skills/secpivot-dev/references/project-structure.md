@@ -1,3 +1,5 @@
+Auto-Type227–228 development (unverified): syntax.rs is the shared bounded validation/interactive planner; modifiers.rs owns fixed state bits. input.rs adds owned modifier replay and captured Windows character mapping. replay.rs owns shared/exclusive input permits, also used by Windows TCATO. See docs/AUTO-TYPE-MODIFIERS.md; product acceptance is delegated.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised

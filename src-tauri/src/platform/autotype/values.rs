@@ -15,7 +15,16 @@ pub(crate) fn expand_values(
     sequence: &str,
     resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
 ) -> Result<String, AutotypeError> {
-    expand(sequence, resolve, false)
+    expand(sequence, resolve, false, false)
+}
+
+/// Picker source text is literal apart from its existing read-only value
+/// placeholders. Raw modifier/group characters cannot become executable.
+pub(crate) fn expand_literal_values(
+    sequence: &str,
+    resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
+) -> Result<String, AutotypeError> {
+    expand(sequence, resolve, false, true)
 }
 
 /// Entry compilation alone can produce interactive native tokens. Later
@@ -24,13 +33,14 @@ pub(crate) fn expand_values_with_picks(
     sequence: &str,
     resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
 ) -> Result<String, AutotypeError> {
-    expand(sequence, resolve, true)
+    expand(sequence, resolve, true, false)
 }
 
 fn expand(
     sequence: &str,
     mut resolve: impl FnMut(&str) -> Result<Option<String>, AutotypeError>,
     allow_picks: bool,
+    literal_text: bool,
 ) -> Result<String, AutotypeError> {
     if sequence.len() > MAX_EXPANDED_BYTES {
         return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
@@ -44,11 +54,32 @@ fn expand(
             '{' if chars.peek() == Some(&'{') => {
                 chars.next();
                 out.push_str("{{");
+                if chars.peek() == Some(&'}') {
+                    chars.next();
+                    out.push('}');
+                }
+            }
+            '{' if chars.peek() == Some(&'}') => {
+                chars.next();
+                out.push_str("{}");
+                if chars.peek() == Some(&'}') {
+                    chars.next();
+                    out.push('}');
+                }
             }
             '{' => {
-                count += 1;
-                if count > MAX_PLACEHOLDERS {
-                    return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+                // Literal escapes from a prior terminal expansion neither
+                // resolve fields nor consume configured-placeholder budget.
+                let mut lookahead = chars.clone();
+                let literal = lookahead.next().is_some_and(|ch| {
+                    matches!(ch, '^' | '+' | '%' | '~' | '(' | ')' | '{' | '}')
+                        && lookahead.next() == Some('}')
+                });
+                if !literal {
+                    count += 1;
+                    if count > MAX_PLACEHOLDERS {
+                        return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
+                    }
                 }
                 let mut name = Zeroizing::new(String::new());
                 let mut transformed = None;
@@ -82,6 +113,12 @@ fn expand(
                 if !closed {
                     return Err(AutotypeError::UnclosedPlaceholder);
                 }
+                if super::syntax::is_literal_escape(&name) {
+                    out.push('{');
+                    out.push_str(&name);
+                    out.push('}');
+                    continue;
+                }
                 if allow_picks && super::picking::is_internal(&name) {
                     return Err(AutotypeError::Policy(
                         "AUTOTYPE_CHARACTER_SELECTION_INVALID".into(),
@@ -113,7 +150,9 @@ fn expand(
                 if let Some(value) = resolved {
                     let value = Zeroizing::new(value);
                     // Check before allocating the escaped copy.
-                    let extra = value.chars().filter(|ch| matches!(ch, '{' | '}')).count();
+                    let extra = value.chars().map(|ch| {
+                        if matches!(ch, '^' | '+' | '%' | '~' | '(' | ')' | '{' | '}') { 2 } else { 0 }
+                    }).sum::<usize>();
                     if out.len().saturating_add(value.len()).saturating_add(extra)
                         > MAX_EXPANDED_BYTES
                     {
@@ -131,11 +170,19 @@ fn expand(
                 chars.next();
                 out.push_str("}}");
             }
+            '^' | '+' | '%' | '~' | '(' | ')' if literal_text => {
+                out.push('{');
+                out.push(ch);
+                out.push('}');
+            }
             _ => out.push(ch),
         }
         if out.len() > MAX_EXPANDED_BYTES {
             return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
         }
+    }
+    if out.len() > MAX_EXPANDED_BYTES {
+        return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
     }
     Ok(std::mem::take(&mut *out))
 }
