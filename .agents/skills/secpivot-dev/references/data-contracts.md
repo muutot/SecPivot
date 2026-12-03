@@ -1,3 +1,10 @@
+Auto-Type218 development (unverified): AutoTypeSequenceMode/AutoTypeSequenceEdit
+describe local inherit/override drafts. Literal text and UTF-16 insertion helpers
+reject NUL, broken surrogate pairs, invalid selections and output over64KiB UTF-8,
+without resolving any field or executing keys. Fixed catalogs reuse existing
+recipes and bilingual labels. No IPC/settings/KDBX change in this unit;
+see docs/AUTO-TYPE-SEQUENCE-EDITOR.md. Combined acceptance is delegated.
+
 Group-properties216 repair (awaiting affected acceptance): fieldless tagged
 expiry never, Auto-Type sequence inherit and icon default use zero-field Rust
 struct variants. Serde deny_unknown_fields therefore rejects surplus payload

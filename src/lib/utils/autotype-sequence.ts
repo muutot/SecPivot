@@ -1,0 +1,76 @@
+import { ADVANCED_AUTOTYPE_COMMANDS } from "$lib/utils/autotype-commands";
+
+export type AutoTypeSequenceMode = "inherit" | "override";
+export interface AutoTypeSequenceEdit {
+  mode: AutoTypeSequenceMode;
+  sequence: string;
+}
+
+export const MAX_AUTO_TYPE_SEQUENCE_BYTES = 65_536;
+
+/** Validate literal configuration text without resolving fields or executing keys. */
+export function isAutoTypeSequenceLiteral(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > MAX_AUTO_TYPE_SEQUENCE_BYTES) return false;
+  let bytes = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    const unit = value.charCodeAt(index);
+    if (unit === 0) return false;
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      index += 1;
+      bytes += 4;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+      return false;
+    } else {
+      bytes += unit <= 0x7f ? 1 : unit <= 0x7ff ? 2 : 3;
+    }
+    if (bytes > MAX_AUTO_TYPE_SEQUENCE_BYTES) return false;
+  }
+  return true;
+}
+
+/** Replace the textarea's UTF-16 selection literally, preserving scalar boundaries. */
+export function insertAutoTypeSequence(
+  sequence: string,
+  insertion: string,
+  start: number,
+  end: number,
+): { value: string; caret: number } {
+  const splitPair = (index: number): boolean => {
+    const previous = sequence.charCodeAt(index - 1);
+    const next = sequence.charCodeAt(index);
+    return previous >= 0xd800 && previous <= 0xdbff && next >= 0xdc00 && next <= 0xdfff;
+  };
+  if (!isAutoTypeSequenceLiteral(sequence) || !isAutoTypeSequenceLiteral(insertion)
+    || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)
+    || start < 0 || end < start || end > sequence.length || splitPair(start) || splitPair(end)) {
+    throw new Error("AUTOTYPE_SEQUENCE_EDIT_INVALID");
+  }
+  const value = sequence.slice(0, start) + insertion + sequence.slice(end);
+  if (!isAutoTypeSequenceLiteral(value)) throw new Error("AUTOTYPE_SEQUENCE_EDIT_INVALID");
+  return { value, caret: start + insertion.length };
+}
+
+type InsertionCategory = "fields" | "keys" | "function" | "numpad" | "timing";
+function commands(category: InsertionCategory, names: readonly string[]) {
+  return names.map((name) => ({ id: name, category, sequence: `{${name}}` }));
+}
+
+/** Fixed configuration tokens only; never populate this catalog from entry values. */
+export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
+  ...commands("fields", ["TITLE", "USERNAME", "PASSWORD", "URL", "NOTES"]),
+  ...commands("keys", [
+    "TAB", "ENTER", "UP", "DOWN", "LEFT", "RIGHT", "HOME", "END", "PGUP", "PGDN",
+    "INSERT", "DELETE", "SPACE", "BACKSPACE", "BREAK", "CAPSLOCK", "ESC", "WIN",
+    "LWIN", "RWIN", "APPS", "HELP", "NUMLOCK", "PRTSC", "SCROLLLOCK", "CLEAR",
+  ]),
+  ...commands("function", Array.from({ length: 24 }, (_, index) => `F${index + 1}`)),
+  ...commands("numpad", [
+    "ADD", "SUBTRACT", "MULTIPLY", "DIVIDE",
+    ...Array.from({ length: 10 }, (_, index) => `NUMPAD${index}`),
+  ]),
+  ...commands("timing", ["DELAY 1000", "DELAY=200"]),
+] as const;
+
+export const AUTO_TYPE_SEQUENCE_RECIPES = ADVANCED_AUTOTYPE_COMMANDS;

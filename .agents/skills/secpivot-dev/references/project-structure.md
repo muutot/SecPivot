@@ -1,3 +1,9 @@
+Auto-Type218 development (unverified): utils/autotype-sequence.ts owns bounded
+literal validation, UTF-16 selection replacement/caret and fixed insertion/common
+sequence catalogs. It has no vault, field-resolution, clipboard or input API.
+Shared editor and source-owned parent wiring follow in the same batch;
+see docs/AUTO-TYPE-SEQUENCE-EDITOR.md. Combined acceptance is delegated.
+
 Group-properties215 development (unverified): GroupInheritedTags.svelte owns
 readonly local ancestor/tag browsing inside GroupPropertiesDialog's conditional
 inheritedTags section. General links to that section; its main editable draft
