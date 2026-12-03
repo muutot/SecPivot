@@ -61,6 +61,7 @@
     onmeta?: (uuid: string) => void;
     reorderContext?: GroupReorderContext | null;
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
+    onpreviousparent?: (uuid: string, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
     onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
     expansionContext?: GroupExpansionContext | null;
@@ -103,6 +104,7 @@
     onmeta,
     reorderContext = null,
     onreorder,
+    onpreviousparent,
     onduplicate,
     onsort,
     expansionContext = null,
@@ -224,14 +226,20 @@
 
   const DRAG_MIME = "application/x-secpivot-entries";
 
-  const reorderMenuItems: ContextMenuItem[] = $derived(
-    GROUP_REORDER_ACTIONS.map((action) => ({
+  const reorderMenuItems: ContextMenuItem[] = $derived([
+    ...GROUP_REORDER_ACTIONS.map((action) => ({
       id: `reorder-${action.id}`,
       label: t(lang, action.label),
       icon: action.icon,
       disabled: readOnly || !onreorder || !reorderContext?.available.get(group.uuid)?.has(action.id),
     })),
-  );
+    {
+      id: "move-previous-parent",
+      label: t(lang, "groupnode.movePreviousParent"),
+      icon: "undo" as const,
+      disabled: readOnly || !onpreviousparent || !reorderContext?.previousParents.get(group.uuid),
+    },
+  ]);
 
   const sortMenuItems: ContextMenuItem[] = $derived(
     GROUP_SORT_ACTIONS.map((action) => ({
@@ -543,6 +551,25 @@
       void onexpand(uuid, expand, target.expansionSourceRoot);
       return;
     }
+    if (id === "move-previous-parent") {
+      const parent = displayedMenuItems.find((item) => item.id === "rearrange");
+      if (
+        !onpreviousparent ||
+        readOnly ||
+        isBin ||
+        inRecycleBin ||
+        !target.reorderContext ||
+        !target.sourceRoot ||
+        uuid === target.sourceRoot.uuid ||
+        !target.reorderContext.previousParents.get(uuid) ||
+        !parent ||
+        parent.disabled ||
+        !parent.children?.some((item) => item.id === id && !item.disabled && !item.children?.length)
+      )
+        return;
+      onpreviousparent(uuid, target.sourceRoot);
+      return;
+    }
     const movement = resolveGroupReorderAction(id);
     if (movement) {
       const parent = displayedMenuItems.find((item) => item.id === "rearrange");
@@ -580,7 +607,7 @@
       onsort(uuid, scope, target.sourceRoot);
       return;
     }
-    // Only fixed reorder/sort leaves receive guarded nested authorization.
+    // Only fixed previous-parent/reorder/sort leaves receive nested authorization.
     // Existing mutation/property actions must remain enabled top-level leaves.
     if (!displayedMenuItems.some((item) => item.id === id && !item.disabled && !item.children?.length))
       return;
@@ -762,6 +789,7 @@
       {onmeta}
       {reorderContext}
       {onreorder}
+      {onpreviousparent}
       {onduplicate}
       {onsort}
       {expansionContext}

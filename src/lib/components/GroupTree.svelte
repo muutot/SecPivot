@@ -60,6 +60,7 @@
     onautotype?: (uuid: string) => void;
     onmeta?: (uuid: string) => void;
     onreorder?: (uuid: string, movement: GroupReorder, sourceRoot: VaultGroup) => void;
+    onpreviousparent?: (uuid: string, sourceRoot: VaultGroup) => void;
     onduplicate?: (uuid: string) => void;
     onsort?: (uuid: string, scope: GroupSort, sourceRoot: VaultGroup) => void;
     onexpand?: (
@@ -102,6 +103,7 @@
     onautotype,
     onmeta,
     onreorder,
+    onpreviousparent,
     onduplicate,
     onsort,
     onexpand,
@@ -668,6 +670,7 @@
         {onmeta}
         {reorderContext}
         {onreorder}
+        {onpreviousparent}
         {onduplicate}
         {onsort}
         {expansionContext}
