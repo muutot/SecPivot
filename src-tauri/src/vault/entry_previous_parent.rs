@@ -21,7 +21,10 @@ impl VaultSession {
             return Err("条目移动选择为空或处理量超限；未修改任何内容".into());
         }
         let db = self.require_db()?;
-        if db.has_pending_history() || db.num_groups() > MAX_OBJECTS || db.num_entries() > MAX_OBJECTS {
+        if db.has_pending_history()
+            || db.num_groups() > MAX_OBJECTS
+            || db.num_entries() > MAX_OBJECTS
+        {
             return Err("条目移动来源尚未就绪或对象过多；未修改任何内容".into());
         }
         let deadline = Instant::now() + Duration::from_secs(5);

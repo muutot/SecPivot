@@ -86,7 +86,8 @@ export const en: Record<I18nKey, string> = {
   "entryQuickEdit.done": "Updated {count} entries. Save the database to keep the changes.",
   "entryQuickEdit.unchanged": "The selected entries need no changes.",
   "entryQuickEdit.failed": "Could not update entries: {e}",
-  "entryReorder.sortingConfirm": "Entries are automatically sorted. Switch to database order? After switching, choose the move action again.",
+  "entryReorder.sortingConfirm":
+    "Entries are automatically sorted. Switch to database order? After switching, choose the move action again.",
   "entryReorder.sortingDisabled": "Database order is active. Choose the move action again.",
   "entryReorder.done": "Rearranged {count} entries. Save the database to keep the changes.",
   "entryReorder.failed": "Could not rearrange entries: {e}",
@@ -96,9 +97,11 @@ export const en: Record<I18nKey, string> = {
   "entryMoveGroup.move": "Move",
   "entryMoveGroup.noTargets": "No available target groups.",
   "entryMoveGroup.noMatches": "No matching groups.",
-  "entryMoveGroup.moreMatches": "Showing the first 100 matches. Narrow the search to find another group.",
+  "entryMoveGroup.moreMatches":
+    "Showing the first 100 matches. Narrow the search to find another group.",
   "entryMoveGroup.unnamed": "Unnamed group",
-  "entryMoveGroup.targetsUnavailable": "The complete target list could not be prepared. No entries were moved.",
+  "entryMoveGroup.targetsUnavailable":
+    "The complete target list could not be prepared. No entries were moved.",
   "entryTags.menu": "Tags",
   "entryTags.add": "Add tag",
   "entryTags.remove": "Remove tag",

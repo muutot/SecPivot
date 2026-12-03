@@ -31,7 +31,10 @@ impl VaultSession {
             return Err("条目排序选择为空或处理量超限；未修改任何内容".into());
         }
         let db = self.require_db()?;
-        if db.has_pending_history() || db.num_groups() > MAX_OBJECTS || db.num_entries() > MAX_OBJECTS {
+        if db.has_pending_history()
+            || db.num_groups() > MAX_OBJECTS
+            || db.num_entries() > MAX_OBJECTS
+        {
             return Err("条目排序来源尚未就绪或对象过多；未修改任何内容".into());
         }
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -46,8 +49,11 @@ impl VaultSession {
         let mut in_bin = HashSet::new();
         let mut pending = vec![(root, None, false)];
         while let Some((id, parent, inherited_bin)) = pending.pop() {
-            if id.uuid().is_nil() || !groups.insert(id) || groups.len() > MAX_OBJECTS
-                || Instant::now() >= deadline {
+            if id.uuid().is_nil()
+                || !groups.insert(id)
+                || groups.len() > MAX_OBJECTS
+                || Instant::now() >= deadline
+            {
                 return Err("条目排序层级无效或分析超限；未修改任何内容".into());
             }
             let group = db.group(id).ok_or("条目排序分组不存在")?;
@@ -55,10 +61,15 @@ impl VaultSession {
                 return Err("条目排序父子关系无效；未修改任何内容".into());
             }
             let recycled = inherited_bin || bin == Some(id);
-            if recycled { in_bin.insert(id); }
+            if recycled {
+                in_bin.insert(id);
+            }
             for entry_id in group.entry_ids() {
-                if entry_id.uuid().is_nil() || entries.len() >= MAX_OBJECTS
-                    || entries.insert(entry_id, id).is_some() || Instant::now() >= deadline {
+                if entry_id.uuid().is_nil()
+                    || entries.len() >= MAX_OBJECTS
+                    || entries.insert(entry_id, id).is_some()
+                    || Instant::now() >= deadline
+                {
                     return Err("条目排序成员无效或分析超限；未修改任何内容".into());
                 }
                 if db.entry(entry_id).ok_or("条目排序成员不存在")?.parent_id() != id {
@@ -82,7 +93,9 @@ impl VaultSession {
                 return Err("条目排序来源无效或分析超时；未修改任何内容".into());
             }
             let id = parse_entry_id(uuid)?;
-            if !selected.insert(id) { continue; }
+            if !selected.insert(id) {
+                continue;
+            }
             let source_parent = *entries.get(&id).ok_or("条目排序来源不存在")?;
             if in_bin.contains(&source_parent) {
                 return Err("请使用删除或恢复操作处理回收站条目".into());
@@ -93,25 +106,39 @@ impl VaultSession {
             parent = Some(source_parent);
         }
         let parent = parent.ok_or("条目排序选择为空")?;
-        let before = db.group(parent).ok_or("条目排序分组不存在")?.entry_ids().collect::<Vec<_>>();
-        let positions = before.iter().enumerate().filter_map(|(position, id)| {
-            selected.contains(id).then_some(position)
-        }).collect::<Vec<_>>();
+        let before = db
+            .group(parent)
+            .ok_or("条目排序分组不存在")?
+            .entry_ids()
+            .collect::<Vec<_>>();
+        let positions = before
+            .iter()
+            .enumerate()
+            .filter_map(|(position, id)| selected.contains(id).then_some(position))
+            .collect::<Vec<_>>();
         if positions.len() != selected.len() || positions.is_empty() {
             return Err("条目排序成员无效；未修改任何内容".into());
         }
         let mut order = before.clone();
         match movement {
             EntryReorder::Up if positions[0] > 0 => {
-                for position in &positions { order.swap(*position, *position - 1); }
+                for position in &positions {
+                    order.swap(*position, *position - 1);
+                }
             }
             EntryReorder::Down if positions[positions.len() - 1] + 1 < order.len() => {
-                for position in positions.iter().rev() { order.swap(*position, *position + 1); }
+                for position in positions.iter().rev() {
+                    order.swap(*position, *position + 1);
+                }
             }
             EntryReorder::Top | EntryReorder::Bottom => {
                 let top = matches!(movement, EntryReorder::Top);
-                order = before.iter().filter(|id| selected.contains(*id) == top)
-                    .chain(before.iter().filter(|id| selected.contains(*id) != top)).copied().collect();
+                order = before
+                    .iter()
+                    .filter(|id| selected.contains(*id) == top)
+                    .chain(before.iter().filter(|id| selected.contains(*id) != top))
+                    .copied()
+                    .collect();
             }
             EntryReorder::Up | EntryReorder::Down => {}
         }
@@ -119,14 +146,24 @@ impl VaultSession {
             return Err("条目排序分析超时；未修改任何内容".into());
         }
         if order == before {
-            return Ok(EntryQuickEditResult { changed: 0, state: self.snapshot_without_icons()? });
+            return Ok(EntryQuickEditResult {
+                changed: 0,
+                state: self.snapshot_without_icons()?,
+            });
         }
         let mut candidate = db.clone();
-        candidate.group_mut(parent).ok_or("条目排序分组不存在")?
-            .reorder_entries(&order).map_err(|_| "条目排序成员无效；未修改任何内容")?;
+        candidate
+            .group_mut(parent)
+            .ok_or("条目排序分组不存在")?
+            .reorder_entries(&order)
+            .map_err(|_| "条目排序成员无效；未修改任何内容")?;
         let now = Times::now();
         for id in selected.iter().copied() {
-            candidate.entry_mut(id).ok_or("条目排序来源不存在")?.times.location_changed = Some(now);
+            candidate
+                .entry_mut(id)
+                .ok_or("条目排序来源不存在")?
+                .times
+                .location_changed = Some(now);
         }
         Ok(EntryQuickEditResult {
             changed: selected.len(),

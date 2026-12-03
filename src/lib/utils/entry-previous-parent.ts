@@ -20,7 +20,9 @@ const validUuid = (value: unknown): value is string =>
   typeof value === "string" && UUID.test(value) && value !== NIL_UUID;
 
 /** Copy only bounded current-entry ownership metadata, never field values. */
-export function buildEntryPreviousParentContext(root: VaultGroup): EntryPreviousParentContext | null {
+export function buildEntryPreviousParentContext(
+  root: VaultGroup,
+): EntryPreviousParentContext | null {
   const tree = buildGroupPreviousParentContext(root);
   if (!tree) return null;
   const entries = new Map<string, { groupUuid: string; previousParentUuid: string | null }>();
@@ -38,16 +40,24 @@ export function buildEntryPreviousParentContext(root: VaultGroup): EntryPrevious
     for (let position = 0; position < group.entries.length; position += 1) {
       if (!(position in group.entries) || entries.size >= 100_000) return null;
       const entry = group.entries[position];
-      if (!entry || !validUuid(entry.uuid) || semanticEntries.has(entry.uuid.toLowerCase())
-        || entry.groupUuid !== group.uuid) return null;
+      if (
+        !entry ||
+        !validUuid(entry.uuid) ||
+        semanticEntries.has(entry.uuid.toLowerCase()) ||
+        entry.groupUuid !== group.uuid
+      )
+        return null;
       semanticEntries.add(entry.uuid.toLowerCase());
       const previous = entry.previousParentUuid;
       const previousParentUuid = typeof previous === "string" ? previous : null;
       entries.set(entry.uuid, { groupUuid: group.uuid, previousParentUuid });
-      if (previousParentUuid && previousParentUuid !== group.uuid
-        && tree.ranges.has(previousParentUuid)
-        && !tree.recycleBinUuids.has(group.uuid)
-        && !tree.recycleBinUuids.has(previousParentUuid)) {
+      if (
+        previousParentUuid &&
+        previousParentUuid !== group.uuid &&
+        tree.ranges.has(previousParentUuid) &&
+        !tree.recycleBinUuids.has(group.uuid) &&
+        !tree.recycleBinUuids.has(previousParentUuid)
+      ) {
         available.set(entry.uuid, {
           uuid: entry.uuid,
           sourceGroupUuid: group.uuid,
@@ -65,8 +75,14 @@ export function planEntriesPreviousParent(
   uuids: readonly string[],
   context: EntryPreviousParentContext | null = buildEntryPreviousParentContext(root),
 ): EntryPreviousParentMove[] | null {
-  if (!context || context.root !== root || !Array.isArray(uuids)
-    || !uuids.length || uuids.length > 10_000) return null;
+  if (
+    !context ||
+    context.root !== root ||
+    !Array.isArray(uuids) ||
+    !uuids.length ||
+    uuids.length > 10_000
+  )
+    return null;
   const seen = new Set<string>();
   const moves: EntryPreviousParentMove[] = [];
   for (const uuid of uuids) {

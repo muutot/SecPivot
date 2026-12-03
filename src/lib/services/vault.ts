@@ -117,8 +117,15 @@ import {
   buildGroupPreviousParentContext,
   planGroupPreviousParent,
 } from "$lib/utils/group-previous-parent";
-import { buildEntryPreviousParentContext, planEntriesPreviousParent } from "$lib/utils/entry-previous-parent";
-import { buildEntryReorderContext, planEntriesReorder, ENTRY_REORDER_MOVEMENTS } from "$lib/utils/entry-reorder";
+import {
+  buildEntryPreviousParentContext,
+  planEntriesPreviousParent,
+} from "$lib/utils/entry-previous-parent";
+import {
+  buildEntryReorderContext,
+  planEntriesReorder,
+  ENTRY_REORDER_MOVEMENTS,
+} from "$lib/utils/entry-reorder";
 import { planEntriesMoveToGroup } from "$lib/utils/entry-move-group";
 import {
   collectGroups as collectAllGroups,
@@ -418,13 +425,21 @@ interface VaultStore {
     whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   reorderEntries: (
-    uuids: readonly string[], movement: EntryReorder, revision: number, whenCurrent?: () => boolean,
+    uuids: readonly string[],
+    movement: EntryReorder,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   moveEntriesToGroup: (
-    uuids: readonly string[], groupUuid: string, revision: number, whenCurrent?: () => boolean,
+    uuids: readonly string[],
+    groupUuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   moveEntriesPreviousParent: (
-    uuids: readonly string[], revision: number, whenCurrent?: () => boolean,
+    uuids: readonly string[],
+    revision: number,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   duplicateGroup: (
     uuid: string,
@@ -3166,9 +3181,15 @@ export const vault: VaultStore = {
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (!isTauriRuntime() || isMobile()) throw new Error("ENTRY_REORDER_UNAVAILABLE");
-    if (!Array.isArray(uuids) || !uuids.length || uuids.length > 10_000
-      || !ENTRY_REORDER_MOVEMENTS.includes(movement) || !Number.isSafeInteger(revision)
-      || revision < 0 || !Number.isSafeInteger(revision + 1))
+    if (
+      !Array.isArray(uuids) ||
+      !uuids.length ||
+      uuids.length > 10_000 ||
+      !ENTRY_REORDER_MOVEMENTS.includes(movement) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !Number.isSafeInteger(revision + 1)
+    )
       throw new Error("ENTRY_REORDER_CANCELLED");
     const selected = [...uuids];
     const sessionId = captureSessionId();
@@ -3176,17 +3197,23 @@ export const vault: VaultStore = {
     const topology = topologyRevision;
     const original = get(state);
     const root = original?.root;
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology && activeSessionId === sessionId
-      && get(state) === original && original?.root === root
-      && original?.revision === revision && original?.readOnly === false
-      && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      original?.root === root &&
+      original?.revision === revision &&
+      original?.readOnly === false &&
+      (!whenCurrent || whenCurrent());
     if (!original || !root || !admitted()) throw new Error("ENTRY_REORDER_CANCELLED");
     const context = buildEntryReorderContext(root);
     const plan = planEntriesReorder(root, selected, movement, context);
     if (!context || !plan) throw new Error("ENTRY_REORDER_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("ENTRY_REORDER_CANCELLED");
@@ -3198,33 +3225,51 @@ export const vault: VaultStore = {
       { uuids: [...plan.selected], movement, expectedRevision: revision, token: origin.token },
       sessionId,
     );
-    if (!admitted() || !result || result.changed !== plan.changed || !result.state
-      || result.state.readOnly !== false
-      || result.state.revision !== revision + (plan.changed ? 1 : 0)
-      || (plan.changed ? result.state.dirty !== true : result.state.dirty !== original.dirty))
+    if (
+      !admitted() ||
+      !result ||
+      result.changed !== plan.changed ||
+      !result.state ||
+      result.state.readOnly !== false ||
+      result.state.revision !== revision + (plan.changed ? 1 : 0) ||
+      (plan.changed ? result.state.dirty !== true : result.state.dirty !== original.dirty)
+    )
       throw new Error("ENTRY_REORDER_CANCELLED");
     const returned = buildEntryReorderContext(result.state.root);
-    if (!returned || returned.entries.size !== context.entries.size
-      || returned.groups.size !== context.groups.size)
+    if (
+      !returned ||
+      returned.entries.size !== context.entries.size ||
+      returned.groups.size !== context.groups.size
+    )
       throw new Error("ENTRY_REORDER_CANCELLED");
     for (const [uuid, group] of context.groups) {
       const after = returned.groups.get(uuid);
       const expected = uuid === plan.parentUuid ? plan.order : group.entryUuids;
-      if (!after || after.parentUuid !== group.parentUuid || after.recycled !== group.recycled
-        || after.childUuids.length !== group.childUuids.length
-        || after.childUuids.some((child, position) => child !== group.childUuids[position])
-        || after.entryUuids.length !== expected.length
-        || after.entryUuids.some((entry, position) => entry !== expected[position]))
+      if (
+        !after ||
+        after.parentUuid !== group.parentUuid ||
+        after.recycled !== group.recycled ||
+        after.childUuids.length !== group.childUuids.length ||
+        after.childUuids.some((child, position) => child !== group.childUuids[position]) ||
+        after.entryUuids.length !== expected.length ||
+        after.entryUuids.some((entry, position) => entry !== expected[position])
+      )
         throw new Error("ENTRY_REORDER_CANCELLED");
     }
     for (const [uuid, entry] of context.entries) {
       const after = returned.entries.get(uuid);
-      if (!after || after.groupUuid !== entry.groupUuid
-        || after.previousParentUuid !== entry.previousParentUuid)
+      if (
+        !after ||
+        after.groupUuid !== entry.groupUuid ||
+        after.previousParentUuid !== entry.previousParentUuid
+      )
         throw new Error("ENTRY_REORDER_CANCELLED");
     }
     if (!admitted()) throw new Error("ENTRY_REORDER_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async moveEntriesToGroup(
@@ -3234,9 +3279,17 @@ export const vault: VaultStore = {
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (!isTauriRuntime() || isMobile()) throw new Error("ENTRY_MOVE_GROUP_UNAVAILABLE");
-    if (!Array.isArray(uuids) || !uuids.length || uuids.length > 10_000
-      || (typeof groupUuid !== "string" || !groupUuid || groupUuid.length > 36) || !Number.isSafeInteger(revision)
-      || revision < 0 || !Number.isSafeInteger(revision + 1))
+    if (
+      !Array.isArray(uuids) ||
+      !uuids.length ||
+      uuids.length > 10_000 ||
+      typeof groupUuid !== "string" ||
+      !groupUuid ||
+      groupUuid.length > 36 ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !Number.isSafeInteger(revision + 1)
+    )
       throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
     const selected = [...uuids];
     const sessionId = captureSessionId();
@@ -3244,21 +3297,27 @@ export const vault: VaultStore = {
     const topology = topologyRevision;
     const original = get(state);
     const root = original?.root;
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology && activeSessionId === sessionId
-      && get(state) === original && original?.root === root
-      && original?.revision === revision && original?.readOnly === false
-      && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      original?.root === root &&
+      original?.revision === revision &&
+      original?.readOnly === false &&
+      (!whenCurrent || whenCurrent());
     if (!original || !root || !admitted()) throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
     const context = buildEntryReorderContext(root);
     const plan = planEntriesMoveToGroup(root, selected, groupUuid, context);
     const beforeGroups = buildGroupPreviousParentContext(root);
     if (!context || !plan || !beforeGroups) throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
-    const groupPreviousParents = new Map(beforeGroups.groups.map((group) =>
-      [group.uuid, group.previousParentUuid ?? null] as const,
-    ));
+    const groupPreviousParents = new Map(
+      beforeGroups.groups.map((group) => [group.uuid, group.previousParentUuid ?? null] as const),
+    );
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
@@ -3270,24 +3329,37 @@ export const vault: VaultStore = {
       { uuids: [...plan.selected], groupUuid, expectedRevision: revision, token: origin.token },
       sessionId,
     );
-    if (!admitted() || !result || result.changed !== plan.changed || !result.state
-      || result.state.readOnly !== false
-      || result.state.revision !== revision + (plan.changed ? 1 : 0)
-      || (plan.changed ? result.state.dirty !== true : result.state.dirty !== original.dirty))
+    if (
+      !admitted() ||
+      !result ||
+      result.changed !== plan.changed ||
+      !result.state ||
+      result.state.readOnly !== false ||
+      result.state.revision !== revision + (plan.changed ? 1 : 0) ||
+      (plan.changed ? result.state.dirty !== true : result.state.dirty !== original.dirty)
+    )
       throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
     const returned = buildEntryReorderContext(result.state.root);
     const afterGroups = buildGroupPreviousParentContext(result.state.root);
-    if (!returned || !afterGroups || returned.entries.size !== context.entries.size
-      || returned.groups.size !== context.groups.size)
+    if (
+      !returned ||
+      !afterGroups ||
+      returned.entries.size !== context.entries.size ||
+      returned.groups.size !== context.groups.size
+    )
       throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
     for (const [uuid, group] of context.groups) {
       const after = returned.groups.get(uuid);
       const expected = plan.orders.get(uuid) ?? group.entryUuids;
-      if (!after || after.parentUuid !== group.parentUuid || after.recycled !== group.recycled
-        || after.childUuids.length !== group.childUuids.length
-        || after.childUuids.some((child, position) => child !== group.childUuids[position])
-        || after.entryUuids.length !== expected.length
-        || after.entryUuids.some((entry, position) => entry !== expected[position]))
+      if (
+        !after ||
+        after.parentUuid !== group.parentUuid ||
+        after.recycled !== group.recycled ||
+        after.childUuids.length !== group.childUuids.length ||
+        after.childUuids.some((child, position) => child !== group.childUuids[position]) ||
+        after.entryUuids.length !== expected.length ||
+        after.entryUuids.some((entry, position) => entry !== expected[position])
+      )
         throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
     }
     for (const [uuid, previous] of groupPreviousParents) {
@@ -3299,12 +3371,18 @@ export const vault: VaultStore = {
     for (const [uuid, entry] of context.entries) {
       const after = returned.entries.get(uuid);
       const move = moves.get(uuid);
-      if (!after || after.groupUuid !== (move?.parentUuid ?? entry.groupUuid)
-        || after.previousParentUuid !== (move?.sourceGroupUuid ?? entry.previousParentUuid))
+      if (
+        !after ||
+        after.groupUuid !== (move?.parentUuid ?? entry.groupUuid) ||
+        after.previousParentUuid !== (move?.sourceGroupUuid ?? entry.previousParentUuid)
+      )
         throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
     }
     if (!admitted()) throw new Error("ENTRY_MOVE_GROUP_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async moveEntriesPreviousParent(
@@ -3313,24 +3391,35 @@ export const vault: VaultStore = {
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (!isTauriRuntime() || isMobile()) throw new Error("ENTRY_PREVIOUS_PARENT_UNAVAILABLE");
-    if (!Array.isArray(uuids) || !uuids.length || uuids.length > 10_000
-      || !Number.isSafeInteger(revision) || revision < 0 || !Number.isSafeInteger(revision + 1))
+    if (
+      !Array.isArray(uuids) ||
+      !uuids.length ||
+      uuids.length > 10_000 ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !Number.isSafeInteger(revision + 1)
+    )
       throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
     const selected = [...uuids];
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const topology = topologyRevision;
     const original = get(state);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology && activeSessionId === sessionId
-      && get(state) === original && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      (!whenCurrent || whenCurrent());
     if (!original || original.readOnly !== false || original.revision !== revision || !admitted())
       throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
     const context = buildEntryPreviousParentContext(original.root);
     const plan = planEntriesPreviousParent(original.root, selected, context);
     if (!plan) throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !offer || offer.revision !== revision)
       throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
@@ -3342,23 +3431,39 @@ export const vault: VaultStore = {
       { uuids: plan.map((move) => move.uuid), expectedRevision: revision, token: origin.token },
       sessionId,
     );
-    if (!admitted() || !result || result.changed !== plan.length || !result.state
-      || result.state.readOnly !== false || result.state.revision !== revision + 1)
+    if (
+      !admitted() ||
+      !result ||
+      result.changed !== plan.length ||
+      !result.state ||
+      result.state.readOnly !== false ||
+      result.state.revision !== revision + 1
+    )
       throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
     const returned = buildEntryPreviousParentContext(result.state.root);
-    if (!returned || !context || returned.entries.size !== context.entries.size
-      || returned.groupUuids.size !== context.groupUuids.size
-      || [...context.groupUuids].some((uuid) => !returned.groupUuids.has(uuid)))
+    if (
+      !returned ||
+      !context ||
+      returned.entries.size !== context.entries.size ||
+      returned.groupUuids.size !== context.groupUuids.size ||
+      [...context.groupUuids].some((uuid) => !returned.groupUuids.has(uuid))
+    )
       throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
     const moves = new Map(plan.map((move) => [move.uuid, move]));
     for (const [uuid, entry] of context.entries) {
       const moved = returned.entries.get(uuid);
       const move = moves.get(uuid);
-      if (!moved || moved.groupUuid !== (move?.parentUuid ?? entry.groupUuid)
-        || moved.previousParentUuid !== (move?.sourceGroupUuid ?? entry.previousParentUuid))
+      if (
+        !moved ||
+        moved.groupUuid !== (move?.parentUuid ?? entry.groupUuid) ||
+        moved.previousParentUuid !== (move?.sourceGroupUuid ?? entry.previousParentUuid)
+      )
         throw new Error("ENTRY_PREVIOUS_PARENT_CANCELLED");
     }
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async duplicateGroup(

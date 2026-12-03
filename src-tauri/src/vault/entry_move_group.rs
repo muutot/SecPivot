@@ -22,7 +22,10 @@ impl VaultSession {
             return Err("条目移动选择为空或处理量超限；未修改任何内容".into());
         }
         let db = self.require_db()?;
-        if db.has_pending_history() || db.num_groups() > MAX_OBJECTS || db.num_entries() > MAX_OBJECTS {
+        if db.has_pending_history()
+            || db.num_groups() > MAX_OBJECTS
+            || db.num_entries() > MAX_OBJECTS
+        {
             return Err("条目移动来源尚未就绪或对象过多；未修改任何内容".into());
         }
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -37,8 +40,11 @@ impl VaultSession {
         let mut in_bin = HashSet::new();
         let mut pending = vec![(root, None, false)];
         while let Some((id, parent, inherited_bin)) = pending.pop() {
-            if id.uuid().is_nil() || !groups.insert(id) || groups.len() > MAX_OBJECTS
-                || Instant::now() >= deadline {
+            if id.uuid().is_nil()
+                || !groups.insert(id)
+                || groups.len() > MAX_OBJECTS
+                || Instant::now() >= deadline
+            {
                 return Err("条目移动层级无效或分析超限；未修改任何内容".into());
             }
             let group = db.group(id).ok_or("条目移动分组不存在")?;
@@ -46,10 +52,15 @@ impl VaultSession {
                 return Err("条目移动父子关系无效；未修改任何内容".into());
             }
             let recycled = inherited_bin || bin == Some(id);
-            if recycled { in_bin.insert(id); }
+            if recycled {
+                in_bin.insert(id);
+            }
             for entry_id in group.entry_ids() {
-                if entry_id.uuid().is_nil() || entries.len() >= MAX_OBJECTS
-                    || entries.insert(entry_id, id).is_some() || Instant::now() >= deadline {
+                if entry_id.uuid().is_nil()
+                    || entries.len() >= MAX_OBJECTS
+                    || entries.insert(entry_id, id).is_some()
+                    || Instant::now() >= deadline
+                {
                     return Err("条目移动成员无效或分析超限；未修改任何内容".into());
                 }
                 if db.entry(entry_id).ok_or("条目移动成员不存在")?.parent_id() != id {

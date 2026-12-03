@@ -20,9 +20,7 @@
   let { groups, locale, busy = false, error = "", onmove, onclose }: Props = $props();
   // Only admitted group metadata is captured; later publications cannot add
   // targets to this invocation or change the labels the user chose from.
-  const initialGroups = untrack(() =>
-    groups.map(({ uuid, name, path }) => ({ uuid, name, path })),
-  );
+  const initialGroups = untrack(() => groups.map(({ uuid, name, path }) => ({ uuid, name, path })));
   const fieldId = $props.id();
   let search = $state("");
   let selectedUuid = $state("");

@@ -75,7 +75,8 @@ export const zhCN = {
   "entryQuickEdit.done": "已修改 {count} 个条目；请保存数据库以保留修改。",
   "entryQuickEdit.unchanged": "所选条目无需变更。",
   "entryQuickEdit.failed": "条目修改失败：{e}",
-  "entryReorder.sortingConfirm": "条目正在自动排序。是否切换到数据库顺序？切换后请再次选择移动操作。",
+  "entryReorder.sortingConfirm":
+    "条目正在自动排序。是否切换到数据库顺序？切换后请再次选择移动操作。",
   "entryReorder.sortingDisabled": "已切换到数据库顺序，请再次选择移动操作。",
   "entryReorder.done": "已调整 {count} 个条目的顺序，请保存数据库以保留更改。",
   "entryReorder.failed": "无法调整条目顺序：{e}",

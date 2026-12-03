@@ -8,12 +8,15 @@ import { buildGroupPreviousParentContext } from "$lib/utils/group-previous-paren
 export const ENTRY_REORDER_MOVEMENTS = ["top", "up", "down", "bottom"] as const;
 
 export interface EntryReorderContext extends EntryPreviousParentContext {
-  groups: ReadonlyMap<string, {
-    parentUuid: string | null;
-    childUuids: readonly string[];
-    entryUuids: readonly string[];
-    recycled: boolean;
-  }>;
+  groups: ReadonlyMap<
+    string,
+    {
+      parentUuid: string | null;
+      childUuids: readonly string[];
+      entryUuids: readonly string[];
+      recycled: boolean;
+    }
+  >;
 }
 
 export interface EntryReorderPlan {
@@ -32,12 +35,15 @@ export function buildEntryReorderContext(
   if (!membership || membership.root !== root) return null;
   const tree = buildGroupPreviousParentContext(root);
   if (!tree || tree.groups.length !== membership.groupUuids.size) return null;
-  const groups = new Map<string, {
-    parentUuid: string | null;
-    childUuids: string[];
-    entryUuids: string[];
-    recycled: boolean;
-  }>();
+  const groups = new Map<
+    string,
+    {
+      parentUuid: string | null;
+      childUuids: string[];
+      entryUuids: string[];
+      recycled: boolean;
+    }
+  >();
   for (const group of tree.groups) {
     if (!membership.groupUuids.has(group.uuid)) return null;
     groups.set(group.uuid, {
@@ -61,15 +67,26 @@ export function planEntriesReorder(
   movement: EntryReorder,
   context: EntryReorderContext | null = buildEntryReorderContext(root),
 ): EntryReorderPlan | null {
-  if (!context || context.root !== root || !ENTRY_REORDER_MOVEMENTS.includes(movement)
-    || !Array.isArray(uuids) || !uuids.length || uuids.length > 10_000) return null;
+  if (
+    !context ||
+    context.root !== root ||
+    !ENTRY_REORDER_MOVEMENTS.includes(movement) ||
+    !Array.isArray(uuids) ||
+    !uuids.length ||
+    uuids.length > 10_000
+  )
+    return null;
   const selected = new Set<string>();
   let parentUuid: string | null = null;
   for (const uuid of uuids) {
     if (typeof uuid !== "string") return null;
     const owner = context.entries.get(uuid)?.groupUuid;
-    if (!owner || context.groups.get(owner)?.recycled !== false
-      || (parentUuid !== null && parentUuid !== owner)) return null;
+    if (
+      !owner ||
+      context.groups.get(owner)?.recycled !== false ||
+      (parentUuid !== null && parentUuid !== owner)
+    )
+      return null;
     parentUuid = owner;
     selected.add(uuid);
   }
@@ -78,7 +95,10 @@ export function planEntriesReorder(
   const positions: number[] = [];
   const sourceSelection: string[] = [];
   before.forEach((uuid, position) => {
-    if (selected.has(uuid)) { positions.push(position); sourceSelection.push(uuid); }
+    if (selected.has(uuid)) {
+      positions.push(position);
+      sourceSelection.push(uuid);
+    }
   });
   if (!positions.length || positions.length !== selected.size) return null;
   let order = [...before];
@@ -93,11 +113,16 @@ export function planEntriesReorder(
     }
   } else if (movement === "top" || movement === "bottom") {
     const top = movement === "top";
-    order = [...before.filter((uuid) => selected.has(uuid) === top),
-      ...before.filter((uuid) => selected.has(uuid) !== top)];
+    order = [
+      ...before.filter((uuid) => selected.has(uuid) === top),
+      ...before.filter((uuid) => selected.has(uuid) !== top),
+    ];
   }
   return {
-    parentUuid, selected: sourceSelection, before, order,
+    parentUuid,
+    selected: sourceSelection,
+    before,
+    order,
     changed: order.some((uuid, position) => uuid !== before[position]) ? selected.size : 0,
   };
 }
@@ -107,7 +132,9 @@ export function availableEntryReorders(
   uuids: readonly string[],
   context: EntryReorderContext | null = buildEntryReorderContext(root),
 ): ReadonlySet<EntryReorder> {
-  return new Set(ENTRY_REORDER_MOVEMENTS.filter((movement) =>
-    (planEntriesReorder(root, uuids, movement, context)?.changed ?? 0) > 0,
-  ));
+  return new Set(
+    ENTRY_REORDER_MOVEMENTS.filter(
+      (movement) => (planEntriesReorder(root, uuids, movement, context)?.changed ?? 0) > 0,
+    ),
+  );
 }

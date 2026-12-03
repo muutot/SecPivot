@@ -326,5 +326,4 @@ Only its zero-context patch section and provenance record change; all other
 entry-accessor changes are outside this repair. Product continuation remains
 the sole verifier's responsibility; this repair is not a passing full gate.
 
-
 Development265 extends only the already patched group.rs with raw parent_id and bounded exact-permutation reorder_entries. It validates complete entry membership and raw ownership before replacing the ordered identity set, without touching entry contents/history/provenance/timestamps/resources. Native first-party planning and candidate publication remain required. Only the reviewed group.rs patch section/hash changes; static reverse reconstruction matches its upstream SHA. Dependency/formatting/native/KDBX/official acceptance is delegated and pending; see docs/ENTRY-REARRANGE.md.

@@ -423,8 +423,10 @@
   });
   $effect(() => {
     const draft = entryMoveGroupDraft;
-    if (draft && (!entryTagOwnerCurrent(draft)
-      || (!draft.status.busy && !entryMoveGroupTargetCurrent(draft)))) {
+    if (
+      draft &&
+      (!entryTagOwnerCurrent(draft) || (!draft.status.busy && !entryMoveGroupTargetCurrent(draft)))
+    ) {
       entryMoveGroupDraft = null;
     }
   });
@@ -1823,16 +1825,8 @@
     );
   }
 
-  function handleGroupExport(
-    uuid: string,
-    format: "xml" | "kdbx",
-    sourceRoot: VaultGroup,
-  ): void {
-    if (
-      (format !== "xml" && format !== "kdbx") ||
-      isCommandSurfaceOpen() ||
-      isFileReloadBlocked()
-    )
+  function handleGroupExport(uuid: string, format: "xml" | "kdbx", sourceRoot: VaultGroup): void {
+    if ((format !== "xml" && format !== "kdbx") || isCommandSurfaceOpen() || isFileReloadBlocked())
       return;
     const source = { uuid, root: sourceRoot };
     if (!groupExportSourceCurrent(source)) return;
@@ -2738,27 +2732,52 @@
     const root = currentVault?.root;
     const entryUuid = selection.selectedEntry?.uuid;
     const revision = currentVault?.revision;
-    if (!view || !source || !root || !entryUuid || revision === undefined
-      || !Number.isSafeInteger(revision) || revision < 0
-      || !planEntryParentNavigation(root, entryUuid, entryParentNavigationContext)) return null;
+    if (
+      !view ||
+      !source ||
+      !root ||
+      !entryUuid ||
+      revision === undefined ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !planEntryParentNavigation(root, entryUuid, entryParentNavigationContext)
+    )
+      return null;
     return {
-      view, epoch: vault.getSessionEpoch(view.sessionId), revision, root, entryUuid,
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      revision,
+      root,
+      entryUuid,
       sourceCurrent: () => vault.get() === source && currentVault?.root === root,
     };
   }
 
   function entryParentNavigationCurrent(target: EntryParentNavigationTarget | null): boolean {
-    return !!target && !entryLocateDisposed && sessionView.isCurrent(target.view)
-      && vault.getSessionEpoch(target.view.sessionId) === target.epoch
-      && currentVault?.root === target.root && currentVault?.revision === target.revision
-      && target.sourceCurrent() && selection.selectedEntry?.uuid === target.entryUuid
-      && !busy && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !!target &&
+      !entryLocateDisposed &&
+      sessionView.isCurrent(target.view) &&
+      vault.getSessionEpoch(target.view.sessionId) === target.epoch &&
+      currentVault?.root === target.root &&
+      currentVault?.revision === target.revision &&
+      target.sourceCurrent() &&
+      selection.selectedEntry?.uuid === target.entryUuid &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   /** Menu, Ctrl+G and tree button share one captured navigation owner. */
   function locateEntryParentInTree(target: EntryParentNavigationTarget): void {
     if (!entryParentNavigationCurrent(target) || isCommandSurfaceOpen()) return;
-    const plan = planEntryParentNavigation(target.root, target.entryUuid, entryParentNavigationContext);
+    const plan = planEntryParentNavigation(
+      target.root,
+      target.entryUuid,
+      entryParentNavigationContext,
+    );
     if (!plan) return;
     const request = ++entryLocateRequest;
     const query = search;
@@ -2769,10 +2788,17 @@
     // A fresh null-to-ID transition also reveals after repeated full collapse.
     revealGroupUuid = null;
     requestAnimationFrame(() => {
-      if (request !== entryLocateRequest || !entryParentNavigationCurrent(target)
-        || selectedGroup !== plan.selectedGroupUuid || browseGroup !== plan.groupUuid
-        || search !== query || advancedQuery !== advanced || tagView !== null
-        || isCommandSurfaceOpen()) return;
+      if (
+        request !== entryLocateRequest ||
+        !entryParentNavigationCurrent(target) ||
+        selectedGroup !== plan.selectedGroupUuid ||
+        browseGroup !== plan.groupUuid ||
+        search !== query ||
+        advancedQuery !== advanced ||
+        tagView !== null ||
+        isCommandSurfaceOpen()
+      )
+        return;
       revealGroupUuid = plan.groupUuid;
     });
     flash(t(settings.general.language, "page.locatedGroup"));
@@ -3365,16 +3391,28 @@
   }
 
   function entryPreviousParentPlan(target: EntryPreviousParentTarget) {
-    if (!target.sourceRoot || !target.sourceCurrent() || !entryTagTargetCurrent(target)
-      || currentVault?.root !== target.sourceRoot) return null;
+    if (
+      !target.sourceRoot ||
+      !target.sourceCurrent() ||
+      !entryTagTargetCurrent(target) ||
+      currentVault?.root !== target.sourceRoot
+    )
+      return null;
     return planEntriesPreviousParent(target.sourceRoot, target.uuids, entryPreviousParentContext);
   }
 
   function entryMoveGroupTargetCurrent(target: EntryPreviousParentTarget): boolean {
-    return !entryPreviousParentDisposed && !!target.sourceRoot && target.sourceCurrent()
-      && entryTagTargetCurrent(target) && currentVault?.root === target.sourceRoot
-      && currentVault?.readOnly === false && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !entryPreviousParentDisposed &&
+      !!target.sourceRoot &&
+      target.sourceCurrent() &&
+      entryTagTargetCurrent(target) &&
+      currentVault?.root === target.sourceRoot &&
+      currentVault?.readOnly === false &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function entryMoveGroupTargets(target: EntryPreviousParentTarget): ReadonlySet<string> | null {
@@ -3383,11 +3421,21 @@
   }
 
   function openEntryMoveGroup(target: EntryPreviousParentTarget): void {
-    if (!canMutateEntryTags() || isMobile() || isCommandSurfaceOpen()
-      || !target.sourceRoot || !entryMoveGroupTargetCurrent(target)) return;
-    const groups = buildEntryMoveGroupChoices(target.sourceRoot, target.uuids,
+    if (
+      !canMutateEntryTags() ||
+      isMobile() ||
+      isCommandSurfaceOpen() ||
+      !target.sourceRoot ||
+      !entryMoveGroupTargetCurrent(target)
+    )
+      return;
+    const groups = buildEntryMoveGroupChoices(
+      target.sourceRoot,
+      target.uuids,
       t(settings.general.language, "page.root"),
-      t(settings.general.language, "entryMoveGroup.unnamed"), entryReorderContext);
+      t(settings.general.language, "entryMoveGroup.unnamed"),
+      entryReorderContext,
+    );
     if (!groups) {
       flash(t(settings.general.language, "entryMoveGroup.targetsUnavailable"), "error");
       return;
@@ -3397,20 +3445,38 @@
     entryMoveGroupDraft = { ...target, uuids: [...target.uuids], groups, status };
   }
 
-  async function confirmEntryMoveGroup(draft: EntryMoveGroupDraft, groupUuid: string): Promise<void> {
-    if (entryMoveGroupDraft !== draft || draft.status.busy || !canMutateEntryTags()
-      || isMobile() || !draft.sourceRoot || !entryMoveGroupTargetCurrent(draft)
-      || !draft.groups.some((group) => group.uuid === groupUuid)) return;
-    const plan = planEntriesMoveToGroup(draft.sourceRoot, draft.uuids, groupUuid, entryReorderContext);
+  async function confirmEntryMoveGroup(
+    draft: EntryMoveGroupDraft,
+    groupUuid: string,
+  ): Promise<void> {
+    if (
+      entryMoveGroupDraft !== draft ||
+      draft.status.busy ||
+      !canMutateEntryTags() ||
+      isMobile() ||
+      !draft.sourceRoot ||
+      !entryMoveGroupTargetCurrent(draft) ||
+      !draft.groups.some((group) => group.uuid === groupUuid)
+    )
+      return;
+    const plan = planEntriesMoveToGroup(
+      draft.sourceRoot,
+      draft.uuids,
+      groupUuid,
+      entryReorderContext,
+    );
     if (!plan || !plan.changed) return;
     draft.status.busy = true;
     draft.status.error = "";
     pendingEntryPreviousParentTarget = draft;
     const operation = busyOperations.begin();
     busy = true;
-    const ownerCurrent = (): boolean => !entryPreviousParentDisposed
-      && entryMoveGroupDraft === draft && pendingEntryPreviousParentTarget === draft
-      && busyOperations.isCurrent(operation) && entryTagOwnerCurrent(draft);
+    const ownerCurrent = (): boolean =>
+      !entryPreviousParentDisposed &&
+      entryMoveGroupDraft === draft &&
+      pendingEntryPreviousParentTarget === draft &&
+      busyOperations.isCurrent(operation) &&
+      entryTagOwnerCurrent(draft);
     const whenCurrent = (): boolean => ownerCurrent() && entryMoveGroupTargetCurrent(draft);
     try {
       const result = await vault.callInSession(draft.view.sessionId, () =>
@@ -3418,41 +3484,71 @@
       );
       const published = vault.get();
       const publishedRoot = currentVault?.root;
-      if (!ownerCurrent() || published !== result.state || !publishedRoot
-        || currentVault?.readOnly || currentVault?.revision !== draft.revision + 1
-        || result.changed !== plan.changed || $fileReloadApplying
-        || isFileReloadBlocked() || isVaultClosePending()) return;
+      if (
+        !ownerCurrent() ||
+        published !== result.state ||
+        !publishedRoot ||
+        currentVault?.readOnly ||
+        currentVault?.revision !== draft.revision + 1 ||
+        result.changed !== plan.changed ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending()
+      )
+        return;
       const selectedUuid = selection.selectedEntry?.uuid;
       if (selectedUuid) selection.selectedEntry = findEntryIn(publishedRoot, selectedUuid);
       entryMoveGroupDraft = null;
       flash(t(settings.general.language, "groupflow.moved", { n: result.changed }));
     } catch (error) {
-      if (whenCurrent()) draft.status.error =
-        t(settings.general.language, "groupflow.moveFailed", { e: String(error) });
+      if (whenCurrent())
+        draft.status.error = t(settings.general.language, "groupflow.moveFailed", {
+          e: String(error),
+        });
     } finally {
       if (pendingEntryPreviousParentTarget === draft) pendingEntryPreviousParentTarget = null;
       draft.status.busy = false;
-      if (!entryPreviousParentDisposed && entryTagOwnerCurrent(draft)
-        && busyOperations.isCurrent(operation)) busy = false;
+      if (
+        !entryPreviousParentDisposed &&
+        entryTagOwnerCurrent(draft) &&
+        busyOperations.isCurrent(operation)
+      )
+        busy = false;
     }
   }
 
   function entryReorderTargetCurrent(target: EntryReorderTarget): boolean {
-    return !entryPreviousParentDisposed && !!target.sourceRoot && target.sourceCurrent()
-      && entryTagTargetCurrent(target) && currentVault?.root === target.sourceRoot
-      && (databaseOrder && !entryReportView) === target.databaseOrder && sortCol === target.sortCol
-      && sortDir === target.sortDir;
+    return (
+      !entryPreviousParentDisposed &&
+      !!target.sourceRoot &&
+      target.sourceCurrent() &&
+      entryTagTargetCurrent(target) &&
+      currentVault?.root === target.sourceRoot &&
+      (databaseOrder && !entryReportView) === target.databaseOrder &&
+      sortCol === target.sortCol &&
+      sortDir === target.sortDir
+    );
   }
 
   async function reorderEntries(target: EntryReorderTarget, movement: EntryReorder): Promise<void> {
-    if (!canMutateEntryTags() || isMobile() || isCommandSurfaceOpen()
-      || !entryReorderTargetCurrent(target) || !target.sourceRoot) return;
+    if (
+      !canMutateEntryTags() ||
+      isMobile() ||
+      isCommandSurfaceOpen() ||
+      !entryReorderTargetCurrent(target) ||
+      !target.sourceRoot
+    )
+      return;
     const plan = planEntriesReorder(target.sourceRoot, target.uuids, movement, entryReorderContext);
     if (!plan || !plan.changed) return;
     if (!target.databaseOrder) {
       // KeePass first deactivates column sorting, then requires another action.
-      if (window.confirm(t(settings.general.language, "entryReorder.sortingConfirm"))
-        && canMutateEntryTags() && !isCommandSurfaceOpen() && entryReorderTargetCurrent(target)) {
+      if (
+        window.confirm(t(settings.general.language, "entryReorder.sortingConfirm")) &&
+        canMutateEntryTags() &&
+        !isCommandSurfaceOpen() &&
+        entryReorderTargetCurrent(target)
+      ) {
         entryReportView = null;
         databaseOrder = true;
         flash(t(settings.general.language, "entryReorder.sortingDisabled"));
@@ -3464,23 +3560,39 @@
     pendingEntryPreviousParentTarget = captured;
     const operation = busyOperations.begin();
     busy = true;
-    const ownerCurrent = (): boolean => !entryPreviousParentDisposed
-      && pendingEntryPreviousParentTarget === captured
-      && busyOperations.isCurrent(operation) && entryTagOwnerCurrent(captured);
-    const whenCurrent = (): boolean => ownerCurrent() && entryReorderTargetCurrent(captured)
-      && currentVault?.readOnly === false && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    const ownerCurrent = (): boolean =>
+      !entryPreviousParentDisposed &&
+      pendingEntryPreviousParentTarget === captured &&
+      busyOperations.isCurrent(operation) &&
+      entryTagOwnerCurrent(captured);
+    const whenCurrent = (): boolean =>
+      ownerCurrent() &&
+      entryReorderTargetCurrent(captured) &&
+      currentVault?.readOnly === false &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending();
     try {
       const result = await vault.callInSession(captured.view.sessionId, () =>
         vault.reorderEntries(captured.uuids, movement, captured.revision, whenCurrent),
       );
       const published = vault.get();
       const publishedRoot = currentVault?.root;
-      if (!ownerCurrent() || published !== result.state || !publishedRoot
-        || currentVault?.readOnly || currentVault?.revision !== captured.revision + 1
-        || result.changed !== plan.changed || databaseOrder !== captured.databaseOrder
-        || sortCol !== captured.sortCol || sortDir !== captured.sortDir
-        || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending()) return;
+      if (
+        !ownerCurrent() ||
+        published !== result.state ||
+        !publishedRoot ||
+        currentVault?.readOnly ||
+        currentVault?.revision !== captured.revision + 1 ||
+        result.changed !== plan.changed ||
+        databaseOrder !== captured.databaseOrder ||
+        sortCol !== captured.sortCol ||
+        sortDir !== captured.sortDir ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending()
+      )
+        return;
       const selectedUuid = selection.selectedEntry?.uuid;
       if (selectedUuid) selection.selectedEntry = findEntryIn(publishedRoot, selectedUuid);
       flash(t(settings.general.language, "entryReorder.done", { count: result.changed }));
@@ -3489,8 +3601,12 @@
         flash(t(settings.general.language, "entryReorder.failed", { e: String(error) }), "error");
     } finally {
       if (pendingEntryPreviousParentTarget === captured) pendingEntryPreviousParentTarget = null;
-      if (!entryPreviousParentDisposed && entryTagOwnerCurrent(captured)
-        && busyOperations.isCurrent(operation)) busy = false;
+      if (
+        !entryPreviousParentDisposed &&
+        entryTagOwnerCurrent(captured) &&
+        busyOperations.isCurrent(operation)
+      )
+        busy = false;
     }
   }
 
@@ -3502,23 +3618,38 @@
     pendingEntryPreviousParentTarget = captured;
     const operation = busyOperations.begin();
     busy = true;
-    const ownerCurrent = (): boolean => !entryPreviousParentDisposed
-      && pendingEntryPreviousParentTarget === captured
-      && busyOperations.isCurrent(operation) && entryTagOwnerCurrent(captured);
-    const whenCurrent = (): boolean => ownerCurrent() && captured.sourceCurrent()
-      && currentVault?.root === captured.sourceRoot && !currentVault.readOnly
-      && currentVault.revision === captured.revision
-      && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+    const ownerCurrent = (): boolean =>
+      !entryPreviousParentDisposed &&
+      pendingEntryPreviousParentTarget === captured &&
+      busyOperations.isCurrent(operation) &&
+      entryTagOwnerCurrent(captured);
+    const whenCurrent = (): boolean =>
+      ownerCurrent() &&
+      captured.sourceCurrent() &&
+      currentVault?.root === captured.sourceRoot &&
+      !currentVault.readOnly &&
+      currentVault.revision === captured.revision &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending();
     try {
       const result = await vault.callInSession(captured.view.sessionId, () =>
         vault.moveEntriesPreviousParent(captured.uuids, captured.revision, whenCurrent),
       );
       const published = vault.get();
       const publishedRoot = currentVault?.root;
-      if (!ownerCurrent() || published !== result.state || !publishedRoot
-        || currentVault?.readOnly || currentVault?.revision !== captured.revision + 1
-        || result.changed !== plan.length || $fileReloadApplying
-        || isFileReloadBlocked() || isVaultClosePending()) return;
+      if (
+        !ownerCurrent() ||
+        published !== result.state ||
+        !publishedRoot ||
+        currentVault?.readOnly ||
+        currentVault?.revision !== captured.revision + 1 ||
+        result.changed !== plan.length ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending()
+      )
+        return;
       // Refresh whichever entry is selected now; preserve browse/search and selection IDs.
       const selectedUuid = selection.selectedEntry?.uuid;
       if (selectedUuid) selection.selectedEntry = findEntryIn(publishedRoot, selectedUuid);
@@ -3528,8 +3659,12 @@
         flash(t(settings.general.language, "groupflow.moveFailed", { e: String(error) }), "error");
     } finally {
       if (pendingEntryPreviousParentTarget === captured) pendingEntryPreviousParentTarget = null;
-      if (!entryPreviousParentDisposed && entryTagOwnerCurrent(captured)
-        && busyOperations.isCurrent(operation)) busy = false;
+      if (
+        !entryPreviousParentDisposed &&
+        entryTagOwnerCurrent(captured) &&
+        busyOperations.isCurrent(operation)
+      )
+        busy = false;
     }
   }
 
@@ -4803,14 +4938,17 @@
       y: rect.bottom + 4,
       locateTarget: captureEntryParentNavigation(),
       expiryTarget: captureExpiryFindTarget(),
-      orderTarget: view && root ? {
-        view,
-        epoch: vault.getSessionEpoch(view.sessionId),
-        root,
-        enabled: entryReportView ? false : databaseOrder,
-        sourceCurrent: () => vault.get() === source && currentVault?.root === root
-          && entryReportView === reportOwner,
-      } : null,
+      orderTarget:
+        view && root
+          ? {
+              view,
+              epoch: vault.getSessionEpoch(view.sessionId),
+              root,
+              enabled: entryReportView ? false : databaseOrder,
+              sourceCurrent: () => vault.get() === source && currentVault?.root === root
+                && entryReportView === reportOwner,
+            }
+          : null,
     };
     openContextMenu("page");
   }
@@ -4840,12 +4978,15 @@
       canCopyValues: entryGroupedSourceCurrent(entryMenu, entry),
       canTcato: isTauriRuntime() && !isMobile() && entryGroupedSourceCurrent(entryMenu, entry),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
-      canMovePreviousParent: canMutateEntryTags() && !isMobile() && !!entryMenu
-        && !!entryPreviousParentPlan(entryMenu),
-      canMoveToGroup: canMutateEntryTags() && !isMobile() && !!entryMenu
-        && (entryMoveGroupTargets(entryMenu)?.size ?? 0) > 0,
-      canReorderEntries: canMutateEntryTags() && !isMobile() && !!entryMenu
-        && entryReorderTargetCurrent(entryMenu),
+      canMovePreviousParent:
+        canMutateEntryTags() && !isMobile() && !!entryMenu && !!entryPreviousParentPlan(entryMenu),
+      canMoveToGroup:
+        canMutateEntryTags() &&
+        !isMobile() &&
+        !!entryMenu &&
+        (entryMoveGroupTargets(entryMenu)?.size ?? 0) > 0,
+      canReorderEntries:
+        canMutateEntryTags() && !isMobile() && !!entryMenu && entryReorderTargetCurrent(entryMenu),
       entryReorderAvailable: entryMenu?.sourceRoot
         ? availableEntryReorders(entryMenu.sourceRoot, entryMenu.uuids, entryReorderContext)
         : new Set<EntryReorder>(),
@@ -4956,16 +5097,22 @@
     }
     const movement = resolveEntryReorderAction(id);
     if (id === "entry-move-previous-parent" || id === "entry-move-to-group" || movement) {
-      if (!previousParentTarget || !canMutateEntryTags() || isMobile()
-        || isCommandSurfaceOpen()) return;
+      if (!previousParentTarget || !canMutateEntryTags() || isMobile() || isCommandSurfaceOpen())
+        return;
       const items = buildEntryMenuItems({
-        entry, selectedCount: previousParentTarget.uuids.length,
-        locale: settings.general.language, isDesktop: isTauriRuntime(),
+        entry,
+        selectedCount: previousParentTarget.uuids.length,
+        locale: settings.general.language,
+        isDesktop: isTauriRuntime(),
         canMovePreviousParent: !!entryPreviousParentPlan(previousParentTarget),
         canMoveToGroup: (entryMoveGroupTargets(previousParentTarget)?.size ?? 0) > 0,
         canReorderEntries: !!reorderTarget && entryReorderTargetCurrent(reorderTarget),
         entryReorderAvailable: reorderTarget?.sourceRoot
-          ? availableEntryReorders(reorderTarget.sourceRoot, reorderTarget.uuids, entryReorderContext)
+          ? availableEntryReorders(
+              reorderTarget.sourceRoot,
+              reorderTarget.uuids,
+              entryReorderContext,
+            )
           : new Set<EntryReorder>(),
       });
       const parents = items.filter((item) => item.id === "entry-rearrange");
@@ -4973,7 +5120,8 @@
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
       if (movement && reorderTarget) void reorderEntries(reorderTarget, movement);
-      else if (id === "entry-move-previous-parent") void moveEntriesPreviousParent(previousParentTarget);
+      else if (id === "entry-move-previous-parent")
+        void moveEntriesPreviousParent(previousParentTarget);
       else if (id === "entry-move-to-group") openEntryMoveGroup(previousParentTarget);
       return;
     }
@@ -5519,11 +5667,19 @@
   }
 
   function entryDatabaseOrderTargetCurrent(target: EntryDatabaseOrderTarget | null): boolean {
-    return !entryDatabaseOrderDisposed && !!target && sessionView.isCurrent(target.view)
-      && vault.getSessionEpoch(target.view.sessionId) === target.epoch
-      && currentVault?.root === target.root && target.sourceCurrent()
-      && (entryReportView ? false : databaseOrder) === target.enabled && !busy && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !entryDatabaseOrderDisposed &&
+      !!target &&
+      sessionView.isCurrent(target.view) &&
+      vault.getSessionEpoch(target.view.sessionId) === target.epoch &&
+      currentVault?.root === target.root &&
+      target.sourceCurrent() &&
+      (entryReportView ? false : databaseOrder) === target.enabled &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function handleToolbarMenuAction(
@@ -5565,10 +5721,12 @@
       return;
     }
     if (id === "locate-entry-parent") {
-      if (!locateTarget || !entryParentNavigationCurrent(locateTarget)
-        || isCommandSurfaceOpen()) return;
+      if (!locateTarget || !entryParentNavigationCurrent(locateTarget) || isCommandSurfaceOpen())
+        return;
       const parents = buildToolbarMenuItems({
-        detailVisible: layout.detailVisible, busy, locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        locale: settings.general.language,
         canSearch: !!currentVault && !$fileReloadApplying && !isVaultClosePending(),
         canLocateEntryParent: entryParentNavigationCurrent(locateTarget),
       }).filter((item) => item.id === "search");
