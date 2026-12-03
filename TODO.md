@@ -1,3 +1,5 @@
+Sequence-layout237 development compacts the shared insertion panel: modifiers/count side by side, preview/Insert in one row, timed parameters/preview/action in three tracks;480px stacks in DOM order. Full hints and script guards stay intact. Combined acceptance queues after210–230. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md; no broad TODO is checked.
+
 Auto-Type236 development adds CLEARFIELD to the existing keys guide category as a parameterless fixed item. Preview/Insert reuse the same literal; repeat/modifier controls stay hidden for this item. Native235 and all later231+ work queue after210–230 for one combined acceptance. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md; no broad TODO is checked.
 
 Auto-Type235 development adds the fixed official CLEARFIELD sequence within the shared native planner, retaining surrounding modifier scopes/budgets. Only configured syntax executes it; returned values stay terminal and picker sources refuse it. Guide access follows236; combined acceptance queues after210–230. See docs/AUTO-TYPE-CLEAR-FIELD.md; no broad TODO is checked.

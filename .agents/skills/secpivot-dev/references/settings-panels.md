@@ -1,3 +1,5 @@
+Sequence-layout237 development (unverified): AutoTypeSequenceDialog groups repeat modifiers/count, preview/Insert and timed parameter/preview/action within compact wrapper grids. None/custom/literal/CLEARFIELD show only preview/action. Labels, full hints, DOM/Tab order and all scripts remain. This supersedes older dedicated-action/full-row-preview descriptions. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
+
 Auto-Type234 development (unverified): Literal symbols reuses the category/token selectors and unparameterized full-row preview. Fixed category order is14 entries, plus optional customFields after fields; dormant modifier choices restore for repeat tokens. No new visual metrics or controls. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
 
 Auto-Type233 development (unverified): customFields appears after fields only when approved names exist. It omits numeric/modifier controls and preserves dormant modifier choices for later repeat tokens. Existing selection/focus/busy/request/Escape guards and Apply/Cancel draft ownership remain. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md.

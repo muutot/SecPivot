@@ -1,3 +1,5 @@
+Sequence-layout237 development (unverified) supersedes the225/230/233 dedicated full-width preview/action-row arrangement. Shared guide now uses shrinking modifier/count and preview/Insert rows, timed1:2:auto tracks, complete full-width notes and480px DOM-order stacking. Existing theme/control metrics remain. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
+
 Auto-Type233 theme gate (development, unverified): conditional custom-field insertion reuses existing category/token Select, full-row readonly TextField and one settings-note. It adds no CSS, theme token or metric;480px stacking/ModalShell scroll/footer remain. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md; visual acceptance is delegated.
 
 Auto-Type232 theme gate (development, unverified): EntryEditorDialog passes only names metadata to its existing keyed shared sequence guide. No CSS, token, metric or outer-dialog markup hierarchy changes. Conditional selector layout is delegated to233; see docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.

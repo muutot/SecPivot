@@ -1,3 +1,5 @@
+Sequence-layout237 development (unverified): only shared AutoTypeSequenceDialog insertion markup/local grids change. Root/entry/association paths continue to share its unchanged draft/lifetime and guard owners. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
+
 Auto-Type236 development (unverified): autotype-sequence.ts exposes the fixed CLEARFIELD item in keys with parameterKind none. Existing shared-dialog metadata branches consume it; no component/route/module added. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md.
 
 Auto-Type235 development (unverified): syntax.rs plans the fixed CLEARFIELD expansion inside the existing complete planner. values.rs preserves configured CLEARFIELD without field lookup and refuses it in literal picker sources. No new module or command. See docs/AUTO-TYPE-CLEAR-FIELD.md.
