@@ -14,9 +14,9 @@
     LinkedFieldsChange,
   } from "$lib/types/vault";
   import { entryWindowPasswordHidden } from "$lib/utils/password-hiding";
-  import { appSettings } from "$lib/services/settings";
+  import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import { t } from "$lib/i18n";
-  import { vault } from "$lib/services/vault";
+  import { vault, fileReloadApplying, vaultClosePending, isVaultClosePending } from "$lib/services/vault";
   import { generatePassword, estimateEntropy, entropyLabel } from "$lib/utils/password";
   import { formatBytes } from "$lib/utils/format";
   import { toDateTimeInput } from "$lib/utils/date";
@@ -32,6 +32,9 @@
   import Toggle from "$lib/components/templates/form/Toggle.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import WebsiteRulesPanel from "$lib/components/WebsiteRulesPanel.svelte";
+  import AutoTypeSequenceDialog from "$lib/components/AutoTypeSequenceDialog.svelte";
+  import { buildVaultTreeIndex } from "$lib/utils/tree";
+  import { isAutoTypeSequenceLiteral, type AutoTypeSequenceEdit } from "$lib/utils/autotype-sequence";
   import { initialWebsiteDraft, WebsiteRulesDraft } from "$lib/utils/website-rule-draft";
   import {
     LinkedFieldsDraft,
@@ -266,6 +269,18 @@
   let autoTypeAssociations = $state<EditorAssociation[]>(
     multi ? [] : (initialEntry?.autoType?.associations ?? []).map((a) => ({ ...a })),
   );
+  interface EntrySequenceDraft {
+    edit: AutoTypeSequenceEdit;
+    association: EditorAssociation | null;
+    groupUuid: string;
+    revision: number;
+    templateOperation: number;
+    inheritedSequence: string;
+    suggestions: string[];
+    loading: boolean;
+    error: string;
+  }
+  let sequenceDraft = $state<EntrySequenceDraft | null>(null);
 
   /** In batch mode every optional field starts "untouched": the displayed
    * placeholder (`多个值`) is not the real value, and a field is applied to
@@ -627,6 +642,7 @@
   function activateTab(
     tab: "fields" | "meta" | "autotype" | "custom" | "attachments" | "keyvault" | "websites",
   ): void {
+    if (sequenceDraft) return;
     activeTab = tab;
     if (tab === "keyvault") {
       // Recompute protection from the live field list (it may have been
@@ -705,7 +721,15 @@
   let appliedTemplateUuid = "";
   const editorSessionId = vault.getActiveSessionId();
   const editorPath = get(vault)?.path;
+  const editorSequenceEpoch = editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined;
+  const editorSequenceRevision = get(vault)?.revision;
   const unsubscribeTemplateSession = vault.subscribe((state) => {
+    const draft = sequenceDraft;
+    if (draft && (state?.revision !== draft.revision || state?.readOnly
+      || vault.getActiveSessionId() !== editorSessionId
+      || (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !== editorSequenceEpoch)) {
+      sequenceDraft = null;
+    }
     if (vault.getActiveSessionId() !== editorSessionId || state?.path !== editorPath) {
       editorCurrent = false;
       templateOperation += 1;
@@ -725,10 +749,87 @@
     }
     showPassword = false;
     password = "";
+    sequenceDraft = null;
     templateAlive = false;
     templateOperation += 1;
     unsubscribeTemplateSession();
     websiteDraft.dispose();
+  });
+
+  function sequenceOwnerCurrent(draft: EntrySequenceDraft): boolean {
+    const state = get(vault);
+    return sequenceDraft === draft && templateAlive && editorCurrent && !saving && !templateLoading
+      && !get(fileReloadApplying) && !isVaultClosePending()
+      && vault.getActiveSessionId() === editorSessionId
+      && (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) === editorSequenceEpoch
+      && state?.path === editorPath && !state?.readOnly && state?.revision === draft.revision
+      && targetGroupUuid === draft.groupUuid && templateOperation === draft.templateOperation
+      && (draft.association === null || autoTypeAssociations.includes(draft.association));
+  }
+
+  function effectiveGroupSequence(): string {
+    const root = get(vault)?.root;
+    if (!root) return "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+    const byId = buildVaultTreeIndex(root).groupByUuid;
+    let group = byId.get(targetGroupUuid);
+    const seen = new Set<string>();
+    while (group && seen.size < 100_000 && !seen.has(group.uuid)) {
+      seen.add(group.uuid);
+      const sequence = group.autoType?.defaultSequence;
+      if (sequence?.length) return sequence;
+      group = group.parentUuid === null ? undefined : byId.get(group.parentUuid);
+    }
+    return "{USERNAME}{TAB}{PASSWORD}{ENTER}";
+  }
+
+  function openEntrySequenceEditor(association: EditorAssociation | null = null): void {
+    const state = get(vault);
+    if (multi || saving || templateLoading || get(fileReloadApplying) || isVaultClosePending()
+      || !editorCurrent || sequenceDraft || !state
+      || state.readOnly || state.revision !== editorSequenceRevision
+      || vault.getActiveSessionId() !== editorSessionId
+      || (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !== editorSequenceEpoch
+      || (association && !autoTypeAssociations.includes(association))) return;
+    const sequence = association?.sequence ?? autoTypeDefaultSeq;
+    const inherited = association && autoTypeDefaultSeq.length ? autoTypeDefaultSeq : effectiveGroupSequence();
+    sequenceDraft = {
+      edit: { mode: sequence.length ? "override" : "inherit", sequence }, association,
+      groupUuid: targetGroupUuid, revision: state.revision, templateOperation,
+      inheritedSequence: inherited, suggestions: [], loading: false, error: "",
+    };
+    if (isTauriRuntime()) void loadEntrySequenceSuggestions(sequenceDraft);
+  }
+
+  async function loadEntrySequenceSuggestions(draft: EntrySequenceDraft): Promise<void> {
+    if (draft.loading || !sequenceOwnerCurrent(draft) || !editorSessionId) return;
+    draft.loading = true;
+    try {
+      const result = await vault.callInSession(editorSessionId, () =>
+        vault.getAutoTypeSequenceSuggestions(draft.groupUuid, draft.revision, () => sequenceOwnerCurrent(draft)));
+      if (sequenceOwnerCurrent(draft)) draft.suggestions = result.sequences;
+    } catch {
+      if (sequenceOwnerCurrent(draft)) draft.error = t(lang, "sequenceEditor.readFailed");
+    } finally {
+      if (sequenceDraft === draft) draft.loading = false;
+    }
+  }
+
+  function closeEntrySequenceEditor(draft: EntrySequenceDraft): void {
+    if (!saving && sequenceDraft === draft) sequenceDraft = null;
+  }
+
+  function applyEntrySequenceEditor(draft: EntrySequenceDraft, edited: AutoTypeSequenceEdit): void {
+    if (!sequenceOwnerCurrent(draft) || !["inherit", "override"].includes(edited.mode)
+      || (edited.mode === "override" && !isAutoTypeSequenceLiteral(edited.sequence))) return;
+    const sequence = edited.mode === "inherit" ? "" : edited.sequence;
+    if (draft.association) draft.association.sequence = sequence;
+    else autoTypeDefaultSeq = sequence;
+    sequenceDraft = null;
+  }
+
+  $effect(() => {
+    const draft = sequenceDraft;
+    if (draft && ($fileReloadApplying || $vaultClosePending || !sequenceOwnerCurrent(draft))) sequenceDraft = null;
   });
 
   function loadWebsiteRules(): void {
@@ -826,6 +927,7 @@
   function submit(): void {
     if (
       !editorCurrent ||
+      sequenceDraft ||
       !linkedFieldsValid ||
       websiteConflict ||
       (!multi &&
@@ -885,7 +987,7 @@
         : new Date(expiresLocal).toISOString();
     const autotype: EntryAutoTypeConfig = {
       enabled: autoTypeEnabled,
-      defaultSequence: autoTypeDefaultSeq.trim() || undefined,
+      defaultSequence: autoTypeDefaultSeq.length ? autoTypeDefaultSeq : undefined,
       associations: autoTypeAssociations
         .map((a) => ({ window: a.window.trim(), sequence: a.sequence }))
         .filter((a) => a.window !== ""),
@@ -939,8 +1041,8 @@
   ariaLabel={mode === "create" ? t(lang, "editor.createTitle") : t(lang, "editor.editTitle")}
   size="large"
   scrollable
-  closeOnEscape={!saving}
-  {onclose}
+  closeOnEscape={!saving && !sequenceDraft}
+  onclose={() => { if (!saving && !sequenceDraft) onclose(); }}
 >
   {#snippet icon()}
     {#if customIconSelected && customIconUrl}
@@ -957,6 +1059,7 @@
       aria-label={t(lang, "common.save")}
       title={t(lang, "common.save")}
       disabled={!editorCurrent ||
+        !!sequenceDraft ||
         !linkedFieldsValid ||
         websiteConflict ||
         websiteUnavailable ||
@@ -972,7 +1075,7 @@
       onclick={onclose}
       aria-label={t(lang, "common.cancel")}
       title={t(lang, "common.cancel")}
-      disabled={saving}
+      disabled={saving || !!sequenceDraft}
     >
       <AppIcon name="x" size={15} />
     </button>
@@ -981,7 +1084,7 @@
     <div
       class="editor-tabs"
       role="tablist"
-      inert={templateLoading}
+      inert={templateLoading || !!sequenceDraft}
       aria-label={t(lang, "editor.tabs")}
       onfocusin={(event) => {
         if (event.target instanceof HTMLElement)
@@ -1432,7 +1535,7 @@
     {/if}
 
     {#if !multi && activeTab === "autotype"}
-      <div class="autotype-section" role="tabpanel" inert={templateLoading}>
+      <div class="autotype-section" role="tabpanel" inert={templateLoading || !!sequenceDraft}>
         <div class="autotype-row">
           <span class="autotype-label">{t(lang, "editor.autotypeEnabled")}</span>
           <Toggle bind:checked={autoTypeEnabled} ariaLabel={t(lang, "editor.autotypeEnabled")} />
@@ -1446,6 +1549,12 @@
           />
           <span class="field-hint">{t(lang, "editor.autotypeConversionHint")}</span>
         </label>
+        <div class="sequence-editor-actions">
+          <Button variant="action" disabled={saving || templateLoading || !editorCurrent || !!sequenceDraft}
+            onclick={() => openEntrySequenceEditor()}>
+            <AppIcon name="edit" size={14} />{t(lang, "sequenceEditor.title")}
+          </Button>
+        </div>
         <span class="autotype-label">{t(lang, "editor.windowAssoc")}</span>
         {#each autoTypeAssociations as association, index (index)}
           <div class="association-row">
@@ -1462,6 +1571,11 @@
                 placeholder={t(lang, "editor.assocSequencePh")}
               />
             </div>
+            <Button variant="action" disabled={saving || templateLoading || !editorCurrent || !!sequenceDraft}
+              ariaLabel={t(lang, "sequenceEditor.title")} title={t(lang, "sequenceEditor.title")}
+              onclick={() => openEntrySequenceEditor(association)}>
+              <AppIcon name="edit" size={14} />
+            </Button>
             <button
               class="association-remove"
               type="button"
@@ -1750,7 +1864,24 @@
   {/snippet}
 </ModalShell>
 
+{#if sequenceDraft}
+  {@const draft = sequenceDraft}
+  {#key draft}
+    <AutoTypeSequenceDialog initialMode={draft.edit.mode} initialSequence={draft.edit.sequence}
+      inheritedSequence={draft.inheritedSequence} suggestions={draft.suggestions}
+      loading={draft.loading} error={draft.error} busy={saving || templateLoading || !editorCurrent}
+      onclose={() => closeEntrySequenceEditor(draft)} onapply={(edited) => applyEntrySequenceEditor(draft, edited)} />
+  {/key}
+{/if}
+
 <style>
+  .sequence-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
   .linked-field-hint {
     display: flex;
     flex-wrap: wrap;

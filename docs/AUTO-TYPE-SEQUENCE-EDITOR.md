@@ -44,3 +44,34 @@ leave local editing available. Losing the property owner clears all its state;
 old responses/errors/finally never replace another draft. Final group Save still
 uses one existing property patch/candidate for General, Auto-Type, icon and
 Custom Data. Source/cancel/read-only and rendered acceptance remain delegated.
+
+## Entry-default and association integration222
+
+Single-entry creation/editing opens the same nested guide for either the default
+sequence or one exact local association object. An empty default inherits the
+selected group's nearest nonempty sequence or the official login fallback; an
+empty association inherits the current local entry default first. The existing
+snapshot tree index supplies only group configuration to this display. Selecting
+inheritance applies an empty stored sequence; selecting custom applies exact
+literal text. Main entry Save now preserves leading/trailing whitespace in its
+default sequence rather than trimming it. Existing window-name handling and
+association ordering retain their behavior.
+
+The sequence owner captures the original editor session epoch/revision, selected
+group, template-operation generation and association identity. Apply/loading
+require the same owner, live writable source, selected group/template generation,
+current revision and association membership. Source/revision/permission changes,
+reload application, close pending, template work or dialog destruction retire the
+nested state; delayed reads/errors/finally cannot affect another owner. Main
+Save/Close/tab switching and underlying Auto-Type controls refuse while nested
+editing. Suggestion reads occur only for native explicit opening and failures
+leave the local draft editable. Browser mode retains literal guide behavior and
+does not claim native suggestion/persistence evidence. Batch editing has no
+sequence editor and keeps its existing Auto-Type omission.
+
+The extra default action uses the shared Button/edit glyph and a wrapping6px
+action row. Association editing adds one compact named action beside its existing
+two fields and remove action. Final entry persistence still uses the one existing
+save_entry transaction. Complete production-script/default/association/template/
+source/raw-whitespace and rendered acceptance remain delegated to the sole
+verifier on the final210–222 assembled snapshot.

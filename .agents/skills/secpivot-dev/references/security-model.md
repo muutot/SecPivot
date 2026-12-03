@@ -2556,6 +2556,13 @@ no metadata payload. No credentials, provider/file/clipboard/input or automatic
 save is introduced. Verification remains delegated after183–196; native WebView
 and whole-process guarantees stay open. See docs/GROUP-PROPERTIES.md.
 
+Auto-Type222 development (unverified): entry sequence drafts capture session
+epoch/revision/group/template generation/association identity. Apply and async
+suggestion callbacks require the same live writable owner; revision/permission/
+reload/close/source changes clear nested state. No key execution, field resolution,
+clipboard operation or new persistence path. Final entry Save preserves literal
+sequence whitespace. See docs/AUTO-TYPE-SEQUENCE-EDITOR.md; acceptance is delegated.
+
 Auto-Type219 development (unverified): existing-sequence projection reads only
 literal current group/entry/association configuration under source/lifetime/
 revision ownership. It does not expand fields, read history, update counters,

@@ -1,3 +1,10 @@
+Auto-Type222 theme gate (development, unverified): entry Auto-Type adds shared
+action Buttons/edit glyphs for default and association sequences. Default actions
+wrap with6px spacing; the existing two shrinking association fields retain their
+row and named remove action. Underlying tabs/Auto-Type controls become inert
+during nesting. No theme token/primitive change; see
+docs/AUTO-TYPE-SEQUENCE-EDITOR.md. Combined visual acceptance is delegated.
+
 Auto-Type220 theme gate (development, unverified): one shared textarea and one
 active panel contain sequence editing. Existing RadioGroup/Select/TextField/
 Button/large scrollable ModalShell own all control and modal chrome. Component

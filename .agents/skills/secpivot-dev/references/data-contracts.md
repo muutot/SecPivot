@@ -1,3 +1,12 @@
+Auto-Type222 development (unverified): EntryEditorDialog opens the shared guide
+for the local default or one association identity, capturing session epoch,
+original revision, selected group and template generation. Source/revision/
+permission/reload/close changes retire nested state; Apply requires the same
+owner. Inheritance clears the stored sequence, while custom/default Save retains
+literal whitespace. Suggestion reads and errors remain owner-bound; final Save
+still uses the existing entry transaction and batch mode omits Auto-Type. See
+docs/AUTO-TYPE-SEQUENCE-EDITOR.md; combined acceptance is delegated.
+
 Auto-Type220 development (unverified): the shared editor captures initial mode,
 custom text and inherited text once, retaining drafts across loading/suggestions.
 Typing/insertion converts the displayed inheritance to custom without changing

@@ -1,3 +1,10 @@
+Auto-Type222 development (unverified): EntryEditorDialog owns the exact default/
+association sequence draft, group/template/session epoch/revision admission and
+native suggestion read. Shared tree indexing supplies displayed group inheritance.
+Source loss clears nested state; only the existing entry Save persists it. The
+shared dialog retains literal editing/focus/layout ownership. See
+docs/AUTO-TYPE-SEQUENCE-EDITOR.md; combined acceptance is delegated.
+
 Auto-Type220 development (unverified): AutoTypeSequenceDialog.svelte owns captured
 inherit/custom text, UTF-16 textarea selection and one active insertion/recipe/
 suggestion panel. It calls only the literal utility and parent draft callbacks;
