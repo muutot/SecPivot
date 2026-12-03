@@ -23,6 +23,13 @@ pub use group::{
 };
 pub use history::History;
 
+/// Fresh subtree identity and original-to-copy current entry pairs in tree order.
+#[derive(Debug)]
+pub struct DuplicatedGroup {
+    pub group: GroupId,
+    pub entries: Vec<(EntryId, EntryId)>,
+}
+
 #[cfg(test)]
 mod tag_visitor_tests {
     use super::*;
@@ -1642,6 +1649,176 @@ impl Database {
         self.entries
             .contains_key(&id)
             .then(move || EntryRef::new(self, id))
+    }
+
+
+    /// Duplicate a complete group immediately after its source sibling.
+    /// Matches PwGroup.Duplicate: fresh group/current/history UUIDs and new
+    /// current creation/access times, preserving all other metadata and literal
+    /// references. Resources remain shared native pool objects with new owners.
+    /// Validation errors precede all mutation; the caller owns publication.
+    pub fn duplicate_group(
+        &mut self,
+        source_id: GroupId,
+        copy_history: bool,
+    ) -> Result<DuplicatedGroup, &'static str> {
+        if self.has_pending_history() {
+            return Err("Resource history or merge leases are still active");
+        }
+        if source_id == self.root {
+            return Err("Cannot duplicate the root group");
+        }
+        let source = self
+            .groups
+            .get(&source_id)
+            .ok_or("Group to duplicate is missing")?;
+        let parent = source.parent.ok_or("Cannot duplicate the root group")?;
+        let parent_group = self.groups.get(&parent).ok_or("Group parent is missing")?;
+        let mut siblings = parent_group.group_ids().collect::<Vec<_>>();
+        let at = siblings
+            .iter()
+            .position(|id| *id == source_id)
+            .ok_or("Group parent link is invalid")?;
+        let mut pending = vec![source_id];
+        let mut groups = Vec::new();
+        let mut entries = Vec::new();
+        let mut seen_groups = std::collections::HashSet::new();
+        let mut seen_entries = std::collections::HashSet::new();
+        while let Some(id) = pending.pop() {
+            if id == parent || !seen_groups.insert(id) {
+                return Err("Invalid group hierarchy");
+            }
+            let group = self.groups.get(&id).ok_or("Descendant group is missing")?;
+            if let Some(Icon::Custom(icon)) = group.icon {
+                if !self.custom_icons.contains_key(&icon) {
+                    return Err("A group custom icon is missing");
+                }
+            }
+            groups.push(id);
+            for entry_id in group.entry_ids() {
+                if !seen_entries.insert(entry_id) {
+                    return Err("Invalid entry hierarchy");
+                }
+                let entry = self
+                    .entries
+                    .get(&entry_id)
+                    .ok_or("Descendant entry is missing")?;
+                if entry.parent != id {
+                    return Err("Entry parent link is invalid");
+                }
+                for (path, version) in entry_versions(entry) {
+                    if !copy_history && !path.is_empty() {
+                        break;
+                    }
+                    if version
+                        .attachments
+                        .values()
+                        .any(|id| !self.attachments.contains_key(id))
+                    {
+                        return Err("A current or historical attachment payload is missing");
+                    }
+                    if let Some(Icon::Custom(icon)) = version.icon {
+                        if !self.custom_icons.contains_key(&icon) {
+                            return Err("A current or historical custom icon is missing");
+                        }
+                    }
+                }
+                entries.push(entry_id);
+            }
+            let children = group.group_ids().collect::<Vec<_>>();
+            for child in &children {
+                if self
+                    .groups
+                    .get(child)
+                    .ok_or("Descendant group is missing")?
+                    .parent
+                    != Some(id)
+                {
+                    return Err("Group parent link is invalid");
+                }
+            }
+            pending.extend(children.into_iter().rev());
+        }
+        let mut used = self
+            .groups
+            .keys()
+            .map(|id| id.uuid())
+            .chain(self.entries.keys().map(|id| id.uuid()))
+            .chain(self.custom_icons.keys().map(|id| id.uuid()))
+            .chain(self.deleted_objects.keys().copied())
+            .collect::<std::collections::HashSet<_>>();
+        let mut fresh = || loop {
+            let uuid = Uuid::new_v4();
+            if used.insert(uuid) {
+                break uuid;
+            }
+        };
+        let group_ids = groups
+            .iter()
+            .map(|old| (*old, GroupId::from_uuid(fresh())))
+            .collect::<HashMap<_, _>>();
+        let entry_ids = entries
+            .iter()
+            .map(|old| (*old, EntryId::from_uuid(fresh())))
+            .collect::<HashMap<_, _>>();
+        let now = Times::now();
+        let mut copied_groups = Vec::with_capacity(groups.len());
+        for old in groups {
+            let mut group = self.groups[&old].clone();
+            group.id = group_ids[&old];
+            group.parent = if old == source_id {
+                Some(parent)
+            } else {
+                group.parent.map(|id| group_ids[&id])
+            };
+            group.groups = group.group_ids().map(|id| group_ids[&id]).collect();
+            group.entries = group.entry_ids().map(|id| entry_ids[&id]).collect();
+            group.times.creation = Some(now);
+            group.times.last_access = Some(now);
+            copied_groups.push(group);
+        }
+        let mut copied_entries = Vec::with_capacity(entries.len());
+        let mut pairs = Vec::with_capacity(entries.len());
+        for old in entries {
+            let mut entry = self.entries[&old].clone();
+            let id = entry_ids[&old];
+            entry.id = id;
+            entry.parent = group_ids[&entry.parent];
+            let owner_parent = entry.parent;
+            entry.times.creation = Some(now);
+            entry.times.last_access = Some(now);
+            if copy_history {
+                let mut versions = vec![&mut entry];
+                while let Some(version) = versions.pop() {
+                    version.id = id;
+                    // History has no separate persisted parent; retain one
+                    // valid native owner under the fresh current group.
+                    version.parent = owner_parent;
+                    if let Some(history) = &mut version.history {
+                        versions.extend(history.entries.iter_mut());
+                    }
+                }
+            } else {
+                entry.history = Some(History::default());
+            }
+            pairs.push((old, id));
+            copied_entries.push(entry);
+        }
+        let root = group_ids[&source_id];
+        siblings.insert(at + 1, root);
+        for group in copied_groups {
+            self.groups.insert(group.id, group);
+        }
+        for entry in copied_entries {
+            self.entries.insert(entry.id, entry);
+        }
+        self.groups.get_mut(&parent).expect("preflighted parent").groups =
+            siblings.into_iter().collect();
+        self.rebuild_attachment_references();
+        Ok(DuplicatedGroup {
+            group: root,
+            entries: pairs,
+        })
     }
 
     /// Duplicate a complete entry within its parent, without resolving or

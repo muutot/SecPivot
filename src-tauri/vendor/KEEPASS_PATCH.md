@@ -13,6 +13,22 @@ Earlier development notes below are historical;197 onward is a separate batch.
 
 # KeePass dependency patch
 
+Development245 adds Database::duplicate_group and the nonsecret DuplicatedGroup
+identity result in the already patched src/db/types/mod.rs. It validates the
+complete retained tree and resources before mutation, inserts the copy directly
+after its source, creates distinct group/current UUIDs and remaps all retained
+history UUIDs to their copied current owner. Only current creation/access times
+change; raw location/modified/expiry/usage/previous-parent/last-visible IDs,
+fields, Auto-Type and literal references remain. Attachments/custom icons stay
+in their existing pools with rebuilt complete owners; unrelated orphan pool
+objects and global metadata are preserved. Optional history removal affects
+only the copies. Root/missing/link/cycle/resource/lease refusals precede mutation.
+First-party candidates own source/session, resource bounds, saved duplication
+preferences, publication and rollback. See docs/GROUP-DUPLICATION.md. The
+zero-context mod.rs section and its reviewed hash are updated; formatting,
+dependency/native/official/KDBX and composed gates remain delegated and pending.
+All other patched sections and the47 untouched upstream files remain unchanged.
+
 SecPivot keeps `keepass = 0.13.22` and applies a local Cargo patch from
 `keepass-0.13.22/`. The complete published package and its MIT license remain
 present. It is the crates.io archive with SHA-256

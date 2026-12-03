@@ -1,3 +1,5 @@
+Group-duplication245 development extends vendor/keepass-0.13.22/src/db/types/mod.rs with the complete native subtree-copy API and nonsecret identity pairs, retaining the existing13 patched-file provenance boundary. keepass-local.patch updates only that zero-context section. Native integration follows246 and compact menu/dialog247; see docs/GROUP-DUPLICATION.md. Product acceptance remains delegated and pending.
+
 Group-rearrange244 development correction (unverified): page completion compares the raw vault store publication with the service result, then captures the page root proxy for post-tick ownership. Svelte deep proxies must not be compared directly with native/raw snapshot objects. See docs/GROUP-REARRANGE.md.
 
 Group-rearrange242–243 development (unverified): vault/group_reorder.rs owns source-bound ordinary-sibling planning and reuses entries.rs::move_group. group-reorder.ts owns fixed metadata and one shared root context. GroupTree passes the context/callback to every recursive GroupNode; fixed submenu leaves dispatch captured root to the page/service/native command. See docs/GROUP-REARRANGE.md and docs/GROUP-REARRANGE-MENU-LAYOUT.md.
