@@ -374,6 +374,7 @@ export type ToolbarMenuInput = {
   canSearch?: boolean;
   nativeSearchAvailable?: boolean;
   canSearchSelectedGroup?: boolean;
+  canLocateEntryParent?: boolean;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -449,6 +450,7 @@ export function buildToolbarMenuItems({
   canSearch = false,
   nativeSearchAvailable = false,
   canSearchSelectedGroup = false,
+  canLocateEntryParent = false,
   canExportKdbx = false,
   detailVisible,
   showEntriesOfSubGroups = false,
@@ -482,6 +484,12 @@ export function buildToolbarMenuItems({
           label: t(locale, "search.clear"),
           icon: "x",
           disabled: !canSearch || busy,
+        },
+        {
+          id: "locate-entry-parent",
+          label: t(locale, "shortcuts.locate-in-tree.label"),
+          icon: "folder",
+          disabled: !canSearch || busy || !canLocateEntryParent,
         },
         {
           id: "search-tags",
