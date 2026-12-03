@@ -1,3 +1,13 @@
+> Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
+> entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
+> rows, shared Select navigation and two modern PICKCHARS guide examples are
+> covered in `docs/GROUP-AUTOTYPE-231-239-VERIFICATION.md`. The original sole
+> full verify remains RED;29 canonical stages have composed PASS with only
+> failed/affected or unexecuted continuations. One product build,1265 accepted
+> frontend cases,1494 native cases plus ACL2,42 replay plus other-platform1,
+> and24 actual UI cases/96 PNGs are recorded. Three synthetic artifact emitters
+> remain ignored; real WebView/IME/input/client parity and broad TODOs stay open.
+
 Group-name-sorting248–249 development connects sort_groups {sessionId,uuid,scope,expectedRevision,token} -> EntryQuickEditResult {changed,state}; scope is children|recursive and changed counts effective child-list permutations. Source/lease/worker/persistence guards, exact candidate publication/rollback, strict settings flush and captured page epoch/root/request/busy guards are shared with group operations. Root is allowed; bin sources/descendants refuse and bin sibling slots stay fixed. Windows uses cached StrCmpLogicalW keys; the portable exact-numeric/lowercase fallback has explicit culture differences. Names cap4,096 bytes/8MiB aggregate, objects100,000, coarse5s deadline. No-op preserves revision; effective plans publish once. No new config/schema/vendor patch is added. See docs/GROUP-NAME-SORTING.md; later acceptance remains pending.
 
 Group-duplication246–247 development connects duplicate_group {sessionId,uuid,expectedRevision,token} -> {uuid,entryCount,state}. The shared origin/worker/persistence guards read actual persisted locale/duplication preferences only after final source admission. Native rejects root/bin/inside-bin/contains-bin and malformed raw membership, adds exact subtree counts to100,000 final limits and publishes one complete candidate with existing rollback. entries.rs::apply_duplication_options is shared with entry duplication. vault.duplicateGroup strictly flushes and checks offer/epoch/active/page owner, distinct UUIDv4/count/next revision. Page raw drafts/captured callbacks expire on source replacement and use raw-store versus page-proxy completion identities; newer selection/reveal survives. UI is native-only. Preferences/defaults/schema are unchanged. See docs/GROUP-DUPLICATION.md; composed acceptance queues after fixed231–239 and240–244, no broad TODO is checked.

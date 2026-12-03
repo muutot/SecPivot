@@ -16,7 +16,12 @@
   import { entryWindowPasswordHidden } from "$lib/utils/password-hiding";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
   import { t } from "$lib/i18n";
-  import { vault, fileReloadApplying, vaultClosePending, isVaultClosePending } from "$lib/services/vault";
+  import {
+    vault,
+    fileReloadApplying,
+    vaultClosePending,
+    isVaultClosePending,
+  } from "$lib/services/vault";
   import { generatePassword, estimateEntropy, entropyLabel } from "$lib/utils/password";
   import { formatBytes } from "$lib/utils/format";
   import { toDateTimeInput } from "$lib/utils/date";
@@ -34,7 +39,10 @@
   import WebsiteRulesPanel from "$lib/components/WebsiteRulesPanel.svelte";
   import AutoTypeSequenceDialog from "$lib/components/AutoTypeSequenceDialog.svelte";
   import { buildVaultTreeIndex } from "$lib/utils/tree";
-  import { isAutoTypeSequenceLiteral, type AutoTypeSequenceEdit } from "$lib/utils/autotype-sequence";
+  import {
+    isAutoTypeSequenceLiteral,
+    type AutoTypeSequenceEdit,
+  } from "$lib/utils/autotype-sequence";
   import { initialWebsiteDraft, WebsiteRulesDraft } from "$lib/utils/website-rule-draft";
   import {
     LinkedFieldsDraft,
@@ -726,9 +734,14 @@
   const editorSequenceRevision = get(vault)?.revision;
   const unsubscribeTemplateSession = vault.subscribe((state) => {
     const draft = sequenceDraft;
-    if (draft && (state?.revision !== draft.revision || state?.readOnly
-      || vault.getActiveSessionId() !== editorSessionId
-      || (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !== editorSequenceEpoch)) {
+    if (
+      draft &&
+      (state?.revision !== draft.revision ||
+        state?.readOnly ||
+        vault.getActiveSessionId() !== editorSessionId ||
+        (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !==
+          editorSequenceEpoch)
+    ) {
       sequenceDraft = null;
     }
     if (vault.getActiveSessionId() !== editorSessionId || state?.path !== editorPath) {
@@ -759,13 +772,24 @@
 
   function sequenceOwnerCurrent(draft: EntrySequenceDraft): boolean {
     const state = get(vault);
-    return sequenceDraft === draft && templateAlive && editorCurrent && !saving && !templateLoading
-      && !get(fileReloadApplying) && !isVaultClosePending()
-      && vault.getActiveSessionId() === editorSessionId
-      && (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) === editorSequenceEpoch
-      && state?.path === editorPath && !state?.readOnly && state?.revision === draft.revision
-      && targetGroupUuid === draft.groupUuid && templateOperation === draft.templateOperation
-      && (draft.association === null || autoTypeAssociations.includes(draft.association));
+    return (
+      sequenceDraft === draft &&
+      templateAlive &&
+      editorCurrent &&
+      !saving &&
+      !templateLoading &&
+      !get(fileReloadApplying) &&
+      !isVaultClosePending() &&
+      vault.getActiveSessionId() === editorSessionId &&
+      (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) ===
+        editorSequenceEpoch &&
+      state?.path === editorPath &&
+      !state?.readOnly &&
+      state?.revision === draft.revision &&
+      targetGroupUuid === draft.groupUuid &&
+      templateOperation === draft.templateOperation &&
+      (draft.association === null || autoTypeAssociations.includes(draft.association))
+    );
   }
 
   function effectiveGroupSequence(): string {
@@ -785,18 +809,36 @@
 
   function openEntrySequenceEditor(association: EditorAssociation | null = null): void {
     const state = get(vault);
-    if (multi || saving || templateLoading || get(fileReloadApplying) || isVaultClosePending()
-      || !editorCurrent || sequenceDraft || !state
-      || state.readOnly || state.revision !== editorSequenceRevision
-      || vault.getActiveSessionId() !== editorSessionId
-      || (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !== editorSequenceEpoch
-      || (association && !autoTypeAssociations.includes(association))) return;
+    if (
+      multi ||
+      saving ||
+      templateLoading ||
+      get(fileReloadApplying) ||
+      isVaultClosePending() ||
+      !editorCurrent ||
+      sequenceDraft ||
+      !state ||
+      state.readOnly ||
+      state.revision !== editorSequenceRevision ||
+      vault.getActiveSessionId() !== editorSessionId ||
+      (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !==
+        editorSequenceEpoch ||
+      (association && !autoTypeAssociations.includes(association))
+    )
+      return;
     const sequence = association?.sequence ?? autoTypeDefaultSeq;
-    const inherited = association && autoTypeDefaultSeq.length ? autoTypeDefaultSeq : effectiveGroupSequence();
+    const inherited =
+      association && autoTypeDefaultSeq.length ? autoTypeDefaultSeq : effectiveGroupSequence();
     sequenceDraft = {
-      edit: { mode: sequence.length ? "override" : "inherit", sequence }, association,
-      groupUuid: targetGroupUuid, revision: state.revision, templateOperation,
-      inheritedSequence: inherited, suggestions: [], loading: false, error: "",
+      edit: { mode: sequence.length ? "override" : "inherit", sequence },
+      association,
+      groupUuid: targetGroupUuid,
+      revision: state.revision,
+      templateOperation,
+      inheritedSequence: inherited,
+      suggestions: [],
+      loading: false,
+      error: "",
       // Match the editor's existing Save name normalization, without values.
       customFieldNames: visibleCustomFields.map((field) => field.name.trim()),
     };
@@ -808,7 +850,10 @@
     draft.loading = true;
     try {
       const result = await vault.callInSession(editorSessionId, () =>
-        vault.getAutoTypeSequenceSuggestions(draft.groupUuid, draft.revision, () => sequenceOwnerCurrent(draft)));
+        vault.getAutoTypeSequenceSuggestions(draft.groupUuid, draft.revision, () =>
+          sequenceOwnerCurrent(draft),
+        ),
+      );
       if (sequenceOwnerCurrent(draft)) draft.suggestions = result.sequences;
     } catch {
       if (sequenceOwnerCurrent(draft)) draft.error = t(lang, "sequenceEditor.readFailed");
@@ -822,8 +867,12 @@
   }
 
   function applyEntrySequenceEditor(draft: EntrySequenceDraft, edited: AutoTypeSequenceEdit): void {
-    if (!sequenceOwnerCurrent(draft) || !["inherit", "override"].includes(edited.mode)
-      || (edited.mode === "override" && !isAutoTypeSequenceLiteral(edited.sequence))) return;
+    if (
+      !sequenceOwnerCurrent(draft) ||
+      !["inherit", "override"].includes(edited.mode) ||
+      (edited.mode === "override" && !isAutoTypeSequenceLiteral(edited.sequence))
+    )
+      return;
     const sequence = edited.mode === "inherit" ? "" : edited.sequence;
     if (draft.association) draft.association.sequence = sequence;
     else autoTypeDefaultSeq = sequence;
@@ -832,7 +881,8 @@
 
   $effect(() => {
     const draft = sequenceDraft;
-    if (draft && ($fileReloadApplying || $vaultClosePending || !sequenceOwnerCurrent(draft))) sequenceDraft = null;
+    if (draft && ($fileReloadApplying || $vaultClosePending || !sequenceOwnerCurrent(draft)))
+      sequenceDraft = null;
   });
 
   function loadWebsiteRules(): void {
@@ -1045,7 +1095,9 @@
   size="large"
   scrollable
   closeOnEscape={!saving && !sequenceDraft}
-  onclose={() => { if (!saving && !sequenceDraft) onclose(); }}
+  onclose={() => {
+    if (!saving && !sequenceDraft) onclose();
+  }}
 >
   {#snippet icon()}
     {#if customIconSelected && customIconUrl}
@@ -1553,8 +1605,11 @@
           <span class="field-hint">{t(lang, "editor.autotypeConversionHint")}</span>
         </label>
         <div class="sequence-editor-actions">
-          <Button variant="action" disabled={saving || templateLoading || !editorCurrent || !!sequenceDraft}
-            onclick={() => openEntrySequenceEditor()}>
+          <Button
+            variant="action"
+            disabled={saving || templateLoading || !editorCurrent || !!sequenceDraft}
+            onclick={() => openEntrySequenceEditor()}
+          >
             <AppIcon name="edit" size={14} />{t(lang, "sequenceEditor.title")}
           </Button>
         </div>
@@ -1574,9 +1629,13 @@
                 placeholder={t(lang, "editor.assocSequencePh")}
               />
             </div>
-            <Button variant="action" disabled={saving || templateLoading || !editorCurrent || !!sequenceDraft}
-              ariaLabel={t(lang, "sequenceEditor.title")} title={t(lang, "sequenceEditor.title")}
-              onclick={() => openEntrySequenceEditor(association)}>
+            <Button
+              variant="action"
+              disabled={saving || templateLoading || !editorCurrent || !!sequenceDraft}
+              ariaLabel={t(lang, "sequenceEditor.title")}
+              title={t(lang, "sequenceEditor.title")}
+              onclick={() => openEntrySequenceEditor(association)}
+            >
               <AppIcon name="edit" size={14} />
             </Button>
             <button
@@ -1870,11 +1929,18 @@
 {#if sequenceDraft}
   {@const draft = sequenceDraft}
   {#key draft}
-    <AutoTypeSequenceDialog initialMode={draft.edit.mode} initialSequence={draft.edit.sequence}
-      inheritedSequence={draft.inheritedSequence} suggestions={draft.suggestions}
+    <AutoTypeSequenceDialog
+      initialMode={draft.edit.mode}
+      initialSequence={draft.edit.sequence}
+      inheritedSequence={draft.inheritedSequence}
+      suggestions={draft.suggestions}
       customFieldNames={draft.customFieldNames}
-      loading={draft.loading} error={draft.error} busy={saving || templateLoading || !editorCurrent}
-      onclose={() => closeEntrySequenceEditor(draft)} onapply={(edited) => applyEntrySequenceEditor(draft, edited)} />
+      loading={draft.loading}
+      error={draft.error}
+      busy={saving || templateLoading || !editorCurrent}
+      onclose={() => closeEntrySequenceEditor(draft)}
+      onapply={(edited) => applyEntrySequenceEditor(draft, edited)}
+    />
   {/key}
 {/if}
 

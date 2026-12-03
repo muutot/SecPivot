@@ -93,9 +93,17 @@
     const sourceFocus = document.activeElement;
     const ownRequest = ++focusRequest;
     requestAnimationFrame(() => {
-      if (disposed || disabled || !open || ownRequest !== focusRequest
-        || triggerEl !== trigger || !trigger.isConnected || !listEl?.isConnected
-        || document.activeElement !== sourceFocus) return;
+      if (
+        disposed ||
+        disabled ||
+        !open ||
+        ownRequest !== focusRequest ||
+        triggerEl !== trigger ||
+        !trigger.isConnected ||
+        !listEl?.isConnected ||
+        document.activeElement !== sourceFocus
+      )
+        return;
       listEl.focus({ preventScroll: true });
       if (document.activeElement === listEl) revealHighlight();
     });
@@ -109,8 +117,16 @@
   }
 
   function choose(index: number, expectedValue: T): void {
-    if (disposed || disabled || !open || !Number.isSafeInteger(index)
-      || index < 0 || index >= options.length || options[index].value !== expectedValue) return;
+    if (
+      disposed ||
+      disabled ||
+      !open ||
+      !Number.isSafeInteger(index) ||
+      index < 0 ||
+      index >= options.length ||
+      options[index].value !== expectedValue
+    )
+      return;
     const chosen = options[index].value;
     closeMenu();
     if (triggerEl?.isConnected && !triggerEl.disabled) triggerEl.focus({ preventScroll: true });
@@ -119,8 +135,16 @@
   }
 
   function onTriggerKeydown(e: KeyboardEvent): void {
-    if (disposed || disabled || e.defaultPrevented || e.isComposing
-      || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (
+      disposed ||
+      disabled ||
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey
+    )
+      return;
     // The trigger keeps ownership until the animation-frame focus lands.
     if (open) {
       onListKeydown(e);
@@ -148,8 +172,9 @@
     const continuing = now < prefixUntil;
     prefix = continuing && prefix.length + letter.length <= 128 ? prefix + letter : letter;
     prefixUntil = now + 750;
-    const repeated = prefix.length % letter.length === 0
-      && prefix === letter.repeat(prefix.length / letter.length);
+    const repeated =
+      prefix.length % letter.length === 0 &&
+      prefix === letter.repeat(prefix.length / letter.length);
     const query = repeated ? letter : prefix;
     const start = continuing && !repeated && highlight >= 0 ? highlight : highlight + 1;
     for (let offset = 0; offset < options.length; offset += 1) {
@@ -171,8 +196,17 @@
   }
 
   function onListKeydown(e: KeyboardEvent): void {
-    if (disposed || disabled || !open || e.defaultPrevented || e.isComposing
-      || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (
+      disposed ||
+      disabled ||
+      !open ||
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey
+    )
+      return;
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();

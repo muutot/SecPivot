@@ -34,7 +34,7 @@ function editorFixture(value = "A🙂B") {
     disposed: false,
     mode: "override",
     customDraft: value,
-    original: { inheritedSequence: "{PASSWORD}" },
+    original: { inheritedSequence: "{PASSWORD}", customInsertions: [] },
     operationInvalid: false,
     panel: "insert",
     category: "fields",
@@ -48,6 +48,7 @@ function editorFixture(value = "A🙂B") {
     loading: false,
     request: 0,
     categories: literal.AUTO_TYPE_SEQUENCE_CATEGORIES,
+    insertionCatalog: literal.AUTO_TYPE_SEQUENCE_INSERTIONS,
     selectionStart: 1,
     selectionEnd: 3,
     tick: () => new Promise((resolve) => ticks.push(resolve)),
@@ -59,19 +60,13 @@ function editorFixture(value = "A🙂B") {
       get: () => (c.mode === "inherit" ? c.original.inheritedSequence : c.customDraft),
     },
     tokens: {
-      get: () => literal.AUTO_TYPE_SEQUENCE_INSERTIONS.filter((t) => t.category === c.category),
+      get: () => c.insertionCatalog.filter((t) => t.category === c.category),
     },
     selectedToken: { get: () => c.tokens.find((t) => t.id === c.tokenId) ?? c.tokens[0] },
     insertionPreview: {
       get: () => {
         const p = c.parseInsertionParameter(c.parameterDraft, c.selectedToken.parameterKind);
-        return p === null
-          ? null
-          : literal.buildAutoTypeSequenceInsertion(
-              c.selectedToken.id,
-              p,
-              c.selectedToken.parameterKind === "repeat" ? c.modifierMask : 0,
-            );
+        return p === null ? null : c.insertionLiteral(c.selectedToken, p);
       },
     },
     selectedRecipe: {
@@ -378,6 +373,7 @@ function entryFixture() {
     lang: "en",
     autoTypeDefaultSeq: "default",
     autoTypeAssociations: [association],
+    visibleCustomFields: [],
     isTauriRuntime: () => false,
     isVaultClosePending: () => c.closed,
     get: (value) => (value === c.fileReloadApplying ? c.reload : c.state),

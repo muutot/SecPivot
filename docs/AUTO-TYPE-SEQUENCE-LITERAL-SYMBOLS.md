@@ -1,4 +1,4 @@
-# Auto-Type literal symbols234 (development, unverified)
+# Auto-Type literal symbols234 (bounded acceptance231–239)
 
 The fixed insertion catalog adds eight literal symbols: braces, Ctrl/Shift/Alt
 syntax characters, Enter's shorthand and group parentheses. Each is represented
@@ -8,7 +8,7 @@ than introducing a placeholder, modifier, Enter key or group. Native support
 comes from227–228; this unit adds access through the existing guide.
 
 The literal-symbol category follows characters and precedes timing in the fixed
-exported order. There are now14 fixed categories; a safe custom-field catalog
+exported order. There are15 fixed categories in the assembled231–239 catalog; a safe custom-field catalog
 adds its conditional category after fields. Literal items declare parameterKind
 none, so the strict builder refuses numeric parameters/nonzero modifier masks.
 The dialog's existing none branch hides parameter/modifier controls and reuses
@@ -20,9 +20,9 @@ textarea selection/UTF-8/surrogate bounds. The utility only constructs config
 text; it reads no fields and executes no input. Existing value/key/timing and
 custom-field categories keep their respective contracts.
 
-Root performed static source/Git review only; delegated combined checks belong
-to the next batch after210–230. They must cover all eight literals end-to-end
-through native expansion/parse, sequence adjacency/brace boundaries, source
-modifier/group escapes, numeric/mask rejection, preview/selection equality and
-repeat/literal/custom switching in both locales/themes/narrow windows. No broad
-TODO is checked and real platform/input/WebView acceptance remains open.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

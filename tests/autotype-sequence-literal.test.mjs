@@ -104,18 +104,28 @@ const values = {
   ],
   otp: ["TIMEOTP", "HMACOTP"],
 };
-test("all eight value groups expose exactly 43 fixed literals in the final thirteen-category order", () => {
+test("all eight value groups retain exactly 43 fixed values in the final fifteen-category order", () => {
   assert.deepEqual(api.AUTO_TYPE_SEQUENCE_CATEGORIES, [
     ...Object.keys(values),
+    "selection",
     "keys",
     "function",
     "numpad",
     "characters",
+    "literals",
     "timing",
   ]);
   const tokens = api.AUTO_TYPE_SEQUENCE_INSERTIONS;
   assert.equal(new Set(tokens.map((t) => t.id)).size, tokens.length);
-  assert.equal(tokens.filter((t) => t.parameterKind === "none").length, 43);
+  const valueTokens = tokens.filter((t) => Object.hasOwn(values, t.category));
+  assert.equal(valueTokens.filter((t) => t.parameterKind === "none").length, 43);
+  assert.equal(tokens.filter((t) => t.parameterKind === "none").length, 54);
+  assert.deepEqual(
+    tokens
+      .filter((t) => t.parameterKind === "none" && !Object.hasOwn(values, t.category))
+      .map((t) => t.id),
+    ["PICKCHARS", "PICKCHARS:Password:C=3", "CLEARFIELD", "{", "}", "^", "+", "%", "~", "(", ")"],
+  );
   for (const [category, names] of Object.entries(values)) {
     assert.deepEqual(
       tokens.filter((t) => t.category === category).map((t) => t.id),

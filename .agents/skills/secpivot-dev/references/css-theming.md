@@ -1,3 +1,13 @@
+> Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
+> entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
+> rows, shared Select navigation and two modern PICKCHARS guide examples are
+> covered in `docs/GROUP-AUTOTYPE-231-239-VERIFICATION.md`. The original sole
+> full verify remains RED;29 canonical stages have composed PASS with only
+> failed/affected or unexecuted continuations. One product build,1265 accepted
+> frontend cases,1494 native cases plus ACL2,42 replay plus other-platform1,
+> and24 actual UI cases/96 PNGs are recorded. Three synthetic artifact emitters
+> remain ignored; real WebView/IME/input/client parity and broad TODOs stay open.
+
 Group-name-sorting249 development adds one existing ContextMenu cascade with two fixed direct/recursive leaves to ordinary group and root menus, using existing icons/chrome and once-per-root availability. Root properties/read-only exceptions and dangerous top-level authorization remain separate. Both group style blocks retain their previous bytes; no CSS/token/control/dialog/setting is added. Shared keyboard/viewport/focus/long-press patterns remain. See docs/GROUP-NAME-SORTING-LAYOUT.md; actual-component themes/locales/320px/short-window acceptance remains pending.
 
 Group-duplication247 development reuses the existing small scrollable ModalShell, EntryDuplicationOptions rows/toggles, shared Button footer and context-menu copy icon. The new dialog adds no CSS or tokens and both group component style blocks retain their previous bytes. One ordinary top-level Duplicate group leaf follows Rename; no root/bin row or new nesting is added. Long names/counts use existing wrapping/scrolling and keyboard/focus primitives. Actual-component themes/locales/320px/short-window acceptance queues in the later batch; see docs/GROUP-DUPLICATION-LAYOUT.md.

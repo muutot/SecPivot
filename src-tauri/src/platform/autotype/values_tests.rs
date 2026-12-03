@@ -68,3 +68,74 @@ fn sequence_values_input_output_escaping_and_placeholder_limits_are_exact() {
     assert!(expand_values(&"{TAB}".repeat(1024), |_| Ok(None)).is_ok());
     assert!(expand_values(&"{TAB}".repeat(1025), |_| Ok(None)).is_err());
 }
+
+#[test]
+fn configured_clearfield_bypasses_resolver_and_all_terminal_values_cannot_introduce_it() {
+    use crate::platform::autotype::{parse_sequence, AutotypeContext, AutotypeToken};
+    let configured = expand_values("{clearfield}", |_| {
+        panic!("configured command must not resolve a field")
+    })
+    .unwrap();
+    assert_eq!(configured, "{CLEARFIELD}");
+    for source in ["{S:PIN}", "{PASSWORD}"] {
+        let output = expand_values(source, |_| Ok(Some("{CLEARFIELD}^+%~(){}".into()))).unwrap();
+        assert_eq!(
+            parse_sequence(&output, &AutotypeContext::default()).unwrap(),
+            vec![AutotypeToken::Text("{CLEARFIELD}^+%~(){}".into())]
+        );
+    }
+    let transformed = expand_values("{T-CONV:/%7BCLEARFIELD%7D/uri-dec/}", |_| Ok(None)).unwrap();
+    assert_eq!(
+        parse_sequence(&transformed, &AutotypeContext::default()).unwrap(),
+        vec![AutotypeToken::Text("{CLEARFIELD}".into())]
+    );
+}
+
+#[test]
+fn picker_source_refuses_clearfield_without_resolution_and_accepts_escaped_terminal_spelling() {
+    use crate::platform::autotype::picking;
+    for source in ["{CLEARFIELD}", "before{clearfield}after"] {
+        let error = picking::compile_source(source, &mut |_| {
+            panic!("clearfield must refuse before field resolution")
+        })
+        .unwrap_err();
+        assert!(
+            matches!(error, AutotypeError::Policy(ref value) if value == "AUTOTYPE_CHARACTER_SELECTION_INVALID")
+        );
+    }
+    assert_eq!(
+        picking::compile_source("{{}CLEARFIELD{}}", &mut |_| Ok(None)).unwrap(),
+        "{CLEARFIELD}"
+    );
+    assert_eq!(
+        picking::compile_source("{S:PIN}", &mut |_| Ok(Some("{CLEARFIELD}".into()))).unwrap(),
+        "{CLEARFIELD}"
+    );
+}
+
+#[test]
+fn both_modern_guide_pickchars_examples_keep_default_password_source_and_exact_count() {
+    use crate::platform::autotype::{picking, syntax, AutotypeContext};
+    for (source, count) in [("{PICKCHARS}", 0), ("{PICKCHARS:Password:C=3}", 3)] {
+        let mut seen = Vec::new();
+        let expanded = expand_values_with_picks(source, |name| {
+            seen.push(name.to_owned());
+            Ok(Some("a😀b".into()))
+        })
+        .unwrap();
+        assert_eq!(seen, ["PASSWORD"]);
+        let plans = syntax::plan(&expanded, &AutotypeContext::default(), true).unwrap();
+        let picking::ReplayStep::Pick(spec, _) = &plans[0] else {
+            panic!("expected native pick plan");
+        };
+        assert_eq!(spec.count, count);
+        assert_eq!(spec.source, "a😀b");
+    }
+    let mut resolved = 0;
+    assert!(expand_values_with_picks("{PICKCHARS:Password:C=3}", |_| {
+        resolved += 1;
+        Ok(Some("{CLEARFIELD}".into()))
+    })
+    .is_err());
+    assert_eq!(resolved, 1);
+}

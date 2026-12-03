@@ -1,3 +1,13 @@
+> Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
+> entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
+> rows, shared Select navigation and two modern PICKCHARS guide examples are
+> covered in `docs/GROUP-AUTOTYPE-231-239-VERIFICATION.md`. The original sole
+> full verify remains RED;29 canonical stages have composed PASS with only
+> failed/affected or unexecuted continuations. One product build,1265 accepted
+> frontend cases,1494 native cases plus ACL2,42 replay plus other-platform1,
+> and24 actual UI cases/96 PNGs are recorded. Three synthetic artifact emitters
+> remain ignored; real WebView/IME/input/client parity and broad TODOs stay open.
+
 Group-name-sorting248–249 development: vault/group_sorting.rs owns cached native natural-name keys, bounded raw-tree admission and complete sibling-order candidate planning; GroupSort exports children|recursive. commands/groups.rs/lib.rs register source-bound sort_groups. vault.ts/+page.svelte own fixed-scope IPC, strict flush, exact result revision and busy/source completion without selection/reveal changes. group-reorder.ts adds GROUP_SORT_ACTIONS/resolveGroupSortAction and once-per-root sortAvailable. GroupTree root and ordinary GroupNode menus forward onsort(uuid,scope,sourceRoot) through exactly two guarded leaves. See docs/GROUP-NAME-SORTING.md and GROUP-NAME-SORTING-LAYOUT.md; composed acceptance is pending.
 
 Group-duplication246–247 development: vault/group_duplication.rs owns exact source-subtree admission/counting and candidate publication; commands/groups.rs owns duplicate_group source-bound worker/config admission. entries.rs shares current-copy preference transforms. vault.ts/types/vault.ts own the result and guarded IPC; +page.svelte owns raw source drafts, captured confirmation callbacks, busy ownership and proxy-safe new-root selection/reveal. GroupDuplicationDialog reuses EntryDuplicationOptions/ModalShell/Button; GroupTree/GroupNode forward optional native-only onduplicate and authorize one current enabled top-level leaf. group-reorder.ts computes duplicateEligible once using actual-child bin ancestry. See docs/GROUP-DUPLICATION.md and GROUP-DUPLICATION-LAYOUT.md. Later acceptance remains pending.

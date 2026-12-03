@@ -1,4 +1,4 @@
-# Compact sequence insertion layout (development, unverified)
+# Compact sequence insertion layout (bounded acceptance231–239)
 
 AutoTypeSequenceDialog keeps its single editable sequence and one active guide
 panel. The insertion panel now places the generated literal and explicit Insert
@@ -48,20 +48,9 @@ beside natural-width explicit actions, semantic control chrome stays shared,
 and component wrappers own arrangement. SecPivot uses its existing template
 components rather than copying Clipboard's older raw input/button styles.
 
-Only static source/diff review and owned-file Git whitespace checks belong to
-this unit. Product tests, type/build checks, formatter, Cargo and rendered
-acceptance are delegated to the sole verifier on the final assembled batch.
-That combined acceptance should cover:
-
-- Both locales and five themes at desktop, 481px, 480px and 320px widths;
-  maximum configured text sizes and short windows; complete notes, selectable
-  previews, visible focus and reachable Insert/Apply/Cancel controls.
-- Repeat/value/timing/custom/literal-symbol/CLEARFIELD switching, zero and
-  invalid raw parameters, dormant modifiers and unchanged draft/selection.
-- Normal and wrapped modifier rows; pointer/keyboard activation and original
-  Tab/arrow/Space/Escape ownership through nested parent editors.
-- Busy, stale, disconnected or source-focus-changed requests; Apply/Cancel,
-  recipes and suggestions after insertion-panel layout changes.
-
-No TODO completion or rendered/platform acceptance is claimed. Root owns the
-shared reference/TODO currency update and commit cherry-pick integration.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

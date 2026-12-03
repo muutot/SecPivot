@@ -1,3 +1,13 @@
+> Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
+> entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
+> rows, shared Select navigation and two modern PICKCHARS guide examples are
+> covered in `docs/GROUP-AUTOTYPE-231-239-VERIFICATION.md`. The original sole
+> full verify remains RED;29 canonical stages have composed PASS with only
+> failed/affected or unexecuted continuations. One product build,1265 accepted
+> frontend cases,1494 native cases plus ACL2,42 replay plus other-platform1,
+> and24 actual UI cases/96 PNGs are recorded. Three synthetic artifact emitters
+> remain ignored; real WebView/IME/input/client parity and broad TODOs stay open.
+
 Group-duplication246–247 development reuses the shared EntryDuplicationOptions and existing database.duplication preferences (extendTitle/createFieldReferences/copyHistory defaults true/false/true). Every opening owns an independent draft; captured Cancel leaves settings untouched and captured Confirm updates preferences before the service's strict flush. A group-name title and subtree count description reuse small scrollable ModalShell; empty groups stay confirmable. No setting, persistence schema, new token or raw control is introduced. Native uses the saved locale/suffix after final source admission. See docs/GROUP-DUPLICATION.md and GROUP-DUPLICATION-LAYOUT.md; acceptance is pending.
 
 Auto-Type241 development (unverified): source/mode selectors reuse the237 compact shared guide grid and complete hint. Independent selections persist; preview and Insert share the names-only builder. No new primitive/control metric. See docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.

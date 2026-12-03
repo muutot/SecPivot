@@ -1,4 +1,4 @@
-# Shared Select navigation238 (development, unverified)
+# Shared Select navigation238 (bounded acceptance231–239)
 
 The shared listbox adds bounded visible-label prefix navigation, using the
 existing menu convention: NFC/locale-lowercase matching,750ms continuation,
@@ -22,10 +22,9 @@ callbacks refuse publication; pointer selection verifies the expected value
 still belongs to the current index. Tab/Escape restore a live enabled trigger,
 and plain list navigation cannot bubble into application shortcuts.
 
-Root performed static source/Git review only. Product/format/build and actual
-component checks are delegated to the next combined231+ batch. Required coverage
-includes long lists, Home/End/arrow/typeahead reveal, Unicode/cycle/deadline/bound
-cases, Enter/Space/Tab/Escape, pointer/typeahead reset, empty/disabled/detached
-states, stale frame/index callbacks and focus transfer, actual settings/sequence
-guides across themes/locales/narrow/short viewports. Native WebView/IME and
-complete accessibility/platform acceptance remain open; no broad TODO is checked.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

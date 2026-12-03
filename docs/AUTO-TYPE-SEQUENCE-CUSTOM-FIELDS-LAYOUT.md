@@ -1,4 +1,4 @@
-# Custom field sequence insertions (233 development, unverified)
+# Custom field sequence insertions (233, bounded acceptance231–239)
 
 AutoTypeSequenceDialog accepts optional customFieldNames, defaulting to an empty
 readonly array. Its existing initial untrack snapshot calls the shared
@@ -46,23 +46,9 @@ selectable literal. ModalShell owns scroll regions, footer and short-height
 fallback. Existing request/connected/busy/source-focus/focus-success/caret and
 keyboard/Escape guards remain.
 
-Only static source review and owned-file whitespace checks were performed.
-Product tests/check/build/Cargo, formatter and rendering belong to the sole
-verifier on the final assembled batch, including:
-
-- Empty/all-refused names hide the custom category; safe names show it directly
-  after fields while fixed categories preserve order, tokens and behavior.
-- Helper filtering/deduplication/bounds and long/localized/Unicode field names;
-  only names/literals reach options and no value/protection data is read.
-- Original names-array mutation or prop replacement after mounting does not
-  change the captured safe catalog, selected token or local draft.
-- Preview and inserted custom literal agree, dynamic IDs never reach the fixed
-  builder, and actual UTF-16 selection/UTF-8 limits remain enforced.
-- Repeat/value/timing/custom switching omits custom numeric/modifier controls,
-  retains dormant choices and preserves main Apply, Cancel and source guards.
-- Busy/stale/disconnected/focus-changed requests and nested keyboard ownership;
-  five themes, both locales, maximum text, desktop/320px and short heights.
-
-No broad TODO is checked and no native/platform/custom-field-resolution
-acceptance is claimed. Root owns utility/i18n/parent/reference currency and Git;
-this change owns only the shared dialog and this layout note.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

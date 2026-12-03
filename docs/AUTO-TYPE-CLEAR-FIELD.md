@@ -1,4 +1,4 @@
-# Auto-Type clear field235 (development, unverified)
+# Auto-Type clear field235 (bounded acceptance231–239)
 
 The native planner accepts the case-insensitive configured token `{CLEARFIELD}`.
 It plans the same fixed sequence as the pinned official KeePass SprEngine:
@@ -24,10 +24,9 @@ destination. A picker source refuses this command rather than executing it or
 resolving it as a field; an escaped literal spelling stays literal. Comments are
 removed before preparation, so a command inside a comment has no effect.
 
-This development unit has static source/Git review only. The sole verifier will
-cover it in the next combined batch after210–230, including all eight outer
-masks, nested/pending scopes, exact canonical-token equality, mixed-case syntax,
-parameter refusal, source/REF/transform terminal handling, picker source refusal,
-placeholder/key/group limits, pacing and HOTP validation-before-consumption.
-Actual native input/IME/WebView and full official client parity remain open; no
-broad TODO is checked.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

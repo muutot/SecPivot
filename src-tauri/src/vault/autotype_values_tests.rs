@@ -62,6 +62,96 @@ fn password_reference_flag_records_only_successful_direct_password_resolver_use(
 }
 
 #[test]
+fn clearfield_native_entry_custom_reference_transform_and_comment_values_remain_terminal() {
+    let (_dir, mut session, id) = fixture();
+    let target = password_reference_target(&mut session);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(target)
+        .unwrap()
+        .set_protected(FIELD_PASSWORD, "{CLEARFIELD}^+%~(){}");
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_unprotected("PIN", "{CLEARFIELD}^+%~(){}");
+    let reference = format!("{{REF:P@I:{}}}", target.uuid().simple());
+    for source in [
+        "{S:PIN}".to_owned(),
+        reference,
+        "{T-CONV:/%7BCLEARFIELD%7D/uri-dec/}".to_owned(),
+    ] {
+        let prepared = session
+            .compile_entry_autotype(&id.to_string(), &source)
+            .unwrap();
+        let expected = if source.starts_with("{T-CONV") {
+            "{CLEARFIELD}"
+        } else {
+            "{CLEARFIELD}^+%~(){}"
+        };
+        assert_eq!(
+            parse_sequence(&prepared.0, &prepared.1).unwrap(),
+            vec![AutotypeToken::Text(expected.into())]
+        );
+    }
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{C:{CLEARFIELD}}literal")
+        .unwrap();
+    assert_eq!(
+        parse_sequence(&prepared.0, &prepared.1).unwrap(),
+        vec![AutotypeToken::Text("literal".into())]
+    );
+    session.close();
+}
+
+#[test]
+fn clearfield_hotp_rejects_whole_plan_before_consumption_and_finalizes_valid_canonical_plan_once() {
+    use crate::platform::autotype::{modifiers::ModifierState, SpecialKey};
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save().unwrap();
+    let before = session.require_db().unwrap().clone();
+    let revision = session.revision;
+    for source in [
+        "{HMACOTP}{CLEARFIELD 1}".to_owned(),
+        "{HMACOTP}".to_owned() + &"{CLEARFIELD}".repeat(257),
+        "{HMACOTP}".to_owned() + &"(".repeat(64) + "{CLEARFIELD}" + &")".repeat(64),
+    ] {
+        assert!(session
+            .compile_entry_autotype(&id.to_string(), &source)
+            .and_then(|prepared| session.finalize_autotype_sequence(&id.to_string(), prepared))
+            .is_err());
+        assert_eq!(counter(&session, id), "0");
+        assert_eq!(session.revision, revision);
+        assert_eq!(session.require_db().unwrap(), &before);
+    }
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{CLEARFIELD}{HMACOTP}")
+        .unwrap();
+    assert_eq!(counter(&session, id), "0");
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert_eq!(counter(&session, id), "1");
+    assert_eq!(state.unwrap().revision, revision + 1);
+    assert_eq!(
+        parse_sequence(&finalized.0, &finalized.1).unwrap(),
+        vec![
+            AutotypeToken::Key(SpecialKey::Home),
+            AutotypeToken::Modifiers(ModifierState::SHIFT),
+            AutotypeToken::Key(SpecialKey::End),
+            AutotypeToken::Modifiers(ModifierState::NONE),
+            AutotypeToken::Key(SpecialKey::Backspace),
+            AutotypeToken::Delay(50),
+            AutotypeToken::Text("755224".into()),
+        ]
+    );
+    session.close();
+}
+
+#[test]
 fn password_reference_flag_excludes_comments_escaped_braces_and_terminal_values() {
     let (_dir, mut session, id) = fixture();
     let target = password_reference_target(&mut session);

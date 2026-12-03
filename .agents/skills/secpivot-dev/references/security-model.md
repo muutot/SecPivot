@@ -1,3 +1,13 @@
+> Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
+> entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
+> rows, shared Select navigation and two modern PICKCHARS guide examples are
+> covered in `docs/GROUP-AUTOTYPE-231-239-VERIFICATION.md`. The original sole
+> full verify remains RED;29 canonical stages have composed PASS with only
+> failed/affected or unexecuted continuations. One product build,1265 accepted
+> frontend cases,1494 native cases plus ACL2,42 replay plus other-platform1,
+> and24 actual UI cases/96 PNGs are recorded. Three synthetic artifact emitters
+> remain ignored; real WebView/IME/input/client parity and broad TODOs stay open.
+
 Group-name-sorting248–249 development reads only group names for cached comparison keys; entry/history fields and resource content stay native and unchanged. Source/revision/lifetime/writability, raw membership/lease and bin guards precede one candidate publication. Shared permits and final source admission retain cancellation ownership. Strict settings flush, fixed scopes, bounded counts/exact next revision and page root/epoch/request/busy/disposal guards reject stale work/results. NUL/overlong names refuse rather than truncate at Windows API boundaries. Count/name/coarse deadline limits do not prove whole-process history/heap/time bounds. No secrets, automatic disk save, input/provider or shared clipboard use is added. See docs/GROUP-NAME-SORTING.md; later acceptance remains pending.
 
 Group-duplication246–247 development keeps all current/history values, preference transforms and resource ownership native on one private candidate. IPC returns only a new root UUID, count and ordinary masked state. Source/revision/lifetime/writability and original pending leases are checked before cloning; shared permits and final source admission guard persisted-config reading/publication. Root/bin/inside-bin/contains-bin and malformed membership are refused. Strict settings flush, raw dialog identity, view/epoch/root and exact next-revision guards reject stale mutation/results; old callbacks and post-tick reveal cannot act on a replacement. No native input, shared clipboard, provider, automatic save or secret log is added. Exact object counts are not whole-process history/heap/time proof. See docs/GROUP-DUPLICATION.md; final acceptance remains pending.

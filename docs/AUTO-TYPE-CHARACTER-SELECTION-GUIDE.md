@@ -1,4 +1,4 @@
-# Auto-Type character selection guide239 (development, unverified)
+# Auto-Type character selection guide239 (bounded acceptance231–239)
 
 The fixed sequence guide adds the two native-supported modern entries displayed
 by the pinned official EditAutoTypeItemForm: `{PICKCHARS}` and
@@ -20,14 +20,16 @@ state and captured catalog. Preview and explicit insertion use the same fixed
 literal; selecting an item never replaces the main draft. Existing selection,
 Unicode/byte limits, busy/source/request/focus guards and Apply/Cancel remain.
 There are now15 fixed categories, plus conditional customFields after fields.
-Older14-category notes describe the previous catalog. PICKFIELD and general
+The literal-symbol note reflects this assembled15-category catalog. PICKFIELD and general
 macro execution are not offered by this guide.
 
 The pinned official navigation source is
 KeePass/Forms/EditAutoTypeItemForm.cs:204 in the existing
-`xml-official-source/KeePass2.x-VS2022` verification archive. Static source/Git
-review is complete; the sole verifier owns next-batch combined checks for
-fixed literal/parameter admission, native preparation/picker scope compatibility,
-preview/selection equality and category switching across locales/themes/narrow
-windows. Native input/WebView/IME and full official client parity remain open;
-no broad TODO is checked.
+`xml-official-source/KeePass2.x-VS2022` verification archive.
+
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

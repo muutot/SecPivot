@@ -1635,4 +1635,64 @@ mod tests {
             vec![enigo::Key::Tab, enigo::Key::Tab]
         );
     }
+
+    #[test]
+    fn actual_clearfield_replay_owns_shift_and_releases_it_on_success_and_cancellation() {
+        for interrupt in 0..3 {
+            let app = app();
+            if interrupt == 1 {
+                input(|s| s.hook = Some(Box::new(autotype::cancel_replay)));
+            } else if interrupt == 2 {
+                input(|s| s.hook = Some(Box::new(|| {
+                    input(|s| s.hook = Some(Box::new(autotype::cancel_replay)));
+                })));
+            }
+            let tokens = autotype::parse_sequence("{CLEARFIELD}", &AutotypeContext::default()).unwrap();
+            let mut session = bound(&app);
+            autotype::execute_tokens_admitted(&tokens, &mut session).unwrap();
+            assert_eq!(input(|s| s.keys.clone()), if interrupt == 0 {
+                vec![enigo::Key::Home, enigo::Key::End, enigo::Key::Backspace]
+            } else if interrupt == 1 {
+                vec![enigo::Key::Home]
+            } else {
+                // Synchronizing Shift and clicking End share one owned key
+                // operation. Cancellation is observed before the next token.
+                vec![enigo::Key::Home, enigo::Key::End]
+            });
+            let mut expected = vec![(enigo::Key::Home, enigo::Direction::Click)];
+            if interrupt != 1 {
+                expected.push((enigo::Key::Shift, enigo::Direction::Press));
+                expected.push((enigo::Key::End, enigo::Direction::Click));
+                expected.push((enigo::Key::Shift, enigo::Direction::Release));
+                if interrupt == 0 { expected.push((enigo::Key::Backspace, enigo::Direction::Click)); }
+            }
+            assert_eq!(input(|s| s.key_actions.clone()), expected);
+            if interrupt != 0 {
+                assert!(input(|s| !s.keys.contains(&enigo::Key::Backspace)));
+            }
+            if interrupt == 2 {
+                assert_eq!(input(|s| s.key_actions.last().copied()),
+                    Some((enigo::Key::Shift, enigo::Direction::Release)));
+            }
+            assert!(input(|s| s.text.is_empty() && s.posts.is_empty()));
+            drop(session);
+            let fresh = ReplaySession::new(&app).expect("replay permit released");
+            #[cfg(feature = "windows-fixture")]
+            {
+                let admitted = fresh.admit_text_input().expect("owned input permit released");
+                drop(admitted);
+            }
+            drop(fresh);
+        }
+    }
+
+    #[test]
+    fn terminal_clearfield_custom_field_is_literal_through_complete_replay() {
+        let app = app();
+        let expanded = autotype::values::expand_values("{S:PIN}", |_| Ok(Some("{CLEARFIELD}^+%~(){}".into()))).unwrap();
+        let tokens = autotype::parse_sequence(&expanded, &AutotypeContext::default()).unwrap();
+        autotype::execute_tokens_admitted(&tokens, &mut bound(&app)).unwrap();
+        assert_eq!(input(|s| s.text.concat()), "{CLEARFIELD}^+%~(){}");
+        assert!(input(|s| s.keys.is_empty() && s.key_actions.is_empty()));
+    }
 }

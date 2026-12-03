@@ -1,4 +1,4 @@
-# Auto-Type custom-field catalog231–232 (development, unverified)
+# Auto-Type custom-field catalog231–232 (bounded acceptance231–239)
 
 The pinned official EditAutoTypeItemForm guide lists custom string names as
 `{S:Name}` placeholders. The existing native compiler already resolves this
@@ -31,12 +31,9 @@ It has no numeric or modifier controls. Dynamic S: identifiers never enter the
 fixed-catalog builder; preview and Insert use the same approved sequence.
 See AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md for layout and interaction scope.
 
-Root performed source/Git review only; product/format/build/render checks belong
-to the next combined batch after210–230. Required coverage includes Unicode and
-colon/internal-space names, exact duplicates/ASCII ambiguities/standard names,
-malformed runtime arrays and UTF-16, control/brace injection and byte/count budgets,
-new/existing/default/association drafts, names-only access without values/IPC,
-source/template/close changes, inherited/custom mode, preview/selection equality,
-and existing modifier/parameter behavior. Native S: resolution/terminal symbol
-regressions need complete native fixtures; real WebView/platform parity remains
-open. No broad TODO is checked.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.

@@ -1,4 +1,4 @@
-# Auto-Type clear field guide236 (development, unverified)
+# Auto-Type clear field guide236 (bounded acceptance231–239)
 
 The fixed insertion guide exposes `{CLEARFIELD}` after the named keys, in the
 existing keys category. It expands natively to the official Home, Shift+End,
@@ -15,8 +15,9 @@ Insertion retains its existing textarea selection, scalar/byte bounds, busy,
 request and focus guards. No field value lookup, native input or persisted
 setting occurs while editing.
 
-Static source/Git review is complete; all product/format/rendered checks remain
-delegated to the next combined batch after210–230. Required coverage includes
-the exact item/parameter contract, insertion/selection equality, switching among
-repeat keys, CLEARFIELD, literals and custom fields, and native canonical
-planning with terminal-value protection. No broad TODO is checked.
+Bounded batch231–239 acceptance on2026-12-03 is recorded in
+GROUP-AUTOTYPE-231-239-VERIFICATION.md. The sole full gate retains its original
+RED result; all29 canonical stages now have composed PASS evidence, including
+only affected/unexecuted continuation, actual compiled component rendering and
+bounded complete-method official comparison. Native WebView/IME/real input and
+full client parity remain open. No broad TODO has been checked.
