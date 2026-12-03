@@ -2548,3 +2548,5 @@ Grouped-entry278 integration adds metadata-only utils/entry-grouped-menu.ts fixe
 Entry-menu277 builder keeps Copy fields and Auto-Type in fixed cascades, preserving existing terminal action IDs. Layout source b576fd8ef62dcda4f622a7106aa793b2060c21b9 is integrated by cherry-pick; Page/helper278 supplies capture and dispatch. See docs/ENTRY-CONTEXT-COMPACT-LAYOUT.md.
 
 Expiry279 adds buildBrowserExpiryFindContext in expiry-find.ts and a Page-derived demo/native membership choice. Bounded browser preorder accepts opaque bundled demo IDs; native Page/service/default result copying retain strict previous-parent UUID metadata. See docs/ENTRY-EXPIRY-BROWSER-IDS.md.
+
+Entry metadata-find280 adds utils/entry-metadata-find.ts: one complete bounded current snapshot preorder and copied ID/rank reports for lastModified and large. Page281 and Search layout282 follow. See docs/ENTRY-METADATA-FIND.md; product evidence queues after frozen257–273.
