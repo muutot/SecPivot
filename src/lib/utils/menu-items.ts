@@ -31,6 +31,8 @@ export type EntryMenuInput = {
   selectedCount: number;
   /** Whether the real desktop backend is available (Tauri runtime). */
   isDesktop: boolean;
+  /** The complete selected batch has an admitted previous-parent move plan. */
+  canMovePreviousParent?: boolean;
   /** Refuse duplication for readonly or busy sessions. */
   canDuplicate?: boolean;
   canEditTags?: boolean;
@@ -49,6 +51,7 @@ export function buildEntryMenuItems({
   entry,
   selectedCount,
   isDesktop,
+  canMovePreviousParent = false,
   canDuplicate = true,
   canEditTags = false,
   canQuickEdit = false,
@@ -267,6 +270,12 @@ export function buildEntryMenuItems({
         { id: "exchange-paste", label: t(locale, "menu.exchangePaste"), icon: "file" },
       ],
       disabled: !isDesktop,
+    },
+    {
+      id: "entry-move-previous-parent",
+      label: t(locale, "groupnode.movePreviousParent"),
+      icon: "folder",
+      disabled: !isDesktop || !canMovePreviousParent,
     },
     {
       id: "duplicate",
