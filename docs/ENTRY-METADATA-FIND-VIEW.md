@@ -49,3 +49,8 @@ replace the initial fixed width after a user drag, and local resizes skip saved
 layout/hidden-column updates. Captured gesture callbacks and a report owner
 reset refuse/release obsolete widths. See ENTRY-REPORT-TEMPORARY-COLUMN-WIDTH.md
 for the contract and pending assembled acceptance.
+
+285 removes an unrelated expiry membership requirement from shared source
+capture. Metadata reports retain their own complete context admission; expiry
+menu/dispatch/apply explicitly keep their full membership gate. See
+ENTRY-REPORT-CAPABILITY-INDEPENDENCE.md for pending acceptance.

@@ -4884,7 +4884,7 @@
       nativeSearchAvailable: isTauriRuntime(),
       canSearchSelectedGroup: Boolean(selectedGroup && treeIndex?.groupByUuid.has(selectedGroup)),
       canLocateEntryParent: entryParentNavigationCurrent(toolbarMenu?.locateTarget ?? null),
-      canFindExpiry: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
+      canFindExpiry: !!expiryFindContext && expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
       selectedExpiryRange: expiryViewCurrent ? expiryView?.range ?? null : null,
       canFindLastModified: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!entryMetadataFindContext?.lastModified,
@@ -5415,7 +5415,7 @@
     const root = currentVault?.root;
     const revision = currentVault?.revision;
     if (!view || !source || !root || revision === undefined
-      || !Number.isSafeInteger(revision) || revision < 0 || !expiryFindContext) return null;
+      || !Number.isSafeInteger(revision) || revision < 0) return null;
     const query = search;
     const advanced = advancedQuery;
     const tag = tagView;
@@ -5436,7 +5436,7 @@
   }
 
   async function applyExpiryFind(range: ExpiryFindRange, target: ExpiryFindTarget): Promise<void> {
-    if (!expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
+    if (!expiryFindContext || !expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
     search = "";
     advancedQuery = null;
     tagView = null;
@@ -5549,12 +5549,12 @@
     }
     if (id.startsWith("find-expiry-")) {
       const range = resolveExpiryFindAction(id);
-      if (!range || !expiryTarget || !expiryFindTargetCurrent(expiryTarget)
+      if (!range || !expiryFindContext || !expiryTarget || !expiryFindTargetCurrent(expiryTarget)
         || isCommandSurfaceOpen()) return;
       const searches = buildToolbarMenuItems({
         detailVisible: layout.detailVisible, busy, locale: settings.general.language,
         canSearch: !!currentVault && !$fileReloadApplying && !isVaultClosePending(),
-        canFindExpiry: expiryFindTargetCurrent(expiryTarget),
+        canFindExpiry: !!expiryFindContext && expiryFindTargetCurrent(expiryTarget),
       }).filter((item) => item.id === "search");
       if (searches.length !== 1 || searches[0].disabled) return;
       const ranges = searches[0].children?.filter((item) => item.id === "search-expiry") ?? [];
