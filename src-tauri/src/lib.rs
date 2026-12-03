@@ -730,6 +730,7 @@ pub fn run() {
             commands::entry_quick_edit_offer,
             commands::move_entries_previous_parent,
             commands::reorder_entries,
+            commands::move_entries_to_group,
             commands::set_entries_expiry,
             commands::set_entries_color,
             commands::set_entries_icon,
