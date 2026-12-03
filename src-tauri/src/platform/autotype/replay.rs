@@ -66,7 +66,10 @@ impl ReplayCoordinator {
 
 impl ReplayPermit {
     pub(super) fn admit_input(&self, exclusive: bool) -> Result<InputPermit, String> {
-        let mut state = self.coordinator.state.lock()
+        let mut state = self
+            .coordinator
+            .state
+            .lock()
             .map_err(|_| "AUTOTYPE_REPLAY_UNAVAILABLE")?;
         if state.cancelled != self.epoch {
             return Err("AUTOTYPE_REPLAY_CANCELLED".into());
@@ -74,9 +77,15 @@ impl ReplayPermit {
         if state.modifiers || (exclusive && state.typing != 0) {
             return Err("AUTOTYPE_MODIFIER_REPLAY_BUSY".into());
         }
-        state.typing = state.typing.checked_add(1).ok_or("AUTOTYPE_REPLAY_UNAVAILABLE")?;
+        state.typing = state
+            .typing
+            .checked_add(1)
+            .ok_or("AUTOTYPE_REPLAY_UNAVAILABLE")?;
         state.modifiers = exclusive;
-        Ok(InputPermit { coordinator: Arc::clone(&self.coordinator), exclusive })
+        Ok(InputPermit {
+            coordinator: Arc::clone(&self.coordinator),
+            exclusive,
+        })
     }
     pub(super) fn current(&self) -> bool {
         self.coordinator
@@ -115,7 +124,9 @@ impl Drop for InputPermit {
     fn drop(&mut self) {
         if let Ok(mut state) = self.coordinator.state.lock() {
             state.typing = state.typing.saturating_sub(1);
-            if self.exclusive { state.modifiers = false; }
+            if self.exclusive {
+                state.modifiers = false;
+            }
             self.coordinator.wake.notify_all();
         }
     }

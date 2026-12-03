@@ -46,8 +46,8 @@ pub(crate) mod paths;
 pub(crate) mod picking;
 #[cfg(test)]
 mod picking_tests;
-pub(crate) mod timing;
 pub(crate) mod syntax;
+pub(crate) mod timing;
 #[cfg(test)]
 mod timing_tests;
 pub(crate) mod values;
@@ -60,9 +60,9 @@ use tauri::Manager;
 use enigo::{Enigo, Key, Settings};
 
 #[cfg(desktop)]
-pub(crate) mod layout;
-#[cfg(desktop)]
 mod input;
+#[cfg(desktop)]
+pub(crate) mod layout;
 #[cfg(desktop)]
 mod replay;
 #[cfg(desktop)]
@@ -459,7 +459,7 @@ impl SpecialKey {
         #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos")))))]
         if matches!(
             self,
-                SpecialKey::Insert
+            SpecialKey::Insert
                 | SpecialKey::Break
                 | SpecialKey::Clear
                 | SpecialKey::LeftWindows
@@ -822,7 +822,9 @@ impl ReplaySession {
 
     #[cfg(target_os = "windows")]
     pub(crate) fn admit_text_input(&self) -> Result<replay::InputPermit, AutotypeError> {
-        self.permit.admit_input(false).map_err(AutotypeError::Policy)
+        self.permit
+            .admit_input(false)
+            .map_err(AutotypeError::Policy)
     }
 
     /// Bounded waits retain source/foreground/policy guards. Explicit cancel
@@ -941,10 +943,13 @@ fn execute_tokens_guarded(
     }
     keys::validate_tokens(tokens)?;
     let target_layout = input::TargetLayout::preflight(tokens, session.initial_focus.as_ref())?;
-    let has_modifiers = tokens.iter().any(|token| {
-        matches!(token, AutotypeToken::Modifiers(state) if !state.is_empty())
-    });
-    let _input_permit = session.permit.admit_input(has_modifiers).map_err(AutotypeError::Policy)?;
+    let has_modifiers = tokens
+        .iter()
+        .any(|token| matches!(token, AutotypeToken::Modifiers(state) if !state.is_empty()));
+    let _input_permit = session
+        .permit
+        .admit_input(has_modifiers)
+        .map_err(AutotypeError::Policy)?;
     let mut clock = session.replay_clock()?;
     let mut layout = layout::LayoutGuard::new()?;
     let enigo = Enigo::new(&Settings::default())
@@ -1267,7 +1272,14 @@ mod tests {
         let resolve = |_: RefSpec<'_>| Some("a{TAB}b}c{".to_owned());
         assert_eq!(
             expand_refs("{REF:U@I:1}", resolve).expect("expand"),
-            "a{{TAB}}b}}c{{"
+            "a{{}TAB{}}b{}}c{{}"
+        );
+        let symbols = |_: RefSpec<'_>| Some("^+%~(){}é😀".to_owned());
+        let expanded = expand_refs("{REF:U@I:1}", symbols).expect("expand symbols");
+        assert_eq!(expanded, "{^}{+}{%}{~}{(}{)}{{}{}}é😀");
+        assert_eq!(
+            parse_sequence(&expanded, &ctx()).expect("parse terminal symbols"),
+            vec![AutotypeToken::Text("^+%~(){}é😀".to_owned())]
         );
         // Plain values pass through unchanged.
         let plain = |_: RefSpec<'_>| Some("ref-value".to_owned());

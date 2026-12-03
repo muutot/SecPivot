@@ -145,24 +145,28 @@
     readOnly: boolean;
   } | null>(null);
   const rootMenuItems: ContextMenuItem[] = $derived.by(() => {
-    const items: ContextMenuItem[] = [{
-      id: "change-icon",
-      label: t(lang, "groupnode.changeIcon"),
-      icon: "palette",
-      disabled: readOnly,
-    }];
-    if (onmeta) items.push({
-      id: "meta",
-      label: t(lang, "groupmeta.title"),
-      icon: "sliders",
-      disabled: readOnly && !allowReadOnlyProperties,
-    });
-    if (onautotype) items.push({
-      id: "autotype",
-      label: t(lang, "groupautotype.title"),
-      icon: "keyboard",
-      disabled: readOnly && !allowReadOnlyProperties,
-    });
+    const items: ContextMenuItem[] = [
+      {
+        id: "change-icon",
+        label: t(lang, "groupnode.changeIcon"),
+        icon: "palette",
+        disabled: readOnly,
+      },
+    ];
+    if (onmeta)
+      items.push({
+        id: "meta",
+        label: t(lang, "groupmeta.title"),
+        icon: "sliders",
+        disabled: readOnly && !allowReadOnlyProperties,
+      });
+    if (onautotype)
+      items.push({
+        id: "autotype",
+        label: t(lang, "groupautotype.title"),
+        icon: "keyboard",
+        disabled: readOnly && !allowReadOnlyProperties,
+      });
     return items;
   });
   const canOpenRootMenu = $derived(rootMenuItems.some((item) => !item.disabled));
@@ -190,7 +194,8 @@
         source.root !== root ||
         source.sessionId !== sessionId ||
         source.activeOwner !== $activeContextMenu ||
-        source.readOnly !== readOnly || !canOpenRootMenu ||
+        source.readOnly !== readOnly ||
+        !canOpenRootMenu ||
         !row.isConnected
       )
         return;
@@ -206,7 +211,8 @@
   $effect(() => {
     if (
       rootPressSource &&
-      (rootPressSource.readOnly !== readOnly || !canOpenRootMenu ||
+      (rootPressSource.readOnly !== readOnly ||
+        !canOpenRootMenu ||
         rootPressSource.root !== root ||
         rootPressSource.sessionId !== sessionId ||
         rootPressSource.activeOwner !== $activeContextMenu)
@@ -235,7 +241,8 @@
   $effect(() => {
     if (
       rootMenu &&
-      (rootMenu.readOnly !== readOnly || !canOpenRootMenu ||
+      (rootMenu.readOnly !== readOnly ||
+        !canOpenRootMenu ||
         rootMenu.root !== root ||
         rootMenu.sessionId !== sessionId ||
         $activeContextMenu !== rootMenuOwner)
@@ -453,13 +460,7 @@
       ondrop={(e) => groupDrag.drop(root.uuid, "inside", e)}
     >
       {#if root.customIcon && customIcons[root.customIcon]}
-        <img
-          src={customIcons[root.customIcon]}
-          alt=""
-          width="13"
-          height="13"
-          draggable="false"
-        />
+        <img src={customIcons[root.customIcon]} alt="" width="13" height="13" draggable="false" />
       {:else}
         <AppIcon
           name={root.icon !== undefined || root.customIcon

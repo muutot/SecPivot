@@ -13,6 +13,8 @@ const source = readFileSync("src/routes/+page.svelte", "utf8").match(
 const ast = ts.createSourceFile("page.ts", source, ts.ScriptTarget.Latest, true);
 const names = [
   "groupPropertiesOwnerCurrent",
+  "canReadGroupProperties",
+  "loadGroupSequenceSuggestions",
   "groupPropertiesTargetCurrent",
   "openGroupProperties",
   "closeGroupProperties",
@@ -139,6 +141,7 @@ function fixture() {
         return op();
       },
       getGroupProperties: (...args) => queue("properties", args),
+      getAutoTypeSequenceSuggestions: (...args) => queue("sequences", args),
       updateGroupProperties: (...args) => queue("propertySave", args),
       getCustomIconCatalog: (...args) => queue("catalog", args),
       getCustomIconPreviews: (...args) => queue("previews", args),
@@ -217,6 +220,7 @@ const propertiesOffer = () => ({
     name: " stored ",
     notes: null,
     tags: [],
+    inheritedTags: [],
     searchingSetting: null,
     expiryEnabled: null,
     expiry: null,
@@ -419,4 +423,35 @@ test("complete page browser preview retains reduced forms and missing sources do
   assert.equal(f.c.groupMetaUuid, "g");
   f.api.openGroupProperties("missing");
   assert.equal(f.c.groupPropertiesDraft, null);
+});
+
+test("actual readonly group page reads owned properties and rejects writes and sequence requests", async () => {
+  const f = fixture();
+  f.c.currentVault.readOnly = true;
+  const draft = await propertyReady(f);
+  assert.equal(draft.readOnly, true);
+  await f.api.saveGroupProperties(draft, draft.offer, { name: "changed" });
+  await f.api.loadGroupSequenceSuggestions(draft);
+  assert.equal(
+    f.pending.filter((p) => p.kind === "propertySave" || p.kind === "sequences").length,
+    0,
+  );
+});
+test("actual group sequence suggestions reuse successful owned reads and reject reopened completion", async () => {
+  const f = fixture(),
+    draft = await propertyReady(f);
+  const operation = f.api.loadGroupSequenceSuggestions(draft);
+  (await waiting(f, "sequences")).resolve({ sequences: ["raw"] });
+  await operation;
+  await f.api.loadGroupSequenceSuggestions(draft);
+  assert.equal(f.pending.filter((p) => p.kind === "sequences").length, 1);
+  draft.sequences = null;
+  const next = f.api.loadGroupSequenceSuggestions(draft),
+    pending = await waiting(f, "sequences");
+  f.api.closeGroupProperties(draft);
+  const current = await propertyReady(f, "root");
+  pending.resolve({ sequences: ["old"] });
+  await next;
+  assert.equal(current.sequences, null);
+  assert.equal(current.sequencesLoading, false);
 });

@@ -1,6 +1,6 @@
 //! Source-bound group property edits publish one complete metadata candidate.
-use super::helpers::{resolve_group_id, touch_access};
 use super::group_icons::resolve_group_icon_selection;
+use super::helpers::{resolve_group_id, touch_access};
 use super::serialize::custom_data_entries;
 use super::{CustomDataEntry, EntryIconSelection, EntryQuickEditResult, VaultSession};
 use chrono::{Datelike, NaiveDateTime, Timelike};
@@ -118,7 +118,8 @@ fn bounded_text(value: &str, maximum: usize) -> bool {
 
 pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> Result<(), String> {
     if let Some(keys) = &input.custom_data_remove {
-        if keys.len() > 4096 || keys.iter().any(|key| key.len() > 4096)
+        if keys.len() > 4096
+            || keys.iter().any(|key| key.len() > 4096)
             || keys.iter().map(String::len).sum::<usize>() > 1_048_576
             || keys.iter().collect::<HashSet<_>>().len() != keys.len()
         {
@@ -128,17 +129,26 @@ pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> R
     if input.icon.as_ref().is_some_and(|icon| match icon {
         GroupPropertyIconChange::Default {} => false,
         GroupPropertyIconChange::BuiltIn { index } => *index > 68,
-        GroupPropertyIconChange::Custom { uuid } => uuid.len() != 36 || Uuid::parse_str(uuid).is_err(),
+        GroupPropertyIconChange::Custom { uuid } => {
+            uuid.len() != 36 || Uuid::parse_str(uuid).is_err()
+        }
     }) {
         return Err("分组图标无效；未修改任何内容".into());
     }
-    if input.name.as_ref().is_some_and(|value| !bounded_text(value, 4096))
-        || input.notes.as_ref().is_some_and(|value| !bounded_text(value, 1_048_576))
+    if input
+        .name
+        .as_ref()
+        .is_some_and(|value| !bounded_text(value, 4096))
+        || input
+            .notes
+            .as_ref()
+            .is_some_and(|value| !bounded_text(value, 1_048_576))
     {
         return Err("分组属性文本无效或过长；未修改任何内容".into());
     }
     if let Some(tags) = &input.tags {
-        if tags.len() > 4096 || tags.iter().any(|value| !bounded_text(value, 4096))
+        if tags.len() > 4096
+            || tags.iter().any(|value| !bounded_text(value, 4096))
             || tags.iter().map(String::len).sum::<usize>() > 1_048_576
         {
             return Err("分组标签无效或过多；未修改任何内容".into());
@@ -147,9 +157,15 @@ pub(crate) fn validate_group_properties_patch(input: &GroupPropertiesPatch) -> R
     if let Some(GroupExpiryChange::At { value }) = &input.expiry {
         parse_group_expiry(value)?;
     }
-    if input.auto_type.as_ref().and_then(|patch| patch.sequence.as_ref())
-        .is_some_and(|sequence| matches!(sequence, GroupAutoTypeSequenceChange::Override { value }
-            if !bounded_text(value, 65_536))) {
+    if input
+        .auto_type
+        .as_ref()
+        .and_then(|patch| patch.sequence.as_ref())
+        .is_some_and(|sequence| {
+            matches!(sequence, GroupAutoTypeSequenceChange::Override { value }
+            if !bounded_text(value, 65_536))
+        })
+    {
         return Err("分组自动填充序列无效或过长；未修改任何内容".into());
     }
     Ok(())
@@ -170,7 +186,10 @@ fn parse_group_expiry(value: &str) -> Result<NaiveDateTime, String> {
 
 impl VaultSession {
     pub(crate) fn group_properties_offer(
-        &self, uuid: &str, revision: u64, lifetime: Uuid,
+        &self,
+        uuid: &str,
+        revision: u64,
+        lifetime: Uuid,
     ) -> Result<GroupPropertiesOffer, String> {
         if uuid.len() > 36 || self.custom_icon_catalog_origin(revision)? != lifetime {
             return Err("分组来源已改变，请重新打开属性".into());
@@ -179,11 +198,17 @@ impl VaultSession {
         let id = resolve_group_id(db, uuid)?;
         let group = db.group(id).ok_or("分组不存在")?;
         if !bounded_text(&group.name, 4096)
-            || group.notes.as_ref().is_some_and(|value| !bounded_text(value, 1_048_576))
+            || group
+                .notes
+                .as_ref()
+                .is_some_and(|value| !bounded_text(value, 1_048_576))
             || group.tags.len() > 4096
             || group.tags.iter().any(|value| !bounded_text(value, 4096))
             || group.tags.iter().map(String::len).sum::<usize>() > 1_048_576
-            || group.default_autotype_sequence.as_ref().is_some_and(|value| !bounded_text(value, 65_536))
+            || group
+                .default_autotype_sequence
+                .as_ref()
+                .is_some_and(|value| !bounded_text(value, 65_536))
         {
             return Err("分组属性过大或无效，无法打开编辑器".into());
         }
@@ -207,9 +232,14 @@ impl VaultSession {
         }
         let mut custom_data = custom_data_entries(&group.custom_data);
         for item in &mut custom_data {
-            item.modified = group.custom_data.get(&item.key)
+            item.modified = group
+                .custom_data
+                .get(&item.key)
                 .and_then(|value| value.last_modification_time)
-                .map(|date| date.and_utc().to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true));
+                .map(|date| {
+                    date.and_utc()
+                        .to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
+                });
         }
         let mut searching_inherited = None;
         let mut auto_type_inherited = None;
@@ -225,13 +255,15 @@ impl VaultSession {
             }
             let ancestor = db.group(parent_id).ok_or("分组继承来源不存在")?;
             if !ancestor.tags.is_empty() {
-                if !bounded_text(&ancestor.name, 4096) || ancestor.tags.len() > 4096
-                    || ancestor.tags.iter().any(|tag| !bounded_text(tag, 4096)) {
+                if !bounded_text(&ancestor.name, 4096)
+                    || ancestor.tags.len() > 4096
+                    || ancestor.tags.iter().any(|tag| !bounded_text(tag, 4096))
+                {
                     return Err("继承的分组标签过大或无效，无法打开属性".into());
                 }
                 inherited_tag_count += ancestor.tags.len();
-                inherited_tag_bytes += ancestor.name.len() + 36
-                    + ancestor.tags.iter().map(String::len).sum::<usize>();
+                inherited_tag_bytes +=
+                    ancestor.name.len() + 36 + ancestor.tags.iter().map(String::len).sum::<usize>();
                 if inherited_tag_count > 4096 || inherited_tag_bytes > 1_048_576 {
                     return Err("继承的分组标签过多或过大，无法打开属性".into());
                 }
@@ -244,7 +276,11 @@ impl VaultSession {
             searching_inherited = searching_inherited.or(ancestor.enable_searching);
             auto_type_inherited = auto_type_inherited.or(ancestor.enable_autotype);
             if inherited_sequence.is_none() {
-                if let Some(sequence) = ancestor.default_autotype_sequence.as_ref().filter(|value| !value.is_empty()) {
+                if let Some(sequence) = ancestor
+                    .default_autotype_sequence
+                    .as_ref()
+                    .filter(|value| !value.is_empty())
+                {
                     if !bounded_text(sequence, 65_536) {
                         return Err("继承的分组自动填充序列无效或过长".into());
                     }
@@ -266,14 +302,18 @@ impl VaultSession {
                 searching_setting: group.enable_searching,
                 expiry_enabled: group.times.expires,
                 expiry: group.times.expiry.map(|date| {
-                    date.and_utc().to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
+                    date.and_utc()
+                        .to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
                 }),
                 auto_type_setting: group.enable_autotype,
                 auto_type_sequence: group.default_autotype_sequence.clone(),
                 searching_inherited: searching_inherited.unwrap_or(true),
                 auto_type_inherited: auto_type_inherited.unwrap_or(true),
                 auto_type_inherited_sequence: inherited_sequence.unwrap_or_default(),
-                icon_index: group.icon_builtin().map(u32::try_from).transpose()
+                icon_index: group
+                    .icon_builtin()
+                    .map(u32::try_from)
+                    .transpose()
                     .map_err(|_| "原始分组图标编号超出读取范围")?,
                 custom_icon: match group.icon() {
                     Some(Icon::Custom(id)) => Some(id.uuid().to_string()),
@@ -285,7 +325,11 @@ impl VaultSession {
     }
 
     pub(crate) fn update_group_properties(
-        &mut self, uuid: &str, input: &GroupPropertiesPatch, revision: u64, lifetime: Uuid,
+        &mut self,
+        uuid: &str,
+        input: &GroupPropertiesPatch,
+        revision: u64,
+        lifetime: Uuid,
     ) -> Result<EntryQuickEditResult, String> {
         self.check_entry_quick_edit_origin(revision, lifetime)?;
         validate_group_properties_patch(input)?;
@@ -299,34 +343,56 @@ impl VaultSession {
         let id = resolve_group_id(db, uuid)?;
         let current = db.group(id).ok_or("分组不存在")?;
         if input.custom_data_remove.as_ref().is_some_and(|keys| {
-            keys.iter().any(|key| !current.custom_data.contains_key(key))
+            keys.iter()
+                .any(|key| !current.custom_data.contains_key(key))
         }) {
             return Err("自定义数据选择已改变；未修改任何内容".into());
         }
-        let icon = input.icon.as_ref().map(|change| {
-            let selection = match change {
-                GroupPropertyIconChange::Default {} => None,
-                GroupPropertyIconChange::BuiltIn { index } => Some(EntryIconSelection::BuiltIn { index: *index }),
-                GroupPropertyIconChange::Custom { uuid } => Some(EntryIconSelection::Custom { uuid: uuid.clone() }),
-            };
-            resolve_group_icon_selection(db, selection.as_ref())
-        }).transpose()?;
-        let icon_changed = icon.as_ref().is_some_and(|value| current.icon() != value.as_ref()
-            && !(current.icon().is_none() && matches!(value, Some(Icon::BuiltIn(48)))));
-        let notes = input.notes.as_ref().map(|value| {
-            (!value.is_empty()).then(|| value.clone())
+        let icon = input
+            .icon
+            .as_ref()
+            .map(|change| {
+                let selection = match change {
+                    GroupPropertyIconChange::Default {} => None,
+                    GroupPropertyIconChange::BuiltIn { index } => {
+                        Some(EntryIconSelection::BuiltIn { index: *index })
+                    }
+                    GroupPropertyIconChange::Custom { uuid } => {
+                        Some(EntryIconSelection::Custom { uuid: uuid.clone() })
+                    }
+                };
+                resolve_group_icon_selection(db, selection.as_ref())
+            })
+            .transpose()?;
+        let icon_changed = icon.as_ref().is_some_and(|value| {
+            current.icon() != value.as_ref()
+                && !(current.icon().is_none() && matches!(value, Some(Icon::BuiltIn(48))))
         });
+        let notes = input
+            .notes
+            .as_ref()
+            .map(|value| (!value.is_empty()).then(|| value.clone()));
         let searching = input.searching.map(GroupSearchingChoice::flag);
-        let auto_type_enabled = input.auto_type.as_ref().and_then(|patch| patch.enabled)
+        let auto_type_enabled = input
+            .auto_type
+            .as_ref()
+            .and_then(|patch| patch.enabled)
             .map(GroupSearchingChoice::flag);
-        let auto_type_sequence = input.auto_type.as_ref().and_then(|patch| patch.sequence.as_ref())
+        let auto_type_sequence = input
+            .auto_type
+            .as_ref()
+            .and_then(|patch| patch.sequence.as_ref())
             .map(|sequence| {
                 let value = match sequence {
                     GroupAutoTypeSequenceChange::Inherit {} => "",
                     GroupAutoTypeSequenceChange::Override { value } => value.as_str(),
                 };
                 if value.is_empty() {
-                    current.default_autotype_sequence.as_ref().filter(|value| value.is_empty()).cloned()
+                    current
+                        .default_autotype_sequence
+                        .as_ref()
+                        .filter(|value| value.is_empty())
+                        .cloned()
                 } else {
                     Some(value.to_owned())
                 }
@@ -337,25 +403,46 @@ impl VaultSession {
                 Some((Some(false), current.times.expiry))
             }
             Some(GroupExpiryChange::Never {}) => None,
-            Some(GroupExpiryChange::At { value }) => Some((Some(true), Some(parse_group_expiry(value)?))),
+            Some(GroupExpiryChange::At { value }) => {
+                Some((Some(true), Some(parse_group_expiry(value)?)))
+            }
         };
         if let Some(tags) = &input.tags {
-            if *tags != current.tags && tags.iter().any(|tag| {
-                tag.is_empty() || tag.trim() != tag || tag.contains([',', ';', '\t'])
-            }) {
+            if *tags != current.tags
+                && tags.iter().any(|tag| {
+                    tag.is_empty() || tag.trim() != tag || tag.contains([',', ';', '\t'])
+                })
+            {
                 return Err("分组标签无法无损保存；请先修复或输入普通名称".into());
             }
         }
-        let changed = input.custom_data_remove.as_ref().is_some_and(|keys| !keys.is_empty())
-            || icon_changed || input.name.as_ref().is_some_and(|value| *value != current.name)
+        let changed = input
+            .custom_data_remove
+            .as_ref()
+            .is_some_and(|keys| !keys.is_empty())
+            || icon_changed
+            || input
+                .name
+                .as_ref()
+                .is_some_and(|value| *value != current.name)
             || notes.as_ref().is_some_and(|value| *value != current.notes)
-            || input.tags.as_ref().is_some_and(|value| *value != current.tags)
+            || input
+                .tags
+                .as_ref()
+                .is_some_and(|value| *value != current.tags)
             || searching.is_some_and(|value| value != current.enable_searching)
             || auto_type_enabled.is_some_and(|value| value != current.enable_autotype)
-            || auto_type_sequence.as_ref().is_some_and(|value| *value != current.default_autotype_sequence)
-            || expiry.is_some_and(|(enabled, date)| enabled != current.times.expires || date != current.times.expiry);
+            || auto_type_sequence
+                .as_ref()
+                .is_some_and(|value| *value != current.default_autotype_sequence)
+            || expiry.is_some_and(|(enabled, date)| {
+                enabled != current.times.expires || date != current.times.expiry
+            });
         if !changed {
-            return Ok(EntryQuickEditResult { changed: 0, state: self.snapshot_without_icons()? });
+            return Ok(EntryQuickEditResult {
+                changed: 0,
+                state: self.snapshot_without_icons()?,
+            });
         }
         let mut candidate = db.clone();
         {
@@ -364,19 +451,34 @@ impl VaultSession {
                 match icon.flatten() {
                     None => group.set_icon_none(),
                     Some(Icon::BuiltIn(index)) => group.set_icon_builtin(index),
-                    Some(Icon::Custom(id)) => group.set_icon_custom(id)
+                    Some(Icon::Custom(id)) => group
+                        .set_icon_custom(id)
                         .map_err(|_| "自定义图标不存在；未修改任何内容")?,
                 }
             }
-            if let Some(name) = &input.name { group.name = name.clone(); }
-            if let Some(notes) = notes { group.notes = notes; }
-            if let Some(tags) = &input.tags { group.tags = tags.clone(); }
-            if let Some(keys) = &input.custom_data_remove {
-                for key in keys { group.custom_data.remove(key); }
+            if let Some(name) = &input.name {
+                group.name = name.clone();
             }
-            if let Some(searching) = searching { group.enable_searching = searching; }
-            if let Some(enabled) = auto_type_enabled { group.enable_autotype = enabled; }
-            if let Some(sequence) = auto_type_sequence { group.default_autotype_sequence = sequence; }
+            if let Some(notes) = notes {
+                group.notes = notes;
+            }
+            if let Some(tags) = &input.tags {
+                group.tags = tags.clone();
+            }
+            if let Some(keys) = &input.custom_data_remove {
+                for key in keys {
+                    group.custom_data.remove(key);
+                }
+            }
+            if let Some(searching) = searching {
+                group.enable_searching = searching;
+            }
+            if let Some(enabled) = auto_type_enabled {
+                group.enable_autotype = enabled;
+            }
+            if let Some(sequence) = auto_type_sequence {
+                group.default_autotype_sequence = sequence;
+            }
             if let Some((enabled, date)) = expiry {
                 group.times.expires = enabled;
                 group.times.expiry = date;
@@ -385,6 +487,9 @@ impl VaultSession {
             group.times.last_modification = Some(now);
             touch_access(&mut group.times, now);
         }
-        Ok(EntryQuickEditResult { changed: 1, state: self.publish_entry_candidate(candidate)? })
+        Ok(EntryQuickEditResult {
+            changed: 1,
+            state: self.publish_entry_candidate(candidate)?,
+        })
     }
 }

@@ -7,7 +7,7 @@ fn text_case_aliases_use_deterministic_unicode_scalar_mappings() {
             ("", ""),
             ("aßﬃé中😀", "ASSFFIÉ中😀"),
             ("iıİ", "IIİ"),
-            ("{enter}", "{{ENTER}}"),
+            ("{enter}", "{{}ENTER{}}"),
         ] {
             assert_eq!(
                 projected(&format!("{{T-CONV:|{{USERNAME}}|{mode}|}}"), input).unwrap(),
@@ -71,8 +71,8 @@ fn strict_text_decoders_accept_empty_canonical_padding_mixed_hex_and_unicode() {
         ("{T-CONV:||hex-dec|}", ""),
         ("{T-CONV:|e4B8aD|HEX-DEC|}", "中"),
         ("{T-CONV:|00|hex-dec|}", "\0"),
-        ("{T-CONV:|7B454E5445527D|hex-dec|}", "{{ENTER}}"),
-        ("{T-CONV:|e0VOVEVSfQ==|base64-dec|}", "{{ENTER}}"),
+        ("{T-CONV:|7B454E5445527D|hex-dec|}", "{{}ENTER{}}"),
+        ("{T-CONV:|e0VOVEVSfQ==|base64-dec|}", "{{}ENTER{}}"),
     ] {
         assert_eq!(projected(sequence, "unused").unwrap(), expected);
     }
@@ -126,7 +126,12 @@ fn decoded_command_braces_are_terminal_and_fixed_modes_parse_before_resolver_cal
         "|lower|{HMACOTP}{REF:P@I:source}",
     )
     .unwrap();
-    assert!(output == "|LOWER|{{HMACOTP}}{{REF:P@I:SOURCE}}");
+    assert_eq!(output, "|LOWER|{{}HMACOTP{}}{{}REF:P@I:SOURCE{}}");
+    assert_terminal_projection(
+        &output,
+        "|LOWER|{HMACOTP}{REF:P@I:SOURCE}",
+        "decoded tokens",
+    );
     for sequence in [
         "{T-CONV:|{USERNAME}|raw|}",
         "{T-CONV:|{USERNAME}|{USERNAME}|}",
@@ -156,13 +161,19 @@ fn case_decoders_enforce_utf8_expansion_and_shared_output_placeholder_budgets() 
     assert!(projected("X{T-CONV:|{USERNAME}|u|}", &"a".repeat(max)).is_err());
     assert!(projected("{T-CONV:|{USERNAME}|u|}", &"ΐ".repeat(max / 2)).is_err());
     assert!(projected("{T-CONV:|{USERNAME}|l|}", &"İ".repeat(max / 2)).is_err());
-    assert_eq!(
-        projected("{T-CONV:|{USERNAME}|u|}", &"{".repeat(max / 2))
-            .unwrap()
-            .len(),
-        max
-    );
-    assert!(projected("{T-CONV:|{USERNAME}|u|}", &"{".repeat(max / 2 + 1)).is_err());
+    for symbol in ["{", "}", "^", "+", "%", "~", "(", ")"] {
+        let literal = symbol.repeat(max / 3) + "X";
+        let output = projected("{T-CONV:|{USERNAME}|u|}", &literal).unwrap();
+        assert_eq!(output.len(), max);
+        assert_terminal_projection(&output, &literal, "exact escaped conversion bytes");
+        assert!(projected("{T-CONV:|{USERNAME}|u|}", &(literal + "X")).is_err());
+        assert!(projected("{T-CONV:|{USERNAME}|u|}", &symbol.repeat(max / 3 + 1)).is_err());
+    }
+    let unicode = "İ".repeat(max / 3) + "a";
+    let output = projected("{T-CONV:|{USERNAME}|l|}", &unicode).unwrap();
+    assert_eq!(output.len(), max);
+    assert_eq!(output, "i\u{0307}".repeat(max / 3) + "a");
+    assert!(projected("{T-CONV:|{USERNAME}|l|}", &(unicode + "a")).is_err());
     assert_eq!(
         projected("{T-CONV:|{USERNAME}|base64-dec|}", &"QUFB".repeat(max / 4))
             .unwrap()
@@ -181,6 +192,15 @@ fn case_decoders_enforce_utf8_expansion_and_shared_output_placeholder_budgets() 
         max / 2
     );
     assert!(projected("{T-CONV:|{USERNAME}|hex-dec|}", &"41".repeat(max / 2 + 1)).is_err());
+    let braces = "7B".repeat(max / 3);
+    let output = projected("X{T-CONV:|{USERNAME}|hex-dec|}", &braces).unwrap();
+    assert_eq!(output.len(), max);
+    assert_terminal_projection(
+        &output,
+        &("X".to_owned() + &"{".repeat(max / 3)),
+        "decoded escape output bytes",
+    );
+    assert!(projected("XX{T-CONV:|{USERNAME}|hex-dec|}", &braces).is_err());
     let allowed = format!("{{T-CONV:|{}|upper|}}", "{USERNAME}".repeat(1023));
     assert_eq!(projected(&allowed, "x").unwrap().len(), 1023);
     let refused = format!("{{T-CONV:|{}|upper|}}", "{USERNAME}".repeat(1024));
@@ -193,6 +213,44 @@ fn projected(sequence: &str, value: &str) -> Result<String, AutotypeError> {
     })
 }
 
+fn assert_terminal_projection(expanded: &str, literal: &str, label: &str) {
+    // Fixed canonical spellings are a fixture oracle, independent of the
+    // production escape_value implementation and of the official raw outputs.
+    const ESCAPES: [(char, &str); 8] = [
+        ('^', "{^}"),
+        ('+', "{+}"),
+        ('%', "{%}"),
+        ('~', "{~}"),
+        ('(', "{(}"),
+        (')', "{)}"),
+        ('{', "{{}"),
+        ('}', "{}}"),
+    ];
+    let expected: String = literal
+        .chars()
+        .map(|character| {
+            ESCAPES
+                .iter()
+                .find(|(symbol, _)| *symbol == character)
+                .map_or_else(
+                    || character.to_string(),
+                    |(_, escaped)| (*escaped).to_owned(),
+                )
+        })
+        .collect();
+    assert_eq!(expanded, expected, "{label}");
+    let expected_tokens = if literal.is_empty() {
+        Vec::new()
+    } else {
+        vec![AutotypeToken::Text(literal.to_owned())]
+    };
+    assert_eq!(
+        parse_sequence(expanded, &AutotypeContext::default()).unwrap(),
+        expected_tokens,
+        "{label}: terminal text only"
+    );
+}
+
 #[test]
 fn fixed_utf8_conversion_vectors_cover_base64_hex_and_uri_dialects() {
     for (sequence, expected) in [
@@ -203,7 +261,7 @@ fn fixed_utf8_conversion_vectors_cover_base64_hex_and_uri_dialects() {
         ("{T-CONV:|a%20b+%2F%E4%B8%AD|uri-dec|}", "a b+/中"),
         ("{T-CONV:|AZaz09-._~|URI|}", "AZaz09-._~"),
     ] {
-        assert_eq!(projected(sequence, "unused").unwrap(), expected);
+        assert_terminal_projection(&projected(sequence, "unused").unwrap(), expected, sequence);
     }
 }
 
@@ -229,8 +287,7 @@ fn literal_conversion_matches_complete_official_bodies_with_explicit_strict_diff
     for case in cases {
         let result = projected(&case.sequence, "unused");
         if case.compatible {
-            let escaped = case.expected.replace('{', "{{").replace('}', "}}");
-            assert_eq!(result.unwrap(), escaped, "{}", case.id);
+            assert_terminal_projection(&result.unwrap(), &case.expected, &case.id);
             compatible += 1;
         } else if case.expected_native_refusal {
             assert!(result.is_err(), "{}", case.id);
@@ -239,7 +296,7 @@ fn literal_conversion_matches_complete_official_bodies_with_explicit_strict_diff
         } else {
             // .NET Framework preserves its legacy URI punctuation dialect;
             // the supported encoder deliberately uses RFC3986 unreserved ASCII.
-            assert_eq!(result.unwrap(), "%21%27%28%29%2A");
+            assert_terminal_projection(&result.unwrap(), "%21%27%28%29%2A", &case.id);
             assert_eq!(case.expected, "!'()*");
             differences += 1;
         }
@@ -254,7 +311,7 @@ fn resolved_delimiters_and_keys_are_terminal_text_and_cannot_change_conversion_p
         "7C7261777C7B454E5445527D"
     );
     let expanded = projected("{T-CONV:|%7BENTER%7D|uri-dec|}", "unused").unwrap();
-    assert_eq!(expanded, "{{ENTER}}");
+    assert_eq!(expanded, "{{}ENTER{}}");
     let context = AutotypeContext {
         username: String::new(),
         password: String::new(),
@@ -314,7 +371,13 @@ fn regex_replacement_vectors_execute_complete_official_bodies_with_declared_diff
     for case in cases {
         let result = projected(&case.sequence, "unused");
         match &case.expected_native {
-            Some(expected) => assert_eq!(result.unwrap(), *expected, "{}", case.id),
+            Some(expected) => {
+                // The pinned fixture stores the former doubled-brace wire
+                // spelling. Decode that fixture representation to raw output;
+                // keep its official result and declared differences unchanged.
+                let literal = expected.replace("{{", "{").replace("}}", "}");
+                assert_terminal_projection(&result.unwrap(), &literal, &case.id);
+            }
             None => assert!(
                 matches!(result, Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_TRANSFORM_INVALID"),
                 "{}",
@@ -323,8 +386,11 @@ fn regex_replacement_vectors_execute_complete_official_bodies_with_declared_diff
         }
         if case.compatible {
             assert_eq!(
-                case.expected_native.unwrap(),
-                case.expected_official.replace('{', "{{").replace('}', "}}")
+                case.expected_native
+                    .unwrap()
+                    .replace("{{", "{")
+                    .replace("}}", "}"),
+                case.expected_official
             );
             assert!(case.difference.is_none());
             counts.0 += 1;

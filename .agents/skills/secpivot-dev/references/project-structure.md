@@ -1,3 +1,11 @@
+Bounded group/Auto-Type 210–230 composite acceptance is complete; see
+`docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
+and supporting-byte reuse. The sole full verify stays RED and the only product
+build passes. Coverage is 1,243 distinct frontend cases, 1,483 fully exercised
+non-provider native cases plus ACL2, command18, replay40 plus other-platform1
+and 24 actual-component scenes/96 PNGs. No broad TODO is checked. Later 231+
+is separate; native WebView/OS/IME/input/providers/full-client limits remain open.
+
 Auto-Type240–241 development (unverified): autotype-sequence.ts owns fixed text-transform metadata and buildAutoTypeSequenceTransformInsertion over standard/custom field IDs, with bounded separator selection. AutoTypeSequenceDialog owns captured names-only source and localized mode selectors, preserved independent selections and the shared preview/Insert builder branch. Native transformation modules remain unchanged. See docs/AUTO-TYPE-TRANSFORM-GUIDE.md and docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
 
 Auto-Type239 development (unverified): autotype-sequence.ts exposes two fixed PICKCHARS examples; AutoTypeSequenceDialog consumes the metadata with the existing compact selectors/preview and one localized note. Native picking stays unchanged. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.

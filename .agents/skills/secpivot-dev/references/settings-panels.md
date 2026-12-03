@@ -1,3 +1,11 @@
+Bounded group/Auto-Type 210–230 composite acceptance is complete; see
+`docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
+and supporting-byte reuse. The sole full verify stays RED and the only product
+build passes. Coverage is 1,243 distinct frontend cases, 1,483 fully exercised
+non-provider native cases plus ACL2, command18, replay40 plus other-platform1
+and 24 actual-component scenes/96 PNGs. No broad TODO is checked. Later 231+
+is separate; native WebView/OS/IME/input/providers/full-client limits remain open.
+
 Auto-Type239 development (unverified): Character selection follows OTP in the existing shared sequence guide. Two fixed native-supported examples hide parameter/modifier controls, retain dormant state and show a localized execution-only hint. Compact237 layout stays. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.
 
 Select-navigation238 development (unverified): shared Select adds open-list label typeahead, Home/End/arrow reveal within its portal, Enter/Space publication and guarded frame/focus/disabled/stale-choice ownership. No settings/schema/label/control change. See docs/SELECT-KEYBOARD-NAVIGATION.md.

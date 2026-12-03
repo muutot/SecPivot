@@ -4,10 +4,9 @@ use super::custom_icons::{capture_icon_origin, reserve_icon_worker};
 use super::with_vault_session;
 use crate::config::ConfigStore;
 use crate::vault::{
-    EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput, GroupInput, MutationDelta,
-    GroupPropertiesOffer, GroupPropertiesPatch,
-    AutoTypeSequenceSuggestions,
-    VaultSession, VaultSessions, VaultState,
+    AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput,
+    GroupInput, GroupPropertiesOffer, GroupPropertiesPatch, MutationDelta, VaultSession,
+    VaultSessions, VaultState,
 };
 use std::sync::Mutex;
 #[tauri::command]
@@ -126,7 +125,12 @@ pub(crate) async fn get_group_properties(
         return Err("分组来源无效".into());
     }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, None, false,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        None,
+        false,
     )?;
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
@@ -151,9 +155,16 @@ pub(crate) async fn get_auto_type_sequence_suggestions(
     group_uuid: String,
     expected_revision: u64,
 ) -> Result<AutoTypeSequenceSuggestions, String> {
-    if group_uuid.len() > 36 { return Err("自动填充序列来源无效".into()); }
+    if group_uuid.len() > 36 {
+        return Err("自动填充序列来源无效".into());
+    }
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, None, false,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        None,
+        false,
     )?;
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
@@ -186,7 +197,12 @@ pub(crate) async fn update_group_properties(
     }
     crate::vault::group_properties::validate_group_properties_patch(&patch)?;
     let (_owner, origin) = capture_icon_origin(
-        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), true,
+        vaults.inner(),
+        session.inner(),
+        session_id,
+        expected_revision,
+        Some(token),
+        true,
     )?;
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;

@@ -2074,7 +2074,8 @@ export const zhCN = {
   "sequenceEditor.inherit": "使用继承序列",
   "sequenceEditor.override": "使用自定义序列",
   "sequenceEditor.sequence": "序列",
-  "sequenceEditor.hint": "应用后仅更新当前草稿。编辑不会读取字段值或发送按键；部分特殊键仅适用于特定平台。",
+  "sequenceEditor.hint":
+    "应用后仅更新当前草稿。编辑不会读取字段值或发送按键；部分特殊键仅适用于特定平台。",
   "sequenceEditor.insert": "插入占位符",
   "sequenceEditor.recipes": "常用序列",
   "sequenceEditor.suggestions": "已有序列",

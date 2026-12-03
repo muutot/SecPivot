@@ -64,3 +64,116 @@ pub(crate) fn validate_tokens(tokens: &[AutotypeToken]) -> Result<(), AutotypeEr
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod batch_tests {
+    use super::super::{parse_sequence, AutotypeContext};
+    use super::*;
+
+    #[test]
+    fn fixed_repetitions_keep_zero_one_and_maximum_and_refuse_bad_counts() {
+        for (name, count) in [
+            ("TAB", 1),
+            (" tab 0 ", 0),
+            ("TAB +2", 2),
+            ("TAB\t4096", 4096),
+            ("TAB 0002", 2),
+        ] {
+            assert_eq!(parse_key(name).unwrap(), Some((SpecialKey::Tab, count)));
+        }
+        for name in [
+            "TAB -1",
+            "TAB 1.1",
+            "TAB 2 3",
+            "TAB 1e2",
+            "TAB ４",
+            "TAB 4294967296",
+            "TAB 4097",
+        ] {
+            assert!(parse_key(name).is_err(), "{name}");
+        }
+        assert!(parse_key("PASSWORD 3").unwrap().is_none());
+        assert!(parse_key("VKEY 9").unwrap().is_none());
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn fixed_aliases_and_function_and_numpad_names_are_case_insensitive() {
+        for names in [
+            ["BACKSPACE", "BKSP", "BS"],
+            ["DELETE", "DEL", "DEL"],
+            ["ESC", "ESCAPE", "ESC"],
+            ["PAGEUP", "PGUP", "PGUP"],
+            ["PAGEDOWN", "PGDN", "PGDN"],
+            ["INSERT", "INS", "INS"],
+            ["WIN", "LWIN", "LWIN"],
+        ] {
+            let expected = parse_key(names[0]).unwrap();
+            for name in names {
+                assert_eq!(parse_key(&name.to_lowercase()).unwrap(), expected);
+            }
+        }
+        for n in 1..=24 {
+            assert!(parse_key(&format!("F{n}")).unwrap().is_some());
+        }
+        for n in 0..=9 {
+            assert!(parse_key(&format!("NUMPAD{n}")).unwrap().is_some());
+        }
+        for name in ["F0", "F25", "NUMPAD10", "VKEY", "ENTERx"] {
+            assert!(parse_key(name).unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn full_parser_plans_all_repeats_before_returning_and_limits_aggregate() {
+        let ctx = AutotypeContext::default();
+        assert_eq!(
+            parse_sequence("a{TAB 0}b", &ctx).unwrap(),
+            vec![AutotypeToken::Text("ab".into())]
+        );
+        let accepted = "{TAB 4096}".repeat(4);
+        assert_eq!(
+            parse_sequence(&accepted, &ctx).unwrap().len(),
+            MAX_SEQUENCE_KEY_EVENTS
+        );
+        assert!(parse_sequence(&(accepted + "{ENTER}"), &ctx).is_err());
+        assert!(parse_sequence("before{TAB 4097}after", &ctx).is_err());
+        assert_eq!(
+            parse_sequence("{{TAB 3}}", &ctx).unwrap(),
+            vec![AutotypeToken::Text("{TAB 3}".into())]
+        );
+    }
+
+    #[test]
+    fn planner_refuses_overflow_without_extending_existing_tokens() {
+        let mut tokens = vec![AutotypeToken::Text("before".into())];
+        let mut count = MAX_SEQUENCE_KEY_EVENTS;
+        assert!(append_keys(&mut tokens, SpecialKey::Tab, 1, &mut count).is_err());
+        assert_eq!(tokens, vec![AutotypeToken::Text("before".into())]);
+        assert_eq!(count, MAX_SEQUENCE_KEY_EVENTS);
+    }
+
+    #[test]
+    fn parser_literal_and_placeholder_budgets_are_complete_admission() {
+        let ctx = AutotypeContext::default();
+        assert!(parse_sequence(&"x".repeat(256 * 1024), &ctx).is_ok());
+        assert!(parse_sequence(&"x".repeat(256 * 1024 + 1), &ctx).is_err());
+        assert!(parse_sequence(&"{TAB 0}".repeat(1024), &ctx).is_ok());
+        assert!(parse_sequence(&"{TAB 0}".repeat(1025), &ctx).is_err());
+    }
+
+    #[cfg(desktop)]
+    #[test]
+    fn direct_replay_token_admission_cannot_bypass_key_count() {
+        assert!(validate_tokens(&vec![
+            AutotypeToken::Key(SpecialKey::Tab);
+            MAX_SEQUENCE_KEY_EVENTS
+        ])
+        .is_ok());
+        assert!(validate_tokens(&vec![
+            AutotypeToken::Key(SpecialKey::Tab);
+            MAX_SEQUENCE_KEY_EVENTS + 1
+        ])
+        .is_err());
+    }
+}

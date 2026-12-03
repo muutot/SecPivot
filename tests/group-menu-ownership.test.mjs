@@ -35,6 +35,7 @@ function fixture() {
           "closeMenu",
           "handleMenuAction",
           "handleRowClick",
+          "canOpenGroupProperty",
         ];
     const functions = names.map((name) => {
       const node = ast.statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === name);
@@ -82,6 +83,13 @@ function fixture() {
       group: { uuid: "same" },
       sessionId: "session-a",
       readOnly: false,
+      allowReadOnlyProperties: false,
+      isBin: false,
+      inRecycleBin: false,
+      templatesGroup: null,
+      lang: "en",
+      t: (_lang, key) => key,
+      $derived: Object.assign((value) => value, { by: (callback) => callback() }),
       renaming: false,
       hasChildren: false,
       componentId: `fixture-${++nextId}`,
@@ -117,6 +125,18 @@ function fixture() {
       ? "globalThis.peek = () => rootMenu; globalThis.press = rootPress; globalThis.owner = rootMenuOwner;"
       : "globalThis.peek = () => menu; globalThis.press = groupPress; globalThis.owner = menuOwner;";
     let inline = "";
+    const derivedNames = root
+      ? ["rootMenuItems", "canOpenRootMenu"]
+      : ["menuItems", "displayedMenuItems"];
+    for (const name of derivedNames) {
+      const declarations = ast.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((n) => [...n.declarationList.declarations]);
+      const declaration = declarations.find((n) => n.name.getText(ast) === name);
+      assert(declaration?.initializer, name);
+      inline += `\nglobalThis.derive_${name} = () => (${declaration.initializer.getText(ast)});`;
+      Object.defineProperty(context, name, { get: () => context[`derive_${name}`]() });
+    }
     if (root)
       for (const [event, name] of [
         ["oncontextmenu", "contextHandler"],
@@ -351,4 +371,20 @@ test("readonly root refuses opening and readonly normal-node menus refuse mutati
     assert.equal(c.context.peek(), null);
     c.dispose();
   }
+});
+
+test("native readonly root and normal menus allow exact property inspection while mutations stay blocked", () => {
+  for (const kind of ["root", "node"])
+    for (const action of ["meta", "autotype"]) {
+      const c = fixture().component(kind);
+      c.context.readOnly = true;
+      c.context.allowReadOnlyProperties = true;
+      c.open();
+      c.action(action);
+      assert.deepEqual(c.actions, [[action, "same"]]);
+      c.open();
+      c.action("change-icon");
+      assert.deepEqual(c.actions, [[action, "same"]]);
+      c.dispose();
+    }
 });

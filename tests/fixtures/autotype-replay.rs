@@ -226,6 +226,10 @@ struct InputState {
     windows: Vec<(usize, bool)>,
     text: Vec<String>,
     keys: Vec<enigo::Key>,
+    key_actions: Vec<(enigo::Key, enigo::Direction)>,
+    map_override: Option<i16>,
+    map_calls: usize,
+    physical_modifiers: u8,
     posts: Vec<(usize, u16)>,
     fail_new: bool,
     fail_text: bool,
@@ -298,9 +302,67 @@ mod enigo {
         End,
         PageUp,
         PageDown,
+        CapsLock,
+        Help,
+        F1,
+        F2,
+        F3,
+        F4,
+        F5,
+        F6,
+        F7,
+        F8,
+        F9,
+        F10,
+        F11,
+        F12,
+        F13,
+        F14,
+        F15,
+        F16,
+        F17,
+        F18,
+        F19,
+        F20,
+        F21,
+        F22,
+        F23,
+        F24,
+        Add,
+        Subtract,
+        Multiply,
+        Divide,
+        Numpad0,
+        Numpad1,
+        Numpad2,
+        Numpad3,
+        Numpad4,
+        Numpad5,
+        Numpad6,
+        Numpad7,
+        Numpad8,
+        Numpad9,
+        Insert,
+        Cancel,
+        Clear,
+        Numlock,
+        PrintScr,
+        LWin,
+        RWin,
+        Apps,
+        Scroll,
+        Shift,
+        Control,
+        Alt,
+        Other(u32),
+        Meta,
+        ScrollLock,
     }
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub enum Direction {
         Click,
+        Press,
+        Release,
     }
     pub trait Keyboard {
         fn text(&mut self, value: &str) -> Result<(), ()>;
@@ -324,8 +386,13 @@ mod enigo {
             run_hook();
             Ok(())
         }
-        fn key(&mut self, key: Key, _: Direction) -> Result<(), ()> {
-            input(|s| s.keys.push(key));
+        fn key(&mut self, key: Key, direction: Direction) -> Result<(), ()> {
+            input(|s| {
+                s.key_actions.push((key, direction));
+                if direction == Direction::Click {
+                    s.keys.push(key);
+                }
+            });
             run_hook();
             Ok(())
         }
@@ -340,6 +407,38 @@ mod windows_sys {
         pub mod UI {
             pub mod Input {
                 pub mod KeyboardAndMouse {
+                    pub const VK_SHIFT: u16 = 0x10;
+                    pub const VK_CONTROL: u16 = 0x11;
+                    pub const VK_MENU: u16 = 0x12;
+                    pub unsafe fn GetAsyncKeyState(key: i32) -> i16 {
+                        let flag = match key {
+                            0x10 => 1,
+                            0x11 => 2,
+                            0x12 => 4,
+                            _ => 0,
+                        };
+                        crate::input(|s| {
+                            if s.physical_modifiers & flag != 0 {
+                                i16::MIN
+                            } else {
+                                0
+                            }
+                        })
+                    }
+                    pub unsafe fn VkKeyScanExW(unit: u16, _: *mut std::ffi::c_void) -> i16 {
+                        crate::input(|s| {
+                            s.map_calls += 1;
+                            s.map_override.unwrap_or_else(|| {
+                                if (65..=90).contains(&unit) {
+                                    (0x100 | unit) as i16
+                                } else if (97..=122).contains(&unit) {
+                                    (unit - 32) as i16
+                                } else {
+                                    unit as i16
+                                }
+                            })
+                        })
+                    }
                     pub unsafe fn GetKeyboardLayout(_: u32) -> *mut std::ffi::c_void {
                         crate::input(|state| state.keyboard_layout as _)
                     }
@@ -587,7 +686,7 @@ mod tests {
     use super::*;
     use platform::autotype::{self, AutotypeContext, AutotypeToken, ReplaySession};
     use tauri::Manager;
-    fn app() -> tauri::AppHandle {
+    pub(crate) fn app() -> tauri::AppHandle {
         use std::any::TypeId;
         use std::collections::HashMap;
         autotype::picking::prompt::cancel_pending();
@@ -1482,5 +1581,58 @@ mod tests {
         assert!(!context.password_reference_used);
         drop(context);
         assert_eq!(owned_cleanup::releases(), vec![true; 5]);
+    }
+
+    #[test]
+    fn whole_repetition_validation_precedes_all_synthetic_native_input() {
+        for sequence in [
+            "before{TAB 4097}after".to_owned(),
+            "{TAB 4096}".repeat(4) + "{ENTER}",
+            "{TAB -1}".to_owned(),
+        ] {
+            let app = app();
+            assert!(autotype::run_sequence_admitted(
+                &sequence,
+                &AutotypeContext::default(),
+                bound(&app),
+                || true
+            )
+            .is_err());
+            assert!(input(|s| s.keys.is_empty()
+                && s.text.is_empty()
+                && s.posts.is_empty()));
+        }
+    }
+
+    #[test]
+    fn direct_token_repetition_limit_precedes_keyboard_constructor_and_text() {
+        let app = app();
+        let mut tokens = vec![AutotypeToken::Text("before".into())];
+        tokens.extend((0..16385).map(|_| AutotypeToken::Key(autotype::SpecialKey::Tab)));
+        input(|s| s.fail_new = true);
+        let result = autotype::execute_tokens_admitted(&tokens, &mut bound(&app));
+        assert!(
+            matches!(result, Err(autotype::AutotypeError::Policy(value)) if value == "AUTOTYPE_KEY_REPEAT_LIMIT")
+        );
+        assert!(input(|s| s.keys.is_empty() && s.text.is_empty()));
+    }
+
+    #[test]
+    fn actual_expansion_keeps_field_repetition_syntax_terminal_during_replay() {
+        let app = app();
+        let expanded = autotype::values::expand_values("{PASSWORD}{TAB 2}", |name| {
+            Ok(name
+                .eq_ignore_ascii_case("PASSWORD")
+                .then(|| "{TAB 3}".to_owned()))
+        })
+        .unwrap();
+        assert_eq!(expanded, "{{}TAB 3{}}{TAB 2}");
+        let tokens = autotype::parse_sequence(&expanded, &AutotypeContext::default()).unwrap();
+        autotype::execute_tokens_admitted(&tokens, &mut bound(&app)).unwrap();
+        assert_eq!(input(|s| s.text.concat()), "{TAB 3}");
+        assert_eq!(
+            input(|s| s.keys.clone()),
+            vec![enigo::Key::Tab, enigo::Key::Tab]
+        );
     }
 }

@@ -319,9 +319,15 @@
   let groupPropertiesDraft = $state<GroupPropertiesDraft | null>(null);
   $effect(() => {
     const draft = groupPropertiesDraft;
-    if (draft && (!groupPropertiesOwnerCurrent(draft) || !currentVault
-      || (!draft.busy && currentVault.revision !== draft.revision)
-      || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending())) {
+    if (
+      draft &&
+      (!groupPropertiesOwnerCurrent(draft) ||
+        !currentVault ||
+        (!draft.busy && currentVault.revision !== draft.revision) ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending())
+    ) {
       groupPropertiesDraft = null;
     }
   });
@@ -3245,24 +3251,35 @@
   }
 
   function groupPropertiesOwnerCurrent(draft: GroupPropertiesDraft): boolean {
-    return groupPropertiesDraft === draft && entryTagOwnerCurrent(draft)
-      && currentVault?.readOnly === draft.readOnly
-      && !!treeIndex?.groupByUuid.has(draft.uuid);
+    return (
+      groupPropertiesDraft === draft &&
+      entryTagOwnerCurrent(draft) &&
+      currentVault?.readOnly === draft.readOnly &&
+      !!treeIndex?.groupByUuid.has(draft.uuid)
+    );
   }
 
   function canReadGroupProperties(): boolean {
-    return !!currentVault && !busy && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !!currentVault &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function groupPropertiesTargetCurrent(draft: GroupPropertiesDraft): boolean {
-    return groupPropertiesOwnerCurrent(draft) && currentVault?.revision === draft.revision
-      && canReadGroupProperties();
+    return (
+      groupPropertiesOwnerCurrent(draft) &&
+      currentVault?.revision === draft.revision &&
+      canReadGroupProperties()
+    );
   }
 
   function openGroupProperties(uuid: string, initialTab: "general" | "autoType" = "general"): void {
-    if (!canReadGroupProperties() || isCommandSurfaceOpen()
-      || !treeIndex?.groupByUuid.has(uuid)) return;
+    if (!canReadGroupProperties() || isCommandSurfaceOpen() || !treeIndex?.groupByUuid.has(uuid))
+      return;
     if (!isTauriRuntime()) {
       if (currentVault?.readOnly) return;
       if (initialTab === "autoType") groupAutoTypeUuid = uuid;
@@ -3272,10 +3289,27 @@
     const view = sessionView.capture();
     if (!view || !currentVault) return;
     groupPropertiesDraft = {
-      view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
-      uuids: [], uuid, readOnly: currentVault.readOnly, initialTab, offer: null, loading: false, busy: false, error: "", request: 0,
-      customIcons: null, previewLoading: false, previewUnavailable: 0, previewError: "", previewRequest: 0,
-      sequences: null, sequencesLoading: false, sequencesError: "", sequencesRequest: 0,
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      revision: currentVault.revision,
+      uuids: [],
+      uuid,
+      readOnly: currentVault.readOnly,
+      initialTab,
+      offer: null,
+      loading: false,
+      busy: false,
+      error: "",
+      request: 0,
+      customIcons: null,
+      previewLoading: false,
+      previewUnavailable: 0,
+      previewError: "",
+      previewRequest: 0,
+      sequences: null,
+      sequencesLoading: false,
+      sequencesError: "",
+      sequencesRequest: 0,
     };
     void loadGroupProperties(groupPropertiesDraft);
   }
@@ -3289,12 +3323,14 @@
   async function loadGroupProperties(draft: GroupPropertiesDraft): Promise<void> {
     if (draft.loading || draft.busy || !groupPropertiesTargetCurrent(draft)) return;
     const request = ++draft.request;
-    const admitted = (): boolean => draft.request === request && groupPropertiesTargetCurrent(draft);
+    const admitted = (): boolean =>
+      draft.request === request && groupPropertiesTargetCurrent(draft);
     draft.loading = true;
     draft.error = "";
     try {
       const offer = await vault.callInSession(draft.view.sessionId, () =>
-        vault.getGroupProperties(draft.uuid, draft.revision, admitted));
+        vault.getGroupProperties(draft.uuid, draft.revision, admitted),
+      );
       if (admitted()) {
         draft.offer = offer;
         if (draft.readOnly && offer.group.customIcon) void loadGroupPropertyIconPreviews(draft);
@@ -3307,55 +3343,92 @@
   }
 
   async function loadGroupSequenceSuggestions(draft: GroupPropertiesDraft): Promise<void> {
-    if (draft.readOnly || draft.busy || draft.sequencesLoading || draft.sequences !== null
-      || !groupPropertiesTargetCurrent(draft)) return;
+    if (
+      draft.readOnly ||
+      draft.busy ||
+      draft.sequencesLoading ||
+      draft.sequences !== null ||
+      !groupPropertiesTargetCurrent(draft)
+    )
+      return;
     const request = ++draft.sequencesRequest;
-    const admitted = (): boolean => draft.sequencesRequest === request && !draft.readOnly
-      && groupPropertiesTargetCurrent(draft);
+    const admitted = (): boolean =>
+      draft.sequencesRequest === request && !draft.readOnly && groupPropertiesTargetCurrent(draft);
     draft.sequencesLoading = true;
     draft.sequencesError = "";
     try {
       const result = await vault.callInSession(draft.view.sessionId, () =>
-        vault.getAutoTypeSequenceSuggestions(draft.uuid, draft.revision, admitted));
+        vault.getAutoTypeSequenceSuggestions(draft.uuid, draft.revision, admitted),
+      );
       if (admitted()) draft.sequences = result.sequences;
     } catch {
-      if (admitted()) draft.sequencesError = t(settings.general.language, "sequenceEditor.readFailed");
+      if (admitted())
+        draft.sequencesError = t(settings.general.language, "sequenceEditor.readFailed");
     } finally {
-      if (groupPropertiesDraft === draft && draft.sequencesRequest === request) draft.sequencesLoading = false;
+      if (groupPropertiesDraft === draft && draft.sequencesRequest === request)
+        draft.sequencesLoading = false;
     }
   }
 
   async function saveGroupProperties(
-    draft: GroupPropertiesDraft, offer: GroupPropertiesOffer, patch: GroupPropertiesPatch,
+    draft: GroupPropertiesDraft,
+    offer: GroupPropertiesOffer,
+    patch: GroupPropertiesPatch,
   ): Promise<void> {
-    if (draft.readOnly || !canMutateGroupIcons() || draft.busy || draft.loading || draft.previewLoading
-      || draft.offer !== offer || !groupPropertiesTargetCurrent(draft)) return;
-    const admitted = (): boolean => !draft.readOnly && canMutateGroupIcons()
-      && draft.offer === offer && groupPropertiesTargetCurrent(draft);
+    if (
+      draft.readOnly ||
+      !canMutateGroupIcons() ||
+      draft.busy ||
+      draft.loading ||
+      draft.previewLoading ||
+      draft.offer !== offer ||
+      !groupPropertiesTargetCurrent(draft)
+    )
+      return;
+    const admitted = (): boolean =>
+      !draft.readOnly &&
+      canMutateGroupIcons() &&
+      draft.offer === offer &&
+      groupPropertiesTargetCurrent(draft);
     draft.busy = true;
     draft.error = "";
     try {
       const result = await vault.callInSession(draft.view.sessionId, () =>
-        vault.updateGroupProperties(draft.uuid, patch, offer, admitted));
+        vault.updateGroupProperties(draft.uuid, patch, offer, admitted),
+      );
       if (!groupPropertiesOwnerCurrent(draft)) return;
       groupPropertiesDraft = null;
-      flash(t(settings.general.language, result.changed ? "groupflow.metaSaved" : "groupmeta.unchanged"));
+      flash(
+        t(
+          settings.general.language,
+          result.changed ? "groupflow.metaSaved" : "groupmeta.unchanged",
+        ),
+      );
     } catch {
-      if (groupPropertiesOwnerCurrent(draft)) draft.error = t(settings.general.language, "groupmeta.saveFailed");
+      if (groupPropertiesOwnerCurrent(draft))
+        draft.error = t(settings.general.language, "groupmeta.saveFailed");
     } finally {
       if (groupPropertiesDraft === draft) draft.busy = false;
     }
   }
 
   async function loadGroupPropertyIconPreviews(draft: GroupPropertiesDraft): Promise<void> {
-    if (draft.busy || draft.previewLoading || draft.customIcons !== null || !groupPropertiesTargetCurrent(draft)) return;
+    if (
+      draft.busy ||
+      draft.previewLoading ||
+      draft.customIcons !== null ||
+      !groupPropertiesTargetCurrent(draft)
+    )
+      return;
     const request = ++draft.previewRequest;
-    const admitted = (): boolean => draft.previewRequest === request && groupPropertiesTargetCurrent(draft);
+    const admitted = (): boolean =>
+      draft.previewRequest === request && groupPropertiesTargetCurrent(draft);
     draft.previewLoading = true;
     draft.previewError = "";
     try {
       const previews = await vault.callInSession(draft.view.sessionId, () =>
-        vault.getCustomIconPreviews(draft.revision, admitted));
+        vault.getCustomIconPreviews(draft.revision, admitted),
+      );
       if (!admitted()) return;
       draft.customIcons = { ...previews.icons };
       draft.previewUnavailable = previews.unavailable.length;
@@ -3365,7 +3438,8 @@
         draft.previewError = t(settings.general.language, "entryQuickEdit.iconsUnavailable");
       }
     } finally {
-      if (groupPropertiesDraft === draft && draft.previewRequest === request) draft.previewLoading = false;
+      if (groupPropertiesDraft === draft && draft.previewRequest === request)
+        draft.previewLoading = false;
     }
   }
 
@@ -4850,26 +4924,51 @@
   {#key draft}
     {#if draft.offer}
       {@const offer = draft.offer}
-      <GroupPropertiesDialog {offer} readOnly={draft.readOnly} initialTab={draft.initialTab} busy={draft.busy} error={draft.error}
-        customIcons={draft.customIcons} iconsLoading={draft.previewLoading}
-        iconsUnavailable={draft.previewUnavailable} iconsError={draft.previewError}
+      <GroupPropertiesDialog
+        {offer}
+        readOnly={draft.readOnly}
+        initialTab={draft.initialTab}
+        busy={draft.busy}
+        error={draft.error}
+        customIcons={draft.customIcons}
+        iconsLoading={draft.previewLoading}
+        iconsUnavailable={draft.previewUnavailable}
+        iconsError={draft.previewError}
         onrequesticons={() => void loadGroupPropertyIconPreviews(draft)}
-        sequences={draft.sequences ?? []} sequencesLoading={draft.sequencesLoading} sequencesError={draft.sequencesError}
+        sequences={draft.sequences ?? []}
+        sequencesLoading={draft.sequencesLoading}
+        sequencesError={draft.sequencesError}
         onrequestsequences={() => void loadGroupSequenceSuggestions(draft)}
         onclose={() => closeGroupProperties(draft)}
-        onconfirm={(patch) => saveGroupProperties(draft, offer, patch)} />
+        onconfirm={(patch) => saveGroupProperties(draft, offer, patch)}
+      />
     {:else}
-      <ModalShell title={t(settings.general.language, "groupmeta.title")} size="medium"
-        closeOnEscape onclose={() => closeGroupProperties(draft)}>
+      <ModalShell
+        title={t(settings.general.language, "groupmeta.title")}
+        size="medium"
+        closeOnEscape
+        onclose={() => closeGroupProperties(draft)}
+      >
         {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
         {#if draft.loading}
-          <p class="settings-note" role="status">{t(settings.general.language, "groupmeta.loading")}</p>
+          <p class="settings-note" role="status">
+            {t(settings.general.language, "groupmeta.loading")}
+          </p>
         {/if}
         {#if draft.error}<p class="settings-note warn" role="alert">{draft.error}</p>{/if}
         {#snippet actions()}
-          <Button onclick={() => closeGroupProperties(draft)}>{t(settings.general.language, draft.readOnly ? "common.close" : "common.cancel")}</Button>
+          <Button onclick={() => closeGroupProperties(draft)}
+            >{t(
+              settings.general.language,
+              draft.readOnly ? "common.close" : "common.cancel",
+            )}</Button
+          >
           {#if draft.error}
-            <Button variant="primary" disabled={draft.loading} onclick={() => void loadGroupProperties(draft)}>
+            <Button
+              variant="primary"
+              disabled={draft.loading}
+              onclick={() => void loadGroupProperties(draft)}
+            >
               {t(settings.general.language, "groupmeta.reload")}
             </Button>
           {/if}

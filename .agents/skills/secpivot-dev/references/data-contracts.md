@@ -1,3 +1,11 @@
+Bounded group/Auto-Type 210–230 composite acceptance is complete; see
+`docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
+and supporting-byte reuse. The sole full verify stays RED and the only product
+build passes. Coverage is 1,243 distinct frontend cases, 1,483 fully exercised
+non-provider native cases plus ACL2, command18, replay40 plus other-platform1
+and 24 actual-component scenes/96 PNGs. No broad TODO is checked. Later 231+
+is separate; native WebView/OS/IME/input/providers/full-client limits remain open.
+
 Auto-Type240–241 development (unverified): the guide adds a parameterless T-CONV default and separate names-only field/mode builder. Eight canonical mode IDs and16 fixed categories are exposed; numeric/mask admission stays strict. The dialog captures source membership once, defaults to USERNAME/u and preserves source/mode selections without editing the draft. Preview and Insert use the same builder. No config/DTO/IPC change. See docs/AUTO-TYPE-TRANSFORM-GUIDE.md and docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
 
 Auto-Type239 development (unverified): fixed selection category has PICKCHARS and PICKCHARS:Password:C=3 with parameterKind none, rejecting numeric parameters/nonzero masks. Catalog now has15 fixed categories plus conditional customFields. No native/DTO/config/IPC change. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.

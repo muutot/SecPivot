@@ -43,15 +43,24 @@ impl TargetLayout {
         if tokens.len() > super::syntax::MAX_TOKEN_EVENTS {
             return Err(AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()));
         }
-        let has_modifiers = tokens.iter().any(|token| {
-            matches!(token, AutotypeToken::Modifiers(state) if !state.is_empty())
-        });
+        let has_modifiers = tokens
+            .iter()
+            .any(|token| matches!(token, AutotypeToken::Modifiers(state) if !state.is_empty()));
         #[cfg(target_os = "windows")]
         let expected = if has_modifiers {
-            Some(focus.and_then(EntryMenuFocus::keyboard_layout).ok_or_else(unsupported)?)
-        } else { None };
+            Some(
+                focus
+                    .and_then(EntryMenuFocus::keyboard_layout)
+                    .ok_or_else(unsupported)?,
+            )
+        } else {
+            None
+        };
         #[cfg(not(target_os = "windows"))]
-        let expected = { let _ = focus; None };
+        let expected = {
+            let _ = focus;
+            None
+        };
         let layout = Self { expected };
         let mut desired = ModifierState::NONE;
         let mut bytes = 0usize;
@@ -59,12 +68,17 @@ impl TargetLayout {
             match token {
                 AutotypeToken::Modifiers(state) => desired = *state,
                 AutotypeToken::Text(text) => {
-                    bytes = bytes.checked_add(text.len())
+                    bytes = bytes
+                        .checked_add(text.len())
                         .filter(|bytes| *bytes <= 256 * 1024)
                         .ok_or_else(|| AutotypeError::Policy("AUTOTYPE_SEQUENCE_LIMIT".into()))?;
-                    if text.contains('\0') { return Err(unsupported()); }
+                    if text.contains('\0') {
+                        return Err(unsupported());
+                    }
                     if !desired.is_empty() {
-                        for scalar in text.chars() { layout.map(scalar)?; }
+                        for scalar in text.chars() {
+                            layout.map(scalar)?;
+                        }
                     }
                 }
                 _ => {}
@@ -72,7 +86,9 @@ impl TargetLayout {
         }
         if has_modifiers {
             for (flag, _) in MODIFIERS {
-                if physically_pressed(flag) { return Err(unsupported()); }
+                if physically_pressed(flag) {
+                    return Err(unsupported());
+                }
             }
         }
         Ok(layout)
@@ -80,11 +96,16 @@ impl TargetLayout {
 
     pub(super) fn current(&self, focus: Option<&EntryMenuFocus>) -> bool {
         #[cfg(target_os = "windows")]
-        { self.expected.is_none_or(|expected| {
-            focus.and_then(EntryMenuFocus::keyboard_layout) == Some(expected)
-        }) }
+        {
+            self.expected.is_none_or(|expected| {
+                focus.and_then(EntryMenuFocus::keyboard_layout) == Some(expected)
+            })
+        }
         #[cfg(not(target_os = "windows"))]
-        { let _ = focus; true }
+        {
+            let _ = focus;
+            true
+        }
     }
 
     fn map(&self, scalar: char) -> Result<(Key, ModifierState), AutotypeError> {
@@ -95,17 +116,24 @@ impl TargetLayout {
             let layout = self.expected.ok_or_else(unsupported)?;
             // SAFETY: Pure mapping using the captured destination's opaque HKL.
             let mapped = unsafe { VkKeyScanExW(unit, layout as _) };
-            if mapped == -1 { return Err(unsupported()); }
+            if mapped == -1 {
+                return Err(unsupported());
+            }
             let mapped = mapped as u16;
             let required = ModifierState::from_bits((mapped >> 8) as u8)?;
             let virtual_key = u32::from(mapped & 0xff);
-            if virtual_key == 0 { return Err(unsupported()); }
+            if virtual_key == 0 {
+                return Err(unsupported());
+            }
             // Enigo's Unicode path uses the whole VkKeyScanExW result as a VK.
             // An explicit low-byte key prevents its silent text fallback.
             Ok((Key::Other(virtual_key), required))
         }
         #[cfg(not(target_os = "windows"))]
-        { let _ = (self.expected, scalar); Err(unsupported()) }
+        {
+            let _ = (self.expected, scalar);
+            Err(unsupported())
+        }
     }
 }
 
@@ -113,15 +141,23 @@ fn physically_pressed(flag: ModifierState) -> bool {
     #[cfg(target_os = "windows")]
     {
         use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-            GetAsyncKeyState, VK_SHIFT, VK_CONTROL, VK_MENU,
+            GetAsyncKeyState, VK_CONTROL, VK_MENU, VK_SHIFT,
         };
-        let key = if flag == ModifierState::SHIFT { VK_SHIFT }
-            else if flag == ModifierState::CONTROL { VK_CONTROL } else { VK_MENU };
+        let key = if flag == ModifierState::SHIFT {
+            VK_SHIFT
+        } else if flag == ModifierState::CONTROL {
+            VK_CONTROL
+        } else {
+            VK_MENU
+        };
         // SAFETY: Read-only key state. No system input is generated here.
         unsafe { GetAsyncKeyState(i32::from(key)) < 0 }
     }
     #[cfg(not(target_os = "windows"))]
-    { let _ = flag; false }
+    {
+        let _ = flag;
+        false
+    }
 }
 
 pub(super) struct OwnedInput<D: InputDevice> {
@@ -132,7 +168,12 @@ pub(super) struct OwnedInput<D: InputDevice> {
 }
 impl<D: InputDevice> OwnedInput<D> {
     pub(super) fn new(device: D, layout: TargetLayout) -> Self {
-        Self { device, layout, desired: ModifierState::NONE, owned: ModifierState::NONE }
+        Self {
+            device,
+            layout,
+            desired: ModifierState::NONE,
+            owned: ModifierState::NONE,
+        }
     }
     pub(super) fn current_layout(&self, focus: Option<&EntryMenuFocus>) -> bool {
         self.layout.current(focus)
@@ -154,7 +195,9 @@ impl<D: InputDevice> OwnedInput<D> {
         self.release_except(required)?;
         for (flag, key) in MODIFIERS {
             if required.contains(flag) && !self.owned.contains(flag) {
-                if physically_pressed(flag) { return Err(unsupported()); }
+                if physically_pressed(flag) {
+                    return Err(unsupported());
+                }
                 // A failed sender may already have injected the press. Own the
                 // release attempt before calling it, including unwinding paths.
                 self.owned = self.owned.combine(flag);

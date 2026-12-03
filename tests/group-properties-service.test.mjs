@@ -16,6 +16,7 @@ const sessions = new Map(),
 let active = null,
   sequence = 0,
   delayConfig = false;
+let readonlySnapshot = false;
 const uuid = "12345678-1234-1234-1234-123456789abc";
 const other = "12345678-1234-1234-1234-123456789abd";
 const token = "12345678-1234-1234-1234-123456789abe";
@@ -27,7 +28,7 @@ function snapshot(id, revision = 1) {
     fileName: `${id}.kdbx`,
     revision,
     dirty: revision > 1,
-    readOnly: false,
+    readOnly: readonlySnapshot,
     customIcons: {},
     root: {
       uuid: "root",
@@ -79,6 +80,7 @@ globalThis.__TAURI_INTERNALS__ = {
       case "clear_saved_credential":
         return Promise.resolve();
       case "get_group_properties":
+      case "get_auto_type_sequence_suggestions":
       case "update_group_properties":
       case "get_custom_icon_catalog":
       case "get_custom_icon_previews":
@@ -96,7 +98,8 @@ globalThis.__TAURI_INTERNALS__ = {
   },
 };
 const { vault } = await import("../src/lib/services/vault.ts");
-async function fixture() {
+async function fixture(readOnly = false) {
+  readonlySnapshot = readOnly;
   delayConfig = false;
   await vault.closeAll();
   await vault.open("C:/synthetic/open.kdbx", "synthetic-master");
@@ -120,6 +123,7 @@ const group = () => ({
   name: "  actual root 名称  ",
   notes: " literal\nnotes ",
   tags: ["one", "one"],
+  inheritedTags: [],
   searchingSetting: null,
   expiryEnabled: false,
   expiry: "2026-02-03T04:05:06.123456789Z",
@@ -305,4 +309,45 @@ test("complete group service refuses invalid patch and malformed origins without
   ])
     await assert.rejects(run());
   assert.equal(calls.length, 0);
+});
+
+const suggestions = () => ({
+  revision: 1,
+  groupUuid: uuid,
+  groupSequence: " \t ",
+  sequences: ["{USERNAME}{TAB}{PASSWORD}{ENTER}", "{PASSWORD}", " \t "],
+});
+test("complete suggestions service reads exact source in readonly mode without settings flush or publication", async () => {
+  const id = await fixture(true);
+  for (const target of ["root", uuid]) {
+    const operation = vault.getAutoTypeSequenceSuggestions(target, 1);
+    const p = await waiting("get_auto_type_sequence_suggestions");
+    assert.deepEqual(p.args, { groupUuid: target, expectedRevision: 1, sessionId: id });
+    const value = suggestions();
+    p.resolve(value);
+    const result = await operation;
+    value.sequences[2] = "changed";
+    assert.equal(result.sequences[2], " \t ");
+    assert.equal(vault.get().revision, 1);
+  }
+  assert(!calls.some((c) => c.command === "set_config"));
+});
+test("complete suggestions service rejects retired caller, changed revision, wrong source and replacement epoch", async () => {
+  for (const stage of ["caller", "revision", "source", "epoch", "active", "closed"]) {
+    await fixture();
+    let current = true;
+    const settled = Promise.allSettled([
+      vault.getAutoTypeSequenceSuggestions(uuid, 1, () => current),
+    ]);
+    const p = await waiting("get_auto_type_sequence_suggestions"),
+      value = suggestions();
+    if (stage === "caller") current = false;
+    if (stage === "revision") value.revision++;
+    if (stage === "source") value.groupUuid = other;
+    if (stage === "epoch") await vault.refreshRemote();
+    if (stage === "active") await vault.open("C:/synthetic/other.kdbx", "synthetic-master");
+    if (stage === "closed") await vault.closeAll();
+    p.resolve(value);
+    assert.equal((await settled)[0].status, "rejected", stage);
+  }
 });

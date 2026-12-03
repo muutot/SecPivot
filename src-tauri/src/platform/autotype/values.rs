@@ -161,9 +161,16 @@ fn expand(
                 if let Some(value) = resolved {
                     let value = Zeroizing::new(value);
                     // Check before allocating the escaped copy.
-                    let extra = value.chars().map(|ch| {
-                        if matches!(ch, '^' | '+' | '%' | '~' | '(' | ')' | '{' | '}') { 2 } else { 0 }
-                    }).sum::<usize>();
+                    let extra = value
+                        .chars()
+                        .map(|ch| {
+                            if matches!(ch, '^' | '+' | '%' | '~' | '(' | ')' | '{' | '}') {
+                                2
+                            } else {
+                                0
+                            }
+                        })
+                        .sum::<usize>();
                     if out.len().saturating_add(value.len()).saturating_add(extra)
                         > MAX_EXPANDED_BYTES
                     {

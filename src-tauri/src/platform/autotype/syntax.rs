@@ -36,8 +36,11 @@ struct Planner<'a> {
 
 impl Planner<'_> {
     fn reserve_events(&mut self, count: usize) -> Result<(), AutotypeError> {
-        self.token_events = self.token_events.checked_add(count)
-            .filter(|total| *total <= MAX_TOKEN_EVENTS).ok_or_else(limit)?;
+        self.token_events = self
+            .token_events
+            .checked_add(count)
+            .filter(|total| *total <= MAX_TOKEN_EVENTS)
+            .ok_or_else(limit)?;
         Ok(())
     }
 
@@ -59,7 +62,9 @@ impl Planner<'_> {
     }
 
     fn effective_modifiers(&self) -> ModifierState {
-        self.groups.iter().fold(ModifierState::NONE, |state, next| state.combine(*next))
+        self.groups
+            .iter()
+            .fold(ModifierState::NONE, |state, next| state.combine(*next))
     }
 
     fn begin_atom(&mut self) -> Result<(), AutotypeError> {
@@ -83,8 +88,11 @@ impl Planner<'_> {
         if scalar == '\0' {
             return Err(invalid());
         }
-        self.text_bytes = self.text_bytes.checked_add(scalar.len_utf8())
-            .filter(|total| *total <= MAX_TEXT_BYTES).ok_or_else(limit)?;
+        self.text_bytes = self
+            .text_bytes
+            .checked_add(scalar.len_utf8())
+            .filter(|total| *total <= MAX_TEXT_BYTES)
+            .ok_or_else(limit)?;
         if self.merge_text {
             if let Some(AutotypeToken::Text(text)) = self.tokens().last_mut() {
                 text.push(scalar);
@@ -187,8 +195,11 @@ impl Planner<'_> {
             if value.contains('\0') {
                 return Err(invalid());
             }
-            self.text_bytes = self.text_bytes.checked_add(value.len())
-                .filter(|total| *total <= MAX_TEXT_BYTES).ok_or_else(limit)?;
+            self.text_bytes = self
+                .text_bytes
+                .checked_add(value.len())
+                .filter(|total| *total <= MAX_TEXT_BYTES)
+                .ok_or_else(limit)?;
             self.begin_atom()?;
             let first_modifiers = self.effective_modifiers();
             self.end_atom();
@@ -211,10 +222,13 @@ impl Planner<'_> {
             return Err(AutotypeError::UnknownPlaceholder(name.to_owned()));
         };
         let parameter = parameter.trim();
-        let count = if parameter.is_empty() { 1 } else {
-            parameter.parse::<u32>().map_err(|_| {
-                AutotypeError::Policy("AUTOTYPE_KEY_REPEAT_INVALID".into())
-            })? as usize
+        let count = if parameter.is_empty() {
+            1
+        } else {
+            parameter
+                .parse::<u32>()
+                .map_err(|_| AutotypeError::Policy("AUTOTYPE_KEY_REPEAT_INVALID".into()))?
+                as usize
         };
         if count > super::keys::MAX_KEY_REPETITIONS {
             return Err(AutotypeError::Policy("AUTOTYPE_KEY_REPEAT_LIMIT".into()));
@@ -270,8 +284,7 @@ pub(crate) fn plan(
                 planner.groups.push(ModifierState::NONE);
             }
             ')' => {
-                if planner.groups.len() == 1
-                    || !planner.groups.last().expect("scope").is_empty() {
+                if planner.groups.len() == 1 || !planner.groups.last().expect("scope").is_empty() {
                     return Err(invalid());
                 }
                 planner.groups.pop();
@@ -281,7 +294,9 @@ pub(crate) fn plan(
             '{' if chars.peek() == Some(&'{') => {
                 chars.next();
                 // Keep doubled braces and additionally accept official {{ }.
-                if chars.peek() == Some(&'}') { chars.next(); }
+                if chars.peek() == Some(&'}') {
+                    chars.next();
+                }
                 planner.scalar('{')?;
             }
             '{' => {
@@ -295,14 +310,21 @@ pub(crate) fn plan(
                 let mut name = Zeroizing::new(first.to_string());
                 let mut closed = false;
                 for inner in chars.by_ref() {
-                    if inner == '}' { closed = true; break; }
+                    if inner == '}' {
+                        closed = true;
+                        break;
+                    }
                     name.push(inner);
                 }
-                if !closed { return Err(AutotypeError::UnclosedPlaceholder); }
+                if !closed {
+                    return Err(AutotypeError::UnclosedPlaceholder);
+                }
                 planner.placeholder(&name)?;
             }
             '}' => {
-                if chars.peek() == Some(&'}') { chars.next(); }
+                if chars.peek() == Some(&'}') {
+                    chars.next();
+                }
                 planner.scalar('}')?;
             }
             _ => planner.scalar(scalar)?,
@@ -312,6 +334,12 @@ pub(crate) fn plan(
         return Err(invalid());
     }
     planner.set_modifiers(ModifierState::NONE)?;
-    if planner.steps.len() > 2048 { return Err(limit()); }
+    if planner.steps.len() > 2048 {
+        return Err(limit());
+    }
     Ok(planner.steps)
 }
+
+#[cfg(test)]
+#[path = "syntax_batch_tests.rs"]
+mod tests;

@@ -394,10 +394,21 @@ interface VaultStore {
     whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   updateGroupMeta: (uuid: string, meta: GroupMeta) => Promise<VaultState>;
-  getGroupProperties: (uuid: string, revision: number, whenCurrent?: () => boolean) => Promise<GroupPropertiesOffer>;
-  getAutoTypeSequenceSuggestions: (groupUuid: string, revision: number, whenCurrent?: () => boolean) => Promise<AutoTypeSequenceSuggestions>;
+  getGroupProperties: (
+    uuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ) => Promise<GroupPropertiesOffer>;
+  getAutoTypeSequenceSuggestions: (
+    groupUuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ) => Promise<AutoTypeSequenceSuggestions>;
   updateGroupProperties: (
-    uuid: string, patch: GroupPropertiesPatch, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuid: string,
+    patch: GroupPropertiesPatch,
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ) => Promise<EntryQuickEditResult>;
   setGroupExpanded: (uuid: string, expanded: boolean) => Promise<VaultState>;
   setGroupsExpanded: (uuids: string[], expanded: boolean) => Promise<VaultState>;
@@ -2958,12 +2969,20 @@ export const vault: VaultStore = {
     revision: number,
     whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
-    if (typeof uuid !== "string" || (uuid !== "root" && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid))
-      || !Number.isSafeInteger(revision) || revision < 0
-      || (selection !== null && (!selection || (selection.kind === "builtIn"
-        ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68
-        : selection.kind !== "custom" || typeof selection.uuid !== "string"
-          || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid)))))
+    if (
+      typeof uuid !== "string" ||
+      (uuid !== "root" &&
+        !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(uuid)) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      (selection !== null &&
+        (!selection ||
+          (selection.kind === "builtIn"
+            ? !Number.isInteger(selection.index) || selection.index < 0 || selection.index > 68
+            : selection.kind !== "custom" ||
+              typeof selection.uuid !== "string" ||
+              !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid))))
+    )
       throw new Error("GROUP_ICON_CANCELLED");
     const chosen =
       selection === null
@@ -3035,18 +3054,24 @@ export const vault: VaultStore = {
   },
 
   async getGroupProperties(
-    uuid: string, revision: number, whenCurrent?: () => boolean,
+    uuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<GroupPropertiesOffer> {
     if (!isTauriRuntime()) throw browserUnsupported("groupmeta.title");
     if (!isGroupPropertyHandle(uuid) || !Number.isSafeInteger(revision) || revision < 0)
       throw new Error("GROUP_PROPERTIES_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("GROUP_PROPERTIES_CANCELLED");
     const result = await invokeSession<GroupPropertiesOffer>(
-      "get_group_properties", { uuid, expectedRevision: revision }, sessionId,
+      "get_group_properties",
+      { uuid, expectedRevision: revision },
+      sessionId,
     );
     if (!admitted() || !result || result.revision !== revision)
       throw new Error("GROUP_PROPERTIES_CANCELLED");
@@ -3058,29 +3083,42 @@ export const vault: VaultStore = {
   },
 
   async getAutoTypeSequenceSuggestions(
-    groupUuid: string, revision: number, whenCurrent?: () => boolean,
+    groupUuid: string,
+    revision: number,
+    whenCurrent?: () => boolean,
   ): Promise<AutoTypeSequenceSuggestions> {
     if (!isTauriRuntime()) throw browserUnsupported("sequenceEditor.title");
     if (!isGroupPropertyHandle(groupUuid) || !Number.isSafeInteger(revision) || revision < 0)
       throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && get(state)?.revision === revision && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      get(state)?.revision === revision &&
+      (!whenCurrent || whenCurrent());
     if (!admitted()) throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
     const response = await invokeSession<unknown>(
-      "get_auto_type_sequence_suggestions", { groupUuid, expectedRevision: revision }, sessionId,
+      "get_auto_type_sequence_suggestions",
+      { groupUuid, expectedRevision: revision },
+      sessionId,
     );
     if (!admitted()) throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
     const result = copyAutoTypeSequenceSuggestions(response);
-    if (!admitted() || result.revision !== revision
-      || (groupUuid !== "root" && result.groupUuid.toLowerCase() !== groupUuid.toLowerCase()))
+    if (
+      !admitted() ||
+      result.revision !== revision ||
+      (groupUuid !== "root" && result.groupUuid.toLowerCase() !== groupUuid.toLowerCase())
+    )
       throw new Error("AUTOTYPE_SEQUENCE_SUGGESTIONS_CANCELLED");
     return result;
   },
 
   async updateGroupProperties(
-    uuid: string, patch: GroupPropertiesPatch, origin: CustomIconOrigin, whenCurrent?: () => boolean,
+    uuid: string,
+    patch: GroupPropertiesPatch,
+    origin: CustomIconOrigin,
+    whenCurrent?: () => boolean,
   ): Promise<EntryQuickEditResult> {
     if (!isTauriRuntime()) throw browserUnsupported("groupmeta.title");
     if (!isGroupPropertyHandle(uuid)) throw new Error("GROUP_PROPERTIES_CANCELLED");
@@ -3088,21 +3126,40 @@ export const vault: VaultStore = {
     const source = requireCustomIconOrigin(origin);
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && activeSessionId === sessionId && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      (!whenCurrent || whenCurrent());
     const current = get(state);
     if (!admitted() || !current || current.readOnly || current.revision !== source.revision)
       throw new Error("GROUP_PROPERTIES_CANCELLED");
     await appSettings.flush(true);
     if (!admitted()) throw new Error("GROUP_PROPERTIES_CANCELLED");
-    const result = await invokeSession<EntryQuickEditResult>("update_group_properties", {
-      uuid, patch: copied, expectedRevision: source.revision, token: source.token,
-    }, sessionId);
-    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
-      || result.changed < 0 || result.changed > 1 || !result.state
-      || !Number.isSafeInteger(result.state.revision) || result.state.revision !== source.revision + result.changed)
+    const result = await invokeSession<EntryQuickEditResult>(
+      "update_group_properties",
+      {
+        uuid,
+        patch: copied,
+        expectedRevision: source.revision,
+        token: source.token,
+      },
+      sessionId,
+    );
+    if (
+      !admitted() ||
+      !result ||
+      !Number.isSafeInteger(result.changed) ||
+      result.changed < 0 ||
+      result.changed > 1 ||
+      !result.state ||
+      !Number.isSafeInteger(result.state.revision) ||
+      result.state.revision !== source.revision + result.changed
+    )
       throw new Error("GROUP_PROPERTIES_CANCELLED");
-    return { changed: result.changed, state: commitSessionStateAtEpoch(sessionId, epoch, result.state) };
+    return {
+      changed: result.changed,
+      state: commitSessionStateAtEpoch(sessionId, epoch, result.state),
+    };
   },
 
   async updateGroupMeta(uuid: string, meta: GroupMeta): Promise<VaultState> {

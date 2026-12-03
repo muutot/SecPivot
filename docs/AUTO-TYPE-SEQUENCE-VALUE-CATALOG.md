@@ -9,15 +9,15 @@ already implemented by the native compiler. This unit adds literal UI access;
 it does not add a value resolver or change native execution.
 
 | Value category | Fixed placeholders |
-| --- | ---: |
-| Entry fields | 5 |
-| Identity | 1 |
-| Group | 3 |
-| Local date | 7 |
-| UTC date | 7 |
-| URL parts | 9 |
-| Paths | 9 |
-| OTP | 2 |
+| -------------- | -----------------: |
+| Entry fields   |                  5 |
+| Identity       |                  1 |
+| Group          |                  3 |
+| Local date     |                  7 |
+| UTC date       |                  7 |
+| URL parts      |                  9 |
+| Paths          |                  9 |
+| OTP            |                  2 |
 
 Only the selected category's token options are exposed. The existing category
 and token Select controls remain above one full-width literal preview for all

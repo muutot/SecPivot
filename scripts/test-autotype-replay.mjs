@@ -22,6 +22,10 @@ for (const name of [
   "values",
   "picking",
   "timing",
+  "keys",
+  "modifiers",
+  "syntax",
+  "input",
   "replay",
   "safety",
   "layout",
@@ -34,6 +38,9 @@ for (const name of [
     "values",
     "picking",
     "timing",
+    "keys",
+    "modifiers",
+    "syntax",
     "layout",
     "window",
   ].includes(name)
@@ -65,6 +72,10 @@ for (const name of [
       "pub(crate) mod prompt;",
       () => `pub(crate) mod prompt {\n${prompt}\n// PRODUCTION_PROMPT_CONTROLS\n}`,
     );
+  }
+  if (name === "input") {
+    production += `\n#[cfg(all(test, feature = "windows-fixture"))] mod fixture_tests {\n${read("tests/fixtures/autotype-owned-input.rs")}\n}`;
+    production += `\n#[cfg(all(test, not(feature = "windows-fixture")))] mod other_fixture_tests {\n${read("tests/fixtures/autotype-owned-input-other.rs")}\n}`;
   }
   const visibility = marker.startsWith("pub(crate) ") ? "pub(crate) " : "";
   // Production replacement parsing contains dollar char literals. A function
@@ -102,6 +113,7 @@ const cleanup = autotype
   .slice(typesStart, typesEnd)
   .replaceAll(": String", ": ObservedText")
   .replace("Text(String)", "Text(ObservedText)");
+const cleanupObserver = `use crate::platform::autotype::modifiers;\n${cleanup}`;
 const adapt = (source) =>
   source
     .replaceAll("tauri::", "crate::tauri::")
@@ -118,7 +130,7 @@ for (const [marker, source] of [
   ["// PRODUCTION_EXACT_HANDOFF", handoff],
   ["// PRODUCTION_ORIGIN_CURRENT", origin],
   ["// PRODUCTION_ORIGIN_CAPTURE", capture],
-  ["// PRODUCTION_OWNED_CLEANUP", cleanup],
+  ["// PRODUCTION_OWNED_CLEANUP", cleanupObserver],
 ]) {
   assert.equal(fixture.split(marker + "\n").length, 2);
   fixture = fixture.replace(marker + "\n", () => adapt(source) + "\n");
@@ -168,6 +180,31 @@ try {
   );
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
+  if (result.status === 0) {
+    const other = spawnSync(
+      "cargo",
+      [
+        "test",
+        "--offline",
+        "-j",
+        "1",
+        "--manifest-path",
+        join(workspace, "Cargo.toml"),
+        "--target-dir",
+        join(root, "src-tauri/target"),
+        "--no-default-features",
+        "--features",
+        "desktop-fixture",
+        "--lib",
+        "non_windows_modified_text_refusal",
+        "--",
+        "--test-threads=1",
+      ],
+      { cwd: root, stdio: "inherit", env: process.env },
+    );
+    if (other.error) throw other.error;
+    process.exitCode = other.status ?? 1;
+  }
 } finally {
   const resolved = realpathSync(workspace);
   assert.equal(resolved, workspace);

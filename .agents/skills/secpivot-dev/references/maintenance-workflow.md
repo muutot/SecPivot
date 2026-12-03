@@ -1,3 +1,11 @@
+Bounded group/Auto-Type 210–230 composite acceptance is complete; see
+`docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
+and supporting-byte reuse. The sole full verify stays RED and the only product
+build passes. Coverage is 1,243 distinct frontend cases, 1,483 fully exercised
+non-provider native cases plus ACL2, command18, replay40 plus other-platform1
+and 24 actual-component scenes/96 PNGs. No broad TODO is checked. Later 231+
+is separate; native WebView/OS/IME/input/providers/full-client limits remain open.
+
 Bounded197–209 plus reviewed216 acceptance is complete; see
 `docs/GROUP-PROPERTIES-VERIFICATION.md` for frozen sources, retained failures and
 supporting-byte reuse. Coverage is1211 distinct frontend cases,1461 fully exercised

@@ -370,7 +370,9 @@ pub(crate) fn resolve(
                                 text.replace_range(..scalar.len_utf8(), "");
                             }
                             prefix.push(AutotypeToken::Modifiers(*following));
-                            if !text.is_empty() { prefix.push(first); }
+                            if !text.is_empty() {
+                                prefix.push(first);
+                            }
                         } else {
                             prefix.push(first);
                             prefix.push(AutotypeToken::Modifiers(*following));

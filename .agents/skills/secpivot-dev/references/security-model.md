@@ -1,3 +1,11 @@
+Bounded group/Auto-Type 210–230 composite acceptance is complete; see
+`docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
+and supporting-byte reuse. The sole full verify stays RED and the only product
+build passes. Coverage is 1,243 distinct frontend cases, 1,483 fully exercised
+non-provider native cases plus ACL2, command18, replay40 plus other-platform1
+and 24 actual-component scenes/96 PNGs. No broad TODO is checked. Later 231+
+is separate; native WebView/OS/IME/input/providers/full-client limits remain open.
+
 Auto-Type240 development (unverified): field transformation guide construction accepts only admitted standard/custom IDs and fixed modes, without a resolver/value read. Absent separators preserve parameter boundaries; source names cannot introduce nested/executable/OTP commands. Native terminal conversion/zeroization remains. See docs/AUTO-TYPE-TRANSFORM-GUIDE.md.
 
 Auto-Type235 development (unverified): only configured CLEARFIELD reaches its fixed planner expansion. Escaped returned fields/REF/transforms/OTP cannot introduce it; picker source syntax refuses it. Existing source/focus/layout/cancel/owned-input guards remain. See docs/AUTO-TYPE-CLEAR-FIELD.md.

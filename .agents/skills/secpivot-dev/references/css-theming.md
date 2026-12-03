@@ -1,3 +1,11 @@
+Bounded group/Auto-Type 210–230 composite acceptance is complete; see
+`docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
+and supporting-byte reuse. The sole full verify stays RED and the only product
+build passes. Coverage is 1,243 distinct frontend cases, 1,483 fully exercised
+non-provider native cases plus ACL2, command18, replay40 plus other-platform1
+and 24 actual-component scenes/96 PNGs. No broad TODO is checked. Later 231+
+is separate; native WebView/OS/IME/input/providers/full-client limits remain open.
+
 Auto-Type241 theme gate (development, unverified): field transformation source/mode selectors reuse the237 shrinking two-column grid, shared Select, complete settings-note and compact preview/Insert row. Existing480px DOM-order stacking remains; no CSS/theme token/control metric is added. See docs/AUTO-TYPE-TRANSFORM-GUIDE-LAYOUT.md.
 
 Auto-Type239 theme gate (development, unverified): Character selection reuses category/token Select, compact readonly preview/Insert and settings-note. No CSS/theme token/metric added;237 wrapper grids and480px stacking remain. See docs/AUTO-TYPE-CHARACTER-SELECTION-GUIDE.md.

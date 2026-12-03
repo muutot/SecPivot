@@ -2,7 +2,9 @@
 use super::autotype_matching_tests::fixture;
 use super::*;
 use crate::config::AutoTypeMatchingSettings;
-use crate::platform::autotype::{parse_sequence, AutotypeContext, AutotypeToken};
+use crate::platform::autotype::{
+    parse_sequence, picking, AutotypeContext, AutotypeError, AutotypeToken,
+};
 use keepass::db::{AutoType, AutoTypeAssociation, EntryId};
 
 fn password_reference_target(session: &mut VaultSession) -> EntryId {
@@ -221,6 +223,43 @@ fn seeds(session: &mut VaultSession, id: EntryId) {
     entry.set_unprotected("TimeOtp-Length", "8");
     entry.history = Some(keepass::db::History::from_entries(vec![(*entry).clone()]));
     session.mark_dirty();
+}
+
+#[test]
+fn entry_repetition_validation_refuses_before_deferred_hotp_counter_mutation() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    let before = session.require_db().unwrap().clone();
+    let revision = session.revision;
+    for sequence in [
+        "{HMACOTP}{TAB 4097}".to_owned(),
+        "{HMACOTP}{TAB -1}".to_owned(),
+        "{HMACOTP}".to_owned() + &"{TAB 4096}".repeat(4) + "{ENTER}",
+    ] {
+        assert!(session
+            .compile_entry_autotype(&id.to_string(), &sequence)
+            .is_err());
+        assert_eq!(counter(&session, id), "0");
+        assert_eq!(session.revision, revision);
+        assert_eq!(session.require_db().unwrap(), &before);
+    }
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), "{HMACOTP}{TAB 2}")
+        .unwrap();
+    assert_eq!(counter(&session, id), "0");
+    let (prepared, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert!(state.is_some());
+    let tokens = parse_sequence(&prepared.0, &prepared.1).unwrap();
+    assert_eq!(
+        tokens
+            .iter()
+            .filter(|t| matches!(t, AutotypeToken::Key(_)))
+            .count(),
+        2
+    );
+    assert_eq!(counter(&session, id), "1");
 }
 
 fn counter(session: &VaultSession, id: EntryId) -> String {
@@ -490,29 +529,56 @@ fn entry_values_linked_custom_reads_live_native_target_and_keeps_the_result_term
 #[test]
 fn entry_values_native_input_and_terminal_output_bounds_accept_exact_limit_and_refuse_overflow() {
     let (_dir, mut session, id) = fixture();
+    let max = 256 * 1024;
     assert!(session
         .compile_entry_autotype(&id.to_string(), &"x".repeat(65536))
         .is_ok());
     assert!(session
         .compile_entry_autotype(&id.to_string(), &"x".repeat(65537))
         .is_err());
+    for symbol in ["{", "}", "^", "+", "%", "~", "(", ")"] {
+        let literal = symbol.repeat(max / 3) + "x";
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_protected("Large", &literal);
+        let prepared = session
+            .compile_entry_autotype(&id.to_string(), "{S:Large}")
+            .unwrap();
+        assert_eq!(prepared.0.len(), max);
+        assert_eq!(text(&prepared), literal);
+        for overflow in [literal + "x", symbol.repeat(max / 3 + 1)] {
+            session
+                .require_db_mut()
+                .unwrap()
+                .entry_mut(id)
+                .unwrap()
+                .set_protected("Large", overflow);
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), "{S:Large}")
+                .is_err());
+        }
+    }
+    let unicode = "{".repeat(max / 3 - 1) + "😀";
     session
         .require_db_mut()
         .unwrap()
         .entry_mut(id)
         .unwrap()
-        .set_protected("Large", "{".repeat(128 * 1024));
+        .set_protected("Large", &unicode);
     let prepared = session
         .compile_entry_autotype(&id.to_string(), "{S:Large}")
         .unwrap();
-    assert_eq!(prepared.0.len(), 256 * 1024);
-    assert_eq!(text(&prepared).len(), 128 * 1024);
+    assert_eq!(prepared.0.len(), max);
+    assert_eq!(text(&prepared), unicode);
     session
         .require_db_mut()
         .unwrap()
         .entry_mut(id)
         .unwrap()
-        .set_protected("Large", "{".repeat(128 * 1024 + 1));
+        .set_protected("Large", unicode + "x");
     assert!(session
         .compile_entry_autotype(&id.to_string(), "{S:Large}")
         .is_err());
@@ -522,6 +588,34 @@ fn entry_values_native_input_and_terminal_output_bounds_accept_exact_limit_and_r
     assert!(session
         .compile_entry_autotype(&id.to_string(), &"{TAB}".repeat(1025))
         .is_err());
+    // Each ^a+b contributes four events. A release plus three Enter keys
+    // reaches exactly 65536 events with source length 65535, below input max.
+    let event_source = "^a+b".repeat(16_383) + "~~~";
+    assert_eq!(event_source.len(), 65_535);
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), &event_source)
+        .unwrap();
+    assert_eq!(
+        parse_sequence(&prepared.0, &prepared.1).unwrap().len(),
+        65_536
+    );
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), &(event_source + "~"))
+        .is_err());
+    // The interactive planner alone has alternating Pick/Tokens steps. The
+    // read-only validation plan does not obtain selections or open dialogs.
+    let step_source = "{PICKCHARS}x".repeat(1024);
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), &step_source)
+        .unwrap();
+    assert_eq!(picking::plan(&prepared.0, &prepared.1).unwrap().len(), 2048);
+    let prepared = session
+        .compile_entry_autotype(&id.to_string(), &("x".to_owned() + &step_source))
+        .unwrap();
+    assert!(matches!(
+        picking::plan(&prepared.0, &prepared.1),
+        Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_SEQUENCE_LIMIT"
+    ));
     session.close();
 }
 

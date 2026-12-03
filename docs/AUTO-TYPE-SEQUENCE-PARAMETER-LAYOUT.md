@@ -4,8 +4,7 @@ The sequence editor's single insertion panel now exposes one parameter for the
 selected token. Special/function/numeric-keypad keys and fixed ASCII characters
 use repetitions from zero through 4096, initially one. Timing tokens use
 milliseconds from zero through 2147483647; choosing DELAY 1000 starts at 1000
-and choosing DELAY=200 starts at
-200. Selecting a token restores its initial parameter. Value tokens have no
+and choosing DELAY=200 starts at 200. Selecting a token restores its initial parameter. Value tokens have no
 parameter control and call the fixed-catalog builder with undefined. The current
 catalog's parameterKind declares none, repeat or milliseconds; the UI uses that
 contract independently of the category name.

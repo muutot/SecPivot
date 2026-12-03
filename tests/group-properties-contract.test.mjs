@@ -10,6 +10,7 @@ const raw = (change = {}) => ({
   name: "  stored 名称  ",
   notes: null,
   tags: ["one", "one", " legacy;value "],
+  inheritedTags: [],
   searchingSetting: null,
   expiryEnabled: null,
   expiry: "2026-02-03T04:05:06.123456789Z",

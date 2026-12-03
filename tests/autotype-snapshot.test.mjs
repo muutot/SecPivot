@@ -145,7 +145,9 @@ function mount(ctx, code, props) {
     exports = {};
   const reloadApplying = client.state(get(fileReloadApplying));
   const closePending = client.state(get(vaultClosePending));
-  const unsubscribeReload = fileReloadApplying.subscribe((value) => client.set(reloadApplying, value));
+  const unsubscribeReload = fileReloadApplying.subscribe((value) =>
+    client.set(reloadApplying, value),
+  );
   const unsubscribeClose = vaultClosePending.subscribe((value) => client.set(closePending, value));
   let rendered;
   const context = {

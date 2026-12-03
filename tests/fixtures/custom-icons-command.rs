@@ -42,6 +42,7 @@ impl Block {
     }
 }
 mod vault {
+    // PRODUCTION_SEQUENCE_DTO
     // PRODUCTION_CUSTOM_DATA_DTO
     pub(crate) mod group_properties {
         use super::CustomDataEntry;
@@ -163,6 +164,33 @@ mod vault {
         }
     }
     impl VaultSession {
+        pub(crate) fn auto_type_sequence_suggestions(
+            &self,
+            id: &str,
+            revision: u64,
+            token: Uuid,
+        ) -> Result<AutoTypeSequenceSuggestions, String> {
+            assert_eq!(self.custom_icon_catalog_origin(revision)?, token);
+            if id != "root" && Uuid::parse_str(id).is_err() {
+                return Err("synthetic missing source".into());
+            }
+            if self.outcome == 1 {
+                return Err("synthetic domain refusal".into());
+            }
+            if self.outcome == 2 {
+                panic!("synthetic domain unwind");
+            }
+            Ok(AutoTypeSequenceSuggestions {
+                revision,
+                group_uuid: icon_id(2),
+                group_sequence: " raw ".into(),
+                sequences: vec![
+                    "{USERNAME}{TAB}{PASSWORD}{ENTER}".into(),
+                    "{PASSWORD}".into(),
+                    " raw ".into(),
+                ],
+            })
+        }
         pub(crate) fn group_properties_offer(
             &self,
             id: &str,
@@ -181,6 +209,7 @@ mod vault {
                     name: " exact group ".into(),
                     notes: None,
                     tags: vec!["one".into(), "one".into()],
+                    inherited_tags: Vec::new(),
                     searching_setting: None,
                     expiry_enabled: None,
                     expiry: Some("2026-01-02T03:04:05.123456789Z".into()),
@@ -575,13 +604,14 @@ mod command {
     pub(crate) mod groups {
         use super::custom_icons::{capture_icon_origin, reserve_icon_worker};
         use crate::vault::{
-            EntryIconSelection, EntryQuickEditResult, GroupPropertiesOffer, GroupPropertiesPatch,
-            VaultSession, VaultSessions,
+            AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult,
+            GroupPropertiesOffer, GroupPropertiesPatch, VaultSession, VaultSessions,
         };
         use std::sync::Mutex;
         // PRODUCTION_GROUP_ICON_COMMAND
         // PRODUCTION_GROUP_READ_COMMAND
         // PRODUCTION_GROUP_WRITE_COMMAND
+        // PRODUCTION_SEQUENCE_COMMAND
     }
     #[cfg(test)]
     mod tests {
@@ -783,6 +813,92 @@ mod command {
             tauri::AppHandle {
                 vaults: Arc::default(),
                 session: Arc::default(),
+            }
+        }
+        async fn sequences(
+            app: tauri::AppHandle,
+        ) -> Result<vault::AutoTypeSequenceSuggestions, String> {
+            command::groups::get_auto_type_sequence_suggestions(
+                app.clone(),
+                app.state(),
+                app.state(),
+                ID.into(),
+                "root".into(),
+                7,
+            )
+            .await
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_sequence_command_readonly_dto_and_domain_refusals_do_not_publish() {
+            for outcome in [0, 1, 2] {
+                let app = fixture_app();
+                app.session.lock().unwrap().readonly = true;
+                app.session.lock().unwrap().outcome = outcome;
+                let result = sequences(app.clone()).await;
+                if outcome == 0 {
+                    let value = serde_json::to_value(result.unwrap()).unwrap();
+                    assert_eq!(value["groupSequence"], " raw ");
+                    assert_eq!(value["groupUuid"], icon_id(2));
+                } else {
+                    assert!(result.is_err());
+                }
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .publications
+                        .load(Ordering::Acquire),
+                    0
+                );
+                assert!(!app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_sequence_command_queued_abort_and_running_origin_refusals_release_permits(
+        ) {
+            let app = fixture_app();
+            let persistence = app.vaults.acquire_persistence_async().await.unwrap();
+            let task_app = app.clone();
+            let task = tokio::spawn(async move { sequences(task_app).await.map(|_| ()) });
+            wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+            task.abort();
+            assert!(task.await.unwrap_err().is_cancelled());
+            drop(persistence);
+            assert!(!app.vaults.busy());
+            assert!(command::custom_icons::reserve_icon_worker().is_ok());
+            for stage in ["abort", "revision", "lifetime", "awayback"] {
+                let app = fixture_app();
+                let (block, release) = Block::new();
+                *tauri::async_runtime::QUEUE.lock().unwrap() = Some(block.clone());
+                let task_app = app.clone();
+                let task = tokio::spawn(async move { sequences(task_app).await.map(|_| ()) });
+                block.started.notified().await;
+                assert!(app.vaults.busy());
+                assert!(command::custom_icons::reserve_icon_worker().is_err());
+                let task = if stage == "abort" {
+                    task.abort();
+                    assert!(task.await.unwrap_err().is_cancelled());
+                    None
+                } else {
+                    if stage == "revision" {
+                        app.session.lock().unwrap().revision += 1;
+                    }
+                    if stage == "lifetime" {
+                        app.session.lock().unwrap().lifetime = Uuid::new_v4();
+                    }
+                    if stage == "awayback" {
+                        app.vaults.switch("other");
+                        app.vaults.switch(ID);
+                    }
+                    Some(task)
+                };
+                release.send(()).unwrap();
+                if let Some(task) = task {
+                    assert!(task.await.unwrap().is_err());
+                }
+                wait(|| !app.vaults.busy()).await;
+                assert!(command::custom_icons::reserve_icon_worker().is_ok());
             }
         }
         fn raster(format: image::ImageFormat) -> Vec<u8> {

@@ -38,7 +38,11 @@ const groupProperties = read("src-tauri/src/vault/group_properties.rs");
 const propertyStart = groupProperties.indexOf("#[derive(Clone, Copy, serde::Deserialize)]"),
   propertyEnd = groupProperties.indexOf("impl VaultSession {");
 assert(propertyStart >= 0 && propertyEnd > propertyStart);
-const propertyCommands = ["get_group_properties", "update_group_properties"].map((name) => {
+const propertyCommands = [
+  "get_group_properties",
+  "update_group_properties",
+  "get_auto_type_sequence_suggestions",
+].map((name) => {
   const matches = [
     ...read("src-tauri/src/commands/groups.rs").matchAll(
       new RegExp("^pub\\(crate\\) async fn " + name + "\\([^]*?^}", "gm"),
@@ -57,11 +61,17 @@ const dataDto = dto
   .replace("Clone, Serialize)", "Clone, serde::Serialize)");
 
 let fixture = read("tests/fixtures/custom-icons-command.rs");
+const sequenceSource = read("src-tauri/src/vault/autotype_sequences.rs");
+const sequenceStart = sequenceSource.indexOf("#[derive(serde::Serialize)]"),
+  sequenceEnd = sequenceSource.indexOf("fn refusal()");
+assert(sequenceStart >= 0 && sequenceEnd > sequenceStart);
 for (const [marker, body] of [
   ["// PRODUCTION_CUSTOM_DATA_DTO", dataDto],
   ["// PRODUCTION_GROUP_PROPERTY_TYPES", groupProperties.slice(propertyStart, propertyEnd)],
   ["// PRODUCTION_GROUP_READ_COMMAND", propertyCommands[0]],
   ["// PRODUCTION_GROUP_WRITE_COMMAND", propertyCommands[1]],
+  ["// PRODUCTION_SEQUENCE_DTO", sequenceSource.slice(sequenceStart, sequenceEnd)],
+  ["// PRODUCTION_SEQUENCE_COMMAND", propertyCommands[2]],
   ["// PRODUCTION_PERSISTENCE_GATE", sessions.slice(start, end)],
   ["// PRODUCTION_ASYNC_ACQUISITION", acquisition[0][0]],
   ["// PRODUCTION_OPEN_GUARD", opening.slice(openStart, openEnd)],

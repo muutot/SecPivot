@@ -248,18 +248,25 @@
   );
 
   function canOpenGroupProperty(id: string): boolean {
-    return (!readOnly || allowReadOnlyProperties)
-      && ((id === "meta" && !!onmeta) || (id === "autotype" && !!onautotype));
+    return (
+      (!readOnly || allowReadOnlyProperties) &&
+      ((id === "meta" && !!onmeta) || (id === "autotype" && !!onautotype))
+    );
   }
 
   const displayedMenuItems = $derived.by(() => {
     const items: ContextMenuItem[] = [...menuItems];
     if (allowReadOnlyProperties && (isBin || inRecycleBin)) {
       if (onmeta) items.push({ id: "meta", label: t(lang, "groupnode.meta"), icon: "sliders" });
-      if (onautotype) items.push({ id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" });
+      if (onautotype)
+        items.push({ id: "autotype", label: t(lang, "groupnode.autotype"), icon: "keyboard" });
     }
-    return items.map((item) => ({ ...item, disabled: item.disabled
-      || (item.id === "meta" || item.id === "autotype" ? !canOpenGroupProperty(item.id) : readOnly) }));
+    return items.map((item) => ({
+      ...item,
+      disabled:
+        item.disabled ||
+        (item.id === "meta" || item.id === "autotype" ? !canOpenGroupProperty(item.id) : readOnly),
+    }));
   });
 
   $effect(() => {
