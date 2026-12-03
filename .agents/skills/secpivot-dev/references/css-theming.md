@@ -1352,3 +1352,5 @@ Group-search-menu255–256 theme gate (development, unverified): Find in this gr
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+Group-export257–258 theme gate: the existing ContextMenu supplies the export parent and two exact leaves, with existing download/lock icons; group components and both export dialogs keep their existing CSS bytes. initialScope affects the existing Select value only. No theme token, metric, layout hierarchy or alternate settings primitive is added. See docs/GROUP-EXPORT-MENU.md and docs/GROUP-EXPORT-MENU-LAYOUT.md; rendered acceptance is pending.

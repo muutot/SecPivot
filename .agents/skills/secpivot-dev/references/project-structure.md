@@ -2492,3 +2492,5 @@ Group-search-menu255–256 development: utils/group-search-menu.ts owns bounded 
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+Group-export257–258 development adds the compact export parent/two leaves in GroupTree and GroupNode, with independent exportSourceRoot propagated recursively and onexport routed to Page handleGroupExport. Existing XmlExportDialog/KdbxExportDialog accept initialScope and Page captures the clicked group without changing selection/search/browse state. Native exporters and service APIs are reused. See docs/GROUP-EXPORT-MENU.md and docs/GROUP-EXPORT-MENU-LAYOUT.md; assembled verification is pending.

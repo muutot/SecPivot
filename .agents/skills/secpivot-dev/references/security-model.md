@@ -2669,3 +2669,5 @@ Group-search-menu255–256 development reads only existing authored search profi
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+Group-export257–258 development binds each group request to captured page root/member and exact raw publication, additionally retaining session view/epoch, busy/reload/close/Auto-Type and picker/service callback guards. Replaced sources refuse before export; no renderer secret values or output keys are stored in page drafts. XML retains its plaintext warning; KDBX retains existing transient key handling. Desktop capability is required while read-only/root/bin sources may export. See docs/GROUP-EXPORT-MENU.md; product/platform/official-client acceptance remains pending.

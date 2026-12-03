@@ -1133,3 +1133,5 @@ docs/SCOPED-XML-EXPORT-VERIFICATION.md for exact retained failures and limits.
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+Group-export257–258 development reuses the existing XML/KDBX ModalShell, Select, parent-group SettingToggleCard and encrypted-output key controls. Optional initialScope all|group is captured once at keyed mount; the group entry point defaults group, leaves the existing explicit all choice available and supplies no unrelated selected entries. Settings defaults/persistence and dialog CSS are unchanged. See docs/GROUP-EXPORT-MENU.md; narrow/theme/actual-component acceptance remains pending.

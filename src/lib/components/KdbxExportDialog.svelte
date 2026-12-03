@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { get } from "svelte/store";
   import { open } from "@tauri-apps/plugin-dialog";
   import ModalShell from "$lib/components/ModalShell.svelte";
@@ -15,6 +15,7 @@
 
   interface Props {
     groupUuid: string | null;
+    initialScope?: "all" | "group";
     selectedUuids: readonly string[];
     busy?: boolean;
     whenCurrent: () => boolean;
@@ -24,8 +25,18 @@
     ) => Promise<void>;
     onclose: () => void;
   }
-  let { groupUuid, selectedUuids, busy = false, whenCurrent, onconfirm, onclose }: Props = $props();
-  let scope = $state<"all" | "group" | "entries">("all");
+  let {
+    groupUuid,
+    selectedUuids,
+    initialScope = "all",
+    busy = false,
+    whenCurrent,
+    onconfirm,
+    onclose,
+  }: Props = $props();
+  let scope = $state<"all" | "group" | "entries">(
+    untrack(() => (initialScope === "group" && groupUuid ? "group" : "all")),
+  );
   let password = $state("");
   let confirmPassword = $state("");
   let showPassword = $state(false);

@@ -437,6 +437,10 @@
   });
   let autotypePick = $state<AutoTypePickRequest | null>(null);
   let busy = $state(false);
+  interface GroupExportSource {
+    uuid: string;
+    root: VaultGroup;
+  }
   interface XmlExportDraft {
     view: SessionViewToken;
     epoch: symbol | undefined;
@@ -444,6 +448,7 @@
     selectedUuids: string[];
     fileName: string;
     busy: boolean;
+    sourceCurrent?: () => boolean;
   }
   let xmlExportDraft = $state<XmlExportDraft | null>(null);
   let kdbxExportDraft = $state<XmlExportDraft | null>(null);
@@ -1597,7 +1602,37 @@
     }
   }
 
-  async function handleExportXml(): Promise<void> {
+  function groupExportSourceCurrent(source: GroupExportSource): boolean {
+    return (
+      isTauriRuntime() &&
+      !isMobile() &&
+      Boolean(currentVault) &&
+      currentVault?.root === source.root &&
+      typeof source.uuid === "string" &&
+      source.uuid.length > 0 &&
+      source.uuid.length <= 36 &&
+      Boolean(treeIndex?.groupByUuid.has(source.uuid))
+    );
+  }
+
+  function handleGroupExport(
+    uuid: string,
+    format: "xml" | "kdbx",
+    sourceRoot: VaultGroup,
+  ): void {
+    if (
+      (format !== "xml" && format !== "kdbx") ||
+      isCommandSurfaceOpen() ||
+      isFileReloadBlocked()
+    )
+      return;
+    const source = { uuid, root: sourceRoot };
+    if (!groupExportSourceCurrent(source)) return;
+    if (format === "xml") void handleExportXml(source);
+    else handleExportKdbx(source);
+  }
+
+  async function handleExportXml(source?: GroupExportSource): Promise<void> {
     if (
       !currentVault ||
       isTcatoOverlay ||
@@ -1605,23 +1640,34 @@
       $fileReloadApplying ||
       isVaultClosePending() ||
       xmlExportDraft ||
-      kdbxExportDraft
+      kdbxExportDraft ||
+      (source && !groupExportSourceCurrent(source))
     )
       return;
     const view = sessionView.capture();
-    if (!view) return;
+    if (!view || (source && view.sessionId !== currentVaultSessionId)) return;
     const fileName = currentVault.fileName;
     const epoch = vault.getSessionEpoch(view.sessionId);
+    const sourcePublication = source ? vault.get() : null;
+    if (source && !sourcePublication) return;
     if (isTauriRuntime() && !isMobile()) {
       xmlExportDraft = {
         view,
         epoch,
-        groupUuid: browseGroup && treeIndex?.groupByUuid.has(browseGroup) ? browseGroup : null,
-        selectedUuids: [...selection.selectedUuids].filter((uuid) =>
-          treeIndex?.entryByUuid.has(uuid),
-        ),
+        groupUuid:
+          source?.uuid ??
+          (browseGroup && treeIndex?.groupByUuid.has(browseGroup) ? browseGroup : null),
+        selectedUuids: source
+          ? []
+          : [...selection.selectedUuids].filter((uuid) => treeIndex?.entryByUuid.has(uuid)),
         fileName,
         busy: false,
+        ...(source
+          ? {
+              sourceCurrent: () =>
+                vault.get() === sourcePublication && groupExportSourceCurrent(source),
+            }
+          : {}),
       };
       return;
     }
@@ -1644,6 +1690,7 @@
       !isTcatoOverlay &&
       sessionView.isCurrent(draft.view) &&
       vault.getSessionEpoch(draft.view.sessionId) === draft.epoch &&
+      (!draft.sourceCurrent || draft.sourceCurrent()) &&
       !busy &&
       !$fileReloadApplying &&
       !isVaultClosePending()
@@ -1721,7 +1768,7 @@
     }
   }
 
-  function handleExportKdbx(): void {
+  function handleExportKdbx(source?: GroupExportSource): void {
     if (
       !currentVault ||
       busy ||
@@ -1731,20 +1778,31 @@
       kdbxExportDraft ||
       isTcatoOverlay ||
       !isTauriRuntime() ||
-      isMobile()
+      isMobile() ||
+      (source && !groupExportSourceCurrent(source))
     )
       return;
     const view = sessionView.capture();
-    if (!view) return;
+    if (!view || (source && view.sessionId !== currentVaultSessionId)) return;
+    const sourcePublication = source ? vault.get() : null;
+    if (source && !sourcePublication) return;
     kdbxExportDraft = {
       view,
       epoch: vault.getSessionEpoch(view.sessionId),
-      groupUuid: browseGroup && treeIndex?.groupByUuid.has(browseGroup) ? browseGroup : null,
-      selectedUuids: [...selection.selectedUuids].filter((uuid) =>
-        treeIndex?.entryByUuid.has(uuid),
-      ),
+      groupUuid:
+        source?.uuid ??
+        (browseGroup && treeIndex?.groupByUuid.has(browseGroup) ? browseGroup : null),
+      selectedUuids: source
+        ? []
+        : [...selection.selectedUuids].filter((uuid) => treeIndex?.entryByUuid.has(uuid)),
       fileName: currentVault.fileName,
       busy: false,
+      ...(source
+        ? {
+            sourceCurrent: () =>
+              vault.get() === sourcePublication && groupExportSourceCurrent(source),
+          }
+        : {}),
     };
   }
 
@@ -1755,6 +1813,7 @@
       !isTcatoOverlay &&
       sessionView.isCurrent(draft.view) &&
       vault.getSessionEpoch(draft.view.sessionId) === draft.epoch &&
+      (!draft.sourceCurrent || draft.sourceCurrent()) &&
       !busy &&
       !$fileReloadApplying &&
       !isVaultClosePending()
@@ -4691,6 +4750,7 @@
   {#each xmlExportDraft ? [xmlExportDraft] : [] as draft (draft)}
     <XmlExportDialog
       groupUuid={draft.groupUuid}
+      initialScope={draft.sourceCurrent ? "group" : "all"}
       selectedUuids={draft.selectedUuids}
       busy={draft.busy}
       onconfirm={(scope) => void confirmXmlExport(scope, draft)}
@@ -4700,6 +4760,7 @@
   {#each kdbxExportDraft ? [kdbxExportDraft] : [] as draft (draft)}
     <KdbxExportDialog
       groupUuid={draft.groupUuid}
+      initialScope={draft.sourceCurrent ? "group" : "all"}
       selectedUuids={draft.selectedUuids}
       busy={draft.busy}
       whenCurrent={() => kdbxExportCurrent(draft)}
@@ -4806,6 +4867,7 @@
               onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
               onpreviousparent={(uuid, sourceRoot) => void moveGroupPreviousParent(uuid, sourceRoot)}
               onsearch={handleGroupSearch}
+              onexport={isTauriRuntime() && !isMobile() ? handleGroupExport : undefined}
               onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
               onsort={isTauriRuntime() ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot) : undefined}
               onexpand={expandGroupSubtree}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import Select from "$lib/components/Select.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
@@ -10,13 +11,23 @@
 
   interface Props {
     groupUuid: string | null;
+    initialScope?: "all" | "group";
     selectedUuids: readonly string[];
     busy?: boolean;
     onconfirm: (scope: XmlExportScope) => void;
     onclose: () => void;
   }
-  let { groupUuid, selectedUuids, busy = false, onconfirm, onclose }: Props = $props();
-  let scope = $state<"all" | "group" | "entries">("all");
+  let {
+    groupUuid,
+    selectedUuids,
+    initialScope = "all",
+    busy = false,
+    onconfirm,
+    onclose,
+  }: Props = $props();
+  let scope = $state<"all" | "group" | "entries">(
+    untrack(() => (initialScope === "group" && groupUuid ? "group" : "all")),
+  );
   const lang = $derived($appSettings.general.language);
   const options = $derived([
     { value: "all" as const, label: t(lang, "exportScope.all") },

@@ -3606,3 +3606,5 @@ Group-search-menu255–256 development adds no IPC/config/KDBX schema. GroupSear
 > Current 245–256 combination verification, formatting and the final integration
 > build remain assigned to the next unified milestone. Existing later development
 > and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.
+
+Group-export257–258 development adds optional onexport(uuid,format,sourceRoot), exact xml|kdbx menu leaves and a separate Node exportSourceRoot. Page group drafts keep an optional sourceCurrent closure binding raw vault publication and page-root identity without raw/proxy comparison; existing session/view/epoch checks remain. Both export dialogs accept optional initialScope all|group, default all; group requests start at group with no unrelated selected entries. Existing XML/KDBX IPC, settings and schema are unchanged. See docs/GROUP-EXPORT-MENU.md; assembled acceptance is pending and separate from frozen245–256.
