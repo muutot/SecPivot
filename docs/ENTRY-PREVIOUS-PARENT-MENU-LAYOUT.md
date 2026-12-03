@@ -1,5 +1,14 @@
 # Entry previous-parent menu layout
 
+Development267 supersedes the standalone262 layout described below. The exact
+`entry-move-previous-parent` leaf now follows the four directional leaves and
+a separator inside `entry-rearrange`, immediately before Duplicate. It keeps
+independent eligibility; an otherwise unavailable reorder cascade can enable
+for previous-parent alone. See ENTRY-REARRANGE-LAYOUT.md and
+ENTRY-REARRANGE-INTEGRATION.md for current dispatch and layout. The remaining
+sections record the historical262 implementation and its original pending
+acceptance, rather than the current parent hierarchy.
+
 Development unit 262 adds the fixed `entry-move-previous-parent` top-level leaf
 immediately before Duplicate in ordinary single- and multi-selection entry
 menus. It reuses the existing `groupnode.movePreviousParent` bilingual label

@@ -684,6 +684,8 @@ export interface EntrySaveResult {
 
 /** Reorder one group among its ordinary siblings, preserving its parent. */
 export type GroupReorder = "top" | "up" | "down" | "bottom";
+/** Rearrange a captured entry batch in one parent's saved collection order. */
+export type EntryReorder = "top" | "up" | "down" | "bottom";
 export type GroupSort = "children" | "recursive";
 
 export interface GroupInput {

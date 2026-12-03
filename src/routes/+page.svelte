@@ -48,7 +48,13 @@
   import CustomIconsDialog from "$lib/components/CustomIconsDialog.svelte";
   import type { DatabaseMaintenanceKind } from "$lib/types/vault";
   import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
-  import type { GroupReorder, GroupSort } from "$lib/types/vault";
+  import type { EntryReorder, GroupReorder, GroupSort } from "$lib/types/vault";
+  import {
+    buildEntryReorderContext,
+    planEntriesReorder,
+    availableEntryReorders,
+    resolveEntryReorderAction,
+  } from "$lib/utils/entry-reorder";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
@@ -329,8 +335,16 @@
     sourceRoot: VaultGroup | null;
     sourceCurrent: () => boolean;
   };
+  type EntryReorderTarget = EntryPreviousParentTarget & {
+    databaseOrder: boolean;
+    sortCol: string;
+    sortDir: "asc" | "desc";
+  };
   const entryPreviousParentContext = $derived(
     currentVault ? buildEntryPreviousParentContext(currentVault.root) : null,
+  );
+  const entryReorderContext = $derived(
+    currentVault ? buildEntryReorderContext(currentVault.root, entryPreviousParentContext) : null,
   );
   let pendingEntryPreviousParentTarget = $state.raw<EntryPreviousParentTarget | null>(null);
   let entryPreviousParentDisposed = false;
@@ -3160,6 +3174,62 @@
     return planEntriesPreviousParent(target.sourceRoot, target.uuids, entryPreviousParentContext);
   }
 
+  function entryReorderTargetCurrent(target: EntryReorderTarget): boolean {
+    return !entryPreviousParentDisposed && !!target.sourceRoot && target.sourceCurrent()
+      && entryTagTargetCurrent(target) && currentVault?.root === target.sourceRoot
+      && databaseOrder === target.databaseOrder && sortCol === target.sortCol
+      && sortDir === target.sortDir;
+  }
+
+  async function reorderEntries(target: EntryReorderTarget, movement: EntryReorder): Promise<void> {
+    if (!canMutateEntryTags() || isMobile() || isCommandSurfaceOpen()
+      || !entryReorderTargetCurrent(target) || !target.sourceRoot) return;
+    const plan = planEntriesReorder(target.sourceRoot, target.uuids, movement, entryReorderContext);
+    if (!plan || !plan.changed) return;
+    if (!target.databaseOrder) {
+      // KeePass first deactivates column sorting, then requires another action.
+      if (window.confirm(t(settings.general.language, "entryReorder.sortingConfirm"))
+        && canMutateEntryTags() && !isCommandSurfaceOpen() && entryReorderTargetCurrent(target)) {
+        databaseOrder = true;
+        flash(t(settings.general.language, "entryReorder.sortingDisabled"));
+      }
+      return;
+    }
+    const captured: EntryReorderTarget = { ...target, uuids: [...plan.selected] };
+    // Both entry rearrangement paths share this exclusive source-owned slot.
+    pendingEntryPreviousParentTarget = captured;
+    const operation = busyOperations.begin();
+    busy = true;
+    const ownerCurrent = (): boolean => !entryPreviousParentDisposed
+      && pendingEntryPreviousParentTarget === captured
+      && busyOperations.isCurrent(operation) && entryTagOwnerCurrent(captured);
+    const whenCurrent = (): boolean => ownerCurrent() && entryReorderTargetCurrent(captured)
+      && currentVault?.readOnly === false && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+    try {
+      const result = await vault.callInSession(captured.view.sessionId, () =>
+        vault.reorderEntries(captured.uuids, movement, captured.revision, whenCurrent),
+      );
+      const published = vault.get();
+      const publishedRoot = currentVault?.root;
+      if (!ownerCurrent() || published !== result.state || !publishedRoot
+        || currentVault?.readOnly || currentVault?.revision !== captured.revision + 1
+        || result.changed !== plan.changed || databaseOrder !== captured.databaseOrder
+        || sortCol !== captured.sortCol || sortDir !== captured.sortDir
+        || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending()) return;
+      const selectedUuid = selection.selectedEntry?.uuid;
+      if (selectedUuid) selection.selectedEntry = findEntryIn(publishedRoot, selectedUuid);
+      flash(t(settings.general.language, "entryReorder.done", { count: result.changed }));
+    } catch (error) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "entryReorder.failed", { e: String(error) }), "error");
+    } finally {
+      if (pendingEntryPreviousParentTarget === captured) pendingEntryPreviousParentTarget = null;
+      if (!entryPreviousParentDisposed && entryTagOwnerCurrent(captured)
+        && busyOperations.isCurrent(operation)) busy = false;
+    }
+  }
+
   async function moveEntriesPreviousParent(target: EntryPreviousParentTarget): Promise<void> {
     if (!canMutateEntryTags() || isMobile() || isCommandSurfaceOpen()) return;
     const plan = entryPreviousParentPlan(target);
@@ -4383,6 +4453,9 @@
     uuids: string[];
     sourceRoot: VaultGroup | null;
     sourceCurrent: () => boolean;
+    databaseOrder: boolean;
+    sortCol: string;
+    sortDir: "asc" | "desc";
   } | null>(null);
   let blankMenu = $state<{ x: number; y: number } | null>(null);
   let toolbarMenu = $state<{
@@ -4416,6 +4489,9 @@
       uuids: collectSelectedEntries().map((value) => value.uuid),
       sourceRoot,
       sourceCurrent: () => vault.get() === source && currentVault?.root === sourceRoot,
+      databaseOrder,
+      sortCol,
+      sortDir,
     };
     openContextMenu("page");
   }
@@ -4472,6 +4548,11 @@
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canMovePreviousParent: canMutateEntryTags() && !isMobile() && !!entryMenu
         && !!entryPreviousParentPlan(entryMenu),
+      canReorderEntries: canMutateEntryTags() && !isMobile() && !!entryMenu
+        && entryReorderTargetCurrent(entryMenu),
+      entryReorderAvailable: entryMenu?.sourceRoot
+        ? availableEntryReorders(entryMenu.sourceRoot, entryMenu.uuids, entryReorderContext)
+        : new Set<EntryReorder>(),
       canAutoType:
         isTauriRuntime() &&
         !isMobile() &&
@@ -4553,9 +4634,27 @@
     entry: VaultEntry,
     tagTarget?: EntryTagTarget,
     previousParentTarget?: EntryPreviousParentTarget,
+    reorderTarget?: EntryReorderTarget,
   ): void {
-    if (id === "entry-move-previous-parent") {
-      if (previousParentTarget) void moveEntriesPreviousParent(previousParentTarget);
+    const movement = resolveEntryReorderAction(id);
+    if (id === "entry-move-previous-parent" || movement) {
+      if (!previousParentTarget || !canMutateEntryTags() || isMobile()
+        || isCommandSurfaceOpen()) return;
+      const items = buildEntryMenuItems({
+        entry, selectedCount: previousParentTarget.uuids.length,
+        locale: settings.general.language, isDesktop: isTauriRuntime(),
+        canMovePreviousParent: !!entryPreviousParentPlan(previousParentTarget),
+        canReorderEntries: !!reorderTarget && entryReorderTargetCurrent(reorderTarget),
+        entryReorderAvailable: reorderTarget?.sourceRoot
+          ? availableEntryReorders(reorderTarget.sourceRoot, reorderTarget.uuids, entryReorderContext)
+          : new Set<EntryReorder>(),
+      });
+      const parents = items.filter((item) => item.id === "entry-rearrange");
+      if (parents.length !== 1 || parents[0].disabled) return;
+      const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      if (movement && reorderTarget) void reorderEntries(reorderTarget, movement);
+      else if (id === "entry-move-previous-parent") void moveEntriesPreviousParent(previousParentTarget);
       return;
     }
     if (id === "entry-icon") {
@@ -5891,7 +5990,7 @@
         vault.getSessionEpoch(menu.view.sessionId) !== menu.epoch
       )
         return;
-      handleEntryMenuAction(id, menu.entry, menu, menu);
+      handleEntryMenuAction(id, menu.entry, menu, menu, menu);
     }}
   />
 {/if}

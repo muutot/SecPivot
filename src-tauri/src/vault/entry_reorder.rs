@@ -109,8 +109,8 @@ impl VaultSession {
             }
             EntryReorder::Top | EntryReorder::Bottom => {
                 let top = matches!(movement, EntryReorder::Top);
-                order = before.iter().filter(|id| selected.contains(id) == top)
-                    .chain(before.iter().filter(|id| selected.contains(id) != top)).copied().collect();
+                order = before.iter().filter(|id| selected.contains(*id) == top)
+                    .chain(before.iter().filter(|id| selected.contains(*id) != top)).copied().collect();
             }
             EntryReorder::Up | EntryReorder::Down => {}
         }
