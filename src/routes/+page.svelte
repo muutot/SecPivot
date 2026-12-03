@@ -50,6 +50,7 @@
   import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
   import type { GroupReorder, GroupSort } from "$lib/types/vault";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
+  import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
@@ -3941,6 +3942,57 @@
     selection.reconcileVisibleSelection();
   }
 
+  let groupExpansionRequest = 0;
+  let groupExpansionDisposed = false;
+  onDestroy(() => {
+    groupExpansionDisposed = true;
+    groupExpansionRequest += 1;
+  });
+
+  async function expandGroupSubtree(
+    uuid: string,
+    expanded: boolean,
+    sourceRoot: VaultGroup,
+  ): Promise<GroupExpansionCommit | null> {
+    if (!canReadGroupProperties() || isCommandSurfaceOpen() || typeof expanded !== "boolean")
+      return null;
+    const view = sessionView.capture();
+    const source = currentVault;
+    if (!view || !source || source.root !== sourceRoot) return null;
+    const uuids = planGroupExpansion(sourceRoot, uuid);
+    if (!uuids) return null;
+    const epoch = currentVaultEpoch;
+    const request = ++groupExpansionRequest;
+    const whenCurrent = (): boolean => !groupExpansionDisposed
+      && request === groupExpansionRequest && sessionView.isCurrent(view)
+      && currentVaultEpoch === epoch && currentVault?.root === sourceRoot
+      && currentVault.revision === source.revision && currentVault.readOnly === source.readOnly
+      && !busy && !$fileReloadApplying && !isFileReloadBlocked()
+      && !isVaultClosePending() && !isCommandSurfaceOpen();
+    try {
+      const result = await vault.callInSession(view.sessionId, () =>
+        vault.setGroupSubtreeExpanded(uuid, expanded, source.revision, whenCurrent),
+      );
+      if (groupExpansionDisposed || request !== groupExpansionRequest
+        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
+        || get(vault.state) !== result.state) return null;
+      const published = result.state;
+      await tick();
+      if (groupExpansionDisposed || request !== groupExpansionRequest
+        || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
+        || get(vault.state) !== published || !currentVault || busy
+        || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending()
+        || isCommandSurfaceOpen()) return null;
+      // The child owns its local expansion Set; it decides whether newer
+      // chevron/reveal/toolbar input has superseded this exact completion.
+      return { uuids, root: currentVault.root };
+    } catch (error) {
+      if (whenCurrent())
+        flash(t(settings.general.language, "groupflow.expandFailed", { e: String(error) }), "error");
+      return null;
+    }
+  }
+
   async function toggleGroupExpanded(uuid: string, expanded: boolean): Promise<void> {
     const view = sessionView.capture();
     if (!view) return;
@@ -4658,6 +4710,7 @@
               onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
               onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
               onsort={isTauriRuntime() ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot) : undefined}
+              onexpand={expandGroupSubtree}
               selected={selectedGroup}
               reveal={revealGroupUuid}
               customIcons={currentVault.customIcons}

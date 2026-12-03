@@ -1,3 +1,5 @@
+Group-subtree-expansion250–251 development: vault/group_expansion.rs owns readonly origin offers and raw-ID display-flag transactions; commands/groups.rs and lib.rs register group_expansion_offer/set_group_subtree_expanded. types/vault.ts owns the nonsecret delta result, utils/group-expansion.ts owns iterative preorder ranges, services/vault.ts owns source/response admission and page owns proxy completion. GroupTree/GroupNode compact fixed leaves and local Set ownership follow251; docs/GROUP-SUBTREE-EXPANSION.md records pending combined acceptance. No content edit, setting or vendor patch is added.
+
 > Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
 > entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
 > rows, shared Select navigation and two modern PICKCHARS guide examples are

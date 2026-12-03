@@ -1,3 +1,5 @@
+Group-subtree-expansion250–251 development: group_expansion_offer({sessionId,expectedRevision}) returns {token,revision}; set_group_subtree_expanded({sessionId,uuid,expanded,expectedRevision,token}) returns {changed,delta}. delta is groupsExpanded with the exact target UUID map and complete persistence status. Root itself is excluded, leaves direct-call no-op, bin/read-only supported. Effective flags bump revision once without changing dirty/modifiedAt/content/history/time; no-op retains native revision/cache/reload. Renderer checks exact scope, status types and revision before immutable delta publication. No settings flush is needed. Product/KDBX/official/actual-component acceptance is pending; see docs/GROUP-SUBTREE-EXPANSION.md.
+
 > Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
 > entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
 > rows, shared Select navigation and two modern PICKCHARS guide examples are

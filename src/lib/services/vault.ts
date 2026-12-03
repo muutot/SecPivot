@@ -21,6 +21,7 @@ import type {
   EntrySaveResult,
   EntryDuplicationResult,
   GroupDuplicationResult,
+  GroupExpansionResult,
   DatabaseMaintenanceKind,
   DatabaseMaintenanceOffer,
   DatabaseMaintenanceResult,
@@ -104,6 +105,7 @@ import { computeSecurityReport } from "$lib/utils/security-report";
 import { resolveDemoGroupSearching } from "$lib/utils/group-search";
 import { validateGroupMove } from "$lib/utils/group-drag";
 import { GROUP_REORDER_ACTIONS, GROUP_SORT_ACTIONS, buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
+import { buildGroupExpansionContext, planGroupExpansion } from "$lib/utils/group-expansion";
 import {
   collectGroups as collectAllGroups,
   findBinGroup,
@@ -425,6 +427,12 @@ interface VaultStore {
   ) => Promise<EntryQuickEditResult>;
   setGroupExpanded: (uuid: string, expanded: boolean) => Promise<VaultState>;
   setGroupsExpanded: (uuids: string[], expanded: boolean) => Promise<VaultState>;
+  setGroupSubtreeExpanded: (
+    uuid: string,
+    expanded: boolean,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ) => Promise<EntryQuickEditResult>;
   updateEntryAutoType: (uuid: string, input: EntryAutoTypeConfig) => Promise<VaultState>;
   updateGroupAutoType: (uuid: string, input: GroupAutoTypeConfig) => Promise<VaultState>;
   updateDbMeta: (name?: string, description?: string) => Promise<VaultState>;
@@ -3314,6 +3322,68 @@ export const vault: VaultStore = {
     });
     state.set(applyBackendState(result));
     return result;
+  },
+
+  async setGroupSubtreeExpanded(
+    uuid: string,
+    expanded: boolean,
+    revision: number,
+    whenCurrent?: () => boolean,
+  ): Promise<EntryQuickEditResult> {
+    if (!isGroupPropertyHandle(uuid) || typeof expanded !== "boolean"
+      || !Number.isSafeInteger(revision) || revision < 0)
+      throw new Error("GROUP_EXPANSION_CANCELLED");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const original = get(state);
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && activeSessionId === sessionId && get(state)?.revision === revision
+      && (!whenCurrent || whenCurrent());
+    if (!original || !admitted()) throw new Error("GROUP_EXPANSION_CANCELLED");
+    const context = buildGroupExpansionContext(original.root);
+    const targets = planGroupExpansion(original.root, uuid, context);
+    if (!targets) throw new Error("GROUP_EXPANSION_CANCELLED");
+    if (!isTauriRuntime()) {
+      const desired = new Set(targets);
+      const changed = context!.groups.filter((group) => desired.has(group.uuid)
+        && (group.isExpanded ?? false) !== expanded).length;
+      if (!changed) return { changed: 0, state: original };
+      const result = applyEdit((draft) => {
+        setGroupsExpandedInTree(draft.root, targets, expanded);
+      }, false);
+      state.set(applyBackendState(result));
+      return { changed, state: get(state)! };
+    }
+    const offer = await invokeSession<CustomIconOrigin>(
+      "group_expansion_offer", { expectedRevision: revision }, sessionId,
+    );
+    if (!admitted() || !offer || offer.revision !== revision)
+      throw new Error("GROUP_EXPANSION_CANCELLED");
+    const origin = requireCustomIconOrigin(offer);
+    const result = await invokeSession<GroupExpansionResult>(
+      "set_group_subtree_expanded",
+      { uuid, expanded, expectedRevision: revision, token: origin.token },
+      sessionId,
+    );
+    if (!admitted() || !result || !Number.isSafeInteger(result.changed)
+      || result.changed < 0 || result.changed > targets.length
+      || result.delta?.kind !== "groupsExpanded"
+      || !Number.isSafeInteger(result.delta.revision)
+      || result.delta.revision !== revision + (result.changed > 0 ? 1 : 0)
+      || !result.delta.groups || typeof result.delta.groups !== "object"
+      || Array.isArray(result.delta.groups)
+      || !Number.isSafeInteger(result.delta.statusRevision) || result.delta.statusRevision! < 0
+      || typeof result.delta.dirty !== "boolean" || typeof result.delta.readOnly !== "boolean"
+      || typeof result.delta.modifiedAt !== "string")
+      throw new Error("GROUP_EXPANSION_CANCELLED");
+    const keys = Object.keys(result.delta.groups);
+    if (keys.length !== targets.length
+      || targets.some((id) => !Object.hasOwn(result.delta.groups, id)
+        || result.delta.groups[id] !== expanded))
+      throw new Error("GROUP_EXPANSION_CANCELLED");
+    const published = applyBackendDelta(sessionId, result.delta);
+    if (!published) throw new Error("GROUP_EXPANSION_CANCELLED");
+    return { changed: result.changed, state: published };
   },
 
   async setGroupExpanded(uuid: string, expanded: boolean): Promise<VaultState> {

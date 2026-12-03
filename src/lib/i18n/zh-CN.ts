@@ -1785,6 +1785,8 @@ export const zhCN = {
   "groupnode.sortGroups": "排序子分组",
   "groupnode.sortChildren": "排序直属子分组",
   "groupnode.sortRecursive": "递归排序子分组",
+  "groupnode.expandRecursive": "递归展开",
+  "groupnode.collapseRecursive": "递归收起",
   "browser.featGroupSorting": "原生分组名称排序",
   "groupSorting.done": "已排序 {count} 个分组的子分组",
   "groupSorting.noChange": "子分组已按顺序排列",

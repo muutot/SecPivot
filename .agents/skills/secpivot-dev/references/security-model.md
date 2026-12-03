@@ -1,3 +1,5 @@
+Group-subtree-expansion250–251 development uses only UUIDs, booleans, count, source token and persistence status. Readonly capture_icon_origin still checks active-origin/revision/lifetime/caller cancellation; shared worker/persistence permits survive caller abandonment. Native validates bounded complete raw-ID topology and pending history before any flag write, without reading entry/history values or cloning the vault. Read-only permission applies only to non-dirty display flags. Page/store/proxy/local-Set owners refuse old completion; content mutation authorization is unchanged. Combined acceptance remains pending; see docs/GROUP-SUBTREE-EXPANSION.md.
+
 > Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
 > entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
 > rows, shared Select navigation and two modern PICKCHARS guide examples are

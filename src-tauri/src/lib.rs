@@ -804,6 +804,8 @@ pub fn run() {
             commands::update_group_meta,
             commands::set_group_expanded,
             commands::set_groups_expanded,
+            commands::group_expansion_offer,
+            commands::set_group_subtree_expanded,
             commands::update_group_autotype,
             commands::update_db_meta,
             commands::get_entry_password,

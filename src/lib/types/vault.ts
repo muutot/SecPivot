@@ -374,6 +374,12 @@ export type MutationDelta = Partial<
     | { kind: "groupsExpanded"; revision: number; groups: Record<string, boolean> }
   );
 
+/** Complete nonsecret display delta for one captured group subtree. */
+export interface GroupExpansionResult {
+  changed: number;
+  delta: MutationDelta & { kind: "groupsExpanded"; groups: Record<string, boolean> };
+}
+
 /** One entry offered by the global-hotkey auto-type picker. */
 export interface AutotypeCandidate {
   sessionId: string;

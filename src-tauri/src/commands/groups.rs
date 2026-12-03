@@ -6,7 +6,8 @@ use crate::config::ConfigStore;
 use crate::vault::{
     AutoTypeSequenceSuggestions, EntryIconSelection, EntryQuickEditResult, GroupAutoTypeInput,
     GroupInput, GroupPropertiesOffer, GroupPropertiesPatch, MutationDelta, VaultSession,
-    GroupReorder, GroupSort, GroupDuplicationResult, VaultSessions, VaultState,
+    GroupReorder, GroupSort, GroupDuplicationResult, GroupExpansionResult, EntryQuickEditOffer,
+    VaultSessions, VaultState,
 };
 use std::sync::Mutex;
 use tauri::Manager;
@@ -352,6 +353,55 @@ pub(crate) fn set_group_expanded(
         session_id.as_deref(),
         |target| target.set_groups_expanded_delta(&[uuid], expanded),
     )
+}
+
+/// Nonsecret display-state origin; read-only sessions can expand their trees.
+#[tauri::command]
+pub(crate) fn group_expansion_offer(
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    expected_revision: u64,
+) -> Result<EntryQuickEditOffer, String> {
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, None, false,
+    )?;
+    with_vault_session(vaults.inner(), session.inner(), Some(&origin.session_id), |target| {
+        origin.ensure_target(target, vaults.inner())?;
+        target.group_expansion_offer(expected_revision)
+    })
+}
+
+/// Resolve the whole subtree under the captured source instead of trusting renderer IDs.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn set_group_subtree_expanded(
+    app: tauri::AppHandle,
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    session_id: String,
+    uuid: String,
+    expanded: bool,
+    expected_revision: u64,
+    token: String,
+) -> Result<GroupExpansionResult, String> {
+    if uuid.is_empty() || uuid.len() > 36 {
+        return Err("分组展开来源无效；未修改任何内容".into());
+    }
+    let (_owner, origin) = capture_icon_origin(
+        vaults.inner(), session.inner(), session_id, expected_revision, Some(token), false,
+    )?;
+    let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
+    let persistence = vaults.acquire_persistence_async().await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        let _persistence = persistence;
+        origin.with_target(&app, |target, lifetime| {
+            target.set_group_subtree_expanded(&uuid, expanded, expected_revision, lifetime)
+        })
+    })
+    .await
+    .map_err(|_| "分组展开任务异常；未发布任何修改")?
 }
 
 #[tauri::command]

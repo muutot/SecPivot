@@ -1912,6 +1912,8 @@ export const en: Record<I18nKey, string> = {
   "groupnode.sortGroups": "Sort subgroups",
   "groupnode.sortChildren": "Sort direct subgroups",
   "groupnode.sortRecursive": "Sort subgroups recursively",
+  "groupnode.expandRecursive": "Expand recursively",
+  "groupnode.collapseRecursive": "Collapse recursively",
   "browser.featGroupSorting": "native group name sorting",
   "groupSorting.done": "Sorted subgroups in {count} groups",
   "groupSorting.noChange": "Subgroups are already in order",
