@@ -97,3 +97,24 @@ export function buildDuplicatePasswordDisplayRows(
   }
   return { rows, entryCount: entries.length };
 }
+
+/** Copy the unique admitted group for an entry without resolving any value. */
+export function duplicatePasswordGroupIds(
+  report: DuplicatePasswordReport,
+  entryId: string,
+): string[] | null {
+  if (!report.entryIds.has(entryId) || report.groups.length > 50_000) return null;
+  let selected: readonly string[] | null = null;
+  for (const group of report.groups) {
+    if (!group.includes(entryId)) continue;
+    if (selected || group.length < 2 || group.length > 100_000) return null;
+    selected = group;
+  }
+  if (!selected) return null;
+  const ids = new Set<string>();
+  for (const id of selected) {
+    if (typeof id !== "string" || !report.entryIds.has(id) || ids.has(id)) return null;
+    ids.add(id);
+  }
+  return [...ids];
+}

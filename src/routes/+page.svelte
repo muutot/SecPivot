@@ -65,7 +65,7 @@
   import { buildBrowserEntryParentNavigationContext, planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
-  import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
+  import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import { formatLocalDateTime } from "$lib/utils/date";
   import { EXPIRY_FIND_ACTIONS, buildBrowserExpiryFindContext, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
@@ -386,6 +386,7 @@
   };
   type EntryGroupedActionTarget = EntryPreviousParentTarget & {
     selectionCurrent: () => boolean;
+    duplicateGroup?: (() => readonly string[] | null) | null;
   };
   type EntryReorderTarget = EntryPreviousParentTarget & {
     databaseOrder: boolean;
@@ -4873,6 +4874,7 @@
     sourceRoot: VaultGroup | null;
     sourceCurrent: () => boolean;
     selectionCurrent: () => boolean;
+    duplicateGroup: (() => readonly string[] | null) | null;
     databaseOrder: boolean;
     sortCol: string;
     sortDir: "asc" | "desc";
@@ -4905,6 +4907,10 @@
     const selectedIds = [...selected];
     const version = selection.selectionVersion;
     const primaryUuid = entry.uuid;
+    const reportOwner = entryReportView;
+    const report = entryReportViewCurrent && reportOwner?.report.kind === "duplicates"
+      ? reportOwner.report : null;
+    const groupIds = report ? duplicatePasswordGroupIds(report, primaryUuid) : null;
     entryMenu = {
       x: point?.x ?? event.clientX,
       y: point?.y ?? event.clientY,
@@ -4919,6 +4925,11 @@
         && selection.selectedEntry?.uuid === primaryUuid && selection.selectedUuids === selected
         && selection.selectedUuids.size === selectedIds.length
         && selectedIds.every((uuid) => selection.selectedUuids.has(uuid)),
+      duplicateGroup: reportOwner && report && groupIds ? () =>
+        entryReportView === reportOwner && reportOwner.report === report
+          && entryReportViewCurrent && expirySourceCurrent(reportOwner)
+          && !reportOwner.status?.pending && !reportOwner.status?.error
+          ? [...groupIds] : null : null,
       databaseOrder: databaseOrder && !entryReportView,
       sortCol,
       sortDir,
@@ -4984,6 +4995,22 @@
       && !busy && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
   }
 
+  function entryDuplicateGroupPlan(target: EntryGroupedActionTarget | null, entry: VaultEntry): VaultEntry[] | null {
+    if (!target?.duplicateGroup || !entryGroupedSourceCurrent(target, entry)) return null;
+    const ids = target.duplicateGroup();
+    if (!ids || ids.length < 2 || ids.length > 100_000 || !ids.includes(entry.uuid)) return null;
+    const visible = new Map(sortedEntries.map((row) => [row.entry.uuid, row.entry]));
+    const seen = new Set<string>();
+    const entries: VaultEntry[] = [];
+    for (const id of ids) {
+      const member = visible.get(id);
+      if (!member || seen.has(id)) return null;
+      seen.add(id);
+      entries.push(member);
+    }
+    return entries;
+  }
+
   function entryMenuItems(entry: VaultEntry): ContextMenuItem[] {
     return buildEntryMenuItems({
       entry,
@@ -4992,6 +5019,7 @@
       canEditTags: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canQuickEdit: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canCopyValues: entryGroupedSourceCurrent(entryMenu, entry),
+      duplicatePasswordGroupCount: entryDuplicateGroupPlan(entryMenu, entry)?.length ?? 0,
       canTcato: isTauriRuntime() && !isMobile() && entryGroupedSourceCurrent(entryMenu, entry),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canMovePreviousParent:
@@ -5101,6 +5129,20 @@
     reorderTarget?: EntryReorderTarget,
     groupedTarget?: EntryGroupedActionTarget,
   ): void {
+    if (id === "select-duplicate-password-group") {
+      if (!groupedTarget || isCommandSurfaceOpen()) return;
+      const entries = entryDuplicateGroupPlan(groupedTarget, entry);
+      if (!entries) return;
+      const leaves = buildEntryMenuItems({ entry, selectedCount: groupedTarget.uuids.length,
+        isDesktop: isTauriRuntime(), locale: settings.general.language,
+        duplicatePasswordGroupCount: entries.length })
+        .filter((item) => item.id === id);
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      selection.selectedUuids = new Set(entries.map((member) => member.uuid));
+      selection.selectedEntry = entry;
+      selection.selectionAnchor = null;
+      return;
+    }
     if (entryGroupedMenuPath(id)) {
       if (!groupedTarget || !entryGroupedSourceCurrent(groupedTarget, entry)
         || isCommandSurfaceOpen()) return;
