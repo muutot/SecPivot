@@ -1798,6 +1798,7 @@ export const zhCN = {
   "groupnode.moveDown": "下移一位",
   "groupnode.moveBottom": "移到底部",
   "groupnode.movePreviousParent": "移回原父分组",
+  "groupnode.findInGroup": "在此分组中查找…",
   "groupnode.autotype": "自动填充设置",
   "groupnode.meta": "属性",
   "groupnode.setTemplates": "设为条目模板组",

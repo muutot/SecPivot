@@ -52,6 +52,7 @@
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
+  import { resolveGroupSearchAction, type GroupSearchContext } from "$lib/utils/group-search-menu";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
@@ -249,6 +250,8 @@
     groupUuid: string | null;
     range: SearchProfileRange;
     profile: SavedSearch | null;
+    /** Group-menu dialogs retain their exact captured root across validation. */
+    sourceRoot?: VaultGroup;
   };
   let advancedSearchDraft = $state<AdvancedSearchDraft | null>(null);
   const advancedSearchOpen = $derived(advancedSearchDraft !== null);
@@ -4427,6 +4430,7 @@
   function openAdvancedSearch(
     profile: SavedSearch | null = null,
     range: SearchProfileRange = "current",
+    groupSource?: { uuid: string; root: VaultGroup },
   ): void {
     if (
       !currentVault ||
@@ -4438,8 +4442,10 @@
       return;
     const view = sessionView.capture();
     if (!view || view.sessionId !== currentVaultSessionId) return;
-    const groupUuid =
-      selectedGroup && treeIndex?.groupByUuid.has(selectedGroup) ? selectedGroup : null;
+    if (groupSource && (groupSource.root !== currentVault.root
+      || !treeIndex?.groupByUuid.has(groupSource.uuid))) return;
+    const groupUuid = groupSource?.uuid ??
+      (selectedGroup && treeIndex?.groupByUuid.has(selectedGroup) ? selectedGroup : null);
     if (range === "selectedGroup" && groupUuid === null) return;
     advancedSearchDraft = {
       view,
@@ -4450,6 +4456,7 @@
       profile: profile
         ? { name: profile.name, query: copySearchProfileQuery(profile.query) }
         : null,
+      ...(groupSource ? { sourceRoot: groupSource.root } : {}),
     };
   }
 
@@ -4459,7 +4466,8 @@
       Boolean(currentVault) &&
       currentVaultSessionId === draft.view.sessionId &&
       sessionView.isCurrent(draft.view) &&
-      vault.getSessionEpoch(draft.view.sessionId) === draft.epoch
+      vault.getSessionEpoch(draft.view.sessionId) === draft.epoch &&
+      (!draft.sourceRoot || currentVault?.root === draft.sourceRoot)
     );
   }
 
@@ -4513,11 +4521,46 @@
     )
       return false;
     browseGroup = range === "database" ? null : groupUuid;
-    if (range !== "current") selectedGroup = browseGroup;
+    if (range !== "current")
+      selectedGroup = browseGroup === currentVault.root.uuid ? null : browseGroup;
     search = "";
     advancedQuery = copySearchProfileQuery(query);
     tagView = null;
     return true;
+  }
+
+  function handleGroupSearch(uuid: string, id: string, context: GroupSearchContext): void {
+    if (!currentVault || busy || $fileReloadApplying || isFileReloadBlocked()
+      || isVaultClosePending() || isCommandSurfaceOpen()
+      || context.root !== currentVault.root
+      || context.sourceProfiles !== get(appSettings).general.savedSearches
+      || context.locale !== settings.general.language
+      || context.nativeAvailable !== isTauriRuntime()
+      || !treeIndex?.groupByUuid.has(uuid)) return;
+    const action = resolveGroupSearchAction(context, id);
+    const view = sessionView.capture();
+    if (!action || !view || view.sessionId !== currentVaultSessionId) return;
+    if (action.open) {
+      openAdvancedSearch(action.profile, action.range, { uuid, root: context.root });
+      return;
+    }
+    if (!action.profile) return;
+    const query = copySearchProfileQuery(action.profile.query);
+    if (!applyAdvancedSearchRange(query, action.range, uuid)) return;
+    appSettings.updateGeneral("lastUsedSearchOptions", normalizeSearchOptions(query));
+    const sourceRoot = currentVault.root;
+    const epoch = currentVaultEpoch;
+    const appliedQuery = advancedQuery;
+    const appliedGroup = browseGroup;
+    const generation = ++searchFocusGeneration;
+    const whenCurrent = (): boolean => generation === searchFocusGeneration
+      && sessionView.isCurrent(view) && currentVaultEpoch === epoch
+      && currentVault?.root === sourceRoot && advancedQuery === appliedQuery
+      && browseGroup === appliedGroup && !search && tagView === null
+      && !$fileReloadApplying && canFocusSearch();
+    void tick().then(() => {
+      if (whenCurrent()) resultTable?.focusResults(whenCurrent);
+    });
   }
 
   function handleSearchMenuAction(id: string): boolean {
@@ -4762,6 +4805,7 @@
               ondropgroup={(move) => void moveGroupTo(move)}
               onreorder={(uuid, movement, sourceRoot) => void reorderGroup(uuid, movement, sourceRoot)}
               onpreviousparent={(uuid, sourceRoot) => void moveGroupPreviousParent(uuid, sourceRoot)}
+              onsearch={handleGroupSearch}
               onduplicate={isTauriRuntime() ? openGroupDuplication : undefined}
               onsort={isTauriRuntime() ? (uuid, scope, sourceRoot) => void sortGroups(uuid, scope, sourceRoot) : undefined}
               onexpand={expandGroupSubtree}
