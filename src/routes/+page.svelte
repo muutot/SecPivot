@@ -281,7 +281,10 @@
     /** Capture raw filter owners in a closure across the menu proxy boundary. */
     filterCurrent: () => boolean;
   };
-  type EntryReportView = ExpiryFindSource & { report: EntryMetadataReport };
+  type EntryReportView = ExpiryFindSource & {
+    report: EntryMetadataReport;
+    columnState: { width: number };
+  };
   let entryReportView = $state.raw<EntryReportView | null>(null);
   let expiryView = $state.raw<ExpiryFindView | null>(null);
   let expiryFindDisposed = false;
@@ -1337,12 +1340,27 @@
       return columns.visibleCols;
     return [...columns.visibleCols, { id: reportColumn,
       label: columnLabel(settings.general.language, reportColumn, reportColumn),
-      width: reportColumn === "modified" ? 190 : 110, sortable: true }];
+      width: entryReportView!.columnState.width, sortable: true }];
   });
   const tableGridCols = $derived(tableColumns === columns.visibleCols
     ? columns.entryGridCols
     : ["34px", ...tableColumns.map((column) =>
       (column.id === "title" && column.width <= 0 ? COL_TITLE_DEFAULT : column.width) + "px"), "70px"].join(" "));
+  const resizeTableColumn = $derived.by(() => {
+    const owner = entryReportView;
+    const temporaryColumn = reportColumn && !columns.visibleCols.some(
+      (column) => column.id === reportColumn) ? reportColumn : null;
+    return (colId: string, width: number): false | void => {
+      if (colId !== temporaryColumn) {
+        columns.resizeEntryColumn(colId, width);
+        return;
+      }
+      if (owner && entryReportView === owner && expirySourceCurrent(owner)
+        && Number.isFinite(width)) owner.columnState.width = Math.min(400, Math.max(30, width));
+      // Temporary report width never enters saved column preferences.
+      return false;
+    };
+  });
   function reportColumnText(entry: VaultEntry, colId: string): string {
     if (reportColumn === "modified" && colId === "modified")
       return formatLocalDateTime(entry.modified, settings.general.language);
@@ -5478,10 +5496,12 @@
     selection.selectedEntry = null;
     selection.selectedUuids = new Set();
     selection.selectionAnchor = null;
+    const columnState = $state({ width: kind === "lastModified" ? 190 : 110 });
     const owner: EntryReportView = {
       view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
       sourceCurrent: target.sourceCurrent,
       report: { kind, entryIds: new Set(report.entryIds), rank: new Map(report.rank) },
+      columnState,
     };
     entryReportView = owner;
     const generation = ++searchFocusGeneration;
@@ -5823,6 +5843,7 @@
             zebra={settings.general.alternatingRowColors}
             zebraColor={settings.general.alternatingRowColor}
             autoResizeColumns={settings.general.entryListAutoResizeColumns}
+            columnLayoutOwner={entryReportView}
             {customIconUrl}
             {entryIconName}
             colText={reportColumnText}
@@ -5839,7 +5860,7 @@
             oncancellistvalues={(requestId) => vault.cancelEntryListValues(requestId)}
             onrevealpassword={revealEntryPassword}
             oncyclesort={cycleSort}
-            oncolumnresize={columns.resizeEntryColumn}
+            oncolumnresize={resizeTableColumn}
             oncolumnreorder={columns.applyColumnReorder}
             onsavelayout={layout.saveLayout}
             onrowclick={selection.handleRowClick}

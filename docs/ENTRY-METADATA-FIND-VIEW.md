@@ -43,3 +43,9 @@ matrices, all-group/current-only ordering, metadata failures, original sort/
 column preference preservation, report clears, database-order/rearrangement,
 actual bundled demo and actual components at narrow/short/theme/locale sizes.
 Layout282 and later assembled validation are required. No broad TODO is closed.
+
+284 corrects the temporary-column resize path: report-owned reactive widths
+replace the initial fixed width after a user drag, and local resizes skip saved
+layout/hidden-column updates. Captured gesture callbacks and a report owner
+reset refuse/release obsolete widths. See ENTRY-REPORT-TEMPORARY-COLUMN-WIDTH.md
+for the contract and pending assembled acceptance.

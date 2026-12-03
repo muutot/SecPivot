@@ -81,6 +81,8 @@
     zebra?: boolean;
     zebraColor?: string;
     autoResizeColumns?: boolean;
+    /** Reset transient grid overrides when the caller replaces its report owner. */
+    columnLayoutOwner?: object | null;
     customIconUrl: (entry: VaultEntry) => string | undefined;
     entryIconName: (entry: VaultEntry) => IconName;
     colText: (entry: VaultEntry, colId: string) => string;
@@ -98,7 +100,8 @@
      * session, locked vault, no password) and the cell stays masked. */
     onrevealpassword: (entry: VaultEntry) => Promise<string | null>;
     oncyclesort: (colId: string) => void;
-    oncolumnresize: (colId: string, width: number) => void;
+    /** Return false when the caller owns a temporary width and skips layout saving. */
+    oncolumnresize: (colId: string, width: number) => false | void;
     oncolumnreorder: (colId: string, toIndex: number) => void;
     onsavelayout: () => void;
     onrowclick: (event: MouseEvent, entry: VaultEntry) => void;
@@ -129,6 +132,7 @@
     zebra = false,
     zebraColor = "",
     autoResizeColumns = false,
+    columnLayoutOwner = null,
     customIconUrl,
     entryIconName,
     colText,
@@ -307,6 +311,7 @@
     void viewportWidth;
     void columnOrder;
     void autoResizeColumns;
+    void columnLayoutOwner;
     void narrow;
     void mobileColumns;
     manualGridCols = null;
@@ -540,6 +545,8 @@
         : Math.max(renderWidth, COL_WIDTH_MIN);
     const container = entryTableEl;
     const dragGridCols = renderedGridCols;
+    const commitResize = oncolumnresize;
+    const saveResize = onsavelayout;
     const colIndex = visibleCols.findIndex((column) => column.id === colId);
     document.body.classList.add("resizing-column");
     const onMove = (moveEvent: PointerEvent): void => {
@@ -571,6 +578,7 @@
         target.releasePointerCapture(upEvent.pointerId);
       }
       detach();
+      if (commitResize !== oncolumnresize) return;
       const finalWidth = Math.min(
         COL_WIDTH_MAX,
         Math.max(COL_WIDTH_MIN, startWidth + (upEvent.clientX - startX)),
@@ -580,8 +588,7 @@
         tokens[1 + colIndex] = `${finalWidth}px`;
         manualGridCols = tokens.join(" ");
       }
-      oncolumnresize(colId, finalWidth);
-      onsavelayout();
+      if (commitResize(colId, finalWidth) !== false) saveResize();
     };
     const onCancel = (cancelEvent: PointerEvent): void => {
       if (cancelEvent.pointerId !== event.pointerId) return;
