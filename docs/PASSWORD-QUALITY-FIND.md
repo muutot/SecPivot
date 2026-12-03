@@ -74,3 +74,30 @@ session, epoch, topology, revision and caller-current checks. It returns fresh
 metadata rows after complete validation and never modifies vault state or config.
 Page/menu integration and all runtime/formatter/behavior verification remain later
 batch work; no TODO is closed.
+
+## Page result list (development297)
+
+The exact enabled direct `Search/find-password-quality` leaf captures the same
+raw source/view/epoch/revision/filter owner as other Find actions. Native-only
+capability is repeated after menu close. Entering the report retires the previous
+filter owner, clears text/advanced/tag/expiry/browse and selection, and owns one
+request plus local reactive pending/error state and a raw report getter.
+Retirement cancels the exact request through the shared search slot. Stale or
+malformed results publish nothing; optional delayed focus additionally requires
+unchanged view/selection/generation and no newer command surface.
+
+Current rows follow the copied ascending quality order. A temporary
+`quality-estimate` column displays only `N bit`, has a localized estimated-quality
+header and explicit independent-model tooltip, and shows an ascending sort arrow.
+It is not sortable into a nonexistent persisted field. Other header actions
+leave the report through the existing ordinary sort path. Width is reactive,
+clamped30..400 and local to this report; it never enters saved column preferences.
+No entropy field or entry metadata is rewritten. Existing entry selection,
+context menus, native stored columns, virtualization and Ctrl+G remain shared.
+The Page style block is byte-identical. The EntryTable column hint/width layout
+is delivered separately by the layout agent before assembled verification.
+
+No browser password-quality fallback is provided. Full official scoring,
+NonActive expansion, real WebView/client/provider behavior and runtime cleanup
+remain unverified. The sole verifier will accept this together with287–295 and
+the later layout changes, outside its frozen274–286 batch. No TODO is closed.

@@ -65,6 +65,7 @@
   import { buildBrowserEntryParentNavigationContext, planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
+  import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, type PasswordQualityReport } from "$lib/utils/password-quality-find";
   import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import { formatLocalDateTime } from "$lib/utils/date";
   import { EXPIRY_FIND_ACTIONS, buildBrowserExpiryFindContext, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
@@ -285,7 +286,7 @@
     filterCurrent: () => boolean;
   };
   type EntryReportView = ExpiryFindSource & {
-    report: EntryMetadataReport | DuplicatePasswordReport;
+    report: EntryMetadataReport | DuplicatePasswordReport | PasswordQualityReport;
     columnState: { width: number };
     requestId?: string;
     status?: { pending: boolean; error: boolean };
@@ -407,6 +408,9 @@
   );
   const entryMetadataFindContext = $derived(
     currentVault ? buildEntryMetadataFindContext(currentVault.root) : null,
+  );
+  const passwordQualityFindContext = $derived(
+    isTauriRuntime() && currentVault ? buildPasswordQualityFindContext(currentVault.root) : null,
   );
   const duplicatePasswordFindContext = $derived(
     isTauriRuntime() && currentVault ? buildDuplicatePasswordFindContext(currentVault.root) : null,
@@ -1366,13 +1370,18 @@
   const columns = useEntryColumns(() => allEntries);
   const reportColumn = $derived(entryReportViewCurrent && entryReportView
     ? (entryReportView.report.kind === "lastModified" ? "modified"
-      : entryReportView.report.kind === "large" ? "size" : null) : null);
+      : entryReportView.report.kind === "large" ? "size"
+      : entryReportView.report.kind === "quality" ? "quality-estimate" : null) : null);
   const tableColumns = $derived.by((): EntryTableColumn[] => {
     if (!reportColumn || columns.visibleCols.some((column) => column.id === reportColumn))
       return columns.visibleCols;
     return [...columns.visibleCols, { id: reportColumn,
-      label: columnLabel(settings.general.language, reportColumn, reportColumn),
-      width: entryReportView!.columnState.width, sortable: true }];
+      label: reportColumn === "quality-estimate"
+        ? t(settings.general.language, "passwordQualityFind.column")
+        : columnLabel(settings.general.language, reportColumn, reportColumn),
+      ...(reportColumn === "quality-estimate"
+        ? { hint: t(settings.general.language, "passwordQualityFind.estimateHint") } : {}),
+      width: entryReportView!.columnState.width, sortable: reportColumn !== "quality-estimate" }];
   });
   const tableGridCols = $derived(tableColumns === columns.visibleCols
     ? columns.entryGridCols
@@ -1394,6 +1403,11 @@
     };
   });
   function reportColumnText(entry: VaultEntry, colId: string): string {
+    if (colId === "quality-estimate") {
+      const report = entryReportViewCurrent ? entryReportView?.report : null;
+      const quality = report?.kind === "quality" ? report.qualities.get(entry.uuid) : undefined;
+      return quality === undefined ? "" : `${quality} bit`;
+    }
     if (reportColumn === "modified" && colId === "modified")
       return formatLocalDateTime(entry.modified, settings.general.language);
     return columns.columnText(entry, colId);
@@ -5114,6 +5128,8 @@
         && !!entryMetadataFindContext?.large,
       canFindDuplicatePasswords: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!duplicatePasswordFindContext,
+      canFindPasswordQuality: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
+        && !!passwordQualityFindContext,
       selectedEntryReport: entryReportViewCurrent ? entryReportView?.report.kind ?? null : null,
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
@@ -5819,6 +5835,55 @@
     }
   }
 
+  async function applyPasswordQualityFind(target: ExpiryFindTarget): Promise<void> {
+    const context = passwordQualityFindContext;
+    if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
+      || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    entryFilterOwner = {};
+    search = "";
+    advancedQuery = null;
+    tagView = null;
+    expiryView = null;
+    entryReportView = null;
+    browseGroup = null;
+    selectedGroup = null;
+    selection.selectedEntry = null;
+    selection.selectedUuids = new Set();
+    selection.selectionAnchor = null;
+    let report = $state.raw<PasswordQualityReport>({ kind: "quality",
+      qualities: new Map(), entryIds: new Set(), rank: new Map() });
+    const status = $state({ pending: true, error: false });
+    const columnState = $state({ width: 140 });
+    const owner: EntryReportView = {
+      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
+      sourceCurrent: target.sourceCurrent, requestId: crypto.randomUUID(),
+      get report() { return report; }, columnState, status,
+    };
+    entryReportView = owner;
+    const generation = ++searchFocusGeneration;
+    const current = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
+      && !search.trim() && !advancedQuery && !tagView && !expiryView;
+    try {
+      const result = await vault.callInSession(owner.view.sessionId, () =>
+        vault.findPasswordQuality(owner.revision, owner.requestId!, current));
+      if (!current()) return;
+      const copied = copyPasswordQualityFindReport(owner.root, result, owner.revision, context);
+      if (!copied) throw new Error("PASSWORD_QUALITY_FIND_UNAVAILABLE");
+      report = copied;
+      status.pending = false;
+      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
+        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
+        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      await tick();
+      if (focusCurrent()) resultTable?.focusResults(focusCurrent);
+    } catch {
+      if (!current()) return;
+      status.pending = false;
+      status.error = true;
+      flash(t(settings.general.language, "passwordQualityFind.failed"), "error");
+    }
+  }
+
   function entryDatabaseOrderTargetCurrent(target: EntryDatabaseOrderTarget | null): boolean {
     return (
       !entryDatabaseOrderDisposed &&
@@ -5853,6 +5918,20 @@
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
       void applyDuplicatePasswordFind(expiryTarget);
+      return;
+    }
+    if (id === "find-password-quality") {
+      if (!expiryTarget || !passwordQualityFindContext
+        || passwordQualityFindContext.root !== expiryTarget.root
+        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
+      const parents = buildToolbarMenuItems({ locale: settings.general.language,
+        detailVisible: layout.detailVisible, busy, canSearch: true,
+        canFindPasswordQuality: isTauriRuntime() && !!passwordQualityFindContext })
+        .filter((item) => item.id === "search");
+      if (parents.length !== 1 || parents[0].disabled) return;
+      const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      void applyPasswordQualityFind(expiryTarget);
       return;
     }
     const reportKind = resolveEntryMetadataFindAction(id);
@@ -6029,7 +6108,10 @@
         toolbarMenuOpen={toolbarMenu !== null}
         advancedFilterActive={advancedQuery !== null}
         tagFilterLabel={entryReportViewCurrent && entryReportView
-          ? entryReportView.report.kind === "duplicates"
+          ? entryReportView.report.kind === "quality"
+          ? t(settings.general.language, entryReportView.status?.pending
+              ? "passwordQualityFind.pending" : "passwordQualityFind.title")
+          : entryReportView.report.kind === "duplicates"
           ? t(settings.general.language, entryReportView.status?.pending
               ? "duplicatePasswordFind.pending" : "duplicatePasswordFind.title")
           : t(settings.general.language, ENTRY_METADATA_FIND_ACTIONS.find(
@@ -6165,7 +6247,7 @@
             visibleCols={tableColumns}
             entryGridCols={tableGridCols}
             sortCol={reportColumn ?? (databaseOrder || entryReportView ? null : sortCol)}
-            sortDir={reportColumn ? "desc" : sortDir}
+            sortDir={reportColumn === "quality-estimate" ? "asc" : reportColumn ? "desc" : sortDir}
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
