@@ -5,6 +5,9 @@ Both target that group and every descendant; unrelated siblings retain their
 flags. Root actions target every descendant while retaining the invisible root
 anchor. Recycle-bin subtrees and save-fallback read-only sessions are supported.
 Leaves disable both actions. Existing chevrons and the whole-tree toolbar remain.
+Unit252 keeps the configured empty leaf recycle bin out of the scope, matching
+the existing snapshot renderer that hides it. Its stored flag stays untouched;
+visible nonempty bins and their descendants remain supported.
 
 ## Inspected official source
 
@@ -34,8 +37,10 @@ worker and persistence permit. It validates origin again under the source lock.
 The session resolves the source from the actual database, traverses raw child
 IDs, validates matching parent membership, repeated/cyclic/missing links and
 complete root reachability, and refuses pending history leases. Admission is
-bounded to100,000 groups and a coarse five-second traversal deadline. Entries,
-histories, attachments and icon pools are not read or cloned. This does not
+bounded to100,000 groups and a coarse five-second traversal deadline. The
+configured bin's raw entry-ID iterator is checked only for emptiness to match
+snapshot visibility. Entry values, histories, attachments and icon pools are
+not read or cloned. This does not
 claim a hard process allocation, CPU, serialization or arbitrary-depth UI bound.
 
 All fallible domain validation and target-map construction precede flag writes.
@@ -43,7 +48,8 @@ An effective operation updates only is_expanded then bumps the session revision
 once, invalidating cached/reload candidates without changing dirty, modifiedAt,
 object timestamps, histories or content. A no-op retains revision/cache/reload
 state; the complete target map still allows explicit local display correction.
-Direct leaf calls return an empty no-op. Revision overflow refuses before writes.
+Direct leaf calls, including a root containing only the hidden empty bin, return
+an empty no-op. Revision overflow refuses before writes.
 Read-only display state does not authorize any content edit or write-path bypass.
 The existing KDBX save serializes these flags when the user later saves; this
 action does not initiate saving or clear a pre-existing dirty state.
@@ -79,7 +85,8 @@ are described in GROUP-SUBTREE-EXPANSION-LAYOUT.md.
 Root has performed implementation and static review only. The sole verifier
 should cover root/non-root/nested/bin/leaf scopes, mixed flags/no-ops/read-only,
 exact delta/status/overflow, source/revision/lifetime/ABA/worker/caller controls,
-invalid links/leases/count limits, complete unaffected content/time/resource
+hidden empty-bin/root-only scopes, invalid links/leases/count limits,
+complete unaffected content/time/resource
 preservation and disposable KDBX save/reopen. Execute the pinned official method
 and TreeNode semantics with explicit boundary limits, preserving original failures.
 Production service/page/menu tests and actual compiled components should cover
