@@ -22,6 +22,8 @@ Group-rearrange242 development (unverified): GroupReorder is exactly top/up/down
 
 Group publication accessor contract: `VaultStore.get()` returns the raw `VaultState | null` publication; the service's writable `state` remains module-private. Page completion compares `vault.get()` with the service result and separately retains the page's Svelte root proxy across `tick()`. Neither `vault.state` nor a raw/proxy cross-comparison is valid. The bounded 240–244 repair and its pending unified continuation are recorded in docs/GROUP-REARRANGE-ACCESSOR-REPAIR.md.
 
+Later group publication accessor repair (development, unverified): duplicate completion has two raw reads, sort completion has one, and subtree expansion completion has two. All use `vault.get()` while keeping their existing raw-result, page-proxy and asynchronous ownership checks. This later repair depends explicitly on the separate frozen 240–244 repair; it adds no public store property, IPC or settings. Baseline and dependency identities are recorded in docs/GROUP-BATCH-ACCESSOR-REPAIR.md; later unified acceptance remains pending.
+
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
 and supporting-byte reuse. The sole full verify stays RED and the only product

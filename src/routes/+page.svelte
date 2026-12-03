@@ -3247,7 +3247,7 @@
       const result = await vault.callInSession(draft.view.sessionId, () =>
         vault.duplicateGroup(draft.uuid, draft.revision, whenCurrent),
       );
-      const published = get(vault.state);
+      const published = vault.get();
       const publishedRoot = currentVault?.root;
       if (groupDuplicationDisposed || request !== groupDuplicationRequest
         || !sessionView.isCurrent(draft.view) || currentVaultEpoch !== draft.epoch
@@ -3266,7 +3266,7 @@
       await tick();
       if (!groupDuplicationDisposed && request === groupDuplicationRequest
         && sessionView.isCurrent(draft.view) && currentVaultEpoch === draft.epoch
-        && get(vault.state) === published && currentVault?.root === publishedRoot
+        && vault.get() === published && currentVault?.root === publishedRoot
         && selectedGroup === result.uuid && browseGroup === result.uuid)
         revealGroupUuid = result.uuid;
     } catch (error) {
@@ -3925,7 +3925,7 @@
         vault.sortGroups(uuid, scope, source.revision, whenCurrent),
       );
       if (groupSortDisposed || request !== groupSortRequest || !sessionView.isCurrent(view)
-        || currentVaultEpoch !== epoch || get(vault.state) !== result.state) return;
+        || currentVaultEpoch !== epoch || vault.get() !== result.state) return;
       flash(t(settings.general.language, result.changed > 0 ? "groupSorting.done" : "groupSorting.noChange",
         { count: result.changed }));
     } catch (error) {
@@ -3975,12 +3975,12 @@
       );
       if (groupExpansionDisposed || request !== groupExpansionRequest
         || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || get(vault.state) !== result.state) return null;
+        || vault.get() !== result.state) return null;
       const published = result.state;
       await tick();
       if (groupExpansionDisposed || request !== groupExpansionRequest
         || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
-        || get(vault.state) !== published || !currentVault || busy
+        || vault.get() !== published || !currentVault || busy
         || $fileReloadApplying || isFileReloadBlocked() || isVaultClosePending()
         || isCommandSurfaceOpen()) return null;
       // The child owns its local expansion Set; it decides whether newer
