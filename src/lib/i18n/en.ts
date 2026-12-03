@@ -1417,6 +1417,7 @@ export const en: Record<I18nKey, string> = {
   "entryReportFind.large": "Large entries",
   "duplicatePasswordFind.title": "Duplicate passwords",
   "duplicatePasswordFind.group": "Group {number} ({count} entries)",
+  "duplicatePasswordFind.selectGroup": "Select same-password entries ({count})",
   "duplicatePasswordFind.pending": "Finding duplicate passwords…",
   "duplicatePasswordFind.failed": "Duplicate password search failed. Select it again to retry.",
   "expiryFind.menu": "Find by expiry",

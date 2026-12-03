@@ -31,6 +31,8 @@ export type EntryMenuInput = {
     Partial<Pick<VaultEntry, "hasTotp">>;
   /** Number of currently selected rows (>1 switches to multi-select items). */
   selectedCount: number;
+  /** Current duplicate-report group size; omitted or invalid counts hide selection. */
+  duplicatePasswordGroupCount?: number;
   /** Whether the real desktop backend is available (Tauri runtime). */
   isDesktop: boolean;
   /** The complete selected batch has an admitted previous-parent move plan. */
@@ -59,6 +61,7 @@ export type EntryMenuInput = {
 export function buildEntryMenuItems({
   entry,
   selectedCount,
+  duplicatePasswordGroupCount = 0,
   isDesktop,
   canMovePreviousParent = false,
   canMoveToGroup = false,
@@ -76,6 +79,10 @@ export function buildEntryMenuItems({
   locale,
 }: EntryMenuInput): ContextMenuItem[] {
   const multi = selectedCount > 1;
+  const hasDuplicatePasswordGroup =
+    Number.isSafeInteger(duplicatePasswordGroupCount) &&
+    duplicatePasswordGroupCount >= 2 &&
+    duplicatePasswordGroupCount <= 100000;
   const copyItems: ContextMenuItem[] = [
     {
       id: "copy-username",
@@ -341,6 +348,17 @@ export function buildEntryMenuItems({
       children: rearrangeItems,
       disabled: !rearrangeItems.some((item) => !item.disabled),
     },
+    ...(hasDuplicatePasswordGroup
+      ? [
+          {
+            id: "select-duplicate-password-group",
+            label: t(locale, "duplicatePasswordFind.selectGroup", {
+              count: duplicatePasswordGroupCount,
+            }),
+            icon: "check" as const,
+          },
+        ]
+      : []),
     {
       id: "duplicate",
       label: multi

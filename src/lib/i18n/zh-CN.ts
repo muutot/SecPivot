@@ -1321,6 +1321,7 @@ export const zhCN = {
   "entryReportFind.large": "大体积条目",
   "duplicatePasswordFind.title": "重复密码",
   "duplicatePasswordFind.group": "第 {number} 组（{count} 个条目）",
+  "duplicatePasswordFind.selectGroup": "选中同密码条目（{count}）",
   "duplicatePasswordFind.pending": "正在查找重复密码…",
   "duplicatePasswordFind.failed": "重复密码查找失败，请重新选择以重试。",
   "expiryFind.menu": "按到期时间查找",
