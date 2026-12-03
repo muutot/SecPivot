@@ -56,7 +56,7 @@ export function insertAutoTypeSequence(
 
 export const AUTO_TYPE_SEQUENCE_CATEGORIES = [
   "fields", "identity", "group", "localDate", "utcDate", "urlParts", "paths", "otp",
-  "keys", "function", "numpad", "characters", "timing",
+  "keys", "function", "numpad", "characters", "literals", "timing",
 ] as const;
 type InsertionCategory = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
 function commands(category: InsertionCategory, names: readonly string[]) {
@@ -102,6 +102,7 @@ export const AUTO_TYPE_SEQUENCE_INSERTIONS = [
     ...Array.from({ length: 26 }, (_, index) => String.fromCharCode(97 + index)),
     ...Array.from({ length: 10 }, (_, index) => String(index)),
   ]),
+  ...commands("literals", ["{", "}", "^", "+", "%", "~", "(", ")"]),
 ] as const;
 
 export const AUTO_TYPE_SEQUENCE_MODIFIERS = [

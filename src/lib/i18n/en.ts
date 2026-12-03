@@ -2250,6 +2250,7 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.keys": "Special keys",
   "sequenceEditor.function": "Function keys",
   "sequenceEditor.numpad": "Numeric keypad",
+  "sequenceEditor.literals": "Literal symbols",
   "sequenceEditor.characters": "Letters and digits",
   "sequenceEditor.modifiers": "Modifier keys",
   "sequenceEditor.control": "Ctrl",

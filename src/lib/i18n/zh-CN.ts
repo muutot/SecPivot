@@ -2103,6 +2103,7 @@ export const zhCN = {
   "sequenceEditor.keys": "特殊键",
   "sequenceEditor.function": "功能键",
   "sequenceEditor.numpad": "数字键盘",
+  "sequenceEditor.literals": "字面量符号",
   "sequenceEditor.characters": "字母与数字",
   "sequenceEditor.modifiers": "组合键",
   "sequenceEditor.control": "Ctrl",

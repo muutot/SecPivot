@@ -1,3 +1,5 @@
+Auto-Type234 development (unverified): autotype-sequence.ts adds eight fixed literal-symbol insertions in a fourteenth category. Existing shared guide selectors/none preview consume the exported metadata automatically; no component/CSS change. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
+
 Auto-Type233 development (unverified): AutoTypeSequenceDialog snapshots only approved custom-field insertion items, conditionally adds their category after entry fields and shares insertionLiteral across preview/Insert. Group/default callers omit names. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md; combined acceptance is pending.
 
 Auto-Type231–232 development (unverified): autotype-sequence.ts builds bounded approved customFields items from names-only metadata. EntryEditorDialog snapshots visible normalized names in its keyed default/association sequence draft and passes the optional names prop. The shared guide is integrated in233; see docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.

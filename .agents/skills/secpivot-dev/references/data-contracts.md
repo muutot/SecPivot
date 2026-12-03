@@ -1,3 +1,5 @@
+Auto-Type234 development (unverified): fixed literal symbol items generate official brace and ^+%~() escapes, declaring parameterKind none. Numeric parameters and nonzero masks remain rejected; the UI hides controls and uses the same literal for preview/Insert. No native/DTO/IPC/config change. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.
+
 Auto-Type233 development (unverified): optional customFieldNames metadata is normalized by the shared names-only helper inside the initial untrack snapshot. Dynamic S: items use approved literal sequences directly; fixed tokens retain their existing strict builder. Late prop changes do not replace the active catalog. No DTO/IPC/value resolution change. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md.
 
 Auto-Type231–232 development (unverified): buildAutoTypeCustomFieldInsertions(names) returns unparameterized {S:Name} items, exact-deduped and bounded4096 names/4096 bytes each/1MiB accepted names. Braces/controls/invalid scalars/standard or ASCII-case ambiguities are omitted. Entry sequence drafts capture visible Save-normalized names; no values, persisted DTO or IPC change. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.
