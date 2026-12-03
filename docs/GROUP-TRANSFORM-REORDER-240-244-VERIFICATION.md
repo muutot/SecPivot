@@ -1,0 +1,59 @@
+# Transformation guide and group reorder verification 240–244
+
+The fixed 240–244 behavior is verified against baseline a820b8e26cdc11cc6abca45c20bd8643e8ae671b (tree 53714d18e1d5dfe3a1392def9aac61e0909b78e8). Earlier 231–239 acceptance was integrated from 7a63f69028f382636dab06740f9d4d155e19d33f. Later 245+ development is excluded. The frozen archive’s TODO.md retains SHA-256 fdb099e17b309cb159f67d00409ca38301c8295842303a6c16160ec58e019ad2; no broad TODO is checked.
+
+## Source and invocation boundaries
+
+Evidence resides under B:/Program/Project/Open/SecPivot/.workbuddy/todo-verification. The initial group-transform-reorder-240-244-gate-20261203-v1 froze 1168 files with SHA-256 32708739b923beebebb9d6f7c1b41585f51edbf2aaaf81d9f26394b5a4fc9a9d. Repaired affected-v3 freezes 1174 files with SHA-256 6ad3687fc3ba5e03be8fb5bf72a40e03760e1d7c34bebffbe1221fc4e0d21412. Every execution verifies all recorded source hashes; completed receipts report no source drift. The original installed 65 npm package roots/versions/integrities, committed locks, vendor/license bytes and prior seal remain pinned. Cargo runs serially, offline and against the shared B: target.
+
+There was exactly one complete formatter and one npm run verify. The original verify remains RED, log SHA-256 1b1aad730abf50bb08ba68d52ed330fa0ac1505d4460de8e12c5091492f4c2cd: Page incorrectly read private vault.state at two completion sites. Repair c0154d2aa804b0fec54e475ecb814402a2f5871e uses the existing raw vault.get() accessor while preserving the separate Svelte root proxy comparison across tick.
+
+The sole product build passed in affected-v2, log SHA-256 db9b259b6c3a7b3c88a654fea0e38b70361b9f4ad3a2d34695d9deefa6eed3bd. It preceded the subsequent service activity and mover rollback repairs. The frozen repaired bytes pass type, behavior, native and actual-component checks; they are not labeled as an exact-final product build. The next combined development milestone owns the integration build for those repairs. No repeated full verify or product build was run.
+
+## Composed behavior results
+
+| Evidence                                      | Result                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Current type check and affected format checks | PASS                                                                                                                           |
+| Frontend original                             | 1276 reporter cases:1263 PASS, 12 actual fixture/oracle FAIL and one killed-file placeholder                                   |
+| Current frontend continuation                 | 129 selected files, 1000 PASS                                                                                                  |
+| Unchanged frontend source closures            | 47 files, 282 prior PASS; combined 1282 distinct accepted cases                                                                |
+| Complete icon/group command fixture           | 20 PASS, including two new reorder command groups                                                                              |
+| Native library and Android ACL                | 1500 PASS invocations: 1498 fully exercised plus two provider opt-outs; ACL 2 PASS, three unrelated synthetic emitters ignored |
+| Rust lint                                     | PASS on repaired affected-v3 bytes                                                                                             |
+| Actual components and complete Page           | 24 composed current-source cases PASS,50 hashed PNGs and four manual inspections                                               |
+| Pinned official complete-method comparison    | 42 transform and 16 ordinary sibling-position vectors PASS                                                                     |
+
+The frontend count removes the initial file-failure placeholder and adds four actual service cases plus three new menu groups. The locked TypeScript AST import/export/require/string-import closure plan retains only exact unchanged source closures; dynamic file/component/VM/process test readers are conservatively selected. All twelve initial actual failures are exercised after repair. No second complete frontend command is represented by these composed results.
+
+## Preserved failures and repairs
+
+Four older fixtures lacked the new transforms category or current transform/menu closure. Repair 6de74a5783e5bf9b3b1ab912b0729e9c538c6742 retains all original assertions, exact sixteen categories/157 unique tokens/55 parameterless tokens,43 values and100 repeats. It supplies names-only transform sources and actual reorder metadata/context/derived initializers; three added groups cover fixed leaf/source-root ownership, repeated callbacks and dangerous nested mutation/property IDs.
+
+The added service fixture originally waited indefinitely when A→B→A restored the same session epoch. Its exact owned child was identified and ended after more than nine minutes; the original file failure and termination records remain immutable. Bounded fixture repair 264c436350334272ff69ad7e142c0c5f3f25f1be rejects and releases unexpected mutation IPC while separately failing that submission. The unchanged production service then failed the direct one-group diagnostic with Unexpected stale-source mutation: offeraba, log SHA-256 dadbe60e4e7c036864d1ca1709710c56830c78f480557bc5dcffe0583f20e136. Production repair 93187747743004a5ad4a1a2c54ddf04b0abdbeee captures existing topologyRevision and checks it with all original epoch/active/caller/offer/flush/result guards. Current real-service tests reject both offer and mutation completion after active ABA.
+
+The actual disposable-KDBX regression failed when an effective group move reached snapshot refusal: mark_dirty cleared the real staged reload candidate while rollback restored only database/dirty/revision/time/cache. Original native log SHA-256 9d007e18f77fcea12beada1b118acdbf7ab68e775c57a782f6c7ed8d4b052509 remains RED. Production repair 5572b80eb91e856e7f217b31bfa6e8684dc55103 retains and restores pending_file_reload on refusal. The regression injects missing session path to invoke the real snapshot error, then applies the original real reload token after path restoration. This proves rollback under that synthetic invariant injection, not a demonstrated ordinary user-input trigger.
+
+The complete command fixture initially read a private field in its existing synthetic DTO. Repair 1e99d17d93c8a9bc5195c403ea5966802ca2d37c reads changed through the DTO's existing actual Serialize implementation. Neither synthetic nor production DTO visibility, command bodies, four movement checks or queued-abort/readonly/stale/lifetime/ABA/two-permit assertions changed. The original E0616 log remains recorded at SHA-256 a15c12d611c0c620cf95a603ecbc7db807fb71eedf8f4a6c516308bb9ae44037.
+
+The first repaired native continuation ended before tests with rustc-LLVM out of memory and STATUS_STACK_BUFFER_OVERRUN. After the self-owned browser and other owned stages ended, only the failed native stage was repeated against the same frozen source, command, profile and dependencies. No profile/dependency/source workaround or user-process termination was used.
+
+UI v4 asserted aria-disabled on native disabled buttons and failed all 24 cases. UI v5 uses the actual HTMLButtonElement.disabled state and verifies that native and synthetic click attempts cannot publish callbacks. Current-source v6 passes 23 cases; one dark Chinese 481px scene failed to fetch the dynamically imported Preview module and retained its 30000ms startup timeout. v7 runs only that original case with unchanged assertions/timeout and passes. All failures, input wrappers, receipts and PNGs remain archived.
+
+## Direct coverage and remaining limits
+
+The guide captures approved names once, supports exactly eight canonical conversion modes, preserves source/mode and main draft state, and inserts the exact preview into the actual selection. Tests cover standard and exact custom names, separator fallback, 4096-byte admission, malformed/raw/REF/OTP/runtime refusal and terminal native resolution across six source fields. Base64/Hex decoding is a SecPivot enhancement.
+
+Reorder covers top/up/down/bottom, nested and root siblings, bin/ancestry exclusion, boundary/no-op metadata preservation, complete candidates and real KDBX reopen with history/attachments. Actual service and complete command bodies exercise copied offers, strict settings flush, raw publication, bad replies, source/epoch/caller/close/active ABA and worker/persistence permit ownership.
+
+Actual frozen Layout, AutoTypeSequenceDialog, GroupTree, recursive GroupNode and complete Page compile in headless Chrome. Page instrumentation appends an observation seam without replacing production bodies. Both locales prove raw publication and Svelte proxies differ, successful reorder preserves selected/browse/reveal ownership, and later selection/reveal cannot be overwritten by delayed completion. Five themes, 1280/481/480/320 widths, maximum fonts and 220px short height are covered. Paired conversion controls use two tracks at 481px and one at 480px or below. Four final PNGs retain compact controls/menu rows, reachable wrapped actions and viewport-contained width; the 320 screenshot alone does not show lower scrolled rows.
+
+The official comparison rechecks 114 pinned source hashes: complete KeePassLib 112 plus SprEngine and MainForm_Functions. Complete parameter-parser, PerformTextTransforms and MoveSelectedGroup bodies execute. CompileInternal uses an exact synthetic placeholder resolver, TransformContent is identity and GUI selection/update/tree seams are synthetic. Six official transform modes times seven exact sources and four movements times four ordinary sibling positions agree. General culture/URI dialect, recursive SprEngine/full WinForms/client behavior, bin-last/exclusion and boundary metadata differences remain explicit.
+
+All vaults, credentials, IPC/config/window events and destinations are synthetic/disposable. No real vault/provider/shared clipboard or OS keystrokes were accessed. Native WebView/IME/platform/client parity, whole-process resource behavior, packaging and extreme release profiles remain unproved. Three unrelated synthetic native artifact emitters remain ignored; two provider invocations are default opt-out and are not live provider coverage. Historical 231–239's 1494 native PASS invocations likewise comprise 1492 fully exercised cases plus two provider opt-outs. No broader TODO completion is inferred.
+
+## Acceptance-only integration into later development
+
+This report records the immutable 240–244 archive and seal, whose acceptance commit is 91fa0bca06e6106e3c62298939da40c4b645fd1e and seal SHA-256 is 983ee8c6d1142c0e9815b5e981d7516f8e36bd5b8a70808b0bd33ea12d29b874. The original archive, failures and seal remain unchanged. Its counts, source hashes and TODO hash describe that frozen scope.
+
+The independent integration starts from Root commit 42692d13a7c59600652f3813447db345a32f4682. It adds only the two missing frontend fixture files and the two exact native fixture tails, this historical report, the prior provider-count clarification and six reference supplements. Existing production repairs, later group development, the previous Root integration paragraph and the current TODO bytes are preserved. No product check, build or formatter is repeated for this extraction. The assembled 245–256 milestone owns current combination verification, formatting and the exact integration build for the earlier production repairs.

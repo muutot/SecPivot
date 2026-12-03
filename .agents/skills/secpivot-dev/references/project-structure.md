@@ -2481,3 +2481,14 @@ verification overlay does not add a runtime surface or complete platform claims.
 Group-previous-parent253–254 development: utils/group-previous-parent.ts owns bounded metadata preorder ranges, bin ancestry and previous-target eligibility; GroupReorderContext.previousParents shares it with the existing menu. vault/group_previous_parent.rs resolves native provenance and validates raw membership before the complete mover. commands/groups.rs owns the captured async command; dto/serialize and services/vault.ts project and check provenance, while page owns busy/source/reveal lifetime. GroupNode/GroupTree carry onpreviousparent(uuid,sourceRoot). Layout254 owns only these two components and its document. See docs/GROUP-PREVIOUS-PARENT.md; final combined acceptance is delegated.
 
 Group-search-menu255–256 development: utils/group-search-menu.ts owns bounded exact profile identities, display metadata and query copies; GroupTree owns one raw-profile context and recursive GroupNode forwarding. Fixed context Find/profile leaves dispatch through page.handleGroupSearch into existing openAdvancedSearch/applyAdvancedSearchRange. Page binds group-source drafts and guarded result focus. The shared dialog, engines, config and native IPC are unchanged. Layout owns only the two group components and docs/GROUP-SEARCH-MENU-LAYOUT.md; product evidence stays delegated.
+
+> Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
+> docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
+> 1282 distinct frontend cases, 1498 exercised native cases plus two provider
+> default opt-outs, ACL2, 20 command groups and 24 actual UI scenes/50 PNGs.
+> The original full verify remains RED; the sole product build predates the
+> later service activity and mover rollback repairs. Four missing fixture paths
+> are integrated as exact sealed additions without replaying production changes.
+> Current 245–256 combination verification, formatting and the final integration
+> build remain assigned to the next unified milestone. Existing later development
+> and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.

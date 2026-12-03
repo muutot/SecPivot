@@ -1122,3 +1122,14 @@ actual component/theme/narrow rendering awaits unified verification.
 Scoped85–87 settings and dialog combined checks now pass, including26 real
 component previews and browser/mobile disabled controls. See
 docs/SCOPED-XML-EXPORT-VERIFICATION.md for exact retained failures and limits.
+
+> Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
+> docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
+> 1282 distinct frontend cases, 1498 exercised native cases plus two provider
+> default opt-outs, ACL2, 20 command groups and 24 actual UI scenes/50 PNGs.
+> The original full verify remains RED; the sole product build predates the
+> later service activity and mover rollback repairs. Four missing fixture paths
+> are integrated as exact sealed additions without replaying production changes.
+> Current 245–256 combination verification, formatting and the final integration
+> build remain assigned to the next unified milestone. Existing later development
+> and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.

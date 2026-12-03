@@ -1341,3 +1341,14 @@ remain in docs/SCOPED-XML-EXPORT-VERIFICATION.md. Native WebView remains unverif
 Group-previous-parent253–254 theme gate (development, unverified): one exact Move to previous parent group leaf is appended to the existing four-direction ContextMenu cascade using the existing undo glyph/chrome. The parent enables when any leaf is available, including a source with no sibling rearrangement. Existing root/bin/readonly/source/fixed-leaf guards remain. GroupNode and GroupTree style blocks keep their prior bytes; no token, control, dialog, setting or metric is added. Actual keyboard/touch/locale/theme/320px/short-window acceptance is delegated; see docs/GROUP-PREVIOUS-PARENT-LAYOUT.md.
 
 Group-search-menu255–256 theme gate (development, unverified): Find in this group and Saved searches reuse existing ContextMenu rows, search/sliders glyphs, named-profile cascade and four localized action labels. No CSS/token/metric/dialog/settings primitive is introduced; the existing AdvancedSearchDialog owns editing. Exact enabled hierarchy and read-only search exceptions retain mutation boundaries. Both group style blocks remain unchanged. Current locale/theme/320px/short-window/keyboard/long-label inspection is delegated; see docs/GROUP-SEARCH-MENU-LAYOUT.md.
+
+> Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
+> docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
+> 1282 distinct frontend cases, 1498 exercised native cases plus two provider
+> default opt-outs, ACL2, 20 command groups and 24 actual UI scenes/50 PNGs.
+> The original full verify remains RED; the sole product build predates the
+> later service activity and mover rollback repairs. Four missing fixture paths
+> are integrated as exact sealed additions without replaying production changes.
+> Current 245–256 combination verification, formatting and the final integration
+> build remain assigned to the next unified milestone. Existing later development
+> and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.

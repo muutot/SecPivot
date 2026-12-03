@@ -550,3 +550,14 @@ folder resolver. Ordinary verify runs it after maintenance. See the bounded
 Group-previous-parent253–254 development is separate from frozen240–244 and next245–252. Root implements and integrates source/DTO/helper/service/page; the layout agent owns only GroupNode/GroupTree/layout documentation and the sole verifier owns later product checks. Native previous-parent movement reuses the complete mover; its suspected pending_file_reload snapshot-rollback omission is being checked with a real synthetic staged reload before an independent repair. No product check/build/formatter runs on Root and no broad TODO is closed. See docs/GROUP-PREVIOUS-PARENT.md; retain original failures and one product build per frozen batch.
 
 Group-search-menu255–256 remains a later development batch, separate from frozen240–244 and245–252. Root owns bounded helper/page/locales/shared references; layout owns GroupNode/GroupTree/layout documentation; the sole verifier owns later checks, one product build and affected-only continuations. No Root product test/check/build/formatter or TODO closure occurs. Existing profile scope/search engine differences and raw/proxy ownership are recorded in docs/GROUP-SEARCH-MENU.md.
+
+> Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
+> docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
+> 1282 distinct frontend cases, 1498 exercised native cases plus two provider
+> default opt-outs, ACL2, 20 command groups and 24 actual UI scenes/50 PNGs.
+> The original full verify remains RED; the sole product build predates the
+> later service activity and mover rollback repairs. Four missing fixture paths
+> are integrated as exact sealed additions without replaying production changes.
+> Current 245–256 combination verification, formatting and the final integration
+> build remain assigned to the next unified milestone. Existing later development
+> and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.

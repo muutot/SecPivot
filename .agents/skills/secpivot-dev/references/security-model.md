@@ -2658,3 +2658,14 @@ is delegated; see docs/AUTO-TYPE-SPECIAL-KEYS.md.
 Group-previous-parent253–254 development uses only UUID/revision/token metadata in its new IPC. Native derives the destination under captured active origin and final writable revision/lifetime checks; malformed/oversized/pending-history/self/descendant/bin paths refuse before the complete mover. Shared worker/persistence permits remain owned through cancellation. No password/master-key/OTP/provider/clipboard/input API is added. Exact raw publication and page proxy guards reject stale reveal/error. Existing mover pending_file_reload rollback is a separate direct-verification concern and is not claimed complete here. See docs/GROUP-PREVIOUS-PARENT.md; combined evidence remains pending.
 
 Group-search-menu255–256 development reads only existing authored search profiles/names to build menu metadata, with bounded all-or-nothing dynamic admission. No entry value/password/REF/OTP read or native search occurs while constructing the menu. Raw settings/root/view and exact enabled action/ancestor guards reject stale commands; selected-group scope uses existing engines/filtering, without a new credential/clipboard/input/provider/config path. Group dialog roots and query/browse/tick focus remain source-bound. See docs/GROUP-SEARCH-MENU.md; real platform/full-dialect limits remain open.
+
+> Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
+> docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
+> 1282 distinct frontend cases, 1498 exercised native cases plus two provider
+> default opt-outs, ACL2, 20 command groups and 24 actual UI scenes/50 PNGs.
+> The original full verify remains RED; the sole product build predates the
+> later service activity and mover rollback repairs. Four missing fixture paths
+> are integrated as exact sealed additions without replaying production changes.
+> Current 245–256 combination verification, formatting and the final integration
+> build remain assigned to the next unified milestone. Existing later development
+> and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.

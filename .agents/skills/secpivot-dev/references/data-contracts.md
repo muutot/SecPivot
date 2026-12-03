@@ -3595,3 +3595,14 @@ See docs/AUTO-TYPE-SPECIAL-KEYS.md for exact mappings and acceptance limits.
 Group-previous-parent253–254 development adds optional VaultGroup.previousParentUuid / previous_parent_uuid, projecting existing nonsecret KDBX provenance and mapping the actual root to the virtual root. move_group_previous_parent({sessionId,uuid,expectedRevision,token})->EntryQuickEditResult takes no destination argument, re-resolves native provenance, shares writable origin/worker/persistence admission and returns changed1/exact next revision. The service checks expected parent/provenance and source publication/epoch before commit; browser cross-parent moves record their old parent. New raw/proxy page guards retain newer selection/reveal. Product/formatting/native/KDBX/official/actual-component acceptance is pending; see docs/GROUP-PREVIOUS-PARENT.md.
 
 Group-search-menu255–256 development adds no IPC/config/KDBX schema. GroupSearchContext carries root, raw saved-search array, locale/capability, copied supported queries and fixed action IDs. onsearch(uuid,id,context) binds exact current source/catalog; page opens the existing captured group dialog or applies the existing supported profile. Group-source drafts retain root identity across native prevalidation, while dialog profile save remains allowed. Root tree selection stays null for an explicit root browse scope. Raw settings and page proxies are compared only at their respective boundaries. See docs/GROUP-SEARCH-MENU.md; later combined acceptance remains pending.
+
+> Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
+> docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
+> 1282 distinct frontend cases, 1498 exercised native cases plus two provider
+> default opt-outs, ACL2, 20 command groups and 24 actual UI scenes/50 PNGs.
+> The original full verify remains RED; the sole product build predates the
+> later service activity and mover rollback repairs. Four missing fixture paths
+> are integrated as exact sealed additions without replaying production changes.
+> Current 245–256 combination verification, formatting and the final integration
+> build remain assigned to the next unified milestone. Existing later development
+> and TODO bytes are preserved; native WebView/OS/IME/provider/client limits remain.

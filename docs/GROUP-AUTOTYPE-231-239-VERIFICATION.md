@@ -159,3 +159,8 @@ fixtures. No user vault/provider credentials/shared clipboard were accessed,
 no real OS keystrokes were sent and no user process was terminated. Real desktop
 WebView/IME/a11y/platform integration, packaging and extreme release profiles
 remain outside this acceptance. No broader TODO completion is inferred.
+
+Coverage clarification recorded by the240–244 verifier: the1494 native PASS
+invocations above comprise1492 fully exercised ordinary native cases and two
+default provider opt-out invocations. No live credential-provider coverage was
+exercised or claimed. The original231–239 archive and seal remain unchanged.

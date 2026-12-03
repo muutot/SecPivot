@@ -1175,3 +1175,62 @@ fn entry_paths_native_compile_keeps_paths_terminal_and_readonly_without_consumpt
         format!("{expected}|{expected}")
     );
 }
+
+#[test]
+fn transformation_guide_all_eight_modes_resolve_standard_custom_names_once_as_terminal_values() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    let custom = "Name:/|:;!#@~§¦¬😀";
+    let vectors = [
+        ("u", "a{tab}", "A{TAB}"),
+        ("l", "A{TAB}", "a{tab}"),
+        ("base64", "foo", "Zm9v"),
+        ("base64-dec", "e1RBQn0=", "{TAB}"),
+        ("hex", "foo", "666F6F"),
+        ("hex-dec", "7B5441427D", "{TAB}"),
+        ("uri", "{TAB}", "%7BTAB%7D"),
+        ("uri-dec", "%7BTAB%7D", "{TAB}"),
+    ];
+    for field in [
+        FIELD_TITLE,
+        FIELD_USERNAME,
+        FIELD_PASSWORD,
+        FIELD_URL,
+        FIELD_NOTES,
+        custom,
+    ] {
+        for (mode, value, expected) in vectors {
+            session
+                .require_db_mut()
+                .unwrap()
+                .entry_mut(id)
+                .unwrap()
+                .set_protected(field, value);
+            let source = if field == custom {
+                format!("{{S:{custom}}}")
+            } else {
+                format!("{{{}}}", field.to_ascii_uppercase())
+            };
+            let separator = if field == custom { '¡' } else { '/' };
+            let sequence = format!("{{T-CONV:{separator}{source}{separator}{mode}{separator}}}");
+            let before = session.require_db().unwrap().clone();
+            let revision = session.revision;
+            let dirty = session.dirty;
+            let prepared = session
+                .compile_entry_autotype(&id.to_string(), &sequence)
+                .unwrap();
+            assert_eq!(text(&prepared), expected);
+            assert!(!prepared.1.password_reference_used);
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.revision, revision);
+            assert_eq!(session.dirty, dirty);
+            assert_eq!(*session.require_db().unwrap(), before);
+        }
+    }
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    assert!(session
+        .compile_entry_autotype(&id.to_string(), "{T-CONV:/{USERNAME}/u/}")
+        .is_ok());
+    assert_eq!(counter(&session, id), "0");
+}
