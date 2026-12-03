@@ -77,8 +77,10 @@ globalThis.__TAURI_INTERNALS__ = {
     }
   },
 };
-const { vault } = await import("../src/lib/services/vault.ts");
-const { appSettings } = await import("../src/lib/services/settings.ts");
+const vaultService = await import("../src/lib/services/vault.ts");
+const { vault, fileReloadApplying, vaultClosePending } = vaultService;
+const settingsService = await import("../src/lib/services/settings.ts");
+const { appSettings } = settingsService;
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
 const modules = new Map();
@@ -97,6 +99,8 @@ for (const name of [
   "utils/session-state",
   "utils/templates",
   "utils/keepass-icons",
+  "utils/tree",
+  "utils/autotype-sequence",
   "utils/website-rule-draft",
   "utils/linked-field-draft",
 ]) {
@@ -110,7 +114,9 @@ function compile(name, exports) {
       "let { group, onclose }: Props = globalThis.fixtureProps;",
       "let group = $state(globalThis.fixtureProps.group); const onclose = globalThis.fixtureProps.onclose;",
     )
-    .replaceAll("$appSettings", "globalThis.fixtureSettings");
+    .replaceAll("$appSettings", "globalThis.fixtureSettings")
+    .replaceAll("$fileReloadApplying", "globalThis.fixtureFileReloadApplying")
+    .replaceAll("$vaultClosePending", "globalThis.fixtureVaultClosePending");
   const compiled = compileModule(
     ts.transpile(script + exports, { target: ts.ScriptTarget.ESNext }),
     { generate: "client" },
@@ -137,18 +143,28 @@ export const replaceFixture = (next) => {group = next;};
 function mount(ctx, code, props) {
   const destroyers = [],
     exports = {};
+  const reloadApplying = client.state(get(fileReloadApplying));
+  const closePending = client.state(get(vaultClosePending));
+  const unsubscribeReload = fileReloadApplying.subscribe((value) => client.set(reloadApplying, value));
+  const unsubscribeClose = vaultClosePending.subscribe((value) => client.set(closePending, value));
   let rendered;
   const context = {
     exports,
     fixtureProps: props,
     fixtureSettings: get(appSettings),
+    get fixtureFileReloadApplying() {
+      return client.get(reloadApplying);
+    },
+    get fixtureVaultClosePending() {
+      return client.get(closePending);
+    },
     require(name) {
       if (name === "svelte/internal/client") return client;
       if (name === "svelte")
         return { onDestroy: (fn) => destroyers.push(fn), untrack: client.untrack };
       if (name === "svelte/store") return require(name);
-      if (name === "$lib/services/vault") return { vault };
-      if (name === "$lib/services/settings") return { appSettings };
+      if (name === "$lib/services/vault") return vaultService;
+      if (name === "$lib/services/settings") return settingsService;
       if (modules.has(name)) return modules.get(name);
       if (name.endsWith(".svelte")) return { default: () => {} };
       throw new Error(`Unexpected compiled import ${name}`);
@@ -161,6 +177,8 @@ function mount(ctx, code, props) {
     });
   });
   ctx.after(() => {
+    unsubscribeReload();
+    unsubscribeClose();
     destroyers.forEach((fn) => fn());
     dispose();
   });
