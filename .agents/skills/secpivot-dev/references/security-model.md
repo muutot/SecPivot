@@ -2555,3 +2555,11 @@ late errors/finally never clear another draft. Fixed localized failures contain
 no metadata payload. No credentials, provider/file/clipboard/input or automatic
 save is introduced. Verification remains delegated after183–196; native WebView
 and whole-process guarantees stay open. See docs/GROUP-PROPERTIES.md.
+
+Auto-Type217 development (unverified): complete fixed official special keys and
+aliases map through the locked enigo dependency. Unsupported platform keys fail
+with a static category during complete parsing and again before replay setup;
+earlier literal text is not sent before that refusal. No VKEY, generic OS command,
+credential read or clipboard operation is introduced. Existing replay owners,
+focus/revision/layout guards and pacing retain their bodies. Combined acceptance
+is delegated; see docs/AUTO-TYPE-SPECIAL-KEYS.md.

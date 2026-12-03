@@ -22,7 +22,9 @@
 //!   substring
 //! - `{TAB}` `{ENTER}` `{SPACE}` `{BACKSPACE}` `{DELETE}` `{ESC}` `{UP}`
 //!   `{DOWN}` `{LEFT}` `{RIGHT}` `{HOME}` `{END}` `{PAGEUP}` `{PAGEDOWN}` —
-//!   special keys
+//!   special keys; official aliases, Insert/Clear/lock/system keys, F1–F24 and
+//!   numeric-keypad digits/operators are also recognized. Platform-unavailable
+//!   keys refuse during complete sequence planning, before input.
 //! - `{DELAY X}` waits once; `{DELAY=X}` changes subsequent input pacing
 //! - `{{` and `}}` escape literal braces
 //! - `{C:...}` balanced comments are ignored, without expanding inner fields
@@ -144,6 +146,55 @@ pub enum SpecialKey {
     End,
     PageUp,
     PageDown,
+    Insert,
+    Break,
+    CapsLock,
+    Clear,
+    LeftWindows,
+    RightWindows,
+    Apps,
+    Help,
+    NumLock,
+    PrintScreen,
+    ScrollLock,
+    F1,
+    F2,
+    F3,
+    F4,
+    F5,
+    F6,
+    F7,
+    F8,
+    F9,
+    F10,
+    F11,
+    F12,
+    F13,
+    F14,
+    F15,
+    F16,
+    F17,
+    F18,
+    F19,
+    F20,
+    F21,
+    F22,
+    F23,
+    F24,
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Numpad0,
+    Numpad1,
+    Numpad2,
+    Numpad3,
+    Numpad4,
+    Numpad5,
+    Numpad6,
+    Numpad7,
+    Numpad8,
+    Numpad9,
 }
 
 /// Errors resolving or executing an auto-type sequence.
@@ -322,8 +373,8 @@ impl SpecialKey {
             "TAB" => SpecialKey::Tab,
             "ENTER" => SpecialKey::Enter,
             "SPACE" => SpecialKey::Space,
-            "BACKSPACE" => SpecialKey::Backspace,
-            "DELETE" => SpecialKey::Delete,
+            "BACKSPACE" | "BKSP" | "BS" => SpecialKey::Backspace,
+            "DELETE" | "DEL" => SpecialKey::Delete,
             "ESC" | "ESCAPE" => SpecialKey::Escape,
             "UP" => SpecialKey::Up,
             "DOWN" => SpecialKey::Down,
@@ -331,16 +382,91 @@ impl SpecialKey {
             "RIGHT" => SpecialKey::Right,
             "HOME" => SpecialKey::Home,
             "END" => SpecialKey::End,
-            "PAGEUP" => SpecialKey::PageUp,
-            "PAGEDOWN" => SpecialKey::PageDown,
+            "PAGEUP" | "PGUP" => SpecialKey::PageUp,
+            "PAGEDOWN" | "PGDN" => SpecialKey::PageDown,
+            "INSERT" | "INS" => SpecialKey::Insert,
+            "BREAK" => SpecialKey::Break,
+            "CAPSLOCK" => SpecialKey::CapsLock,
+            "CLEAR" => SpecialKey::Clear,
+            "WIN" | "LWIN" => SpecialKey::LeftWindows,
+            "RWIN" => SpecialKey::RightWindows,
+            "APPS" => SpecialKey::Apps,
+            "HELP" => SpecialKey::Help,
+            "NUMLOCK" => SpecialKey::NumLock,
+            "PRTSC" => SpecialKey::PrintScreen,
+            "SCROLLLOCK" => SpecialKey::ScrollLock,
+            "F1" => SpecialKey::F1,
+            "F2" => SpecialKey::F2,
+            "F3" => SpecialKey::F3,
+            "F4" => SpecialKey::F4,
+            "F5" => SpecialKey::F5,
+            "F6" => SpecialKey::F6,
+            "F7" => SpecialKey::F7,
+            "F8" => SpecialKey::F8,
+            "F9" => SpecialKey::F9,
+            "F10" => SpecialKey::F10,
+            "F11" => SpecialKey::F11,
+            "F12" => SpecialKey::F12,
+            "F13" => SpecialKey::F13,
+            "F14" => SpecialKey::F14,
+            "F15" => SpecialKey::F15,
+            "F16" => SpecialKey::F16,
+            "F17" => SpecialKey::F17,
+            "F18" => SpecialKey::F18,
+            "F19" => SpecialKey::F19,
+            "F20" => SpecialKey::F20,
+            "F21" => SpecialKey::F21,
+            "F22" => SpecialKey::F22,
+            "F23" => SpecialKey::F23,
+            "F24" => SpecialKey::F24,
+            "ADD" => SpecialKey::Add,
+            "SUBTRACT" => SpecialKey::Subtract,
+            "MULTIPLY" => SpecialKey::Multiply,
+            "DIVIDE" => SpecialKey::Divide,
+            "NUMPAD0" => SpecialKey::Numpad0,
+            "NUMPAD1" => SpecialKey::Numpad1,
+            "NUMPAD2" => SpecialKey::Numpad2,
+            "NUMPAD3" => SpecialKey::Numpad3,
+            "NUMPAD4" => SpecialKey::Numpad4,
+            "NUMPAD5" => SpecialKey::Numpad5,
+            "NUMPAD6" => SpecialKey::Numpad6,
+            "NUMPAD7" => SpecialKey::Numpad7,
+            "NUMPAD8" => SpecialKey::Numpad8,
+            "NUMPAD9" => SpecialKey::Numpad9,
             _ => return None,
         })
     }
 
-    /// Map the special key to the enigo `Key` variant.
+    /// Refuse unavailable platform keys while the complete sequence is planned,
+    /// before an earlier literal or special key can be sent.
+    fn ensure_supported(self) -> Result<(), AutotypeError> {
+        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos")))))]
+        if matches!(
+            self,
+                SpecialKey::Insert
+                | SpecialKey::Break
+                | SpecialKey::Clear
+                | SpecialKey::LeftWindows
+                | SpecialKey::RightWindows
+                | SpecialKey::Apps
+                | SpecialKey::NumLock
+                | SpecialKey::PrintScreen
+                | SpecialKey::ScrollLock
+                | SpecialKey::F21
+                | SpecialKey::F22
+                | SpecialKey::F23
+                | SpecialKey::F24
+        ) {
+            return Err(AutotypeError::Policy("AUTOTYPE_KEY_UNSUPPORTED".into()));
+        }
+        Ok(())
+    }
+
+    /// Map to the locked enigo key. Linux raw values are X11 Super_R and Menu.
     #[cfg(desktop)]
-    fn to_enigo(self) -> Key {
-        match self {
+    fn to_enigo(self) -> Result<Key, AutotypeError> {
+        self.ensure_supported()?;
+        Ok(match self {
             SpecialKey::Tab => Key::Tab,
             SpecialKey::Enter => Key::Return,
             SpecialKey::Space => Key::Space,
@@ -355,7 +481,93 @@ impl SpecialKey {
             SpecialKey::End => Key::End,
             SpecialKey::PageUp => Key::PageUp,
             SpecialKey::PageDown => Key::PageDown,
-        }
+            SpecialKey::CapsLock => Key::CapsLock,
+            SpecialKey::Help => Key::Help,
+            SpecialKey::F1 => Key::F1,
+            SpecialKey::F2 => Key::F2,
+            SpecialKey::F3 => Key::F3,
+            SpecialKey::F4 => Key::F4,
+            SpecialKey::F5 => Key::F5,
+            SpecialKey::F6 => Key::F6,
+            SpecialKey::F7 => Key::F7,
+            SpecialKey::F8 => Key::F8,
+            SpecialKey::F9 => Key::F9,
+            SpecialKey::F10 => Key::F10,
+            SpecialKey::F11 => Key::F11,
+            SpecialKey::F12 => Key::F12,
+            SpecialKey::F13 => Key::F13,
+            SpecialKey::F14 => Key::F14,
+            SpecialKey::F15 => Key::F15,
+            SpecialKey::F16 => Key::F16,
+            SpecialKey::F17 => Key::F17,
+            SpecialKey::F18 => Key::F18,
+            SpecialKey::F19 => Key::F19,
+            SpecialKey::F20 => Key::F20,
+            SpecialKey::Add => Key::Add,
+            SpecialKey::Subtract => Key::Subtract,
+            SpecialKey::Multiply => Key::Multiply,
+            SpecialKey::Divide => Key::Divide,
+            SpecialKey::Numpad0 => Key::Numpad0,
+            SpecialKey::Numpad1 => Key::Numpad1,
+            SpecialKey::Numpad2 => Key::Numpad2,
+            SpecialKey::Numpad3 => Key::Numpad3,
+            SpecialKey::Numpad4 => Key::Numpad4,
+            SpecialKey::Numpad5 => Key::Numpad5,
+            SpecialKey::Numpad6 => Key::Numpad6,
+            SpecialKey::Numpad7 => Key::Numpad7,
+            SpecialKey::Numpad8 => Key::Numpad8,
+            SpecialKey::Numpad9 => Key::Numpad9,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::Insert => Key::Insert,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::Break => Key::Cancel,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::Clear => Key::Clear,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::NumLock => Key::Numlock,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::PrintScreen => Key::PrintScr,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::F21 => Key::F21,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::F22 => Key::F22,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::F23 => Key::F23,
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+            SpecialKey::F24 => Key::F24,
+            #[cfg(target_os = "windows")]
+            SpecialKey::LeftWindows => Key::LWin,
+            #[cfg(target_os = "windows")]
+            SpecialKey::RightWindows => Key::RWin,
+            #[cfg(target_os = "windows")]
+            SpecialKey::Apps => Key::Apps,
+            #[cfg(target_os = "windows")]
+            SpecialKey::ScrollLock => Key::Scroll,
+            #[cfg(all(unix, not(target_os = "macos")))]
+            SpecialKey::LeftWindows => Key::Meta,
+            #[cfg(all(unix, not(target_os = "macos")))]
+            SpecialKey::RightWindows => Key::Other(0xffec),
+            #[cfg(all(unix, not(target_os = "macos")))]
+            SpecialKey::Apps => Key::Other(0xff67),
+            #[cfg(all(unix, not(target_os = "macos")))]
+            SpecialKey::ScrollLock => Key::ScrollLock,
+            #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos")))))]
+            SpecialKey::Insert
+            | SpecialKey::Break
+            | SpecialKey::Clear
+            | SpecialKey::LeftWindows
+            | SpecialKey::RightWindows
+            | SpecialKey::Apps
+            | SpecialKey::NumLock
+            | SpecialKey::PrintScreen
+            | SpecialKey::ScrollLock
+            | SpecialKey::F21
+            | SpecialKey::F22
+            | SpecialKey::F23
+            | SpecialKey::F24 => {
+                return Err(AutotypeError::Policy("AUTOTYPE_KEY_UNSUPPORTED".into()));
+            }
+        })
     }
 }
 
@@ -405,6 +617,7 @@ pub fn parse_sequence(
                 } else if let Some(delay) = timing::parse_token(&name)? {
                     Some(delay)
                 } else if let Some(key) = SpecialKey::from_name(&name) {
+                    key.ensure_supported()?;
                     Some(AutotypeToken::Key(key))
                 } else {
                     match name.to_ascii_uppercase().as_str() {
@@ -769,6 +982,11 @@ fn execute_tokens_guarded(
     if !current() || !session.check()? {
         return Ok(ReplayOutcome::Cancelled);
     }
+    for token in tokens {
+        if let AutotypeToken::Key(key) = token {
+            key.ensure_supported()?;
+        }
+    }
     let mut clock = session.replay_clock()?;
     let mut layout = layout::LayoutGuard::new()?;
     let mut enigo = Enigo::new(&Settings::default())
@@ -824,7 +1042,7 @@ fn execute_tokens_guarded(
                 }
                 clock.mark_input();
                 enigo
-                    .key(key.to_enigo(), Direction::Click)
+                    .key(key.to_enigo()?, Direction::Click)
                     .map_err(|_| AutotypeError::Input("AUTOTYPE_INPUT_FAILED".into()))?;
                 if *key == SpecialKey::Tab {
                     if let Some(delay) = clock.after_tab() {

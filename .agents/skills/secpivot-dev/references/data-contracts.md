@@ -3440,3 +3440,10 @@ publication. UI sends only edited literal fields; untouched raw tags/dormant or
 subsecond expiry survive. Canonical UTC and edited local calendar validation
 refuse normalized dates. Full contract/visual acceptance remains delegated after
 183–196; see docs/GROUP-PROPERTIES.md. No broad TODO is checked.
+
+Auto-Type217 development (unverified): fixed official special keys now include
+Insert/Clear/locks/system/menu keys, F1–F24, keypad digits/operators and official
+PGUP/PGDN/BKSP/BS/DEL/INS aliases alongside existing names. Key execution uses
+fallible platform mapping; complete planning and replay preflight refuse names
+unavailable on that platform before input. No IPC/settings/KDBX schema change.
+See docs/AUTO-TYPE-SPECIAL-KEYS.md for exact mappings and acceptance limits.
