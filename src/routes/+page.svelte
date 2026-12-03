@@ -42,6 +42,7 @@
   import { canSaveDatabase } from "$lib/utils/database-actions";
   import DatabaseMaintenanceDialog from "$lib/components/DatabaseMaintenanceDialog.svelte";
   import EntryTagDialog from "$lib/components/EntryTagDialog.svelte";
+  import EntryMoveGroupDialog from "$lib/components/EntryMoveGroupDialog.svelte";
   import EntryColorDialog from "$lib/components/EntryColorDialog.svelte";
   import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
   import GroupPropertiesDialog from "$lib/components/GroupPropertiesDialog.svelte";
@@ -55,6 +56,12 @@
     availableEntryReorders,
     resolveEntryReorderAction,
   } from "$lib/utils/entry-reorder";
+  import {
+    availableEntryMoveGroupTargets,
+    buildEntryMoveGroupChoices,
+    planEntriesMoveToGroup,
+    type EntryMoveGroupChoice,
+  } from "$lib/utils/entry-move-group";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
@@ -346,11 +353,24 @@
   const entryReorderContext = $derived(
     currentVault ? buildEntryReorderContext(currentVault.root, entryPreviousParentContext) : null,
   );
+  type EntryMoveGroupDraft = EntryPreviousParentTarget & {
+    groups: EntryMoveGroupChoice[];
+    status: { busy: boolean; error: string };
+  };
+  let entryMoveGroupDraft = $state.raw<EntryMoveGroupDraft | null>(null);
   let pendingEntryPreviousParentTarget = $state.raw<EntryPreviousParentTarget | null>(null);
   let entryPreviousParentDisposed = false;
   onDestroy(() => {
     entryPreviousParentDisposed = true;
     pendingEntryPreviousParentTarget = null;
+    entryMoveGroupDraft = null;
+  });
+  $effect(() => {
+    const draft = entryMoveGroupDraft;
+    if (draft && (!entryTagOwnerCurrent(draft)
+      || (!draft.status.busy && !entryMoveGroupTargetCurrent(draft)))) {
+      entryMoveGroupDraft = null;
+    }
   });
   type IconPickerDraft = EntryTagTarget & {
     icon: EntryIconSelection;
@@ -794,6 +814,7 @@
       pendingEntryTagTarget = null;
       pendingEntryQuickEditTarget = null;
       pendingEntryPreviousParentTarget = null;
+      entryMoveGroupDraft = null;
       entryColorDraft = null;
       entryIconDraft = null;
       customIconDraft = null;
@@ -2608,6 +2629,7 @@
       pendingEntryTagTarget ||
       pendingEntryQuickEditTarget ||
       pendingEntryPreviousParentTarget ||
+      entryMoveGroupDraft ||
       entryColorDraft ||
       entryIconDraft ||
       customIconDraft ||
@@ -3172,6 +3194,73 @@
     if (!target.sourceRoot || !target.sourceCurrent() || !entryTagTargetCurrent(target)
       || currentVault?.root !== target.sourceRoot) return null;
     return planEntriesPreviousParent(target.sourceRoot, target.uuids, entryPreviousParentContext);
+  }
+
+  function entryMoveGroupTargetCurrent(target: EntryPreviousParentTarget): boolean {
+    return !entryPreviousParentDisposed && !!target.sourceRoot && target.sourceCurrent()
+      && entryTagTargetCurrent(target) && currentVault?.root === target.sourceRoot
+      && currentVault?.readOnly === false && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function entryMoveGroupTargets(target: EntryPreviousParentTarget): ReadonlySet<string> | null {
+    if (!target.sourceRoot || !entryMoveGroupTargetCurrent(target)) return null;
+    return availableEntryMoveGroupTargets(target.sourceRoot, target.uuids, entryReorderContext);
+  }
+
+  function openEntryMoveGroup(target: EntryPreviousParentTarget): void {
+    if (!canMutateEntryTags() || isMobile() || isCommandSurfaceOpen()
+      || !target.sourceRoot || !entryMoveGroupTargetCurrent(target)) return;
+    const groups = buildEntryMoveGroupChoices(target.sourceRoot, target.uuids,
+      t(settings.general.language, "page.root"),
+      t(settings.general.language, "entryMoveGroup.unnamed"), entryReorderContext);
+    if (!groups) {
+      flash(t(settings.general.language, "entryMoveGroup.targetsUnavailable"), "error");
+      return;
+    }
+    if (!groups.length) return;
+    const status = $state({ busy: false, error: "" });
+    entryMoveGroupDraft = { ...target, uuids: [...target.uuids], groups, status };
+  }
+
+  async function confirmEntryMoveGroup(draft: EntryMoveGroupDraft, groupUuid: string): Promise<void> {
+    if (entryMoveGroupDraft !== draft || draft.status.busy || !canMutateEntryTags()
+      || isMobile() || !draft.sourceRoot || !entryMoveGroupTargetCurrent(draft)
+      || !draft.groups.some((group) => group.uuid === groupUuid)) return;
+    const plan = planEntriesMoveToGroup(draft.sourceRoot, draft.uuids, groupUuid, entryReorderContext);
+    if (!plan || !plan.changed) return;
+    draft.status.busy = true;
+    draft.status.error = "";
+    pendingEntryPreviousParentTarget = draft;
+    const operation = busyOperations.begin();
+    busy = true;
+    const ownerCurrent = (): boolean => !entryPreviousParentDisposed
+      && entryMoveGroupDraft === draft && pendingEntryPreviousParentTarget === draft
+      && busyOperations.isCurrent(operation) && entryTagOwnerCurrent(draft);
+    const whenCurrent = (): boolean => ownerCurrent() && entryMoveGroupTargetCurrent(draft);
+    try {
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.moveEntriesToGroup(plan.selected, groupUuid, draft.revision, whenCurrent),
+      );
+      const published = vault.get();
+      const publishedRoot = currentVault?.root;
+      if (!ownerCurrent() || published !== result.state || !publishedRoot
+        || currentVault?.readOnly || currentVault?.revision !== draft.revision + 1
+        || result.changed !== plan.changed || $fileReloadApplying
+        || isFileReloadBlocked() || isVaultClosePending()) return;
+      const selectedUuid = selection.selectedEntry?.uuid;
+      if (selectedUuid) selection.selectedEntry = findEntryIn(publishedRoot, selectedUuid);
+      entryMoveGroupDraft = null;
+      flash(t(settings.general.language, "groupflow.moved", { n: result.changed }));
+    } catch (error) {
+      if (whenCurrent()) draft.status.error =
+        t(settings.general.language, "groupflow.moveFailed", { e: String(error) });
+    } finally {
+      if (pendingEntryPreviousParentTarget === draft) pendingEntryPreviousParentTarget = null;
+      draft.status.busy = false;
+      if (!entryPreviousParentDisposed && entryTagOwnerCurrent(draft)
+        && busyOperations.isCurrent(operation)) busy = false;
+    }
   }
 
   function entryReorderTargetCurrent(target: EntryReorderTarget): boolean {
@@ -4548,6 +4637,8 @@
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canMovePreviousParent: canMutateEntryTags() && !isMobile() && !!entryMenu
         && !!entryPreviousParentPlan(entryMenu),
+      canMoveToGroup: canMutateEntryTags() && !isMobile() && !!entryMenu
+        && (entryMoveGroupTargets(entryMenu)?.size ?? 0) > 0,
       canReorderEntries: canMutateEntryTags() && !isMobile() && !!entryMenu
         && entryReorderTargetCurrent(entryMenu),
       entryReorderAvailable: entryMenu?.sourceRoot
@@ -4637,13 +4728,14 @@
     reorderTarget?: EntryReorderTarget,
   ): void {
     const movement = resolveEntryReorderAction(id);
-    if (id === "entry-move-previous-parent" || movement) {
+    if (id === "entry-move-previous-parent" || id === "entry-move-to-group" || movement) {
       if (!previousParentTarget || !canMutateEntryTags() || isMobile()
         || isCommandSurfaceOpen()) return;
       const items = buildEntryMenuItems({
         entry, selectedCount: previousParentTarget.uuids.length,
         locale: settings.general.language, isDesktop: isTauriRuntime(),
         canMovePreviousParent: !!entryPreviousParentPlan(previousParentTarget),
+        canMoveToGroup: (entryMoveGroupTargets(previousParentTarget)?.size ?? 0) > 0,
         canReorderEntries: !!reorderTarget && entryReorderTargetCurrent(reorderTarget),
         entryReorderAvailable: reorderTarget?.sourceRoot
           ? availableEntryReorders(reorderTarget.sourceRoot, reorderTarget.uuids, entryReorderContext)
@@ -4655,6 +4747,7 @@
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
       if (movement && reorderTarget) void reorderEntries(reorderTarget, movement);
       else if (id === "entry-move-previous-parent") void moveEntriesPreviousParent(previousParentTarget);
+      else if (id === "entry-move-to-group") openEntryMoveGroup(previousParentTarget);
       return;
     }
     if (id === "entry-icon") {
@@ -5897,6 +5990,22 @@
         if (target && entryTagTargetCurrent(target))
           void runEntryQuickEdit(target, { kind: "color", color });
       }}
+    />
+  {/key}
+{/if}
+
+{#if entryMoveGroupDraft}
+  {@const draft = entryMoveGroupDraft}
+  {#key draft}
+    <EntryMoveGroupDialog
+      groups={draft.groups}
+      locale={settings.general.language}
+      busy={draft.status.busy}
+      error={draft.status.error}
+      onclose={() => {
+        if (entryMoveGroupDraft === draft && !draft.status.busy) entryMoveGroupDraft = null;
+      }}
+      onmove={(uuid) => void confirmEntryMoveGroup(draft, uuid)}
     />
   {/key}
 {/if}
