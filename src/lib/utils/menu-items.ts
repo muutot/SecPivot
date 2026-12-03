@@ -352,6 +352,9 @@ export type ToolbarMenuInput = {
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
   listGrouping?: ListGroupingMode;
+  /** Display entries in their saved KDBX order without replacing column sorting. */
+  databaseOrder?: boolean;
+  canSetEntryOrder?: boolean;
   hidePasswordsMain?: boolean;
   canShowPasswords?: boolean;
   /** Whether a long operation is running (disables the security report). */
@@ -421,6 +424,8 @@ export function buildToolbarMenuItems({
   detailVisible,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
+  databaseOrder = false,
+  canSetEntryOrder = false,
   hidePasswordsMain = true,
   canShowPasswords = false,
   busy,
@@ -547,6 +552,13 @@ export function buildToolbarMenuItems({
             checked: listGrouping === mode,
             icon: listGrouping === mode ? "check" : "grid",
           })),
+        },
+        {
+          id: "toggle-database-order",
+          label: t(locale, "menu.databaseOrder"),
+          icon: "database",
+          checked: databaseOrder,
+          disabled: !canSetEntryOrder || busy,
         },
       ],
     },
