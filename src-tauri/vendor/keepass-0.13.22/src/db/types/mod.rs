@@ -1651,7 +1651,6 @@ impl Database {
             .then(move || EntryRef::new(self, id))
     }
 
-
     /// Duplicate a complete group immediately after its source sibling.
     /// Matches PwGroup.Duplicate: fresh group/current/history UUIDs and new
     /// current creation/access times, preserving all other metadata and literal
@@ -1812,8 +1811,10 @@ impl Database {
         for entry in copied_entries {
             self.entries.insert(entry.id, entry);
         }
-        self.groups.get_mut(&parent).expect("preflighted parent").groups =
-            siblings.into_iter().collect();
+        self.groups
+            .get_mut(&parent)
+            .expect("preflighted parent")
+            .groups = siblings.into_iter().collect();
         self.rebuild_attachment_references();
         Ok(DuplicatedGroup {
             group: root,

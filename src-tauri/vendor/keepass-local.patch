@@ -1949,7 +1949,7 @@ index b6594f71..2601b52a 100644
 +    pub master_key_change_force_once: Option<bool>,
 +
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..2226ba8d 100644
+index 5ef7d761..7519fd5c 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
 @@ -25 +25,260 @@ pub use history::History;
@@ -3352,8 +3352,7 @@ index 5ef7d761..2226ba8d 100644
 +        map
 +    }
 +
-@@ -266,0 +1654,245 @@ impl Database {
-+
+@@ -266,0 +1654,246 @@ impl Database {
 +    /// Duplicate a complete group immediately after its source sibling.
 +    /// Matches PwGroup.Duplicate: fresh group/current/history UUIDs and new
 +    /// current creation/access times, preserving all other metadata and literal
@@ -3514,8 +3513,10 @@ index 5ef7d761..2226ba8d 100644
 +        for entry in copied_entries {
 +            self.entries.insert(entry.id, entry);
 +        }
-+        self.groups.get_mut(&parent).expect("preflighted parent").groups =
-+            siblings.into_iter().collect();
++        self.groups
++            .get_mut(&parent)
++            .expect("preflighted parent")
++            .groups = siblings.into_iter().collect();
 +        self.rebuild_attachment_references();
 +        Ok(DuplicatedGroup {
 +            group: root,
@@ -3598,7 +3599,7 @@ index 5ef7d761..2226ba8d 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1919,991 @@ impl Database {
+@@ -286,0 +1920,991 @@ impl Database {
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(

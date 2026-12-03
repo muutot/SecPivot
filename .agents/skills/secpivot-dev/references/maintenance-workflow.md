@@ -551,6 +551,13 @@ Group-previous-parent253–254 development is separate from frozen240–244 and 
 
 Group-search-menu255–256 remains a later development batch, separate from frozen240–244 and245–252. Root owns bounded helper/page/locales/shared references; layout owns GroupNode/GroupTree/layout documentation; the sole verifier owns later checks, one product build and affected-only continuations. No Root product test/check/build/formatter or TODO closure occurs. Existing profile scope/search engine differences and raw/proxy ownership are recorded in docs/GROUP-SEARCH-MENU.md.
 
+Frozen245–256 stopped at the first keepass provenance-format stage. Its repair
+formats only the already patched db/types/mod.rs with skip_children=true and
+updates only that file's zero-context section and reviewed hash; other package
+bytes and later entry-accessor edits are preserved. Original RED stays immutable
+and the sole verifier owns affected continuation. See src-tauri/vendor/KEEPASS_PATCH.md;
+static whitespace/hash review does not establish product or full-gate acceptance.
+
 > Historical fixed 240–244 behavioral acceptance (2026-12-03) is recorded in
 > docs/GROUP-TRANSFORM-REORDER-240-244-VERIFICATION.md. Its frozen evidence covers
 > 1282 distinct frontend cases, 1498 exercised native cases plus two provider

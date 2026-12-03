@@ -309,3 +309,19 @@ retain the relevant old attachment-removal and tracking logic. Remove this local
 patch only after an upstream version passes the same integrity regressions.
 History restoration of the whole attachment set is a separate application
 contract and must not be inferred from this ownership fix.
+
+## Frozen 245–256 formatting repair (unverified)
+
+The sole full gate for `ec0643cf10038bb9c6b9e222463725e5f451c7bd` stopped at
+`verify:keepass-patch` because `src/db/types/mod.rs` needed formatting. Preserve
+`group-batch-245-256-gate-20261203-v1/verify.log` with SHA-256
+`7d2f3789da38ab9ba4e91959f01300a9d060cda858f322de4d51b6590bfa1e21`.
+Only this patched module is formatted with `--edition 2021 --config
+skip_children=true`: one extra blank line is removed and one chained assignment
+is wrapped. Its non-whitespace bytes are identical. The reviewed file hash
+changes from `594fc0c1eac4ead8d74e0510fbe791a7bbbc88d3328f5b4a9845e1951f3d44fd`
+to `3525de636cfc9d781e748f9211877d1564093268b62089c6e1a3bf019f637bae`.
+Only its zero-context patch section and provenance record change; all other
+59 package files and twelve patch sections retain the frozen bytes. Later
+entry-accessor changes are outside this repair. Product continuation remains
+the sole verifier's responsibility; this repair is not a passing full gate.
