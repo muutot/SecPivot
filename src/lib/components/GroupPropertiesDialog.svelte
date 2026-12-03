@@ -19,6 +19,8 @@
   import Button from "$lib/components/templates/action/Button.svelte";
   import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
   import GroupInheritedTags from "$lib/components/GroupInheritedTags.svelte";
+  import AutoTypeSequenceDialog from "$lib/components/AutoTypeSequenceDialog.svelte";
+  import { isAutoTypeSequenceLiteral, type AutoTypeSequenceEdit } from "$lib/utils/autotype-sequence";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
 
   interface Props {
@@ -30,13 +32,18 @@
     iconsUnavailable?: number;
     iconsError?: string;
     onrequesticons?: () => void;
+    sequences?: readonly string[];
+    sequencesLoading?: boolean;
+    sequencesError?: string;
+    onrequestsequences?: () => void;
     busy?: boolean;
     error?: string;
     onconfirm: (patch: GroupPropertiesPatch) => Promise<void>;
     onclose: () => void;
   }
   let { offer, readOnly = false, initialTab = "general", customIcons = null, iconsLoading = false,
-    iconsUnavailable = 0, iconsError = "", onrequesticons, busy = false, error = "", onconfirm, onclose }: Props = $props();
+    iconsUnavailable = 0, iconsError = "", onrequesticons, sequences = [], sequencesLoading = false,
+    sequencesError = "", onrequestsequences, busy = false, error = "", onconfirm, onclose }: Props = $props();
   const original = untrack(() => offer.group);
   const uuidRepresentations = untrack(() => groupPropertyUuidRepresentations(offer.group.uuid));
   let tab = $state<"general" | "autoType" | "customData" | "inheritedTags">(untrack(() => initialTab));
@@ -55,6 +62,7 @@
   })));
   type PropertyIconPicker = { selection: EntryIconSelection; useDefault: boolean };
   let iconPicker = $state.raw<PropertyIconPicker | null>(null);
+  let sequenceEditor = $state.raw<AutoTypeSequenceEdit | null>(null);
   const fieldId = $props.id();
   const lang = $derived($appSettings.general.language);
   const iconUrl = $derived(input.icon.kind === "custom" ? customIcons?.[input.icon.uuid] : undefined);
@@ -76,12 +84,12 @@
   });
 
   async function accept(): Promise<void> {
-    if (readOnly || busy || iconsLoading || iconPicker || !patch) return;
+    if (readOnly || busy || iconsLoading || iconPicker || sequenceEditor || !patch) return;
     await onconfirm(buildGroupPropertiesPatch(original, input));
   }
 
   function openIconPicker(): void {
-    if (readOnly || busy || iconPicker) return;
+    if (readOnly || busy || iconPicker || sequenceEditor) return;
     iconPicker = {
       selection: input.icon.kind === "default" ? { kind: "builtIn", index: 48 } : { ...input.icon },
       useDefault: input.icon.kind === "default",
@@ -94,37 +102,56 @@
   }
 
   function applyIconPicker(picker: PropertyIconPicker, selection: EntryIconSelection | null): void {
-    if (readOnly || iconPicker !== picker || busy || iconsLoading) return;
+    if (readOnly || iconPicker !== picker || sequenceEditor || busy || iconsLoading) return;
     try { input.icon = copyGroupPropertyIcon(selection ?? { kind: "default" }); }
     catch { return; }
     iconPicker = null;
   }
 
+  function openSequenceEditor(): void {
+    if (readOnly || busy || iconPicker || sequenceEditor) return;
+    sequenceEditor = { mode: input.autoTypeSequenceMode, sequence: input.autoTypeSequence };
+    onrequestsequences?.();
+  }
+
+  function closeSequenceEditor(editor: AutoTypeSequenceEdit): void {
+    if (!busy && sequenceEditor === editor) sequenceEditor = null;
+  }
+
+  function applySequenceEditor(editor: AutoTypeSequenceEdit, edited: AutoTypeSequenceEdit): void {
+    if (readOnly || busy || iconPicker || sequenceEditor !== editor
+      || !["inherit", "override"].includes(edited.mode)
+      || (edited.mode === "override" && !isAutoTypeSequenceLiteral(edited.sequence))) return;
+    input.autoTypeSequenceMode = edited.mode;
+    if (isAutoTypeSequenceLiteral(edited.sequence)) input.autoTypeSequence = edited.sequence;
+    sequenceEditor = null;
+  }
+
   function toggleData(key: string): void {
-    if (busy || iconPicker || !dataAvailable.some((item) => item.key === key)) return;
+    if (busy || iconPicker || sequenceEditor || !dataAvailable.some((item) => item.key === key)) return;
     dataFocus = key;
     dataSelection = selectedDataKeys.has(key) ? dataSelection.filter((value) => value !== key) : [...dataSelection, key];
   }
 
   function selectDataPage(): void {
-    if (busy || iconPicker) return;
+    if (busy || iconPicker || sequenceEditor) return;
     dataSelection = [...new Set([...dataSelection, ...dataRows.map((item) => item.key)])];
   }
 
   function removeData(): void {
-    if (readOnly || busy || iconPicker || !chosenData.length) return;
+    if (readOnly || busy || iconPicker || sequenceEditor || !chosenData.length) return;
     input.customDataRemove = [...new Set([...input.customDataRemove, ...chosenData.map((item) => item.key)])];
     dataSelection = [];
   }
 
   function restoreData(): void {
-    if (readOnly || busy || iconPicker) return;
+    if (readOnly || busy || iconPicker || sequenceEditor) return;
     input.customDataRemove = [];
     dataSelection = [];
   }
 
   function moveDataFocus(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing || busy || iconPicker || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.isComposing || busy || iconPicker || sequenceEditor || event.altKey || event.ctrlKey || event.metaKey) return;
     const source = event.currentTarget as HTMLButtonElement;
     const rows = Array.from(source.parentElement?.querySelectorAll<HTMLButtonElement>(".custom-data-row") ?? []);
     const index = rows.indexOf(source);
@@ -143,13 +170,13 @@
   }
 
   function changeDataPage(change: number): void {
-    if (busy || iconPicker) return;
+    if (busy || iconPicker || sequenceEditor) return;
     dataPage = Math.max(0, Math.min(dataPageCount - 1, currentDataPage + change));
     dataFocus = null;
   }
 
   $effect(() => {
-    if (readOnly) iconPicker = null;
+    if (readOnly) { iconPicker = null; sequenceEditor = null; }
   });
 </script>
 
@@ -157,11 +184,11 @@
   title={t(lang, "groupmeta.title")}
   size="large"
   scrollable
-  closeOnEscape={!busy && !iconPicker}
-  onclose={() => { if (!busy && !iconPicker) onclose(); }}
+  closeOnEscape={!busy && !iconPicker && !sequenceEditor}
+  onclose={() => { if (!busy && !iconPicker && !sequenceEditor) onclose(); }}
 >
   {#snippet icon()}<AppIcon name="sliders" size={18} />{/snippet}
-  <div class="properties-body">
+  <div class="properties-body" inert={!!iconPicker || !!sequenceEditor}>
   {#if readOnly}<p class="settings-note">{t(lang, "groupmeta.readOnly")}</p>{/if}
   <RadioGroup bind:value={tab} disabled={busy} size="compact"
     ariaLabel={t(lang, "groupmeta.section")}
@@ -280,6 +307,13 @@
           multiline rows={2} mono maxlength={65_536} placeholder={"{USERNAME}{TAB}{PASSWORD}{ENTER}"} />
       {/if}
     <p class="settings-note">{t(lang, "groupmeta.sequenceHint")}</p>
+    {#if !readOnly}
+      <div class="property-actions">
+        <Button variant="action" disabled={busy || !!iconPicker || !!sequenceEditor} onclick={openSequenceEditor}>
+          <AppIcon name="edit" size={14} />{t(lang, "sequenceEditor.title")}
+        </Button>
+      </div>
+    {/if}
     </div>
   {:else if tab === "customData"}
     {#if !readOnly}<p class="settings-note">{t(lang, "groupmeta.dataHint")}</p>{/if}
@@ -365,9 +399,9 @@
   {#if error}<p class="settings-note warn" role="alert">{error}</p>{/if}
   </div>
   {#snippet actions()}
-    <Button onclick={onclose} disabled={busy || !!iconPicker}>{t(lang, readOnly ? "common.close" : "common.cancel")}</Button>
+    <Button onclick={onclose} disabled={busy || !!iconPicker || !!sequenceEditor}>{t(lang, readOnly ? "common.close" : "common.cancel")}</Button>
     {#if !readOnly}
-    <Button variant="primary" busy={busy} disabled={busy || iconsLoading || !!iconPicker || !patch} onclick={() => void accept()}>
+    <Button variant="primary" busy={busy} disabled={busy || iconsLoading || !!iconPicker || !!sequenceEditor || !patch} onclick={() => void accept()}>
       {busy ? t(lang, "groupautotype.saving") : t(lang, "common.save")}
     </Button>
     {/if}
@@ -383,6 +417,16 @@
       onclose={() => closeIconPicker(picker)}
       onreset={() => applyIconPicker(picker, null)}
       onconfirm={(selection) => applyIconPicker(picker, selection)} />
+  {/key}
+{/if}
+
+{#if sequenceEditor}
+  {@const editor = sequenceEditor}
+  {#key editor}
+    <AutoTypeSequenceDialog initialMode={editor.mode} initialSequence={editor.sequence}
+      inheritedSequence={original.autoTypeInheritedSequence || "{USERNAME}{TAB}{PASSWORD}{ENTER}"}
+      suggestions={sequences} loading={sequencesLoading} error={sequencesError} {busy}
+      onclose={() => closeSequenceEditor(editor)} onapply={(edited) => applySequenceEditor(editor, edited)} />
   {/key}
 {/if}
 

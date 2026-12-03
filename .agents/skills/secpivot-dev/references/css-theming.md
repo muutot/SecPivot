@@ -1,3 +1,10 @@
+Auto-Type221 theme gate (development, unverified): native group properties add
+one existing action Button/edit glyph in the Auto-Type section. Existing wrapping
+property-actions and full-width sequence fields retain their metrics. The main
+body becomes inert during icon/sequence nesting; the shared nested modal handles
+its own focus/Escape/scrolling. No token or primitive change. Combined appearance
+acceptance is delegated; see docs/AUTO-TYPE-SEQUENCE-EDITOR.md.
+
 Group-properties215 theme gate (development, unverified): inherited tags use the
 existing compact section RadioGroup, General action Button, portaled Select,
 readonly TextField and settings-label/note. Viewer-owned full-width minmax0 fields

@@ -1,3 +1,9 @@
+Auto-Type221 development (unverified): GroupPropertiesDialog owns the nested
+local sequence-editor identity and mode/text application. The page's captured
+GroupPropertiesDraft owns lazy suggestion state and its independent generation.
+Source loss retires all state; the existing native group-property writer remains
+the only Save path. See docs/AUTO-TYPE-SEQUENCE-EDITOR.md; acceptance is delegated.
+
 Auto-Type219 development (unverified): vault/autotype_sequences.rs owns bounded
 literal configuration collection and effective source-group sequence. commands/
 groups.rs owns the caller-bound async read and lib.rs registers it. types/vault.ts,

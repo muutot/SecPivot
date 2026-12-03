@@ -311,6 +311,10 @@
     previewUnavailable: number;
     previewError: string;
     previewRequest: number;
+    sequences: string[] | null;
+    sequencesLoading: boolean;
+    sequencesError: string;
+    sequencesRequest: number;
   }
   let groupPropertiesDraft = $state<GroupPropertiesDraft | null>(null);
   $effect(() => {
@@ -3271,6 +3275,7 @@
       view, epoch: vault.getSessionEpoch(view.sessionId), revision: currentVault.revision,
       uuids: [], uuid, readOnly: currentVault.readOnly, initialTab, offer: null, loading: false, busy: false, error: "", request: 0,
       customIcons: null, previewLoading: false, previewUnavailable: 0, previewError: "", previewRequest: 0,
+      sequences: null, sequencesLoading: false, sequencesError: "", sequencesRequest: 0,
     };
     void loadGroupProperties(groupPropertiesDraft);
   }
@@ -3298,6 +3303,25 @@
       if (admitted()) draft.error = t(settings.general.language, "groupmeta.readFailed");
     } finally {
       if (groupPropertiesDraft === draft && draft.request === request) draft.loading = false;
+    }
+  }
+
+  async function loadGroupSequenceSuggestions(draft: GroupPropertiesDraft): Promise<void> {
+    if (draft.readOnly || draft.busy || draft.sequencesLoading || draft.sequences !== null
+      || !groupPropertiesTargetCurrent(draft)) return;
+    const request = ++draft.sequencesRequest;
+    const admitted = (): boolean => draft.sequencesRequest === request && !draft.readOnly
+      && groupPropertiesTargetCurrent(draft);
+    draft.sequencesLoading = true;
+    draft.sequencesError = "";
+    try {
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.getAutoTypeSequenceSuggestions(draft.uuid, draft.revision, admitted));
+      if (admitted()) draft.sequences = result.sequences;
+    } catch {
+      if (admitted()) draft.sequencesError = t(settings.general.language, "sequenceEditor.readFailed");
+    } finally {
+      if (groupPropertiesDraft === draft && draft.sequencesRequest === request) draft.sequencesLoading = false;
     }
   }
 
@@ -4830,6 +4854,8 @@
         customIcons={draft.customIcons} iconsLoading={draft.previewLoading}
         iconsUnavailable={draft.previewUnavailable} iconsError={draft.previewError}
         onrequesticons={() => void loadGroupPropertyIconPreviews(draft)}
+        sequences={draft.sequences ?? []} sequencesLoading={draft.sequencesLoading} sequencesError={draft.sequencesError}
+        onrequestsequences={() => void loadGroupSequenceSuggestions(draft)}
         onclose={() => closeGroupProperties(draft)}
         onconfirm={(patch) => saveGroupProperties(draft, offer, patch)} />
     {:else}

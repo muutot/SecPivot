@@ -1,3 +1,11 @@
+Auto-Type221 development (unverified): GroupPropertiesDialog's nested editor
+captures the local mode/text and applies only to that same writable owner. The
+page owns lazy suggestions with a separate request and view/epoch/revision/source
+guards; errors do not block local editing. Main Save/Close/mutation handlers
+refuse while nested editing, with the main body inert. Group save remains one
+existing patch/candidate. See docs/AUTO-TYPE-SEQUENCE-EDITOR.md; acceptance is
+delegated with210–222 at the final assembled ref.
+
 Auto-Type219 development (unverified): get_auto_type_sequence_suggestions uses
 sessionId/groupUuid/expectedRevision and the existing caller-owned worker/source
 queue. AutoTypeSequenceSuggestions contains revision/groupUuid/groupSequence/
