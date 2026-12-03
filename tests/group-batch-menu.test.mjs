@@ -25,8 +25,12 @@ function functions(component, names) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
 }
-const nodeCode = functions("GroupNode", ["canOpenGroupSearch", "handleMenuAction"]);
-const rootCode = functions("GroupTree", ["canOpenRootSearch", "rootMenuAction"]);
+const nodeCode = functions("GroupNode", [
+  "canOpenGroupSearch",
+  "canOpenGroupExport",
+  "handleMenuAction",
+]);
+const rootCode = functions("GroupTree", ["canOpenRootSearch", "canOpenRootExport", "rootMenuAction"]);
 function fixture(kind) {
   const root = { uuid: "root", name: "root", parentUuid: null, children: [], entries: [] },
     group = { uuid: "invoked", name: "invoked", parentUuid: "root", children: [], entries: [] };
@@ -51,6 +55,7 @@ function fixture(kind) {
     inRecycleBin: false,
     sessionId: "synthetic",
     searchContext: context,
+    exportSourceRoot: root,
     reorderContext: reorder.buildGroupReorderContext(root),
     expansionContext: expansion.buildGroupExpansionContext(root),
     menuOwner: {},
@@ -58,6 +63,9 @@ function fixture(kind) {
     calls: [],
     canOpenGroupProperty: () => false,
     canOpenGroupExpansion: () => false,
+    onexport: undefined,
+    isTauriRuntime: () => true,
+    isMobile: () => false,
     resolveGroupSearchAction: search.resolveGroupSearchAction,
     resolveGroupExpansionAction: expansion.resolveGroupExpansionAction,
     resolveGroupReorderAction: reorder.resolveGroupReorderAction,
@@ -76,6 +84,7 @@ function fixture(kind) {
     expansionSourceRoot: root,
     searchContext: context,
     searchSourceRoot: root,
+    exportSourceRoot: root,
   };
   c.rootMenu = {
     root,
@@ -86,6 +95,7 @@ function fixture(kind) {
     expansionSourceRoot: root,
     searchContext: context,
     searchSourceRoot: root,
+    exportSourceRoot: root,
   };
   c.closeMenu = () => {
     c.menu = null;
@@ -166,6 +176,7 @@ test("complete dispatch rejects source replacement and ownership loss before rea
       "search",
       "expansion",
       "reorder",
+      "export-source",
       "readonly",
       "session",
       "none",
@@ -181,6 +192,10 @@ test("complete dispatch rejects source replacement and ownership loss before rea
       if (change === "search") c.searchContext = { ...c.searchContext };
       if (change === "expansion") c.expansionContext = { ...c.expansionContext };
       if (change === "reorder") c.reorderContext = { ...c.reorderContext };
+      if (change === "export-source") {
+        if (kind === "root") c.rootMenu.exportSourceRoot = { ...c.root };
+        else c.exportSourceRoot = { ...c.root };
+      }
       if (change === "readonly") c.readOnly = false;
       if (change === "session") c.sessionId = "other";
       f.dispatch(f.id);

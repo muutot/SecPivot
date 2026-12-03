@@ -98,7 +98,14 @@ async function fixture(file, name, agent = "Android") {
   const source = await readFile(new URL(`../src/${file}`, import.meta.url), "utf8");
   const names =
     name === "handleExportXml"
-      ? [name, "xmlExportCurrent", "closeXmlExport", "confirmXmlExport", "performExportXml"]
+      ? [
+          name,
+          "groupExportSourceCurrent",
+          "xmlExportCurrent",
+          "closeXmlExport",
+          "confirmXmlExport",
+          "performExportXml",
+        ]
       : [name];
   const bodies = names.map((handler) => {
     const match = source.match(new RegExp(`^  (?:async )?function ${handler}\\([^]*?^  \\}`, "m"));
@@ -137,7 +144,8 @@ async function fixture(file, name, agent = "Android") {
     browseGroup: null,
     selection: { selectedUuids: [] },
     treeIndex: { groupByUuid: new Map(), entryByUuid: new Map() },
-    currentVault: { fileName: "synthetic.kdbx" },
+    currentVault: { fileName: "synthetic.kdbx", root: vault.get().root },
+    currentVaultSessionId: "owner",
     settings: { general: { language: "en" } },
     window: { confirm: () => true },
     t: (_lang, key) => key,
@@ -166,6 +174,10 @@ async function fixture(file, name, agent = "Android") {
   return { context, sessionView, detailView, dialogView, notices };
 }
 
+function runExport(context, name) {
+  return name === "handleExportXml" ? context.run() : context.run("synthetic.bin");
+}
+
 for (const [file, name, command, mime] of cases) {
   test(`${name} uses SAF and writes only the captured session and selected URI`, async () => {
     const { context, notices } = await fixture(file, name);
@@ -175,7 +187,7 @@ for (const [file, name, command, mime] of cases) {
         : call === "plugin:dialog|save"
           ? "synthetic-export.bin"
           : null;
-    await context.run("synthetic.bin");
+    await runExport(context, name);
     assert.equal(calls[0].command, "plugin:saf|create_document");
     assert.ok(calls[0].args.mimeTypes.includes(mime));
     const write = calls.find((call) => call.command === command);
@@ -193,7 +205,7 @@ for (const [file, name, command, mime] of cases) {
       new Promise((resolve) => {
         release = resolve;
       });
-    const pending = context.run("synthetic.bin");
+    const pending = runExport(context, name);
     sessionView.activate("other");
     sessionView.activate("owner");
     detailView.activate("other");
@@ -215,7 +227,7 @@ for (const [file, name, command, mime] of cases) {
   test(`${name} treats user cancellation as no export`, async () => {
     const { context, notices } = await fixture(file, name);
     respond = async () => null;
-    await context.run("synthetic.bin");
+    await runExport(context, name);
     assert.equal(calls.length, 1);
     assert.equal(notices.length, 0);
     assert.equal(context.emergencyExportOpen, true);
@@ -225,7 +237,7 @@ for (const [file, name, command, mime] of cases) {
   test(`${name} keeps the desktop save dialog and selected path`, async () => {
     const { context } = await fixture(file, name, "Windows");
     respond = async (call) => (call === "plugin:dialog|save" ? "synthetic-export.bin" : null);
-    await context.run("synthetic.bin");
+    await runExport(context, name);
     if (name === "handleExportXml") {
       assert.equal(calls.length, 0, "XML scope selection must precede the desktop picker");
       assert.ok(context.xmlExportDraft);
@@ -240,6 +252,19 @@ for (const [file, name, command, mime] of cases) {
     assert.equal(write.args.path ?? write.args.dest, "synthetic-export.bin");
   });
 }
+
+test("XML refuses event-shaped arguments before opening a scope or picker", async () => {
+  for (const agent of ["Android", "Windows"]) {
+    const { context, notices } = await fixture(cases[1][0], cases[1][1], agent);
+    respond = async () => {
+      throw new Error("event must not invoke");
+    };
+    await context.run({ type: "click", currentTarget: null, target: null });
+    assert.equal(calls.length, 0);
+    assert.equal(context.xmlExportDraft, null);
+    assert.equal(notices.length, 0);
+  }
+});
 
 test("CSV and XML refusal never opens a chooser or resolves secrets", async () => {
   for (const [file, name] of cases.slice(0, 2)) {

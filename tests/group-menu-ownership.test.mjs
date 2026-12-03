@@ -38,6 +38,7 @@ function fixture() {
           "cancelRootPress",
           "rootMenuAction",
           "canOpenRootSearch",
+          "canOpenRootExport",
           "applySubtreeExpansion",
         ]
       : [
@@ -52,6 +53,7 @@ function fixture() {
           "canOpenGroupProperty",
           "canOpenGroupExpansion",
           "canOpenGroupSearch",
+          "canOpenGroupExport",
         ];
     const functions = names.map((name) => {
       const node = ast.statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === name);
@@ -113,8 +115,10 @@ function fixture() {
       reorderContext: root ? null : reorder.buildGroupReorderContext(nodeRoot),
       expansionContext: root ? null : expansion.buildGroupExpansionContext(nodeRoot),
       searchContext: root ? null : groupSearch.buildGroupSearchContext(nodeRoot, [], "en", true),
+      exportSourceRoot: root ? null : nodeRoot,
       searchProfiles: [],
       isTauriRuntime: () => true,
+      isMobile: () => false,
       sessionId: "session-a",
       readOnly: false,
       allowReadOnlyProperties: false,
@@ -147,6 +151,7 @@ function fixture() {
       onsort: undefined,
       onsearch: undefined,
       onexpand: undefined,
+      onexport: undefined,
       $effect: (callback) => guards.push(callback),
       onDestroy: (callback) => cleanup.push(callback),
       setTimeout: (callback) => {
@@ -175,6 +180,7 @@ function fixture() {
           "rootExpansionMenuItems",
           "rootSortMenuItems",
           "rootSearchMenuItems",
+          "rootExportMenuItems",
           "rootMenuItems",
           "canOpenRootMenu",
         ]
@@ -185,6 +191,7 @@ function fixture() {
           "canExpandSubtree",
           "expansionMenuItems",
           "searchMenuItems",
+          "exportMenuItems",
           "menuItems",
           "displayedMenuItems",
         ];
@@ -314,7 +321,7 @@ test("dispatch refuses same-UUID source replacement, session replacement and rea
   for (const kind of ["root", "node"])
     for (const change of kind === "root"
       ? ["source", "session", "readonly"]
-      : ["source", "readonly"]) {
+      : ["source", "readonly", "export-root"]) {
       const f = fixture(),
         c = f.component(kind);
       c.open();
@@ -322,6 +329,7 @@ test("dispatch refuses same-UUID source replacement, session replacement and rea
         c.context[kind === "root" ? "root" : "group"] = { uuid: "same", children: [], entries: [] };
       if (change === "session") c.context.sessionId = "session-b";
       if (change === "readonly") c.context.readOnly = true;
+      if (change === "export-root") c.context.exportSourceRoot = { ...c.context.exportSourceRoot };
       c.action("meta");
       assert.deepEqual(c.actions, [], `${kind}/${change}`);
       assert.equal(c.context.peek(), null);
@@ -371,6 +379,7 @@ test("captured holds retire on source, owner, session, readonly, rename, disconn
           "source",
           "reorder-context",
           "reorder-root",
+          "export-root",
           "owner",
           "readonly",
           "rename",
@@ -385,6 +394,7 @@ test("captured holds retire on source, owner, session, readonly, rename, disconn
       if (change === "reorder-context")
         c.context.reorderContext = reorder.buildGroupReorderContext(c.context.root);
       if (change === "reorder-root") c.context.reorderContext.root = { ...c.context.root };
+      if (change === "export-root") c.context.exportSourceRoot = { ...c.context.exportSourceRoot };
       if (change === "owner") f.shared.openContextMenu("foreign");
       if (change === "session") c.context.sessionId = "session-b";
       if (change === "readonly") c.context.readOnly = true;

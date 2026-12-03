@@ -510,6 +510,8 @@ test("page capture shortcuts respect menus owned by recursive group components",
         "entryTagDraft",
         "pendingEntryTagTarget",
         "pendingEntryQuickEditTarget",
+        "pendingEntryPreviousParentTarget",
+        "entryMoveGroupDraft",
         "entryColorDraft",
         "entryIconDraft",
         "entryMenu",
@@ -571,6 +573,8 @@ test("page capture shortcuts respect menus owned by recursive group components",
     "groupPropertiesDraft",
     "groupDuplicationDraft",
     "customIconDraft",
+    "pendingEntryPreviousParentTarget",
+    "entryMoveGroupDraft",
   ]) {
     context[key] = { id: Symbol("synthetic-owner"), busy: false };
     if (key === "groupIconDraft") context.groupIconDialogUuid = "synthetic";

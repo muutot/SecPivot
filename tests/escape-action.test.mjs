@@ -59,6 +59,8 @@ const surfaces = [
   "entryTagDraft",
   "pendingEntryTagTarget",
   "pendingEntryQuickEditTarget",
+  "pendingEntryPreviousParentTarget",
+  "entryMoveGroupDraft",
   "entryColorDraft",
   "entryIconDraft",
   "entryMenu",
