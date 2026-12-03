@@ -43,3 +43,43 @@ TAN/bin/readonly/root/current-only behavior, identity limits, source/caller ABA,
 complete command/service/Page, browser demo agreement, actual theme/narrow/
 keyboard menu scenes and one assembled build at the next combined milestone.
 No broad TODO is checked and previous RED evidence stays retained.
+
+## Frontend integration (275 development)
+
+`expiry-find.ts` owns the typed literal range catalog, strict action decoder,
+complete snapshot membership/duplicate/sparse result refusal and a browser-only
+calendar demo. Native `vault.findExpiry(range,revision,requestId,whenCurrent?)`
+captures exact raw publication/root, active epoch/topology and revision before
+IPC, then repeats every guard before returning a freshly copied complete ID
+list. It supports read-only sessions and never publishes a database snapshot.
+No settings flush is needed because this query consumes no application setting.
+Both date paths bound years to the official 1–9999 domain. Browser local-time
+ambiguity handling follows JavaScript Date and does not prove native/.NET parity.
+
+Page captures source/view/epoch/revision and the existing filter/browse owners
+when the toolbar opens. A closure retains raw filter identity across the menu
+Svelte-proxy boundary. After close it reauthorizes exactly one enabled Search
+ancestor, expiry submenu and fixed direct leaf, before clearing keyword/advanced/
+tag filters and selection and opening the whole-database result view. Its raw
+owner has only source fields, range/request ID and locally reactive status; it
+does not retain a linked chain of previous views. In-flight results remain empty
+and `EntryTable.searchPending` plus the existing toolbar filter label explain
+the state. Failure shows the localized retry message; choosing a range retries.
+The existing list filter consumes exclusive current IDs in database traversal
+order; saved column sorting still applies. No secret is read by the filter.
+
+Clear, typed quick search, advanced/tag queries, explicit tree selection, source
+publication/revision, busy/reload/close, session view/epoch changes and disposal
+retire the expiry owner. Effect cleanup cancels its exact native request,
+including explicit clears and newer queries. Stale IDs match no entries before
+retirement effects run. The bounded date result is captured at invocation and
+does not refresh from a timer. Ctrl+G/Locate in tree retains this explicit global
+result view while revealing the selected parent. Result focus repeats generation/
+source/filter/browse/selection/surface guards after tick; later navigation or
+selection keeps its own focus.
+
+The existing toolbar indicator and clear button are reused; Page style bytes
+are unchanged and no extra settings card or dialog is introduced. Layout276
+adds the fixed compact submenu separately. Static source/whitespace/identity
+review is not runtime acceptance; the next combined verifier owns actual
+components, raw/proxy/late-response/cancellation and native/official boundaries.

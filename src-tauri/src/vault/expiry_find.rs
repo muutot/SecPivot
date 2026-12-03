@@ -2,7 +2,7 @@
 use super::helpers::group_searching_enabled;
 use super::quick_find::Budget;
 use super::{NativeAdvancedSearchResult, VaultSession, FIELD_TITLE};
-use chrono::{DateTime, Duration as DateDuration, Local, Months, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration as DateDuration, Local, Months, NaiveDateTime, TimeZone, Utc};
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
@@ -43,6 +43,9 @@ impl ExpiryFindWindow {
         now: DateTime<Utc>,
         end_of_local_day: &dyn Fn(DateTime<Utc>) -> Option<NaiveDateTime>,
     ) -> Result<Self, String> {
+        if !(1..=9999).contains(&now.year()) {
+            return Err("EXPIRY_FIND_TIME_UNAVAILABLE".into());
+        }
         let target = match range {
             ExpiryFindRange::Expired | ExpiryFindRange::Future => None,
             ExpiryFindRange::Month1 => Some(now.checked_add_months(Months::new(1))),
@@ -61,7 +64,10 @@ impl ExpiryFindWindow {
         };
         let limit = match target {
             Some(target) => Some(
-                target.and_then(end_of_local_day).ok_or("EXPIRY_FIND_TIME_UNAVAILABLE")?,
+                target.filter(|time| (1..=9999).contains(&time.year()))
+                    .and_then(end_of_local_day)
+                    .filter(|time| (1..=9999).contains(&time.year()))
+                    .ok_or("EXPIRY_FIND_TIME_UNAVAILABLE")?,
             ),
             None => None,
         };

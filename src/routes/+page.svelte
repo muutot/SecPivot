@@ -63,6 +63,7 @@
     type EntryMoveGroupChoice,
   } from "$lib/utils/entry-move-group";
   import { planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
+  import { EXPIRY_FIND_ACTIONS, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
@@ -261,6 +262,28 @@
     view: SessionViewToken;
     epoch: symbol | undefined;
   } | null>(null);
+  type ExpiryFindSource = {
+    view: SessionViewToken;
+    epoch: symbol | undefined;
+    revision: number;
+    root: VaultGroup;
+    sourceCurrent: () => boolean;
+  };
+  type ExpiryFindView = ExpiryFindSource & {
+    range: ExpiryFindRange;
+    requestId: string;
+    status: { ids: Set<string>; pending: boolean; error: boolean };
+  };
+  type ExpiryFindTarget = ExpiryFindSource & {
+    /** Capture raw filter owners in a closure across the menu proxy boundary. */
+    filterCurrent: () => boolean;
+  };
+  let expiryView = $state.raw<ExpiryFindView | null>(null);
+  let expiryFindDisposed = false;
+  onDestroy(() => {
+    expiryFindDisposed = true;
+    expiryView = null;
+  });
   type AdvancedSearchDraft = {
     view: SessionViewToken;
     epoch: symbol | undefined;
@@ -745,6 +768,7 @@
         search = "";
         advancedQuery = null;
         tagView = null;
+        expiryView = null;
         selectedGroup = null;
         browseGroup = null;
         editor.reset();
@@ -783,6 +807,7 @@
       search = "";
       advancedQuery = null;
       tagView = null;
+      expiryView = null;
       selectedGroup = null;
       browseGroup = null;
       revealGroupUuid = null;
@@ -981,7 +1006,21 @@
     ),
   );
   $effect(() => {
-    if (tagView && !tagViewCurrent) tagView = null;
+    if (tagView && !tagViewCurrent) {
+      tagView = null;
+      expiryView = null;
+    }
+  });
+
+  const expiryViewCurrent = $derived(
+    !!expiryView && expirySourceCurrent(expiryView) && !search.trim() && !advancedQuery && !tagView,
+  );
+  $effect(() => {
+    const owner = expiryView;
+    if (owner && !expiryViewCurrent) expiryView = null;
+    return () => {
+      if (owner) void vault.cancelAdvancedSearch(owner.requestId).catch(() => undefined);
+    };
   });
 
   const reportEntries = $derived.by(() => {
@@ -1013,7 +1052,7 @@
 
   const selectedSubtree = $derived.by((): VaultGroup[] => {
     if (!currentVault) return [];
-    if (tagView !== null) return allGroups;
+    if (tagView !== null || expiryView !== null) return allGroups;
     if (browseGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
     const group = treeIndex?.groupByUuid.get(browseGroup);
     if (!group) return allGroups;
@@ -1191,6 +1230,8 @@
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
+    expiryEntryIds: () => expiryView === null ? null
+      : expiryViewCurrent ? expiryView.status.ids : emptyQuickFindIds,
     tagEntryIds: () =>
       tagView === null
         ? null
@@ -2823,6 +2864,7 @@
         "clear-search": () => {
           search = "";
           tagView = null;
+          expiryView = null;
         },
         "locate-in-tree": locateSelectedInTree,
       })
@@ -3633,6 +3675,7 @@
       selectedGroup = result.uuid;
       browseGroup = result.uuid;
       tagView = null;
+      expiryView = null;
       revealGroupUuid = null;
       await tick();
       if (
@@ -4236,6 +4279,7 @@
       selectedGroup = move.uuid;
       browseGroup = move.uuid;
       tagView = null;
+      expiryView = null;
       // Force a fresh reveal even when the selected group was already revealed.
       revealGroupUuid = null;
       await tick();
@@ -4593,6 +4637,7 @@
     y: number;
     orderTarget: EntryDatabaseOrderTarget | null;
     locateTarget: EntryParentNavigationTarget | null;
+    expiryTarget: ExpiryFindTarget | null;
   } | null>(null);
 
   function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint): void {
@@ -4653,6 +4698,7 @@
       x: rect.left,
       y: rect.bottom + 4,
       locateTarget: captureEntryParentNavigation(),
+      expiryTarget: captureExpiryFindTarget(),
       orderTarget: view && root ? {
         view,
         epoch: vault.getSessionEpoch(view.sessionId),
@@ -4721,6 +4767,8 @@
       nativeSearchAvailable: isTauriRuntime(),
       canSearchSelectedGroup: Boolean(selectedGroup && treeIndex?.groupByUuid.has(selectedGroup)),
       canLocateEntryParent: entryParentNavigationCurrent(toolbarMenu?.locateTarget ?? null),
+      canFindExpiry: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
+      selectedExpiryRange: expiryViewCurrent ? expiryView?.range ?? null : null,
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
@@ -5061,6 +5109,7 @@
     search = "";
     advancedQuery = null;
     tagView = null;
+    expiryView = null;
     return true;
   }
 
@@ -5091,6 +5140,7 @@
     search = "";
     advancedQuery = copySearchProfileQuery(query);
     tagView = null;
+    expiryView = null;
     return true;
   }
 
@@ -5162,6 +5212,7 @@
       search = "";
       advancedQuery = null;
       tagView = null;
+      expiryView = null;
     } else if (id.startsWith("search-tag:")) {
       const selected = findTagViewAction(tagViewIndex, id);
       const view = sessionView.capture();
@@ -5211,6 +5262,85 @@
     return true;
   }
 
+  function expirySourceCurrent(owner: ExpiryFindSource): boolean {
+    return !expiryFindDisposed && sessionView.isCurrent(owner.view)
+      && currentVaultSessionId === owner.view.sessionId
+      && vault.getSessionEpoch(owner.view.sessionId) === owner.epoch
+      && currentVault?.revision === owner.revision && currentVault?.root === owner.root
+      && owner.sourceCurrent() && !busy && !$fileReloadApplying
+      && !isFileReloadBlocked() && !isVaultClosePending();
+  }
+
+  function captureExpiryFindTarget(): ExpiryFindTarget | null {
+    const view = sessionView.capture();
+    const source = vault.get();
+    const root = currentVault?.root;
+    const revision = currentVault?.revision;
+    if (!view || !source || !root || revision === undefined
+      || !Number.isSafeInteger(revision) || revision < 0 || !entryPreviousParentContext) return null;
+    const query = search;
+    const advanced = advancedQuery;
+    const tag = tagView;
+    const browse = browseGroup;
+    const group = selectedGroup;
+    const expiryOwner = expiryView;
+    return { view, epoch: vault.getSessionEpoch(view.sessionId), revision, root,
+      sourceCurrent: () => vault.get() === source && currentVault?.root === root,
+      filterCurrent: () => search === query && advancedQuery === advanced
+        && tagView === tag && browseGroup === browse && selectedGroup === group
+        && expiryView === expiryOwner,
+    };
+  }
+
+  function expiryFindTargetCurrent(target: ExpiryFindTarget | null): boolean {
+    return !!target && expirySourceCurrent(target) && target.filterCurrent();
+  }
+
+  async function applyExpiryFind(range: ExpiryFindRange, target: ExpiryFindTarget): Promise<void> {
+    if (!expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
+    search = "";
+    advancedQuery = null;
+    tagView = null;
+    expiryView = null;
+    browseGroup = null;
+    selectedGroup = null;
+    selection.selectedEntry = null;
+    selection.selectedUuids = new Set();
+    selection.selectionAnchor = null;
+    const status = $state({ ids: new Set<string>(), pending: true, error: false });
+    const owner: ExpiryFindView = {
+      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
+      sourceCurrent: target.sourceCurrent, range, requestId: crypto.randomUUID(), status,
+    };
+    expiryView = owner;
+    const generation = ++searchFocusGeneration;
+    const current = (): boolean => expiryView === owner && expirySourceCurrent(owner)
+      && !search.trim() && !advancedQuery && !tagView;
+    try {
+      const result = isTauriRuntime()
+        ? await vault.callInSession(owner.view.sessionId, () =>
+          vault.findExpiry(range, owner.revision, owner.requestId, current))
+        : null;
+      if (!current()) return;
+      const ids = result ? copyExpiryFindIds(owner.root, result, owner.revision, entryPreviousParentContext)
+        : browserExpiryFindIds(owner.root, range);
+      if (!ids) throw new Error("EXPIRY_FIND_UNAVAILABLE");
+      owner.status.ids = ids;
+      owner.status.pending = false;
+      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
+        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
+        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      await tick();
+      if (focusCurrent()) resultTable?.focusResults(focusCurrent);
+    } catch {
+      if (!current()) return;
+      owner.status.ids = new Set();
+      owner.status.pending = false;
+      owner.status.error = true;
+      flash(t(settings.general.language, "expiryFind.failed"), "error");
+    }
+  }
+
   function entryDatabaseOrderTargetCurrent(target: EntryDatabaseOrderTarget | null): boolean {
     return !entryDatabaseOrderDisposed && !!target && sessionView.isCurrent(target.view)
       && vault.getSessionEpoch(target.view.sessionId) === target.epoch
@@ -5223,7 +5353,25 @@
     id: string,
     orderTarget?: EntryDatabaseOrderTarget | null,
     locateTarget?: EntryParentNavigationTarget | null,
+    expiryTarget?: ExpiryFindTarget | null,
   ): void {
+    if (id.startsWith("find-expiry-")) {
+      const range = resolveExpiryFindAction(id);
+      if (!range || !expiryTarget || !expiryFindTargetCurrent(expiryTarget)
+        || isCommandSurfaceOpen()) return;
+      const searches = buildToolbarMenuItems({
+        detailVisible: layout.detailVisible, busy, locale: settings.general.language,
+        canSearch: !!currentVault && !$fileReloadApplying && !isVaultClosePending(),
+        canFindExpiry: expiryFindTargetCurrent(expiryTarget),
+      }).filter((item) => item.id === "search");
+      if (searches.length !== 1 || searches[0].disabled) return;
+      const ranges = searches[0].children?.filter((item) => item.id === "search-expiry") ?? [];
+      if (ranges.length !== 1 || ranges[0].disabled) return;
+      const leaves = ranges[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      void applyExpiryFind(range, expiryTarget);
+      return;
+    }
     if (id === "locate-entry-parent") {
       if (!locateTarget || !entryParentNavigationCurrent(locateTarget)
         || isCommandSurfaceOpen()) return;
@@ -5357,7 +5505,10 @@
         showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
         toolbarMenuOpen={toolbarMenu !== null}
         advancedFilterActive={advancedQuery !== null}
-        tagFilterLabel={tagViewCurrent && tagView
+        tagFilterLabel={expiryViewCurrent && expiryView
+          ? t(settings.general.language, expiryView.status.pending ? "expiryFind.pending"
+            : EXPIRY_FIND_ACTIONS.find((action) => action.id === expiryView?.range)!.label)
+          : tagViewCurrent && tagView
           ? t(settings.general.language, "search.tagView", { name: tagView.name })
           : null}
         ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
@@ -5369,6 +5520,7 @@
         onclearsearch={() => {
           search = "";
           tagView = null;
+          expiryView = null;
         }}
         onadvancedsearch={() => openAdvancedSearch()}
         ontoggledetail={() =>
@@ -5387,6 +5539,7 @@
         onsearchinput={() => {
           searchFocusGeneration++;
           tagView = null;
+          expiryView = null;
         }}
         bind:this={toolbarEl}
       />
@@ -5434,6 +5587,7 @@
                 selectedGroup = uuid;
                 browseGroup = uuid;
                 tagView = null;
+                expiryView = null;
                 selection.selectedEntry = null;
                 selection.selectedUuids = new Set();
                 selection.selectionAnchor = null;
@@ -5480,8 +5634,9 @@
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
-            searchActive={Boolean(search || advancedQuery || tagView)}
-            searchPending={quickFindState.pending || nativeAdvancedState.pending}
+            searchActive={Boolean(search || advancedQuery || tagView || expiryView)}
+            searchPending={quickFindState.pending || nativeAdvancedState.pending
+              || Boolean(expiryViewCurrent && expiryView?.status.pending)}
             mobileColumns={settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
             zebra={settings.general.alternatingRowColors}
@@ -6196,7 +6351,7 @@
       const menu = toolbarMenu;
       toolbarMenu = null;
       closeContextMenu("page");
-      handleToolbarMenuAction(id, menu?.orderTarget, menu?.locateTarget);
+      handleToolbarMenuAction(id, menu?.orderTarget, menu?.locateTarget, menu?.expiryTarget);
     }}
   />
 {/if}

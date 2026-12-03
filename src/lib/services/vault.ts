@@ -1,4 +1,5 @@
 import { writable, get } from "svelte/store";
+import { copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
 import { invoke } from "@tauri-apps/api/core";
 import {
   isAndroid,
@@ -176,6 +177,7 @@ interface VaultStore {
     revision: number,
     requestId: string,
   ) => Promise<NativeAdvancedSearchResult>;
+  findExpiry: (range: ExpiryFindRange, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<NativeAdvancedSearchResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -1260,6 +1262,32 @@ export const vault: VaultStore = {
     if (currentSessionEpoch(sessionId) !== epoch || result.revision !== revision)
       throw new Error("ADVANCED_SEARCH_STALE");
     return result;
+  },
+  async findExpiry(range, revision, requestId, whenCurrent): Promise<NativeAdvancedSearchResult> {
+    if (!isTauriRuntime() || resolveExpiryFindAction(`find-expiry-${range}`) !== range
+      || !Number.isSafeInteger(revision) || revision < 0
+      || typeof requestId !== "string"
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
+      throw new Error("EXPIRY_FIND_UNAVAILABLE");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const root = original?.root;
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology && activeSessionId === sessionId
+      && get(state) === original && original?.root === root && original?.revision === revision
+      && (!whenCurrent || whenCurrent());
+    if (!original || !root || !admitted()) throw new Error("EXPIRY_FIND_STALE");
+    const context = buildEntryPreviousParentContext(root);
+    if (!context) throw new Error("EXPIRY_FIND_UNAVAILABLE");
+    const result = await backendInvoke<NativeAdvancedSearchResult>("find_expiry_entries", {
+      sessionId, range, revision, requestId,
+    });
+    if (!admitted()) throw new Error("EXPIRY_FIND_STALE");
+    const ids = copyExpiryFindIds(root, result, revision, context);
+    if (!ids) throw new Error("EXPIRY_FIND_UNAVAILABLE");
+    return { revision, entryIds: [...ids] };
   },
   async cancelAdvancedSearch(requestId): Promise<void> {
     if (isTauriRuntime()) await backendInvoke("cancel_advanced_search", { requestId });

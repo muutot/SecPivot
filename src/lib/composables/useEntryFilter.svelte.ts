@@ -27,6 +27,8 @@ export type EntryFilterOptions = {
   advancedQuery: () => AdvancedSearchQuery | null;
   /** Explicit tag view is exclusive; null is inactive and an empty set matches none. */
   tagEntryIds?: () => ReadonlySet<string> | null;
+  /** Explicit fixed expiry view is exclusive and already respects searching policy. */
+  expiryEntryIds?: () => ReadonlySet<string> | null;
   /** Applies only to nonempty quick search, never ordinary/advanced browsing. */
   quickFindExcludeExpired?: () => boolean;
   /** Native Quick Find only supplies IDs; null selects the public demo filter. */
@@ -57,6 +59,12 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
   const filteredEntries = $derived.by((): { entry: VaultEntry }[] => {
     const snapshot = options.currentVault();
     if (!snapshot) return [];
+    const expiryIds = options.expiryEntryIds?.() ?? null;
+    if (expiryIds !== null) {
+      return options.selectedSubtree().flatMap((group) =>
+        group.entries.filter((entry) => expiryIds.has(entry.uuid)).map((entry) => ({ entry })),
+      );
+    }
     const tagIds = options.tagEntryIds?.() ?? null;
     if (tagIds !== null) {
       // KeePass's explicit tag view includes disabled-search and recycle-bin
