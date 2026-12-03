@@ -3880,7 +3880,7 @@
       );
       // The page wraps store values in Svelte state proxies; compare the raw
       // publication at the store boundary and retain the page's own root proxy.
-      const published = get(vault.state);
+      const published = vault.get();
       const publishedRoot = currentVault?.root;
       if (result.changed !== 1 || request !== groupReorderRequest
         || !sessionView.isCurrent(view) || currentVaultEpoch !== epoch
@@ -3889,7 +3889,7 @@
       revealGroupUuid = null;
       await tick();
       if (request === groupReorderRequest && sessionView.isCurrent(view)
-        && currentVaultEpoch === epoch && get(vault.state) === published
+        && currentVaultEpoch === epoch && vault.get() === published
         && currentVault?.root === publishedRoot
         && selectedGroup === uuid && browseGroup === uuid) revealGroupUuid = uuid;
     } catch (e) {

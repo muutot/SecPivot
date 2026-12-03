@@ -20,6 +20,8 @@ Group-rearrange243 UI contract (development, unverified): optional GroupTree/Gro
 
 Group-rearrange242 development (unverified): GroupReorder is exactly top/up/down/bottom. Native reorder_group({sessionId,uuid,movement,expectedRevision,token})->EntryQuickEditResult uses the existing quick-edit lifetime offer and group/icon origin queue; frontend validates0/1 change and exact native revision. No config/schema/vendor change. See docs/GROUP-REARRANGE.md.
 
+Group publication accessor contract: `VaultStore.get()` returns the raw `VaultState | null` publication; the service's writable `state` remains module-private. Page completion compares `vault.get()` with the service result and separately retains the page's Svelte root proxy across `tick()`. Neither `vault.state` nor a raw/proxy cross-comparison is valid. The bounded 240–244 repair and its pending unified continuation are recorded in docs/GROUP-REARRANGE-ACCESSOR-REPAIR.md.
+
 Bounded group/Auto-Type 210–230 composite acceptance is complete; see
 `docs/GROUP-AUTOTYPE-VERIFICATION.md` for exact frozen sources, retained failures
 and supporting-byte reuse. The sole full verify stays RED and the only product
