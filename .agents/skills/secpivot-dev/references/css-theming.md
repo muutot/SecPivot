@@ -1,3 +1,5 @@
+Select-navigation238 theme/layout gate (development, unverified): shared Select preserves its existing chrome/tokens/metrics and adds only option flex-shrink0, retaining28px targets in long capped lists. Keyboard reveal changes only portal scrollTop, keeping modal/settings scroll stable. See docs/SELECT-KEYBOARD-NAVIGATION.md; rendered acceptance is delegated.
+
 Sequence-layout237 development (unverified) supersedes the225/230/233 dedicated full-width preview/action-row arrangement. Shared guide now uses shrinking modifier/count and preview/Insert rows, timed1:2:auto tracks, complete full-width notes and480px DOM-order stacking. Existing theme/control metrics remain. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
 
 Auto-Type233 theme gate (development, unverified): conditional custom-field insertion reuses existing category/token Select, full-row readonly TextField and one settings-note. It adds no CSS, theme token or metric;480px stacking/ModalShell scroll/footer remain. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md; visual acceptance is delegated.

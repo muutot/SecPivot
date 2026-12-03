@@ -1,3 +1,5 @@
+Select-navigation238 development (unverified): Select.svelte owns transient prefix/focus-request state and portal-only scrolling. No new module, store, route or native IPC. Menu keyboard ownership stays in menu-keyboard.ts. See docs/SELECT-KEYBOARD-NAVIGATION.md.
+
 Sequence-layout237 development (unverified): only shared AutoTypeSequenceDialog insertion markup/local grids change. Root/entry/association paths continue to share its unchanged draft/lifetime and guard owners. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
 
 Auto-Type236 development (unverified): autotype-sequence.ts exposes the fixed CLEARFIELD item in keys with parameterKind none. Existing shared-dialog metadata branches consume it; no component/route/module added. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md.

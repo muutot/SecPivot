@@ -1,3 +1,5 @@
+Select-navigation238 development (unverified): shared Select adds open-list label typeahead, Home/End/arrow reveal within its portal, Enter/Space publication and guarded frame/focus/disabled/stale-choice ownership. No settings/schema/label/control change. See docs/SELECT-KEYBOARD-NAVIGATION.md.
+
 Sequence-layout237 development (unverified): AutoTypeSequenceDialog groups repeat modifiers/count, preview/Insert and timed parameter/preview/action within compact wrapper grids. None/custom/literal/CLEARFIELD show only preview/action. Labels, full hints, DOM/Tab order and all scripts remain. This supersedes older dedicated-action/full-row-preview descriptions. See docs/AUTO-TYPE-SEQUENCE-COMPACT-LAYOUT.md.
 
 Auto-Type234 development (unverified): Literal symbols reuses the category/token selectors and unparameterized full-row preview. Fixed category order is14 entries, plus optional customFields after fields; dormant modifier choices restore for repeat tokens. No new visual metrics or controls. See docs/AUTO-TYPE-SEQUENCE-LITERAL-SYMBOLS.md.

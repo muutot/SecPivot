@@ -1,3 +1,5 @@
+Select-navigation238 development (unverified): shared Select props and value/onchange contract stay the same. Highlight/typeahead never publish; explicit selection checks current expected value and liveness, closing or disabling invalidates pending focus. No config/DTO/IPC change. See docs/SELECT-KEYBOARD-NAVIGATION.md.
+
 Auto-Type236 development (unverified): the CLEARFIELD fixed guide item is parameterless and rejects numeric parameters/nonzero masks. Normal keys remain repeatable. Preview/Insert share the existing builder literal; no DTO/config/IPC change. See docs/AUTO-TYPE-CLEAR-FIELD-GUIDE.md.
 
 Auto-Type235 development (unverified): configured case-insensitive CLEARFIELD plans the official HOME/Shift+END/BKSP/50ms sequence, sharing existing token/placeholder/group budgets. No token, DTO, IPC or config shape changes. See docs/AUTO-TYPE-CLEAR-FIELD.md.

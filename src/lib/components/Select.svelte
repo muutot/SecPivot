@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string | number">
+  import { onDestroy } from "svelte";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import { liquidGlass } from "$lib/utils/liquid-glass";
 
@@ -31,6 +32,33 @@
   const listId = $derived(`${id ?? instanceId}-list`);
 
   const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? "");
+  let disposed = false;
+  let focusRequest = 0;
+  let prefix = "";
+  let prefixUntil = 0;
+  onDestroy(() => {
+    disposed = true;
+    focusRequest += 1;
+    clearPrefix();
+  });
+
+  function clearPrefix(): void {
+    prefix = "";
+    prefixUntil = 0;
+  }
+
+  function revealHighlight(): void {
+    const list = listEl;
+    const active = list?.querySelector<HTMLElement>(`[data-index="${highlight}"]`);
+    if (!list?.isConnected || !active) return;
+    // Scroll this portal only; the owning settings panel/modal stays in place.
+    const bounds = list.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    const top = bounds.top + list.clientTop;
+    const bottom = top + list.clientHeight;
+    if (row.top < top) list.scrollTop += row.top - top;
+    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
+  }
 
   function portalList(node: HTMLDivElement): { destroy: () => void } {
     // A blurred/scrollable modal creates a containing block and can clip fixed
@@ -53,78 +81,147 @@
   }
 
   function openMenu(): void {
-    if (disabled) return;
+    if (disabled || disposed || !triggerEl?.isConnected || options.length === 0) return;
+    clearPrefix();
     open = true;
     highlight = Math.max(
       0,
       options.findIndex((o) => o.value === value),
     );
     positionMenu();
-    requestAnimationFrame(() => listEl?.focus({ preventScroll: true }));
+    const trigger = triggerEl;
+    const sourceFocus = document.activeElement;
+    const ownRequest = ++focusRequest;
+    requestAnimationFrame(() => {
+      if (disposed || disabled || !open || ownRequest !== focusRequest
+        || triggerEl !== trigger || !trigger.isConnected || !listEl?.isConnected
+        || document.activeElement !== sourceFocus) return;
+      listEl.focus({ preventScroll: true });
+      if (document.activeElement === listEl) revealHighlight();
+    });
   }
 
   function closeMenu(): void {
+    focusRequest += 1;
+    clearPrefix();
     open = false;
     highlight = -1;
   }
 
-  function choose(index: number): void {
-    if (index < 0 || index >= options.length) return;
+  function choose(index: number, expectedValue: T): void {
+    if (disposed || disabled || !open || !Number.isSafeInteger(index)
+      || index < 0 || index >= options.length || options[index].value !== expectedValue) return;
+    const chosen = options[index].value;
     closeMenu();
-    triggerEl?.focus();
-    onchange(options[index].value);
+    if (triggerEl?.isConnected && !triggerEl.disabled) triggerEl.focus({ preventScroll: true });
+    if (disposed || disabled || options[index]?.value !== chosen) return;
+    onchange(chosen);
   }
 
   function onTriggerKeydown(e: KeyboardEvent): void {
-    // Consume Escape even before the animation-frame list focus has landed.
-    if (open && e.key === "Escape") {
+    if (disposed || disabled || e.defaultPrevented || e.isComposing
+      || e.ctrlKey || e.altKey || e.metaKey) return;
+    // The trigger keeps ownership until the animation-frame focus lands.
+    if (open) {
       onListKeydown(e);
       return;
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (!open) openMenu();
-      else if (e.key === "ArrowDown" || e.key === "ArrowUp") moveHighlight(e.key);
+      e.stopPropagation();
+      openMenu();
     }
   }
 
   function moveHighlight(dir: "ArrowDown" | "ArrowUp"): void {
     if (options.length === 0) return;
+    clearPrefix();
     const step = dir === "ArrowDown" ? 1 : -1;
     highlight = (highlight + step + options.length) % options.length;
-    const active = listEl?.querySelector<HTMLElement>(`[data-index="${highlight}"]`);
-    active?.scrollIntoView({ block: "nearest" });
+    revealHighlight();
+  }
+
+  function typeahead(e: KeyboardEvent): boolean {
+    if (Array.from(e.key).length !== 1 || /[\p{C}\s]/u.test(e.key)) return false;
+    const letter = e.key.normalize("NFC").toLocaleLowerCase();
+    const now = performance.now();
+    const continuing = now < prefixUntil;
+    prefix = continuing && prefix.length + letter.length <= 128 ? prefix + letter : letter;
+    prefixUntil = now + 750;
+    const repeated = prefix.length % letter.length === 0
+      && prefix === letter.repeat(prefix.length / letter.length);
+    const query = repeated ? letter : prefix;
+    const start = continuing && !repeated && highlight >= 0 ? highlight : highlight + 1;
+    for (let offset = 0; offset < options.length; offset += 1) {
+      const index = (start + offset) % options.length;
+      if (options[index].label.trimStart().normalize("NFC").toLocaleLowerCase().startsWith(query)) {
+        highlight = index;
+        revealHighlight();
+        break;
+      }
+    }
+    // A miss belongs to this listbox and must not trigger page shortcuts.
+    return true;
+  }
+
+  function hoverOption(index: number): void {
+    if (disposed || disabled || !open || index < 0 || index >= options.length) return;
+    clearPrefix();
+    highlight = index;
   }
 
   function onListKeydown(e: KeyboardEvent): void {
+    if (disposed || disabled || !open || e.defaultPrevented || e.isComposing
+      || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       closeMenu();
-      triggerEl?.focus();
+      if (triggerEl?.isConnected && !triggerEl.disabled) triggerEl.focus({ preventScroll: true });
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      e.stopPropagation();
       moveHighlight(e.key);
     } else if (e.key === "Home") {
       e.preventDefault();
+      e.stopPropagation();
+      clearPrefix();
       highlight = 0;
+      revealHighlight();
     } else if (e.key === "End") {
       e.preventDefault();
+      e.stopPropagation();
+      clearPrefix();
       highlight = options.length - 1;
-    } else if (e.key === "Enter") {
+      revealHighlight();
+    } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      choose(highlight);
+      e.stopPropagation();
+      clearPrefix();
+      if (options[highlight]) choose(highlight, options[highlight].value);
     } else if (e.key === "Tab") {
+      e.stopPropagation();
       closeMenu();
-      triggerEl?.focus();
+      if (triggerEl?.isConnected && !triggerEl.disabled) triggerEl.focus({ preventScroll: true });
+    } else if (typeahead(e)) {
+      e.preventDefault();
+      e.stopPropagation();
     }
   }
+
+  $effect(() => {
+    if ((disabled || options.length === 0) && open) closeMenu();
+  });
 
   $effect(() => {
     if (!open) return;
     const onDocDown = (e: MouseEvent): void => {
       const t = e.target as Node;
       if (!triggerEl?.contains(t) && !listEl?.contains(t)) closeMenu();
+    };
+    const onFocusIn = (e: FocusEvent): void => {
+      const target = e.target as Node;
+      if (!triggerEl?.contains(target) && !listEl?.contains(target)) closeMenu();
     };
     const onResize = (): void => closeMenu();
     const onScroll = (e: Event): void => {
@@ -134,10 +231,12 @@
       closeMenu();
     };
     document.addEventListener("mousedown", onDocDown);
+    document.addEventListener("focusin", onFocusIn);
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onDocDown);
+      document.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll, true);
     };
@@ -189,8 +288,8 @@
           class="select-option"
           class:selected={option.value === value}
           class:highlighted={i === highlight}
-          onmousemove={() => (highlight = i)}
-          onclick={() => choose(i)}
+          onmousemove={() => hoverOption(i)}
+          onclick={() => choose(i, option.value)}
         >
           <span class="select-option-label">{option.label}</span>
           {#if option.value === value}
@@ -278,6 +377,7 @@
     justify-content: space-between;
     gap: 8px;
     height: 28px;
+    flex-shrink: 0;
     padding: 0 8px;
     border: none;
     border-radius: 4px;
