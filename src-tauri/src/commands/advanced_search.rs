@@ -170,6 +170,71 @@ pub(crate) async fn advanced_search_entries(
     result
 }
 
+/// Fixed expiry searches share the advanced-search caller/cancel slot.
+#[tauri::command]
+pub(crate) async fn find_expiry_entries(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    range: crate::vault::ExpiryFindRange,
+    session_id: String,
+    revision: u64,
+    request_id: String,
+) -> Result<crate::vault::NativeAdvancedSearchResult, String> {
+    if window.label() != "main" {
+        return Err("ADVANCED_SEARCH_MAIN_ONLY".into());
+    }
+    let permit = app
+        .state::<NativeAdvancedSearchState>()
+        .begin(self::request_id(&request_id)?)?;
+    // Capture active identity before queueing, so switching away and back cannot
+    // admit an old request into the same textual session ID.
+    let (origin, active_end) = {
+        let sessions = app.state::<crate::vault::VaultSessions>();
+        let slot = app.state::<Mutex<crate::vault::VaultSession>>();
+        let active = slot.try_lock().map_err(|_| "ADVANCED_SEARCH_BUSY")?;
+        if sessions.active_id().as_deref() != Some(session_id.as_str()) || sessions.is_closing() {
+            return Err("ADVANCED_SEARCH_STALE".into());
+        }
+        (
+            active.advanced_search_origin(revision)?,
+            sessions.watch_active_end(|| {}),
+        )
+    };
+    let window = crate::vault::ExpiryFindWindow::capture(range)?;
+    let cancelled = permit.cancelled.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let sessions = app.state::<crate::vault::VaultSessions>();
+        let slot = app.state::<Mutex<crate::vault::VaultSession>>();
+        let active = slot
+            .try_lock()
+            .map_err(|_| "ADVANCED_SEARCH_BUSY".to_owned())?;
+        let is_cancelled = || {
+            cancelled.load(Ordering::Acquire) || !active_end.is_pending() || sessions.is_closing()
+        };
+        if is_cancelled() {
+            return Err("ADVANCED_SEARCH_CANCELLED".into());
+        }
+        if sessions.active_id().as_deref() != Some(session_id.as_str())
+            || !active.entry_menu_origin_matches(origin)
+        {
+            return Err("ADVANCED_SEARCH_STALE".into());
+        }
+        let result = active
+            .find_expiry_entries(&window, revision, &is_cancelled)
+            .map_err(safe_error)?;
+        if is_cancelled() {
+            return Err("ADVANCED_SEARCH_CANCELLED".into());
+        }
+        Ok(result)
+    })
+    .await
+    .map_err(|_| "ADVANCED_SEARCH_UNAVAILABLE".to_owned())?;
+    // Keep the owning permit on the async caller, rather than moving it into
+    // spawn_blocking. Drop/abort of this future invalidates a running worker.
+    drop(permit);
+    result
+}
+
 #[tauri::command]
 pub(crate) fn cancel_advanced_search(
     window: tauri::WebviewWindow,
