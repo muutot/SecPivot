@@ -1,3 +1,5 @@
+Auto-Type233 development (unverified): AutoTypeSequenceDialog snapshots only approved custom-field insertion items, conditionally adds their category after entry fields and shares insertionLiteral across preview/Insert. Group/default callers omit names. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md; combined acceptance is pending.
+
 Auto-Type231–232 development (unverified): autotype-sequence.ts builds bounded approved customFields items from names-only metadata. EntryEditorDialog snapshots visible normalized names in its keyed default/association sequence draft and passes the optional names prop. The shared guide is integrated in233; see docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.
 
 Auto-Type230 development (unverified): the shared AutoTypeSequenceDialog reuses compact RadioGroup multiple for Ctrl/Alt/Shift only on repeat tokens, including the fixed character category. Preview and Insert use the same three-argument builder. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md; product/visual acceptance is delegated.

@@ -1,3 +1,5 @@
+Auto-Type233 development (unverified): customFields appears after fields only when approved names exist. It omits numeric/modifier controls and preserves dormant modifier choices for later repeat tokens. Existing selection/focus/busy/request/Escape guards and Apply/Cancel draft ownership remain. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md.
+
 Auto-Type230 development (unverified): the insertion panel retains two columns/480px single-column stacking and the full-row readonly literal preview. Three compact modifier choices reuse existing wrapping controls; hiding them for value/timing preserves the local mask and roving cursor. They update preview only until explicit Insert. See docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md.
 
 Bounded197–209 plus reviewed216 acceptance is complete; see

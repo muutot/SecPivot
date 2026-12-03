@@ -1,3 +1,5 @@
+Auto-Type233 theme gate (development, unverified): conditional custom-field insertion reuses existing category/token Select, full-row readonly TextField and one settings-note. It adds no CSS, theme token or metric;480px stacking/ModalShell scroll/footer remain. See docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS-LAYOUT.md; visual acceptance is delegated.
+
 Auto-Type232 theme gate (development, unverified): EntryEditorDialog passes only names metadata to its existing keyed shared sequence guide. No CSS, token, metric or outer-dialog markup hierarchy changes. Conditional selector layout is delegated to233; see docs/AUTO-TYPE-SEQUENCE-CUSTOM-FIELDS.md.
 
 Auto-Type230 theme gate (development, unverified): Ctrl/Alt/Shift reuse the existing compact multiple RadioGroup and settings-label/note primitives. No CSS, theme tokens or control metrics are introduced; existing wrapping and480px stacking remain. Narrow/large-text/theme/keyboard acceptance is delegated; see docs/AUTO-TYPE-SEQUENCE-MODIFIER-LAYOUT.md.

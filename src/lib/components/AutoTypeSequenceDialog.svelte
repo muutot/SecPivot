@@ -14,6 +14,7 @@
     AUTO_TYPE_SEQUENCE_RECIPES,
     MAX_AUTO_TYPE_DELAY_MILLISECONDS,
     MAX_AUTO_TYPE_KEY_REPETITIONS,
+    buildAutoTypeCustomFieldInsertions,
     buildAutoTypeSequenceInsertion,
     insertAutoTypeSequence,
     isAutoTypeSequenceLiteral,
@@ -25,6 +26,7 @@
     initialMode?: AutoTypeSequenceMode;
     initialSequence: string;
     inheritedSequence?: string;
+    customFieldNames?: readonly string[];
     suggestions?: readonly string[];
     loading?: boolean;
     error?: string;
@@ -37,6 +39,7 @@
     initialMode = "override",
     initialSequence,
     inheritedSequence = "",
+    customFieldNames = [],
     suggestions = [],
     loading = false,
     error = "",
@@ -49,6 +52,7 @@
     mode: initialMode,
     sequence: initialSequence,
     inheritedSequence,
+    customInsertions: buildAutoTypeCustomFieldInsertions(customFieldNames),
   }));
   const fieldId = $props.id();
   const lang = $derived($appSettings.general.language);
@@ -59,10 +63,14 @@
   let operationInvalid = $state(false);
 
   type Panel = "insert" | "recipes" | "suggestions";
-  type Category = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number];
-  type ParameterKind = (typeof AUTO_TYPE_SEQUENCE_INSERTIONS)[number]["parameterKind"];
+  type Category = (typeof AUTO_TYPE_SEQUENCE_CATEGORIES)[number] | "customFields";
+  const insertionCatalog = [...AUTO_TYPE_SEQUENCE_INSERTIONS, ...original.customInsertions];
+  type InsertionItem = (typeof insertionCatalog)[number];
+  type ParameterKind = InsertionItem["parameterKind"];
   type ModifierId = (typeof AUTO_TYPE_SEQUENCE_MODIFIERS)[number]["id"];
-  const categories = AUTO_TYPE_SEQUENCE_CATEGORIES;
+  const categories: readonly Category[] = original.customInsertions.length > 0
+    ? [AUTO_TYPE_SEQUENCE_CATEGORIES[0], "customFields", ...AUTO_TYPE_SEQUENCE_CATEGORIES.slice(1)]
+    : AUTO_TYPE_SEQUENCE_CATEGORIES;
   let panel = $state<Panel>("insert");
   let category = $state<Category>("fields");
   let tokenId = $state(AUTO_TYPE_SEQUENCE_INSERTIONS[0]?.id ?? "");
@@ -75,7 +83,7 @@
     value,
     label: t(lang, `sequenceEditor.${value}`),
   })));
-  const tokens = $derived(AUTO_TYPE_SEQUENCE_INSERTIONS.filter((token) => token.category === category));
+  const tokens = $derived(insertionCatalog.filter((token) => token.category === category));
   const selectedToken = $derived(tokens.find((token) => token.id === tokenId) ?? tokens[0] ?? null);
   const tokenOptions = $derived(tokens.map((token) => ({ value: token.id, label: token.sequence })));
   const modifierOptions = $derived(AUTO_TYPE_SEQUENCE_MODIFIERS.map((modifier) => ({
@@ -90,9 +98,7 @@
   const insertionPreview = $derived.by(() => {
     if (!selectedToken || insertionParameter === null) return null;
     try {
-      return selectedToken.parameterKind === "repeat"
-        ? buildAutoTypeSequenceInsertion(selectedToken.id, insertionParameter, modifierMask)
-        : buildAutoTypeSequenceInsertion(selectedToken.id, insertionParameter);
+      return insertionLiteral(selectedToken, insertionParameter);
     } catch {
       return null;
     }
@@ -178,7 +184,7 @@
     if (busy || disposed || panel !== "insert" || !categories.includes(value)) return;
     request += 1;
     category = value;
-    tokenId = AUTO_TYPE_SEQUENCE_INSERTIONS.find((token) => token.category === value)?.id ?? "";
+    tokenId = insertionCatalog.find((token) => token.category === value)?.id ?? "";
     parameterDraft = defaultInsertionParameter(tokenId);
   }
 
@@ -193,6 +199,15 @@
     if (id === "DELAY 1000") return "1000";
     if (id === "DELAY=200") return "200";
     return "1";
+  }
+
+  function insertionLiteral(token: InsertionItem, parameter: number | undefined): string {
+    // Custom items have already been admitted by the names-only snapshot
+    // helper. Their dynamic identifiers must never enter the fixed builder.
+    if (token.category === "customFields") return token.sequence;
+    return token.parameterKind === "repeat"
+      ? buildAutoTypeSequenceInsertion(token.id, parameter, modifierMask)
+      : buildAutoTypeSequenceInsertion(token.id, parameter);
   }
 
   function parseInsertionParameter(value: string, parameterKind: ParameterKind): number | undefined | null {
@@ -272,9 +287,7 @@
     if (parameter === null || insertionPreview === null) return;
     captureSelection(editor);
     try {
-      const insertion = selectedToken.parameterKind === "repeat"
-        ? buildAutoTypeSequenceInsertion(selectedToken.id, parameter, modifierMask)
-        : buildAutoTypeSequenceInsertion(selectedToken.id, parameter);
+      const insertion = insertionLiteral(selectedToken, parameter);
       const result = insertAutoTypeSequence(displayedSequence, insertion, selectionStart, selectionEnd);
       void replaceDraft(result.value, result.caret);
     } catch {
@@ -384,6 +397,9 @@
         {/if}
         {#if selectedToken?.category === "otp"}
           <p class="settings-note">{t(lang, "sequenceEditor.otpHint")}</p>
+        {/if}
+        {#if selectedToken?.category === "customFields"}
+          <p class="settings-note">{t(lang, "sequenceEditor.customFieldsHint")}</p>
         {/if}
         {#if insertionPreview === null}
           <p class="settings-note warn" role="alert">{t(lang, "sequenceEditor.parameterInvalid")}</p>
