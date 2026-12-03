@@ -27,6 +27,8 @@ open. Earlier development notes below are historical;210–215 and217+ are separ
 
 This batch preserves the user preference for unified verification and affected-only reruns. Worktree/dependency disappearance is recorded; npm installed-lock metadata is insufficient when actual package roots drift.
 
+Reorder service fixture expected rejections permit at most100 event-loop turns. Unexpected stale mutation IPC is rejected/released and independently fails the oracle; cleanup never makes ABA accepted. Root's self-contained add-file integration retains the complete bounded fixture and original264c/preparation/direct-RED identities without replaying unrelated preparations. See docs/GROUP-REORDER-SERVICE-FIXTURE-PORTABLE.md; sole-verifier affected continuation remains pending.
+
 Icon-management183–196 bounded composite acceptance is complete; see
 `docs/ICON-MANAGEMENT-VERIFICATION.md` for frozen sources, retained original
 failures and reviewed supporting-byte reuse. Coverage is1175 distinct frontend
