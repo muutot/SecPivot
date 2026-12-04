@@ -1,5 +1,10 @@
 // Complete native editor/add/import routes with disposable synthetic catalogs.
-fn editor_fallback_route(session: &mut VaultSession, id: EntryId, input: EntryInput, route: &str) -> Result<VaultState, String> {
+fn editor_fallback_route(
+    session: &mut VaultSession,
+    id: EntryId,
+    input: EntryInput,
+    route: &str,
+) -> Result<VaultState, String> {
     if route == "batch" {
         let mut first = input.clone();
         first.custom_icon = None;
@@ -26,7 +31,14 @@ fn entry_input_custom_fallback_create_and_import_preserve_both_native_values() {
             editor_fallback_route(&mut session, id, input, route).unwrap();
             assert_eq!(session.revision, revision + 1);
             let group = helpers::parse_group_id(&destination).unwrap();
-            let entries: Vec<_> = session.require_db().unwrap().group(group).unwrap().entries().map(|entry| entry.id()).collect();
+            let entries: Vec<_> = session
+                .require_db()
+                .unwrap()
+                .group(group)
+                .unwrap()
+                .entries()
+                .map(|entry| entry.id())
+                .collect();
             assert_eq!(entries.len(), if route == "batch" { 2 } else { 1 });
             let added = *entries.last().unwrap();
             let entry = session.require_db().unwrap().entry(added).unwrap();
@@ -61,7 +73,10 @@ fn entry_input_custom_fallback_edit_reset_and_noop_share_history_transaction() {
         assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
         assert_eq!(entry.icon_builtin(), Some(37));
         assert_eq!(entry.history.as_ref().unwrap().get_entries().len(), 1);
-        assert!(entry.historical(0).unwrap().content_eq(&before.entry(id).unwrap()));
+        assert!(entry
+            .historical(0)
+            .unwrap()
+            .content_eq(&before.entry(id).unwrap()));
         let before = session.require_db().unwrap().clone();
         let published = state(&session);
         editor_fallback_route(&mut session, id, input.clone(), route).unwrap();
@@ -69,8 +84,28 @@ fn entry_input_custom_fallback_edit_reset_and_noop_share_history_transaction() {
         assert_eq!(state(&session), published);
         input.custom_icon_fallback = Some(None);
         editor_fallback_route(&mut session, id, input, route).unwrap();
-        assert_eq!(session.require_db().unwrap().entry(id).unwrap().icon_builtin(), None);
-        assert_eq!(session.require_db().unwrap().entry(id).unwrap().history.as_ref().unwrap().get_entries().len(), 2);
+        assert_eq!(
+            session
+                .require_db()
+                .unwrap()
+                .entry(id)
+                .unwrap()
+                .icon_builtin(),
+            None
+        );
+        assert_eq!(
+            session
+                .require_db()
+                .unwrap()
+                .entry(id)
+                .unwrap()
+                .history
+                .as_ref()
+                .unwrap()
+                .get_entries()
+                .len(),
+            2
+        );
         reopen(&dir, &mut session);
         let entry = session.require_db().unwrap().entry(id).unwrap();
         assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
@@ -86,13 +121,20 @@ fn entry_input_custom_fallback_invalid_pairing_refuses_all_routes_without_partia
     session.snapshot().unwrap();
     let before = session.require_db().unwrap().clone();
     let published = state(&session);
-    for (custom, fallback) in [(None, Some(None)), (None, Some(Some(1))), (Some(icon.to_string()), Some(Some(69)))] {
+    for (custom, fallback) in [
+        (None, Some(None)),
+        (None, Some(Some(1))),
+        (Some(icon.to_string()), Some(Some(69))),
+    ] {
         for route in ["update", "edit", "create", "add", "batch"] {
             let mut input = input_from(&session, id);
             input.title = "Synthetic refused fallback".into();
             input.custom_icon = custom.clone();
             input.custom_icon_fallback = fallback;
-            assert!(editor_fallback_route(&mut session, id, input, route).is_err(), "{route}");
+            assert!(
+                editor_fallback_route(&mut session, id, input, route).is_err(),
+                "{route}"
+            );
             assert_eq!(session.require_db().unwrap(), &before, "{route}");
             assert_eq!(state(&session), published, "{route}");
         }
@@ -124,9 +166,11 @@ fn entry_input_custom_fallback_publication_failure_preserves_complete_live_state
 fn entry_input_custom_fallback_json_preserves_absent_null_and_integer_admission() {
     let (_dir, session, id, _) = fixture();
     let input = input_from(&session, id);
-    let attachments: Vec<_> = input.attachments.iter().map(|attachment| {
-        serde_json::json!({ "name": attachment.name, "data": attachment.data })
-    }).collect();
+    let attachments: Vec<_> = input
+        .attachments
+        .iter()
+        .map(|attachment| serde_json::json!({ "name": attachment.name, "data": attachment.data }))
+        .collect();
     let mut encoded = serde_json::json!({
         "groupUuid": input.group_uuid,
         "title": input.title,
@@ -147,7 +191,10 @@ fn entry_input_custom_fallback_json_preserves_absent_null_and_integer_admission(
     if input.icon.is_none() {
         encoded.as_object_mut().unwrap().remove("icon");
     }
-    encoded.as_object_mut().unwrap().remove("customIconFallback");
+    encoded
+        .as_object_mut()
+        .unwrap()
+        .remove("customIconFallback");
     let absent: EntryInput = serde_json::from_value(encoded.clone()).unwrap();
     assert_eq!(absent.custom_icon_fallback, None);
     encoded["customIconFallback"] = serde_json::Value::Null;
@@ -156,8 +203,14 @@ fn entry_input_custom_fallback_json_preserves_absent_null_and_integer_admission(
     encoded["customIconFallback"] = serde_json::json!(68);
     let selected: EntryInput = serde_json::from_value(encoded.clone()).unwrap();
     assert_eq!(selected.custom_icon_fallback, Some(Some(68)));
-    for invalid in [serde_json::json!(-1), serde_json::json!(1.5), serde_json::json!(true),
-        serde_json::json!("37"), serde_json::json!(4294967296u64), serde_json::json!([])] {
+    for invalid in [
+        serde_json::json!(-1),
+        serde_json::json!(1.5),
+        serde_json::json!(true),
+        serde_json::json!("37"),
+        serde_json::json!(4294967296u64),
+        serde_json::json!([]),
+    ] {
         encoded["customIconFallback"] = invalid;
         assert!(serde_json::from_value::<EntryInput>(encoded.clone()).is_err());
     }
