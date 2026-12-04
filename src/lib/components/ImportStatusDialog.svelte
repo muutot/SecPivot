@@ -15,7 +15,7 @@
   description={t(lang, "io.importStatusDescription")}
 >
   {#snippet icon()}<AppIcon name="file" size={19} />{/snippet}
-  <p class="settings-note" role="status" aria-live="polite" aria-busy="true">
+  <p class="settings-note" role="status" aria-live="polite" aria-atomic="true">
     {t(lang, `io.importPhase.${phase}`)}
   </p>
 </ModalShell>

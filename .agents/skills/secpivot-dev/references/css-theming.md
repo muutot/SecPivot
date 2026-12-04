@@ -1426,3 +1426,10 @@ Similar-report317 integrates layout source7396e221 using cherry-pick -x. Optiona
 Similar-report318 connects the exact clicked occurrence group to a closure-held entry-menu plan. Exact raw report/context/rows/source/view/epoch/revision plus menu generation and selection Set/version/primary are repeated before unique enabled direct-leaf admission. Other/manual/foreign menus retire the old generation; synchronous after-close dispatch remains valid. Complete2–2000 visible unique IDs select the current pair/cluster, retain primary and clear range anchors without write/IPC/secret reads. Page CSS is unchanged; combined actual-UI/formatter/ABA acceptance stays sole-verifier outside frozen287–307. See docs/SIMILAR-PASSWORD-GROUP-SELECTION.md.
 
 Touch-fixture321 integrates sole-verifier source4c8657cc using cherry-pick -x. The complete late-event fixture now matches the307 exclusive click contract, retains source/focus/keyboard refusal and adds open/close/leaf/disabled checks. Frozen274–286 affected49cases plus actual2touchPage scenes/6PNG pass; the pre-repair oldbuild is not upgraded. Current later source requires assembled287–307 build and subsequent308+ acceptance. See docs/ENTRY-BATCH-274-286-VERIFICATION.md.
+
+ImportStatusDialog retains the approved small ModalShell, single settings-note
+phase paragraph and all CSS/layout bytes. Its role=status/aria-live=polite uses
+aria-atomic=true and no permanent aria-busy=true, allowing complete phase-text
+announcements without an always-busy live region. No spinner, steps, percent
+or false cancel action is introduced. See docs/NATIVE-IMPORT-STATUS-LAYOUT.md;
+actual assistive technology/native WebView acceptance remains delegated.
