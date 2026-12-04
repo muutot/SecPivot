@@ -32,11 +32,14 @@ fn entry_input_custom_fallback_create_and_import_preserve_both_native_values() {
             let entry = session.require_db().unwrap().entry(added).unwrap();
             assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
             assert_eq!(entry.icon_builtin(), fallback.map(|index| index as usize));
-            assert!(entry.history.is_none());
+            assert!(entry.history.as_ref().unwrap().get_entries().is_empty());
+            assert!(entry.historical(0).is_none());
             reopen(&dir, &mut session);
             let entry = session.require_db().unwrap().entry(added).unwrap();
             assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
             assert_eq!(entry.icon_builtin(), fallback.map(|index| index as usize));
+            assert!(entry.history.as_ref().unwrap().get_entries().is_empty());
+            assert!(entry.historical(0).is_none());
         }
     }
 }
@@ -120,7 +123,30 @@ fn entry_input_custom_fallback_publication_failure_preserves_complete_live_state
 #[test]
 fn entry_input_custom_fallback_json_preserves_absent_null_and_integer_admission() {
     let (_dir, session, id, _) = fixture();
-    let mut encoded = serde_json::to_value(input_from(&session, id)).unwrap();
+    let input = input_from(&session, id);
+    let attachments: Vec<_> = input.attachments.iter().map(|attachment| {
+        serde_json::json!({ "name": attachment.name, "data": attachment.data })
+    }).collect();
+    let mut encoded = serde_json::json!({
+        "groupUuid": input.group_uuid,
+        "title": input.title,
+        "username": input.username,
+        "password": input.password,
+        "url": input.url,
+        "notes": input.notes,
+        "totp": input.totp,
+        "expires": input.expires,
+        "icon": input.icon,
+        "customIcon": input.custom_icon,
+        "customIconFallback": input.custom_icon_fallback,
+        "color": input.color,
+        "tags": input.tags,
+        "customFields": input.custom_fields,
+        "attachments": attachments,
+    });
+    if input.icon.is_none() {
+        encoded.as_object_mut().unwrap().remove("icon");
+    }
     encoded.as_object_mut().unwrap().remove("customIconFallback");
     let absent: EntryInput = serde_json::from_value(encoded.clone()).unwrap();
     assert_eq!(absent.custom_icon_fallback, None);

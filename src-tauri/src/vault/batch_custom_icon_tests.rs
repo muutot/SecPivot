@@ -1,4 +1,4 @@
-//! Complete native batch edit transactions with disposable synthetic icons.
+// Complete native batch edit transactions with disposable synthetic icons.
 fn batch_icon_catalog(session: &mut VaultSession) -> (keepass::db::CustomIconId, keepass::db::CustomIconId) {
     let first = session.require_db_mut().unwrap().create_custom_icon(vec![17, 18, 19]).id();
     let second = session.require_db_mut().unwrap().create_custom_icon(vec![27, 28, 29]).id();
