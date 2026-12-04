@@ -633,6 +633,9 @@ export interface EntryPatch {
   clearExpires?: boolean;
   /** Built-in KeePass icon index; set `clearIcon` instead to reset it. */
   icon?: number;
+  /** Existing database custom icon; mutually exclusive with icon/clearIcon.
+   * Each target keeps its independent built-in fallback. */
+  customIcon?: string;
   clearIcon?: boolean;
   /** `#RRGGBB` background color; set `clearColor` instead to remove it. */
   color?: string;

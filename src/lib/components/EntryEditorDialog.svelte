@@ -100,6 +100,7 @@
   const multi = mode === "edit-multi";
   const initialEntry = (() => entry)();
   const initialGroupUuid = (() => groupUuid)();
+  const sourceBatchEntryUuids = (() => multi ? entries.map((item) => item.uuid) : [])();
   /** Images stay with this editor instance's captured vault, like its group draft. */
   const sourceCustomIcons = (() => get(vault)?.customIcons ?? {})();
   const sourceIconRootUuid = (() => get(vault)?.root.uuid)();
@@ -708,7 +709,7 @@
   }
 
   function pickIcon(index: number): void {
-    if (!multi && (!entryIconSourceCurrent() || iconPicker)) return;
+    if (!entryIconSourceCurrent() || iconPicker || !Number.isInteger(index) || index < 0 || index > 68) return;
     markTouched("icon");
     iconTouched = true;
     const reset = !customIconSelected && iconIndex === index;
@@ -730,8 +731,15 @@
 
   function entryIconSourceCurrent(): boolean {
     const state = get(vault);
+    if (multi && (
+      !state || state.revision !== editorSequenceRevision ||
+      !sourceBatchEntryUuids.length || sourceBatchEntryUuids.length > 100_000 ||
+      new Set(sourceBatchEntryUuids).size !== sourceBatchEntryUuids.length ||
+      entries.length !== sourceBatchEntryUuids.length ||
+      !sourceBatchEntryUuids.every((uuid, index) =>
+        entries[index]?.uuid === uuid && buildVaultTreeIndex(state.root).entryByUuid.has(uuid))
+    )) return false;
     return (
-      !multi &&
       templateAlive &&
       editorCurrent &&
       !saving &&
@@ -1128,7 +1136,7 @@
       !editorCurrent ||
       sequenceDraft ||
       iconPicker ||
-      (!multi && iconTouched && !entryIconSourceCurrent()) ||
+      (iconTouched && !entryIconSourceCurrent()) ||
       !linkedFieldsValid ||
       websiteConflict ||
       (!multi &&
@@ -1152,7 +1160,8 @@
         else patch.clearExpires = true;
       }
       if (!untouched.has("icon")) {
-        if (iconIndex !== null) patch.icon = iconIndex;
+        if (customIconSelected && customIconUuid) patch.customIcon = customIconUuid;
+        else if (iconIndex !== null) patch.icon = iconIndex;
         else patch.clearIcon = true;
       }
       if (!untouched.has("color")) {
@@ -1263,7 +1272,7 @@
       disabled={!editorCurrent ||
         !!sequenceDraft ||
         !!iconPicker ||
-        (!multi && iconTouched && !entryIconSourceCurrent()) ||
+        (iconTouched && !entryIconSourceCurrent()) ||
         !linkedFieldsValid ||
         websiteConflict ||
         websiteUnavailable ||
@@ -1602,15 +1611,13 @@
 
         <section class="field full">
           <span class="section-title">{t(lang, "editor.iconSection")}</span>
-          {#if !multi}
-            <Button
-              variant="action"
-              disabled={!!iconPicker || !entryIconSourceCurrent()}
-              onclick={openEntryIconPicker}
-            >
-              {t(lang, "editor.chooseDatabaseIcon")}
-            </Button>
-          {/if}
+          <Button
+            variant="action"
+            disabled={!!iconPicker || !entryIconSourceCurrent()}
+            onclick={openEntryIconPicker}
+          >
+            {t(lang, "editor.chooseDatabaseIcon")}
+          </Button>
           <div class="icon-grid">
             {#if !multi && initialCustomIconUrl}
               <button
@@ -1628,7 +1635,7 @@
               <button
                 type="button"
                 class="icon-option"
-                class:selected={!multi && !customIconSelected && iconIndex === index}
+                class:selected={(!multi || iconTouched) && !customIconSelected && iconIndex === index}
                 onclick={() => pickIcon(index)}
                 title={multi && iconMulti
                   ? t(lang, "editor.multiIconTarget", { index })
@@ -2093,7 +2100,7 @@
   {@const picker = iconPicker}
   {#key picker}
     <EntryIconDialog
-      count={1}
+      count={multi ? sourceBatchEntryUuids.length : 1}
       initialSelection={picker.selection}
       initialDefault={picker.useDefault}
       customIcons={sourceCustomIcons}

@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
 register("./helpers/lib-alias-loader.mjs", import.meta.url);
-const { applyEntryInputIcon, resolveEntryInputIcon } =
+const { applyEntryInputIcon, resolveEntryInputIcon, resolveEntryPatchIcon } =
   await import("../src/lib/utils/entry-input-icon.ts");
 const { collectGroups, findEntry, findGroup } = await import("../src/lib/utils/tree.ts");
 const { resolveDemoGroupSearching } = await import("../src/lib/utils/group-search.ts");
@@ -34,7 +34,7 @@ const store = declarations[0].declarationList.declarations.find(
   (decl) => ts.isIdentifier(decl.name) && decl.name.text === "vault",
 ).initializer;
 assert.ok(ts.isObjectLiteralExpression(store));
-const methodNames = ["saveEntry", "addEntry", "addEntries", "updateEntry"];
+const methodNames = ["saveEntry", "addEntry", "addEntries", "updateEntry", "updateEntries"];
 const methods = methodNames.map((name) => {
   const matches = store.properties.filter(
     (node) => ts.isMethodDeclaration(node) && node.name.getText(ast) === name,
@@ -102,6 +102,7 @@ function fixture(native = false) {
     },
     applyEntryInputIcon,
     resolveEntryInputIcon,
+    resolveEntryPatchIcon,
     resolveDemoGroupSearching,
     editableTagDisplay,
     collectAllGroups: collectGroups,
@@ -304,4 +305,52 @@ test("complete browser edit/create/import preserve explicit custom fallback atom
     assert.equal(f.published.length, 1, route);
     assert.equal(f.calls.length, 0, route);
   }
+});
+
+
+test("complete browser batch custom icons preserve per-entry fallbacks and builtin/reset clear overrides", async () => {
+  const f = fixture();
+  const second = { ...f.entry(), uuid: G, icon: undefined };
+  f.context.browserState.root.entries.push(second);
+  await f.api.updateEntries([E, G, E], { customIcon: B, title: "Synthetic batch" });
+  for (const [uuid, fallback] of [[E, 37], [G, undefined]]) {
+    const entry = findEntry(f.context.browserState.root, uuid);
+    assert.equal(entry.title, "Synthetic batch");
+    assert.equal(entry.customIcon, B);
+    assert.equal(entry.icon, fallback);
+    assert.equal(Object.hasOwn(entry, "customIconFallback"), false);
+  }
+  assert.equal(f.published.length, 1);
+  await f.api.updateEntries([E, G], { icon: 68 });
+  for (const entry of f.context.browserState.root.entries) {
+    assert.equal(entry.icon, 68);
+    assert.equal(entry.customIcon, undefined);
+  }
+  await f.api.updateEntries([E, G], { clearIcon: true });
+  for (const entry of f.context.browserState.root.entries) {
+    assert.equal(entry.icon, undefined);
+    assert.equal(entry.customIcon, undefined);
+  }
+  assert.equal(f.calls.length, 0);
+});
+
+test("complete batch icon refusal preserves all targets and native forwarding stays atomic", async () => {
+  const f = fixture();
+  const before = structuredClone(f.context.browserState);
+  for (const patch of [
+    { customIcon: B, icon: 1 }, { customIcon: B, clearIcon: true },
+    { customIcon: "missing" }, { icon: 69 },
+  ]) {
+    await assert.rejects(f.api.updateEntries([E], { title: "Refused", ...patch }));
+    assert.deepEqual(f.context.browserState, before);
+    assert.equal(f.published.length, 0);
+  }
+  await assert.rejects(f.api.updateEntries([E, "missing-target"], { customIcon: B }));
+  assert.deepEqual(f.context.browserState, before);
+  assert.equal(f.published.length, 0);
+  const native = fixture(true);
+  const patch = { customIcon: B, title: "Synthetic complete patch" };
+  await native.api.updateEntries([E], patch);
+  assert.deepEqual(native.calls, [{ command: "update_entries", args: { uuids: [E], patch } }]);
+  assert.equal(native.published.length, 0);
 });

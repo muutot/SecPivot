@@ -8,7 +8,7 @@ use super::helpers::{
 use super::serialize::{
     add_attachment_payloads, apply_patch_fields, attachment_size, custom_data_entries,
     decode_attachments, delete_history_entry, entry_size, format_iso, history_cap,
-    resolve_entry_icon_update, sync_attachments, sync_custom_fields, trim_entry_history,
+    resolve_entry_icon_update, resolve_entry_patch_icon, sync_attachments, sync_custom_fields, trim_entry_history,
     trim_entry_history_by_size, write_fields, AttachmentPayload,
 };
 use super::*;
@@ -737,6 +737,7 @@ impl VaultSession {
         for id in &ids {
             db.entry(*id).ok_or("条目不存在")?;
         }
+        let icon = resolve_entry_patch_icon(db, patch)?;
         let (cap, max_history_size) = history_limits(&db.meta);
         let mut candidate = db.clone();
         let mut changed = false;
@@ -746,7 +747,7 @@ impl VaultSession {
             // Probe the canonical patch before tracking: unchanged targets in
             // a mixed batch must keep even absent history and raw timestamps.
             // This patch cannot write attachments or alter their ownership.
-            apply_patch_fields(&mut entry, patch);
+            apply_patch_fields(&mut entry, patch, icon)?;
             let effective = entry.fields != before.fields
                 || entry.times.expiry != before.times.expiry
                 || entry.times.expires != before.times.expires
@@ -762,7 +763,7 @@ impl VaultSession {
             *entry = before.clone();
             {
                 let mut tracked = entry.track_changes();
-                apply_patch_fields(&mut tracked.as_mut(), patch);
+                apply_patch_fields(&mut tracked.as_mut(), patch, icon)?;
                 tracked.times.last_modification = Some(Times::now());
             }
             trim_entry_history(&mut entry, cap);

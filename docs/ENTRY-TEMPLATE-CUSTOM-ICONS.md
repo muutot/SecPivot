@@ -40,7 +40,7 @@ The target group remains the caller's choice; attachment payloads are not copied
 ## Theme and documentation gate
 
 The complete editor markup and style blocks are unchanged. Existing Select,
-shared icon picker, compact 69-choice grid, modal and semantic tokens retain
+shared icon picker, compact representative inline grid, modal and semantic tokens retain
 their existing layout. This unit owns the icon DTO/helper/editor/native writer,
 complete synthetic fixtures and matching shared references. It changes no
 secret logging, OS input, real provider, clipboard or configuration surface.

@@ -22,7 +22,7 @@ import {
   copyDuplicatePasswordFindReport,
 } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
-import { applyEntryInputIcon, resolveEntryInputIcon } from "$lib/utils/entry-input-icon";
+import { applyEntryInputIcon, resolveEntryInputIcon, resolveEntryPatchIcon } from "$lib/utils/entry-input-icon";
 import {
   openNativeImportProgress,
   type NativeImportStatusPhase,
@@ -2790,6 +2790,10 @@ export const vault: VaultStore = {
       return invokeSessionState("update_entries", { uuids, patch });
     }
     const result = applyEdit((draft) => {
+      const icon = resolveEntryPatchIcon(patch, draft.customIcons);
+      for (const uuid of new Set(uuids)) {
+        if (!findEntry(draft.root, uuid)) throw new Error("entry not found");
+      }
       const groups = collectAllGroups(draft.root);
       for (const group of groups) {
         for (const entry of group.entries) {
@@ -2805,8 +2809,7 @@ export const vault: VaultStore = {
           }
           if (patch.clearExpires) entry.expires = undefined;
           else if (patch.expires !== undefined) entry.expires = patch.expires || undefined;
-          if (patch.clearIcon) entry.icon = undefined;
-          else if (patch.icon !== undefined) entry.icon = patch.icon;
+          applyEntryInputIcon(entry, icon);
           if (patch.clearColor) entry.color = undefined;
           else if (patch.color !== undefined) entry.color = patch.color || undefined;
           if (patch.tags !== undefined) {

@@ -74,6 +74,7 @@ export const fixtureInject = (stage: string) => {
   if (stage === "group") targetGroupUuid = "other-group";
   if (stage === "operation") templateOperation++;
   if (stage === "title") title = "Created entry";
+  if (stage === "targets") entries = entries.map((item) => ({ ...item, uuid: "replaced-target" }));
 };
 `;
 const compiled = compileModule(ts.transpile(script + hooks, { target: ts.ScriptTarget.ESNext }), {
@@ -471,7 +472,8 @@ test("complete create/template and multi flows retain their existing icon contra
     const multi = fixture(ctx, { multi: true });
     await settle();
     multi.openEntryIconPicker();
-    assert.equal(multi.read().iconPicker, null);
+    assert(multi.read().iconPicker);
+    multi.closeEntryIconPicker(multi.read().iconPicker);
     multi.pickIcon(8);
     if (reset) multi.pickIcon(8);
     multi.submit();
@@ -515,12 +517,15 @@ test("complete component retains shared picker, compact grid and guarded nested 
     component.slice(node.start, node.end).includes("onclick={openEntryIconPicker}"),
   );
   assert.equal(chooser.length, 1);
-  assert(
+  assert.equal(
     chooser[0].ancestors.some(
       (node) =>
         node.type === "IfBlock" && component.slice(node.test.start, node.test.end) === "!multi",
     ),
+    false,
+    "The same shared chooser is available in ordinary and multi editing",
   );
+  assert(pickerMarkup.includes("count={multi ? sourceBatchEntryUuids.length : 1}"));
   assert(component.includes("{#each KEEPASS_ICON_CHOICES as index}"));
   assert(component.includes("{#if customIconSelected && customIconUrl}"));
   assert(component.includes("closeOnEscape={!saving && !sequenceDraft && !iconPicker}"));
@@ -663,4 +668,54 @@ test("complete password-hiding module retains its parameter-property constructor
   });
   cache.clear();
   assert.equal(changes, 1, "The complete constructor retains the actual changed callback");
+});
+
+
+test("complete multi editor custom selection stays local and saves one combined patch", async (ctx) => {
+  const f = fixture(ctx, { multi: true });
+  await settle();
+  const reads = f.reads.length;
+  f.openEntryIconPicker();
+  const cancelled = f.read().iconPicker;
+  f.closeEntryIconPicker(cancelled);
+  f.submit();
+  assert.deepEqual(f.saves, [], "Cancel and untouched batch icons send no patch");
+  f.openEntryIconPicker();
+  f.applyEntryIconPicker(f.read().iconPicker, { kind: "custom", uuid: otherUuid });
+  assert.equal(f.read().customIconUuid, otherUuid);
+  assert.deepEqual(f.mutations, []);
+  f.submit();
+  await settle();
+  assert.equal(f.saves.length, 1);
+  assert.deepEqual(f.saves[0], [null, { customIcon: otherUuid }, null]);
+  assert.equal(f.reads.length, reads, "No unchanged target password is fetched");
+  f.pickIcon(68);
+  f.submit();
+  await settle();
+  assert.deepEqual(f.saves[1][1], { icon: 68 });
+  f.openEntryIconPicker();
+  f.applyEntryIconPicker(f.read().iconPicker, null);
+  f.submit();
+  await settle();
+  assert.deepEqual(f.saves[2][1], { clearIcon: true });
+});
+
+test("complete multi editor refuses stale targets and source or modal blockers", async (ctx) => {
+  for (const stage of ["targets", "session", "epoch", "revision", "readonly", "root", "reload", "closed", "saving", "sequence", "destroy"]) {
+    const f = fixture(ctx, { multi: true });
+    await settle();
+    f.openEntryIconPicker();
+    const picker = f.read().iconPicker;
+    assert(picker, stage);
+    if (stage === "destroy") f.destroy();
+    else if (["targets", "saving", "sequence"].includes(stage)) f.inject(stage);
+    else f.changeSource(stage);
+    f.applyEntryIconPicker(picker, { kind: "custom", uuid: otherUuid });
+    f.submit();
+    await settle();
+    assert.equal(f.read().customIconUuid, null, stage);
+    assert.equal(f.read().iconTouched, false, stage);
+    assert.deepEqual(f.saves, [], stage);
+    assert.deepEqual(f.mutations, [], stage);
+  }
 });

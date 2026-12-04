@@ -3,11 +3,11 @@
 ## Development scope
 
 Ordinary create/edit now offers the existing database icon picker alongside
-the editor's original 69 built-in choices. The shared `EntryIconDialog` owns
+the editor's original compact representative built-in choices. The shared `EntryIconDialog` owns
 its existing grid, default option, keyboard behavior and modal chrome. No
 management callback is supplied: choosing an icon changes only this editor's
-draft and preview. Cancel leaves the draft unchanged. Multi-edit retains its
-existing built-in/clear patch and does not offer the new picker.
+draft and preview. Cancel leaves the draft unchanged. Multi-edit now shares the picker through its complete batch patch; see
+[ENTRY-BATCH-EDITOR-CUSTOM-ICONS.md](ENTRY-BATCH-EDITOR-CUSTOM-ICONS.md).
 
 The editor captures the source catalog and root UUID when it mounts. A picker
 captures its exact owner, source revision, target group and template operation.
@@ -39,7 +39,8 @@ contract is documented in [ENTRY-INPUT-CUSTOM-ICON.md](ENTRY-INPUT-CUSTOM-ICON.m
 ## Theme and ownership gate
 
 The new entrance reuses the shared action `Button` and `EntryIconDialog`.
-The existing editor grid and its 69 built-in choices are retained. Header
+The existing editor grid and its 33 representative built-in choices are retained;
+all 69 numbered choices remain in the shared picker. Header
 preview uses the selected UUID from the captured catalog. Underlying panels,
 tabs and outer save/close actions are blocked while the nested picker is open.
 The editor's entire style block is unchanged: no theme token, color, spacing,

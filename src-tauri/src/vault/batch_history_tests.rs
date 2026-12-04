@@ -3,6 +3,8 @@ use super::*;
 use keepass::db::{EntryId, Value};
 use serde_json::json;
 
+include!("batch_custom_icon_tests.rs");
+
 fn fixture() -> (tempfile::TempDir, VaultSession, Vec<EntryId>) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("synthetic-batch.kdbx");

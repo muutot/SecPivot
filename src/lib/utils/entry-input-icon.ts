@@ -1,4 +1,4 @@
-import type { EntryInput, VaultEntry } from "$lib/types/vault";
+import type { EntryInput, EntryPatch, VaultEntry } from "$lib/types/vault";
 
 export type EntryInputIconUpdate =
   | { kind: "keep" }
@@ -34,6 +34,17 @@ export function resolveEntryInputIcon(
   if (!Number.isInteger(input.icon) || input.icon < 0 || input.icon > 68)
     throw new Error("invalid built-in icon selection");
   return { kind: "builtIn", index: input.icon };
+}
+
+/** Batch custom selection preserves every target's independent fallback. */
+export function resolveEntryPatchIcon(
+  patch: Pick<EntryPatch, "icon" | "customIcon" | "clearIcon">,
+  catalog: Record<string, string> | undefined,
+): EntryInputIconUpdate {
+  return resolveEntryInputIcon({
+    ...(patch.clearIcon ? { icon: null } : patch.icon !== undefined ? { icon: patch.icon } : {}),
+    ...(patch.customIcon !== undefined ? { customIcon: patch.customIcon } : {}),
+  }, catalog);
 }
 
 export function applyEntryInputIcon(entry: VaultEntry, update: EntryInputIconUpdate): void {

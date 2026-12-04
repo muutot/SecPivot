@@ -634,12 +634,23 @@ pub(crate) enum EntryIconUpdate {
     Custom(CustomIconId, Option<Option<usize>>),
 }
 
-pub(crate) fn resolve_entry_icon_update(
+pub(crate) fn resolve_entry_icon_update(db: &Database, input: &EntryInput) -> Result<EntryIconUpdate, String> {
+    resolve_entry_icon_parts(db, input.icon, input.custom_icon.as_deref(), input.custom_icon_fallback)
+}
+
+pub(crate) fn resolve_entry_patch_icon(db: &Database, patch: &EntryPatch) -> Result<EntryIconUpdate, String> {
+    let icon = if patch.clear_icon { Some(None) } else { patch.icon.map(Some) };
+    resolve_entry_icon_parts(db, icon, patch.custom_icon.as_deref(), None)
+}
+
+fn resolve_entry_icon_parts(
     db: &Database,
-    input: &EntryInput,
+    icon: Option<Option<u32>>,
+    custom_icon: Option<&str>,
+    custom_icon_fallback: Option<Option<u32>>,
 ) -> Result<EntryIconUpdate, String> {
-    if let Some(uuid) = &input.custom_icon {
-        if input.icon.is_some() {
+    if let Some(uuid) = custom_icon {
+        if icon.is_some() {
             return Err("图标来源重复；未修改任何内容".into());
         }
         if uuid.len() > 36 {
@@ -651,7 +662,7 @@ pub(crate) fn resolve_entry_icon_update(
             .find(|icon| icon.id().uuid() == uuid)
             .map(|icon| icon.id())
             .ok_or("自定义图标不存在；未修改任何内容")?;
-        let fallback = match input.custom_icon_fallback {
+        let fallback = match custom_icon_fallback {
             None => None,
             Some(None) => Some(None),
             Some(Some(index)) if index <= 68 => Some(Some(index as usize)),
@@ -659,10 +670,10 @@ pub(crate) fn resolve_entry_icon_update(
         };
         return Ok(EntryIconUpdate::Custom(id, fallback));
     }
-    if input.custom_icon_fallback.is_some() {
+    if custom_icon_fallback.is_some() {
         return Err("自定义图标回退缺少图标来源；未修改任何内容".into());
     }
-    match input.icon {
+    match icon {
         None => Ok(EntryIconUpdate::Keep),
         Some(None) => Ok(EntryIconUpdate::Default),
         Some(Some(index)) if index <= 68 => Ok(EntryIconUpdate::BuiltIn(index as usize)),
@@ -670,11 +681,7 @@ pub(crate) fn resolve_entry_icon_update(
     }
 }
 
-pub(crate) fn write_fields(
-    entry: &mut EntryMut<'_>,
-    input: &EntryInput,
-    icon: EntryIconUpdate,
-) -> Result<(), String> {
+fn write_entry_icon(entry: &mut EntryMut<'_>, icon: EntryIconUpdate) -> Result<(), String> {
     match icon {
         EntryIconUpdate::Keep => {}
         EntryIconUpdate::Default => entry.set_icon_none(),
@@ -689,6 +696,15 @@ pub(crate) fn write_fields(
             entry.set_icon_custom(id).map_err(|_| "自定义图标不存在；未修改任何内容")?;
         },
     }
+    Ok(())
+}
+
+pub(crate) fn write_fields(
+    entry: &mut EntryMut<'_>,
+    input: &EntryInput,
+    icon: EntryIconUpdate,
+) -> Result<(), String> {
+    write_entry_icon(entry, icon)?;
     entry.set(FIELD_TITLE, Value::unprotected(input.title.clone()));
     entry.set(FIELD_USERNAME, Value::unprotected(input.username.clone()));
     // The password is sensitive; protect it in memory.
@@ -728,7 +744,7 @@ pub(crate) fn write_fields(
 
 /// Apply a partial batch-edit patch to an entry. Absent fields are skipped;
 /// the `clear_*` flags and empty-string values clear optional attributes.
-pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch) {
+pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch, icon: EntryIconUpdate) -> Result<(), String> {
     if let Some(title) = &patch.title {
         entry.set(FIELD_TITLE, Value::unprotected(title.clone()));
     }
@@ -766,11 +782,7 @@ pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch) {
             }
         }
     }
-    if patch.clear_icon {
-        entry.set_icon_none();
-    } else if let Some(icon_id) = patch.icon {
-        entry.set_icon_builtin(icon_id as usize);
-    }
+    write_entry_icon(entry, icon)?;
     if patch.clear_color {
         entry.background_color = None;
     } else if let Some(color) = &patch.color {
@@ -780,6 +792,7 @@ pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch) {
         entry.tags = parse_tags(tags);
     }
     super::linked_fields::refresh(entry);
+    Ok(())
 }
 
 /// Parse editable tags into trimmed, non-empty values without writer delimiters.

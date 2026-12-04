@@ -590,6 +590,9 @@ pub struct EntryPatch {
     /// Built-in KeePass icon index.
     #[serde(default)]
     pub icon: Option<u32>,
+    /// Existing database custom icon; each target retains its raw fallback.
+    #[serde(default)]
+    pub custom_icon: Option<String>,
     #[serde(default)]
     pub clear_icon: bool,
     /// `#RRGGBB` background color; an empty string clears the existing color.
