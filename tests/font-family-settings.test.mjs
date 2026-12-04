@@ -12,7 +12,7 @@ const { t } = await import("../src/lib/i18n/index.ts");
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
 const discloseVersion = await import(
-  pathToFileURL(require.resolve("svelte/internal/disclose-version")).href,
+  pathToFileURL(require.resolve("svelte/internal/disclose-version")).href
 );
 const source = readFileSync(
   new URL("../src/lib/components/settings/FontFamilySettings.svelte", import.meta.url),
