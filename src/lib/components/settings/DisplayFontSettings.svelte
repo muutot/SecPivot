@@ -1,11 +1,11 @@
 <script lang="ts">
   import { appSettings } from "$lib/services/settings";
-  import type { DisplayFont } from "$lib/types/settings";
+  import type { DisplayFont, FontSizeUnit } from "$lib/types/settings";
   import { DEFAULT_DISPLAY_FONT, normalizeDisplayFont } from "$lib/utils/display-font";
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
-  import Select from "$lib/components/Select.svelte";
   import FontFamilySettings from "$lib/components/settings/FontFamilySettings.svelte";
+  import FontSizeSettings from "$lib/components/settings/FontSizeSettings.svelte";
   import Toggle from "$lib/components/templates/form/Toggle.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
 
@@ -16,16 +16,16 @@
   const title = $derived(
     t(lang, kind === "standardFont" ? "settings.standardFont" : "settings.passwordFont"),
   );
-  const sizeOptions = $derived([
-    { value: 0, label: t(lang, "settings.previewFontDefault") },
-    ...Array.from({ length: 13 }, (_, index) => ({ value: index + 8, label: `${index + 8}px` })),
-  ]);
   function change<K extends keyof DisplayFont>(key: K, value: DisplayFont[K]): void {
     appSettings.updateGeneral(kind, normalizeDisplayFont({ ...font, [key]: value }));
   }
 
   function changeFamily(family: DisplayFont["family"], customFamily: string): void {
     appSettings.updateGeneral(kind, normalizeDisplayFont({ ...font, family, customFamily }));
+  }
+
+  function changeSize(size: number, sizeUnit: FontSizeUnit): void {
+    appSettings.updateGeneral(kind, normalizeDisplayFont({ ...font, size, sizeUnit }));
   }
 
   function resetFont(): void {
@@ -66,17 +66,16 @@
           ariaLabel={`${title}: ${t(lang, "settings.previewFontFamily")}`}
           onchange={changeFamily}
         />
+        <FontSizeSettings
+          size={font.size}
+          sizeUnit={font.sizeUnit}
+          maxPixels={20}
+          label={t(lang, "settings.previewFontSize")}
+          ariaLabel={`${title}: ${t(lang, "settings.previewFontSize")}`}
+          onchange={changeSize}
+        />
       {/key}
     {/key}
-    <div class="setting-row">
-      <span class="settings-label">{t(lang, "settings.previewFontSize")}</span>
-      <Select
-        value={font.size}
-        options={sizeOptions}
-        ariaLabel={`${title}: ${t(lang, "settings.previewFontSize")}`}
-        onchange={(value) => change("size", value)}
-      />
-    </div>
     <div class="setting-row">
       <span class="settings-label">{t(lang, "settings.previewFontBold")}</span>
       <Toggle

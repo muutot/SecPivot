@@ -1,0 +1,61 @@
+# Font size unit settings layout
+
+`FontSizeSettings.svelte` supplies shared px/pt controls for attachment text and
+standard/password display fonts. Props carry the saved size/unit, pixel cap,
+existing size label, optional contextual accessible label and one callback that
+publishes size and unit together. Pixel mode retains the original default zero
+option and every integer from 8 through 32 for attachment text or 20 for display.
+The new unit selector uses the existing Select and translated unit labels.
+
+Point mode uses the existing full-width numeric TextField, a zero-follows-UI
+note and an explicit Apply button. Input remains a local string draft. Its
+0.25 step controls stepping; it does not restrict accepted values to quarters.
+Apply calls the complete shared point parser and validity helper, accepting zero
+or any admitted decimal between 6 and 24pt for attachment text or 15pt for
+display. Root's parser enforces the 32-character plain-decimal and finite-value
+rules, including rejection of signs, exponents, hex and controls. Invalid touched
+drafts show the existing warning note and control ring without saving.
+
+Unit selection converts the saved size through `convertFontSizeUnit` and
+publishes one pair, discarding unapplied point text. Zero remains zero;
+px-to-pt uses 3/4 and pt-to-px uses nearest integer with the appropriate pixel
+cap. Size/unit source changes replace the point draft and clear its warning.
+Unrelated family, bold and italic changes retain it. Unit-specific callbacks
+refuse after the corresponding input becomes hidden, and the destruction
+callback retires every handler on unmount.
+
+Both font controls remain under the existing explicit fontReset keys; display
+controls also retain their kind key. No size/unit value is added to a key, so
+size changes preserve the existing unapplied local font-name draft. Reset and
+standard/password replacement retire both controls. Parent changeSize callbacks
+normalize and publish the complete font object once, preserving family/name,
+weight, italic and enabled fields. Existing sample and default display rules
+remain unchanged.
+
+The theme-token gate reuses setting-row, settings-label, settings-note, Select,
+control-size TextField and action Button. Point input has a unique associated
+label; unit/size accessible names preserve each font's contextual title prefix.
+Invalid feedback uses role=status. Full-width point input avoids a fixed narrow
+column. No CSS, inline style, token, color or settings-shell rule is introduced.
+
+Six prepared complete-production-script groups cover all original pixel options,
+saved-value conversion, arbitrary decimal/zero Apply, invalid/range recovery,
+source updates versus unrelated fields and hidden/disposed callbacks. Props,
+language and unique ID are the only binding seams; handlers, effects, destruction
+and validation calls remain complete and import Root's actual size helper.
+These fixtures are preparation rather than rendered component acceptance.
+
+The sole verifier should include all three font kinds, both attachment settings
+entries, px/pt/zero/non-quarter decimals and both range caps in the later batch.
+Actual scenes should cover name-draft retention across size/unit changes,
+point-draft retention across family/weight changes, Reset/kind/close retirement,
+keyboard focus, English/Chinese, dark/light/custom, 320px and short windows.
+Native number-input stepping must still allow arbitrary legal decimals on Apply.
+
+This independent unit starts at Main
+`dcced3f27f122429d57a65249969e6d1517a283b`. Only source/Git review and
+`git diff --check` are performed here. Tests, compiler/parser, formatter, builds
+and actual UI remain with the sole verifier's later combined batch. This feature
+is outside the earlier local-font-family freeze. Root owns types, helpers, Rust,
+rendering, locales, shared references and TODO; no full font/editor parity is
+claimed.

@@ -1,14 +1,14 @@
 <script lang="ts">
   import { appSettings } from "$lib/services/settings";
-  import type { DataEditorFont } from "$lib/types/settings";
+  import type { DataEditorFont, FontSizeUnit } from "$lib/types/settings";
   import {
     DEFAULT_DATA_EDITOR_FONT,
     normalizeDataEditorFont,
   } from "$lib/utils/data-editor-settings";
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
-  import Select from "$lib/components/Select.svelte";
   import FontFamilySettings from "$lib/components/settings/FontFamilySettings.svelte";
+  import FontSizeSettings from "$lib/components/settings/FontSizeSettings.svelte";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
   import Toggle from "$lib/components/templates/form/Toggle.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
@@ -16,10 +16,6 @@
   const lang = $derived($appSettings.general.language);
   const font = $derived($appSettings.general.dataEditorFont);
   let fontReset = $state(0);
-  const sizeOptions = $derived([
-    { value: 0, label: t(lang, "settings.previewFontDefault") },
-    ...Array.from({ length: 25 }, (_, index) => ({ value: index + 8, label: `${index + 8}px` })),
-  ]);
   function changeFont<K extends keyof DataEditorFont>(key: K, value: DataEditorFont[K]): void {
     appSettings.updateGeneral("dataEditorFont", normalizeDataEditorFont({ ...font, [key]: value }));
   }
@@ -28,6 +24,13 @@
     appSettings.updateGeneral(
       "dataEditorFont",
       normalizeDataEditorFont({ ...font, family, customFamily }),
+    );
+  }
+
+  function changeSize(size: number, sizeUnit: FontSizeUnit): void {
+    appSettings.updateGeneral(
+      "dataEditorFont",
+      normalizeDataEditorFont({ ...font, size, sizeUnit }),
     );
   }
 
@@ -60,16 +63,14 @@
       defaultLabel={t(lang, "settings.previewFontDefault")}
       onchange={changeFamily}
     />
-  {/key}
-  <div class="setting-row">
-    <span class="settings-label">{t(lang, "settings.previewFontSize")}</span>
-    <Select
-      value={font.size}
-      options={sizeOptions}
-      ariaLabel={t(lang, "settings.previewFontSize")}
-      onchange={(value) => changeFont("size", value)}
+    <FontSizeSettings
+      size={font.size}
+      sizeUnit={font.sizeUnit}
+      maxPixels={32}
+      label={t(lang, "settings.previewFontSize")}
+      onchange={changeSize}
     />
-  </div>
+  {/key}
   <div class="setting-row">
     <span class="settings-label">{t(lang, "settings.previewFontBold")}</span>
     <Toggle
