@@ -206,11 +206,13 @@ export function historyEventDisplayRows(
 ): HistoryEventDisplayRow[] {
   return result.events.map((event) => {
     const source = context.entries.get(event.entryId)!;
+    const uuid = source.entry.customIcon;
+    const image = uuid && Object.hasOwn(icons, uuid) ? icons[uuid] : undefined;
     return {
       event,
       entry: source.entry,
       groupName: source.groupName,
-      iconUrl: source.entry.customIcon ? icons[source.entry.customIcon] : undefined,
+      iconUrl: typeof image === "string" && image ? image : undefined,
     };
   });
 }
