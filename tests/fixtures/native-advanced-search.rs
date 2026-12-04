@@ -217,6 +217,55 @@ mod vault {
                 clusters,
             })
         }
+        pub(crate) fn find_history_events(
+            &self,
+            revision: u64,
+            cancelled: &impl Fn() -> bool,
+        ) -> Result<HistoryEventFindResult, String> {
+            self.native_advanced_search(&config::AdvancedSearchQuery, revision, cancelled)?;
+            Ok(HistoryEventFindResult {
+                revision,
+                events: vec![
+                    HistoryEventFindEvent {
+                        entry_id: "synthetic-first".into(),
+                        ordinal: 1,
+                        time: "2026-12-04T03:02:01.000000001Z".into(),
+                        created: false,
+                        changes: vec![
+                            HistoryEventChange {
+                                kind: "password",
+                                name: None,
+                                change: "modified",
+                            },
+                            HistoryEventChange {
+                                kind: "customField",
+                                name: Some("Synthetic Field".into()),
+                                change: "added",
+                            },
+                            HistoryEventChange {
+                                kind: "attachment",
+                                name: Some("synthetic.txt".into()),
+                                change: "removed",
+                            },
+                        ],
+                    },
+                    HistoryEventFindEvent {
+                        entry_id: "synthetic-first".into(),
+                        ordinal: 0,
+                        time: "2026-12-03T03:02:01.000000000Z".into(),
+                        created: true,
+                        changes: vec![],
+                    },
+                    HistoryEventFindEvent {
+                        entry_id: "synthetic-second".into(),
+                        ordinal: 0,
+                        time: "2026-12-02T03:02:01.000000000Z".into(),
+                        created: true,
+                        changes: vec![],
+                    },
+                ],
+            })
+        }
         pub(crate) fn native_advanced_search(
             &self,
             _: &config::AdvancedSearchQuery,
@@ -376,6 +425,7 @@ mod command {
             Pairs,
             #[cfg(feature = "similar-password-find")]
             Clusters,
+            History,
         }
         impl Report {
             fn variants() -> Vec<Self> {
@@ -386,6 +436,8 @@ mod command {
                     reports.extend([Self::Pairs, Self::Clusters]);
                     reports
                 };
+                let mut reports = reports;
+                reports.push(Self::History);
                 reports
             }
             fn limit_error(self) -> &'static str {
@@ -394,6 +446,7 @@ mod command {
                     Self::Quality => "PASSWORD_QUALITY_FIND_LIMIT",
                     #[cfg(feature = "similar-password-find")]
                     Self::Pairs | Self::Clusters => "SIMILAR_PASSWORD_FIND_LIMIT",
+                    Self::History => "HISTORY_EVENT_FIND_LIMIT",
                 }
             }
             fn expected(self) -> serde_json::Value {
@@ -425,6 +478,30 @@ mod command {
                             "above90": 1, "above70": 1, "above50": 2,
                         }],
                     }),
+                    Self::History => serde_json::json!({
+                        "revision": 7,
+                        "events": [
+                            {
+                                "entryId": "synthetic-first", "ordinal": 1,
+                                "time": "2026-12-04T03:02:01.000000001Z", "created": false,
+                                "changes": [
+                                    {"kind": "password", "name": null, "change": "modified"},
+                                    {"kind": "customField", "name": "Synthetic Field", "change": "added"},
+                                    {"kind": "attachment", "name": "synthetic.txt", "change": "removed"},
+                                ],
+                            },
+                            {
+                                "entryId": "synthetic-first", "ordinal": 0,
+                                "time": "2026-12-03T03:02:01.000000000Z", "created": true,
+                                "changes": [],
+                            },
+                            {
+                                "entryId": "synthetic-second", "ordinal": 0,
+                                "time": "2026-12-02T03:02:01.000000000Z", "created": true,
+                                "changes": [],
+                            },
+                        ],
+                    }),
                 }
             }
         }
@@ -437,6 +514,15 @@ mod command {
             id: String,
         ) -> Result<serde_json::Value, String> {
             match report {
+                Report::History => find_history_events(
+                    app,
+                    tauri::WebviewWindow(label),
+                    session_id,
+                    revision,
+                    id,
+                )
+                .await
+                .map(|result| serde_json::to_value(result).unwrap()),
                 Report::Duplicate => find_duplicate_passwords(
                     app,
                     tauri::WebviewWindow(label),
@@ -762,6 +848,261 @@ mod command {
                     assert_eq!(observation.calls.load(Ordering::Acquire), 1);
                     assert!(app.search.current.lock().unwrap().is_none());
                 });
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn history_requested_session_and_missing_active_refuse_before_domain() {
+            let (app, observation, _) = fixture(Outcome::Success);
+            for session_id in ["", "other-synthetic-session"] {
+                assert_eq!(
+                    dispatch_report(
+                        app.clone(),
+                        Report::History,
+                        "main",
+                        session_id.into(),
+                        7,
+                        uuid::Uuid::new_v4().to_string(),
+                    )
+                    .await
+                    .unwrap_err(),
+                    "ADVANCED_SEARCH_STALE"
+                );
+                assert!(app.search.current.lock().unwrap().is_none());
+            }
+            *app.vaults.active.lock().unwrap() = None;
+            assert_eq!(
+                run_report(app.clone(), Report::History, uuid::Uuid::new_v4().to_string())
+                    .await
+                    .unwrap_err(),
+                "ADVANCED_SEARCH_STALE"
+            );
+            assert_eq!(observation.calls.load(Ordering::Acquire), 0);
+            assert!(!app.vaults.watched.load(Ordering::Acquire));
+            assert!(app.search.current.lock().unwrap().is_none());
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn history_running_active_end_and_closing_refuse_complete_publication() {
+            for closing in [false, true] {
+                let (app, observation, release) = fixture(Outcome::Success);
+                let caller = tokio::spawn(run_report(
+                    app.clone(),
+                    Report::History,
+                    uuid::Uuid::new_v4().to_string(),
+                ));
+                tokio::time::timeout(Duration::from_secs(3), observation.started.notified())
+                    .await
+                    .unwrap();
+                if closing {
+                    app.vaults.closing.store(true, Ordering::Release);
+                } else {
+                    app.vaults.switch("other");
+                    app.vaults.switch("synthetic-session");
+                }
+                release.send(()).unwrap();
+                assert_eq!(
+                    caller.await.unwrap().unwrap_err(),
+                    "ADVANCED_SEARCH_CANCELLED"
+                );
+                assert!(observation.completed.load(Ordering::Acquire));
+                assert!(observation.cancelled.load(Ordering::Acquire));
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                assert!(app.search.current.lock().unwrap().is_none());
+                assert_eq!(app.session.lock().unwrap().revision, 7);
+                assert_eq!(app.session.lock().unwrap().lifetime, 4);
+            }
+        }
+        #[test]
+        fn history_queued_cancel_closing_and_active_identity_guard_the_complete_body() {
+            for change in ["cancel", "unrelated-cancel", "closing", "missing-active", "active-id"] {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(1)
+                    .max_blocking_threads(1)
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                runtime.block_on(async {
+                    let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+                    let (block_tx, block_rx) = mpsc::channel();
+                    let blocker = tokio::task::spawn_blocking(move || {
+                        ready_tx.send(()).unwrap();
+                        block_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                    });
+                    ready_rx.await.unwrap();
+                    let (app, observation, release) = fixture(Outcome::Success);
+                    let id = uuid::Uuid::new_v4().to_string();
+                    let caller = tokio::spawn(run_report(app.clone(), Report::History, id.clone()));
+                    wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                    match change {
+                        "cancel" => cancel_advanced_search(
+                            tauri::WebviewWindow("main"), app.state(), id,
+                        ).unwrap(),
+                        "unrelated-cancel" => cancel_advanced_search(
+                            tauri::WebviewWindow("main"), app.state(),
+                            uuid::Uuid::new_v4().to_string(),
+                        ).unwrap(),
+                        "closing" => app.vaults.closing.store(true, Ordering::Release),
+                        "missing-active" => *app.vaults.active.lock().unwrap() = None,
+                        "active-id" => *app.vaults.active.lock().unwrap() = Some("other".into()),
+                        _ => unreachable!(),
+                    }
+                    assert_eq!(observation.calls.load(Ordering::Acquire), 0, "{change}");
+                    // Supply success to the domain seam only after the queued source
+                    // change; every refusal still has to bypass that seam entirely.
+                    release.send(()).unwrap();
+                    block_tx.send(()).unwrap();
+                    blocker.await.unwrap();
+                    let result = caller.await.unwrap();
+                    if change == "unrelated-cancel" {
+                        assert_eq!(result.unwrap(), Report::History.expected());
+                        assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                        assert!(!observation.cancelled.load(Ordering::Acquire));
+                    } else {
+                        assert_eq!(
+                            result.unwrap_err(),
+                            match change {
+                                "cancel" | "closing" => "ADVANCED_SEARCH_CANCELLED",
+                                _ => "ADVANCED_SEARCH_STALE",
+                            },
+                            "{change}"
+                        );
+                        assert_eq!(observation.calls.load(Ordering::Acquire), 0, "{change}");
+                        assert!(!observation.completed.load(Ordering::Acquire));
+                    }
+                    assert!(app.search.current.lock().unwrap().is_none());
+                });
+            }
+        }
+        #[derive(Clone, Copy, Debug)]
+        enum OtherSearch {
+            Advanced,
+            Expiry,
+            Report(Report),
+        }
+        impl OtherSearch {
+            fn variants() -> Vec<Self> {
+                let mut commands = vec![Self::Advanced, Self::Expiry];
+                commands.extend(Report::variants().into_iter().filter_map(|report| {
+                    if matches!(report, Report::History) { None } else { Some(Self::Report(report)) }
+                }));
+                commands
+            }
+            fn expected(self) -> serde_json::Value {
+                match self {
+                    Self::Advanced | Self::Expiry => serde_json::json!({
+                        "revision": 7, "entryIds": ["synthetic-id"],
+                    }),
+                    Self::Report(report) => report.expected(),
+                }
+            }
+        }
+        async fn run_other_search(
+            app: tauri::AppHandle,
+            command: OtherSearch,
+            id: String,
+        ) -> Result<serde_json::Value, String> {
+            match command {
+                OtherSearch::Advanced => run(app, id).await.map(|result| serde_json::json!({
+                    "revision": result.revision, "entryIds": result.entry_ids,
+                })),
+                OtherSearch::Expiry => run_expiry(app, id).await.map(|result| serde_json::json!({
+                    "revision": result.revision, "entryIds": result.entry_ids,
+                })),
+                OtherSearch::Report(report) => run_report(app, report, id).await,
+            }
+        }
+        #[test]
+        fn history_same_request_id_cross_replacement_preserves_each_actual_command_owner() {
+            for command in OtherSearch::variants() {
+                for history_first in [false, true] {
+                    let runtime = tokio::runtime::Builder::new_multi_thread()
+                        .worker_threads(1)
+                        .max_blocking_threads(1)
+                        .enable_all()
+                        .build()
+                        .unwrap();
+                    runtime.block_on(async {
+                        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+                        let (block_tx, block_rx) = mpsc::channel();
+                        let blocker = tokio::task::spawn_blocking(move || {
+                            ready_tx.send(()).unwrap();
+                            block_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                        });
+                        ready_rx.await.unwrap();
+                        let (app, observation, release) = fixture(Outcome::Success);
+                        let id = uuid::Uuid::new_v4().to_string();
+                        let first_app = app.clone();
+                        let first_id = id.clone();
+                        let first = tokio::spawn(async move {
+                            if history_first {
+                                run_report(first_app, Report::History, first_id).await
+                            } else {
+                                run_other_search(first_app, command, first_id).await
+                            }
+                        });
+                        wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                        let old = app.search.current.lock().unwrap().as_ref().unwrap().clone();
+                        app.vaults.watched.store(false, Ordering::Release);
+                        let second_app = app.clone();
+                        let second = tokio::spawn(async move {
+                            if history_first {
+                                run_other_search(second_app, command, id).await
+                            } else {
+                                run_report(second_app, Report::History, id).await
+                            }
+                        });
+                        wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                        let current = app.search.current.lock().unwrap().as_ref().unwrap().clone();
+                        assert_eq!(old.0, current.0);
+                        assert!(!Arc::ptr_eq(&old.1, &current.1));
+                        assert!(old.1.load(Ordering::Acquire));
+                        assert!(!current.1.load(Ordering::Acquire));
+                        block_tx.send(()).unwrap();
+                        blocker.await.unwrap();
+                        assert_eq!(
+                            first.await.unwrap().unwrap_err(),
+                            "ADVANCED_SEARCH_CANCELLED",
+                            "{command:?}/{history_first}"
+                        );
+                        assert!(!current.1.load(Ordering::Acquire));
+                        assert!(app.search.current.lock().unwrap().as_ref().is_some_and(|owner| {
+                            owner.0 == current.0 && Arc::ptr_eq(&owner.1, &current.1)
+                        }));
+                        tokio::time::timeout(Duration::from_secs(3), observation.started.notified())
+                            .await
+                            .unwrap();
+                        release.send(()).unwrap();
+                        assert_eq!(
+                            second.await.unwrap().unwrap(),
+                            if history_first { command.expected() } else { Report::History.expected() },
+                            "{command:?}/{history_first}"
+                        );
+                        assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                        assert!(!observation.cancelled.load(Ordering::Acquire));
+                        assert!(app.search.current.lock().unwrap().is_none());
+                    });
+                }
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn history_actual_limit_date_and_unavailable_categories_release_owner() {
+            for code in [
+                "HISTORY_EVENT_FIND_LIMIT",
+                "HISTORY_EVENT_FIND_DATE_UNAVAILABLE",
+                "HISTORY_EVENT_FIND_UNAVAILABLE",
+            ] {
+                let (app, observation, release) = fixture(Outcome::Refused(code));
+                let caller = tokio::spawn(run_report(
+                    app.clone(), Report::History, uuid::Uuid::new_v4().to_string(),
+                ));
+                tokio::time::timeout(Duration::from_secs(3), observation.started.notified())
+                    .await
+                    .unwrap();
+                release.send(()).unwrap();
+                assert_eq!(caller.await.unwrap().unwrap_err(), code);
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                assert!(observation.completed.load(Ordering::Acquire));
+                assert!(!observation.cancelled.load(Ordering::Acquire));
+                assert!(app.search.current.lock().unwrap().is_none());
             }
         }
         #[test]

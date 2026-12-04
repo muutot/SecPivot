@@ -26,7 +26,8 @@ assert.deepEqual(commands, [
   "find_expiry_entries",
   "find_duplicate_passwords",
   "find_password_quality",
-  ...(hasSimilar ? ["find_similar_passwords"] : []),
+  "find_similar_passwords",
+  "find_history_events",
   "cancel_advanced_search",
 ]);
 assert.equal((module.match(/#\[tauri::command\]/g) || []).length, commands.length);
@@ -83,6 +84,13 @@ if (hasSimilar) {
   ]) {
     reportMetadata.push(declaration("src-tauri/src/vault/similar_password_find.rs", kind, name));
   }
+}
+for (const name of [
+  "HistoryEventFindResult",
+  "HistoryEventFindEvent",
+  "HistoryEventChange",
+]) {
+  reportMetadata.push(declaration("src-tauri/src/vault/history_event_find.rs", "struct", name));
 }
 assert.equal(fixture.split("// PRODUCTION_REPORT_METADATA_MODULE").length, 2);
 fixture = fixture.replace("// PRODUCTION_REPORT_METADATA_MODULE", () =>
