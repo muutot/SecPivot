@@ -5,12 +5,14 @@
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
   import Select from "$lib/components/Select.svelte";
+  import FontFamilySettings from "$lib/components/settings/FontFamilySettings.svelte";
   import Toggle from "$lib/components/templates/form/Toggle.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
 
   let { kind }: { kind: "standardFont" | "passwordFont" } = $props();
   const lang = $derived($appSettings.general.language);
   const font = $derived($appSettings.general[kind]);
+  let fontReset = $state(0);
   const title = $derived(
     t(lang, kind === "standardFont" ? "settings.standardFont" : "settings.passwordFont"),
   );
@@ -20,6 +22,15 @@
   ]);
   function change<K extends keyof DisplayFont>(key: K, value: DisplayFont[K]): void {
     appSettings.updateGeneral(kind, normalizeDisplayFont({ ...font, [key]: value }));
+  }
+
+  function changeFamily(family: DisplayFont["family"], customFamily: string): void {
+    appSettings.updateGeneral(kind, normalizeDisplayFont({ ...font, family, customFamily }));
+  }
+
+  function resetFont(): void {
+    fontReset += 1;
+    appSettings.updateGeneral(kind, { ...DEFAULT_DISPLAY_FONT });
   }
 </script>
 
@@ -45,20 +56,18 @@
     />
   </div>
   {#if font.enabled}
-    <div class="setting-row">
-      <span class="settings-label">{t(lang, "settings.previewFontFamily")}</span>
-      <Select
-        value={font.family}
-        ariaLabel={`${title}: ${t(lang, "settings.previewFontFamily")}`}
-        options={[
-          { value: "default", label: t(lang, "settings.fontFamilyDefault") },
-          { value: "mono", label: t(lang, "settings.previewFontMono") },
-          { value: "sans", label: t(lang, "settings.previewFontSans") },
-          { value: "serif", label: t(lang, "settings.previewFontSerif") },
-        ]}
-        onchange={(value) => change("family", value as DisplayFont["family"])}
-      />
-    </div>
+    {#key kind}
+      {#key fontReset}
+        <FontFamilySettings
+          family={font.family}
+          customFamily={font.customFamily}
+          label={t(lang, "settings.previewFontFamily")}
+          defaultLabel={t(lang, "settings.fontFamilyDefault")}
+          ariaLabel={`${title}: ${t(lang, "settings.previewFontFamily")}`}
+          onchange={changeFamily}
+        />
+      {/key}
+    {/key}
     <div class="setting-row">
       <span class="settings-label">{t(lang, "settings.previewFontSize")}</span>
       <Select
@@ -93,10 +102,7 @@
     </div>
   {/if}
   <div class="setting-row">
-    <Button
-      variant="action"
-      onclick={() => appSettings.updateGeneral(kind, { ...DEFAULT_DISPLAY_FONT })}
-    >
+    <Button variant="action" onclick={resetFont}>
       {t(lang, "settings.previewFontReset")}
     </Button>
   </div>
