@@ -1012,6 +1012,12 @@ pub struct SecuritySettings {
     #[serde(deserialize_with = "deserialize_system_lock_bool")]
     pub always_exit_instead_of_locking: bool,
     pub clipboard_clear_seconds: i32,
+    /// KeePass ClipboardNoPersist: Windows history/cloud exclusion, default on.
+    #[serde(default = "default_true", deserialize_with = "deserialize_hiding_true")]
+    pub clipboard_no_persist: bool,
+    /// KeePass viewer-ignore metadata for cooperating monitors, default on.
+    #[serde(default = "default_true", deserialize_with = "deserialize_hiding_true")]
+    pub use_clipboard_viewer_ignore_format: bool,
     #[serde(default = "default_true")]
     pub minimize_to_tray: bool,
     /// Lock the vault when the main window is hidden to the tray (KeePass
@@ -1101,6 +1107,8 @@ impl Default for SecuritySettings {
             exit_instead_of_locking_after_time: false,
             always_exit_instead_of_locking: false,
             clipboard_clear_seconds: 20,
+            clipboard_no_persist: true,
+            use_clipboard_viewer_ignore_format: true,
             minimize_to_tray: true,
             lock_on_minimize_to_tray: false,
             clear_on_lock: true,

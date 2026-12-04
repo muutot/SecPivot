@@ -1209,6 +1209,12 @@ export const zhCN = {
   "security.expirySoonDays": "即将过期天数",
   "security.expirySoonDaysDesc": "KeePass 对齐（默认 7 天）：在此天数内到期的条目计入提醒，0 关闭",
   "security.clearOnLock": "锁定后清空剪贴板",
+  "security.clipboardNoPersist": "禁止复制内容进入历史和云同步",
+  "security.clipboardNoPersistDesc":
+    "Windows：请求将复制的文本和条目排除在剪贴板历史和云同步之外。默认开启；剪贴板管理器需要遵守这些标记。",
+  "security.useClipboardViewerIgnoreFormat": "请求剪贴板查看器忽略复制内容",
+  "security.useClipboardViewerIgnoreFormatDesc":
+    "Windows：为复制的文本和条目附加 KeePass 兼容的忽略标记。默认开启；仅遵守标记的剪贴板查看器会忽略。",
   "security.clipboardClearOnExit": "退出时清理本端复制内容",
   "security.clipboardClearOnExitDesc":
     "Windows：保存并确认退出后，仅在文本或条目仍匹配本端最近一次复制时清理。默认开启，定时清理关闭时也有效；内容已改变则保留。",

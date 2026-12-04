@@ -753,9 +753,13 @@ async fn perform(
                         Action::Username => session.get_entry_username(&target.uuid)?,
                         _ => session.get_entry_password(&target.uuid)?,
                     });
-                    let generation = crate::commands::clipboard::copy_native_text(
+                    let generation = crate::commands::clipboard::copy_native_text_with_privacy(
                         &value,
                         config.security.clipboard_clear_seconds.max(0) as u64,
+                        crate::platform::clipboard::ClipboardPrivacy {
+                            no_persist: config.security.clipboard_no_persist,
+                            viewer_ignore: config.security.use_clipboard_viewer_ignore_format,
+                        },
                     )?;
                     Ok(Prepared::Copied(generation))
                 }

@@ -22,6 +22,7 @@ const adapt = (body) =>
     .replaceAll("tauri::", "crate::tauri::")
     .replaceAll("windows_sys::", "crate::windows_sys::")
     .replaceAll('target_os = "windows"', 'feature = "windows-fixture"')
+    .replaceAll("all(desktop, ", 'all(feature = "desktop-fixture", ')
     .replaceAll("#[cfg(desktop)]", '#[cfg(feature = "desktop-fixture")]')
     .replaceAll("#[cfg(not(desktop))]", '#[cfg(not(feature = "desktop-fixture"))]')
     .replaceAll("#[cfg(any(desktop, test))]", '#[cfg(any(feature = "desktop-fixture", test))]');

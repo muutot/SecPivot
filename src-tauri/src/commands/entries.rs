@@ -724,15 +724,17 @@ pub(crate) fn parse_1pif(text: String) -> Result<Vec<crate::vault::ImportRow>, S
 pub(crate) fn copy_entries_exchange(
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
+    config: tauri::State<'_, ConfigStore>,
     session_id: Option<String>,
     uuids: Vec<String>,
     encrypt: bool,
 ) -> Result<usize, String> {
+    let (privacy, _) = config.clipboard_preferences()?;
     with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.copy_entries_to_exchange(&uuids, encrypt),
+        |target| target.copy_entries_to_exchange_with_privacy(&uuids, encrypt, privacy),
     )
 }
 

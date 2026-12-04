@@ -1,5 +1,5 @@
 import { get } from "svelte/store";
-import { appSettings, isTauriRuntime } from "$lib/services/settings";
+import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
 import { invoke } from "@tauri-apps/api/core";
 
 interface ClipboardOwnership {
@@ -10,6 +10,33 @@ let clearTimer: ReturnType<typeof setTimeout> | null = null;
 let lastCopy: ClipboardOwnership | null = null;
 let operationEpoch = 0;
 let writeTail: Promise<void> | null = null;
+
+interface NativeCopyReceipt {
+  clearSeconds: number;
+  windowToken: string | null;
+}
+
+/** Hint selects the bridge; only its explicit null response permits fallback. */
+function hasNativeClipboardHint(): boolean {
+  return (
+    isTauriRuntime() && !isMobile() && typeof navigator !== "undefined" &&
+    /Windows|Win32|Win64/i.test(`${navigator.userAgent} ${navigator.platform}`)
+  );
+}
+
+function admitNativeReceipt(source: unknown): NativeCopyReceipt | null {
+  if (source === null) return null;
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    throw new Error("Invalid native clipboard receipt");
+  }
+  const receipt = source as Partial<NativeCopyReceipt>;
+  if (typeof receipt.clearSeconds !== "number" || !Number.isSafeInteger(receipt.clearSeconds) || receipt.clearSeconds < 0 ||
+    !(receipt.windowToken === null || (typeof receipt.windowToken === "string" &&
+      receipt.windowToken.length > 0 && receipt.windowToken.length <= 128))) {
+    throw new Error("Invalid native clipboard receipt");
+  }
+  return receipt as NativeCopyReceipt;
+}
 
 /** Preserve this renderer's write order. Start an idle write synchronously so
  * the caller's visible-view guard still immediately precedes Clipboard API use.
@@ -59,17 +86,50 @@ export async function copyText(
   text: string,
   afterCopy?: (windowToken?: string) => void | Promise<void>,
   windowOrigin?: { token: string; sessionId: string; whenCurrent: () => boolean },
+  whenCurrent?: () => boolean,
 ): Promise<void> {
   const epoch = ++operationEpoch;
   cancelRendererTimer();
   releaseOwnership(lastCopy);
+  const current = () => epoch === operationEpoch && (!whenCurrent || whenCurrent());
+  let nativeReceipt: NativeCopyReceipt | undefined;
+  let copied = false;
   try {
-    await serializeWrite(() => (epoch === operationEpoch ? copyRaw(text) : Promise.resolve()));
+    await serializeWrite(async () => {
+      if (!current()) return;
+      if (hasNativeClipboardHint()) {
+        // Saved native scalars must reflect pending settings. Revalidate the
+        // visible source after this await, immediately before publication IPC.
+        await appSettings.flush(true);
+        if (!current()) return;
+        const origin = windowOrigin?.whenCurrent()
+          ? { token: windowOrigin.token, sessionId: windowOrigin.sessionId }
+          : undefined;
+        const receipt = admitNativeReceipt(await invoke<unknown>("clipboard_write_text", {
+          text,
+          ...(origin ? { windowOrigin: origin } : {}),
+        }));
+        if (receipt !== null) {
+          nativeReceipt = receipt;
+          copied = true;
+          return;
+        }
+        if (!current()) return;
+      }
+      await copyRaw(text);
+      copied = true;
+    });
   } catch (error) {
     if (epoch === operationEpoch) releaseOwnership(lastCopy);
     throw error;
   }
-  if (epoch !== operationEpoch) return;
+  if (!copied || !current()) return;
+  if (nativeReceipt) {
+    // Native publication already scheduled its exact sequence and retained no
+    // plaintext. Do not re-reserve a legacy renderer wipe or window ticket.
+    if (afterCopy && current()) await afterCopy(nativeReceipt.windowToken ?? undefined);
+    return;
+  }
   const seconds = get(appSettings).security.clipboardClearSeconds;
   let windowToken: string | undefined;
   if (isTauriRuntime()) {

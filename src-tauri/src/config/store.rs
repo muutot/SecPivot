@@ -187,6 +187,20 @@ impl ConfigStore {
             .map_err(|_| "配置锁已损坏".to_owned())
     }
 
+    /// Clipboard writes copy only policy scalars, never saved credentials.
+    pub(crate) fn clipboard_preferences(
+        &self,
+    ) -> Result<(crate::platform::clipboard::ClipboardPrivacy, u64), String> {
+        let settings = self.config.lock().map_err(|_| "CLIPBOARD_SETTINGS_UNAVAILABLE")?;
+        Ok((
+            crate::platform::clipboard::ClipboardPrivacy {
+                no_persist: settings.security.clipboard_no_persist,
+                viewer_ignore: settings.security.use_clipboard_viewer_ignore_format,
+            },
+            settings.security.clipboard_clear_seconds.max(0) as u64,
+        ))
+    }
+
     /// Copy only the three nonsecret tray flags; never clone remote credentials
     /// from the main-window visibility observer or a tray click.
     #[cfg(all(desktop, target_os = "windows"))]

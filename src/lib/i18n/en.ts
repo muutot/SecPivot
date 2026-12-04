@@ -1296,6 +1296,12 @@ export const en: Record<I18nKey, string> = {
   "security.expirySoonDaysDesc":
     "KeePass-compatible (default 7): entries expiring within this window count into the reminder; 0 disables",
   "security.clearOnLock": "Clear clipboard on lock",
+  "security.clipboardNoPersist": "Exclude copies from history and cloud sync",
+  "security.clipboardNoPersistDesc":
+    "Windows: request exclusion from clipboard history and cloud sync for copied text and entries. Enabled by default; clipboard managers must honor these markers.",
+  "security.useClipboardViewerIgnoreFormat": "Ask clipboard viewers to ignore copies",
+  "security.useClipboardViewerIgnoreFormatDesc":
+    "Windows: attach the KeePass-compatible ignore marker to copied text and entries. Enabled by default; only cooperating clipboard viewers honor it.",
   "security.clipboardClearOnExit": "Clear our copied content on exit",
   "security.clipboardClearOnExitDesc":
     "Windows: after saving and approving exit, clear text or entries only if they still match our latest copy. Enabled by default, including when timed clearing is off; changed content is preserved.",

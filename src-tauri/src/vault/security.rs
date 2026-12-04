@@ -1019,6 +1019,17 @@ impl VaultSession {
         uuids: &[String],
         encrypt: bool,
     ) -> Result<usize, String> {
+        self.copy_entries_to_exchange_with_privacy(
+            uuids, encrypt, crate::platform::clipboard::ClipboardPrivacy::default(),
+        )
+    }
+
+    pub(crate) fn copy_entries_to_exchange_with_privacy(
+        &self,
+        uuids: &[String],
+        encrypt: bool,
+        privacy: crate::platform::clipboard::ClipboardPrivacy,
+    ) -> Result<usize, String> {
         if uuids.is_empty() {
             return Err("没有选中条目".to_owned());
         }
@@ -1031,9 +1042,10 @@ impl VaultSession {
             crate::vault::exchange::build_entries_document(db, &ids)?
         };
         let payload = crate::vault::exchange::encode_payload(&document, encrypt)?;
-        crate::platform::clipboard::write_clipboard_bytes(
+        crate::platform::clipboard::write_clipboard_bytes_with_privacy(
             crate::vault::exchange::CLIP_FORMAT_ENTRIES,
             &payload,
+            privacy,
         )?;
         Ok(uuids.len())
     }

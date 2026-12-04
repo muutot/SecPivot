@@ -1,3 +1,5 @@
+ClipboardNoPersist and UseClipboardViewerIgnoreFormat are now real Windows development contracts, not platform-inapplicable inventory rows: strict true-default persistence, text/binary publication metadata, native renderer wipe/window receipt and compact settings are implemented. Prepared evidence awaits a later composition after the frozen catalog batch. See docs/CLIPBOARD-PRIVACY-PUBLICATION.md; actual shared clipboard/history/cloud/viewer and cross-platform behavior remain unverified.
+
 Size/point-unit/all-four-style composition is accepted within its frozen29-stage scope:1728 frontend,1608 native+ACL2,6 actual UI scenes/43 scopes and one86-output final-product build. Root reviewed188 retained artifacts without drift. See docs/FONT-SIZE-ALL-STYLES-BATCH-VERIFICATION.md; later installed-font selection and full platform/AceFont gaps remain separate.
 
 Windows installed-family selection now has a complete names-only GDI service, searchable48-row dialog, guarded draft/Apply contract and fixed selected-font sample. Three service/eleven complete UI-script groups and native catalog/GDI groups are prepared; the original seven family fixture bodies remain intact. This source awaits the later composed batch after size/all-style acceptance; macOS/Linux/Android enumeration and full AceFont remain open. See docs/SYSTEM-FONT-FAMILY-SELECTION.md and docs/SYSTEM-FONT-FAMILY-LAYOUT.md.
@@ -374,8 +376,8 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— standard/pas
 | KeyTransformWeakWarning                | true  | ⚠️ `security.keyTransformWeakWarning`：改 KDF/主密钥及打开库升级提醒已接入；真实 WebView/provider 待验            |
 | ClipboardClearOnExit                   | true  | ⚠️ 独立 `security.clipboardClearOnExit` 默认开；批准退出后Windows按本端当前指纹清理，零定时亦可；统一验证待做     |
 | ClipboardClearAfterSeconds             | 12    | ✅ `clipboardClearSeconds`（默认 20）⚠️ 默认值不同                                                                |
-| ClipboardNoPersist                     | true  | ➖ 剪贴板持久化，平台细节                                                                                         |
-| UseClipboardViewerIgnoreFormat         | true  | ➖                                                                                                                |
+| ClipboardNoPersist | true | ⚠️ Windows 历史/云同步排除元数据已开发，文本/条目同事务发布；待组合验收 |
+| UseClipboardViewerIgnoreFormat | true | ⚠️ Windows 查看器忽略格式已开发，严格布尔重载及原生复制已接通；待组合验收 |
 | ClearKeyCommandLineParams              | true  | ➖                                                                                                                |
 | SslCertsAcceptInvalid                  | false | ➖ 证书校验                                                                                                       |
 | PreventScreenCapture                   | false | ✅ `screenCaptureGuard`                                                                                           |

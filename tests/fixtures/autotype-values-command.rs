@@ -195,6 +195,8 @@ mod config {
     #[derive(Clone, Default)]
     pub struct Security {
         pub clipboard_clear_seconds: i32,
+        pub clipboard_no_persist: bool,
+        pub use_clipboard_viewer_ignore_format: bool,
         pub lock_after_action: bool,
         pub auto_save_on_close: bool,
         pub minimize_after_locking: bool,
@@ -476,6 +478,10 @@ mod vault {
 }
 
 mod platform {
+    pub mod clipboard {
+        #[derive(Clone, Copy)]
+        pub struct ClipboardPrivacy { pub no_persist: bool, pub viewer_ignore: bool }
+    }
     pub mod autotype {
         use super::super::*;
         // PRODUCTION_CONTEXT
@@ -597,7 +603,7 @@ mod commands {
         pub fn cleanup_closed_workspace(_: &tauri::AppHandle) {}
     }
     pub mod clipboard {
-        pub fn copy_native_text(_: &str, _: u64) -> Result<u64, String> {
+        pub fn copy_native_text_with_privacy(_: &str, _: u64, _: crate::platform::clipboard::ClipboardPrivacy) -> Result<u64, String> {
             Ok(1)
         }
         pub fn is_current_native_copy(_: u64) -> bool {

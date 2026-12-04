@@ -21,6 +21,49 @@ pub(crate) struct CopyWindowOrigin {
     pub session_id: String,
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ClipboardWriteReceipt {
+    clear_seconds: u64,
+    window_token: Option<String>,
+}
+
+/// Capability only; does not read or write the shared clipboard.
+#[tauri::command]
+pub(crate) fn clipboard_privacy_supported() -> bool {
+    cfg!(all(desktop, target_os = "windows"))
+}
+
+/// Windows writes privacy formats, text and native wipe ownership in one
+/// transaction. None is the authoritative unsupported-platform response.
+#[tauri::command]
+pub(crate) fn clipboard_write_text(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    config: tauri::State<'_, crate::config::ConfigStore>,
+    text: String,
+    window_origin: Option<CopyWindowOrigin>,
+) -> Result<Option<ClipboardWriteReceipt>, String> {
+    let text = Zeroizing::new(text);
+    #[cfg(all(desktop, target_os = "windows"))]
+    {
+        let (privacy, seconds) = config.clipboard_preferences()?;
+        let generation = copy_native_text_with_privacy(&text, seconds, privacy)?;
+        // The native write released publication before taking the active
+        // session mutex. record_copy also validates this exact generation.
+        let requested_token = window_origin.as_ref().map(|origin| origin.token.clone());
+        let window_token = super::window_copy::record_copy(
+            &app, &window, window_origin, generation, seconds,
+        ).or(requested_token);
+        Ok(Some(ClipboardWriteReceipt { clear_seconds: seconds, window_token }))
+    }
+    #[cfg(not(all(desktop, target_os = "windows")))]
+    {
+        let _ = (app, window, config, text, window_origin);
+        Ok(None)
+    }
+}
+
 #[cfg(desktop)]
 pub(crate) fn with_current_wipe_generation(generation: u64, action: impl FnOnce() -> bool) -> bool {
     wipe_scheduler().with_current(generation, action)
@@ -324,7 +367,17 @@ fn should_wipe(is_current: bool, fingerprint: &WipeFingerprint, current: Option<
 /// created. Start the worker before publishing so a worker failure cannot leave
 /// an unscheduled sensitive copy.
 #[cfg(desktop)]
+#[allow(dead_code)]
 pub(crate) fn copy_native_text(text: &str, seconds: u64) -> Result<u64, String> {
+    copy_native_text_with_privacy(text, seconds, clipboard::ClipboardPrivacy::default())
+}
+
+#[cfg(desktop)]
+pub(crate) fn copy_native_text_with_privacy(
+    text: &str,
+    seconds: u64,
+    privacy: clipboard::ClipboardPrivacy,
+) -> Result<u64, String> {
     if seconds > 0 {
         ensure_wipe_worker()?;
     }
@@ -333,7 +386,7 @@ pub(crate) fn copy_native_text(text: &str, seconds: u64) -> Result<u64, String> 
         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     super::window_copy::actions().clear();
     let scheduler = wipe_scheduler();
-    let native = clipboard::write_clipboard_text_committed(text, || {
+    let native = clipboard::write_clipboard_text_committed_with_privacy(text, privacy, || {
         let sequence = clipboard_sequence();
         if sequence == 0 {
             return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into());

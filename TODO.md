@@ -1,3 +1,5 @@
+剪贴板隐私两项已开发，等待后续组合验收：官方 ClipboardNoPersist/UseClipboardViewerIgnoreFormat 默认开启，TS/Rust 严格布尔、旧配置重载、Windows 元数据先于文本/条目载荷发布、原生清除代次及窗口票据回执已接通。紧凑共享开关由独立布局 agent 提交；原有完整回归夹具保留并补充各失败位置与四种策略组合。主线程仅源码/Git/静态 AST 复核，唯一验证 agent 继续当前字体目录冻结批，再一次验收新组合；不以准备测试或源码关闭正式 TODO。见 docs/CLIPBOARD-PRIVACY-PUBLICATION.md。
+
 字号/全部字体样式组合验收已封存：29阶段有界通过，前端1728、原生1608+ACL2、6组实际界面/43功能范围/48张有效图片；主线程复核188份证据及报告摘要无漂移。唯一构建包含最终产品字节及上一批字体草稿/Select修复，原旧默认预期失败保留，仅续验失败和未执行阶段。见 docs/FONT-SIZE-ALL-STYLES-BATCH-VERIFICATION.md；Windows字体目录是下一独立组合批，正式未完成项不扩大勾选。
 
 Windows 已安装字体选择已完整开发并提交合入：原生 GDI 只返回当前字体名称，4096族/65536回调及协作5秒预算，单后台 worker/DC 生命周期与整表拒绝；前端只在显式使用读取，浏览器/移动/其他系统保留手工名称，不缓存目录。紧凑搜索/48项分页/键盘选择已接通，选择只填草稿，既有 Apply 才保存；固定文字可预览已选字体。3组服务、11组完整界面脚本与2组原生/1组Windows真实枚举为准备数量，原7组完整字体测试正文保留。见 docs/SYSTEM-FONT-FAMILY-SELECTION.md 与 docs/SYSTEM-FONT-FAMILY-LAYOUT.md，位于当前冻结字号/全部装饰批次之外，等待下一组合批，不据源码或准备测试关闭完整字体 TODO。

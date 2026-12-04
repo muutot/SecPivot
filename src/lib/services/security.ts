@@ -149,6 +149,7 @@ export async function copyValue(value: string, sensitive: boolean): Promise<void
         }
       },
       origin,
+      whenCurrent,
     );
   } finally {
     stopActive();

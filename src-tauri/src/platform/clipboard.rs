@@ -18,6 +18,41 @@ use windows_sys::{
 #[cfg(target_os = "windows")]
 const CF_UNICODETEXT: u32 = 13;
 
+/// Nonsecret publication policy; both KeePass privacy requests default on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ClipboardPrivacy {
+    pub no_persist: bool,
+    pub viewer_ignore: bool,
+}
+
+impl Default for ClipboardPrivacy {
+    fn default() -> Self {
+        Self { no_persist: true, viewer_ignore: true }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn prepare_privacy_formats(
+    privacy: ClipboardPrivacy,
+) -> Result<Vec<(u32, ClipboardWriteBuffer)>, String> {
+    let mut formats = Vec::with_capacity(4);
+    if privacy.viewer_ignore {
+        let marker: Vec<u8> = "SecPivot".encode_utf16().chain([0])
+            .flat_map(u16::to_le_bytes).collect();
+        formats.push((register_format("Clipboard Viewer Ignore")?, ClipboardWriteBuffer::new(&marker)?));
+    }
+    if privacy.no_persist {
+        for (name, value) in [
+            ("ExcludeClipboardContentFromMonitorProcessing", 1u32),
+            ("CanUploadToCloudClipboard", 0u32),
+            ("CanIncludeInClipboardHistory", 0u32),
+        ] {
+            formats.push((register_format(name)?, ClipboardWriteBuffer::new(&value.to_le_bytes())?));
+        }
+    }
+    Ok(formats)
+}
+
 #[cfg(target_os = "windows")]
 const MAX_TEXT_FORMAT_BYTES: usize = 4 * 1024 * 1024;
 
@@ -148,26 +183,31 @@ impl Drop for ClipboardWriteBuffer {
 }
 
 #[cfg(target_os = "windows")]
-fn write_clipboard_data(format: u32, bytes: &[u8]) -> Result<(), String> {
-    write_clipboard_data_committed(format, bytes, || Ok(()))
-}
-
-#[cfg(target_os = "windows")]
 fn write_clipboard_data_committed<T>(
     format: u32,
     bytes: &[u8],
+    privacy: ClipboardPrivacy,
     commit: impl FnOnce() -> Result<T, String>,
 ) -> Result<T, String> {
     let owner = ClipboardWriterOwner::new()?;
     let buffer = ClipboardWriteBuffer::new(bytes)?;
+    // Complete registration/allocation before changing anyone else's copy.
+    let metadata = prepare_privacy_formats(privacy)?;
     let _open = open_clipboard_for(owner.0)?;
     empty_open()?;
-    buffer.publish(format)?;
-    match commit() {
+    let result = (|| {
+        // Publish every requested marker before any secret-bearing payload.
+        for (id, marker) in metadata {
+            marker.publish(id)?;
+        }
+        buffer.publish(format)?;
+        commit()
+    })();
+    match result {
         Ok(value) => Ok(value),
         Err(error) => {
-            // Scheduling failed after OS publication: erase under the same
-            // clipboard lock instead of leaving an unscheduled sensitive copy.
+            // Erase partial metadata, or a failed ownership commit, while the
+            // same OS lock is held. No unprotected secret was published.
             let _ = empty_open();
             Err(error)
         }
@@ -264,8 +304,8 @@ pub fn clear_clipboard() -> Result<(), String> {
     Ok(())
 }
 
-/// Write `text` to the clipboard (fallback path; `navigator.clipboard` is
-/// preferred on the webview side).
+/// Write text with both privacy requests enabled. Production renderer copies
+/// use the committed native IPC to bind their wipe sequence and window ticket.
 #[allow(dead_code)]
 #[cfg(target_os = "windows")]
 pub fn write_clipboard_text(text: &str) -> Result<(), String> {
@@ -279,6 +319,15 @@ pub(crate) fn write_clipboard_text_committed<T>(
     text: &str,
     commit: impl FnOnce() -> Result<T, String>,
 ) -> Result<T, String> {
+    write_clipboard_text_committed_with_privacy(text, ClipboardPrivacy::default(), commit)
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn write_clipboard_text_committed_with_privacy<T>(
+    text: &str,
+    privacy: ClipboardPrivacy,
+    commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
     let encoded = zeroize::Zeroizing::new(
         text.encode_utf16()
             .chain(std::iter::once(0))
@@ -286,7 +335,16 @@ pub(crate) fn write_clipboard_text_committed<T>(
     );
     // SAFETY: view only our live-owned UTF-16 allocation as native-endian bytes.
     let bytes = unsafe { std::slice::from_raw_parts(encoded.as_ptr().cast(), encoded.len() * 2) };
-    write_clipboard_data_committed(CF_UNICODETEXT, bytes, commit)
+    write_clipboard_data_committed(CF_UNICODETEXT, bytes, privacy, commit)
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn write_clipboard_text_committed_with_privacy<T>(
+    _text: &str,
+    _privacy: ClipboardPrivacy,
+    _commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    Err("CLIPBOARD_NATIVE_UNAVAILABLE".into())
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -388,8 +446,26 @@ pub fn read_clipboard_bytes(_format: &str) -> Result<Option<Vec<u8>>, String> {
 /// the clipboard held. The clipboard takes ownership of the global memory.
 #[cfg(target_os = "windows")]
 pub fn write_clipboard_bytes(format: &str, bytes: &[u8]) -> Result<(), String> {
+    write_clipboard_bytes_with_privacy(format, bytes, ClipboardPrivacy::default())
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn write_clipboard_bytes_with_privacy(
+    format: &str,
+    bytes: &[u8],
+    privacy: ClipboardPrivacy,
+) -> Result<(), String> {
     let id = register_format(format)?;
-    write_clipboard_data(id, bytes)
+    write_clipboard_data_committed(id, bytes, privacy, || Ok(()))
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn write_clipboard_bytes_with_privacy(
+    _format: &str,
+    _bytes: &[u8],
+    _privacy: ClipboardPrivacy,
+) -> Result<(), String> {
+    Err("当前平台不支持条目数据交换".to_owned())
 }
 
 /// Non-Windows stub: the renderer has no binary clipboard bridge.

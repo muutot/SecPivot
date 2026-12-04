@@ -3,6 +3,11 @@
 mod tauri {
     pub struct AppHandle;
     pub struct WebviewWindow;
+    pub struct State<'a, T>(pub &'a T);
+    impl<T> std::ops::Deref for State<'_, T> {
+        type Target = T;
+        fn deref(&self) -> &T { self.0 }
+    }
     pub trait Manager {
         fn state<T: Default>(&self) -> T;
     }
@@ -17,9 +22,16 @@ mod config {
     static ENABLED: AtomicBool = AtomicBool::new(true);
     static ERROR: AtomicBool = AtomicBool::new(false);
     static READS: AtomicU32 = AtomicU32::new(0);
+    static CLIPBOARD_PREFS: std::sync::Mutex<(bool, bool, u64)> = std::sync::Mutex::new((true, true, 0));
     #[derive(Default)]
     pub struct ConfigStore;
     impl ConfigStore {
+        pub fn clipboard_preferences(&self) -> Result<(crate::platform::clipboard::ClipboardPrivacy, u64), String> {
+            READS.fetch_add(1, Ordering::SeqCst);
+            if ERROR.load(Ordering::SeqCst) { return Err("synthetic-config-refused".into()); }
+            let (no_persist, viewer_ignore, seconds) = *CLIPBOARD_PREFS.lock().unwrap();
+            Ok((crate::platform::clipboard::ClipboardPrivacy { no_persist, viewer_ignore }, seconds))
+        }
         pub fn clipboard_lock_enabled(&self) -> Result<bool, String> {
             self.clipboard_exit_enabled()
         }
@@ -35,6 +47,7 @@ mod config {
     pub fn reset() {
         set(true, false);
         READS.store(0, Ordering::SeqCst);
+        *CLIPBOARD_PREFS.lock().unwrap() = (true, true, 0);
     }
     pub fn set(enabled: bool, error: bool) {
         ENABLED.store(enabled, Ordering::SeqCst);
@@ -42,6 +55,9 @@ mod config {
     }
     pub fn reads() -> u32 {
         READS.load(Ordering::SeqCst)
+    }
+    pub fn set_clipboard(privacy: crate::platform::clipboard::ClipboardPrivacy, seconds: u64) {
+        *CLIPBOARD_PREFS.lock().unwrap() = (privacy.no_persist, privacy.viewer_ignore, seconds);
     }
 }
 mod crypto {
@@ -69,6 +85,11 @@ mod windows_sys {
 
 mod platform {
     pub mod clipboard {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub struct ClipboardPrivacy { pub no_persist: bool, pub viewer_ignore: bool }
+        impl Default for ClipboardPrivacy {
+            fn default() -> Self { Self { no_persist: true, viewer_ignore: true } }
+        }
         use std::sync::{
             atomic::{AtomicBool, AtomicU32, Ordering},
             Mutex,
@@ -82,6 +103,7 @@ mod platform {
         static FAIL_CLEAR: AtomicBool = AtomicBool::new(false);
         static CLEAR_CALLS: AtomicU32 = AtomicU32::new(0);
         static CLEARED: AtomicU32 = AtomicU32::new(0);
+        static PRIVACY: Mutex<Option<ClipboardPrivacy>> = Mutex::new(None);
         struct Open;
         impl Open {
             fn acquire() -> Self {
@@ -107,6 +129,7 @@ mod platform {
             FAIL_CLEAR.store(false, Ordering::SeqCst);
             CLEAR_CALLS.store(0, Ordering::SeqCst);
             CLEARED.store(0, Ordering::SeqCst);
+            *PRIVACY.lock().unwrap() = None;
         }
         pub fn sequence() -> u32 {
             SEQUENCE.load(Ordering::SeqCst)
@@ -170,6 +193,15 @@ mod platform {
                 }
             }
         }
+        pub fn write_clipboard_text_committed_with_privacy<T>(
+            text: &str,
+            privacy: ClipboardPrivacy,
+            commit: impl FnOnce() -> Result<T, String>,
+        ) -> Result<T, String> {
+            *PRIVACY.lock().unwrap() = Some(privacy);
+            write_clipboard_text_committed(text, commit)
+        }
+        pub fn privacy() -> Option<ClipboardPrivacy> { *PRIVACY.lock().unwrap() }
         pub fn read_clipboard_text() -> Result<Option<String>, String> {
             Ok(contents())
         }
@@ -287,6 +319,51 @@ mod commands {
                     fingerprint: WipeFingerprint::from_bytes(text.as_bytes()),
                     sequence,
                 }
+            }
+
+            #[test]
+            fn renderer_native_write_consumes_saved_policies_and_commits_before_window_admission() {
+                for no_persist in [false, true] {
+                    for viewer_ignore in [false, true] {
+                        reset();
+                        let privacy = api::ClipboardPrivacy { no_persist, viewer_ignore };
+                        crate::config::set_clipboard(privacy, 0);
+                        let config = crate::config::ConfigStore;
+                        let receipt = clipboard_write_text(
+                            crate::tauri::AppHandle, crate::tauri::WebviewWindow,
+                            crate::tauri::State(&config), "synthetic-native-renderer".into(),
+                            Some(CopyWindowOrigin { token: "synthetic-ticket".into(), session_id: "synthetic-session".into() }),
+                        ).unwrap().unwrap();
+                        assert!(clipboard_privacy_supported());
+                        assert_eq!(receipt.clear_seconds, 0);
+                        assert_eq!(receipt.window_token.as_deref(), Some("synthetic-ticket"));
+                        assert_eq!(api::privacy(), Some(privacy));
+                        assert_eq!(api::contents().as_deref(), Some("synthetic-native-renderer"));
+                        assert_eq!(crate::config::reads(), 1);
+                        let publication = PUBLICATION.lock().unwrap();
+                        assert!(publication.native_is_current());
+                        let (generation, task) = publication.owned.as_ref().unwrap();
+                        assert!(wipe_scheduler().is_current(*generation));
+                        assert_eq!(task.sequence, Some(api::sequence()));
+                        assert!(task.fingerprint.matches(Some(b"synthetic-native-renderer")));
+                    }
+                }
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn refused_saved_policy_leaves_existing_publication_unchanged() {
+                reset();
+                let generation = copy_native_text("synthetic-previous", 0).unwrap();
+                crate::config::set(true, true);
+                let config = crate::config::ConfigStore;
+                assert_eq!(clipboard_write_text(
+                    crate::tauri::AppHandle, crate::tauri::WebviewWindow,
+                    crate::tauri::State(&config), "synthetic-refused".into(), None,
+                ).err().unwrap(), "synthetic-config-refused");
+                assert_eq!(api::contents().as_deref(), Some("synthetic-previous"));
+                assert!(is_current_native_copy(generation));
+                clipboard_cancel_scheduled_wipe().unwrap();
             }
 
             #[test]

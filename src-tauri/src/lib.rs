@@ -851,6 +851,8 @@ pub fn run() {
             commands::clipboard_clear,
             commands::clipboard_clear_if_matches,
             commands::clipboard_schedule_wipe,
+            commands::clipboard_privacy_supported,
+            commands::clipboard_write_text,
             commands::clipboard_schedule_exchange_wipe,
             commands::clipboard_cancel_scheduled_wipe,
             commands::copy_entries_exchange,

@@ -318,6 +318,8 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   exitInsteadOfLockingAfterTime: false,
   alwaysExitInsteadOfLocking: false,
   clipboardClearSeconds: 20,
+  clipboardNoPersist: true,
+  useClipboardViewerIgnoreFormat: true,
   minimizeToTray: true,
   lockOnMinimizeToTray: false,
   clearOnLock: true,
@@ -1367,6 +1369,11 @@ export function normalizeSettings(
   const asBool = (v: unknown, fallback: boolean): boolean =>
     typeof v === "boolean" ? v : fallback;
   const security: SecuritySettings = {
+    clipboardNoPersist: asBool(s.clipboardNoPersist, fallback.security.clipboardNoPersist ?? true),
+    useClipboardViewerIgnoreFormat: asBool(
+      s.useClipboardViewerIgnoreFormat,
+      fallback.security.useClipboardViewerIgnoreFormat ?? true,
+    ),
     minimizeToTray: asBool(s.minimizeToTray, fallback.security.minimizeToTray),
     lockOnMinimizeToTray: asBool(s.lockOnMinimizeToTray, fallback.security.lockOnMinimizeToTray),
     clearOnLock: asBool(s.clearOnLock, fallback.security.clearOnLock),

@@ -2971,7 +2971,15 @@ export const vault: VaultStore = {
     // desktop-only. Never silently fall back to a text copy — that would put
     // the entry on the clipboard in a form a paste cannot consume.
     if (!isTauriRuntime()) throw browserUnsupported("browser.featEntryExchange");
-    return invokeSession<number>("copy_entries_exchange", { uuids, encrypt });
+    const selected = [...uuids];
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const admitted = () => currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology && activeSessionId === sessionId;
+    await appSettings.flush(true);
+    if (!admitted()) throw new Error("CLIPBOARD_COPY_REPLACED");
+    return invokeSession<number>("copy_entries_exchange", { uuids: selected, encrypt }, sessionId);
   },
 
   async pasteEntriesExchange(groupUuid: string): Promise<{ uuids: string[]; state: VaultState }> {

@@ -123,6 +123,10 @@ export interface SecuritySettings {
   exitInsteadOfLockingAfterTime: boolean;
   alwaysExitInsteadOfLocking: boolean;
   clipboardClearSeconds: number;
+  /** Ask Windows to exclude copies from clipboard history and cloud sync. */
+  clipboardNoPersist: boolean;
+  /** Attach KeePass' ignore marker for cooperating clipboard viewers. */
+  useClipboardViewerIgnoreFormat: boolean;
   minimizeToTray: boolean;
   /** Lock the vault when the main window is hidden to the system tray
    *  (KeePass Security → "Lock workspace when minimizing to tray"). Only
