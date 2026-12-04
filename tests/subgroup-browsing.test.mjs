@@ -25,6 +25,8 @@ const { prepareAdvancedSearch, requiresNativeAdvancedSearch } =
 const { buildVaultTreeIndex, collectGroups, buildSearchGroupPathIndex, buildSearchGroupTagIndex } =
   await import("../src/lib/utils/tree.ts");
 const { buildToolbarMenuItems } = await import("../src/lib/utils/menu-items.ts");
+const metadataFind = await import("../src/lib/utils/entry-metadata-find.ts");
+const expiryFind = await import("../src/lib/utils/expiry-find.ts");
 after(() => appSettings.destroy());
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -249,6 +251,8 @@ function fixture(t) {
     toggleFromMenu() {
       const context = {
         appSettings,
+        resolveEntryMetadataFindAction: metadataFind.resolveEntryMetadataFindAction,
+        resolveExpiryFindAction: expiryFind.resolveExpiryFindAction,
         entryFilterOwner: {},
         handleSearchMenuAction: () => false,
         get settings() {

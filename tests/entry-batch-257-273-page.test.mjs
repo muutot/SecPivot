@@ -10,6 +10,8 @@ const reorder = await import("../src/lib/utils/entry-reorder.ts");
 const move = await import("../src/lib/utils/entry-move-group.ts");
 const navigation = await import("../src/lib/utils/entry-parent-navigation.ts");
 const menus = await import("../src/lib/utils/menu-items.ts");
+const metadataFind = await import("../src/lib/utils/entry-metadata-find.ts");
+const expiryFind = await import("../src/lib/utils/expiry-find.ts");
 const source = readFileSync("src/routes/+page.svelte", "utf8").match(
   /<script lang="ts">([^]*?)<\/script>/,
 )[1];
@@ -114,6 +116,8 @@ function fixture() {
     entryPreviousParentContext: previous.buildEntryPreviousParentContext(root),
     entryReorderContext: reorder.buildEntryReorderContext(root),
     buildToolbarMenuItems: menus.buildToolbarMenuItems,
+    resolveEntryMetadataFindAction: metadataFind.resolveEntryMetadataFindAction,
+    resolveExpiryFindAction: expiryFind.resolveExpiryFindAction,
     treeIndex: {
       groupByUuid: new Map([root, ...root.children].map((g) => [g.uuid, g])),
       entryByUuid: new Map([E[0], E[1], E[2], E[3]].map((id) => [id, {}])),

@@ -701,3 +701,5 @@ Legacy274–286 fixture repair integrates sourcead974b49 with nine complete old 
 Password-find-passive304 is a logical development commit covering passive text conversion plus the shared pure converter extraction. Sole verifier287+ owns conversion and unchanged Auto-Type/Deref regressions and later unified formatting; Root did source/Git only. Frozen274–286 remains separate and no broad TODO is closed.
 
 Password-find-passive305 develops bounded passive regex replacement with shared pure-engine extraction. Sole verifier287+ owns aggregate/cancel/numbering and unchanged Auto-Type/Deref regressions, final formatting and unified gate; Root commits/cherry-picks without product execution. Frozen274–286 remains separate and broad TODOs stay open.
+
+Legacy274–286 dispatcher repair integrates sourceb46a46f7: two complete fixtures bind the actual metadata/expiry resolvers in the existing VM contexts, preserving109 prior assertion lines and17 declarations. The previous four ReferenceError failures and format warning remain sealed; sole verifier owns affected continuation. See docs/ENTRY-BATCH-274-286-DISPATCHER-FIXTURE-REPAIR.md.
