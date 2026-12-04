@@ -37,9 +37,23 @@
   const valid = $derived(pointValue !== undefined && isValidFontSize(pointValue, "pt", maxPixels));
   const invalid = $derived(touched && !valid);
   let disposed = false;
+  let draftSource: { size: number; sizeUnit: FontSizeUnit; maxPixels: number } | undefined;
 
   $effect(() => {
-    draft = sizeUnit === "pt" && isValidFontSize(size, "pt", maxPixels) ? String(size) : "";
+    const current = { size, sizeUnit, maxPixels };
+    if (
+      draftSource &&
+      Object.is(draftSource.size, current.size) &&
+      draftSource.sizeUnit === current.sizeUnit &&
+      Object.is(draftSource.maxPixels, current.maxPixels)
+    ) {
+      return;
+    }
+    draftSource = current;
+    draft =
+      current.sizeUnit === "pt" && isValidFontSize(current.size, "pt", current.maxPixels)
+        ? String(current.size)
+        : "";
     touched = false;
   });
 

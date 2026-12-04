@@ -239,3 +239,171 @@ test("pixel-cap changes retire point drafts with identical saved size and unit",
   assert.equal(f.api.read().invalid, false);
   assert.deepEqual(f.writes, []);
 });
+
+import { compile } from "svelte/compiler";
+
+// Keep the original seven script groups intact. This additional fixture retains
+// the actual $props declaration and shares one parent object source across all
+// prop getters, so unrelated writes invalidate the production source effect.
+const propsScript =
+  scripts[0][1]
+    .replace("$appSettings.general.language", "globalThis.fixtureLanguage")
+    .replace("const inputId = $props.id();", 'const inputId = "fixture-font-size-props";') +
+  "\nexport function read() { return {inputId, disposed, size, sizeUnit, maxPixels, draft, touched, valid, invalid}; }" +
+  "\nexport const pixels = choosePixels; export const unit = chooseUnit;" +
+  "\nexport const input = inputPoints; export const apply = applyPoints;";
+const propsCode = ts.transpile(
+  compile(`<script>${ts.transpile(propsScript, { target: ts.ScriptTarget.ESNext })}</script>`, {
+    generate: "client",
+    discloseVersion: false,
+    filename: "FontSizeSettings.props-fixture.svelte",
+  }).js.code,
+  { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+);
+
+function propsFixture(ctx, initial) {
+  const exports = {};
+  const writes = [];
+  const retirement = [];
+  const initialProps = {
+    label: "Font size",
+    family: "system",
+    customFamily: "",
+    bold: false,
+    italic: false,
+    ...initial,
+    onchange: (size, unit) => writes.push([size, unit]),
+  };
+  const parent = client.state(initialProps);
+  const incoming = {};
+  for (const key of Object.keys(initialProps)) {
+    Object.defineProperty(incoming, key, {
+      enumerable: true,
+      get: () => client.get(parent)[key],
+    });
+  }
+  let effectRuns = 0;
+  const trackedClient = {
+    ...client,
+    user_effect: (callback) =>
+      client.user_effect(() => {
+        effectRuns += 1;
+        return callback();
+      }),
+  };
+  function importModule(name) {
+    if (name === "svelte/internal/client") return trackedClient;
+    if (name === "svelte")
+      return { untrack: client.untrack, onDestroy: (callback) => retirement.push(callback) };
+    if (name === "$lib/utils/font-size") return sizes;
+    if (name === "$lib/i18n") return { t };
+    if (name === "$lib/services/settings") return { appSettings: {} };
+    if (name.endsWith(".svelte")) return { default: () => {} };
+    throw new Error(`Unexpected actual font size props script import ${name}`);
+  }
+  let api;
+  const dispose = client.effect_root(() => {
+    new Function("exports", "require", "globalThis", propsCode)(exports, importModule, {
+      fixtureLanguage: "en",
+    });
+    api = exports.default(null, incoming);
+  });
+  let retired = false;
+  function retire() {
+    if (retired) return;
+    retired = true;
+    for (const callback of retirement) callback();
+    dispose();
+  }
+  ctx.after(retire);
+  client.flush();
+  return {
+    api,
+    writes,
+    retire,
+    effectRuns: () => effectRuns,
+    props: (next) => client.set(parent, { ...client.get(parent), ...next }),
+  };
+}
+
+test("actual equal-value props invalidation preserves point drafts until size, unit or cap changes", (ctx) => {
+  for (const maxPixels of [20, 32]) {
+    for (const size of [0, 8.3]) {
+      const f = propsFixture(ctx, { size, sizeUnit: "pt", maxPixels });
+      const inputId = f.api.read().inputId;
+      assert.equal(f.api.read().disposed, false);
+      assert.equal(f.effectRuns(), 1, "The actual production source effect must initialize");
+      f.api.input(input("9.125"));
+      client.flush();
+      assert.equal(f.effectRuns(), 1, "Editing the draft must not retrigger its source effect");
+      for (const next of [
+        { family: "custom", customFamily: "Serif" },
+        { bold: true },
+        { italic: true },
+        { size, sizeUnit: "pt", maxPixels },
+      ]) {
+        const runs = f.effectRuns();
+        f.props(next);
+        client.flush();
+        assert.equal(f.effectRuns(), runs + 1, "Equal-value $props reads must really invalidate");
+        assert.equal(f.api.read().inputId, inputId);
+        assert.equal(f.api.read().disposed, false);
+        assert.equal(f.api.read().draft, "9.125");
+        assert.equal(f.api.read().touched, true);
+        assert.equal(f.api.read().valid, true);
+        assert.equal(f.api.read().invalid, false);
+        assert.deepEqual(f.writes, []);
+      }
+
+      f.api.input(input("Invalid"));
+      client.flush();
+      const runs = f.effectRuns();
+      f.props({ italic: false });
+      client.flush();
+      assert.equal(f.effectRuns(), runs + 1);
+      assert.equal(f.api.read().draft, "Invalid");
+      assert.equal(f.api.read().touched, true);
+      assert.equal(f.api.read().valid, false);
+      assert.equal(f.api.read().invalid, true);
+      f.api.apply();
+      assert.deepEqual(f.writes, []);
+
+      f.props({ size: 9.125 });
+      client.flush();
+      assert.equal(f.api.read().draft, "9.125");
+      assert.equal(f.api.read().touched, false);
+      f.api.input(input("12.125"));
+      client.flush();
+      f.props({ maxPixels: maxPixels === 20 ? 32 : 20 });
+      client.flush();
+      assert.equal(f.api.read().draft, "9.125");
+      assert.equal(f.api.read().touched, false);
+      f.api.input(input("Invalid"));
+      client.flush();
+      f.props({ size: 12, sizeUnit: "px" });
+      client.flush();
+      assert.equal(f.api.read().draft, "");
+      assert.equal(f.api.read().touched, false);
+      assert.equal(f.api.read().invalid, false);
+      f.props({ size: 8.3, sizeUnit: "pt" });
+      client.flush();
+      assert.equal(f.api.read().draft, "8.3");
+      f.api.input(input("8.30"));
+      client.flush();
+      f.api.apply();
+      client.flush();
+      assert.equal(f.api.read().draft, "8.3");
+      assert.equal(f.api.read().touched, false);
+      assert.deepEqual(f.writes, [[8.3, "pt"]]);
+      f.retire();
+      assert.equal(f.api.read().disposed, true);
+      f.api.input(input("12"));
+      f.api.pixels(12);
+      f.api.unit("px");
+      f.api.apply();
+      assert.equal(f.api.read().inputId, inputId);
+      assert.equal(f.api.read().draft, "8.3");
+      assert.deepEqual(f.writes, [[8.3, "pt"]]);
+    }
+  }
+});

@@ -24,9 +24,12 @@ warning. A cap change restores the same saved point value only when it remains
 valid at that cap; otherwise the field becomes an untouched empty draft. This
 dependency also handles equal saved size/unit values and retains arbitrary
 legal decimals rather than rounding them to quarters.
-Unrelated family, bold and italic changes retain it. Unit-specific callbacks
-refuse after the corresponding input becomes hidden, and the destruction
-callback retires every handler on unmount.
+An ordinary source snapshot compares the size, unit and cap before replacing
+the draft. Equal source values retain draft text and touched/warning state even
+when a shared parent object invalidates the actual `$props` effect after family,
+bold or italic changes. The snapshot reads no local draft state. Unit-specific
+callbacks refuse after the corresponding input becomes hidden, and the
+destruction callback retires every handler on unmount.
 
 Both font controls remain under the existing explicit fontReset keys; display
 controls also retain their kind key. No size/unit value is added to a key, so
@@ -42,13 +45,22 @@ label; unit/size accessible names preserve each font's contextual title prefix.
 Invalid feedback uses role=status. Full-width point input avoids a fixed narrow
 column. No CSS, inline style, token, color or settings-shell rule is introduced.
 
-Seven prepared complete-production-script groups cover all original pixel options,
+Eight prepared complete-production-script groups cover all original pixel options,
 saved-value conversion, arbitrary decimal/zero Apply, invalid/range recovery,
 source updates versus unrelated fields, hidden/disposed callbacks and equal
-size/unit cap-change retirement and recovery. The original six bodies remain
-unchanged. Props, language and unique ID are the only binding seams; handlers,
+size/unit cap-change retirement and recovery. The original seven bodies and
+their complete fixture prefix remain unchanged. Props, language and unique ID
+are the only original binding seams; handlers,
 effects, destruction and validation calls remain complete and import Root's
 actual size helper.
+The eighth group separately compiles the complete production script as a
+component with its actual `$props` declaration. All incoming getters share one
+parent object source, so an equal size/unit/cap tuple still invalidates the
+production effect after unrelated writes. A wrapper counts actual `user_effect`
+executions without changing the body or reading draft state. It checks that the
+same ID and live instance preserve valid and invalid drafts, while actual
+size/unit/cap changes retire them. Language and the unique ID are this fixture's
+only production binding substitutions; no markup or DOM is added.
 These fixtures are preparation rather than rendered component acceptance.
 
 The sole verifier should include all three font kinds, both attachment settings
@@ -56,6 +68,7 @@ entries, px/pt/zero/non-quarter decimals and both range caps in the later batch.
 Actual scenes should cover name-draft retention across size/unit changes,
 point-draft retention across family/weight changes, Reset/kind/close retirement,
 same-size/unit cap changes and invalid-at-new-cap recovery,
+equal-value parent object invalidation while point drafts are valid or invalid,
 keyboard focus, English/Chinese, dark/light/custom, 320px and short windows.
 Native number-input stepping must still allow arbitrary legal decimals on Apply.
 
@@ -71,3 +84,8 @@ The cap-dependency correction starts at source
 `788cbd2a8cd11fbe091f341536bb15f7adee4c02` and changes only the draft effect,
 adds one complete-script group and updates this document. Shared reference
 currency for the cap-owned draft remains with Root's integration commit.
+
+The source-snapshot correction starts at
+`38bd5027a4b50e39fdd26367e8f052fdf52bf27a`. It changes only the draft effect
+and its ordinary snapshot, adds the eighth group and updates this document.
+Shared reference currency remains with Root's integration commit.
