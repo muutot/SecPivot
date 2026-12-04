@@ -11,6 +11,9 @@ const names = await import("../src/lib/utils/local-font-family.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
+const discloseVersion = await import(
+  pathToFileURL(require.resolve("svelte/internal/disclose-version")).href,
+);
 const source = readFileSync(
   new URL("../src/lib/components/settings/FontFamilySettings.svelte", import.meta.url),
   "utf8",
@@ -233,6 +236,7 @@ function parentFixture(ctx, initial) {
   };
   function importModule(name) {
     if (name === "svelte/internal/client") return client;
+    if (name === "svelte/internal/disclose-version") return discloseVersion;
     if (name === "svelte")
       return { untrack: client.untrack, onDestroy: (callback) => retirement.push(callback) };
     if (name === "$lib/utils/local-font-family") return names;
