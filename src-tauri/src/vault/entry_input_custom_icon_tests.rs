@@ -84,10 +84,12 @@ fn entry_input_custom_icon_omission_replacement_builtin_and_reset_preserve_versi
             entry.set_icon_custom(first).unwrap();
         }
         session.mark_dirty();
+        let mut versions = vec![session.require_db().unwrap().clone()];
         let mut input = input_from(&session, id);
         input.title = "Synthetic preserve icon".into();
         run(&mut session, id, modern, &request(id, input)).unwrap();
         assert_eq!(session.require_db().unwrap().entry(id).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
+        versions.push(session.require_db().unwrap().clone());
         let mut input = input_from(&session, id);
         input.custom_icon = Some(second.to_string());
         run(&mut session, id, modern, &request(id, input)).unwrap();
@@ -96,6 +98,7 @@ fn entry_input_custom_icon_omission_replacement_builtin_and_reset_preserve_versi
         assert_eq!(entry.icon_builtin(), Some(19));
         assert_eq!(entry.historical(1).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
         for icon in [Some(68), None] {
+            versions.push(session.require_db().unwrap().clone());
             let mut input = input_from(&session, id);
             input.icon = Some(icon);
             run(&mut session, id, modern, &request(id, input)).unwrap();
@@ -105,7 +108,21 @@ fn entry_input_custom_icon_omission_replacement_builtin_and_reset_preserve_versi
         }
         let entry = session.require_db().unwrap().entry(id).unwrap();
         assert_eq!(entry.history.as_ref().unwrap().get_entries().len(), 4);
-        assert_eq!(entry.historical(2).unwrap().icon(), Some(&keepass::db::Icon::Custom(second)));
+        // History::add_entry inserts at zero, so the most recent prior state is first.
+        assert_eq!(entry.historical(0).unwrap().icon(), Some(&keepass::db::Icon::BuiltIn(68)));
+        assert_eq!(entry.historical(1).unwrap().icon(), Some(&keepass::db::Icon::Custom(second)));
+        assert_eq!(entry.historical(2).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
+        assert_eq!(entry.historical(3).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
+        assert_eq!(versions.len(), 4);
+        for (index, database) in versions.iter().rev().enumerate() {
+            let historical = entry.historical(index).unwrap();
+            let before = database.entry(id).unwrap();
+            assert!(historical.content_eq(&before));
+            assert_eq!(historical.times, before.times);
+            assert_eq!(historical.icon_builtin(), before.icon_builtin());
+            assert_eq!(historical.parent().id(), before.parent().id());
+        }
+        assert!(entry.historical(4).is_none());
         assert!(session.require_db().unwrap().custom_icon(first).is_some());
         assert!(session.require_db().unwrap().custom_icon(second).is_some());
     }
@@ -157,9 +174,15 @@ fn entry_input_custom_icons_create_and_import_publish_once_and_survive_kdbx() {
         let added = *entries.last().unwrap();
         let entry = session.require_db().unwrap().entry(added).unwrap();
         assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
-        assert!(entry.history.is_none());
+        assert_eq!(entry.icon_builtin(), None);
+        assert!(entry.history.as_ref().unwrap().get_entries().is_empty());
+        assert!(entry.historical(0).is_none());
         reopen(&dir, &mut session);
-        assert_eq!(session.require_db().unwrap().entry(added).unwrap().icon(), Some(&keepass::db::Icon::Custom(icon)));
+        let entry = session.require_db().unwrap().entry(added).unwrap();
+        assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
+        assert_eq!(entry.icon_builtin(), None);
+        assert!(entry.history.as_ref().unwrap().get_entries().is_empty());
+        assert!(entry.historical(0).is_none());
     }
 }
 
