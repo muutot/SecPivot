@@ -445,6 +445,7 @@ impl VaultSession {
             rows: &rows,
             budget: &mut budget,
             stack: Vec::new(),
+            passive_values: None,
         };
         let scopes: Vec<&str> = query
             .fields

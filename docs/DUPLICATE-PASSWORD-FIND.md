@@ -16,7 +16,7 @@ Password values stay in zeroizing buffers. Digest keys are boxed in stable zeroi
 
 The local official `KeePass/Util/EntryUtil.cs::FindDuplicatePasswordsEx` directly establishes searching admission, nonempty `SprCompileFlags.NonActive` output, UTF-8 SHA256 grouping, member preorder and descending group size. Its equal-size List.Sort order is not an equality oracle for this deterministic enhancement.
 
-The current shared SecPivot resolver supports standard/custom fields, URL parts and current-entry REF expansion. Its existing safety policy excludes recycle-bin REF targets and does not implement every official NonActive placeholder, environment expansion or plugin transform. Unknown or unsupported tokens retain their literal spelling. No active operation, clipboard read, OTP counter, provider or OS input is invoked by this report. These differences prevent closing a broad official-parity TODO.
+The current shared SecPivot resolver supports standard/custom fields, URL parts, current-entry REF expansion and report-only UUID/raw parent-group values (development299; see PASSWORD-FIND-PASSIVE-VALUES.md). Its existing safety policy excludes recycle-bin REF targets and does not implement every official NonActive placeholder, environment expansion or plugin transform. Unknown or unsupported tokens retain their literal spelling. No active operation, clipboard read, OTP counter, provider or OS input is invoked by this report. These differences prevent closing a broad official-parity TODO.
 
 ## Evidence
 

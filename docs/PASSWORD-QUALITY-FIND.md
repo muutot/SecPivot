@@ -17,7 +17,7 @@ password must be nonempty. Expiry does not add an exclusion. Estimates ascend;
 equal estimates retain database preorder. No content, time, revision, dirty,
 history, save or preference state is changed.
 
-The shared pure resolver supports its existing standard/custom/URL/REF subset,
+The shared pure resolver supports standard/custom/URL/REF plus report-only UUID/raw group values (development299),
 with zeroizing temporary values and existing bin-target exclusion. Unsupported
 placeholders remain literal. Full official NonActive expansion remains open.
 

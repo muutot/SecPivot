@@ -2,6 +2,7 @@
 use super::{
     helpers, VaultSession, FIELD_NOTES, FIELD_PASSWORD, FIELD_URL, FIELD_USERNAME, RESERVED_FIELDS,
 };
+use super::password_find_values::PasswordFindValues;
 use keepass::db::{Entry, EntryId, GroupId, GroupRef};
 use keepass::Database;
 use std::time::{Duration, Instant};
@@ -294,6 +295,8 @@ pub(super) struct Dereferencer<'db, 'state, 'cancel> {
     pub(super) rows: &'db [Row],
     pub(super) budget: &'state mut Budget<'cancel>,
     pub(super) stack: Vec<(EntryId, Zeroizing<String>)>,
+    // Official Deref callers keep this absent; password reports opt into metadata.
+    pub(super) passive_values: Option<PasswordFindValues>,
 }
 
 impl Dereferencer<'_, '_, '_> {
@@ -407,6 +410,14 @@ impl Dereferencer<'_, '_, '_> {
             let value =
                 self.compile_entry(entry, entry.get(FIELD_URL).unwrap_or_default(), depth + 1)?;
             return Ok(Some(url_special(&value, part)));
+        }
+        let passive = if let Some(values) = self.passive_values.as_mut() {
+            values.resolve(self.db, entry, &upper, self.budget)?
+        } else { None };
+        if let Some(value) = passive {
+            // Group name/notes/path values use the current entry context, with
+            // the existing shared recursion stack/budget and zeroizing output.
+            return self.compile_entry(entry, &value, depth + 1).map(Some);
         }
         if !upper.starts_with("REF:") {
             return Ok(None);
@@ -545,6 +556,7 @@ impl VaultSession {
             rows: &rows,
             budget: &mut budget,
             stack: Vec::new(),
+            passive_values: None,
         };
         let now = chrono::Utc::now().naive_utc();
         let mut entry_ids = Vec::new();

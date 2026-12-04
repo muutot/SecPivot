@@ -108,6 +108,7 @@ impl VaultSession {
             rows: &rows,
             budget: &mut budget,
             stack: Vec::new(),
+            passive_values: Some(super::password_find_values::PasswordFindValues),
         };
         let mut index: HashMap<PasswordDigest, Vec<usize>> = HashMap::new();
         for (position, row) in rows.iter().enumerate() {
