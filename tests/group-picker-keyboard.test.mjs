@@ -360,9 +360,14 @@ test("a real nested modal scope owns foreign Escape without closing the editor o
 test("keyboard bindings stay on the trigger and listbox while clicks retain actual handlers", () => {
   const windows = elements.filter((node) => node.type === "SvelteWindow");
   assert.equal(windows.length, 1);
-  assert.equal(windows[0].attributes.some((attr) => attr.name === "onkeydown"), false);
+  assert.equal(
+    windows[0].attributes.some((attr) => attr.name === "onkeydown"),
+    false,
+  );
   assert.equal(expression(windows[0], "onclick"), "handleClickOutside");
-  const bindings = elements.filter((node) => node.attributes?.some((attr) => attr.name === "onkeydown"));
+  const bindings = elements.filter((node) =>
+    node.attributes?.some((attr) => attr.name === "onkeydown"),
+  );
   assert.deepEqual(bindings, [triggerNode, panelNode]);
   assert.equal(expression(triggerNode, "onkeydown"), "handleKeydown");
   assert.equal(expression(panelNode, "onkeydown"), "handleKeydown");
