@@ -132,8 +132,8 @@ mod expiry_find;
 #[cfg(test)]
 mod expiry_find_tests;
 pub(crate) use expiry_find::{ExpiryFindRange, ExpiryFindWindow};
-mod password_find_values;
 mod password_find_rows;
+mod password_find_values;
 mod password_quality;
 mod password_quality_find;
 #[cfg(test)]

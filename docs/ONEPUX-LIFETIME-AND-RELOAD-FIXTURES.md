@@ -77,19 +77,19 @@ process-memory erasure.
 SHA-256 of LF-normalized source; these are preparation identities before the
 sole verifier's formatting and execution composition:
 
-| Object | SHA-256 |
-| --- | --- |
-| Original/reconstructed complete command fixture | `29ee3613e2c50b9fb3fac1361c0659f1bdfb33ca490d91e5e1aea12169fbcf31` |
-| Prepared command fixture | `fb1a8cf02c3ea2197e83ecc6d98883ceec90fa36eb577a631dc492c8b0db094f` |
-| Original/unchanged complete vault fixture prefix | `da258beeda4da4e4e633681178b7d25f7d08b93758dcf113996604eb96da5352` |
-| Prepared vault fixture | `d86c4124f0f0541979aedc0bf2958bb598bd31f3210f507f00746609e45285f8` |
-| Unchanged command | `d24750790fda87f346f2524557583261586fd385c4748b846769c6760974f900` |
-| Unchanged progress observations | `fef95f745b84a60f5b30a0de062692edd3e83e015ecb917b09aa0a4c04f1acf3` |
-| Unchanged 1PUX transaction | `b928977c69701638d15d22e3b7dc907bafbcf2a32fcab8c8f84b3c34b755bc26` |
+| Object                                            | SHA-256                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------ |
+| Original/reconstructed complete command fixture   | `29ee3613e2c50b9fb3fac1361c0659f1bdfb33ca490d91e5e1aea12169fbcf31` |
+| Prepared command fixture                          | `fb1a8cf02c3ea2197e83ecc6d98883ceec90fa36eb577a631dc492c8b0db094f` |
+| Original/unchanged complete vault fixture prefix  | `da258beeda4da4e4e633681178b7d25f7d08b93758dcf113996604eb96da5352` |
+| Prepared vault fixture                            | `d86c4124f0f0541979aedc0bf2958bb598bd31f3210f507f00746609e45285f8` |
+| Unchanged command                                 | `d24750790fda87f346f2524557583261586fd385c4748b846769c6760974f900` |
+| Unchanged progress observations                   | `fef95f745b84a60f5b30a0de062692edd3e83e015ecb917b09aa0a4c04f1acf3` |
+| Unchanged 1PUX transaction                        | `b928977c69701638d15d22e3b7dc907bafbcf2a32fcab8c8f84b3c34b755bc26` |
 | Unchanged native lifetime/shared import publisher | `b88431eff427fd25638326395a73e7a52f7ec595c9cd6b1b1275995d5ddba205` |
-| Unchanged reload module | `9f86f5c75b5611a7c751668afdd0946f1f0a449b00fbfee7d885ad0b34b5fc6c` |
-| Unchanged session module | `d7f20f0c0686d7dfe15628cbde2373b926e95b9ad1dae7fd2cc12d9a879a2695` |
-| Unchanged session registry | `6242ae7902290bbbb1eb89510a3cace8cb674c5d3d502457f4a598f2bac26842` |
+| Unchanged reload module                           | `9f86f5c75b5611a7c751668afdd0946f1f0a449b00fbfee7d885ad0b34b5fc6c` |
+| Unchanged session module                          | `d7f20f0c0686d7dfe15628cbde2373b926e95b9ad1dae7fd2cc12d9a879a2695` |
+| Unchanged session registry                        | `6242ae7902290bbbb1eb89510a3cace8cb674c5d3d502457f4a598f2bac26842` |
 
 ## Documentation currency and handoff
 

@@ -3,14 +3,15 @@ import type { VaultTreeIndex } from "$lib/utils/tree";
 
 /** A rendered row of the entry list: either a group-separator header or an entry. */
 export type DisplayRow =
-  { kind: "group"; id: string; label: string } | {
-    kind: "entry";
-    entry: VaultEntry;
-    /** Optional occurrence identity for reports that repeat an entry. */
-    id?: string;
-    /** Source-owned aggregate text for one temporary report column. */
-    reportValue?: { column: string; text: string };
-  };
+  | { kind: "group"; id: string; label: string }
+  | {
+      kind: "entry";
+      entry: VaultEntry;
+      /** Optional occurrence identity for reports that repeat an entry. */
+      id?: string;
+      /** Source-owned aggregate text for one temporary report column. */
+      reportValue?: { column: string; text: string };
+    };
 
 /** Minimal shape the builder reads from the page's sorted rows. */
 export interface SortedEntryRow {

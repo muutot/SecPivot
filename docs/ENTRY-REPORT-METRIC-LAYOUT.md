@@ -7,12 +7,12 @@ the order without writing `general.entryColumns`.
 
 The affected reports are:
 
-| Report | Leading column |
-| --- | --- |
-| Last modified | Modified |
-| Large entries | Size |
-| Password quality | Estimated quality |
-| Similar pairs or clusters | Similarity |
+| Report                    | Leading column    |
+| ------------------------- | ----------------- |
+| Last modified             | Modified          |
+| Large entries             | Size              |
+| Password quality          | Estimated quality |
+| Similar pairs or clusters | Similarity        |
 
 A missing criterion still uses the existing report-owned column and width.
 An already visible Modified or Size column is promoted using its existing

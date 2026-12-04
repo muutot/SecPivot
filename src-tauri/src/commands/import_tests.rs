@@ -175,8 +175,7 @@ fn same_session_id_reopen_refuses_old_lifetime_and_accepts_new_lifetime() {
     .unwrap();
     assert_ne!(new_lifetime, old_lifetime);
     let before_db = active.lock().unwrap().require_db().unwrap().clone();
-    let before_state =
-        serde_json::to_value(active.lock().unwrap().state().unwrap()).unwrap();
+    let before_state = serde_json::to_value(active.lock().unwrap().state().unwrap()).unwrap();
     let before_hash = active.lock().unwrap().local_base_hash;
     let before_file = std::fs::read(&path).unwrap();
     let refusal = complete(&vaults, &active, &id, "root", old_lifetime, old_plan);
@@ -193,7 +192,11 @@ fn same_session_id_reopen_refuses_old_lifetime_and_accepts_new_lifetime() {
     assert_eq!(std::fs::read(&path).unwrap(), before_file);
     assert_eq!(vaults.resolve_id(Some(&id)).unwrap(), id);
     assert_eq!(
-        active.lock().unwrap().native_import_lifetime("root").unwrap(),
+        active
+            .lock()
+            .unwrap()
+            .native_import_lifetime("root")
+            .unwrap(),
         new_lifetime
     );
     let new_plan = vault::prepare_1pux_import(FIXTURE).unwrap();
@@ -221,15 +224,17 @@ fn production_worker_busy_refuses_before_input_io_and_release_allows_retry() {
     let path = dir.path().join("busy.kdbx");
     let id = open(&vaults, &active, &path);
     let before_db = active.lock().unwrap().require_db().unwrap().clone();
-    let before_state =
-        serde_json::to_value(active.lock().unwrap().state().unwrap()).unwrap();
+    let before_state = serde_json::to_value(active.lock().unwrap().state().unwrap()).unwrap();
     let before_file = std::fs::read(&path).unwrap();
     let permit = import_worker().clone().try_acquire_owned().unwrap();
     let refused = tauri::async_runtime::block_on(import_for_session(
         &vaults,
         &active,
         id.clone(),
-        dir.path().join("missing.1pux").to_string_lossy().into_owned(),
+        dir.path()
+            .join("missing.1pux")
+            .to_string_lossy()
+            .into_owned(),
         None,
         None,
     ));
@@ -275,8 +280,7 @@ fn actual_worker_parse_refusal_releases_production_permit_for_retry() {
     let path = dir.path().join("parse-error.kdbx");
     let id = open(&vaults, &active, &path);
     let before_db = active.lock().unwrap().require_db().unwrap().clone();
-    let before_state =
-        serde_json::to_value(active.lock().unwrap().state().unwrap()).unwrap();
+    let before_state = serde_json::to_value(active.lock().unwrap().state().unwrap()).unwrap();
     let before_file = std::fs::read(&path).unwrap();
     let invalid = dir.path().join("invalid.1pux");
     std::fs::write(&invalid, b"synthetic-worker-parse-refusal").unwrap();

@@ -17,7 +17,8 @@ const bodies = names.map((name) => {
 });
 const constants = ["COL_WIDTH_MIN", "COL_WIDTH_MAX"].map((name) => {
   const declarations = ast.statements.filter(
-    (node) => ts.isVariableStatement(node) &&
+    (node) =>
+      ts.isVariableStatement(node) &&
       node.declarationList.declarations.some(
         (declaration) => declaration.name.getText(ast) === name,
       ),
@@ -29,16 +30,23 @@ const constants = ["COL_WIDTH_MIN", "COL_WIDTH_MAX"].map((name) => {
 const effects = ast.statements
   .filter(ts.isExpressionStatement)
   .map((node) => node.expression)
-  .filter((node) => ts.isCallExpression(node) && node.expression.getText(ast) === "$effect" &&
-    node.arguments[0].getText(ast).includes("endColumnGesture?.()") &&
-    node.arguments[0].getText(ast).includes("void columnLayoutOwner") &&
-    node.arguments[0].getText(ast).includes("void columnOrder") &&
-    node.arguments[0].getText(ast).includes("untrack("));
+  .filter(
+    (node) =>
+      ts.isCallExpression(node) &&
+      node.expression.getText(ast) === "$effect" &&
+      node.arguments[0].getText(ast).includes("endColumnGesture?.()") &&
+      node.arguments[0].getText(ast).includes("void columnLayoutOwner") &&
+      node.arguments[0].getText(ast).includes("void columnOrder") &&
+      node.arguments[0].getText(ast).includes("untrack("),
+  );
 assert.equal(effects.length, 1, "complete actual grid owner cleanup effect");
 const code = ts.transpileModule(
-  constants.join("\n") + "\n" + bodies.join("\n") +
+  constants.join("\n") +
+    "\n" +
+    bodies.join("\n") +
     "\nexports={start:startColDrag,resize:startColResize,cleanup:" +
-    effects[0].arguments[0].getText(ast) + "};",
+    effects[0].arguments[0].getText(ast) +
+    "};",
   { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
 ).outputText;
 
@@ -83,7 +91,9 @@ function fixture(owner = null) {
       },
     },
     document: {
-      body: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
+      body: {
+        classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },
+      },
     },
     window: {
       addEventListener(type, callback) {
@@ -101,8 +111,13 @@ function fixture(owner = null) {
   };
   runInNewContext(code, c);
   const event = (x = 100, y = 10, button = 0) => ({
-    clientX: x, clientY: y, button, pointerId: 1, currentTarget: target,
-    preventDefault() {}, stopPropagation() {},
+    clientX: x,
+    clientY: y,
+    button,
+    pointerId: 1,
+    currentTarget: target,
+    preventDefault() {},
+    stopPropagation() {},
   });
   const emit = (type, payload = event()) => {
     for (const callback of [...(listeners.get(type) ?? [])]) callback(payload);

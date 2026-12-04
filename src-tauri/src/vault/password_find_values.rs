@@ -209,9 +209,15 @@ impl<'path> PasswordFindValues<'path> {
         // Password-report contexts have no URL override's parent string. The
         // official report constructor leaves Base null, so known BASE values
         // are empty; they must not silently borrow the entry's URL/password.
-        if token == "BASE" || token.strip_prefix("BASE:").is_some_and(|part| {
-            ["RMVSCM", "SCM", "HOST", "PORT", "PATH", "QUERY", "USERINFO", "USERNAME", "PASSWORD"].contains(&part)
-        }) {
+        if token == "BASE"
+            || token.strip_prefix("BASE:").is_some_and(|part| {
+                [
+                    "RMVSCM", "SCM", "HOST", "PORT", "PATH", "QUERY", "USERINFO", "USERNAME",
+                    "PASSWORD",
+                ]
+                .contains(&part)
+            })
+        {
             return Ok(Some(Zeroizing::new(String::new())));
         }
         if let Some(raw) = database_component(self.database_path, token) {
@@ -262,7 +268,10 @@ impl<'path> PasswordFindValues<'path> {
             return Ok(None);
         }
         // Raw Entry exposes its ID; EntryRef owns access to parent topology.
-        let parent = db.entry(entry.id()).ok_or("QUICK_FIND_UNAVAILABLE")?.parent_id();
+        let parent = db
+            .entry(entry.id())
+            .ok_or("QUICK_FIND_UNAVAILABLE")?
+            .parent_id();
         let group = db.group(parent).ok_or("QUICK_FIND_UNAVAILABLE")?;
         if token == "GROUP" || token == "GROUP_NOTES" {
             let value = if token == "GROUP" {

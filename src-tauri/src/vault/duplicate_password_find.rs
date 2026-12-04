@@ -44,7 +44,10 @@ impl VaultSession {
             cancelled,
         };
         let rows = super::password_find_rows::collect_rows(
-            db, &mut budget, "DUPLICATE_PASSWORD_FIND_LIMIT", "DUPLICATE_PASSWORD_FIND_UNAVAILABLE",
+            db,
+            &mut budget,
+            "DUPLICATE_PASSWORD_FIND_LIMIT",
+            "DUPLICATE_PASSWORD_FIND_UNAVAILABLE",
         )?;
         let mut resolver = Dereferencer {
             db,

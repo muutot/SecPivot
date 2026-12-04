@@ -452,7 +452,10 @@ test("temporary metadata widths belong to exact live owner and hidden column nev
     assert.equal(owner.columnState.width, kind === "lastModified" ? 190 : kind === "historyCount" ? 80 : 110);
     assert.equal(c.exports.tableColumns().length, 2);
     const shown = c.exports.tableColumns();
-    assert.deepEqual(Array.from(shown, (column) => column.id), [c.reportColumn, "title"]);
+    assert.deepEqual(
+      Array.from(shown, (column) => column.id),
+      [c.reportColumn, "title"],
+    );
     assert.equal(shown[1], c.columns.visibleCols[0]);
     assert.equal(shown[0].width, owner.columnState.width);
     assert.equal(shown[0].sortable, kind !== "historyCount");
@@ -491,7 +494,10 @@ test("normal already-visible report column preserves existing width and uses nor
   const savedValues = saved.map((column) => ({ ...column }));
   const promoted = c.exports.tableColumns();
   assert.notEqual(promoted, saved);
-  assert.deepEqual(Array.from(promoted, (column) => column.id), ["modified", "title"]);
+  assert.deepEqual(
+    Array.from(promoted, (column) => column.id),
+    ["modified", "title"],
+  );
   assert.equal(promoted[0], saved[1]);
   assert.equal(promoted[1], saved[0]);
   assert.equal(promoted[0].width, 77);

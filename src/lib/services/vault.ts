@@ -16,7 +16,10 @@ import {
   copyDuplicatePasswordFindReport,
 } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
-import { openNativeImportProgress, type NativeImportStatusPhase } from "$lib/utils/native-import-progress";
+import {
+  openNativeImportProgress,
+  type NativeImportStatusPhase,
+} from "$lib/utils/native-import-progress";
 import {
   isAndroid,
   isMobile,
@@ -1470,15 +1473,22 @@ export const vault: VaultStore = {
     const topology = topologyRevision;
     const original = get(state);
     const root = original?.root;
-    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
-      && topologyRevision === topology && activeSessionId === sessionId
-      && get(state) === original && original?.root === root && original?.revision === revision
-      && (!whenCurrent || whenCurrent());
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      original?.root === root &&
+      original?.revision === revision &&
+      (!whenCurrent || whenCurrent());
     if (!original || !root || !admitted()) throw new Error("SIMILAR_PASSWORD_FIND_STALE");
     const context = buildSimilarPasswordFindContext(root);
     if (!context) throw new Error("SIMILAR_PASSWORD_FIND_UNAVAILABLE");
     const result = await backendInvoke<SimilarPasswordFindResult>("find_similar_passwords", {
-      sessionId, revision, requestId, mode,
+      sessionId,
+      revision,
+      requestId,
+      mode,
     });
     if (!admitted()) throw new Error("SIMILAR_PASSWORD_FIND_STALE");
     const resultCopy = copySimilarPasswordFindResult(root, result, revision, mode, context);

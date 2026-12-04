@@ -694,7 +694,10 @@ fn snapshot_refusal_restores_real_reload_candidate_and_success_invalidates_it() 
                 session.local_base_hash,
                 Some(crate::crypto::sha256_bytes(&external_bytes))
             );
-            assert_eq!(session.apply_file_reload(&token).err().as_deref(), Some(STALE));
+            assert_eq!(
+                session.apply_file_reload(&token).err().as_deref(),
+                Some(STALE)
+            );
         } else {
             let accepted = result.unwrap();
             assert_eq!(accepted.revision, original_metadata.1 + 1);
@@ -721,7 +724,10 @@ fn snapshot_refusal_restores_real_reload_candidate_and_success_invalidates_it() 
                 session.modified_at.clone(),
                 session.history_lifetime,
             );
-            assert_eq!(session.apply_file_reload(&token).err().as_deref(), Some(STALE));
+            assert_eq!(
+                session.apply_file_reload(&token).err().as_deref(),
+                Some(STALE)
+            );
             assert_eq!(session.require_db().unwrap(), &accepted_db);
             assert_eq!(
                 serde_json::to_value(&session.cached_snapshot).unwrap(),

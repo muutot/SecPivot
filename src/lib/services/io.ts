@@ -100,11 +100,12 @@ function beginImport(host: IoHost, view: SessionViewToken): ImportActivity {
   host.setBusy(true);
   return {
     current,
-    nativeProgress: enabled && host.setImportStatus
-      ? (phase) => {
-          if (current()) host.setImportStatus?.(owner, phase);
-        }
-      : undefined,
+    nativeProgress:
+      enabled && host.setImportStatus
+        ? (phase) => {
+            if (current()) host.setImportStatus?.(owner, phase);
+          }
+        : undefined,
     show: async (phase) => {
       if (!current()) return false;
       if (enabled && host.setImportStatus) {
@@ -442,7 +443,13 @@ export async function importBitwarden(
     const uriSettings = copyBitwardenUriSettings(chosen);
     if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
-      vault.importBitwarden(selection.uri, selection.name ?? null, baseGroupUuid, uriSettings, activity.nativeProgress),
+      vault.importBitwarden(
+        selection.uri,
+        selection.name ?? null,
+        baseGroupUuid,
+        uriSettings,
+        activity.nativeProgress,
+      ),
     );
     if (!activity.current()) return;
     host.notify(
@@ -492,7 +499,12 @@ export async function importKeePassXml(
     if (!selection?.uri) return;
     if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
-      vault.importKeePassXml(selection.uri, selection.name ?? null, baseGroupUuid, activity.nativeProgress),
+      vault.importKeePassXml(
+        selection.uri,
+        selection.name ?? null,
+        baseGroupUuid,
+        activity.nativeProgress,
+      ),
     );
     if (!activity.current()) return;
     host.notify(t(lang(), "io.imported", { n: counts.items }));
@@ -535,7 +547,12 @@ export async function importOnePux(
     if (!selection?.uri) return;
     if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
-      vault.importOnePux(selection.uri, selection.name ?? null, baseGroupUuid, activity.nativeProgress),
+      vault.importOnePux(
+        selection.uri,
+        selection.name ?? null,
+        baseGroupUuid,
+        activity.nativeProgress,
+      ),
     );
     if (!activity.current()) return;
     host.notify(

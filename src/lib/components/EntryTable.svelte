@@ -108,7 +108,12 @@
     oncolumnreorder: (colId: string, toIndex: number) => void;
     onsavelayout: () => void;
     onrowclick: (event: MouseEvent, entry: VaultEntry, occurrenceId?: string) => void;
-    onentrycontextmenu: (event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint, occurrenceId?: string) => void;
+    onentrycontextmenu: (
+      event: MouseEvent,
+      entry: VaultEntry,
+      point?: ContextMenuPoint,
+      occurrenceId?: string,
+    ) => void;
     oncolumncontextmenu: (event: MouseEvent, point?: ContextMenuPoint) => void;
     onblankcontextmenu: (event: MouseEvent, point?: ContextMenuPoint) => void;
     onselectall: () => void;
@@ -412,7 +417,7 @@
   /** Entry-only ordinals for `aria-posinset`: separators are visual, so the
    *  announced position counts focusable options, not physical rows. */
   const entryOrdinals = $derived(
-    entryPositions(rows, (row) => (row.kind === "entry" ? row.id ?? row.entry.uuid : null)),
+    entryPositions(rows, (row) => (row.kind === "entry" ? (row.id ?? row.entry.uuid) : null)),
   );
   const bottomSpacerHeight = $derived(
     screenReaderEnabled ? 0 : totalRowHeight - rowOffsets[virtualRange.end],
@@ -598,8 +603,7 @@
     };
     const detach = (): void => {
       retired = true;
-      if (target.hasPointerCapture(event.pointerId))
-        target.releasePointerCapture(event.pointerId);
+      if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
@@ -877,10 +881,15 @@
       event.preventDefault();
       event.stopPropagation();
       const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-      onentrycontextmenu(new MouseEvent("contextmenu"), entry, {
-        x: rect.left + Math.min(24, rect.width / 2),
-        y: rect.top + Math.min(24, rect.height / 2),
-      }, occurrenceId);
+      onentrycontextmenu(
+        new MouseEvent("contextmenu"),
+        entry,
+        {
+          x: rect.left + Math.min(24, rect.width / 2),
+          y: rect.top + Math.min(24, rect.height / 2),
+        },
+        occurrenceId,
+      );
       return;
     }
     // Inline controls keep their own activation/navigation. In particular,
@@ -1077,7 +1086,7 @@
         role="presentation"
         aria-hidden="true"
       ></div>
-      {#each virtualRows as row, virtualIndex (row.kind === "group" ? `g-${row.id}` : row.id ?? row.entry.uuid)}
+      {#each virtualRows as row, virtualIndex (row.kind === "group" ? `g-${row.id}` : (row.id ?? row.entry.uuid))}
         {@const rowIndex = virtualRange.start + virtualIndex}
         {#if row.kind === "group"}
           <div
@@ -1125,7 +1134,8 @@
               if (longPress.consumeSuppressedClick()) return;
               onrowclick(event, row.entry, row.id);
             }}
-            oncontextmenu={(event) => onentrycontextmenu(event, row.entry, eventPoint(event), row.id)}
+            oncontextmenu={(event) =>
+              onentrycontextmenu(event, row.entry, eventPoint(event), row.id)}
             onkeydown={(event) => handleRowKeydown(event, rowIndex, row.entry)}
           >
             {#if row.entry.color}
@@ -1222,8 +1232,10 @@
                   </span>
                 </span>
               {:else}
-                {@const text = row.reportValue?.column === col.id
-                  ? row.reportValue.text : projectedText(row.entry, col.id)}
+                {@const text =
+                  row.reportValue?.column === col.id
+                    ? row.reportValue.text
+                    : projectedText(row.entry, col.id)}
                 <span class="entry-row-col" title={text || undefined}>
                   <span class="entry-row-col-text">{text}</span>
                 </span>

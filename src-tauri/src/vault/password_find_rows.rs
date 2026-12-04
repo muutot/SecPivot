@@ -36,7 +36,8 @@ pub(super) fn collect_rows(
         let recycled = recycled || bin == Some(id);
         for entry_id in group.entry_ids() {
             budget.step(0)?;
-            if entry_id.uuid().is_nil() || !entries.insert(entry_id) || entries.len() > MAX_OBJECTS {
+            if entry_id.uuid().is_nil() || !entries.insert(entry_id) || entries.len() > MAX_OBJECTS
+            {
                 return Err(limit.into());
             }
             let entry = db.entry(entry_id).ok_or(unavailable)?;

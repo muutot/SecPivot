@@ -67,10 +67,30 @@
     planEntryParentNavigation,
   } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
-  import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
-  import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, type PasswordQualityReport } from "$lib/utils/password-quality-find";
-  import { buildSimilarPasswordFindContext, copySimilarPasswordFindReport, buildSimilarPasswordDisplayRows, type SimilarPasswordReport } from "$lib/utils/similar-password-find";
-  import { buildSimilarPasswordOccurrenceContext, similarPasswordRangeIds, similarPasswordGroupIds, type SimilarPasswordOccurrenceContext } from "$lib/utils/similar-password-find";
+  import {
+    ENTRY_METADATA_FIND_ACTIONS,
+    buildEntryMetadataFindContext,
+    resolveEntryMetadataFindAction,
+    type EntryMetadataReport,
+    type EntryMetadataFindKind,
+  } from "$lib/utils/entry-metadata-find";
+  import {
+    buildPasswordQualityFindContext,
+    copyPasswordQualityFindReport,
+    type PasswordQualityReport,
+  } from "$lib/utils/password-quality-find";
+  import {
+    buildSimilarPasswordFindContext,
+    copySimilarPasswordFindReport,
+    buildSimilarPasswordDisplayRows,
+    type SimilarPasswordReport,
+  } from "$lib/utils/similar-password-find";
+  import {
+    buildSimilarPasswordOccurrenceContext,
+    similarPasswordRangeIds,
+    similarPasswordGroupIds,
+    type SimilarPasswordOccurrenceContext,
+  } from "$lib/utils/similar-password-find";
   import type { SimilarPasswordFindMode } from "$lib/types/vault";
   import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import HistoryEventsDialog from "$lib/components/HistoryEventsDialog.svelte";
@@ -306,7 +326,8 @@
     filterCurrent: () => boolean;
   };
   type EntryReportView = ExpiryFindSource & {
-    report: EntryMetadataReport | DuplicatePasswordReport | PasswordQualityReport | SimilarPasswordReport;
+    report:
+      EntryMetadataReport | DuplicatePasswordReport | PasswordQualityReport | SimilarPasswordReport;
     columnState: { width: number };
     requestId?: string;
     status?: { pending: boolean; error: boolean };
@@ -1425,21 +1446,27 @@
   const tableColumns = $derived.by((): EntryTableColumn[] => {
     const visible = columns.visibleCols;
     if (!reportColumn) return visible;
-    const metric = visible.find((column) => column.id === reportColumn) ?? { id: reportColumn,
-      label: reportColumn === "quality-estimate"
-        ? t(settings.general.language, "passwordQualityFind.column")
-        : reportColumn === "similarity-score"
-        ? t(settings.general.language, "similarPasswordFind.column")
-        : columnLabel(settings.general.language, reportColumn, reportColumn),
+    const metric = visible.find((column) => column.id === reportColumn) ?? {
+      id: reportColumn,
+      label:
+        reportColumn === "quality-estimate"
+          ? t(settings.general.language, "passwordQualityFind.column")
+          : reportColumn === "similarity-score"
+            ? t(settings.general.language, "similarPasswordFind.column")
+            : columnLabel(settings.general.language, reportColumn, reportColumn),
       ...(reportColumn === "quality-estimate"
-        ? { hint: t(settings.general.language, "passwordQualityFind.estimateHint") } : {}),
+        ? { hint: t(settings.general.language, "passwordQualityFind.estimateHint") }
+        : {}),
       width: entryReportView!.columnState.width,
       sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score"
         && reportColumn !== "historyCount" };
     const title = visible.find((column) => column.id === "title");
     // Report criteria lead the temporary view; saved layout keeps its own order.
-    return [metric, ...(title ? [title] : []),
-      ...visible.filter((column) => column.id !== reportColumn && column.id !== "title")];
+    return [
+      metric,
+      ...(title ? [title] : []),
+      ...visible.filter((column) => column.id !== reportColumn && column.id !== "title"),
+    ];
   });
   const tableGridCols = $derived(
     tableColumns === columns.visibleCols
@@ -1594,19 +1621,34 @@
     if (report?.kind === "duplicates")
       return buildDuplicatePasswordDisplayRows(report, sortedEntries, (number, count) =>
         t(settings.general.language, "duplicatePasswordFind.group", { number, count }),
-    );
+      );
     if (report?.kind === "similarPairs" || report?.kind === "similarClusters") {
-      const percent = new Intl.NumberFormat(settings.general.language,
-        { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const score = (similarity: number): string => percent.format(Math.fround(Math.fround(similarity) * 100));
-      return buildSimilarPasswordDisplayRows(report, sortedEntries,
-        (number, similarity) => t(settings.general.language, "similarPasswordFind.pairGroup",
-          { number, similarity: score(similarity) }),
-        (number, cluster) => t(settings.general.language, "similarPasswordFind.clusterGroup",
-          { number, count: cluster.members.length + 1,
-            above90: cluster.above90, above70: cluster.above70, above50: cluster.above50 }),
-        (similarity) => similarity === null
-          ? t(settings.general.language, "similarPasswordFind.center") : score(similarity) + "%",
+      const percent = new Intl.NumberFormat(settings.general.language, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const score = (similarity: number): string =>
+        percent.format(Math.fround(Math.fround(similarity) * 100));
+      return buildSimilarPasswordDisplayRows(
+        report,
+        sortedEntries,
+        (number, similarity) =>
+          t(settings.general.language, "similarPasswordFind.pairGroup", {
+            number,
+            similarity: score(similarity),
+          }),
+        (number, cluster) =>
+          t(settings.general.language, "similarPasswordFind.clusterGroup", {
+            number,
+            count: cluster.members.length + 1,
+            above90: cluster.above90,
+            above70: cluster.above70,
+            above50: cluster.above50,
+          }),
+        (similarity) =>
+          similarity === null
+            ? t(settings.general.language, "similarPasswordFind.center")
+            : score(similarity) + "%",
       );
     }
     return buildDisplayRows(sortedEntries, treeIndex, entryListGrouped, true);
@@ -1621,9 +1663,11 @@
     visibleUuids: () => sortedEntries.map((r) => r.entry.uuid),
   });
   const similarPasswordOccurrences = $derived(
-    entryReportViewCurrent && (entryReportView?.report.kind === "similarPairs"
-      || entryReportView?.report.kind === "similarClusters")
-      ? buildSimilarPasswordOccurrenceContext(displayRows) : null,
+    entryReportViewCurrent &&
+      (entryReportView?.report.kind === "similarPairs" ||
+        entryReportView?.report.kind === "similarClusters")
+      ? buildSimilarPasswordOccurrenceContext(displayRows)
+      : null,
   );
   let similarSelectionAnchor: {
     owner: EntryReportView;
@@ -1641,7 +1685,9 @@
         similarSelectionAnchor = null;
     });
   });
-  onDestroy(() => { similarSelectionAnchor = null; });
+  onDestroy(() => {
+    similarSelectionAnchor = null;
+  });
 
   function handleReportRowClick(event: MouseEvent, entry: VaultEntry, occurrenceId?: string): void {
     const owner = entryReportView;
@@ -1651,12 +1697,24 @@
       selection.handleRowClick(event, entry);
       return;
     }
-    if (!context || !occurrenceId || context.entries.get(occurrenceId) !== entry.uuid
-      || !entryReportViewCurrent || !expirySourceCurrent(owner)) return;
+    if (
+      !context ||
+      !occurrenceId ||
+      context.entries.get(occurrenceId) !== entry.uuid ||
+      !entryReportViewCurrent ||
+      !expirySourceCurrent(owner)
+    )
+      return;
     const anchor = similarSelectionAnchor;
-    if (event.shiftKey && anchor?.owner === owner && anchor.context === context
-      && anchor.version === selection.selectionVersion && anchor.selected === selection.selectedUuids
-      && anchor.entryId === selection.selectedEntry?.uuid && selection.selectionAnchor === anchor.entryId) {
+    if (
+      event.shiftKey &&
+      anchor?.owner === owner &&
+      anchor.context === context &&
+      anchor.version === selection.selectionVersion &&
+      anchor.selected === selection.selectedUuids &&
+      anchor.entryId === selection.selectedEntry?.uuid &&
+      selection.selectionAnchor === anchor.entryId
+    ) {
       const ids = similarPasswordRangeIds(context, anchor.occurrenceId, occurrenceId);
       if (!ids) return;
       selection.selectedUuids = new Set(ids);
@@ -1668,8 +1726,14 @@
     } else {
       selection.handleRowClick(event, entry);
     }
-    similarSelectionAnchor = { owner, context, occurrenceId, entryId: entry.uuid,
-      version: selection.selectionVersion, selected: selection.selectedUuids };
+    similarSelectionAnchor = {
+      owner,
+      context,
+      occurrenceId,
+      entryId: entry.uuid,
+      version: selection.selectionVersion,
+      selected: selection.selectedUuids,
+    };
   }
 
   function selectReportEntry(entry: VaultEntry, occurrenceId?: string): void {
@@ -5089,7 +5153,12 @@
     expiryTarget: ExpiryFindTarget | null;
   } | null>(null);
 
-  function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint, occurrenceId?: string): void {
+  function openEntryMenu(
+    event: MouseEvent,
+    entry: VaultEntry,
+    point?: ContextMenuPoint,
+    occurrenceId?: string,
+  ): void {
     event.preventDefault();
     event.stopPropagation();
     const view = sessionView.capture();
@@ -5115,12 +5184,17 @@
         ? reportOwner.report
         : null;
     const groupIds = report ? duplicatePasswordGroupIds(report, primaryUuid) : null;
-    const similarReport = entryReportViewCurrent && reportOwner
-      && (reportOwner.report.kind === "similarPairs" || reportOwner.report.kind === "similarClusters")
-      ? reportOwner.report : null;
+    const similarReport =
+      entryReportViewCurrent &&
+      reportOwner &&
+      (reportOwner.report.kind === "similarPairs" || reportOwner.report.kind === "similarClusters")
+        ? reportOwner.report
+        : null;
     const occurrences = similarPasswordOccurrences;
-    const similarIds = similarReport && occurrences && occurrenceId
-      ? similarPasswordGroupIds(occurrences, occurrenceId, primaryUuid) : null;
+    const similarIds =
+      similarReport && occurrences && occurrenceId
+        ? similarPasswordGroupIds(occurrences, occurrenceId, primaryUuid)
+        : null;
     entryMenu = {
       x: point?.x ?? event.clientX,
       y: point?.y ?? event.clientY,
@@ -5131,22 +5205,39 @@
       uuids: collectSelectedEntries().map((value) => value.uuid),
       sourceRoot,
       sourceCurrent: () => vault.get() === source && currentVault?.root === sourceRoot,
-      selectionCurrent: () => selection.selectionVersion === version
-        && selection.selectedEntry?.uuid === primaryUuid && selection.selectedUuids === selected
-        && selection.selectedUuids.size === selectedIds.length
-        && selectedIds.every((uuid) => selection.selectedUuids.has(uuid)),
-      duplicateGroup: reportOwner && report && groupIds ? () =>
-        entryReportView === reportOwner && reportOwner.report === report
-          && entryReportViewCurrent && expirySourceCurrent(reportOwner)
-          && !reportOwner.status?.pending && !reportOwner.status?.error
-          ? [...groupIds] : null : null,
-      similarGroup: reportOwner && similarReport && occurrences && similarIds ? () =>
-        occurrenceGeneration === entryMenuOccurrenceGeneration
-          && entryReportView === reportOwner && reportOwner.report === similarReport
-          && similarPasswordOccurrences === occurrences && occurrences.rows === displayRows
-          && entryReportViewCurrent && expirySourceCurrent(reportOwner)
-          && !reportOwner.status?.pending && !reportOwner.status?.error
-          ? [...similarIds] : null : null,
+      selectionCurrent: () =>
+        selection.selectionVersion === version &&
+        selection.selectedEntry?.uuid === primaryUuid &&
+        selection.selectedUuids === selected &&
+        selection.selectedUuids.size === selectedIds.length &&
+        selectedIds.every((uuid) => selection.selectedUuids.has(uuid)),
+      duplicateGroup:
+        reportOwner && report && groupIds
+          ? () =>
+              entryReportView === reportOwner &&
+              reportOwner.report === report &&
+              entryReportViewCurrent &&
+              expirySourceCurrent(reportOwner) &&
+              !reportOwner.status?.pending &&
+              !reportOwner.status?.error
+                ? [...groupIds]
+                : null
+          : null,
+      similarGroup:
+        reportOwner && similarReport && occurrences && similarIds
+          ? () =>
+              occurrenceGeneration === entryMenuOccurrenceGeneration &&
+              entryReportView === reportOwner &&
+              reportOwner.report === similarReport &&
+              similarPasswordOccurrences === occurrences &&
+              occurrences.rows === displayRows &&
+              entryReportViewCurrent &&
+              expirySourceCurrent(reportOwner) &&
+              !reportOwner.status?.pending &&
+              !reportOwner.status?.error
+                ? [...similarIds]
+                : null
+          : null,
       databaseOrder: databaseOrder && !entryReportView,
       sortCol,
       sortDir,
@@ -5247,7 +5338,10 @@
     return entries;
   }
 
-  function entrySimilarGroupPlan(target: EntryGroupedActionTarget | null, entry: VaultEntry): VaultEntry[] | null {
+  function entrySimilarGroupPlan(
+    target: EntryGroupedActionTarget | null,
+    entry: VaultEntry,
+  ): VaultEntry[] | null {
     if (!target?.similarGroup || !entryGroupedSourceCurrent(target, entry)) return null;
     const ids = target.similarGroup();
     if (!ids || ids.length < 2 || ids.length > 2000 || !ids.includes(entry.uuid)) return null;
@@ -5394,10 +5488,13 @@
       if (!groupedTarget || isCommandSurfaceOpen()) return;
       const entries = entrySimilarGroupPlan(groupedTarget, entry);
       if (!entries) return;
-      const leaves = buildEntryMenuItems({ entry, selectedCount: groupedTarget.uuids.length,
-        isDesktop: isTauriRuntime(), locale: settings.general.language,
-        similarPasswordGroupCount: entries.length })
-        .filter((item) => item.id === id);
+      const leaves = buildEntryMenuItems({
+        entry,
+        selectedCount: groupedTarget.uuids.length,
+        isDesktop: isTauriRuntime(),
+        locale: settings.general.language,
+        similarPasswordGroupCount: entries.length,
+      }).filter((item) => item.id === id);
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
       selection.selectedUuids = new Set(entries.map((member) => member.uuid));
       selection.selectedEntry = entry;
@@ -6313,10 +6410,20 @@
     }
   }
 
-  async function applySimilarPasswordFind(mode: SimilarPasswordFindMode, target: ExpiryFindTarget): Promise<void> {
+  async function applySimilarPasswordFind(
+    mode: SimilarPasswordFindMode,
+    target: ExpiryFindTarget,
+  ): Promise<void> {
     const context = similarPasswordFindContext;
-    if ((mode !== "pairs" && mode !== "clusters") || !context || context.root !== target.root
-      || !expiryFindTargetCurrent(target) || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    if (
+      (mode !== "pairs" && mode !== "clusters") ||
+      !context ||
+      context.root !== target.root ||
+      !expiryFindTargetCurrent(target) ||
+      isCommandSurfaceOpen() ||
+      !isTauriRuntime()
+    )
+      return;
     entryFilterOwner = {};
     search = "";
     advancedQuery = null;
@@ -6328,39 +6435,75 @@
     selection.selectedEntry = null;
     selection.selectedUuids = new Set();
     selection.selectionAnchor = null;
-    let report = $state.raw<SimilarPasswordReport>({ kind: mode === "pairs" ? "similarPairs" : "similarClusters",
+    let report = $state.raw<SimilarPasswordReport>({
+      kind: mode === "pairs" ? "similarPairs" : "similarClusters",
       result: { revision: target.revision, mode, pairs: [], clusters: [] },
-      entryIds: new Set(), rank: new Map() });
+      entryIds: new Set(),
+      rank: new Map(),
+    });
     const status = $state({ pending: true, error: false });
     const columnState = $state({ width: 110 });
     const owner: EntryReportView = {
-      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
-      sourceCurrent: target.sourceCurrent, requestId: crypto.randomUUID(),
-      get report() { return report; }, columnState, status,
+      view: target.view,
+      epoch: target.epoch,
+      revision: target.revision,
+      root: target.root,
+      sourceCurrent: target.sourceCurrent,
+      requestId: crypto.randomUUID(),
+      get report() {
+        return report;
+      },
+      columnState,
+      status,
     };
     entryReportView = owner;
     const generation = ++searchFocusGeneration;
-    const current = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
-      && !search.trim() && !advancedQuery && !tagView && !expiryView;
+    const current = (): boolean =>
+      entryReportView === owner &&
+      expirySourceCurrent(owner) &&
+      !search.trim() &&
+      !advancedQuery &&
+      !tagView &&
+      !expiryView;
     try {
       const result = await vault.callInSession(owner.view.sessionId, () =>
-        vault.findSimilarPasswords(mode, owner.revision, owner.requestId!, current));
+        vault.findSimilarPasswords(mode, owner.revision, owner.requestId!, current),
+      );
       if (!current()) return;
-      const copied = copySimilarPasswordFindReport(owner.root, result, owner.revision, mode, context);
+      const copied = copySimilarPasswordFindReport(
+        owner.root,
+        result,
+        owner.revision,
+        mode,
+        context,
+      );
       if (!copied) throw new Error("SIMILAR_PASSWORD_FIND_UNAVAILABLE");
       report = copied;
       status.pending = false;
-      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
-        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
-        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      const focusCurrent = (): boolean =>
+        current() &&
+        generation === searchFocusGeneration &&
+        canFocusSearch() &&
+        !isCommandSurfaceOpen() &&
+        browseGroup === null &&
+        selectedGroup === null &&
+        selection.selectedEntry === null &&
+        selection.selectedUuids.size === 0;
       await tick();
       if (focusCurrent()) resultTable?.focusResults(focusCurrent);
     } catch {
       if (!current()) return;
       status.pending = false;
       status.error = true;
-      flash(t(settings.general.language, mode === "pairs"
-        ? "similarPasswordFind.pairsFailed" : "similarPasswordFind.clustersFailed"), "error");
+      flash(
+        t(
+          settings.general.language,
+          mode === "pairs"
+            ? "similarPasswordFind.pairsFailed"
+            : "similarPasswordFind.clustersFailed",
+        ),
+        "error",
+      );
     }
   }
 
@@ -6387,17 +6530,28 @@
     expiryTarget?: ExpiryFindTarget | null,
   ): void {
     if (id === "find-similar-password-pairs" || id === "find-similar-password-clusters") {
-      if (!expiryTarget || !similarPasswordFindContext
-        || similarPasswordFindContext.root !== expiryTarget.root
-        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
-      const parents = buildToolbarMenuItems({ locale: settings.general.language,
-        detailVisible: layout.detailVisible, busy, canSearch: true,
-        canFindSimilarPasswords: isTauriRuntime() && !!similarPasswordFindContext })
-        .filter((item) => item.id === "search");
+      if (
+        !expiryTarget ||
+        !similarPasswordFindContext ||
+        similarPasswordFindContext.root !== expiryTarget.root ||
+        !expiryFindTargetCurrent(expiryTarget) ||
+        isCommandSurfaceOpen()
+      )
+        return;
+      const parents = buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        canSearch: true,
+        canFindSimilarPasswords: isTauriRuntime() && !!similarPasswordFindContext,
+      }).filter((item) => item.id === "search");
       if (parents.length !== 1 || parents[0].disabled) return;
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
-      void applySimilarPasswordFind(id === "find-similar-password-pairs" ? "pairs" : "clusters", expiryTarget);
+      void applySimilarPasswordFind(
+        id === "find-similar-password-pairs" ? "pairs" : "clusters",
+        expiryTarget,
+      );
       return;
     }
     if (id === "find-duplicate-passwords") {
@@ -6646,19 +6800,39 @@
         advancedFilterActive={advancedQuery !== null}
         tagFilterLabel={entryReportViewCurrent && entryReportView
           ? entryReportView.report.kind === "quality"
-          ? t(settings.general.language, entryReportView.status?.pending
-              ? "passwordQualityFind.pending" : "passwordQualityFind.title")
-          : entryReportView.report.kind === "duplicates"
-          ? t(settings.general.language, entryReportView.status?.pending
-              ? "duplicatePasswordFind.pending" : "duplicatePasswordFind.title")
-          : entryReportView.report.kind === "similarPairs"
-          ? t(settings.general.language, entryReportView.status?.pending
-              ? "similarPasswordFind.pairsPending" : "similarPasswordFind.pairsTitle")
-          : entryReportView.report.kind === "similarClusters"
-          ? t(settings.general.language, entryReportView.status?.pending
-              ? "similarPasswordFind.clustersPending" : "similarPasswordFind.clustersTitle")
-          : t(settings.general.language, ENTRY_METADATA_FIND_ACTIONS.find(
-              (action) => action.kind === entryReportView?.report.kind)!.label)
+            ? t(
+                settings.general.language,
+                entryReportView.status?.pending
+                  ? "passwordQualityFind.pending"
+                  : "passwordQualityFind.title",
+              )
+            : entryReportView.report.kind === "duplicates"
+              ? t(
+                  settings.general.language,
+                  entryReportView.status?.pending
+                    ? "duplicatePasswordFind.pending"
+                    : "duplicatePasswordFind.title",
+                )
+              : entryReportView.report.kind === "similarPairs"
+                ? t(
+                    settings.general.language,
+                    entryReportView.status?.pending
+                      ? "similarPasswordFind.pairsPending"
+                      : "similarPasswordFind.pairsTitle",
+                  )
+                : entryReportView.report.kind === "similarClusters"
+                  ? t(
+                      settings.general.language,
+                      entryReportView.status?.pending
+                        ? "similarPasswordFind.clustersPending"
+                        : "similarPasswordFind.clustersTitle",
+                    )
+                  : t(
+                      settings.general.language,
+                      ENTRY_METADATA_FIND_ACTIONS.find(
+                        (action) => action.kind === entryReportView?.report.kind,
+                      )!.label,
+                    )
           : expiryViewCurrent && expiryView
             ? t(
                 settings.general.language,
@@ -6793,8 +6967,9 @@
             entryCount={displayEntryCount}
             visibleCols={tableColumns}
             entryGridCols={tableGridCols}
-            sortCol={reportColumn === "similarity-score" ? null
-              : reportColumn ?? (databaseOrder || entryReportView ? null : sortCol)}
+            sortCol={reportColumn === "similarity-score"
+              ? null
+              : (reportColumn ?? (databaseOrder || entryReportView ? null : sortCol))}
             sortDir={reportColumn === "quality-estimate" ? "asc" : reportColumn ? "desc" : sortDir}
             selectedUuids={selection.selectedUuids}
             {showDescriptions}

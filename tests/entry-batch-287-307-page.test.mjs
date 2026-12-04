@@ -362,7 +362,10 @@ test("actual quality temporary column carries independent hint clamps local widt
   assert.equal(cols[0].width, 140);
   assert.equal(cols[0].sortable, false);
   assert.equal(cols[0].hint, t("en", "passwordQualityFind.estimateHint"));
-  assert.deepEqual(Array.from(cols, (column) => column.id), ["quality-estimate", "title"]);
+  assert.deepEqual(
+    Array.from(cols, (column) => column.id),
+    ["quality-estimate", "title"],
+  );
   assert.equal(cols[1], saved[0]);
   assert.equal(cols[1].width, 140);
   assert.deepEqual(f.c.columns.visibleCols, savedValues);

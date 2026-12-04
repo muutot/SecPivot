@@ -7,11 +7,11 @@ unit is `51c5f4e6c31ad175dbebab7415a79c0a6d80530b`.
 
 ## Preserved complete contracts
 
-| Fixture | Existing test declarations | Existing assertion lines | Prepared assertion lines |
-| --- | ---: | ---: | ---: |
-| entry-batch-274-286-page | 14 | 59 | 70 |
-| entry-batch-287-307-page | 7 | 50 | 55 |
-| entry-batch-287-307-helpers | 7 | 32 | 43 |
+| Fixture                     | Existing test declarations | Existing assertion lines | Prepared assertion lines |
+| --------------------------- | -------------------------: | -----------------------: | -----------------------: |
+| entry-batch-274-286-page    |                         14 |                       59 |                       70 |
+| entry-batch-287-307-page    |                          7 |                       50 |                       55 |
+| entry-batch-287-307-helpers |                          7 |                       32 |                       43 |
 
 These are static source counts, not executed cases. Every original test
 declaration and complete production-body extraction remains. One 274 assertion

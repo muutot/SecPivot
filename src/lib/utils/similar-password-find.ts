@@ -1,4 +1,8 @@
-import type { SimilarPasswordFindMode, SimilarPasswordFindResult, VaultGroup } from "$lib/types/vault";
+import type {
+  SimilarPasswordFindMode,
+  SimilarPasswordFindResult,
+  VaultGroup,
+} from "$lib/types/vault";
 import { buildDuplicatePasswordFindContext } from "$lib/utils/duplicate-password-find";
 import { buildGroupExpansionContext } from "$lib/utils/group-expansion";
 import type { BuiltDisplayRows, DisplayRow, SortedEntryRow } from "$lib/utils/display-rows";
@@ -9,7 +13,9 @@ export type SimilarPasswordFindContext = {
   eligible: ReadonlySet<string>;
 };
 
-export function buildSimilarPasswordFindContext(root: VaultGroup): SimilarPasswordFindContext | null {
+export function buildSimilarPasswordFindContext(
+  root: VaultGroup,
+): SimilarPasswordFindContext | null {
   const source = buildDuplicatePasswordFindContext(root);
   const tree = source ? buildGroupExpansionContext(root) : null;
   if (!source || !tree) return null;
@@ -23,8 +29,12 @@ export function buildSimilarPasswordFindContext(root: VaultGroup): SimilarPasswo
   return { root, positions: source.positions, eligible };
 }
 
-const scoreValid = (value: unknown): value is number => typeof value === "number"
-  && Number.isFinite(value) && value >= 0 && value < 1 && Math.fround(value) < 1;
+const scoreValid = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value >= 0 &&
+  value < 1 &&
+  Math.fround(value) < 1;
 
 /** Copy only validated metadata; no public field can prove expanded-password emptiness. */
 export function copySimilarPasswordFindResult(
@@ -34,11 +44,22 @@ export function copySimilarPasswordFindResult(
   mode: SimilarPasswordFindMode,
   context: SimilarPasswordFindContext | null = buildSimilarPasswordFindContext(root),
 ): SimilarPasswordFindResult | null {
-  if (!context || context.root !== root || !result || result.revision !== revision || result.mode !== mode
-    || (mode !== "pairs" && mode !== "clusters") || !Number.isSafeInteger(revision) || revision < 0
-    || !Array.isArray(result.pairs) || !Array.isArray(result.clusters)) return null;
+  if (
+    !context ||
+    context.root !== root ||
+    !result ||
+    result.revision !== revision ||
+    result.mode !== mode ||
+    (mode !== "pairs" && mode !== "clusters") ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    !Array.isArray(result.pairs) ||
+    !Array.isArray(result.clusters)
+  )
+    return null;
   const cap = Math.min(1000, Math.max(Math.floor(context.eligible.size / 2), 20));
-  const eligible = (id: unknown): id is string => typeof id === "string" && context.eligible.has(id);
+  const eligible = (id: unknown): id is string =>
+    typeof id === "string" && context.eligible.has(id);
   const copied: SimilarPasswordFindResult = { revision, mode, pairs: [], clusters: [] };
   if (mode === "pairs") {
     if (result.clusters.length !== 0 || result.pairs.length > cap) return null;
@@ -56,8 +77,13 @@ export function copySimilarPasswordFindResult(
       const b = context.positions.get(entryB)!;
       const score = Math.fround(similarity);
       const key = `${entryA}/${entryB}`;
-      if (a >= b || seen.has(key) || score > previous
-        || (score === previous && (a < previousA || (a === previousA && b <= previousB)))) return null;
+      if (
+        a >= b ||
+        seen.has(key) ||
+        score > previous ||
+        (score === previous && (a < previousA || (a === previousA && b <= previousB)))
+      )
+        return null;
       seen.add(key);
       previous = score;
       previousA = a;
@@ -66,7 +92,8 @@ export function copySimilarPasswordFindResult(
     }
     return copied;
   }
-  if (result.pairs.length !== 0 || result.clusters.length > Math.min(cap, context.eligible.size)) return null;
+  if (result.pairs.length !== 0 || result.clusters.length > Math.min(cap, context.eligible.size))
+    return null;
   const centers = new Map<string, Map<string, number>>();
   let total = 0;
   let previous = Infinity;
@@ -76,9 +103,18 @@ export function copySimilarPasswordFindResult(
     const cluster = result.clusters[index];
     if (!cluster || typeof cluster !== "object" || Array.isArray(cluster)) return null;
     const { centerId, centrality, members, above90, above70, above50 } = cluster;
-    if (!eligible(centerId) || centers.has(centerId) || typeof centrality !== "number"
-      || !Number.isFinite(centrality) || centrality < 0 || centrality > 8_185_905
-      || !Array.isArray(members) || members.length < 1 || members.length > 1999) return null;
+    if (
+      !eligible(centerId) ||
+      centers.has(centerId) ||
+      typeof centrality !== "number" ||
+      !Number.isFinite(centrality) ||
+      centrality < 0 ||
+      centrality > 8_185_905 ||
+      !Array.isArray(members) ||
+      members.length < 1 ||
+      members.length > 1999
+    )
+      return null;
     total += members.length;
     if (total > 100_000) return null;
     const weight = Math.fround(centrality);
@@ -97,10 +133,17 @@ export function copySimilarPasswordFindResult(
       const row = members[member];
       if (!row || typeof row !== "object" || Array.isArray(row)) return null;
       const { entryId, similarity } = row;
-      if (!eligible(entryId) || entryId === centerId || scores.has(entryId) || !scoreValid(similarity)) return null;
+      if (
+        !eligible(entryId) ||
+        entryId === centerId ||
+        scores.has(entryId) ||
+        !scoreValid(similarity)
+      )
+        return null;
       const score = Math.fround(similarity);
       const position = context.positions.get(entryId)!;
-      if (score <= 0.5 || score > lastScore || (score === lastScore && position <= lastPosition)) return null;
+      if (score <= 0.5 || score > lastScore || (score === lastScore && position <= lastPosition))
+        return null;
       scores.set(entryId, score);
       lastScore = score;
       lastPosition = position;
@@ -110,7 +153,14 @@ export function copySimilarPasswordFindResult(
     }
     if (above90 !== count90 || above70 !== count70 || above50 !== copiedMembers.length) return null;
     centers.set(centerId, scores);
-    copied.clusters.push({ centerId, centrality, members: copiedMembers, above90, above70, above50 });
+    copied.clusters.push({
+      centerId,
+      centrality,
+      members: copiedMembers,
+      above90,
+      above70,
+      above50,
+    });
   }
   // Returned centers retain their full >50% neighborhoods, so any edge between
   // two returned centers must be present with the same native f32 score both ways.
@@ -151,8 +201,12 @@ export function copySimilarPasswordFindReport(
       for (const member of cluster.members) entryIds.add(member.entryId);
     }
   }
-  return { kind: mode === "pairs" ? "similarPairs" : "similarClusters", result: copy,
-    entryIds, rank: new Map([...entryIds].map((id, index) => [id, index])) };
+  return {
+    kind: mode === "pairs" ? "similarPairs" : "similarClusters",
+    result: copy,
+    entryIds,
+    rank: new Map([...entryIds].map((id, index) => [id, index])),
+  };
 }
 
 /** Repeated report rows have their own keys, retaining the original entry object. */
@@ -164,17 +218,25 @@ export function buildSimilarPasswordDisplayRows(
   scoreText: (similarity: number | null) => string,
 ): BuiltDisplayRows {
   const empty: BuiltDisplayRows = { rows: [], entryCount: 0 };
-  if (entries.length !== report.entryIds.size
-    || (report.kind === "similarPairs") !== (report.result.mode === "pairs")) return empty;
+  if (
+    entries.length !== report.entryIds.size ||
+    (report.kind === "similarPairs") !== (report.result.mode === "pairs")
+  )
+    return empty;
   const byId = new Map(entries.map((row) => [row.entry.uuid, row.entry]));
-  if (byId.size !== entries.length || [...byId.keys()].some((id) => !report.entryIds.has(id))) return empty;
+  if (byId.size !== entries.length || [...byId.keys()].some((id) => !report.entryIds.has(id)))
+    return empty;
   const rows: BuiltDisplayRows["rows"] = [];
   let entryCount = 0;
   const append = (id: string, key: string, similarity: number | null): boolean => {
     const entry = byId.get(id);
     if (!entry) return false;
-    rows.push({ kind: "entry", entry, id: key,
-      reportValue: { column: "similarity-score", text: scoreText(similarity) } });
+    rows.push({
+      kind: "entry",
+      entry,
+      id: key,
+      reportValue: { column: "similarity-score", text: scoreText(similarity) },
+    });
     entryCount += 1;
     return true;
   };
@@ -183,8 +245,11 @@ export function buildSimilarPasswordDisplayRows(
       const pair = report.result.pairs[index];
       const key = `similar-pair-${index}`;
       rows.push({ kind: "group", id: key, label: pairLabel(index + 1, pair.similarity) });
-      if (!append(pair.entryA, key + "-a", pair.similarity)
-        || !append(pair.entryB, key + "-b", pair.similarity)) return empty;
+      if (
+        !append(pair.entryA, key + "-a", pair.similarity) ||
+        !append(pair.entryB, key + "-b", pair.similarity)
+      )
+        return empty;
     }
   } else {
     for (let index = 0; index < report.result.clusters.length; index += 1) {
@@ -224,16 +289,25 @@ export function buildSimilarPasswordOccurrenceContext(
     const row = rows[index];
     if (!row || typeof row.id !== "string" || !row.id) return null;
     if (row.kind === "group") {
-      if (groupKeys.has(row.id) || groups.length >= 1000
-        || (groups.length > 0 && members.size < 2)) return null;
+      if (groupKeys.has(row.id) || groups.length >= 1000 || (groups.length > 0 && members.size < 2))
+        return null;
       groupKeys.add(row.id);
       groups.push([]);
       members = new Set();
       continue;
     }
-    if (row.kind !== "entry" || !row.entry || typeof row.entry.uuid !== "string"
-      || !row.entry.uuid || !groups.length || positions.has(row.id)
-      || members.has(row.entry.uuid) || members.size >= 2000 || positions.size >= 101_000) return null;
+    if (
+      row.kind !== "entry" ||
+      !row.entry ||
+      typeof row.entry.uuid !== "string" ||
+      !row.entry.uuid ||
+      !groups.length ||
+      positions.has(row.id) ||
+      members.has(row.entry.uuid) ||
+      members.size >= 2000 ||
+      positions.size >= 101_000
+    )
+      return null;
     positions.set(row.id, index);
     entries.set(row.id, row.entry.uuid);
     groupByOccurrence.set(row.id, groups.length - 1);
