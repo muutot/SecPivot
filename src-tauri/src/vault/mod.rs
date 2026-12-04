@@ -86,6 +86,8 @@ mod entry_save;
 #[cfg(test)]
 mod entry_save_tests;
 pub mod exchange;
+#[cfg(test)]
+mod exchange_plain_xml_tests;
 pub(crate) mod file_io;
 pub(crate) mod file_reload;
 #[cfg(test)]

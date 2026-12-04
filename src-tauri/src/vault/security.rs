@@ -1056,39 +1056,39 @@ impl VaultSession {
         &mut self,
         group_uuid: &str,
     ) -> Result<(Vec<String>, super::dto::VaultState), String> {
-        let payload = crate::platform::clipboard::read_clipboard_bytes(
+        let payload = Zeroizing::new(crate::platform::clipboard::read_clipboard_bytes(
             crate::vault::exchange::CLIP_FORMAT_ENTRIES,
         )?
-        .ok_or_else(|| "剪贴板中没有条目数据".to_owned())?;
-        let document = crate::vault::exchange::decode_payload(&payload)?;
-        let parsed = crate::vault::exchange::parse_entries_document(&document)?;
-        if parsed.is_empty() {
-            return Err("剪贴板中没有条目数据".to_owned());
+        .ok_or_else(|| "剪贴板中没有条目数据".to_owned())?);
+        let document = Zeroizing::new(crate::vault::exchange::decode_payload(&payload)?);
+        self.paste_entries_exchange_document(group_uuid, &document)
+    }
+
+    /// Prepare a complete native selection, then publish one rollback-safe
+    /// candidate. No plaintext XML, archive or credentials become renderer rows.
+    pub(crate) fn paste_entries_exchange_document(
+        &mut self,
+        group_uuid: &str,
+        document: &[u8],
+    ) -> Result<(Vec<String>, super::dto::VaultState), String> {
+        let db = self.require_db()?;
+        if db.has_pending_history() {
+            return Err("条目历史操作尚未完成；未粘贴任何内容".into());
         }
-        let inserted = {
-            let db = self.require_db_mut()?;
-            let group = if group_uuid == ROOT_GROUP_UUID {
-                Some(db.root_mut())
-            } else {
-                db.group_mut(parse_group_id(group_uuid)?)
-            };
-            let Some(mut group) = group else {
-                return Err("目标分组不存在".to_owned());
-            };
-            let mut inserted = Vec::with_capacity(parsed.len());
-            // Fail closed: a malformed item aborts the paste with an error
-            // instead of being silently skipped while the rest lands.
-            for entry in &parsed {
-                let uuid = crate::vault::exchange::insert_entry(&mut group, entry)?;
-                inserted.push(uuid.to_string());
-            }
-            inserted
+        let target = if group_uuid == ROOT_GROUP_UUID {
+            db.root().id()
+        } else {
+            parse_group_id(group_uuid)?
         };
-        if inserted.is_empty() {
-            return Err("粘贴条目失败".to_owned());
+        if db.group(target).is_none() {
+            return Err("目标分组不存在".into());
         }
-        self.mark_dirty();
-        let state = self.snapshot_without_icons()?;
+        let source = crate::vault::exchange::parse_entries_database(document)?;
+        let mut candidate = db.clone();
+        let inserted = candidate.import_entry_selection(source, target)
+            .map_err(|_| "剪贴板条目选择无效；未粘贴任何内容")?
+            .into_iter().map(|id| id.uuid().to_string()).collect();
+        let state = self.publish_entry_candidate(candidate)?;
         Ok((inserted, state))
     }
 

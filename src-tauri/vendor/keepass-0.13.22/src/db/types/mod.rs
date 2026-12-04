@@ -789,6 +789,59 @@ impl Database {
         Ok(root)
     }
 
+    /// Paste a complete flat entry selection directly into an existing group.
+    /// Fresh identities, history and resources use the same admitted import map;
+    /// the temporary source wrapper and all its parent bookkeeping are removed.
+    pub fn import_entry_selection(
+        &mut self,
+        source: Self,
+        target: GroupId,
+    ) -> Result<Vec<EntryId>, &'static str> {
+        if source.groups.len() != 1 || source.entries.is_empty() {
+            return Err("Import must contain a flat nonempty entry selection");
+        }
+        let source_root = source.groups.get(&source.root).ok_or("Import root is missing")?;
+        if !source_root.groups.is_empty()
+            || source_root.entries.len() != source.entries.len()
+            || source_root.entries.iter().any(|id| {
+                source.entries.get(id).is_none_or(|entry| entry.parent != source.root)
+            })
+        {
+            return Err("Import entry selection is detached");
+        }
+        let wrapper = self.import_group_tree(source, target)?;
+        let ids = self.groups.get(&wrapper).ok_or("Import wrapper is missing")?
+            .entry_ids().collect::<Vec<_>>();
+        fn reparent(entry: &mut Entry, target: GroupId, wrapper: GroupId) {
+            entry.parent = target;
+            entry.previous_parent_group = None;
+            if let Some(value) = entry.fields.get_mut("SecPivot.OriginalGroup") {
+                if Uuid::parse_str(value.get()).ok() == Some(wrapper.uuid()) {
+                    let text = target.uuid().to_string();
+                    *value = if value.is_protected() {
+                        Value::protected(text)
+                    } else {
+                        Value::unprotected(text)
+                    };
+                }
+            }
+            if let Some(history) = &mut entry.history {
+                for old in &mut history.entries {
+                    reparent(old, target, wrapper);
+                }
+            }
+        }
+        for id in &ids {
+            reparent(self.entries.get_mut(id).ok_or("Import entry is missing")?, target, wrapper);
+        }
+        let destination = self.groups.get_mut(&target).ok_or("Import target is missing")?;
+        destination.groups.shift_remove(&wrapper);
+        destination.entries.extend(ids.iter().copied());
+        self.groups.remove(&wrapper);
+        self.rebuild_attachment_references();
+        Ok(ids)
+    }
+
     /// Export the complete database as plaintext KeePass XML, including history
     /// and binary data. The caller must obtain explicit consent and protect the
     /// returned bytes; this operation never writes a file or uses a master key.

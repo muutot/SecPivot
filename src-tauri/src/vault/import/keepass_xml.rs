@@ -39,6 +39,25 @@ impl KeePassXmlImport {
     pub fn counts(&self) -> KeePassXmlCounts {
         self.counts
     }
+
+    /// Clipboard entry exchange never imports a group tree or source archive.
+    /// Retain only resources reachable from the admitted flat entry selection.
+    pub(crate) fn into_entry_exchange_database(self) -> Result<Database, String> {
+        if self.counts.groups != 1 || self.counts.items == 0 || self.counts.items > 4096 {
+            return Err("剪贴板中不是有效的条目选择".into());
+        }
+        let ids = self.database.root().entry_ids().collect::<Vec<_>>();
+        if ids.len() != self.counts.items {
+            return Err("剪贴板条目成员无效".into());
+        }
+        let mut subset = self.database
+            .clone_export_subset(None, Some(&ids), false)
+            .map_err(|_| "剪贴板条目资源无效")?;
+        let defaults = Database::new();
+        subset.meta = defaults.meta;
+        subset.config = defaults.config;
+        Ok(subset)
+    }
 }
 
 struct Node {

@@ -25,19 +25,14 @@
 //! DPAPI entropy    : F8 03 FA 51 87 18 49 5D (KeePass `ClipDomainSep`)
 //! ```
 //!
-//! The gzip body is the KDBX XML document (`<KeePassFile><Root><Group>…`) that
-//! KeePass stores inside its `PlainXml` container. KeePass additionally wraps
-//! that document in a KDBX 4.1 container (outer header + inner header + SHA-256
-//! footer); that container is **not** emitted here, so SecPivot ↔ SecPivot
-//! paste works while cross-client paste is not yet interoperable. The XML
-//! document uses SecPivot's legacy plaintext `Protected` marker; official
-//! PlainXml uses `ProtectInMemory`. Container, timestamps and other payload
-//! details still need independent cross-client validation.
+//! Official KeePass writes the PlainXml document directly into gzip, without
+//! outer or inner KDBX headers. The current writer below retains SecPivot's old
+//! dialect; its output still needs migration to official timestamps, binaries
+//! and `ProtectInMemory` markers. Production paste admits complete official
+//! PlainXml through the bounded native importer, including entry history.
 //!
-//! Known gap versus KeePass: entry *history* is not restored on paste, because
-//! the `keepass` crate exposes no API to append a historical entry to an
-//! existing entry (`History::add_entry` needs a fully built `Entry`). History
-//! items are therefore not written to the payload either. CustomData values
+//! The old writer does not carry entry history. Its identified legacy payloads
+//! continue through the original DTO parser. CustomData values
 //! retain their native kinds through SecPivot's internal `SecPivotType`
 //! extension; this does not establish official PlainXml interoperability.
 
@@ -52,6 +47,10 @@ use keepass::db::{
 use quick_xml::se::to_string_with_root;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+#[path = "exchange_plain_xml.rs"]
+mod plain_xml;
+pub(crate) use plain_xml::parse_entries_database;
 
 /// KeePass' clipboard format name for a whole-entry package.
 pub const CLIP_FORMAT_ENTRIES: &str = "Entries-F";

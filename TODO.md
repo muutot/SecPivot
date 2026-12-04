@@ -555,7 +555,7 @@ Encrypted88-90 combined verification completed: 992 frontend tests, 1382 ordinar
 - [~] 原生剪贴板写入（SP-S113）：未调用共享 OS 剪贴板，实际复制/客户端、外部相同内容代次、跨 renderer 顺序与手机 provider 未验证
 - [~] 原生另存为（SP-S114/S115）：实际文件写入、手机选择器/provider、跨客户端行为不由合成测试关闭
 - [~] 持久化状态回复排序（SP-S116）：真实 IPC 时序、手机 APK/选择器/provider 和其他平台不属于完成证明
-- [~] 内部条目交换（SP-S87～S110 各自边界）：OS 剪贴板、KeePass 容器/保护方言/时间戳/历史、真实跨客户端交换、手机 provider、Android 新 APK 未验证
+- [~] 内部条目交换（SP-S87～S110 各自边界）：完整官方 PlainXml 接收已开发，当前/历史/时间戳/附件/图标及新 UUID 引用采用原生完整模型，一次候选发布并保留目标设置；六组合成组待下一合批验证。官方 PlainXml 直接写 XML，无额外 KDBX 容器。旧发送方方言、Entry-F/Entries-F 发布/清除、OS 剪贴板、真实跨客户端交换、手机 provider、Android 新 APK 仍待实现或验证。见 docs/ENTRY-EXCHANGE-PLAINXML-PASTE.md。
 - [~] 原生 KDBX 日期异常处理（SP-S106）：损坏加密库实际 IPC/真机/provider 及完整日期互操作待验证
 - [~] 临时主密码清理（SP-S107～S111）：框架/renderer/全进程内存擦除、keyfile read 内部缓冲、手机 provider 独立待审
 - [~] 大字号窄屏选项显示（SP-S112）：Android 选择器、provider、任意配色对比度不据 browser 证据关闭
