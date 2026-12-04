@@ -52,14 +52,15 @@ function component(file, dependencies) {
     },
   });
   assert.equal(typeof exports.default, "function", `Complete compiled ${file}`);
-  return exports.default;
+  assert.equal(exports.__esModule, true, `Complete compiled module namespace ${file}`);
+  return exports;
 }
 
 const AppIcon = component("AppIcon.svelte", imports);
-imports["$lib/components/AppIcon.svelte"] = { default: AppIcon };
+imports["$lib/components/AppIcon.svelte"] = AppIcon;
 const WindowControls = component("WindowControls.svelte", imports);
-imports["$lib/components/WindowControls.svelte"] = { default: WindowControls };
-const AppToolbar = component("AppToolbar.svelte", imports);
+imports["$lib/components/WindowControls.svelte"] = WindowControls;
+const AppToolbar = component("AppToolbar.svelte", imports).default;
 const businessIds = [
   "newEntry",
   "save",

@@ -163,12 +163,21 @@ async function fixture(t, initial = true, selected = true) {
   writes.length = 0;
   const retained = [];
   let subscriptions = 0;
+  let subscriptionCalls = 0;
   const observedService = {
     ...appSettings,
     subscribe(callback) {
       subscriptions += 1;
+      subscriptionCalls += 1;
       retained.push(callback);
-      return appSettings.subscribe(callback);
+      const unsubscribe = appSettings.subscribe(callback);
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        subscriptions -= 1;
+        unsubscribe();
+      };
     },
   };
   const imports = {
@@ -287,6 +296,7 @@ async function fixture(t, initial = true, selected = true) {
     selectedState,
     dispose,
     subscriptions: () => subscriptions,
+    subscriptionCalls: () => subscriptionCalls,
     late: (value) => {
       for (const callback of retained) callback({ general: { showDetailOnSelect: value } });
     },
@@ -591,4 +601,28 @@ test("an older preference target refuses a replacement or foreign toolbar menu",
   f.run(target);
   await appSettings.flush(true);
   assert.equal(writes.length, 0);
+});
+
+test("actual observer lifetime counts one persistent subscription without hiding new subscriptions", async (t) => {
+  const f = await fixture(t);
+  assert.equal(f.subscriptions(), 1, "The snapshot read has already unsubscribed");
+  assert.equal(f.subscriptionCalls(), 2, "One transient get and one complete observer subscription");
+  const owner = f.observed.owner();
+  appSettings.updateGeneral(
+    "showEntriesOfSubGroups",
+    !store.get(appSettings).general.showEntriesOfSubGroups,
+  );
+  client.flush();
+  await appSettings.flush(true);
+  assert.equal(f.observed.owner(), owner);
+  assert.equal(f.subscriptions(), 1);
+  assert.equal(f.subscriptionCalls(), 2, "An unrelated update cannot restart the actual observer");
+  f.dispose();
+  f.dispose();
+  assert.equal(f.subscriptions(), 0, "Actual disposal releases its subscription exactly once");
+  f.late(false);
+  client.flush();
+  assert.equal(f.observed.owner(), owner);
+  assert.equal(f.subscriptions(), 0);
+  assert.equal(f.subscriptionCalls(), 2, "Late delivery cannot install another subscription");
 });
