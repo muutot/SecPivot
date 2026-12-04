@@ -366,7 +366,7 @@
     for (let index = virtualRange.start; index < virtualRange.end; index += 1) {
       const row = rows[index];
       if (row.kind === "group") group = row.label;
-      else labels.set(row.entry.uuid, group);
+      else labels.set(row.id ?? row.entry.uuid, group);
     }
     return labels;
   });
@@ -408,7 +408,7 @@
   /** Entry-only ordinals for `aria-posinset`: separators are visual, so the
    *  announced position counts focusable options, not physical rows. */
   const entryOrdinals = $derived(
-    entryPositions(rows, (row) => (row.kind === "entry" ? row.entry.uuid : null)),
+    entryPositions(rows, (row) => (row.kind === "entry" ? row.id ?? row.entry.uuid : null)),
   );
   const bottomSpacerHeight = $derived(
     screenReaderEnabled ? 0 : totalRowHeight - rowOffsets[virtualRange.end],
@@ -437,8 +437,10 @@
     ];
     const entryIds: string[] = [];
     const cells: string[] = [];
+    const seen = new Set<string>();
     for (const row of virtualRows) {
-      if (row.kind !== "entry") continue;
+      if (row.kind !== "entry" || seen.has(row.entry.uuid)) continue;
+      seen.add(row.entry.uuid);
       let needsQuery = false;
       for (const column of columnIds) {
         if (!colText(row.entry, column).includes("{")) continue;
@@ -758,11 +760,13 @@
     if (page) void focusRowAt(page.start, 1);
   }
 
-  function accessibleRowLabel(entry: VaultEntry): string | undefined {
+  function accessibleRowLabel(row: Extract<DisplayRow, { kind: "entry" }>): string | undefined {
     if (!screenReaderEnabled) return undefined;
+    const entry = row.entry;
     return [
       projectedText(entry, "title") || t(lang, "common.untitled"),
-      accessibleGroups.get(entry.uuid),
+      accessibleGroups.get(row.id ?? entry.uuid),
+      row.reportValue?.text,
       entry.expired ? t(lang, "table.expired") : "",
       selectedUuids.has(entry.uuid) ? t(lang, "table.selected") : "",
       t(lang, "table.openEntryHint"),
@@ -1033,7 +1037,7 @@
         role="presentation"
         aria-hidden="true"
       ></div>
-      {#each virtualRows as row, virtualIndex (row.kind === "group" ? `g-${row.id}` : row.entry.uuid)}
+      {#each virtualRows as row, virtualIndex (row.kind === "group" ? `g-${row.id}` : row.id ?? row.entry.uuid)}
         {@const rowIndex = virtualRange.start + virtualIndex}
         {#if row.kind === "group"}
           <div
@@ -1042,7 +1046,7 @@
             data-group-index={rowIndex}
             style:color={separatorColor || undefined}
           >
-            <span class="group-separator-label">{row.label}</span>
+            <span class="group-separator-label" title={row.label}>{row.label}</span>
             <span
               class="group-separator-line"
               aria-hidden="true"
@@ -1062,9 +1066,9 @@
             style:--row-fg={row.entry.foregroundColor}
             data-entry-index={rowIndex}
             role={screenReaderEnabled ? "listitem" : "option"}
-            aria-label={accessibleRowLabel(row.entry)}
+            aria-label={accessibleRowLabel(row)}
             aria-selected={screenReaderEnabled ? undefined : selectedUuids.has(row.entry.uuid)}
-            aria-posinset={entryOrdinals.get(row.entry.uuid) ?? rowIndex + 1}
+            aria-posinset={entryOrdinals.get(row.id ?? row.entry.uuid) ?? rowIndex + 1}
             aria-setsize={entryCount}
             tabindex={screenReaderEnabled ? -1 : 0}
             draggable="true"
@@ -1178,7 +1182,8 @@
                   </span>
                 </span>
               {:else}
-                {@const text = projectedText(row.entry, col.id)}
+                {@const text = row.reportValue?.column === col.id
+                  ? row.reportValue.text : projectedText(row.entry, col.id)}
                 <span class="entry-row-col" title={text || undefined}>
                   <span class="entry-row-col-text">{text}</span>
                 </span>

@@ -1,6 +1,7 @@
 import type { SimilarPasswordFindMode, SimilarPasswordFindResult, VaultGroup } from "$lib/types/vault";
 import { buildDuplicatePasswordFindContext } from "$lib/utils/duplicate-password-find";
 import { buildGroupExpansionContext } from "$lib/utils/group-expansion";
+import type { BuiltDisplayRows, SortedEntryRow } from "$lib/utils/display-rows";
 
 export type SimilarPasswordFindContext = {
   root: VaultGroup;
@@ -119,4 +120,82 @@ export function copySimilarPasswordFindResult(
     }
   }
   return copied;
+}
+
+export type SimilarPasswordReport = {
+  kind: "similarPairs" | "similarClusters";
+  result: SimilarPasswordFindResult;
+  entryIds: ReadonlySet<string>;
+  rank: ReadonlyMap<string, number>;
+};
+
+/** Unique entry membership follows first occurrence; presentation keeps repeats. */
+export function copySimilarPasswordFindReport(
+  root: VaultGroup,
+  result: SimilarPasswordFindResult,
+  revision: number,
+  mode: SimilarPasswordFindMode,
+  context: SimilarPasswordFindContext | null = buildSimilarPasswordFindContext(root),
+): SimilarPasswordReport | null {
+  const copy = copySimilarPasswordFindResult(root, result, revision, mode, context);
+  if (!copy) return null;
+  const entryIds = new Set<string>();
+  if (mode === "pairs") {
+    for (const pair of copy.pairs) {
+      entryIds.add(pair.entryA);
+      entryIds.add(pair.entryB);
+    }
+  } else {
+    for (const cluster of copy.clusters) {
+      entryIds.add(cluster.centerId);
+      for (const member of cluster.members) entryIds.add(member.entryId);
+    }
+  }
+  return { kind: mode === "pairs" ? "similarPairs" : "similarClusters", result: copy,
+    entryIds, rank: new Map([...entryIds].map((id, index) => [id, index])) };
+}
+
+/** Repeated report rows have their own keys, retaining the original entry object. */
+export function buildSimilarPasswordDisplayRows(
+  report: SimilarPasswordReport,
+  entries: readonly SortedEntryRow[],
+  pairLabel: (number: number, similarity: number) => string,
+  clusterLabel: (number: number, cluster: SimilarPasswordFindResult["clusters"][number]) => string,
+  scoreText: (similarity: number | null) => string,
+): BuiltDisplayRows {
+  const empty: BuiltDisplayRows = { rows: [], entryCount: 0 };
+  if (entries.length !== report.entryIds.size
+    || (report.kind === "similarPairs") !== (report.result.mode === "pairs")) return empty;
+  const byId = new Map(entries.map((row) => [row.entry.uuid, row.entry]));
+  if (byId.size !== entries.length || [...byId.keys()].some((id) => !report.entryIds.has(id))) return empty;
+  const rows: BuiltDisplayRows["rows"] = [];
+  let entryCount = 0;
+  const append = (id: string, key: string, similarity: number | null): boolean => {
+    const entry = byId.get(id);
+    if (!entry) return false;
+    rows.push({ kind: "entry", entry, id: key,
+      reportValue: { column: "similarity-score", text: scoreText(similarity) } });
+    entryCount += 1;
+    return true;
+  };
+  if (report.kind === "similarPairs") {
+    for (let index = 0; index < report.result.pairs.length; index += 1) {
+      const pair = report.result.pairs[index];
+      const key = `similar-pair-${index}`;
+      rows.push({ kind: "group", id: key, label: pairLabel(index + 1, pair.similarity) });
+      if (!append(pair.entryA, key + "-a", pair.similarity)
+        || !append(pair.entryB, key + "-b", pair.similarity)) return empty;
+    }
+  } else {
+    for (let index = 0; index < report.result.clusters.length; index += 1) {
+      const cluster = report.result.clusters[index];
+      const key = `similar-cluster-${index}`;
+      rows.push({ kind: "group", id: key, label: clusterLabel(index + 1, cluster) });
+      if (!append(cluster.centerId, key + "-center", null)) return empty;
+      for (const member of cluster.members) {
+        if (!append(member.entryId, key + "-" + member.entryId, member.similarity)) return empty;
+      }
+    }
+  }
+  return { rows, entryCount };
 }
