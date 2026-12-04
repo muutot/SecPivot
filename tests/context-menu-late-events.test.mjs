@@ -349,7 +349,7 @@ test("nested pointer movement cannot reopen an ancestor or retire a deeper branc
   assert.deepEqual(f.focused, []);
 });
 
-test("touch entry retains existing admission while touch scrolling cannot change the branch", () => {
+test("touch entry leaves admission to one click while touch scrolling cannot change the branch", () => {
   const parent = row("parent", [row("leaf")]),
     leaf = row("other"),
     f = fixture([parent, leaf]),
@@ -361,6 +361,8 @@ test("touch entry retains existing admission while touch scrolling cannot change
     parent,
     [0],
   );
+  assert.deepEqual(Array.from(f.state().path), []);
+  f.api.toggle(parent, [0]);
   assert.deepEqual(Array.from(f.state().path), [0]);
   const opened = f.state().path;
   f.api.pointerHover(
@@ -375,6 +377,15 @@ test("touch entry retains existing admission while touch scrolling cannot change
   );
   assert.equal(f.state().path, opened);
   assert.deepEqual(f.focused, []);
+  f.api.toggle(parent, [0]);
+  assert.deepEqual(Array.from(f.state().path), []);
+  f.api.toggle(parent, [0]);
+  f.api.toggle(parent.children[0], [0, 0]);
+  assert.deepEqual(f.actions, ["leaf"]);
+  parent.disabled = true;
+  f.api.toggle(parent, [0]);
+  assert.deepEqual(Array.from(f.state().path), []);
+  assert.deepEqual(f.actions, ["leaf"]);
 });
 
 test("admitted pointer movement still refuses a same-ID replacement source", () => {
@@ -398,11 +409,8 @@ test("admitted pointer movement still refuses a same-ID replacement source", () 
   assert.deepEqual(f.focused, []);
 });
 
-test("recursive rows bind both pointer events to the actual admission helper", () => {
+test("recursive rows bind movement to the actual admission helper and leave touch entry to clicks", () => {
   const component = readFileSync("src/lib/components/ContextMenu.svelte", "utf8");
-  for (const event of ["pointerenter", "pointermove"])
-    assert.match(
-      component,
-      new RegExp(`on${event}=\\{\\(event\\) => pointerHover\\(event, item, path\\)\\}`),
-    );
+  assert.match(component, /onpointermove=\{\(event\) => pointerHover\(event, item, path\)\}/);
+  assert.doesNotMatch(component, /onpointerenter=/);
 });
