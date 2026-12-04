@@ -1333,6 +1333,17 @@ export const zhCN = {
   "passwordQualityFind.score": "估算质量 {bits} bit",
   "passwordQualityFind.estimateHint":
     "SecPivot 根据常见口令、重复及连续模式估算质量，不等同于 KeePass 官方估算。",
+  "similarPasswordFind.pairsTitle": "相似密码（成对）",
+  "similarPasswordFind.pairsPending": "正在查找相似密码对…",
+  "similarPasswordFind.pairsFailed": "相似密码对查找失败，请重新选择以重试。",
+  "similarPasswordFind.pairGroup": "第 {number} 对（相似度 {similarity}%）",
+  "similarPasswordFind.clustersTitle": "相似密码（聚类）",
+  "similarPasswordFind.clustersPending": "正在查找相似密码聚类…",
+  "similarPasswordFind.clustersFailed": "相似密码聚类查找失败，请重新选择以重试。",
+  "similarPasswordFind.clusterGroup":
+    "第 {number} 组（{count} 个条目；>90% {above90} · >70% {above70} · >50% {above50}）",
+  "similarPasswordFind.column": "相似度",
+  "similarPasswordFind.center": "中心条目",
   "expiryFind.menu": "按到期时间查找",
   "expiryFind.expired": "已过期",
   "expiryFind.day1": "1 天内到期",

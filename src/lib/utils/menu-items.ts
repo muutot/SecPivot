@@ -434,7 +434,15 @@ export type ToolbarMenuInput = {
   canFindLargeEntries?: boolean;
   canFindDuplicatePasswords?: boolean;
   canFindPasswordQuality?: boolean;
-  selectedEntryReport?: "lastModified" | "large" | "duplicates" | "quality" | null;
+  canFindSimilarPasswords?: boolean;
+  selectedEntryReport?:
+    | "lastModified"
+    | "large"
+    | "duplicates"
+    | "quality"
+    | "similarPairs"
+    | "similarClusters"
+    | null;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
@@ -517,6 +525,7 @@ export function buildToolbarMenuItems({
   canFindLargeEntries = false,
   canFindDuplicatePasswords = false,
   canFindPasswordQuality = false,
+  canFindSimilarPasswords = false,
   selectedEntryReport = null,
   canExportKdbx = false,
   detailVisible,
@@ -599,6 +608,20 @@ export function buildToolbarMenuItems({
           icon: selectedEntryReport === "quality" ? "check" : "shield",
           disabled: !canSearch || busy || !canFindPasswordQuality,
           checked: selectedEntryReport === "quality",
+        },
+        {
+          id: "find-similar-password-pairs",
+          label: t(locale, "similarPasswordFind.pairsTitle"),
+          icon: selectedEntryReport === "similarPairs" ? "check" : "copy",
+          disabled: !canSearch || busy || !canFindSimilarPasswords,
+          checked: selectedEntryReport === "similarPairs",
+        },
+        {
+          id: "find-similar-password-clusters",
+          label: t(locale, "similarPasswordFind.clustersTitle"),
+          icon: selectedEntryReport === "similarClusters" ? "check" : "shield",
+          disabled: !canSearch || busy || !canFindSimilarPasswords,
+          checked: selectedEntryReport === "similarClusters",
         },
         {
           id: "search-tags",

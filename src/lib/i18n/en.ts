@@ -1429,6 +1429,19 @@ export const en: Record<I18nKey, string> = {
   "passwordQualityFind.score": "Estimated quality: {bits} bit",
   "passwordQualityFind.estimateHint":
     "SecPivot estimates quality from common passwords, repetition and sequence patterns. This is not equivalent to KeePass's official estimate.",
+  "similarPasswordFind.pairsTitle": "Similar passwords (pairs)",
+  "similarPasswordFind.pairsPending": "Finding similar password pairs…",
+  "similarPasswordFind.pairsFailed":
+    "Similar password pair search failed. Select it again to retry.",
+  "similarPasswordFind.pairGroup": "Pair {number} ({similarity}% similar)",
+  "similarPasswordFind.clustersTitle": "Similar passwords (clusters)",
+  "similarPasswordFind.clustersPending": "Finding similar password clusters…",
+  "similarPasswordFind.clustersFailed":
+    "Similar password cluster search failed. Select it again to retry.",
+  "similarPasswordFind.clusterGroup":
+    "Cluster {number} ({count} entries; >90% {above90} · >70% {above70} · >50% {above50})",
+  "similarPasswordFind.column": "Similarity",
+  "similarPasswordFind.center": "Center",
   "expiryFind.menu": "Find by expiry",
   "expiryFind.expired": "Expired",
   "expiryFind.day1": "Expires within 1 day",
