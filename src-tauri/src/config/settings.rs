@@ -497,6 +497,26 @@ fn deserialize_tray_bool<'de, D: serde::Deserializer<'de>>(
         .unwrap_or(false))
 }
 
+fn deserialize_detail_pane_position<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<String, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(match value.as_str() {
+        Some("bottom") => "bottom",
+        _ => "right",
+    }.into())
+}
+
+fn deserialize_detail_pane_height<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<i32, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_f64()
+        .filter(|v| v.fract() == 0.0 && (120.0..=480.0).contains(v))
+        .map(|v| v as i32)
+        .unwrap_or(220))
+}
+
 fn deserialize_entry_list_deref_false<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<bool, D::Error> {
@@ -587,6 +607,12 @@ pub struct GeneralSettings {
     pub window_height: i32,
     /// User-resizable pane widths in the main view, remembered across restarts.
     pub panel_widths: PanelWidths,
+    /// KeePass SideBySide/Default placement; SecPivot defaults to the right.
+    #[serde(deserialize_with = "deserialize_detail_pane_position")]
+    pub detail_pane_position: String,
+    /// Bottom-pane height is independent of the existing right-pane width.
+    #[serde(deserialize_with = "deserialize_detail_pane_height")]
+    pub detail_pane_height: i32,
     /// Toolbar control buttons show icons only (labels on hover tooltips).
     pub icon_only_buttons: bool,
     /// KeePass DisableSaveIfNotModified: a clean manual save remains available by default.
@@ -745,6 +771,8 @@ impl Default for GeneralSettings {
             window_width: 1100,
             window_height: 720,
             panel_widths: PanelWidths::default(),
+            detail_pane_position: "right".into(),
+            detail_pane_height: 220,
             icon_only_buttons: false,
             disable_save_if_not_modified: false,
             hide_close_database_button: true,
@@ -2066,6 +2094,10 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         clamp_i32(config.general.panel_widths.detail, 260, 640, 300);
     config.general.panel_widths.url_col =
         clamp_i32(config.general.panel_widths.url_col, 30, 400, 200);
+    if !matches!(config.general.detail_pane_position.as_str(), "right" | "bottom") {
+        config.general.detail_pane_position = "right".into();
+    }
+    config.general.detail_pane_height = clamp_i32(config.general.detail_pane_height, 120, 480, 220);
     config.general.density.entry_row_height =
         clamp_i32(config.general.density.entry_row_height, 24, 72, 30);
     config.general.density.group_gap = clamp_i32(config.general.density.group_gap, 0, 16, 2);

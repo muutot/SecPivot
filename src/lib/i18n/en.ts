@@ -915,6 +915,9 @@ export const en: Record<I18nKey, string> = {
     "Layout density is always on: it drives group-tree spacing and entry row height, applying instantly.",
   "settings.toolbarHelp":
     "All buttons can be shown/hidden (except the More menu), reordered, and assigned sides; turn on | after an item for a divider.",
+  "general.detailPanePosition": "Entry details position",
+  "general.detailPaneRight": "Right",
+  "general.detailPaneBottom": "Bottom",
   "settings.detailToggle": "Click entry shows details",
   "settings.detailToggleDesc":
     "Auto-open the detail pane on click; reopen manually via the toolbar Details button when off",

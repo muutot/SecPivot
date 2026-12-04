@@ -265,6 +265,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   windowWidth: 1100,
   windowHeight: 720,
   panelWidths: { group: 200, detail: 300, urlCol: 200 },
+  detailPanePosition: "right",
+  detailPaneHeight: 220,
   iconOnlyButtons: false,
   disableSaveIfNotModified: false,
   hideCloseDatabaseButton: true,
@@ -1218,6 +1220,17 @@ export function normalizeSettings(
         : (fallback.general.showEntriesOfSubGroups ?? false),
     windowWidth: clampInt(g.windowWidth ?? fallback.general.windowWidth, 560, 2560, 1100),
     windowHeight: clampInt(g.windowHeight ?? fallback.general.windowHeight, 420, 1600, 720),
+    detailPanePosition:
+      g.detailPanePosition === "right" || g.detailPanePosition === "bottom"
+        ? g.detailPanePosition
+        : fallback.general.detailPanePosition,
+    detailPaneHeight:
+      typeof g.detailPaneHeight === "number" &&
+      Number.isInteger(g.detailPaneHeight) &&
+      g.detailPaneHeight >= 120 &&
+      g.detailPaneHeight <= 480
+        ? g.detailPaneHeight
+        : fallback.general.detailPaneHeight,
     panelWidths: {
       ...fallback.general.panelWidths,
       ...(g.panelWidths ?? {}),

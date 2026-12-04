@@ -1,3 +1,5 @@
+Appearance Layout adds DetailLayoutSettings.svelte with right/bottom RadioGroup choices using shared setting-card/setting-heading/AppIcon controls and general.detailPanePosition/detailPaneRight/detailPaneBottom locale keys. The containing panel owns updateGeneral; dimensions remain independently remembered by the controller, with no numeric settings card or duplicated state. Right is the compatibility default and mobile retains its existing overlay. Strict TS/Rust persistence and actual theme/keyboard/narrow verification queue for the next sole-verifier freeze. See docs/DETAIL-PANE-SETTINGS.md.
+
 > Bounded231–239 acceptance (2026-12-03): names-only custom catalogs/captured
 > entry drafts, eight literal symbols, native/guide CLEARFIELD, compact sequence
 > rows, shared Select navigation and two modern PICKCHARS guide examples are

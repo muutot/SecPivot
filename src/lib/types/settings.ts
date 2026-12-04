@@ -278,6 +278,7 @@ export interface CustomTheme {
 /** KeePass MainWindow.EscAction; desktop window actions are explicit. */
 export type EscapeAction = "none" | "lock" | "minimize" | "minimizeToTray" | "exit";
 export type ListGroupingMode = "auto" | "on" | "off";
+export type DetailPanePosition = "right" | "bottom";
 
 /** Optional compact UI/password presentation using code-owned local stacks. */
 export interface DisplayFont {
@@ -363,6 +364,10 @@ export interface GeneralSettings {
   windowWidth: number;
   windowHeight: number;
   panelWidths: PanelWidths;
+  /** KeePass SideBySide/Default layouts; preserve SecPivot's right-side default. */
+  detailPanePosition: DetailPanePosition;
+  /** Independent bottom-pane height; resizing never changes the right-pane width. */
+  detailPaneHeight: number;
   /** Toolbar control buttons show icons only; button names appear in hover tooltips. */
   iconOnlyButtons: boolean;
   /** KeePass DisableSaveIfNotModified; clean manual saves are allowed by default. */

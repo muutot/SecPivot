@@ -1776,6 +1776,7 @@
     urlColWidth: () => columns.colState("url").width || 200,
     selectedEntry: () => selection.selectedEntry,
     selectionVersion: () => selection.selectionVersion,
+    layoutOwner: () => currentVaultEpoch,
   });
 
   function cycleSort(col: SortCol): void {

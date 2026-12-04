@@ -16,6 +16,7 @@
   import DisplayFontSettings from "$lib/components/settings/DisplayFontSettings.svelte";
   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
   import DataEditorSettings from "$lib/components/settings/DataEditorSettings.svelte";
+  import DetailLayoutSettings from "$lib/components/settings/DetailLayoutSettings.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import Toggle from "$lib/components/templates/form/Toggle.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
@@ -1219,6 +1220,10 @@
   {/if}
 
   {#if section === "layout"}
+    <DetailLayoutSettings
+      position={general.detailPanePosition}
+      onchange={(position) => change("detailPanePosition", position)}
+    />
     <DisplayFontSettings kind="standardFont" />
     <DisplayFontSettings kind="passwordFont" />
     <p

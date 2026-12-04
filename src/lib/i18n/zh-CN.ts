@@ -854,6 +854,9 @@ export const zhCN = {
   "settings.layoutDensity": "布局密度常开，直接作用于分组树间距与条目表格行高，调整即时生效。",
   "settings.toolbarHelp":
     "所有按钮均可显示/隐藏（除“更多”菜单外）、排序、设置左右位置；在项后打开“|”即添加垂直分割线。",
+  "general.detailPanePosition": "条目详情位置",
+  "general.detailPaneRight": "右侧",
+  "general.detailPaneBottom": "底部",
   "settings.detailToggle": "点击条目显示详情",
   "settings.detailToggleDesc": "点击条目时自动打开详情面板；关闭后需手动点击工具栏“详情”按钮打开",
   "settings.toggleDetailName": "详情面板切换",

@@ -9,7 +9,7 @@
 
 import { get } from "svelte/store";
 import { appSettings } from "$lib/services/settings";
-import type { EntryColumnState } from "$lib/types/settings";
+import type { DetailPanePosition, EntryColumnState } from "$lib/types/settings";
 import type { VaultEntry } from "$lib/types/vault";
 
 export type PanelLayoutOptions = {
@@ -23,23 +23,37 @@ export type PanelLayoutOptions = {
   selectedEntry: () => VaultEntry | null;
   /** Monotonic version that bumps on every selection (even same uuid) to re-trigger auto-open after close. */
   selectionVersion?: () => number;
+  /** Changing the visible workspace retires a gesture before it can save columns. */
+  layoutOwner?: () => unknown;
 };
 
 export type PanelLayout = {
   groupWidth: number;
   detailWidth: number;
+  detailHeight: number;
+  readonly detailPosition: DetailPanePosition;
+  mainContentElement: HTMLElement | null;
+  readonly detailSeparatorValue: number;
+  readonly detailSeparatorMin: number;
+  readonly detailSeparatorMax: number;
   detailVisible: boolean;
   mobileNavOpen: boolean;
   /** Suppress the next selection-driven auto-open (right-click menus). */
   suppressNextAutoOpen: () => void;
   startDetailResize: (event: PointerEvent) => void;
   startGroupResize: (event: PointerEvent) => void;
+  handleDetailResizeKey: (event: KeyboardEvent) => void;
   saveLayout: () => void;
 };
 
 export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
   let groupWidth = $state(get(appSettings).general.panelWidths.group);
   let detailWidth = $state(get(appSettings).general.panelWidths.detail);
+  let detailHeight = $state(get(appSettings).general.detailPaneHeight);
+  let detailPosition = $state(get(appSettings).general.detailPanePosition);
+  let mainContentElement = $state<HTMLElement | null>(null);
+  let contentWidth = $state(0);
+  let contentHeight = $state(0);
   let detailVisible = $state(false);
   let showDetailOnSelect = $state(get(appSettings).general.showDetailOnSelect ?? true);
   /** Set before a selection change that must not auto-open the detail panel
@@ -51,17 +65,77 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
   // Derive identity separately so equal-UUID snapshots do not invalidate the
   // auto-open effect through the selected entry object's reactive getter.
   const selectedUuid = $derived(options.selectedEntry()?.uuid ?? null);
+  type Gesture = {
+    pointerId: number;
+    position: DetailPanePosition;
+    owner: unknown;
+    detail: boolean;
+    cancel: () => void;
+  };
+  let gesture: Gesture | null = null;
+  let savedLayout = {
+    group: groupWidth,
+    detail: detailWidth,
+    height: detailHeight,
+    position: detailPosition,
+  };
 
   $effect(() => {
     // Subscribing (instead of one untracked get()) keeps external settings
     // edits applying immediately, mirroring the previous page-local behavior.
     const unsubscribe = appSettings.subscribe((s) => {
-      groupWidth = s.general.panelWidths.group;
-      detailWidth = s.general.panelWidths.detail;
+      // Unrelated settings writes must not replace a live drag with stale saved
+      // dimensions. An actual external layout edit retires the draft instead.
+      const previous = savedLayout;
+      const next = {
+        group: s.general.panelWidths.group,
+        detail: s.general.panelWidths.detail,
+        height: s.general.detailPaneHeight,
+        position: s.general.detailPanePosition,
+      };
+      if (gesture && (next.group !== previous.group || next.detail !== previous.detail ||
+        next.height !== previous.height || next.position !== previous.position)) gesture.cancel();
+      savedLayout = next;
+      if (!gesture) {
+        groupWidth = next.group;
+        detailWidth = next.detail;
+        detailHeight = next.height;
+      }
+      detailPosition = next.position;
       showDetailOnSelect = s.general.showDetailOnSelect ?? true;
     });
     return unsubscribe;
   });
+
+  $effect(() => {
+    const element = mainContentElement;
+    if (!element) return;
+    let lastWidth = -1;
+    let lastHeight = -1;
+    const measure = (): void => {
+      const rect = element.getBoundingClientRect();
+      const width = Math.max(0, Math.floor(rect.width));
+      const height = Math.max(0, Math.floor(rect.height));
+      if (width !== lastWidth || height !== lastHeight) gesture?.cancel();
+      lastWidth = contentWidth = width;
+      lastHeight = contentHeight = height;
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  });
+
+  $effect(() => {
+    const owner = options.layoutOwner?.();
+    const position = detailPosition;
+    const visible = detailVisible;
+    if (gesture && (gesture.owner !== owner || gesture.position !== position ||
+      (gesture.detail && !visible))) gesture.cancel();
+  });
+
+  $effect(() => () => gesture?.cancel());
 
   $effect(() => {
     // Track the selected entry's *uuid*, not the object. `selectedEntry` is
@@ -87,52 +161,147 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     }
   });
 
-  function beginColumnDrag(
+  function detailBounds(): { min: number; max: number } {
+    const bottom = detailPosition === "bottom";
+    const hardMin = bottom ? 120 : 260;
+    const hardMax = bottom ? 480 : 640;
+    const space = bottom ? contentHeight : Math.max(0, contentWidth - groupWidth);
+    const measured = bottom ? contentHeight > 0 : contentWidth > 0;
+    // Keep the list usable even in a short desktop window. Small containers
+    // shrink the displayed pane without overwriting the remembered dimension.
+    const max = measured
+      ? Math.min(hardMax, Math.max(0, Math.floor(space - Math.min(bottom ? 120 : 200, space / 2))))
+      : hardMax;
+    return { min: Math.min(hardMin, max), max };
+  }
+
+  function fittedDetail(): number {
+    const bounds = detailBounds();
+    return Math.min(bounds.max, Math.max(bounds.min, detailPosition === "bottom" ? detailHeight : detailWidth));
+  }
+
+  function canResize(): boolean {
+    return mainContentElement !== null && contentWidth > 720 &&
+      typeof window !== "undefined" && typeof document !== "undefined";
+  }
+
+  function beginPanelDrag(
     event: PointerEvent,
-    /** Map `(width at drag start, pointer delta)` to the new width. */
-    compute: (startWidth: number, deltaX: number) => number,
+    detail: boolean,
+    axis: "x" | "y",
+    compute: (start: number, delta: number) => number,
     read: () => number,
     write: (value: number) => void,
   ): void {
+    if (!canResize() || event.button !== 0 || event.isPrimary === false ||
+      !Number.isInteger(event.pointerId) || (detail && !detailVisible)) return;
+    const target = event.currentTarget as HTMLElement | null;
+    if (!target || typeof target.setPointerCapture !== "function") return;
+    if (detail && detailBounds().min === detailBounds().max) return;
+    gesture?.cancel();
     event.preventDefault();
     event.stopPropagation();
-    const target = event.currentTarget as HTMLElement;
-    target.setPointerCapture(event.pointerId);
-    const startX = event.clientX;
-    const startWidth = read();
-    document.body.classList.add("resizing-column");
-    const onMove = (ev: PointerEvent): void => {
-      write(compute(startWidth, ev.clientX - startX));
-    };
-    const onUp = (ev: PointerEvent): void => {
-      if (target.hasPointerCapture(ev.pointerId)) target.releasePointerCapture(ev.pointerId);
+    try { target.setPointerCapture(event.pointerId); } catch { return; }
+    const start = axis === "x" ? event.clientX : event.clientY;
+    const startValue = read();
+    const original = { group: groupWidth, detail: detailWidth, height: detailHeight };
+    const owner = options.layoutOwner?.();
+    const position = detailPosition;
+    const cursor = axis === "y" ? "resizing-row" : "resizing-column";
+    let live = true;
+    const current = (): boolean => live && gesture === captured &&
+      options.layoutOwner?.() === owner && detailPosition === position &&
+      (!detail || detailVisible) && canResize();
+    const cleanup = (): void => {
+      if (!live) return;
+      live = false;
+      if (gesture === captured) gesture = null;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      document.body.classList.remove("resizing-column");
-      saveLayout();
+      window.removeEventListener("pointercancel", onCancel);
+      target.removeEventListener("lostpointercapture", onCancel);
+      document.body.classList.remove(cursor);
+      try {
+        if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
+      } catch { /* The owning element may already have been detached. */ }
     };
+    const cancel = (): void => {
+      if (!live) return;
+      cleanup();
+      groupWidth = original.group;
+      detailWidth = original.detail;
+      detailHeight = original.height;
+    };
+    const onMove = (ev: PointerEvent): void => {
+      if (ev.pointerId !== event.pointerId) return;
+      if (!current()) { cancel(); return; }
+      const next = compute(startValue, (axis === "x" ? ev.clientX : ev.clientY) - start);
+      if (next !== read()) write(next);
+    };
+    const onUp = (ev: PointerEvent): void => {
+      if (ev.pointerId !== event.pointerId) return;
+      if (!current()) { cancel(); return; }
+      const changed = groupWidth !== original.group || detailWidth !== original.detail ||
+        detailHeight !== original.height;
+      cleanup();
+      if (changed) saveLayout();
+    };
+    const onCancel = (ev: PointerEvent): void => {
+      if (ev.pointerId === event.pointerId) cancel();
+    };
+    const captured: Gesture = { pointerId: event.pointerId, position, owner, detail, cancel };
+    gesture = captured;
+    document.body.classList.add(cursor);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    target.addEventListener("lostpointercapture", onCancel);
   }
 
   function startDetailResize(event: PointerEvent): void {
-    beginColumnDrag(
+    const bottom = detailPosition === "bottom";
+    beginPanelDrag(
       event,
-      (startWidth, deltaX) => Math.min(640, Math.max(260, startWidth - deltaX)),
-      () => detailWidth,
-      (value) => (detailWidth = value),
+      true,
+      bottom ? "y" : "x",
+      (start, delta) => Math.min(detailBounds().max, Math.max(detailBounds().min, start - delta)),
+      fittedDetail,
+      (value) => {
+        if (bottom) detailHeight = Math.min(480, Math.max(120, Math.round(value)));
+        else detailWidth = Math.min(640, Math.max(260, Math.round(value)));
+      },
     );
   }
 
   function startGroupResize(event: PointerEvent): void {
-    beginColumnDrag(
+    beginPanelDrag(
       event,
+      false,
+      "x",
       (startWidth, deltaX) => Math.min(320, Math.max(140, startWidth + deltaX)),
       () => groupWidth,
       (value) => (groupWidth = value),
     );
+  }
+
+  function handleDetailResizeKey(event: KeyboardEvent): void {
+    if (!canResize() || !detailVisible || event.altKey || event.ctrlKey || event.metaKey ||
+      event.isComposing) return;
+    const bottom = detailPosition === "bottom";
+    const increase = bottom ? "ArrowUp" : "ArrowLeft";
+    const decrease = bottom ? "ArrowDown" : "ArrowRight";
+    if (![increase, decrease, "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    gesture?.cancel();
+    const bounds = detailBounds();
+    const before = fittedDetail();
+    const next = event.key === "Home" ? bounds.min : event.key === "End" ? bounds.max :
+      Math.min(bounds.max, Math.max(bounds.min, before + (event.key === increase ? 1 : -1) * (event.shiftKey ? 50 : 10)));
+    if (next === before) return;
+    if (bottom) detailHeight = Math.min(480, Math.max(120, next));
+    else detailWidth = Math.min(640, Math.max(260, next));
+    saveLayout();
   }
 
   function saveLayout(): void {
@@ -145,6 +314,7 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     const freshColumns = options.entryColumns().map((c) => ({ ...c }));
     const freshGroup = groupWidth;
     const freshDetail = detailWidth;
+    const freshHeight = detailHeight;
     const freshUrlCol = options.urlColWidth();
     // Order still matches the column-drag hazard: entryColumns first so the
     // column mirror cannot clobber freshly dragged widths before they are
@@ -155,6 +325,7 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
       detail: freshDetail,
       urlCol: freshUrlCol,
     });
+    appSettings.updateGeneral("detailPaneHeight", freshHeight);
   }
 
   return {
@@ -165,11 +336,23 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
       groupWidth = value;
     },
     get detailWidth() {
-      return detailWidth;
+      return detailPosition === "right" ? fittedDetail() : detailWidth;
     },
     set detailWidth(value) {
       detailWidth = value;
     },
+    get detailHeight() {
+      return detailPosition === "bottom" ? fittedDetail() : detailHeight;
+    },
+    set detailHeight(value) {
+      detailHeight = value;
+    },
+    get detailPosition() { return detailPosition; },
+    get mainContentElement() { return mainContentElement; },
+    set mainContentElement(value) { gesture?.cancel(); mainContentElement = value; },
+    get detailSeparatorValue() { return fittedDetail(); },
+    get detailSeparatorMin() { return detailBounds().min; },
+    get detailSeparatorMax() { return detailBounds().max; },
     get detailVisible() {
       return detailVisible;
     },
@@ -187,6 +370,7 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     },
     startDetailResize,
     startGroupResize,
+    handleDetailResizeKey,
     saveLayout,
   };
 }
