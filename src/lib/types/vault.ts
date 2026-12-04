@@ -910,7 +910,7 @@ export interface HistoryVersion extends HistorySelection {
   hasTotp: boolean;
   /** Managed policy presence only; policy values remain native. */
   hasWebsiteRules?: boolean;
-  /** Built-in KeePass icon index the snapshot used, if any. */
+  /** Raw built-in index, including the independent fallback below a custom UUID. */
   icon?: number;
   /** UUID of the database custom icon the snapshot used, if any. */
   customIcon?: string;

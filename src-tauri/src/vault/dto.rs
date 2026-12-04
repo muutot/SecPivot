@@ -717,6 +717,7 @@ pub struct HistoryVersion {
     pub has_totp: bool,
     /// Managed policy presence for this version; rules stay out of the snapshot.
     pub has_website_rules: bool,
+    /// Raw built-in icon; also retained beneath an independent custom UUID.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<u32>,
     /// UUID of the referenced database custom icon, if the snapshot used one.

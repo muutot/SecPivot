@@ -349,3 +349,5 @@ fn history_foreground_survives_kdbx_reopen_restore_undo_and_read_is_nonmutating(
         "#654321"
     );
 }
+
+include!("history_icon_projection_tests.rs");

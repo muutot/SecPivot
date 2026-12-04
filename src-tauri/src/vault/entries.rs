@@ -963,10 +963,7 @@ impl VaultSession {
                 has_totp: entry_has_otp(&historical),
                 has_website_rules: historical.fields.contains_key(FIELD_WEBSITE_RULES),
                 linked_fields: super::linked_fields::read(&historical).ok().flatten(),
-                icon: match historical.icon() {
-                    Some(Icon::BuiltIn(id)) => Some(*id as u32),
-                    _ => None,
-                },
+                icon: historical.icon_builtin().map(|id| id as u32),
                 custom_icon: match historical.icon() {
                     Some(Icon::Custom(id)) => Some(id.uuid().to_string()),
                     _ => None,
