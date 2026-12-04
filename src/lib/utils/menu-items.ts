@@ -472,8 +472,11 @@ export type ToolbarMenuInput = {
     | null;
   /** Encrypted native export is available only in the desktop window. */
   canExportKdbx?: boolean;
-  /** Whether the detail panel is currently shown (drives the toggle label). */
+  /** Current panel visibility; retained for existing menu callers. */
   detailVisible: boolean;
+  /** Persisted selection preference, independent of temporary panel visibility. */
+  showDetailOnSelect?: boolean;
+  canSetDetailVisibility?: boolean;
   detailPanePosition?: DetailPanePosition;
   canChangeDetailPosition?: boolean;
   /** Main-window preference; independent of database writability. */
@@ -497,7 +500,7 @@ export type ToolbarMenuInput = {
   canManageIcons?: boolean;
   /** UI locale for labels. */
   locale: Language;
-  /** Per-item visibility: when an item is pinned to the toolbar, hide it from the overflow menu. */
+  /** Hide pinned top-level overflow actions; View preferences remain available. */
   toolbarItems?: {
     saveAs: boolean;
     toggleDetail: boolean;
@@ -541,9 +544,9 @@ function exportItems(locale: Language, canExportKdbx: boolean): ContextMenuItem[
   ];
 }
 
-/** Toolbar overflow menu (⋯): detail toggle, report, import/export cascades,
+/** Toolbar overflow menu (⋯): Search/View, report, import/export cascades,
  *  maintenance and settings. When `toolbarItems` is provided, items pinned
- *  to the toolbar (true) are omitted from the overflow to avoid duplication. */
+ *  to the toolbar (true) are omitted from the top level; View children remain. */
 export function buildToolbarMenuItems({
   tagViews = [],
   tagViewsUnavailable = false,
@@ -564,7 +567,8 @@ export function buildToolbarMenuItems({
   canFindSimilarPasswords = false,
   selectedEntryReport = null,
   canExportKdbx = false,
-  detailVisible,
+  showDetailOnSelect = true,
+  canSetDetailVisibility = false,
   detailPanePosition = "right",
   canChangeDetailPosition = false,
   alwaysOnTop = false,
@@ -802,6 +806,13 @@ export function buildToolbarMenuItems({
           })),
         },
         {
+          id: "toggle-detail",
+          label: t(locale, "menu.showDetail"),
+          icon: showDetailOnSelect ? "check" : "eye",
+          checked: showDetailOnSelect,
+          disabled: busy || !canSetDetailVisibility,
+        },
+        {
           id: "toggle-hide-passwords",
           label: t(locale, "security.hidePasswordsMain"),
           checked: hidePasswordsMain,
@@ -842,11 +853,6 @@ export function buildToolbarMenuItems({
       ],
     },
     { id: "save-as", label: t(locale, "menu.saveAs"), icon: "copy" },
-    {
-      id: "toggle-detail",
-      label: detailVisible ? t(locale, "menu.hideDetail") : t(locale, "menu.showDetail"),
-      icon: detailVisible ? ("eye-off" as const) : ("eye" as const),
-    },
     {
       id: "security-report",
       label: t(locale, "menu.securityReport"),
