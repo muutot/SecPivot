@@ -1846,6 +1846,7 @@ export const zhCN = {
   "history.protected": "（受保护）",
   "history.iconBuiltin": "图标#{icon}",
   "history.iconCustom": "自定义图标",
+  "history.iconCustomFallback": "自定义图标（回退#{icon}）",
   "history.iconDefault": "默认图标",
   "history.show": "显示",
   "history.hide": "隐藏",

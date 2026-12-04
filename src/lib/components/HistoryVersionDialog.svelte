@@ -18,6 +18,7 @@
   import { appSettings } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import HistoryIconPreview from "$lib/components/HistoryIconPreview.svelte";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import Feedback from "$lib/components/templates/form/Feedback.svelte";
   import { HistoryRuleView, initialHistoryRuleView } from "$lib/utils/history-rule-view";
@@ -27,10 +28,12 @@
     entry: VaultEntry;
     version: HistoryVersion;
     sessionId: string;
+    /** Image metadata belonging to the same source as entry and version. */
+    customIcons?: Readonly<Record<string, string>>;
     onclose: () => void;
   }
 
-  let { entry, version, sessionId, onclose }: Props = $props();
+  let { entry, version, sessionId, onclose, customIcons = {} }: Props = $props();
 
   let s = $state($appSettings);
   $effect(() => {
@@ -236,6 +239,7 @@
   const tagsDiff = $derived(diff.tags);
   const hasTotpDiff = $derived(diff.hasTotp);
   const iconDiff = $derived(diff.icon);
+  const viewedIcon = $derived(showCurrent.icon ? entry : version);
   const colorDiff = $derived(diff.color);
   const backgroundColor = $derived(
     (showCurrent.color ? version.currentColor : version.color) ?? null,
@@ -449,11 +453,26 @@
   }
 
   function iconLabel(e: { icon?: number; customIcon?: string }): string {
+    if (e.customIcon) {
+      return e.icon !== undefined
+        ? t(lang, "history.iconCustomFallback", { icon: e.icon })
+        : t(lang, "history.iconCustom");
+    }
     return e.icon !== undefined
       ? t(lang, "history.iconBuiltin", { icon: e.icon })
-      : e.customIcon
-        ? t(lang, "history.iconCustom")
-        : t(lang, "history.iconDefault");
+      : t(lang, "history.iconDefault");
+  }
+
+  function iconTitle(e: { icon?: number; customIcon?: string }): string {
+    const label = iconLabel(e);
+    return e.customIcon ? `${label} · ${e.customIcon}` : label;
+  }
+
+  function iconImage(e: { customIcon?: string }): string | undefined {
+    const uuid = e.customIcon;
+    if (!uuid || !Object.hasOwn(customIcons, uuid)) return undefined;
+    const image = customIcons[uuid];
+    return typeof image === "string" && image.length > 0 ? image : undefined;
   }
 
   async function toggleReveal(row: CustomFieldRow): Promise<void> {
@@ -931,8 +950,8 @@
         {/if}
         <div class="read-value" class:changed={iconDiff}>
           {#if iconDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-          <AppIcon name="grid" size={12} />
-          <span class="read-text">{showCurrent.icon ? iconLabel(entry) : iconLabel(version)}</span>
+          <HistoryIconPreview index={viewedIcon.icon} imageUrl={iconImage(viewedIcon)} />
+          <span class="read-text" title={iconTitle(viewedIcon)}>{iconLabel(viewedIcon)}</span>
           {#if iconDiff}{@render swapBtn("icon")}{/if}
         </div>
         <div class="read-value" class:changed={favoriteDiff}>

@@ -1523,6 +1523,7 @@
         {entry}
         version={viewingVersion}
         sessionId={historySessionId}
+        customIcons={$vault?.customIcons}
         onclose={() => (viewingVersion = null)}
       />
     {/if}

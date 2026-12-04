@@ -1619,6 +1619,7 @@ export const en: Record<I18nKey, string> = {
   "history.protected": "(protected)",
   "history.iconBuiltin": "Icon #{icon}",
   "history.iconCustom": "Custom icon",
+  "history.iconCustomFallback": "Custom icon (fallback #{icon})",
   "history.iconDefault": "Default icon",
   "history.show": "Show",
   "history.hide": "Hide",

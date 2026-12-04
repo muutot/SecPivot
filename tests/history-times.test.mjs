@@ -107,14 +107,19 @@ test("history dates show seconds and interpret UTC offsets without inventing dat
 let script = readFileSync("src/lib/components/HistoryVersionDialog.svelte", "utf8").match(
   /<script lang="ts">([^]*?)<\/script>/,
 )[1];
+assert.equal(
+  script.split("let { entry, version, sessionId, onclose, customIcons = {} }: Props = $props();").length,
+  2,
+);
 script = script
   .replace(
-    "let { entry, version, sessionId, onclose }: Props = $props();",
+    "let { entry, version, sessionId, onclose, customIcons = {} }: Props = $props();",
     `
   let entry = $state(globalThis.fixtureProps.entry);
   let version = $state(globalThis.fixtureProps.version);
   let sessionId = $state("synthetic-session");
   const onclose = () => {};
+  let customIcons = $state(globalThis.fixtureProps.customIcons);
 `,
   )
   .replaceAll("$appSettings", "globalThis.fixtureSettings");
@@ -131,14 +136,18 @@ export const replace = (next) => {version = next;};
 export const properties = () => ({propertyPair, propertiesVisible, propertiesLoading, propertiesError, viewedAutoType: alive ? viewedAutoType : undefined, viewedOverrideUrl: alive ? viewedOverrideUrl : undefined});
 export const loadPropertiesFixture = loadProperties;
 export const viewPropertiesFixture = viewProperties;
-export const switchTabFixture = switchTab;`;
+export const switchTabFixture = switchTab;
+export const readIcon = () => ({label: iconLabel(viewedIcon), title: iconTitle(viewedIcon), imageUrl: iconImage(viewedIcon), index: viewedIcon.icon, uuid: viewedIcon.customIcon});
+export const labelIcon = iconLabel;
+export const replaceIcons = (next) => {customIcons = next;};
+export const replaceLanguage = (next) => {s = {general: {language: next}};};`;
 const js = ts.transpile(script, { target: ts.ScriptTarget.ESNext });
 const compiled = compileModule(js, { generate: "client" }).js.code;
 const commonjs = ts.transpile(compiled, {
   target: ts.ScriptTarget.ESNext,
   module: ts.ModuleKind.CommonJS,
 });
-function fixture(ctx, initialVersion, entryOverrides = {}) {
+function fixture(ctx, initialVersion, entryOverrides = {}, customIcons = {}) {
   const exports = {},
     settings = { general: { language: "en" } };
   const pending = [],
@@ -190,6 +199,7 @@ function fixture(ctx, initialVersion, entryOverrides = {}) {
         ...entryOverrides,
       },
       version: initialVersion,
+      customIcons,
     },
     fixtureSettings: settings,
     require(name) {
@@ -717,4 +727,75 @@ test("production history treats prototype-like field names as literal secret cac
     await f.reveal(secretRow(f, name));
     hidden(f, name);
   }
+});
+
+test("history custom icons take priority over every recorded builtin fallback in both locales", (ctx) => {
+  const f = fixture(ctx, version());
+  for (const locale of ["en", "zh-CN"]) {
+    f.replaceLanguage(locale);
+    for (let index = 0; index < 69; index += 1) {
+      assert.equal(f.labelIcon({ icon: index }), t(locale, "history.iconBuiltin", { icon: index }));
+      assert.equal(
+        f.labelIcon({ icon: index, customIcon: "synthetic-custom" }),
+        t(locale, "history.iconCustomFallback", { icon: index }),
+      );
+    }
+    assert.equal(f.labelIcon({ customIcon: "synthetic-custom" }), t(locale, "history.iconCustom"));
+    assert.equal(f.labelIcon({}), t(locale, "history.iconDefault"));
+  }
+  assert.deepEqual(f.fixture.pending, []);
+});
+
+test("history icon comparison swaps the complete UUID fallback image and title without requests", (ctx) => {
+  const historical = "11111111-1111-4111-8111-111111111111";
+  const current = "22222222-2222-4222-8222-222222222222";
+  const icons = { [historical]: "data:image/png;base64,old", [current]: "data:image/png;base64,current" };
+  const f = fixture(
+    ctx,
+    version({ icon: 0, customIcon: historical, diff: { ...diff(), icon: true } }),
+    { icon: 68, customIcon: current },
+    icons,
+  );
+  assert.deepEqual(f.readIcon(), {
+    label: t("en", "history.iconCustomFallback", { icon: 0 }),
+    title: t("en", "history.iconCustomFallback", { icon: 0 }) + " · " + historical,
+    imageUrl: icons[historical], index: 0, uuid: historical,
+  });
+  f.toggle("icon");
+  client.flush();
+  assert.deepEqual(f.readIcon(), {
+    label: t("en", "history.iconCustomFallback", { icon: 68 }),
+    title: t("en", "history.iconCustomFallback", { icon: 68 }) + " · " + current,
+    imageUrl: icons[current], index: 68, uuid: current,
+  });
+  f.toggle("icon");
+  client.flush();
+  assert.equal(f.readIcon().imageUrl, icons[historical]);
+  assert.equal(f.fixture.rendered().totalDiffs, 1);
+  assert.deepEqual(f.fixture.pending, []);
+});
+
+test("missing or inherited historical icon images retain the raw custom identity and fallback", (ctx) => {
+  const uuid = "33333333-3333-4333-8333-333333333333";
+  const f = fixture(ctx, version({ icon: 0, customIcon: uuid }));
+  for (const catalog of [
+    {}, Object.create({ [uuid]: "inherited" }), { [uuid]: "" }, { [uuid]: null }, { [uuid]: 7 },
+  ]) {
+    f.replaceIcons(catalog);
+    client.flush();
+    assert.equal(f.readIcon().imageUrl, undefined);
+    assert.equal(f.readIcon().index, 0);
+    assert.equal(f.readIcon().uuid, uuid);
+    assert.equal(f.readIcon().title.endsWith(uuid), true);
+    assert.equal(f.readIcon().label, t("en", "history.iconCustomFallback", { icon: 0 }));
+  }
+  f.replaceIcons({ [uuid]: "data:image/png;base64,replaced" });
+  client.flush();
+  assert.equal(f.readIcon().imageUrl, "data:image/png;base64,replaced");
+  f.replaceEntry({ uuid: "synthetic-entry", icon: 5, customFields: [], attachments: [] });
+  f.toggle("icon");
+  client.flush();
+  assert.equal(f.readIcon().imageUrl, undefined);
+  assert.equal(f.readIcon().title, t("en", "history.iconBuiltin", { icon: 5 }));
+  assert.deepEqual(f.fixture.pending, []);
 });
