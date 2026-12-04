@@ -197,7 +197,7 @@ test("grouping changes preserve checks, capability guards and complete nested ch
                 leaf.disabled,
                 disabled || ((ascending || descending) && !columns.length),
               );
-              assert.equal(leaf.separatorBefore, ascending ? true : undefined);
+              assert.equal(leaf.separatorBefore, ascending ? true : descending ? false : undefined);
             }
           }
         }

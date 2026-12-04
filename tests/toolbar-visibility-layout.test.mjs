@@ -368,7 +368,7 @@ test("Show toolbar leaf reflects saved/default state and capability in its View 
             assert.equal(leaf.children, undefined);
             const children = items.find((item) => item.id === "view").children;
             const detailIndex = children.findIndex((item) => item.id === "toggle-detail");
-            assert.equal(children[detailIndex + 1], leaf);
+            assert.equal(children[detailIndex - 1], leaf);
             for (const id of ["toolbar-new-entry", "toolbar-save"]) {
               assert.equal(paths(items, id).length, showToolbar === false ? 1 : 0);
             }

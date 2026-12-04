@@ -17,7 +17,6 @@ const component = readFileSync("src/lib/components/EntryEditorDialog.svelte", "u
 const modules = new Map();
 for (const name of [
   "i18n",
-  "utils/password-hiding",
   "utils/password",
   "utils/format",
   "utils/date",
@@ -32,6 +31,18 @@ for (const name of [
 ]) {
   modules.set(`$lib/${name}`, await import(`$lib/${name}`));
 }
+const passwordHidingSource = readFileSync(
+  new URL("../src/lib/utils/password-hiding.ts", import.meta.url),
+  "utf8",
+);
+const passwordHidingCode = ts.transpileModule(passwordHidingSource, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+}).outputText;
+const passwordHiding = {};
+new Function("exports", "require", passwordHidingCode)(passwordHiding, (name) => {
+  throw new Error(`Unexpected complete password-hiding module import ${name}`);
+});
+modules.set("$lib/utils/password-hiding", passwordHiding);
 
 // Compile the complete production script, including effects, source capture,
 // lifecycle, real handlers, template application, submit and runSave. Only
@@ -636,4 +647,20 @@ test("complete template admission refuses unknown and already stale sources befo
     assert.deepEqual(f.saves, [], stage);
     assert.deepEqual(f.mutations, [], stage);
   }
+});
+
+test("complete password-hiding module retains its parameter-property constructor and exports", () => {
+  assert.deepEqual(Object.keys(passwordHiding).sort(), [
+    "PasswordHidingWorkspace",
+    "VisiblePasswordCache",
+    "entryPasswordEmpty",
+    "entryWindowPasswordHidden",
+    "hiddenPasswordText",
+  ]);
+  let changes = 0;
+  const cache = new passwordHiding.VisiblePasswordCache(() => {
+    changes += 1;
+  });
+  cache.clear();
+  assert.equal(changes, 1, "The complete constructor retains the actual changed callback");
 });
