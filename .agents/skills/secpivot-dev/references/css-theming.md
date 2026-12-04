@@ -1439,7 +1439,7 @@ actual assistive technology/native WebView acceptance remains delegated.
 
 ## Temporary report column priority
 
-Page promotes the active Modified/Size/Estimated quality/Similarity criterion
+Page promotes the active Modified/Size/History count/Estimated quality/Similarity criterion
 to the first data track, followed by an already visible Title; remaining
 ordinary columns keep relative order and widths. This is a display-only array,
 including when the criterion is already visible. Missing criteria retain
@@ -1459,3 +1459,10 @@ ID. Owned pointercancel retires listeners/visible drag state without reordering
 or saving; normal owned release keeps its existing commit path. Resize rules
 remain unchanged. See docs/ENTRY-COLUMN-DRAG-CANCEL-REPAIR.md; product and
 actual-pointer acceptance remain delegated.
+
+History-count lookup adds one fixed direct Search leaf with independent default-off
+capability and checked state, reusing existing clock/check icons and menu chrome.
+The existing History column leads its temporary report with an 80px initial
+width when hidden; existing visible widths and saved layout remain independent.
+No component CSS or theme token is added. See docs/ENTRY-HISTORY-COUNT-FIND.md;
+actual narrow/theme/keyboard acceptance belongs to the next assembled batch.

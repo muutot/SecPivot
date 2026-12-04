@@ -1406,6 +1406,7 @@
   const columns = useEntryColumns(() => allEntries);
   const reportColumn = $derived(entryReportViewCurrent && entryReportView
     ? (entryReportView.report.kind === "lastModified" ? "modified"
+      : entryReportView.report.kind === "historyCount" ? "historyCount"
       : entryReportView.report.kind === "large" ? "size"
       : entryReportView.report.kind === "quality" ? "quality-estimate"
       : entryReportView.report.kind === "similarPairs" || entryReportView.report.kind === "similarClusters"
@@ -1422,7 +1423,8 @@
       ...(reportColumn === "quality-estimate"
         ? { hint: t(settings.general.language, "passwordQualityFind.estimateHint") } : {}),
       width: entryReportView!.columnState.width,
-      sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score" };
+      sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score"
+        && reportColumn !== "historyCount" };
     const title = visible.find((column) => column.id === "title");
     // Report criteria lead the temporary view; saved layout keeps its own order.
     return [metric, ...(title ? [title] : []),
@@ -5312,6 +5314,8 @@
       selectedExpiryRange: expiryViewCurrent ? expiryView?.range ?? null : null,
       canFindLastModified: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!entryMetadataFindContext?.lastModified,
+      canFindEntriesWithHistory: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
+        && !!entryMetadataFindContext?.historyCount,
       canFindLargeEntries: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!entryMetadataFindContext?.large,
       canFindDuplicatePasswords: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
@@ -6027,7 +6031,7 @@
     selection.selectedEntry = null;
     selection.selectedUuids = new Set();
     selection.selectionAnchor = null;
-    const columnState = $state({ width: kind === "lastModified" ? 190 : 110 });
+    const columnState = $state({ width: kind === "lastModified" ? 190 : kind === "historyCount" ? 80 : 110 });
     const owner: EntryReportView = {
       view: target.view,
       epoch: target.epoch,
@@ -6360,6 +6364,7 @@
         busy,
         canSearch: true,
         canFindLastModified: !!context.lastModified,
+        canFindEntriesWithHistory: !!context.historyCount,
         canFindLargeEntries: !!context.large,
       });
       const parents = items.filter((item) => item.id === "search");

@@ -2550,7 +2550,7 @@ Entry-menu277 builder keeps Copy fields and Auto-Type in fixed cascades, preserv
 
 Expiry279 adds buildBrowserExpiryFindContext in expiry-find.ts and a Page-derived demo/native membership choice. Bounded browser preorder accepts opaque bundled demo IDs; native Page/service/default result copying retain strict previous-parent UUID metadata. See docs/ENTRY-EXPIRY-BROWSER-IDS.md.
 
-Entry metadata-find280 adds utils/entry-metadata-find.ts: one complete bounded current snapshot preorder and copied ID/rank reports for lastModified and large. Page281 and Search layout282 follow. See docs/ENTRY-METADATA-FIND.md; product evidence queues after frozen257–273.
+utils/entry-metadata-find.ts owns one complete bounded current snapshot preorder and copied ID/rank reports for lastModified, large and historyCount. The positive-history report reads existing native count metadata without resolving historical values. Page owns captured source/filter/menu admission and temporary metric-first history columns; fixed Search/find-entries-with-history uses independent capability and current checked state. See docs/ENTRY-METADATA-FIND.md for original280–282 scope and docs/ENTRY-HISTORY-COUNT-FIND.md for current enhancement and delegated acceptance.
 
 Metadata-find281 connects Page raw entryReportView, copied source-bound IDs/ranks, shared toolbar source/filter capture and current row mapping. Explicit all-group flat results, temporary modified/size columns and existing localized date text follow helper280; exact direct Search leaf dispatch follows layout282. See docs/ENTRY-METADATA-FIND-VIEW.md.
 

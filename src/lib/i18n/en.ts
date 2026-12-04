@@ -1415,6 +1415,7 @@ export const en: Record<I18nKey, string> = {
   "search.termsInvalid":
     "Term search allows up to 4096 characters and 128 terms, without NUL characters. Invalid input matches nothing, including inverted searches.",
   "entryReportFind.lastModified": "Last modified entries",
+  "entryReportFind.withHistory": "Entries with history",
   "entryReportFind.large": "Large entries",
   "duplicatePasswordFind.title": "Duplicate passwords",
   "duplicatePasswordFind.group": "Group {number} ({count} entries)",

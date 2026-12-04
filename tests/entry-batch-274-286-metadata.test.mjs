@@ -339,11 +339,12 @@ test("opaque navigation uses only case-sensitive current parent metadata includi
   assert.equal(navigation.planEntryParentNavigation(root, "ROOT row"), null);
   assert.equal(previous.buildEntryPreviousParentContext(root), null);
 });
-test("two metadata actions resolve only literal fixed IDs", () => {
+test("three metadata actions resolve only literal fixed IDs", () => {
   assert.deepEqual(
     metadata.ENTRY_METADATA_FIND_ACTIONS.map((x) => [x.id, x.kind, x.column]),
     [
       ["find-last-modified", "lastModified", "modified"],
+      ["find-entries-with-history", "historyCount", "historyCount"],
       ["find-large-entries", "large", "size"],
     ],
   );

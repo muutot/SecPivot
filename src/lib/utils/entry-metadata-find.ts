@@ -8,6 +8,12 @@ export const ENTRY_METADATA_FIND_ACTIONS = [
     label: "entryReportFind.lastModified",
     column: "modified",
   },
+  {
+    id: "find-entries-with-history",
+    kind: "historyCount",
+    label: "entryReportFind.withHistory",
+    column: "historyCount",
+  },
   { id: "find-large-entries", kind: "large", label: "entryReportFind.large", column: "size" },
 ] as const;
 export type EntryMetadataFindKind = (typeof ENTRY_METADATA_FIND_ACTIONS)[number]["kind"];
@@ -21,6 +27,7 @@ export type EntryMetadataFindContext = {
   root: VaultGroup;
   lastModified: EntryMetadataReport | null;
   large: EntryMetadataReport | null;
+  historyCount: EntryMetadataReport | null;
 };
 
 export function resolveEntryMetadataFindAction(id: string): EntryMetadataFindKind | null {
@@ -65,9 +72,16 @@ export function buildEntryMetadataFindContext(root: VaultGroup): EntryMetadataFi
     value.length <= 128 &&
     !/[\u0000-\u001f\u007f]/.test(value);
   const ids = new Set<string>();
-  const rows: { id: string; position: number; modified: number | null; size: number }[] = [];
+  const rows: {
+    id: string;
+    position: number;
+    modified: number | null;
+    size: number;
+    historyCount: number;
+  }[] = [];
   let modificationValid = true;
   let sizeValid = true;
+  let historyValid = true;
   for (const group of tree.groups) {
     if (!validId(group.uuid) || !Array.isArray(group.entries) || group.entries.length > 100_000)
       return null;
@@ -79,20 +93,29 @@ export function buildEntryMetadataFindContext(root: VaultGroup): EntryMetadataFi
       ids.add(entry.uuid);
       const modified = modificationTime(entry.modified);
       const size = entry.size;
+      const historyCount = entry.historyCount;
       if (modified === false) modificationValid = false;
       if (!Number.isSafeInteger(size) || (size ?? -1) < 0) sizeValid = false;
+      if (
+        !Number.isSafeInteger(historyCount) ||
+        (historyCount ?? -1) < 0 ||
+        (historyCount ?? 0) > 0xffffffff
+      )
+        historyValid = false;
       rows.push({
         id: entry.uuid,
         position: rows.length,
         modified: modified === false ? null : modified,
         size: size ?? 0,
+        historyCount: historyCount ?? 0,
       });
     }
   }
   const report = (kind: EntryMetadataFindKind): EntryMetadataReport => {
-    const ordered = [...rows].sort((a, b) => {
-      const left = kind === "lastModified" ? a.modified : a.size;
-      const right = kind === "lastModified" ? b.modified : b.size;
+    const candidates = kind === "historyCount" ? rows.filter((row) => row.historyCount > 0) : rows;
+    const ordered = [...candidates].sort((a, b) => {
+      const left = kind === "lastModified" ? a.modified : kind === "historyCount" ? a.historyCount : a.size;
+      const right = kind === "lastModified" ? b.modified : kind === "historyCount" ? b.historyCount : b.size;
       if (left === null || right === null) {
         if (left !== right) return left === null ? 1 : -1;
       } else if (left !== right) return left > right ? -1 : 1;
@@ -108,5 +131,6 @@ export function buildEntryMetadataFindContext(root: VaultGroup): EntryMetadataFi
     root,
     lastModified: modificationValid ? report("lastModified") : null,
     large: sizeValid ? report("large") : null,
+    historyCount: historyValid ? report("historyCount") : null,
   };
 }

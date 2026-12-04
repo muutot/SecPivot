@@ -1319,6 +1319,7 @@ export const zhCN = {
   "search.termsInvalid":
     "词项搜索最多允许 4096 个字符、128 个词项，且不能包含空字符。无效输入不匹配条目，反选也不例外。",
   "entryReportFind.lastModified": "最近修改的条目",
+  "entryReportFind.withHistory": "有历史版本的条目",
   "entryReportFind.large": "大体积条目",
   "duplicatePasswordFind.title": "重复密码",
   "duplicatePasswordFind.group": "第 {number} 组（{count} 个条目）",
