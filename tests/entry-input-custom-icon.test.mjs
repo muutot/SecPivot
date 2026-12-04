@@ -318,7 +318,7 @@ test("complete browser edit/create/import preserve explicit custom fallback atom
     assert.equal(f.published.length, 1, route);
     const before = structuredClone(f.context.browserState);
     await assert.rejects(submit({ ...value, customIconFallback: 69 }));
-    assert.deepEqual(f.context.browserState, before, route);
+    assert.deepEqual(structuredClone(f.context.browserState), before, route);
     assert.equal(f.published.length, 1, route);
     assert.equal(f.calls.length, 0, route);
   }
@@ -372,6 +372,23 @@ test("complete batch icon refusal preserves all targets and native forwarding st
   const native = fixture(true);
   const patch = { customIcon: B, title: "Synthetic complete patch" };
   await native.api.updateEntries([E], patch);
-  assert.deepEqual(native.calls, [{ command: "update_entries", args: { uuids: [E], patch } }]);
+  assert.deepEqual(structuredClone(native.calls), [
+    { command: "update_entries", args: { uuids: [E], patch } },
+  ]);
+  assert.equal(native.calls[0].args.patch, patch);
   assert.equal(native.published.length, 0);
+});
+
+test("host DTO comparison preserves undefined properties and arrays across the VM boundary", () => {
+  const value = runInNewContext("({ optional: undefined, nested: { value: 'synthetic' }, rows: [undefined, null] })");
+  const copied = structuredClone(value);
+  assert.notEqual(Object.getPrototypeOf(value), Object.getPrototypeOf(copied));
+  assert.deepEqual(copied, {
+    optional: undefined,
+    nested: { value: "synthetic" },
+    rows: [undefined, null],
+  });
+  assert.equal(Object.hasOwn(copied, "optional"), true);
+  assert.equal(Object.hasOwn(copied.rows, 0), true);
+  assert.deepEqual(structuredClone(value), copied);
 });

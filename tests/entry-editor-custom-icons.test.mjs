@@ -62,6 +62,9 @@ export const fixtureRead = () => ({ iconIndex, iconTouched, customIconUuid,
 export const fixtureHandlers = { openEntryIconPicker, closeEntryIconPicker,
   applyEntryIconPicker, entryIconSourceCurrent, entryIconPickerCurrent,
   pickIcon, pickCustomIcon, applyTemplate, submit };
+export const fixtureBatchRead = () => ({ initialEntryUuid: initialEntry?.uuid ?? null,
+  capturedUuids: [...sourceBatchEntryUuids], targetUuids: entries.map(item => item.uuid),
+  protectedFieldsReady, current: entryIconSourceCurrent() });
 export const fixtureInject = (stage: string) => {
   if (stage === "alive") templateAlive = false;
   if (stage === "current") editorCurrent = false;
@@ -109,7 +112,11 @@ function entry(overrides = {}) {
   };
 }
 function fixture(ctx, options = {}) {
-  const initialEntry = options.create ? null : entry(options.entry);
+  // The actual useEntryEditor multi branch passes no single entry and at least two targets.
+  const initialEntry = options.create || options.multi ? null : entry(options.entry);
+  const selectedEntries = options.multi
+    ? [entry(options.entry), entry({ uuid: "entry-second", icon: 37, customIcon: undefined })]
+    : [];
   const template = entry({
     uuid: "template",
     icon: 9,
@@ -128,7 +135,7 @@ function fixture(ctx, options = {}) {
       parentUuid: null,
       name: "Root",
       children: [],
-      entries: [template, ...(initialEntry ? [initialEntry] : [])],
+      entries: [template, ...(initialEntry ? [initialEntry] : []), ...selectedEntries],
     },
   };
   const state = writable(seed);
@@ -170,7 +177,7 @@ function fixture(ctx, options = {}) {
       groups: [seed.root],
       groupUuid: "root",
       entry: initialEntry,
-      entries: initialEntry ? [initialEntry] : [],
+      entries: selectedEntries,
       templates: [template],
       onclose: () => {},
       onsaved: (...args) => {
@@ -219,6 +226,7 @@ function fixture(ctx, options = {}) {
   return {
     ...exports.fixtureHandlers,
     read: exports.fixtureRead,
+    readBatch: exports.fixtureBatchRead,
     inject: exports.fixtureInject,
     saves,
     reads,
@@ -761,4 +769,29 @@ test("complete multi editor refuses stale targets and source or modal blockers",
     assert.deepEqual(f.saves, [], stage);
     assert.deepEqual(f.mutations, [], stage);
   }
+});
+
+test("multi fixture retains actual null single-entry and complete captured target admission", async (ctx) => {
+  const f = fixture(ctx, { multi: true });
+  await settle();
+  const before = f.readBatch();
+  assert.equal(before.initialEntryUuid, null);
+  assert.deepEqual(before.capturedUuids, ["entry", "entry-second"]);
+  assert.deepEqual(before.targetUuids, before.capturedUuids);
+  assert.equal(before.protectedFieldsReady, true);
+  assert.equal(before.current, true);
+  assert.equal(f.read().ready, true);
+  for (const uuid of before.capturedUuids) {
+    assert(f.seed.root.entries.some((item) => item.uuid === uuid));
+  }
+  assert.deepEqual(f.reads, []);
+  f.openEntryIconPicker();
+  assert(f.read().iconPicker);
+  f.inject("targets");
+  const retired = f.readBatch();
+  assert.deepEqual(retired.capturedUuids, before.capturedUuids);
+  assert.deepEqual(retired.targetUuids, ["replaced-target", "replaced-target"]);
+  assert.equal(retired.current, false);
+  assert.deepEqual(f.saves, []);
+  assert.deepEqual(f.mutations, []);
 });
