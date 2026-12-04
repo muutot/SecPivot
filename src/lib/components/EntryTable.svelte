@@ -107,12 +107,12 @@
     oncolumnresize: (colId: string, width: number) => false | void;
     oncolumnreorder: (colId: string, toIndex: number) => void;
     onsavelayout: () => void;
-    onrowclick: (event: MouseEvent, entry: VaultEntry) => void;
-    onentrycontextmenu: (event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint) => void;
+    onrowclick: (event: MouseEvent, entry: VaultEntry, occurrenceId?: string) => void;
+    onentrycontextmenu: (event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint, occurrenceId?: string) => void;
     oncolumncontextmenu: (event: MouseEvent, point?: ContextMenuPoint) => void;
     onblankcontextmenu: (event: MouseEvent, point?: ContextMenuPoint) => void;
     onselectall: () => void;
-    onselectentry: (entry: VaultEntry) => void;
+    onselectentry: (entry: VaultEntry, occurrenceId?: string) => void;
     onfavorite: (entry: VaultEntry) => void;
     oncopyusername: (entry: VaultEntry) => void;
     oncopypassword: (entry: VaultEntry) => void;
@@ -823,6 +823,8 @@
   }
 
   function handleRowKeydown(event: KeyboardEvent, index: number, entry: VaultEntry): void {
+    const row = rows[index];
+    const occurrenceId = row?.kind === "entry" ? row.id : undefined;
     // Rows own focus ~all the time: Ctrl+A here must select entries, not row text.
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
       event.preventDefault();
@@ -840,14 +842,14 @@
       onentrycontextmenu(new MouseEvent("contextmenu"), entry, {
         x: rect.left + Math.min(24, rect.width / 2),
         y: rect.top + Math.min(24, rect.height / 2),
-      });
+      }, occurrenceId);
       return;
     }
     // Inline controls keep their own activation/navigation. In particular,
     // native button Enter must not also select the surrounding entry row.
     if (event.target !== event.currentTarget) return;
     if (event.key === "Enter") {
-      onselectentry(entry);
+      onselectentry(entry, occurrenceId);
       return;
     }
 
@@ -882,7 +884,7 @@
   }
 </script>
 
-{#snippet entryTitle(entry: VaultEntry)}
+{#snippet entryTitle(entry: VaultEntry, occurrenceId: string | undefined)}
   {#if screenReaderEnabled}
     <button
       class="entry-title-button"
@@ -890,7 +892,7 @@
       aria-label={accessibleActionLabel(entry, t(lang, "table.openEntry"))}
       onclick={(event) => {
         event.stopPropagation();
-        onselectentry(entry);
+        onselectentry(entry, occurrenceId);
       }}
     >
       <span class="entry-row-title" title={entry.expired ? t(lang, "table.expired") : undefined}>
@@ -1075,7 +1077,7 @@
             onfocus={() => (lastFocusedIndex = rowIndex)}
             ondragstart={(event) => startEntryDrag(event, row.entry)}
             onpointerdown={(e) =>
-              startPress(e, (event, point) => onentrycontextmenu(event, row.entry, point))}
+              startPress(e, (event, point) => onentrycontextmenu(event, row.entry, point, row.id))}
             onpointermove={movePress}
             onpointerup={clearPress}
             onpointercancel={clearPress}
@@ -1083,9 +1085,9 @@
               // Swallow the click that follows a fired long-press so the
               // menu's target row is not also selected when the finger lifts.
               if (longPress.consumeSuppressedClick()) return;
-              onrowclick(event, row.entry);
+              onrowclick(event, row.entry, row.id);
             }}
-            oncontextmenu={(event) => onentrycontextmenu(event, row.entry, eventPoint(event))}
+            oncontextmenu={(event) => onentrycontextmenu(event, row.entry, eventPoint(event), row.id)}
             onkeydown={(event) => handleRowKeydown(event, rowIndex, row.entry)}
           >
             {#if row.entry.color}
@@ -1107,7 +1109,7 @@
             </span>
             <span class="mobile-entry-summary">
               <span class="entry-row-main">
-                {@render entryTitle(row.entry)}
+                {@render entryTitle(row.entry, row.id)}
                 {#if showDescriptions}
                   {@const description = projectedDescription(row.entry)}
                   {#if description}
@@ -1120,7 +1122,7 @@
               {#if col.id === "title"}
                 <span class="entry-row-col col-title">
                   <div class="entry-row-main">
-                    {@render entryTitle(row.entry)}
+                    {@render entryTitle(row.entry, row.id)}
                     {#if showDescriptions}
                       {@const description = projectedDescription(row.entry)}
                       {#if description}

@@ -67,6 +67,7 @@
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
   import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, type PasswordQualityReport } from "$lib/utils/password-quality-find";
   import { buildSimilarPasswordFindContext, copySimilarPasswordFindReport, buildSimilarPasswordDisplayRows, type SimilarPasswordReport } from "$lib/utils/similar-password-find";
+  import { buildSimilarPasswordOccurrenceContext, similarPasswordRangeIds, type SimilarPasswordOccurrenceContext } from "$lib/utils/similar-password-find";
   import type { SimilarPasswordFindMode } from "$lib/types/vault";
   import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import { formatLocalDateTime } from "$lib/utils/date";
@@ -1556,6 +1557,61 @@
   const selection = useVaultSelection({
     visibleUuids: () => sortedEntries.map((r) => r.entry.uuid),
   });
+  const similarPasswordOccurrences = $derived(
+    entryReportViewCurrent && (entryReportView?.report.kind === "similarPairs"
+      || entryReportView?.report.kind === "similarClusters")
+      ? buildSimilarPasswordOccurrenceContext(displayRows) : null,
+  );
+  let similarSelectionAnchor: {
+    owner: EntryReportView;
+    context: SimilarPasswordOccurrenceContext;
+    occurrenceId: string;
+    entryId: string;
+    version: number;
+    selected: Set<string>;
+  } | null = null;
+  $effect(() => {
+    const owner = entryReportView;
+    const context = similarPasswordOccurrences;
+    untrack(() => {
+      if (similarSelectionAnchor?.owner !== owner || similarSelectionAnchor?.context !== context)
+        similarSelectionAnchor = null;
+    });
+  });
+  onDestroy(() => { similarSelectionAnchor = null; });
+
+  function handleReportRowClick(event: MouseEvent, entry: VaultEntry, occurrenceId?: string): void {
+    const owner = entryReportView;
+    const context = similarPasswordOccurrences;
+    if (owner?.report.kind !== "similarPairs" && owner?.report.kind !== "similarClusters") {
+      similarSelectionAnchor = null;
+      selection.handleRowClick(event, entry);
+      return;
+    }
+    if (!context || !occurrenceId || context.entries.get(occurrenceId) !== entry.uuid
+      || !entryReportViewCurrent || !expirySourceCurrent(owner)) return;
+    const anchor = similarSelectionAnchor;
+    if (event.shiftKey && anchor?.owner === owner && anchor.context === context
+      && anchor.version === selection.selectionVersion && anchor.selected === selection.selectedUuids
+      && anchor.entryId === selection.selectedEntry?.uuid && selection.selectionAnchor === anchor.entryId) {
+      const ids = similarPasswordRangeIds(context, anchor.occurrenceId, occurrenceId);
+      if (!ids) return;
+      selection.selectedUuids = new Set(ids);
+      selection.selectedEntry = entry;
+      selection.selectionAnchor = entry.uuid;
+      selection.selectionVersion += 1;
+    } else if (event.shiftKey) {
+      selection.setSingleSelection(entry);
+    } else {
+      selection.handleRowClick(event, entry);
+    }
+    similarSelectionAnchor = { owner, context, occurrenceId, entryId: entry.uuid,
+      version: selection.selectionVersion, selected: selection.selectedUuids };
+  }
+
+  function selectReportEntry(entry: VaultEntry, occurrenceId?: string): void {
+    handleReportRowClick(new MouseEvent("click"), entry, occurrenceId);
+  }
 
   // KeePass selects the first selected list item in the tree with its group
   // selection handler blocked, so this must never change browseGroup.
@@ -6380,12 +6436,12 @@
             oncolumnresize={resizeTableColumn}
             oncolumnreorder={columns.applyColumnReorder}
             onsavelayout={layout.saveLayout}
-            onrowclick={selection.handleRowClick}
+            onrowclick={handleReportRowClick}
             onentrycontextmenu={openEntryMenu}
             oncolumncontextmenu={openColumnMenu}
             onblankcontextmenu={openBlankMenu}
             onselectall={selectAllEntries}
-            onselectentry={setSingleSelection}
+            onselectentry={selectReportEntry}
             onfavorite={(entry) => void toggleFavorite(entry)}
             oncopyusername={(entry) => {
               if (entry.username) void copyEntryUsername(entry);

@@ -1,7 +1,7 @@
 import type { SimilarPasswordFindMode, SimilarPasswordFindResult, VaultGroup } from "$lib/types/vault";
 import { buildDuplicatePasswordFindContext } from "$lib/utils/duplicate-password-find";
 import { buildGroupExpansionContext } from "$lib/utils/group-expansion";
-import type { BuiltDisplayRows, SortedEntryRow } from "$lib/utils/display-rows";
+import type { BuiltDisplayRows, DisplayRow, SortedEntryRow } from "$lib/utils/display-rows";
 
 export type SimilarPasswordFindContext = {
   root: VaultGroup;
@@ -198,4 +198,75 @@ export function buildSimilarPasswordDisplayRows(
     }
   }
   return { rows, entryCount };
+}
+
+export type SimilarPasswordOccurrenceContext = {
+  rows: readonly DisplayRow[];
+  positions: ReadonlyMap<string, number>;
+  entries: ReadonlyMap<string, string>;
+  groupByOccurrence: ReadonlyMap<string, number>;
+  groups: readonly (readonly string[])[];
+};
+
+/** Capture the complete repeated presentation, never guess a group from a UUID. */
+export function buildSimilarPasswordOccurrenceContext(
+  rows: readonly DisplayRow[],
+): SimilarPasswordOccurrenceContext | null {
+  if (!Array.isArray(rows) || rows.length > 102_000) return null;
+  const positions = new Map<string, number>();
+  const entries = new Map<string, string>();
+  const groupByOccurrence = new Map<string, number>();
+  const groups: string[][] = [];
+  const groupKeys = new Set<string>();
+  let members = new Set<string>();
+  for (let index = 0; index < rows.length; index += 1) {
+    if (!(index in rows)) return null;
+    const row = rows[index];
+    if (!row || typeof row.id !== "string" || !row.id) return null;
+    if (row.kind === "group") {
+      if (groupKeys.has(row.id) || groups.length >= 1000
+        || (groups.length > 0 && members.size < 2)) return null;
+      groupKeys.add(row.id);
+      groups.push([]);
+      members = new Set();
+      continue;
+    }
+    if (row.kind !== "entry" || !row.entry || typeof row.entry.uuid !== "string"
+      || !row.entry.uuid || !groups.length || positions.has(row.id)
+      || members.has(row.entry.uuid) || members.size >= 2000 || positions.size >= 101_000) return null;
+    positions.set(row.id, index);
+    entries.set(row.id, row.entry.uuid);
+    groupByOccurrence.set(row.id, groups.length - 1);
+    groups[groups.length - 1].push(row.entry.uuid);
+    members.add(row.entry.uuid);
+  }
+  if (groups.length > 0 && members.size < 2) return null;
+  return { rows, positions, entries, groupByOccurrence, groups };
+}
+
+/** The visual range counts occurrences and returns each actual entry only once. */
+export function similarPasswordRangeIds(
+  context: SimilarPasswordOccurrenceContext,
+  from: string,
+  to: string,
+): string[] | null {
+  const start = context.positions.get(from);
+  const end = context.positions.get(to);
+  if (start === undefined || end === undefined) return null;
+  const ids = new Set<string>();
+  for (let index = Math.min(start, end); index <= Math.max(start, end); index += 1) {
+    const row = context.rows[index];
+    if (row.kind === "entry") ids.add(row.entry.uuid);
+  }
+  return [...ids];
+}
+
+export function similarPasswordGroupIds(
+  context: SimilarPasswordOccurrenceContext,
+  occurrenceId: string,
+  entryId: string,
+): string[] | null {
+  if (context.entries.get(occurrenceId) !== entryId) return null;
+  const group = context.groupByOccurrence.get(occurrenceId);
+  return group === undefined ? null : [...context.groups[group]];
 }
