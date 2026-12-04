@@ -1,3 +1,5 @@
+详情/工具栏/语言偏好合批的有界验证已封存：1648组组合前端、1570组原生+ACL2、10个实际组件场景/41张通过图片；主线程复核312份证据无摘要或大小漂移。原失败保留，唯一旧构建未含最终own-menu修复，下一图标/编辑器/RPC完整组合构建覆盖。见 docs/DETAIL-TOOLBAR-LANGUAGE-VIEW-BATCH-VERIFICATION.md，正式TODO不扩大勾选。
+
 普通条目编辑器库内图标选择已开发：复用紧凑共享选择器与原69格，custom/builtin/default/untouched草稿最终一次保存；7组完整脚本/markup用例已准备，主题/语言/窄短窗口及原生合同随下一合批验证。见 docs/ENTRY-EDITOR-CUSTOM-ICONS.md，未关闭宽泛TODO。
 
 普通条目保存已有自定义图标合同已开发：customIcon UUID 与内置/默认图标互斥，原生同库目录预校验、一次候选事务/历史/发布，单条及批量创建失败回滚；浏览器预览保持回退和清除语义。5组原生与6组前端为准备数量，编辑器入口由布局代理补齐，下一批统一构建验证，完整图标条目不打勾。见 docs/ENTRY-INPUT-CUSTOM-ICON.md。
