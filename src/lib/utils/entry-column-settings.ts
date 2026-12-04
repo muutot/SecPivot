@@ -8,9 +8,15 @@ const MAX_LABEL_UNITS = 2 * 1024 * 1024;
 function copyState(value: unknown): EntryColumnState | null {
   if (!value || typeof value !== "object") return null;
   const column = value as Partial<EntryColumnState>;
-  if (typeof column.id !== "string" || !column.id || typeof column.visible !== "boolean" ||
-    typeof column.width !== "number" || !Number.isInteger(column.width) ||
-    !(column.id === "title" && column.width === 0 || column.width >= 30 && column.width <= 400)) return null;
+  if (
+    typeof column.id !== "string" ||
+    !column.id ||
+    typeof column.visible !== "boolean" ||
+    typeof column.width !== "number" ||
+    !Number.isInteger(column.width) ||
+    !((column.id === "title" && column.width === 0) || (column.width >= 30 && column.width <= 400))
+  )
+    return null;
   return { id: column.id, visible: column.visible, width: column.width };
 }
 
@@ -20,20 +26,32 @@ export function prepareEntryColumnChoices(
   builtins: readonly { id: string; label: string }[],
   customNames: readonly string[],
 ): EntryColumnChoice[] | null {
-  if (!Array.isArray(saved) || !Array.isArray(builtins) || !Array.isArray(customNames) ||
-    saved.length + builtins.length + customNames.length > MAX_COLUMNS * 3) return null;
+  if (
+    !Array.isArray(saved) ||
+    !Array.isArray(builtins) ||
+    !Array.isArray(customNames) ||
+    saved.length + builtins.length + customNames.length > MAX_COLUMNS * 3
+  )
+    return null;
   const labels = new Map<string, string>();
   for (const column of builtins) {
-    if (!column || typeof column.id !== "string" || !column.id ||
-      typeof column.label !== "string" || labels.has(column.id)) return null;
+    if (
+      !column ||
+      typeof column.id !== "string" ||
+      !column.id ||
+      typeof column.label !== "string" ||
+      labels.has(column.id)
+    )
+      return null;
     labels.set(column.id, column.label);
   }
   const choices: EntryColumnChoice[] = [];
   const seen = new Set<string>();
   let units = 0;
   const append = (column: EntryColumnState): boolean => {
-    const label = labels.get(column.id) ?? (column.id.startsWith("custom:")
-      ? column.id.slice("custom:".length) : column.id);
+    const label =
+      labels.get(column.id) ??
+      (column.id.startsWith("custom:") ? column.id.slice("custom:".length) : column.id);
     units += column.id.length + label.length;
     if (units > MAX_LABEL_UNITS || choices.length >= MAX_COLUMNS) return false;
     choices.push({ ...column, label });
@@ -45,8 +63,11 @@ export function prepareEntryColumnChoices(
     if (!column || seen.has(column.id) || !append(column)) return null;
   }
   for (const column of builtins) {
-    if (!seen.has(column.id) && !append({ id: column.id, visible: false,
-      width: column.id === "title" ? 0 : 140 })) return null;
+    if (
+      !seen.has(column.id) &&
+      !append({ id: column.id, visible: false, width: column.id === "title" ? 0 : 140 })
+    )
+      return null;
   }
   for (const name of customNames) {
     if (typeof name !== "string") return null;
@@ -61,8 +82,13 @@ export function copyEntryColumnChoiceResult(
   choices: readonly EntryColumnChoice[],
   value: unknown,
 ): EntryColumnState[] | null {
-  if (!Array.isArray(value) || value.length !== choices.length ||
-    value.length === 0 || value.length > MAX_COLUMNS) return null;
+  if (
+    !Array.isArray(value) ||
+    value.length !== choices.length ||
+    value.length === 0 ||
+    value.length > MAX_COLUMNS
+  )
+    return null;
   const ids = new Set(choices.map((column) => column.id));
   if (ids.size !== choices.length) return null;
   const result: EntryColumnState[] = [];
@@ -78,9 +104,15 @@ export function sameEntryColumnChoices(
   left: readonly EntryColumnState[],
   right: readonly EntryColumnState[],
 ): boolean {
-  return left.length === right.length && left.every((column, index) =>
-    column.id === right[index].id && column.visible === right[index].visible &&
-    column.width === right[index].width);
+  return (
+    left.length === right.length &&
+    left.every(
+      (column, index) =>
+        column.id === right[index].id &&
+        column.visible === right[index].visible &&
+        column.width === right[index].width,
+    )
+  );
 }
 
 export function entryColumnsMenuEnabled(items: readonly ContextMenuItem[], id: string): boolean {

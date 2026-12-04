@@ -499,29 +499,64 @@ pub struct EntryListSorting {
 
 impl Default for EntryListSorting {
     fn default() -> Self {
-        Self { column: "title".into(), direction: "asc".into(), database_order: false }
+        Self {
+            column: "title".into(),
+            direction: "asc".into(),
+            database_order: false,
+        }
     }
 }
 
 fn sortable_column_id(id: &str) -> bool {
-    id.encode_utf16().count() <= 2 * 1024 * 1024 &&
-        (id.starts_with("custom:") || matches!(id, "title" | "username" | "url" | "notes" | "tags" |
-            "created" | "modified" | "lastAccessTime" | "lastPasswordModTime" | "expires" |
-            "size" | "overrideUrl" | "uuid"))
+    id.encode_utf16().count() <= 2 * 1024 * 1024
+        && (id.starts_with("custom:")
+            || matches!(
+                id,
+                "title"
+                    | "username"
+                    | "url"
+                    | "notes"
+                    | "tags"
+                    | "created"
+                    | "modified"
+                    | "lastAccessTime"
+                    | "lastPasswordModTime"
+                    | "expires"
+                    | "size"
+                    | "overrideUrl"
+                    | "uuid"
+            ))
 }
 
 fn normalize_entry_list_sorting(mut value: EntryListSorting) -> EntryListSorting {
-    if !sortable_column_id(&value.column) { value.column = "title".into(); }
-    if !matches!(value.direction.as_str(), "asc" | "desc") { value.direction = "asc".into(); }
+    if !sortable_column_id(&value.column) {
+        value.column = "title".into();
+    }
+    if !matches!(value.direction.as_str(), "asc" | "desc") {
+        value.direction = "asc".into();
+    }
     value
 }
 
-fn deserialize_entry_list_sorting<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<EntryListSorting, D::Error> {
+fn deserialize_entry_list_sorting<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<EntryListSorting, D::Error> {
     let value = serde_json::Value::deserialize(deserializer)?;
     Ok(normalize_entry_list_sorting(EntryListSorting {
-        column: value.get("column").and_then(serde_json::Value::as_str).unwrap_or("title").into(),
-        direction: value.get("direction").and_then(serde_json::Value::as_str).unwrap_or("asc").into(),
-        database_order: value.get("databaseOrder").and_then(serde_json::Value::as_bool).unwrap_or(false),
+        column: value
+            .get("column")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("title")
+            .into(),
+        direction: value
+            .get("direction")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("asc")
+            .into(),
+        database_order: value
+            .get("databaseOrder")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
     }))
 }
 
@@ -2060,7 +2095,8 @@ fn normalize_generator_profiles(
 
 /// Apply the same range/default rules as the frontend normalizer.
 pub fn normalize_config(mut config: AppConfig) -> AppConfig {
-    config.general.entry_list_sorting = normalize_entry_list_sorting(config.general.entry_list_sorting);
+    config.general.entry_list_sorting =
+        normalize_entry_list_sorting(config.general.entry_list_sorting);
     config.integration.auto_type_inter_key_delay =
         config.integration.auto_type_inter_key_delay.max(-1);
     let grouping =

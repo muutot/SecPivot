@@ -989,7 +989,8 @@ export const en: Record<I18nKey, string> = {
   "colconfig.label": "Column config",
   "colconfig.hint": "Right-click a column header to toggle columns quickly",
   "colconfig.title": "Configure columns",
-  "colconfig.description": "Choose columns, their order and widths. Apply saves the complete layout.",
+  "colconfig.description":
+    "Choose columns, their order and widths. Apply saves the complete layout.",
   "colconfig.count": "Showing {shown} of {matched} matches · {total} columns",
   "colconfig.search": "Search column names or IDs",
   "colconfig.width": "Width (px)",
@@ -1002,7 +1003,8 @@ export const en: Record<I18nKey, string> = {
   "colconfig.pages": "Column page {page} of {pages}",
   "colconfig.pageRange": "{first}–{last} of {matched}",
   "colconfig.empty": "No matching columns",
-  "colconfig.unavailable": "This column catalog cannot be configured. Reduce its size or reopen the database.",
+  "colconfig.unavailable":
+    "This column catalog cannot be configured. Reduce its size or reopen the database.",
   "colconfig.invalidInput": "The column layout is invalid. Check every column before applying.",
   "remote.header": "Settings · Remote · {kind}",
   "remote.headerDesc": "Manage {kind} remote database profiles; each belongs to its protocol.",

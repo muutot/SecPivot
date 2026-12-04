@@ -16,14 +16,26 @@ export function prepareEntrySortMenu(
   direction: "asc" | "desc",
   enabled: boolean,
 ): EntrySortMenu | null {
-  if (!Array.isArray(columns) || columns.length > 8192 ||
-    typeof column !== "string" || (direction !== "asc" && direction !== "desc")) return null;
+  if (
+    !Array.isArray(columns) ||
+    columns.length > 8192 ||
+    typeof column !== "string" ||
+    (direction !== "asc" && direction !== "desc")
+  )
+    return null;
   const result: { id: string; label: string }[] = [];
   const ids = new Set<string>();
   let units = 0;
   for (const item of columns) {
-    if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) ||
-      typeof item.label !== "string" || (item.sortable !== undefined && typeof item.sortable !== "boolean")) return null;
+    if (
+      !item ||
+      typeof item.id !== "string" ||
+      !item.id ||
+      ids.has(item.id) ||
+      typeof item.label !== "string" ||
+      (item.sortable !== undefined && typeof item.sortable !== "boolean")
+    )
+      return null;
     ids.add(item.id);
     if (item.sortable === false) continue;
     units += item.id.length + item.label.length;
@@ -38,9 +50,13 @@ export function entrySortColumnAction(id: string): string {
 }
 
 /** Only unique enabled terminal leaves in the complete View/Sorting path authorize. */
-export function resolveEntrySortMenuAction(items: readonly ContextMenuItem[], id: string): EntrySortAction | null {
+export function resolveEntrySortMenuAction(
+  items: readonly ContextMenuItem[],
+  id: string,
+): EntrySortAction | null {
   const directions = new Map<string, "asc" | "desc">([
-    ["entry-sort-ascending", "asc"], ["entry-sort-descending", "desc"],
+    ["entry-sort-ascending", "asc"],
+    ["entry-sort-descending", "desc"],
   ]);
   const direction = directions.get(id);
   let column: string | null = null;
@@ -48,9 +64,12 @@ export function resolveEntrySortMenuAction(items: readonly ContextMenuItem[], id
     if (!id.startsWith(ENTRY_SORT_PREFIX)) return null;
     try {
       const parsed: unknown = JSON.parse(id.slice(ENTRY_SORT_PREFIX.length));
-      if (typeof parsed !== "string" || !parsed || entrySortColumnAction(parsed) !== id) return null;
+      if (typeof parsed !== "string" || !parsed || entrySortColumnAction(parsed) !== id)
+        return null;
       column = parsed;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
   const view = items.filter((item) => item.id === "view");
   if (view.length !== 1 || view[0].disabled) return null;

@@ -1844,11 +1844,16 @@
   }
 
   function currentEntrySortMenu(enabled: boolean) {
-    return prepareEntrySortMenu(columns.visibleCols.map((column) => ({
-      id: column.id,
-      label: columnLabel(settings.general.language, column.id, column.label),
-      sortable: column.sortable,
-    })), sortCol, sortDir, enabled);
+    return prepareEntrySortMenu(
+      columns.visibleCols.map((column) => ({
+        id: column.id,
+        label: columnLabel(settings.general.language, column.id, column.label),
+        sortable: column.sortable,
+      })),
+      sortCol,
+      sortDir,
+      enabled,
+    );
   }
 
   /** Right-click a table column header → column config menu. */
@@ -1860,7 +1865,9 @@
     catalog: EntryColumnChoice[];
   };
   let entryColumnsDisposed = false;
-  let columnMenu = $state.raw<EntryColumnsDraft | { kind?: "menu"; x: number; y: number } | null>(null);
+  let columnMenu = $state.raw<EntryColumnsDraft | { kind?: "menu"; x: number; y: number } | null>(
+    null,
+  );
   const columnMenuSections = $derived.by(() => {
     const sections: ColumnMenuSection[] = [
       {
@@ -1899,27 +1906,53 @@
     const root = currentVault?.root;
     if (!view || !source || !root || view.sessionId !== currentVaultSessionId) return null;
     const epoch = vault.getSessionEpoch(view.sessionId);
-    return { current: () => !entryColumnsDisposed && sessionView.isCurrent(view) &&
-      vault.getSessionEpoch(view.sessionId) === epoch && vault.get() === source &&
-      currentVault?.root === root && !busy && !$fileReloadApplying &&
-      !isFileReloadBlocked() && !isVaultClosePending() };
+    return {
+      current: () =>
+        !entryColumnsDisposed &&
+        sessionView.isCurrent(view) &&
+        vault.getSessionEpoch(view.sessionId) === epoch &&
+        vault.get() === source &&
+        currentVault?.root === root &&
+        !busy &&
+        !$fileReloadApplying &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending(),
+    };
   }
 
   function entryColumnsDraftCurrent(draft: EntryColumnsDraft): boolean {
-    return columnMenu === draft && draft.target.current() &&
-      sameEntryColumnChoices(settings.general.entryColumns, draft.baseline);
+    return (
+      columnMenu === draft &&
+      draft.target.current() &&
+      sameEntryColumnChoices(settings.general.entryColumns, draft.baseline)
+    );
   }
 
   function openEntryColumnsDialog(target: EntryColumnsTarget): void {
     if (!target.current() || isCommandSurfaceOpen()) return;
-    const baseline = settings.general.entryColumns.map(({ id, visible, width }) => ({ id, visible, width }));
-    const catalog = prepareEntryColumnChoices(baseline, BUILTIN_COLUMNS.map((column) => ({
-      id: column.id,
-      label: columnLabel(settings.general.language, column.id, column.label),
-    })), columns.customColumnNames);
-    if (!catalog) { flash(t(settings.general.language, "colconfig.unavailable"), "error"); return; }
-    if (!target.current() || !sameEntryColumnChoices(settings.general.entryColumns, baseline) ||
-      isCommandSurfaceOpen()) return;
+    const baseline = settings.general.entryColumns.map(({ id, visible, width }) => ({
+      id,
+      visible,
+      width,
+    }));
+    const catalog = prepareEntryColumnChoices(
+      baseline,
+      BUILTIN_COLUMNS.map((column) => ({
+        id: column.id,
+        label: columnLabel(settings.general.language, column.id, column.label),
+      })),
+      columns.customColumnNames,
+    );
+    if (!catalog) {
+      flash(t(settings.general.language, "colconfig.unavailable"), "error");
+      return;
+    }
+    if (
+      !target.current() ||
+      !sameEntryColumnChoices(settings.general.entryColumns, baseline) ||
+      isCommandSurfaceOpen()
+    )
+      return;
     columnMenu = { kind: "dialog", target, baseline, catalog };
   }
 
@@ -1930,10 +1963,14 @@
   function applyEntryColumnsDialog(draft: EntryColumnsDraft, value: unknown): void {
     if (!entryColumnsDraftCurrent(draft)) return;
     const result = copyEntryColumnChoiceResult(draft.catalog, value);
-    if (!result) { flash(t(settings.general.language, "colconfig.invalidInput"), "error"); return; }
+    if (!result) {
+      flash(t(settings.general.language, "colconfig.invalidInput"), "error");
+      return;
+    }
     if (!entryColumnsDraftCurrent(draft)) return;
     closeEntryColumnsDialog(draft);
-    if (!sameEntryColumnChoices(draft.catalog, result)) appSettings.updateGeneral("entryColumns", result);
+    if (!sameEntryColumnChoices(draft.catalog, result))
+      appSettings.updateGeneral("entryColumns", result);
   }
 
   $effect(() => {
@@ -5575,7 +5612,9 @@
         !isFileReloadBlocked() &&
         !isVaultClosePending(),
       canConfigureColumns: Boolean(toolbarMenu?.columnsTarget?.current()),
-      entrySortMenu: currentEntrySortMenu(!entryReportView && Boolean(toolbarMenu?.columnsTarget?.current())),
+      entrySortMenu: currentEntrySortMenu(
+        !entryReportView && Boolean(toolbarMenu?.columnsTarget?.current()),
+      ),
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
       databaseOrder: entryReportView ? false : databaseOrder,
@@ -6701,13 +6740,16 @@
       if (!columnsTarget?.current() || entryReportView || isCommandSurfaceOpen()) return;
       const model = currentEntrySortMenu(true);
       if (!model) return;
-      const action = resolveEntrySortMenuAction(buildToolbarMenuItems({
-        locale: settings.general.language,
-        detailVisible: layout.detailVisible,
-        entrySortMenu: model,
-        databaseOrder,
-        busy,
-      }), id);
+      const action = resolveEntrySortMenuAction(
+        buildToolbarMenuItems({
+          locale: settings.general.language,
+          detailVisible: layout.detailVisible,
+          entrySortMenu: model,
+          databaseOrder,
+          busy,
+        }),
+        id,
+      );
       if (!action || !columnsTarget.current() || entryReportView || isCommandSurfaceOpen()) return;
       if ("column" in action) {
         if (databaseOrder || sortCol !== action.column) {
@@ -6723,12 +6765,18 @@
     }
     if (id === "configure-columns") {
       if (!columnsTarget?.current() || isCommandSurfaceOpen()) return;
-      if (!entryColumnsMenuEnabled(buildToolbarMenuItems({
-        locale: settings.general.language,
-        detailVisible: layout.detailVisible,
-        canConfigureColumns: true,
-        busy,
-      }), id)) return;
+      if (
+        !entryColumnsMenuEnabled(
+          buildToolbarMenuItems({
+            locale: settings.general.language,
+            detailVisible: layout.detailVisible,
+            canConfigureColumns: true,
+            busy,
+          }),
+          id,
+        )
+      )
+        return;
       openEntryColumnsDialog(columnsTarget);
       return;
     }
@@ -7989,7 +8037,13 @@
       const menu = toolbarMenu;
       toolbarMenu = null;
       closeContextMenu("page");
-      handleToolbarMenuAction(id, menu?.orderTarget, menu?.locateTarget, menu?.expiryTarget, menu?.columnsTarget);
+      handleToolbarMenuAction(
+        id,
+        menu?.orderTarget,
+        menu?.locateTarget,
+        menu?.expiryTarget,
+        menu?.columnsTarget,
+      );
     }}
   />
 {/if}

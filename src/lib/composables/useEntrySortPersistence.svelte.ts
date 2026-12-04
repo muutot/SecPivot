@@ -14,14 +14,19 @@ export function useEntrySortPersistence(options: EntrySortPersistenceOptions): v
   let live = false;
   $effect(() => {
     live = true;
-    const unsubscribe = appSettings.subscribe((settings) => untrack(() => {
-      if (!live) return;
-      const next = normalizeEntryListSorting(settings.general.entryListSorting);
-      if (saved && sameEntryListSorting(saved, next)) return;
-      saved = next;
-      options.apply({ ...next });
-    }));
-    return () => { live = false; unsubscribe(); };
+    const unsubscribe = appSettings.subscribe((settings) =>
+      untrack(() => {
+        if (!live) return;
+        const next = normalizeEntryListSorting(settings.general.entryListSorting);
+        if (saved && sameEntryListSorting(saved, next)) return;
+        saved = next;
+        options.apply({ ...next });
+      }),
+    );
+    return () => {
+      live = false;
+      unsubscribe();
+    };
   });
   $effect(() => {
     const current = options.read();

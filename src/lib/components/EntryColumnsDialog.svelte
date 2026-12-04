@@ -32,7 +32,9 @@
   const page = $derived(columnPage(matches, pageIndex));
   const invalidColumns = $derived(draft.filter((column) => parseWidth(column) === null));
   const canApply = $derived(captured !== null && invalidColumns.length === 0 && !finished);
-  onDestroy(() => { alive = false; });
+  onDestroy(() => {
+    alive = false;
+  });
 
   function captureColumns(source: readonly Column[]): ColumnDraft[] | null {
     if (!Array.isArray(source)) return null;
@@ -41,12 +43,24 @@
     for (let index = 0; index < source.length; index += 1) {
       if (!(index in source)) return null;
       const column = source[index];
-      if (!column || typeof column.id !== "string" || column.id.length === 0
-        || ids.has(column.id) || typeof column.label !== "string"
-        || typeof column.visible !== "boolean" || typeof column.width !== "number"
-        || !Number.isFinite(column.width)) return null;
+      if (
+        !column ||
+        typeof column.id !== "string" ||
+        column.id.length === 0 ||
+        ids.has(column.id) ||
+        typeof column.label !== "string" ||
+        typeof column.visible !== "boolean" ||
+        typeof column.width !== "number" ||
+        !Number.isFinite(column.width)
+      )
+        return null;
       ids.add(column.id);
-      result.push({ id: column.id, label: column.label, visible: column.visible, widthText: String(column.width) });
+      result.push({
+        id: column.id,
+        label: column.label,
+        visible: column.visible,
+        widthText: String(column.width),
+      });
     }
     return result;
   }
@@ -60,8 +74,12 @@
 
   function filteredColumns(source: readonly ColumnDraft[], text: string): ColumnDraft[] {
     const needle = text.trim().toLowerCase();
-    return source.filter((column) => !needle || column.id.toLowerCase().includes(needle)
-      || column.label.toLowerCase().includes(needle));
+    return source.filter(
+      (column) =>
+        !needle ||
+        column.id.toLowerCase().includes(needle) ||
+        column.label.toLowerCase().includes(needle),
+    );
   }
 
   function columnPage(source: readonly ColumnDraft[], requested: number) {
@@ -69,7 +87,13 @@
     const index = Number.isSafeInteger(requested) ? Math.max(0, Math.min(requested, count - 1)) : 0;
     const start = index * PAGE_SIZE;
     const end = Math.min(source.length, start + PAGE_SIZE);
-    return { index, count, first: source.length ? start + 1 : 0, last: end, rows: source.slice(start, end) };
+    return {
+      index,
+      count,
+      first: source.length ? start + 1 : 0,
+      last: end,
+      rows: source.slice(start, end),
+    };
   }
 
   function movedColumns(source: ColumnDraft[], id: string, direction: -1 | 1): ColumnDraft[] {
@@ -87,7 +111,8 @@
     const result: { id: string; visible: boolean; width: number }[] = [];
     for (const column of source) {
       const width = parseWidth(column);
-      if (!column.id || ids.has(column.id) || typeof column.visible !== "boolean" || width === null) return null;
+      if (!column.id || ids.has(column.id) || typeof column.visible !== "boolean" || width === null)
+        return null;
       ids.add(column.id);
       result.push({ id: column.id, visible: column.visible, width });
     }
@@ -129,15 +154,23 @@
     void focusMovedColumn(id, direction, draft);
   }
 
-  async function focusMovedColumn(id: string, direction: -1 | 1, source: ColumnDraft[]): Promise<void> {
+  async function focusMovedColumn(
+    id: string,
+    direction: -1 | 1,
+    source: ColumnDraft[],
+  ): Promise<void> {
     const list = listRef;
     await tick();
     if (!alive || finished || draft !== source || listRef !== list || !list?.isConnected) return;
-    const row = Array.from(list.querySelectorAll<HTMLElement>("[data-column-id]"))
-      .find((element) => element.dataset.columnId === id);
+    const row = Array.from(list.querySelectorAll<HTMLElement>("[data-column-id]")).find(
+      (element) => element.dataset.columnId === id,
+    );
     if (!row) return;
-    let button = row.querySelector<HTMLButtonElement>(direction < 0 ? '[data-move="up"] button' : '[data-move="down"] button');
-    if (!button || button.disabled) button = row.querySelector<HTMLButtonElement>("button:not([disabled])");
+    let button = row.querySelector<HTMLButtonElement>(
+      direction < 0 ? '[data-move="up"] button' : '[data-move="down"] button',
+    );
+    if (!button || button.disabled)
+      button = row.querySelector<HTMLButtonElement>("button:not([disabled])");
     button?.focus({ preventScroll: true });
     const region = row.closest<HTMLElement>("[data-modal-scroll-region]");
     if (!region) return;
@@ -181,12 +214,19 @@
       oninput={(event) => updateSearch(event.currentTarget.value)}
     />
     <p class="settings-note" role="status">
-      {t(lang, "colconfig.count", { shown: page.rows.length, matched: matches.length, total: draft.length })}
+      {t(lang, "colconfig.count", {
+        shown: page.rows.length,
+        matched: matches.length,
+        total: draft.length,
+      })}
     </p>
     <p class="settings-note">{t(lang, "colconfig.widthHint")}</p>
     {#if captured === null || invalidColumns.length > 0}
       <p class="settings-note warn" role="status">
-        {t(lang, "colconfig.invalidWidth", { label: invalidColumns[0]?.label ?? "", count: invalidColumns.length || 1 })}
+        {t(lang, "colconfig.invalidWidth", {
+          label: invalidColumns[0]?.label ?? "",
+          count: invalidColumns.length || 1,
+        })}
       </p>
     {/if}
     <ul class="columns" bind:this={listRef}>
@@ -222,7 +262,10 @@
                 ariaLabel={`${column.label} · ${t(lang, "colconfig.moveUp")}`}
                 disabled={finished || index === 0}
                 onclick={() => moveColumn(column.id, -1)}
-              ><span class="up-icon" aria-hidden="true"><AppIcon name="chevron-down" size={12} /></span></Button>
+                ><span class="up-icon" aria-hidden="true"
+                  ><AppIcon name="chevron-down" size={12} /></span
+                ></Button
+              >
             </span>
             <span data-move="down">
               <Button
@@ -231,7 +274,8 @@
                 ariaLabel={`${column.label} · ${t(lang, "colconfig.moveDown")}`}
                 disabled={finished || index === draft.length - 1}
                 onclick={() => moveColumn(column.id, 1)}
-              ><AppIcon name="chevron-down" size={12} /></Button>
+                ><AppIcon name="chevron-down" size={12} /></Button
+              >
             </span>
           </div>
         </li>
@@ -241,12 +285,19 @@
   {/snippet}
   {#snippet actions()}
     {#if page.count > 1}
-      <nav class="pagination" aria-label={t(lang, "colconfig.pages", { page: page.index + 1, pages: page.count })}>
+      <nav
+        class="pagination"
+        aria-label={t(lang, "colconfig.pages", { page: page.index + 1, pages: page.count })}
+      >
         <Button disabled={finished || page.index === 0} onclick={() => changePage(-1)}>
           {t(lang, "colconfig.previousPage")}
         </Button>
         <span class="settings-note" role="status">
-          {t(lang, "colconfig.pageRange", { first: page.first, last: page.last, matched: matches.length })}
+          {t(lang, "colconfig.pageRange", {
+            first: page.first,
+            last: page.last,
+            matched: matches.length,
+          })}
         </span>
         <Button disabled={finished || page.index === page.count - 1} onclick={() => changePage(1)}>
           {t(lang, "colconfig.nextPage")}
@@ -254,7 +305,9 @@
       </nav>
     {/if}
     <Button disabled={finished} onclick={cancelDraft}>{t(lang, "common.cancel")}</Button>
-    <Button variant="primary" disabled={!canApply} onclick={applyDraft}>{t(lang, "common.apply")}</Button>
+    <Button variant="primary" disabled={!canApply} onclick={applyDraft}
+      >{t(lang, "common.apply")}</Button
+    >
   {/snippet}
 </ModalShell>
 

@@ -778,7 +778,10 @@ export function buildToolbarMenuItems({
               icon: !databaseOrder && entrySortMenu?.direction === direction ? "check" : "sliders",
               checked: !databaseOrder && entrySortMenu?.direction === direction,
               separatorBefore: direction === "asc",
-              disabled: busy || !entrySortMenu?.enabled || !entrySortMenu.columns.some((column) => column.id === entrySortMenu.column),
+              disabled:
+                busy ||
+                !entrySortMenu?.enabled ||
+                !entrySortMenu.columns.some((column) => column.id === entrySortMenu.column),
             })),
           ],
         },
