@@ -245,8 +245,9 @@ test("complete markup reuses shared modal controls and contains long metadata at
   assert.equal(navigation.length, 1, "Unique pagination navigation");
   const labels = navigation[0].attributes.filter((attribute) => attribute.type === "Attribute" && attribute.name === "aria-label");
   assert.equal(labels.length, 1, "Unique pagination label");
-  assert.equal(labels[0].value.length, 1, "Complete pagination label expression");
-  const expression = labels[0].value[0].expression;
+  const labelValues = Array.isArray(labels[0].value) ? labels[0].value : [labels[0].value];
+  assert.equal(labelValues.length, 1, "Complete pagination label expression");
+  const expression = labelValues[0]?.expression;
   assert.equal(expression?.type, "CallExpression");
   const labelSource = component.slice(expression.start, expression.end);
   for (const index of [0, 1, 2]) {
