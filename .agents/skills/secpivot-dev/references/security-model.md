@@ -2434,7 +2434,8 @@ metadata and unassociated binaries stay in a protected import-metadata entry.
 These byte/object ceilings do not establish a total heap or allocator-erasure
 guarantee. Source plain notes/ordinary usernames remain standard visible fields.
 The candidate-database transaction validates target/writability, publishes once
-and restores previous data/session metadata on snapshot error. Tiny synthetic
+and restores previous data/session metadata, including the pending file-reload
+candidate, on snapshot error. Successful import invalidates the old candidate. Tiny synthetic
 KDBX tests cover masking, binary/empty-file protection and exact rollback; there
 is now a Tauri command and guarded renderer picker as described below.
 

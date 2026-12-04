@@ -3344,7 +3344,9 @@ original admitted non-nil database lifetime and an open/writable existing target
 before cloning or publishing. The synchronous `import_1pux` adapter is test-only
 and captures the current lifetime before delegating to this complete body.
 Groups/items/binaries publish once with one dirty/revision advance. Final snapshot errors restore
-the previous database, dirty/revision/time and cache. It returns masked VaultState,
+the previous database, dirty/revision/time, cache and pending file-reload
+candidate. Successful publication still invalidates an older reload candidate.
+It returns masked VaultState,
 not import rows or binary bytes. Native synthetic tests cover save/reopen and
 failure rollback. The API is exposed through the native command below.
 

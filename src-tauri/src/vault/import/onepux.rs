@@ -500,6 +500,7 @@ impl VaultSession {
             self.revision,
             self.modified_at.clone(),
             self.cached_snapshot.take(),
+            self.pending_file_reload.take(),
         );
         self.mark_dirty();
         match self.snapshot_without_icons() {
@@ -511,6 +512,7 @@ impl VaultSession {
                     self.revision,
                     self.modified_at,
                     self.cached_snapshot,
+                    self.pending_file_reload,
                 ) = previous_meta;
                 Err(error)
             }
