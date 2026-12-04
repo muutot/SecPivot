@@ -9,6 +9,7 @@ use serde_json::json;
 
 include!("entry_batch_options_tests.rs");
 include!("custom_icon_batch_tests.rs");
+include!("entry_input_custom_icon_tests.rs");
 include!("group_property_batch_tests.rs");
 include!("group_autotype_batch_tests.rs");
 
@@ -99,6 +100,7 @@ fn input_from(session: &VaultSession, id: EntryId) -> EntryInput {
         } else {
             None
         },
+        custom_icon: None,
         icon: None,
         color: e.background_color.as_ref().map(ToString::to_string),
         tags: Some(e.tags.join(", ")),

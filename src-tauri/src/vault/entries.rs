@@ -8,7 +8,7 @@ use super::helpers::{
 use super::serialize::{
     add_attachment_payloads, apply_patch_fields, attachment_size, custom_data_entries,
     decode_attachments, delete_history_entry, entry_size, format_iso, history_cap,
-    sync_attachments, sync_custom_fields, trim_entry_history, trim_entry_history_by_size,
+    resolve_entry_icon_update, sync_attachments, sync_custom_fields, trim_entry_history, trim_entry_history_by_size,
     write_fields, AttachmentPayload,
 };
 use super::*;
@@ -400,17 +400,14 @@ impl VaultSession {
         // Decode all attachment payloads before touching the database so a
         // bad payload aborts the whole mutation (no half-applied entry).
         let payloads = decode_attachments(&input.attachments)?;
+        let db = self.require_db()?;
+        let group_id = resolve_group_id(db, &input.group_uuid)?;
+        let icon = resolve_entry_icon_update(db, input)?;
+        let mut candidate = db.clone();
         {
-            let db = self.require_db_mut()?;
-            let mut group = if input.group_uuid == ROOT_GROUP_UUID {
-                db.root_mut()
-            } else {
-                let group_id = parse_group_id(&input.group_uuid)?;
-                db.group_mut(group_id)
-                    .ok_or_else(|| "目标分组不存在".to_owned())?
-            };
+            let mut group = candidate.group_mut(group_id).ok_or("目标分组不存在")?;
             let mut entry = group.add_entry();
-            write_fields(&mut entry, input);
+            write_fields(&mut entry, input, icon)?;
             sync_custom_fields(&mut entry, &input.custom_fields);
             if let Some(links) = &links {
                 super::linked_fields::set(&mut entry, Some(links));
@@ -423,8 +420,7 @@ impl VaultSession {
             }
             sync_attachments(&mut entry, &input.attachments, &payloads);
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     /// Add many entries in one transaction. Every attachment payload is
@@ -466,33 +462,27 @@ impl VaultSession {
             .collect::<Result<_, _>>()?;
         // Validate every target group up-front so a bad group aborts the
         // whole batch before any entry is inserted (no partial import).
+        let db = self.require_db()?;
+        let targets: Vec<_> = inputs
+            .iter()
+            .map(|(input, _, _)| {
+                Ok((
+                    resolve_group_id(db, &input.group_uuid)?,
+                    resolve_entry_icon_update(db, input)?,
+                ))
+            })
+            .collect::<Result<_, String>>()?;
+        let mut candidate = db.clone();
         {
-            let db = self.require_db()?;
-            for (input, _, _) in inputs {
-                if input.group_uuid != ROOT_GROUP_UUID {
-                    let group_id = parse_group_id(&input.group_uuid)?;
-                    db.group(group_id)
-                        .ok_or_else(|| "目标分组不存在".to_owned())?;
-                }
-            }
-        }
-        {
-            let db = self.require_db_mut()?;
-            for ((((input, quality_check, favorite), payload), rules), links) in
-                inputs.iter().zip(&payloads).zip(&rules).zip(&links)
+            for (((((input, quality_check, favorite), payload), rules), links), (group_id, icon)) in
+                inputs.iter().zip(&payloads).zip(&rules).zip(&links).zip(&targets)
             {
-                let mut group = if input.group_uuid == ROOT_GROUP_UUID {
-                    db.root_mut()
-                } else {
-                    let group_id = parse_group_id(&input.group_uuid)?;
-                    db.group_mut(group_id)
-                        .ok_or_else(|| "目标分组不存在".to_owned())?
-                };
+                let mut group = candidate.group_mut(*group_id).ok_or("目标分组不存在")?;
                 let mut entry = group.add_entry();
                 if let Some(check) = quality_check {
                     entry.quality_check = *check;
                 }
-                write_fields(&mut entry, input);
+                write_fields(&mut entry, input, *icon)?;
                 sync_custom_fields(&mut entry, &input.custom_fields);
                 if let Some(links) = links {
                     super::linked_fields::set(&mut entry, Some(links));
@@ -512,20 +502,21 @@ impl VaultSession {
                 sync_attachments(&mut entry, &input.attachments, payload);
             }
         }
-        self.mark_dirty();
-        self.snapshot_without_icons()
+        self.publish_entry_candidate(candidate)
     }
 
     pub fn update_entry(&mut self, uuid: &str, input: &EntryInput) -> Result<VaultState, String> {
         let id = parse_entry_id(uuid)?;
         let target_group = resolve_group_id(self.require_db()?, &input.group_uuid)?;
+        let icon = resolve_entry_icon_update(self.require_db()?, input)?;
         // Decode attachment payloads up-front; a decode failure must not
         // leave a half-applied update (fields written, history snapshotted).
         let payloads = decode_attachments(&input.attachments)?;
         self.edit_full_entry(id, target_group, |entry| {
-            write_fields(entry, input);
+            write_fields(entry, input, icon)?;
             sync_custom_fields(entry, &input.custom_fields);
             sync_attachments(entry, &input.attachments, &payloads);
+            Ok(())
         })
     }
 
@@ -536,7 +527,7 @@ impl VaultSession {
         &mut self,
         id: EntryId,
         target_group: GroupId,
-        edit: impl FnOnce(&mut EntryMut<'_>),
+        edit: impl FnOnce(&mut EntryMut<'_>) -> Result<(), String>,
     ) -> Result<VaultState, String> {
         let db = self.require_db()?;
         let before = db.entry(id).ok_or("条目不存在")?;
@@ -549,7 +540,7 @@ impl VaultSession {
             {
                 let mut tracked = entry.track_changes();
                 let mut current = tracked.as_mut();
-                edit(&mut current);
+                edit(&mut current)?;
                 changed = full_entry_content_changed(&before, &current.as_ref());
                 if changed {
                     current.times.last_modification = Some(Times::now());

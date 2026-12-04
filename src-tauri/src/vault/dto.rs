@@ -533,6 +533,10 @@ pub struct EntryInput {
     /// content-only edits).
     #[serde(default, deserialize_with = "de_entry_icon")]
     pub icon: Option<Option<u32>>,
+    /// Existing database custom-icon UUID; mutually exclusive with `icon`.
+    /// Custom selection retains the independent built-in fallback.
+    #[serde(default)]
+    pub custom_icon: Option<String>,
     /// `#RRGGBB` background color; empty/absent clears it.
     #[serde(default)]
     pub color: Option<String>,

@@ -22,6 +22,7 @@ import {
   copyDuplicatePasswordFindReport,
 } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
+import { applyEntryInputIcon, resolveEntryInputIcon } from "$lib/utils/entry-input-icon";
 import {
   openNativeImportProgress,
   type NativeImportStatusPhase,
@@ -2119,6 +2120,7 @@ export const vault: VaultStore = {
       throw new Error("invalid foreground color");
     let uuid = "";
     const result = applyEdit((draft) => {
+      const iconUpdate = resolveEntryInputIcon(input, draft.customIcons);
       const group = findGroup(draft.root, input.groupUuid);
       if (!group) throw new Error("target group not found");
       let entry: VaultEntry;
@@ -2149,7 +2151,7 @@ export const vault: VaultStore = {
         pushEntry(group, entry);
       }
       uuid = entry.uuid;
-      const { icon, attachments, ...fields } = input;
+      const { icon, customIcon, attachments, ...fields } = input;
       Object.assign(entry, fields, {
         hasTotp: Boolean(input.totp),
         totp: input.totp || undefined,
@@ -2157,8 +2159,7 @@ export const vault: VaultStore = {
         modified: new Date().toISOString(),
         attachments: attachments?.map((a) => ({ name: a.name, size: a.data?.length ?? 0 })),
       });
-      if (icon === null) entry.icon = undefined;
-      else if (icon !== undefined) entry.icon = icon;
+      applyEntryInputIcon(entry, iconUpdate);
       if (autoType) entry.autoType = deepClone(autoType);
       if (flags?.overrideUrl !== undefined)
         entry.overrideUrl = flags.overrideUrl.trim() || undefined;
@@ -2196,9 +2197,10 @@ export const vault: VaultStore = {
       return invokeSessionState("add_entry", { input });
     }
     const result = applyEdit((draft) => {
+      const iconUpdate = resolveEntryInputIcon(input, draft.customIcons);
       const group = findGroup(draft.root, input.groupUuid);
       if (!group) throw new Error("target group not found");
-      pushEntry(group, {
+      const entry: VaultEntry = {
         uuid: newUuid(),
         groupUuid: input.groupUuid,
         title: input.title,
@@ -2214,7 +2216,9 @@ export const vault: VaultStore = {
         attachments: input.attachments?.map((a) => ({ name: a.name, size: a.data?.length ?? 0 })),
         created: new Date().toISOString(),
         modified: new Date().toISOString(),
-      });
+      };
+      applyEntryInputIcon(entry, iconUpdate);
+      pushEntry(group, entry);
     });
     state.set(applyBackendState(result));
     return result;
@@ -2357,9 +2361,10 @@ export const vault: VaultStore = {
     }
     const result = applyEdit((draft) => {
       for (const input of inputs) {
+        const iconUpdate = resolveEntryInputIcon(input, draft.customIcons);
         const group = findGroup(draft.root, input.groupUuid);
         if (!group) throw new Error("target group not found");
-        pushEntry(group, {
+        const entry: VaultEntry = {
           uuid: newUuid(),
           groupUuid: input.groupUuid,
           qualityCheck: input.qualityCheck ?? true,
@@ -2377,7 +2382,9 @@ export const vault: VaultStore = {
           attachments: input.attachments?.map((a) => ({ name: a.name, size: a.data?.length ?? 0 })),
           created: new Date().toISOString(),
           modified: new Date().toISOString(),
-        });
+        };
+        applyEntryInputIcon(entry, iconUpdate);
+        pushEntry(group, entry);
       }
     });
     state.set(applyBackendState(result));
@@ -2389,6 +2396,7 @@ export const vault: VaultStore = {
       return invokeSessionState("update_entry", { uuid, input });
     }
     const result = applyEdit((draft) => {
+      const iconUpdate = resolveEntryInputIcon(input, draft.customIcons);
       const groups = collectAllGroups(draft.root);
       for (const group of groups) {
         const entry = group.entries.find((e) => e.uuid === uuid);
@@ -2397,7 +2405,7 @@ export const vault: VaultStore = {
           // icon (custom favicons survive content-only edits), `null` clears
           // it. `Object.assign` would copy `icon: undefined` over the entry,
           // so the icon key is excluded from the merge and applied explicitly.
-          const { icon, tags, ...rest } = input;
+          const { icon, customIcon, tags, ...rest } = input;
           Object.assign(entry, rest, {
             groupUuid: input.groupUuid,
             hasTotp: Boolean(input.totp),
@@ -2408,8 +2416,7 @@ export const vault: VaultStore = {
             entry.tags = editableTagDisplay(tags);
             delete entry.tagNames;
           }
-          if (icon === null) entry.icon = undefined;
-          else if (icon !== undefined) entry.icon = icon;
+          applyEntryInputIcon(entry, iconUpdate);
           return;
         }
       }

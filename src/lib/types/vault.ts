@@ -596,6 +596,9 @@ export interface EntryInput {
    * and an absent value keeps the entry's current icon (custom favicons
    * survive content-only edits). */
   icon?: number | null;
+  /** Existing database custom-icon UUID; mutually exclusive with `icon`.
+   * Absent preserves the icon. Custom selection retains the built-in fallback. */
+  customIcon?: string;
   /** `#RRGGBB` background color; empty/absent clears it. */
   color?: string;
   /** Comma-separated tags; absent keeps the current tags, empty clears them. */

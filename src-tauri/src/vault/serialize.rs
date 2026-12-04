@@ -5,7 +5,7 @@
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use chrono::NaiveDateTime;
 use keepass::db::{
-    AttachmentRef, Color, CustomDataItem, CustomDataValue, Entry, EntryMut, EntryRef, GroupRef,
+    AttachmentRef, Color, CustomDataItem, CustomDataValue, CustomIconId, Entry, EntryMut, EntryRef, GroupRef,
     Icon, Meta, Value,
 };
 use keepass::Database;
@@ -625,7 +625,55 @@ pub(crate) fn now_iso() -> String {
     chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
-pub(crate) fn write_fields(entry: &mut EntryMut<'_>, input: &EntryInput) {
+/// A catalog-owned icon ID is resolved before any entry creation or mutation.
+#[derive(Clone, Copy)]
+pub(crate) enum EntryIconUpdate {
+    Keep,
+    Default,
+    BuiltIn(usize),
+    Custom(CustomIconId),
+}
+
+pub(crate) fn resolve_entry_icon_update(
+    db: &Database,
+    input: &EntryInput,
+) -> Result<EntryIconUpdate, String> {
+    if let Some(uuid) = &input.custom_icon {
+        if input.icon.is_some() {
+            return Err("图标来源重复；未修改任何内容".into());
+        }
+        if uuid.len() > 36 {
+            return Err("自定义图标无效；未修改任何内容".into());
+        }
+        let uuid = Uuid::parse_str(uuid).map_err(|_| "自定义图标无效；未修改任何内容")?;
+        let id = db
+            .iter_all_custom_icons()
+            .find(|icon| icon.id().uuid() == uuid)
+            .map(|icon| icon.id())
+            .ok_or("自定义图标不存在；未修改任何内容")?;
+        return Ok(EntryIconUpdate::Custom(id));
+    }
+    match input.icon {
+        None => Ok(EntryIconUpdate::Keep),
+        Some(None) => Ok(EntryIconUpdate::Default),
+        Some(Some(index)) if index <= 68 => Ok(EntryIconUpdate::BuiltIn(index as usize)),
+        Some(Some(_)) => Err("内置图标编号无效；未修改任何内容".into()),
+    }
+}
+
+pub(crate) fn write_fields(
+    entry: &mut EntryMut<'_>,
+    input: &EntryInput,
+    icon: EntryIconUpdate,
+) -> Result<(), String> {
+    match icon {
+        EntryIconUpdate::Keep => {},
+        EntryIconUpdate::Default => entry.set_icon_none(),
+        EntryIconUpdate::BuiltIn(index) => entry.set_icon_builtin(index),
+        EntryIconUpdate::Custom(id) => entry
+            .set_icon_custom(id)
+            .map_err(|_| "自定义图标不存在；未修改任何内容")?,
+    }
     entry.set(FIELD_TITLE, Value::unprotected(input.title.clone()));
     entry.set(FIELD_USERNAME, Value::unprotected(input.username.clone()));
     // The password is sensitive; protect it in memory.
@@ -652,14 +700,6 @@ pub(crate) fn write_fields(entry: &mut EntryMut<'_>, input: &EntryInput) {
             entry.times.expires = Some(false);
         }
     }
-    // Icon: a built-in index; `null` resets to the default icon, and an
-    // absent value keeps the current icon so custom favicon icons survive
-    // content-only edits (e.g. `update_entry` with unchanged icon).
-    match input.icon {
-        Some(Some(icon_id)) => entry.set_icon_builtin(icon_id as usize),
-        Some(None) => entry.set_icon_none(),
-        None => {}
-    }
     // Background color tags the entry row; the foreground color is a
     // separate KDBX attribute SecPivot does not manage, so it is preserved
     // (never cleared) when an entry created in another KeePass client is edited.
@@ -668,6 +708,7 @@ pub(crate) fn write_fields(entry: &mut EntryMut<'_>, input: &EntryInput) {
     if let Some(tags) = &input.tags {
         entry.tags = parse_tags(tags);
     }
+    Ok(())
 }
 
 /// Apply a partial batch-edit patch to an entry. Absent fields are skipped;

@@ -1,7 +1,7 @@
 //! One logical editor submission: validate, mutate a candidate, publish once.
 use super::helpers::{parse_entry_id, resolve_group_id};
 use super::serialize::{
-    decode_attachments, parse_color, sync_attachments, sync_custom_fields, write_fields,
+    decode_attachments, parse_color, resolve_entry_icon_update, sync_attachments, sync_custom_fields, write_fields,
     AttachmentPayload,
 };
 use super::*;
@@ -83,7 +83,6 @@ fn write_editor_fields(
     rules_change: Option<Option<&ValidatedWebsiteRules>>,
     links_change: Option<Option<&LinkedFieldSet>>,
 ) {
-    write_fields(entry, &request.input);
     sync_custom_fields(entry, &request.input.custom_fields);
     if let Some(links) = links_change {
         super::linked_fields::set(entry, links);
@@ -122,6 +121,7 @@ impl VaultSession {
         // degradation. Persistence continues to enforce its own writable gate.
         let db = self.require_db()?;
         let group_id = resolve_group_id(db, &request.input.group_uuid)?;
+        let icon = resolve_entry_icon_update(db, &request.input)?;
         let (id, existing_rules, existing_override, existing_autotype) = match &request.target {
             EntrySaveTarget::Create {} => (None, false, None, None),
             EntrySaveTarget::Edit { uuid } => {
@@ -203,6 +203,7 @@ impl VaultSession {
         let payloads = decode_attachments(&request.input.attachments)?;
         if let Some(id) = id {
             let state = self.edit_full_entry(id, group_id, |entry| {
+                write_fields(entry, &request.input, icon)?;
                 write_editor_fields(
                     entry,
                     request,
@@ -212,6 +213,7 @@ impl VaultSession {
                     changed.then_some(rules.as_ref()),
                     links_changed.then_some(links.as_ref()),
                 );
+                Ok(())
             })?;
             return Ok(EntrySaveResult {
                 uuid: id.to_string(),
@@ -222,6 +224,7 @@ impl VaultSession {
         let uuid = {
             let mut group = candidate.group_mut(group_id).ok_or("目标分组不存在")?;
             let mut entry = group.add_entry();
+            write_fields(&mut entry, &request.input, icon)?;
             write_editor_fields(
                 &mut entry,
                 request,
