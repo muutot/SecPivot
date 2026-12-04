@@ -16,11 +16,20 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 assert.equal(process.argv.length, 2);
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const module = read("src-tauri/src/commands/advanced_search.rs");
-assert.equal((module.match(/#\[tauri::command\]/g) || []).length, 3);
+assert.equal((module.match(/#\[tauri::command\]/g) || []).length, 4);
 const body = module.replaceAll("#[tauri::command]\n", "").replaceAll("tauri::", "crate::tauri::");
 let fixture = read("tests/fixtures/native-advanced-search.rs");
 assert.equal(fixture.split("// PRODUCTION_ADVANCED_SEARCH_MODULE").length, 2);
 fixture = fixture.replace("// PRODUCTION_ADVANCED_SEARCH_MODULE", body);
+const expiryModule = read("src-tauri/src/vault/expiry_find.rs");
+const expiryStart = expiryModule.indexOf("#[derive(Clone, Copy, serde::Deserialize)]");
+const expiryEnd = expiryModule.indexOf("impl VaultSession {");
+assert(expiryStart > 0 && expiryEnd > expiryStart, "complete actual expiry enum and window");
+const expiryBody =
+  "use chrono::{DateTime, Datelike, Duration as DateDuration, Local, Months, NaiveDateTime, TimeZone, Utc};\n" +
+  expiryModule.slice(expiryStart, expiryEnd);
+assert.equal(fixture.split("// PRODUCTION_EXPIRY_WINDOW_MODULE").length, 2);
+fixture = fixture.replace("// PRODUCTION_EXPIRY_WINDOW_MODULE", expiryBody);
 const lock = read("src-tauri/Cargo.lock");
 const version = (name) => {
   const match = new RegExp(
@@ -36,7 +45,7 @@ try {
   copyFileSync(join(root, "src-tauri/Cargo.lock"), join(workspace, "Cargo.lock"));
   writeFileSync(
     join(workspace, "Cargo.toml"),
-    `[package]\nname = "secpivot-native-advanced-search-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[dependencies]\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`,
+    `[package]\nname = "secpivot-native-advanced-search-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[dependencies]\nchrono = { version = "=${version("chrono")}" }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
   const result = spawnSync(
     "cargo",

@@ -125,6 +125,8 @@ mod master_key_force_once_tests;
 pub(crate) use self::master_key_expiry::validate_expiry_rule;
 pub use self::master_key_expiry::MasterKeyExpiryOffer;
 mod expiry_find;
+#[cfg(test)]
+mod expiry_find_tests;
 pub(crate) use expiry_find::{ExpiryFindRange, ExpiryFindWindow};
 mod password_find_values;
 mod password_find_rows;

@@ -41,6 +41,10 @@ mod config {
 }
 mod vault {
     use super::*;
+    mod expiry_window {
+        // PRODUCTION_EXPIRY_WINDOW_MODULE
+    }
+    pub(crate) use expiry_window::{ExpiryFindRange, ExpiryFindWindow};
     static VALIDATION: Mutex<Option<Arc<Observation>>> = Mutex::new(None);
     pub(crate) fn observe_validation(observation: Arc<Observation>) {
         *VALIDATION.lock().unwrap() = Some(observation);
@@ -123,6 +127,17 @@ mod vault {
         }
         pub(crate) fn entry_menu_origin_matches(&self, origin: Origin) -> bool {
             origin.0 == self.lifetime && origin.1 == self.revision
+        }
+        pub(crate) fn find_expiry_entries(
+            &self,
+            window: &ExpiryFindWindow,
+            revision: u64,
+            cancelled: &impl Fn() -> bool,
+        ) -> Result<NativeAdvancedSearchResult, String> {
+            // The command executes the actual fallible clock/window implementation;
+            // domain metadata behavior belongs to the real VaultSession lib tests.
+            let _ = window;
+            self.native_advanced_search(&config::AdvancedSearchQuery, revision, cancelled)
         }
         pub(crate) fn native_advanced_search(
             &self,
@@ -238,6 +253,20 @@ mod command {
                 app,
                 tauri::WebviewWindow("main"),
                 config::AdvancedSearchQuery,
+                "synthetic-session".into(),
+                7,
+                id,
+            )
+            .await
+        }
+        async fn run_expiry(
+            app: tauri::AppHandle,
+            id: String,
+        ) -> Result<vault::NativeAdvancedSearchResult, String> {
+            find_expiry_entries(
+                app,
+                tauri::WebviewWindow("main"),
+                vault::ExpiryFindRange::Future,
                 "synthetic-session".into(),
                 7,
                 id,
@@ -634,6 +663,297 @@ mod command {
             );
             assert!(!observation.cancelled.load(Ordering::Acquire));
             assert!(app.search.current.lock().unwrap().is_none());
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn expiry_busy_stale_and_closing_refusals_never_enter_domain_worker() {
+            let (app, observation, _) = fixture(Outcome::Success);
+            let guard = app.session.lock().unwrap();
+            assert_eq!(
+                run_expiry(app.clone(), uuid::Uuid::new_v4().to_string())
+                    .await
+                    .unwrap_err(),
+                "ADVANCED_SEARCH_BUSY"
+            );
+            drop(guard);
+            app.session.lock().unwrap().revision = 8;
+            assert_eq!(
+                run_expiry(app.clone(), uuid::Uuid::new_v4().to_string())
+                    .await
+                    .unwrap_err(),
+                "ADVANCED_SEARCH_STALE"
+            );
+            app.session.lock().unwrap().revision = 7;
+            app.vaults.closing.store(true, Ordering::Release);
+            assert_eq!(
+                run_expiry(app.clone(), uuid::Uuid::new_v4().to_string())
+                    .await
+                    .unwrap_err(),
+                "ADVANCED_SEARCH_STALE"
+            );
+            app.vaults.closing.store(false, Ordering::Release);
+            app.vaults.switch("other");
+            assert_eq!(
+                run_expiry(app.clone(), uuid::Uuid::new_v4().to_string())
+                    .await
+                    .unwrap_err(),
+                "ADVANCED_SEARCH_STALE"
+            );
+            assert_eq!(observation.calls.load(Ordering::SeqCst), 0);
+            assert!(app.search.current.lock().unwrap().is_none());
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn expiry_abort_and_explicit_cancel_invalidate_running_worker_and_postmatch_publication(
+        ) {
+            for abort in [false, true] {
+                let (app, observation, release) = fixture(Outcome::Success);
+                let id = uuid::Uuid::new_v4().to_string();
+                let caller = tokio::spawn(run_expiry(app.clone(), id.clone()));
+                tokio::time::timeout(Duration::from_secs(3), observation.started.notified())
+                    .await
+                    .unwrap();
+                if abort {
+                    caller.abort();
+                    assert!(caller.await.unwrap_err().is_cancelled());
+                    release.send(()).unwrap();
+                } else {
+                    cancel_advanced_search(tauri::WebviewWindow("main"), app.state(), id).unwrap();
+                    release.send(()).unwrap();
+                    assert_eq!(
+                        caller.await.unwrap().unwrap_err(),
+                        "ADVANCED_SEARCH_CANCELLED"
+                    );
+                }
+                wait(|| observation.completed.load(Ordering::Acquire)).await;
+                assert!(observation.cancelled.load(Ordering::Acquire));
+                assert!(app.search.current.lock().unwrap().is_none());
+            }
+        }
+        #[test]
+        fn expiry_queued_worker_captures_revision_lifetime_active_end_and_busy_state() {
+            for change in ["revision", "lifetime", "away-back", "busy", "abort"] {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(1)
+                    .max_blocking_threads(1)
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                runtime.block_on(async {
+                    let (started, ready) = tokio::sync::oneshot::channel();
+                    let (release_blocker, blocked) = mpsc::channel();
+                    let blocker = tokio::task::spawn_blocking(move || {
+                        started.send(()).unwrap();
+                        blocked.recv_timeout(Duration::from_secs(3)).unwrap();
+                    });
+                    ready.await.unwrap();
+                    let (app, observation, _) = fixture(Outcome::Success);
+                    let caller =
+                        tokio::spawn(run_expiry(app.clone(), uuid::Uuid::new_v4().to_string()));
+                    wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                    // A queued worker owns AppHandle only after the complete command
+                    // has captured origin/watch and submitted spawn_blocking.
+                    let mut held = None;
+                    match change {
+                        "revision" => app.session.lock().unwrap().revision += 1,
+                        "lifetime" => app.session.lock().unwrap().lifetime += 1,
+                        "away-back" => {
+                            app.vaults.switch("other");
+                            app.vaults.switch("synthetic-session");
+                        }
+                        "busy" => held = Some(app.session.lock().unwrap()),
+                        "abort" => {}
+                        _ => unreachable!(),
+                    }
+                    if change == "abort" {
+                        caller.abort();
+                        assert!(caller.await.unwrap_err().is_cancelled());
+                        release_blocker.send(()).unwrap();
+                        wait(|| Arc::strong_count(&app.vaults) == 1).await;
+                    } else {
+                        release_blocker.send(()).unwrap();
+                        let expected = match change {
+                            "away-back" => "ADVANCED_SEARCH_CANCELLED",
+                            "busy" => "ADVANCED_SEARCH_BUSY",
+                            _ => "ADVANCED_SEARCH_STALE",
+                        };
+                        assert_eq!(caller.await.unwrap().unwrap_err(), expected, "{change}");
+                    }
+                    drop(held);
+                    blocker.await.unwrap();
+                    assert_eq!(observation.calls.load(Ordering::SeqCst), 0, "{change}");
+                    assert!(app.search.current.lock().unwrap().is_none());
+                });
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn expiry_safe_domain_errors_and_worker_panic_release_actual_caller_owner() {
+            for (outcome, expected) in [
+                (
+                    Outcome::Refused("QUICK_FIND_LIMIT"),
+                    "ADVANCED_SEARCH_LIMIT",
+                ),
+                (
+                    Outcome::Refused("QUICK_FIND_CANCELLED"),
+                    "ADVANCED_SEARCH_CANCELLED",
+                ),
+                (
+                    Outcome::Refused("QUICK_FIND_REGEX_INVALID"),
+                    "ADVANCED_SEARCH_REGEX_INVALID",
+                ),
+                (
+                    Outcome::Refused("ADVANCED_SEARCH_STALE"),
+                    "ADVANCED_SEARCH_STALE",
+                ),
+                (
+                    Outcome::Refused("synthetic opaque failure"),
+                    "ADVANCED_SEARCH_UNAVAILABLE",
+                ),
+                (Outcome::Panic, "ADVANCED_SEARCH_UNAVAILABLE"),
+            ] {
+                let (app, observation, release) = fixture(outcome);
+                let caller =
+                    tokio::spawn(run_expiry(app.clone(), uuid::Uuid::new_v4().to_string()));
+                tokio::time::timeout(Duration::from_secs(3), observation.started.notified())
+                    .await
+                    .unwrap();
+                release.send(()).unwrap();
+                assert_eq!(caller.await.unwrap().unwrap_err(), expected);
+                assert!(app.search.current.lock().unwrap().is_none());
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn expiry_successful_command_returns_only_ids_and_releases_owner() {
+            let (app, observation, release) = fixture(Outcome::Success);
+            let caller = tokio::spawn(run_expiry(app.clone(), uuid::Uuid::new_v4().to_string()));
+            tokio::time::timeout(Duration::from_secs(3), observation.started.notified())
+                .await
+                .unwrap();
+            release.send(()).unwrap();
+            assert_eq!(
+                caller.await.unwrap().unwrap(),
+                vault::NativeAdvancedSearchResult {
+                    revision: 7,
+                    entry_ids: vec!["synthetic-id".into()]
+                }
+            );
+            assert!(!observation.cancelled.load(Ordering::Acquire));
+            assert!(app.search.current.lock().unwrap().is_none());
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn expiry_all_nine_clock_queries_and_uuid_main_admission_preserve_owner() {
+            for range in [
+                vault::ExpiryFindRange::Expired,
+                vault::ExpiryFindRange::Day1,
+                vault::ExpiryFindRange::Day2,
+                vault::ExpiryFindRange::Day3,
+                vault::ExpiryFindRange::Week1,
+                vault::ExpiryFindRange::Week2,
+                vault::ExpiryFindRange::Month1,
+                vault::ExpiryFindRange::Month2,
+                vault::ExpiryFindRange::Future,
+            ] {
+                let (app, observation, release) = fixture(Outcome::Success);
+                release.send(()).unwrap();
+                let result = find_expiry_entries(
+                    app.clone(),
+                    tauri::WebviewWindow("main"),
+                    range,
+                    "synthetic-session".into(),
+                    7,
+                    uuid::Uuid::new_v4().to_string(),
+                )
+                .await
+                .unwrap();
+                assert_eq!(result.revision, 7);
+                assert_eq!(result.entry_ids, vec!["synthetic-id"]);
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                assert!(app.search.current.lock().unwrap().is_none());
+            }
+            let (app, observation, _) = fixture(Outcome::Success);
+            let permit = app.search.begin(uuid::Uuid::new_v4()).unwrap();
+            for id in [
+                "invalid".to_string(),
+                uuid::Uuid::nil().to_string(),
+                uuid::Uuid::from_u128(1).to_string(),
+            ] {
+                assert_eq!(
+                    run_expiry(app.clone(), id).await.unwrap_err(),
+                    "ADVANCED_SEARCH_INVALID_REQUEST"
+                );
+                assert!(!permit.cancelled.load(Ordering::Acquire));
+            }
+            assert_eq!(
+                find_expiry_entries(
+                    app.clone(),
+                    tauri::WebviewWindow("overlay"),
+                    vault::ExpiryFindRange::Future,
+                    "synthetic-session".into(),
+                    7,
+                    uuid::Uuid::new_v4().to_string()
+                )
+                .await
+                .unwrap_err(),
+                "ADVANCED_SEARCH_MAIN_ONLY"
+            );
+            assert!(!permit.cancelled.load(Ordering::Acquire));
+            assert_eq!(observation.calls.load(Ordering::Acquire), 0);
+        }
+        #[test]
+        fn expiry_advanced_cross_replacement_uses_same_actual_caller_permit() {
+            for first_expiry in [false, true] {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(1)
+                    .max_blocking_threads(1)
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                runtime.block_on(async {
+                    let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+                    let (block_tx, block_rx) = mpsc::channel();
+                    let block = tokio::task::spawn_blocking(move || {
+                        ready_tx.send(()).unwrap();
+                        block_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                    });
+                    ready_rx.await.unwrap();
+                    let (app, observation, release) = fixture(Outcome::Success);
+                    let first_id = uuid::Uuid::new_v4().to_string();
+                    let first_app = app.clone();
+                    let first = tokio::spawn(async move {
+                        if first_expiry {
+                            run_expiry(first_app, first_id).await
+                        } else {
+                            run(first_app, first_id).await
+                        }
+                    });
+                    wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                    let old = app.search.current.lock().unwrap().as_ref().unwrap().clone();
+                    app.vaults.watched.store(false, Ordering::Release);
+                    let second_app = app.clone();
+                    let second = tokio::spawn(async move {
+                        let id = uuid::Uuid::new_v4().to_string();
+                        if first_expiry {
+                            run(second_app, id).await
+                        } else {
+                            run_expiry(second_app, id).await
+                        }
+                    });
+                    wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                    assert!(old.1.load(Ordering::Acquire));
+                    block_tx.send(()).unwrap();
+                    block.await.unwrap();
+                    assert_eq!(
+                        first.await.unwrap().unwrap_err(),
+                        "ADVANCED_SEARCH_CANCELLED"
+                    );
+                    observation.started.notified().await;
+                    release.send(()).unwrap();
+                    assert_eq!(
+                        second.await.unwrap().unwrap().entry_ids,
+                        vec!["synthetic-id"]
+                    );
+                    assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                    assert!(app.search.current.lock().unwrap().is_none());
+                });
+            }
         }
     }
 }
