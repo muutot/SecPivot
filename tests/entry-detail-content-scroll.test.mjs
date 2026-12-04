@@ -186,13 +186,120 @@ function notesFixture() {
   return { api, context, state, writes, timers, cleared, notices, opened };
 }
 
+const currentDetailComponent = component;
+const historyIconProp = "customIcons={$vault?.customIcons}";
+const historyIconPropLine = `        ${historyIconProp}\n`;
+const historyDialogMarkup = [
+  "<HistoryVersionDialog",
+  "        {entry}",
+  "        version={viewingVersion}",
+  "        sessionId={historySessionId}",
+  `        ${historyIconProp}`,
+  "        onclose={() => (viewingVersion = null)}",
+  "      />",
+].join("\n");
+
+function restoreFrozenDetailMarkup(componentText, componentTree) {
+  const styleStart = componentText.indexOf("<style>");
+  assert.ok(styleStart > 0, "Complete current detail before its stylesheet");
+  const dialogs = findNodes(
+    componentTree.fragment,
+    (node) => node.type === "Component" && node.name === "HistoryVersionDialog",
+  );
+  assert.equal(dialogs.length, 1, "One actual history-version dialog");
+  const dialog = dialogs[0];
+  const props = dialog.attributes.filter((value) => value.name === "customIcons");
+  assert.equal(props.length, 1, "One explicit current history custom-icon prop");
+  const prop = props[0];
+  assert.equal(prop.type, "Attribute");
+  const values = Array.isArray(prop.value) ? prop.value : [prop.value];
+  assert.equal(values.length, 1, "One complete custom-icon expression tag");
+  assert.equal(values[0]?.type, "ExpressionTag");
+  const value = values[0].expression;
+  assert.ok(
+    value && Number.isInteger(value.start) && Number.isInteger(value.end),
+    "Complete current history custom-icon expression offsets",
+  );
+  assert.equal(componentText.slice(value.start, value.end), "$vault?.customIcons");
+  assert.ok(
+    Number.isInteger(prop.start) && Number.isInteger(prop.end),
+    "Complete current history custom-icon prop offsets",
+  );
+  assert.ok(value.start > prop.start && value.end < prop.end);
+  assert.ok(Number.isInteger(dialog.start) && Number.isInteger(dialog.end));
+  assert.equal(componentText.slice(prop.start, prop.end), historyIconProp);
+  assert.equal(
+    componentText.slice(dialog.start, dialog.end),
+    historyDialogMarkup,
+    "Only the exact approved history-dialog prop seam can be removed",
+  );
+  const start = prop.start - 8;
+  const end = prop.end + 1;
+  assert.ok(start >= dialog.start && end <= dialog.end && dialog.end < styleStart);
+  assert.equal(componentText.slice(start, end), historyIconPropLine);
+  assert.equal(
+    componentText.split(historyIconPropLine).length,
+    2,
+    "Unique exact seam line",
+  );
+  return componentText.slice(0, start) + componentText.slice(end);
+}
+
 test("scroll repair preserves the entire frozen production script and markup", () => {
+  const component = restoreFrozenDetailMarkup(currentDetailComponent, tree);
   const styleStart = component.indexOf("<style>");
   assert.ok(styleStart > 0);
   assert.equal(
     createHash("sha256").update(component.slice(0, styleStart)).digest("hex"),
     "2b046e49da2a52bae47972dab0913ed7ae52d84a501ceb3364ef3d936dc88762",
     "Exact pre-style bytes from formatter d8f26bf2; no field/notes/session callback changes",
+  );
+});
+
+test("the current history icon prop has one exact seam and refuses unknown or malformed replacements", () => {
+  const restored = restoreFrozenDetailMarkup(component, tree);
+  const propStart = component.indexOf(historyIconPropLine);
+  assert.equal(
+    restored,
+    component.slice(0, propStart) + component.slice(propStart + historyIconPropLine.length),
+  );
+  for (const replacement of [
+    "",
+    `${historyIconPropLine}${historyIconPropLine}`,
+    "        customIcons={customIcons}\n",
+    "        customIcons={$vault.customIcons}\n",
+    "        customIcons=\"customIcons\"\n",
+    "        {customIcons}\n",
+    "        {...customIcons}\n",
+    "       customIcons={$vault?.customIcons}\n",
+    `${historyIconPropLine}        unknown={true}\n`,
+  ]) {
+    const candidate = component.replace(historyIconPropLine, replacement);
+    assert.notEqual(candidate, component);
+    assert.throws(() =>
+      restoreFrozenDetailMarkup(candidate, parse(candidate, { modern: true })),
+    );
+  }
+  const duplicateDialog = component.replace(
+    historyDialogMarkup,
+    `${historyDialogMarkup}\n      ${historyDialogMarkup}`,
+  );
+  assert.notEqual(duplicateDialog, component);
+  assert.throws(() =>
+    restoreFrozenDetailMarkup(duplicateDialog, parse(duplicateDialog, { modern: true })),
+  );
+  const changedNotes = component.replace("let notesSaveVersion = 0;", "let notesSaveVersion = 1;");
+  assert.notEqual(changedNotes, component);
+  const changedRestored = restoreFrozenDetailMarkup(
+    changedNotes,
+    parse(changedNotes, { modern: true }),
+  );
+  assert.notEqual(
+    createHash("sha256")
+      .update(changedRestored.slice(0, changedRestored.indexOf("<style>")))
+      .digest("hex"),
+    "2b046e49da2a52bae47972dab0913ed7ae52d84a501ceb3364ef3d936dc88762",
+    "The approved prop seam cannot hide changes to the complete notes script",
   );
 });
 
