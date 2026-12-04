@@ -206,7 +206,10 @@ test("cross-page movement keeps the tall row's focused control fully visible", a
   assert.deepEqual(f.focused, [{ name: "preferred", preventScroll: true }]);
   assert.equal(f.region.scrollTop, 8138);
   assertControlVisible(f, 90, 120);
-  assert.ok(f.rowRect().top < 82, "Tall rows may extend outside the body while focus stays visible");
+  assert.ok(
+    f.rowRect().top < 82,
+    "Tall rows may extend outside the body while focus stays visible",
+  );
 });
 
 test("tall rows reveal controls above, below and inside padded bounds", async () => {
