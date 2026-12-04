@@ -91,9 +91,11 @@ const code = ts.transpileModule([...functions, `({${names.join(",")}})`].join("\
 }).outputText;
 
 const toolbarMenuDeclarations = ast.statements.filter(
-  (node) => ts.isVariableStatement(node) &&
-    node.declarationList.declarations.some((decl) =>
-      ts.isIdentifier(decl.name) && decl.name.text === "toolbarMenuItems"),
+  (node) =>
+    ts.isVariableStatement(node) &&
+    node.declarationList.declarations.some(
+      (decl) => ts.isIdentifier(decl.name) && decl.name.text === "toolbarMenuItems",
+    ),
 );
 assert.equal(toolbarMenuDeclarations.length, 1, "One complete actual toolbar menu declaration");
 const toolbarMenuDeclaration = toolbarMenuDeclarations[0].declarationList.declarations.find(
@@ -580,7 +582,11 @@ test("an older preference target refuses a replacement or foreign toolbar menu",
   f.context.toolbarMenu = replacement;
   assert.equal(f.admitted(), true);
   f.context.epoch += 1;
-  assert.equal(replacement.detailTarget.current(), false, "Own-menu exemption preserves epoch admission");
+  assert.equal(
+    replacement.detailTarget.current(),
+    false,
+    "Own-menu exemption preserves epoch admission",
+  );
   assert.equal(f.admitted(), false);
   f.run(target);
   await appSettings.flush(true);

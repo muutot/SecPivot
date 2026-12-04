@@ -65,10 +65,14 @@ if (files.length < MIN_TEST_FILES) {
 console.log(`test:frontend: running ${files.length} test files`);
 // cwd already anchors every file; avoid repeating the absolute workspace path
 // for each argument and exceeding Windows' process command-line limit.
-const result = spawnSync(process.execPath, ["--test", ...files.map((file) => relative(ROOT, file))], {
-  cwd: ROOT,
-  stdio: "inherit",
-});
+const result = spawnSync(
+  process.execPath,
+  ["--test", ...files.map((file) => relative(ROOT, file))],
+  {
+    cwd: ROOT,
+    stdio: "inherit",
+  },
+);
 if (result.error) {
   console.error(
     `test:frontend: cannot start node --test: ${result.error.code ?? result.error.name}: ` +

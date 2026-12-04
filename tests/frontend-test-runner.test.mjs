@@ -85,7 +85,10 @@ function runRunner(paths, options = {}) {
   return { status, calls, logs, errors, root, execPath, pathApi };
 }
 
-const twenty = Array.from({ length: 20 }, (_, index) => `case${String(index).padStart(3, "0")}.test.mjs`);
+const twenty = Array.from(
+  { length: 20 },
+  (_, index) => `case${String(index).padStart(3, "0")}.test.mjs`,
+);
 
 test("217 explicit files keep their exact set under a long Windows workspace", () => {
   const paths = Array.from(
