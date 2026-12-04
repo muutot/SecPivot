@@ -189,6 +189,8 @@ function fixture() {
     selectedGroup: "Group",
     expiryView: null,
     entryReportView: null,
+    similarPasswordOccurrences: null,
+    entryMenuOccurrenceGeneration: 0,
     entryFilterOwner: {},
     entryReorderContext: null,
     revealGroupUuid: null,
@@ -324,6 +326,13 @@ function fixture() {
   c.window = { confirm: () => true };
   c.busyOperations = { begin: () => 1, isCurrent: () => true };
   runInNewContext(code, c);
+  let reportCurrentEnabled = true;
+  Object.defineProperty(c, "entryReportViewCurrent", {
+    get: () => reportCurrentEnabled && c.exports.entryReportViewCurrent(),
+    set: (current) => {
+      reportCurrentEnabled = !!current;
+    },
+  });
   return {
     c,
     root,
