@@ -2108,7 +2108,10 @@ verification remains missing. `vault/import/onepux_archive.rs` provides a
 native-only bounded version-3 ZIP reader with an opaque `OnePuxArchive`;
 `onepux_archive_tests.rs` uses tiny independent Python stored/deflate/ZIP64
 fixtures. `vault/import/onepux.rs` prepares a native protected plan and owns
-`VaultSession::import_1pux` candidate-database publication/rollback;
+`VaultSession::import_1pux_for_lifetime` guarded candidate publication/rollback,
+including the pending file-reload candidate on failure. The command captures
+native lifetime before I/O and owns one try-acquired blocking parser permit;
+`import_1pux` is a synchronous test-only adapter into the same complete body;
 `onepux_tests.rs` verifies account/vault identity, source archives, exact binary
 binding, masking, typed-string secret getter usability and synthetic KDBX reopen.
 Compound/multi-key source values remain protected JSON. `commands/import.rs` exposes the
