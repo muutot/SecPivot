@@ -730,3 +730,10 @@ refuse. Original18 groups/85 assertion lines and Observation worker remain;
 seven report groups are preparation, not accepted executions. Sole verifier
 owns frozen287–307 formatting/acceptance and later seven-command acceptance;
 see docs/NATIVE-ADVANCED-SEARCH-COMMAND-FIXTURE-REPAIR.md. No TODO is closed.
+
+Legacy expiry-effect selector continuation binds the complete actual arrow
+block to its direct owner=expiryView declaration in addition to cancellation.
+The newer report effect is distinct; all14 original groups/59 assertion lines
+and the original unique-effect gate remain. Sole verifier preserves first
+2!==1 RED and runs only this affected fixture. See
+docs/ENTRY-BATCH-274-286-EXPIRY-EFFECT-SELECTOR-REPAIR.md; no production/TODO change.

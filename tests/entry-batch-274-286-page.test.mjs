@@ -73,7 +73,18 @@ const effects = ast.statements
     (n) =>
       ts.isCallExpression(n) &&
       n.expression.getText(ast) === "$effect" &&
-      n.arguments[0].getText(ast).includes("vault.cancelAdvancedSearch(owner.requestId)"),
+      n.arguments[0].getText(ast).includes("vault.cancelAdvancedSearch(owner.requestId)") &&
+      ts.isArrowFunction(n.arguments[0]) &&
+      ts.isBlock(n.arguments[0].body) &&
+      n.arguments[0].body.statements.some(
+        (statement) =>
+          ts.isVariableStatement(statement) &&
+          statement.declarationList.declarations.some(
+            (declaration) =>
+              declaration.name.getText(ast) === "owner" &&
+              declaration.initializer?.getText(ast) === "expiryView",
+          ),
+      ),
   );
 assert.equal(effects.length, 1, "complete expiry cleanup effect");
 const attrTree = parse(full, { modern: true });
