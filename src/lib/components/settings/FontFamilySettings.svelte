@@ -72,12 +72,7 @@
 
 <div class="setting-row">
   <span class="settings-label">{label}</span>
-  <Select
-    value={family}
-    ariaLabel={ariaLabel ?? label}
-    {options}
-    onchange={chooseFamily}
-  />
+  <Select value={family} ariaLabel={ariaLabel ?? label} {options} onchange={chooseFamily} />
 </div>
 {#if family === "custom"}
   <label class="settings-label" for={inputId}>{t(lang, "settings.fontFamilyName")}</label>
@@ -88,7 +83,7 @@
     maxlength={128}
     spellcheck={false}
     autocomplete="off"
-    invalid={invalid}
+    {invalid}
     ariaLabel={`${ariaLabel ?? label}: ${t(lang, "settings.fontFamilyName")}`}
     oninput={inputFamily}
   />

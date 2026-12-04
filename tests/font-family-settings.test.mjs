@@ -29,7 +29,7 @@ let script = scripts[0][1].replace(
 assert.equal(script.split("$appSettings.general.language").length, 2);
 script = script.replace("$appSettings.general.language", "globalThis.fixtureLanguage");
 assert.equal(script.split("const inputId = $props.id();").length, 2);
-script = script.replace('const inputId = $props.id();', 'const inputId = "fixture-font-name";');
+script = script.replace("const inputId = $props.id();", 'const inputId = "fixture-font-name";');
 script +=
   "\nexport const read = () => ({family, customFamily, draft, touched, valid, invalid});" +
   "\nexport const props = (next) => {family = next.family; customFamily = next.customFamily;};" +

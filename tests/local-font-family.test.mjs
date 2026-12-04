@@ -24,9 +24,22 @@ test("local names preserve Unicode and the UTF-16 boundary with matching blank s
     assert.equal(isLocalFontFamilyName(input), expected !== "");
   }
   for (const input of [
-    undefined, null, true, 12, [], {}, "x".repeat(129), "😀".repeat(65),
-    "Font\nName", "Font\tName", "Font\u0000Name", "Font\u0085Name",
-    "Font\u2028Name", "Font\u2029Name", "Font\ud800Name", "Font\udfffName",
+    undefined,
+    null,
+    true,
+    12,
+    [],
+    {},
+    "x".repeat(129),
+    "😀".repeat(65),
+    "Font\nName",
+    "Font\tName",
+    "Font\u0000Name",
+    "Font\u0085Name",
+    "Font\u2028Name",
+    "Font\u2029Name",
+    "Font\ud800Name",
+    "Font\udfffName",
   ]) {
     assert.equal(normalizeLocalFontFamily(input), undefined);
     assert.equal(isLocalFontFamilyName(input), false);
@@ -41,7 +54,10 @@ test("CSS receives one quoted local name even when the name resembles CSS syntax
     ["A\\B", '"A\\\\B", system-ui, sans-serif'],
     ["A, serif", '"A, serif", system-ui, sans-serif'],
     ["serif; color:red", '"serif; color:red", system-ui, sans-serif'],
-    ["url(https://invalid.example/font)", '"url(https://invalid.example/font)", system-ui, sans-serif'],
+    [
+      "url(https://invalid.example/font)",
+      '"url(https://invalid.example/font)", system-ui, sans-serif',
+    ],
     ["思源宋体", '"思源宋体", system-ui, sans-serif'],
   ]) {
     assert.equal(localFontFamilyCss(name), expected);
@@ -53,28 +69,62 @@ test("CSS receives one quoted local name even when the name resembles CSS syntax
 });
 
 test("independent font normalizers retain valid names and clear or reject malformed updates", () => {
-  const fallback = { ...DEFAULT_DISPLAY_FONT, enabled: true, family: "custom", customFamily: "Consolas", size: 18 };
+  const fallback = {
+    ...DEFAULT_DISPLAY_FONT,
+    enabled: true,
+    family: "custom",
+    customFamily: "Consolas",
+    size: 18,
+  };
   const value = normalizeDisplayFont({ customFamily: "  思源宋体  " }, fallback);
   assert.deepEqual(value, { ...fallback, customFamily: "思源宋体" });
   assert.notStrictEqual(value, fallback);
   for (const invalid of [null, 12, [], {}, "x".repeat(129), "bad\nname"])
-    assert.equal(normalizeDisplayFont({ customFamily: invalid }, fallback).customFamily, "Consolas");
+    assert.equal(
+      normalizeDisplayFont({ customFamily: invalid }, fallback).customFamily,
+      "Consolas",
+    );
   assert.equal(normalizeDisplayFont({ customFamily: "" }, fallback).customFamily, "");
   assert.equal(normalizeDisplayFont({ family: "mono" }, fallback).customFamily, "Consolas");
-  assert.deepEqual(normalizeDisplayFont(null, { ...fallback, customFamily: "bad\nname" }), { ...fallback, customFamily: "" });
-  const attachment = normalizeDataEditorFont({ family: "custom", customFamily: "Arial", size: 32, bold: true, italic: false });
-  assert.deepEqual(attachment, { family: "custom", customFamily: "Arial", size: 32, sizeUnit: "px", bold: true, italic: false });
+  assert.deepEqual(normalizeDisplayFont(null, { ...fallback, customFamily: "bad\nname" }), {
+    ...fallback,
+    customFamily: "",
+  });
+  const attachment = normalizeDataEditorFont({
+    family: "custom",
+    customFamily: "Arial",
+    size: 32,
+    bold: true,
+    italic: false,
+  });
+  assert.deepEqual(attachment, {
+    family: "custom",
+    customFamily: "Arial",
+    size: 32,
+    sizeUnit: "px",
+    bold: true,
+    italic: false,
+  });
   assert.equal(normalizeDisplayFont(attachment).size, 0);
   assert.equal(normalizeDataEditorFont({}, { ...attachment, family: "unknown" }).family, "default");
 });
 
 test("actual display application switches local names and removes disabled or blank overrides", () => {
   const properties = new Map();
-  const root = { dataset: {}, style: {
-    setProperty: (key, value) => properties.set(key, value),
-    removeProperty: (key) => properties.delete(key),
-  } };
-  const standard = { ...DEFAULT_DISPLAY_FONT, enabled: true, family: "custom", customFamily: "Segoe UI", size: 18 };
+  const root = {
+    dataset: {},
+    style: {
+      setProperty: (key, value) => properties.set(key, value),
+      removeProperty: (key) => properties.delete(key),
+    },
+  };
+  const standard = {
+    ...DEFAULT_DISPLAY_FONT,
+    enabled: true,
+    family: "custom",
+    customFamily: "Segoe UI",
+    size: 18,
+  };
   const password = { ...standard, customFamily: "Consolas", size: 0, bold: true };
   assert.equal(applyDisplayFonts(root, standard, password, 14), 18);
   assert.equal(properties.get("--font-standard"), '"Segoe UI", system-ui, sans-serif');
@@ -84,7 +134,13 @@ test("actual display application switches local names and removes disabled or bl
   assert(!properties.has("--font-standard"));
   assert.equal(properties.get("--font-password"), "var(--font-mono)");
   applyDisplayFonts(root, { ...standard, enabled: false }, { ...password, enabled: false }, 16);
-  for (const key of ["--font-standard", "--font-password", "--font-password-size", "--font-password-weight", "--font-password-style"])
+  for (const key of [
+    "--font-standard",
+    "--font-password",
+    "--font-password-size",
+    "--font-password-weight",
+    "--font-password-style",
+  ])
     assert(!properties.has(key));
   assert.equal(root.dataset.passwordFont, "false");
   assert.equal(root.style.fontWeight, "");

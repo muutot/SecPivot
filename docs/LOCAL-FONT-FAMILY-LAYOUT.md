@@ -46,14 +46,14 @@ helper or claim actual component lifecycle or rendered-layout acceptance.
 The sole verifier should exercise the assembled component after Root's type,
 normalizer, CSS-family, persistence and locale integration:
 
-| Scene | Expected observation |
-| --- | --- |
-| Default/mono/sans/serif | Existing attachment and enabled standard/password behavior and default labels remain. |
-| Custom draft and Apply | Typing does not save; a valid trimmed name saves once and updates only the chosen font. Empty and invalid names remain unapplied with appropriate feedback. |
-| Draft lifetime | Size/bold/italic changes retain the draft; family switches, explicit Reset, settings close/reopen and standard/password kind replacement discard it. Old callbacks cannot publish. |
-| Both attachment entries | Settings and standalone attachment-font dialog share the same saved fields; attachment bytes remain unchanged. |
-| Compact windows and locales | At 320px and short heights, English/Chinese name, help, warning, Apply and reset controls remain reachable with existing scrolling and keyboard focus. |
-| Themes and fallback | Dark/light/custom retain control contrast; installed names render locally and missing names use Root's system fallback without network requests. |
+| Scene                       | Expected observation                                                                                                                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default/mono/sans/serif     | Existing attachment and enabled standard/password behavior and default labels remain.                                                                                              |
+| Custom draft and Apply      | Typing does not save; a valid trimmed name saves once and updates only the chosen font. Empty and invalid names remain unapplied with appropriate feedback.                        |
+| Draft lifetime              | Size/bold/italic changes retain the draft; family switches, explicit Reset, settings close/reopen and standard/password kind replacement discard it. Old callbacks cannot publish. |
+| Both attachment entries     | Settings and standalone attachment-font dialog share the same saved fields; attachment bytes remain unchanged.                                                                     |
+| Compact windows and locales | At 320px and short heights, English/Chinese name, help, warning, Apply and reset controls remain reachable with existing scrolling and keyboard focus.                             |
+| Themes and fallback         | Dark/light/custom retain control contrast; installed names render locally and missing names use Root's system fallback without network requests.                                   |
 
 This independent worktree starts at Main
 `b4dbdccf0d1a5510d74e89ac8dec6383077fd659`. Source/Git review and

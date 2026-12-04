@@ -9,13 +9,20 @@ use super::RECENT_FILES_MAX;
 /// Same UTF-16 limit, control rejection and whitespace trim as the renderer.
 fn normalize_local_font_family(source: &str) -> String {
     if source.encode_utf16().count() > 128
-        || source.chars().any(|c| matches!(c as u32, 0..=0x1f | 0x7f..=0x9f | 0x2028 | 0x2029))
+        || source
+            .chars()
+            .any(|c| matches!(c as u32, 0..=0x1f | 0x7f..=0x9f | 0x2028 | 0x2029))
     {
         return String::new();
     }
-    source.trim_matches(|c: char| {
-        matches!(c as u32, 0x20 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x202f | 0x205f | 0x3000 | 0xfeff)
-    }).to_owned()
+    source
+        .trim_matches(|c: char| {
+            matches!(
+                c as u32,
+                0x20 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x202f | 0x205f | 0x3000 | 0xfeff
+            )
+        })
+        .to_owned()
 }
 
 fn normalize_font_size(size: &mut f64, unit: &mut String, max_pixels: f64) {
@@ -2182,7 +2189,10 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         &mut config.general.standard_font,
         &mut config.general.password_font,
     ] {
-        if !matches!(font.family.as_str(), "default" | "mono" | "sans" | "serif" | "custom") {
+        if !matches!(
+            font.family.as_str(),
+            "default" | "mono" | "sans" | "serif" | "custom"
+        ) {
             font.family = "default".into();
         }
         font.custom_family = normalize_local_font_family(&font.custom_family);

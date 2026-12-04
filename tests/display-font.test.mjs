@@ -48,8 +48,24 @@ const { DEFAULT_APP_SETTINGS, appSettings, normalizeSettings } =
 const { applySettingsToDocument } = await import("../src/lib/services/settings-bootstrap.ts");
 const stores = [appSettings];
 after(() => stores.forEach((store) => store.destroy()));
-const standard = { enabled: true, family: "serif", customFamily: "", size: 18, sizeUnit: "px", bold: true, italic: true };
-const password = { enabled: true, family: "sans", customFamily: "", size: 20, sizeUnit: "px", bold: false, italic: false };
+const standard = {
+  enabled: true,
+  family: "serif",
+  customFamily: "",
+  size: 18,
+  sizeUnit: "px",
+  bold: true,
+  italic: true,
+};
+const password = {
+  enabled: true,
+  family: "sans",
+  customFamily: "",
+  size: 20,
+  sizeUnit: "px",
+  bold: false,
+  italic: false,
+};
 const fakeRoot = () => {
   const properties = new Map();
   return {
@@ -252,7 +268,14 @@ test("actual settings persistence and document bootstrap retain three independen
   const stop = appSettings.subscribe(() => applySettingsToDocument());
   const localStandard = { ...standard, family: "custom", customFamily: "Segoe UI" };
   const localPassword = { ...password, family: "custom", customFamily: "Consolas" };
-  const attachment = { family: "custom", customFamily: "思源宋体", size: 32, sizeUnit: "px", bold: false, italic: true };
+  const attachment = {
+    family: "custom",
+    customFamily: "思源宋体",
+    size: 32,
+    sizeUnit: "px",
+    bold: false,
+    italic: true,
+  };
   appSettings.updateGeneral("standardFont", localStandard);
   appSettings.updateGeneral("passwordFont", localPassword);
   appSettings.updateGeneral("dataEditorFont", attachment);
