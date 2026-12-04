@@ -385,6 +385,7 @@ export const en: Record<I18nKey, string> = {
   "menu.exportXml": "Export KeePass XML",
   "menu.exportEmergency": "Export HTML emergency sheet",
   "menu.hideDetail": "Hide detail pane",
+  "menu.changeLanguage": "Change language",
   "menu.showToolbar": "Show toolbar",
   "settings.showToolbarDesc": "Keep search and window controls visible; use More for toolbar actions.",
   "menu.showDetail": "Show detail pane",

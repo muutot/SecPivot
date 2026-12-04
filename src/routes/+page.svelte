@@ -125,6 +125,7 @@
   import { useEntrySortPersistence } from "$lib/composables/useEntrySortPersistence.svelte";
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
   import { detailVisibilityMenuAction } from "$lib/utils/detail-visibility-menu";
+  import { viewLanguageMenuAction } from "$lib/utils/view-language-menu";
   import { toolbarVisibilityMenuAction, collapsedToolbarMenuAction } from "$lib/utils/toolbar-visibility-menu";
   import { prepareEntrySortMenu, resolveEntrySortMenuAction } from "$lib/utils/entry-sort-menu";
   import {
@@ -1890,6 +1891,21 @@
     }));
     return () => { live = false; unsubscribe(); };
   });
+  type ViewLanguageTarget = { current: () => boolean };
+  let languagePreferenceOwner = $state.raw<object>({});
+  let observedLanguagePreference = settings.general.language;
+  $effect(() => {
+    let live = true;
+    const unsubscribe = appSettings.subscribe((value) => untrack(() => {
+      if (!live) return;
+      const next = value.general.language;
+      if (next !== observedLanguagePreference) {
+        observedLanguagePreference = next;
+        languagePreferenceOwner = {};
+      }
+    }));
+    return () => { live = false; unsubscribe(); };
+  });
   type EntryColumnsDraft = {
     kind: "dialog";
     target: EntryColumnsTarget;
@@ -1976,6 +1992,15 @@
     const preference = settings.general.showToolbar ?? true;
     return { current: () => source.current() && toolbarPreferenceOwner === owner &&
       (settings.general.showToolbar ?? true) === preference && !isCommandSurfaceOpen() };
+  }
+
+  function captureViewLanguageTarget(): ViewLanguageTarget | null {
+    const source = captureEntryColumnsTarget();
+    if (!source || !source.current() || isCommandSurfaceOpen()) return null;
+    const owner = languagePreferenceOwner;
+    const preference = settings.general.language;
+    return { current: () => source.current() && languagePreferenceOwner === owner &&
+      settings.general.language === preference && !isCommandSurfaceOpen() };
   }
 
   function openEntryColumnsDialog(target: EntryColumnsTarget): void {
@@ -5361,6 +5386,7 @@
     columnsTarget: EntryColumnsTarget | null;
     detailTarget: EntryDetailVisibilityTarget | null;
     toolbarTarget: ToolbarVisibilityTarget | null;
+    languageTarget: ViewLanguageTarget | null;
   } | null>(null);
 
   function openEntryMenu(
@@ -5488,6 +5514,7 @@
       columnsTarget: captureEntryColumnsTarget(),
       detailTarget: captureEntryDetailVisibilityTarget(),
       toolbarTarget: captureToolbarVisibilityTarget(),
+      languageTarget: captureViewLanguageTarget(),
       orderTarget:
         view && root
           ? {
@@ -5662,6 +5689,7 @@
       canSaveEntryChanges: Boolean(toolbarMenu?.toolbarTarget?.current()) &&
         canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
       canSetDetailVisibility: Boolean(toolbarMenu?.detailTarget?.current()),
+      canChangeLanguage: Boolean(toolbarMenu?.languageTarget?.current()),
       canChangeDetailPosition:
         Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       alwaysOnTop: settings.general.alwaysOnTop,
@@ -6798,7 +6826,20 @@
     columnsTarget?: EntryColumnsTarget | null,
     detailTarget?: EntryDetailVisibilityTarget | null,
     toolbarTarget?: ToolbarVisibilityTarget | null,
+    languageTarget?: ViewLanguageTarget | null,
   ): void {
+    if (id === "view-language-zh-CN" || id === "view-language-en") {
+      if (!languageTarget?.current()) return;
+      const next = viewLanguageMenuAction(buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        canChangeLanguage: true,
+        busy,
+      }), id, settings.general.language);
+      if (next === null || !languageTarget.current()) return;
+      appSettings.updateGeneral("language", next);
+      return;
+    }
     if (id === "toggle-toolbar" || id === "toolbar-new-entry" || id === "toolbar-save") {
       if (!toolbarTarget?.current()) return;
       const items = buildToolbarMenuItems({
@@ -8141,6 +8182,7 @@
         menu?.columnsTarget,
         menu?.detailTarget,
         menu?.toolbarTarget,
+        menu?.languageTarget,
       );
     }}
   />

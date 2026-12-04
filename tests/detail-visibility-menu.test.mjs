@@ -43,6 +43,7 @@ const topIds = [
   "settings",
 ];
 const viewIds = [
+  "change-language",
   "toggle-always-on-top",
   "configure-columns",
   "entry-sorting",

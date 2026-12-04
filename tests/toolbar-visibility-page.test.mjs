@@ -117,7 +117,7 @@ async function fixture(t, initial = true, selected = true) {
   const view = { sessionId: "synthetic-detail-menu", generation: 1 };
   const context = {
     ...helpers, buildToolbarMenuItems, appSettings, layout, canSaveDatabase,
-    detailPreferenceOwner: {}, captureEntryDetailVisibilityTarget: () => null,
+    detailPreferenceOwner: {}, captureEntryDetailVisibilityTarget: () => null, captureViewLanguageTarget: () => null,
     created: 0, saved: 0,
     currentVault: source, currentVaultSessionId: view.sessionId,
     activeSource: source, activeView: view, epoch: 1,

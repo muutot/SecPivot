@@ -350,6 +350,7 @@ export const zhCN = {
   "menu.exportXml": "导出 KeePass XML",
   "menu.exportEmergency": "导出 HTML 应急表",
   "menu.hideDetail": "隐藏详情面板",
+  "menu.changeLanguage": "切换语言",
   "menu.showToolbar": "显示工具栏",
   "settings.showToolbarDesc": "收起操作按钮后保留搜索和窗口控制，可从更多菜单使用工具栏操作。",
   "menu.showDetail": "显示详情面板",

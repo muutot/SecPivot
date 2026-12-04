@@ -123,7 +123,7 @@ async function fixture(t, initial = true, selected = true) {
     entryMenuOccurrenceGeneration: 0, toolbarMenu: null, entryMenu: null, blankMenu: null,
     entryReportView: null, databaseOrder: false,
     captureEntryParentNavigation: () => null, captureExpiryFindTarget: () => null,
-    captureToolbarVisibilityTarget: () => null,
+    captureToolbarVisibilityTarget: () => null, captureViewLanguageTarget: () => null,
     openContextMenu: () => {}, closeContextMenu: () => {},
   };
   Object.defineProperty(context, "settings", { get: () => store.get(appSettings) });
