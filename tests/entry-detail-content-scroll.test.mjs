@@ -237,11 +237,7 @@ function restoreFrozenDetailMarkup(componentText, componentTree) {
   const end = prop.end + 1;
   assert.ok(start >= dialog.start && end <= dialog.end && dialog.end < styleStart);
   assert.equal(componentText.slice(start, end), historyIconPropLine);
-  assert.equal(
-    componentText.split(historyIconPropLine).length,
-    2,
-    "Unique exact seam line",
-  );
+  assert.equal(componentText.split(historyIconPropLine).length, 2, "Unique exact seam line");
   return componentText.slice(0, start) + componentText.slice(end);
 }
 
@@ -268,7 +264,7 @@ test("the current history icon prop has one exact seam and refuses unknown or ma
     `${historyIconPropLine}${historyIconPropLine}`,
     "        customIcons={customIcons}\n",
     "        customIcons={$vault.customIcons}\n",
-    "        customIcons=\"customIcons\"\n",
+    '        customIcons="customIcons"\n',
     "        {customIcons}\n",
     "        {...customIcons}\n",
     "       customIcons={$vault?.customIcons}\n",
@@ -276,9 +272,7 @@ test("the current history icon prop has one exact seam and refuses unknown or ma
   ]) {
     const candidate = component.replace(historyIconPropLine, replacement);
     assert.notEqual(candidate, component);
-    assert.throws(() =>
-      restoreFrozenDetailMarkup(candidate, parse(candidate, { modern: true })),
-    );
+    assert.throws(() => restoreFrozenDetailMarkup(candidate, parse(candidate, { modern: true })));
   }
   const duplicateDialog = component.replace(
     historyDialogMarkup,
