@@ -8,16 +8,79 @@ use zeroize::Zeroizing;
 
 const MAX_GROUPS: usize = 100_000;
 const MAX_VALUE: usize = 64 * 1024;
+const MAX_ENVIRONMENT_KEYS: usize = 128;
+
+pub(super) fn same_environment_key(left: &str, right: &str) -> bool {
+    if cfg!(target_os = "windows") { left.eq_ignore_ascii_case(right) }
+    else { left == right }
+}
+
+// Keys can themselves be password text. Keep both the key and an optional
+// native value in private zeroizing allocations for this finder only.
+struct EnvironmentValue {
+    key: Zeroizing<String>,
+    value: Option<Zeroizing<String>>,
+}
 
 pub(super) struct PasswordFindValues<'path> {
     database_path: &'path str,
     time: Option<SequenceTime>,
     paths: SequencePaths,
+    environment: Vec<EnvironmentValue>,
 }
 
 impl<'path> PasswordFindValues<'path> {
     pub(super) fn new(database_path: &'path str) -> Self {
-        Self { database_path, time: None, paths: SequencePaths::default() }
+        Self { database_path, time: None, paths: SequencePaths::default(), environment: Vec::new() }
+    }
+
+    pub(super) fn environment(
+        &mut self,
+        key: &str,
+        budget: &mut Budget<'_>,
+    ) -> Result<Option<Zeroizing<String>>, String> {
+        budget.step(key.len())?;
+        // Reject invalid names before entering the native API. Unknown or
+        // invalid percent pairs stay literal; no environment is enumerated.
+        if key.is_empty() || key.contains(['=', '\0']) {
+            return Ok(None);
+        }
+        if key.len() > MAX_VALUE {
+            return Err("QUICK_FIND_LIMIT".into());
+        }
+        for cached in &self.environment {
+            budget.step(cached.key.len())?;
+            if same_environment_key(&cached.key, key) {
+                return Ok(cached.value.as_ref().map(|value| Zeroizing::new(value.as_str().to_owned())));
+            }
+        }
+        if self.environment.len() >= MAX_ENVIRONMENT_KEYS {
+            return Err("QUICK_FIND_LIMIT".into());
+        }
+        let value = if let Some(value) = std::env::var_os(key) {
+            match value.into_string() {
+                Ok(value) => {
+                    let value = Zeroizing::new(value);
+                    budget.step(value.len())?;
+                    if value.len() > MAX_VALUE {
+                        return Err("QUICK_FIND_LIMIT".into());
+                    }
+                    Some(value)
+                }
+                Err(value) => {
+                    // Reclaim the original native allocation on UTF-8 refusal.
+                    // Lossy conversion could make two distinct passwords equal.
+                    let _value = Zeroizing::new(value.into_encoded_bytes());
+                    return Err("QUICK_FIND_UNAVAILABLE".into());
+                }
+            }
+        } else {
+            None
+        };
+        budget.step(0)?;
+        let result = value.as_ref().map(|value| Zeroizing::new(value.as_str().to_owned()));
+        self.environment.push(EnvironmentValue { key: Zeroizing::new(key.to_owned()), value });
+        Ok(result)
     }
 
     pub(super) fn resolve(

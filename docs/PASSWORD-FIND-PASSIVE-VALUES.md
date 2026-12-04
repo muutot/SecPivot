@@ -63,3 +63,38 @@ state. Native clock/path/platform/recursive/cancellation and exact lexical
 comparison evidence is pending in the sole verifier's later combined287+ batch.
 Full selected-group/environment/text/clipboard/plugin/NonActive and official
 quality-estimator parity remain open; no TODO is checked.
+
+## Environment values (development301)
+
+Report-only expansion now recognizes `%NAME%` after brace fields/references. Only
+actually requested names are read from the native process environment; it never
+enumerates all names or values. Missing-variable and empty/invalid-name pairs stay
+literal, and a miss advances one percent delimiter so overlapping
+`%unknown%KNOWN%` can still resolve the latter pair. A present empty value expands
+to empty text. Names containing NUL or equals are rejected before the native API.
+
+A finder privately caches at most128 distinct valid requested names, including
+misses. Each owned key and present value is zeroizing; they are neither serialized
+nor placed in session/settings/renderer/log state. Native non-Unicode values
+refuse the entire report without lossy conversion; the rejected original OsString
+allocation is reclaimed as zeroizing encoded bytes. Keys/values/output are
+bounded64KiB and participate in shared cancellation, text/step/time admission.
+This is a bounded cooperative check, not a hard deadline for an OS environment
+lookup or whole-process memory-erasure claim.
+
+Present values recursively use the current entry with the existing depth/stack
+limits. Percent-delimited stack identities stay separate from brace identities;
+cycles retain their literal token. Windows uses native case-insensitive lookup
+and ASCII-insensitive cache/recursion aliases. Other platforms retain exact native
+name spelling rather than enumerating unrelated environment data; their case
+behavior and Windows non-ASCII cache aliases differ from the official enumerable,
+case-insensitive Fill pass. Capture is lazy per key, not an atomic snapshot of an
+externally changing environment. Plain Quick Find/advanced Deref still opt out.
+
+The local read-only official SprEngine EnvVars block establishes recursive percent
+Fill after References. This implementation adds no copied official code or new
+dependency. It does not read the shared clipboard, execute commands, generate
+passwords or consume HOTP. Full text/comments/selected-group/BASE/plugin/NonActive
+and quality-score parity remain open. Native synthetic environment/overlap/empty/
+refusal/cycle/cache/cancellation and ordinary Deref regressions will be exercised
+by the sole verifier with287+; Root reviewed source only and no TODO is checked.

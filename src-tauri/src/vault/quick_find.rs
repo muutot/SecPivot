@@ -360,6 +360,65 @@ impl Dereferencer<'_, '_, '_> {
         if out.len() > MAX_VALUE {
             return Err(LIMIT.to_owned());
         }
+        if self.passive_values.is_some() {
+            return self.compile_environment(entry, &out, depth);
+        }
+        Ok(out)
+    }
+
+    fn compile_environment(
+        &mut self,
+        entry: &Entry,
+        text: &str,
+        depth: usize,
+    ) -> Result<Zeroizing<String>, String> {
+        let mut out = Zeroizing::new(String::new());
+        let mut rest = text;
+        while let Some(start) = rest.find('%') {
+            self.budget.step(0)?;
+            if out.len().saturating_add(start) > MAX_VALUE {
+                return Err(LIMIT.to_owned());
+            }
+            out.push_str(&rest[..start]);
+            rest = &rest[start..];
+            let Some(end) = rest[1..].find('%').map(|index| index + 1) else {
+                break;
+            };
+            let literal = &rest[..=end];
+            // Delimiters distinguish environment recursion from brace tokens.
+            if self.stack.iter().any(|(id, key)| *id == entry.id()
+                && super::password_find_values::same_environment_key(key, literal)) {
+                if out.len().saturating_add(literal.len()) > MAX_VALUE {
+                    return Err(LIMIT.to_owned());
+                }
+                out.push_str(literal);
+                rest = &rest[end + 1..];
+                continue;
+            }
+            let value = self.passive_values.as_mut().ok_or("QUICK_FIND_UNAVAILABLE")?
+                .environment(&rest[1..end], self.budget)?;
+            if let Some(value) = value {
+                self.stack.push((entry.id(), Zeroizing::new(literal.to_owned())));
+                let resolved = self.compile_entry(entry, &value, depth + 1);
+                self.stack.pop();
+                let resolved = resolved?;
+                if out.len().saturating_add(resolved.len()) > MAX_VALUE {
+                    return Err(LIMIT.to_owned());
+                }
+                out.push_str(&resolved);
+                rest = &rest[end + 1..];
+            } else {
+                // Advance one delimiter on a miss so %unknown%KNOWN% can still
+                // replace its overlapping %KNOWN% pair.
+                if out.len() >= MAX_VALUE { return Err(LIMIT.to_owned()); }
+                out.push('%');
+                rest = &rest[1..];
+            }
+        }
+        if out.len().saturating_add(rest.len()) > MAX_VALUE {
+            return Err(LIMIT.to_owned());
+        }
+        out.push_str(rest);
         Ok(out)
     }
 
