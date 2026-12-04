@@ -477,6 +477,11 @@ export type ToolbarMenuInput = {
   /** Persisted selection preference, independent of temporary panel visibility. */
   showDetailOnSelect?: boolean;
   canSetDetailVisibility?: boolean;
+  showToolbar?: boolean;
+  canSetToolbarVisibility?: boolean;
+  /** Folded toolbar recovery actions use independently captured Page capabilities. */
+  canCreateEntry?: boolean;
+  canSaveEntryChanges?: boolean;
   detailPanePosition?: DetailPanePosition;
   canChangeDetailPosition?: boolean;
   /** Main-window preference; independent of database writability. */
@@ -569,6 +574,10 @@ export function buildToolbarMenuItems({
   canExportKdbx = false,
   showDetailOnSelect = true,
   canSetDetailVisibility = false,
+  showToolbar = true,
+  canSetToolbarVisibility = false,
+  canCreateEntry = false,
+  canSaveEntryChanges = false,
   detailPanePosition = "right",
   canChangeDetailPosition = false,
   alwaysOnTop = false,
@@ -813,6 +822,13 @@ export function buildToolbarMenuItems({
           disabled: busy || !canSetDetailVisibility,
         },
         {
+          id: "toggle-toolbar",
+          label: t(locale, "menu.showToolbar"),
+          icon: showToolbar ? "check" : "grid",
+          checked: showToolbar,
+          disabled: busy || !canSetToolbarVisibility,
+        },
+        {
           id: "toggle-hide-passwords",
           label: t(locale, "security.hidePasswordsMain"),
           checked: hidePasswordsMain,
@@ -852,6 +868,22 @@ export function buildToolbarMenuItems({
         },
       ],
     },
+    ...(!showToolbar
+      ? [
+          {
+            id: "toolbar-new-entry",
+            label: t(locale, "menu.newEntry"),
+            icon: "plus" as const,
+            disabled: busy || !canCreateEntry,
+          },
+          {
+            id: "toolbar-save",
+            label: t(locale, "menu.save"),
+            icon: "save" as const,
+            disabled: busy || !canSaveEntryChanges,
+          },
+        ]
+      : []),
     { id: "save-as", label: t(locale, "menu.saveAs"), icon: "copy" },
     {
       id: "security-report",

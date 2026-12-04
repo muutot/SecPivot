@@ -11,6 +11,8 @@
   interface Props {
     /** Two-way bound search text. */
     search?: string;
+    /** Keep navigation and window chrome when business actions are folded. */
+    showToolbar?: boolean;
     iconOnlyButtons: boolean;
     toolbarItems: ToolbarItemVisibility;
     toolbarOrder: ToolbarRightId[];
@@ -55,6 +57,7 @@
 
   let {
     search = $bindable(""),
+    showToolbar = true,
     iconOnlyButtons,
     toolbarItems,
     toolbarOrder,
@@ -99,11 +102,18 @@
   const useFull = $derived(
     Array.isArray(toolbarFullOrder) && toolbarFullOrder.length > 0 && toolbarSides,
   );
-  const fullOrder = $derived((toolbarFullOrder ?? []) as ToolbarButtonId[]);
+  const fullOrder = $derived(
+    (!showToolbar && !(toolbarFullOrder ?? []).includes("moreMenu")
+      ? [...(toolbarFullOrder ?? []), "moreMenu"]
+      : (toolbarFullOrder ?? [])) as ToolbarButtonId[],
+  );
   const fullSeparators = $derived(new Set<string>((toolbarFullSeparators ?? []) as string[]));
   const sidesMap = $derived((toolbarSides ?? {}) as Record<string, "left" | "right">);
   function isVisible(id: string): boolean {
     if (id === "moreMenu") return true;
+    if (!showToolbar && !["windowMinimize", "windowMaximize", "windowClose"].includes(id)) {
+      return false;
+    }
     return (toolbarItems as unknown as Record<string, boolean>)[id] !== false;
   }
 
@@ -375,7 +385,7 @@
           {/if}
         {/if}
       {/each}
-    {:else}
+    {:else if showToolbar}
       <button
         class="tool-button primary"
         class:icon-only={iconOnlyButtons}
@@ -417,7 +427,7 @@
         {#if !iconOnlyButtons}<span class="btn-label">{t(lang, "toolbar.lockLabel")}</span>{/if}
       </button>
     {/if}
-    {#if showCloseDatabase && onclosedatabase}
+    {#if showToolbar && showCloseDatabase && onclosedatabase}
       <button
         type="button"
         class="tool-button"
@@ -652,7 +662,7 @@
       {/each}
     {:else}
       {#each toolbarOrder as id (id)}
-        {#if (toolbarItems as unknown as Record<string, boolean>)[id]}
+        {#if showToolbar && (toolbarItems as unknown as Record<string, boolean>)[id]}
           {#if id === "toggleDetail"}
             <button
               class="icon-action"
@@ -726,7 +736,7 @@
           {/if}
         {/if}
       {/each}
-      {#if hasOverflow}
+      {#if !showToolbar || hasOverflow}
         <button
           class="icon-action"
           class:active={toolbarMenuOpen}
