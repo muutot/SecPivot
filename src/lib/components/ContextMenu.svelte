@@ -156,10 +156,9 @@
   }
 
   function pointerHover(event: PointerEvent, item: ContextMenuItem, path: number[]): void {
-    if (event.type === "pointerenter") {
-      // Preserve touch admission; layout can move a row under a stationary mouse.
-      if (event.pointerType !== "touch") return;
-    } else if (
+    // Touch clicks own submenu toggling. Hover during the same gesture must
+    // not open a branch before its click toggles it back closed.
+    if (
       event.type !== "pointermove" ||
       event.pointerType === "touch" ||
       (event.target as Element).closest(".submenu-anchor") !== event.currentTarget
@@ -300,7 +299,6 @@
       role="none"
       data-submenu-owner={item.id}
       data-submenu-path={path.join("-")}
-      onpointerenter={(event) => pointerHover(event, item, path)}
       onpointermove={(event) => pointerHover(event, item, path)}
       onfocusin={(event) => {
         if ((event.target as HTMLElement).parentElement === event.currentTarget && !expanded(path))
