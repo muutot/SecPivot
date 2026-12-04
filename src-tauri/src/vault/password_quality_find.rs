@@ -98,7 +98,9 @@ impl VaultSession {
             rows: &rows,
             budget: &mut budget,
             stack: Vec::new(),
-            passive_values: Some(super::password_find_values::PasswordFindValues),
+            passive_values: Some(super::password_find_values::PasswordFindValues::new(
+                self.path.as_deref().unwrap_or_default(),
+            )),
         };
         let mut ordered = Vec::new();
         for (position, row) in rows.iter().enumerate() {

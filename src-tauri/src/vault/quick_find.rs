@@ -296,7 +296,7 @@ pub(super) struct Dereferencer<'db, 'state, 'cancel> {
     pub(super) budget: &'state mut Budget<'cancel>,
     pub(super) stack: Vec<(EntryId, Zeroizing<String>)>,
     // Official Deref callers keep this absent; password reports opt into metadata.
-    pub(super) passive_values: Option<PasswordFindValues>,
+    pub(super) passive_values: Option<PasswordFindValues<'db>>,
 }
 
 impl Dereferencer<'_, '_, '_> {
