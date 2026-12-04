@@ -39,8 +39,11 @@ No shared primitive, theme token, card surface or control metric is introduced.
 Root supplies `colconfig.title`, `description`, `search`, `width`, `widthHint`,
 `invalidWidth`, `moveUp`, `moveDown`, `count`, `previousPage`, `nextPage`, `pages`,
 `pageRange` and `empty`. Count placeholders are `{shown}`, `{matched}`, `{total}`;
-page range uses `{first}`, `{last}`, `{matched}`; invalid width uses `{label}` and
-`{count}`. Apply/Cancel reuse existing common labels.
+page range uses `{first}`, `{last}`, `{matched}`; the pagination navigation label
+passes one-based `{page}` and total `{pages}`; invalid width uses `{label}` and
+`{count}`. Apply/Cancel reuse existing common labels. The markup fixture executes
+the complete actual navigation label expression for the first, middle and final
+page, observing its translation arguments so placeholders cannot be omitted.
 
 `tests/entry-columns-dialog.test.mjs` prepares seven groups using unique complete
 production TypeScript declarations and actual Svelte markup. Synthetic inputs

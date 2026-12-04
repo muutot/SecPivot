@@ -241,7 +241,7 @@
   {/snippet}
   {#snippet actions()}
     {#if page.count > 1}
-      <nav class="pagination" aria-label={t(lang, "colconfig.pages")}>
+      <nav class="pagination" aria-label={t(lang, "colconfig.pages", { page: page.index + 1, pages: page.count })}>
         <Button disabled={finished || page.index === 0} onclick={() => changePage(-1)}>
           {t(lang, "colconfig.previousPage")}
         </Button>

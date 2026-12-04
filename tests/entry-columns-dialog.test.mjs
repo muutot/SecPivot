@@ -229,9 +229,11 @@ test("complete moved-focus body keeps fixed selectors and refuses late or detach
 test("complete markup reuses shared modal controls and contains long metadata at narrow sizes", () => {
   const tree = parse(component, { modern: true });
   const components = [];
+  const navigation = [];
   function visit(node) {
     if (!node || typeof node !== "object") return;
     if (node.type === "Component") components.push(node.name);
+    if (node.type === "RegularElement" && node.name === "nav") navigation.push(node);
     for (const [key, value] of Object.entries(node)) {
       if (key === "parent") continue;
       if (Array.isArray(value)) value.forEach(visit);
@@ -240,6 +242,22 @@ test("complete markup reuses shared modal controls and contains long metadata at
   }
   visit(tree.fragment);
   for (const name of ["ModalShell", "TextField", "Toggle", "Button", "AppIcon"]) assert.ok(components.includes(name), name);
+  assert.equal(navigation.length, 1, "Unique pagination navigation");
+  const labels = navigation[0].attributes.filter((attribute) => attribute.type === "Attribute" && attribute.name === "aria-label");
+  assert.equal(labels.length, 1, "Unique pagination label");
+  assert.equal(labels[0].value.length, 1, "Complete pagination label expression");
+  const expression = labels[0].value[0].expression;
+  assert.equal(expression?.type, "CallExpression");
+  const labelSource = component.slice(expression.start, expression.end);
+  for (const index of [0, 1, 2]) {
+    const calls = [];
+    runInNewContext(labelSource, {
+      lang: "en",
+      page: { index, count: 3 },
+      t: (language, key, values) => { calls.push({ language, key, values: plain(values) }); },
+    });
+    assert.deepEqual(calls, [{ language: "en", key: "colconfig.pages", values: { page: index + 1, pages: 3 } }]);
+  }
   assert.match(component, /scrollable\s+closeOnEscape\s+onclose=\{cancelDraft\}/);
   assert.match(component, /disabled=\{!canApply\} onclick=\{applyDraft\}/);
   assert.match(component, /invalidColumns = \$derived\(draft\.filter/);
