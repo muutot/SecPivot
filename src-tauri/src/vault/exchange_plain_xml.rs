@@ -29,9 +29,7 @@ fn is_legacy_document(document: &[u8]) -> Result<bool, String> {
                 if path.last().map(Vec::as_slice) == Some(b"Meta") {
                     if name.as_ref() == b"Generator" {
                         generator = !empty
-                            && &*reader
-                                .read_text(name)
-                                .map_err(|_| "剪贴板文档格式无效")?
+                            && &*reader.read_text(name).map_err(|_| "剪贴板文档格式无效")?
                                 == b"SecPivot";
                         continue;
                     }
