@@ -1,3 +1,5 @@
+详情显示偏好已开发：More → View → 显示详情面板与工具栏/设置共享 showDetailOnSelect，默认开启；临时收起不改保存偏好，空选择不显示详情。菜单捕获完整来源与偏好代次，拒绝过期/忙碌/重载/关闭/弹窗/销毁动作。11组前端与1组原生为准备数量，下一批统一验证；正式72项未完成条目未改变。见 docs/DETAIL-VISIBILITY-VIEW-MENU.md。
+
 View Sorting development exposes visible sortable columns and explicit ascending/descending actions through the existing transient sort projection. Read-only display, no persistence/content writes, exact menu/source admission and eight prepared groups join the next Columns/Sorting batch. Formal72 incomplete items remain; full ListSorting persistence/client parity is not claimed. See docs/ENTRY-SORT-MENU.md.
 
 Detail/topmost fixed full verify passes within its pinned source scope. Actual UI found721px resize admission and short-pane field clipping; independent complete repairs are integrated, with affected/unexecuted acceptance delegated. The next assembled Columns build will cover these subsequent bytes; no formal item is closed. See docs/DETAIL-VIEWPORT-BREAKPOINT-REPAIR.md and docs/ENTRY-DETAIL-CONTENT-SCROLL-REPAIR.md.

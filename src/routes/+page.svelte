@@ -124,6 +124,7 @@
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { useEntrySortPersistence } from "$lib/composables/useEntrySortPersistence.svelte";
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
+  import { detailVisibilityMenuAction } from "$lib/utils/detail-visibility-menu";
   import { prepareEntrySortMenu, resolveEntrySortMenuAction } from "$lib/utils/entry-sort-menu";
   import {
     prepareEntryColumnChoices,
@@ -1858,6 +1859,21 @@
 
   /** Right-click a table column header → column config menu. */
   type EntryColumnsTarget = { current: () => boolean };
+  type EntryDetailVisibilityTarget = { current: () => boolean };
+  let detailPreferenceOwner = $state.raw<object>({});
+  let observedDetailPreference = settings.general.showDetailOnSelect ?? true;
+  $effect(() => {
+    let live = true;
+    const unsubscribe = appSettings.subscribe((value) => untrack(() => {
+      if (!live) return;
+      const next = value.general.showDetailOnSelect ?? true;
+      if (next !== observedDetailPreference) {
+        observedDetailPreference = next;
+        detailPreferenceOwner = {};
+      }
+    }));
+    return () => { live = false; unsubscribe(); };
+  });
   type EntryColumnsDraft = {
     kind: "dialog";
     target: EntryColumnsTarget;
@@ -1926,6 +1942,15 @@
       draft.target.current() &&
       sameEntryColumnChoices(settings.general.entryColumns, draft.baseline)
     );
+  }
+
+  function captureEntryDetailVisibilityTarget(): EntryDetailVisibilityTarget | null {
+    const source = captureEntryColumnsTarget();
+    if (!source || !source.current() || isCommandSurfaceOpen()) return null;
+    const owner = detailPreferenceOwner;
+    const preference = settings.general.showDetailOnSelect ?? true;
+    return { current: () => source.current() && detailPreferenceOwner === owner &&
+      (settings.general.showDetailOnSelect ?? true) === preference && !isCommandSurfaceOpen() };
   }
 
   function openEntryColumnsDialog(target: EntryColumnsTarget): void {
@@ -5309,6 +5334,7 @@
     locateTarget: EntryParentNavigationTarget | null;
     expiryTarget: ExpiryFindTarget | null;
     columnsTarget: EntryColumnsTarget | null;
+    detailTarget: EntryDetailVisibilityTarget | null;
   } | null>(null);
 
   function openEntryMenu(
@@ -5434,6 +5460,7 @@
       locateTarget: captureEntryParentNavigation(),
       expiryTarget: captureExpiryFindTarget(),
       columnsTarget: captureEntryColumnsTarget(),
+      detailTarget: captureEntryDetailVisibilityTarget(),
       orderTarget:
         view && root
           ? {
@@ -5601,6 +5628,8 @@
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
       detailPanePosition: settings.general.detailPanePosition,
+      showDetailOnSelect: settings.general.showDetailOnSelect,
+      canSetDetailVisibility: Boolean(toolbarMenu?.detailTarget?.current()),
       canChangeDetailPosition:
         Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       alwaysOnTop: settings.general.alwaysOnTop,
@@ -6735,7 +6764,21 @@
     locateTarget?: EntryParentNavigationTarget | null,
     expiryTarget?: ExpiryFindTarget | null,
     columnsTarget?: EntryColumnsTarget | null,
+    detailTarget?: EntryDetailVisibilityTarget | null,
   ): void {
+    if (id === "toggle-detail") {
+      if (!detailTarget?.current()) return;
+      const next = detailVisibilityMenuAction(buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        showDetailOnSelect: settings.general.showDetailOnSelect,
+        canSetDetailVisibility: true,
+        busy,
+      }), id);
+      if (next === null || !detailTarget.current()) return;
+      appSettings.updateGeneral("showDetailOnSelect", next);
+      return;
+    }
     if (id.startsWith("entry-sort-")) {
       if (!columnsTarget?.current() || entryReportView || isCommandSurfaceOpen()) return;
       const model = currentEntrySortMenu(true);
@@ -7003,8 +7046,7 @@
       if (currentVault && !busy && !$fileReloadApplying && !isVaultClosePending()) {
         appSettings.updateSecurity("hidePasswordsMain", !settings.security.hidePasswordsMain);
       }
-    } else if (id === "toggle-detail") layout.detailVisible = !layout.detailVisible;
-    else if (id === "toggle-subgroup-entries") {
+    } else if (id === "toggle-subgroup-entries") {
       entryFilterOwner = {};
       appSettings.updateGeneral("showEntriesOfSubGroups", !settings.general.showEntriesOfSubGroups);
     } else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");
@@ -8043,6 +8085,7 @@
         menu?.locateTarget,
         menu?.expiryTarget,
         menu?.columnsTarget,
+        menu?.detailTarget,
       );
     }}
   />
