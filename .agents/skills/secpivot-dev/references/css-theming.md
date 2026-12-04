@@ -1427,8 +1427,11 @@ Similar-report318 connects the exact clicked occurrence group to a closure-held 
 
 Touch-fixture321 integrates sole-verifier source4c8657cc using cherry-pick -x. The complete late-event fixture now matches the307 exclusive click contract, retains source/focus/keyboard refusal and adds open/close/leaf/disabled checks. Frozen274–286 affected49cases plus actual2touchPage scenes/6PNG pass; the pre-repair oldbuild is not upgraded. Current later source requires assembled287–307 build and subsequent308+ acceptance. See docs/ENTRY-BATCH-274-286-VERIFICATION.md.
 
-ImportStatusDialog retains the approved small ModalShell, single settings-note
-phase paragraph and all CSS/layout bytes. Its role=status/aria-live=polite uses
+ImportStatusDialog retains the approved small ModalShell and single settings-note
+phase paragraph. It enables the shared scrollable body and outer fallback to
+contain short windows; component CSS is unchanged. The shared 46px minimum body
+can increase its normal single-line height, pending actual narrow/short-window
+acceptance in docs/IMPORT-STATUS-COMPACT-LAYOUT.md. Its role=status/aria-live=polite uses
 aria-atomic=true and no permanent aria-busy=true, allowing complete phase-text
 announcements without an always-busy live region. No spinner, steps, percent
 or false cancel action is introduced. See docs/NATIVE-IMPORT-STATUS-LAYOUT.md;

@@ -11,6 +11,7 @@
 
 <ModalShell
   size="small"
+  scrollable
   title={t(lang, "io.importStatusTitle")}
   description={t(lang, "io.importStatusDescription")}
 >
