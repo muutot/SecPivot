@@ -88,7 +88,7 @@ fn onepassword_concealed_username_stays_hidden_and_duplicate_labels_stay_unique(
     assert_eq!(rows[0].custom_fields[0].value, "hidden-name");
     let names: std::collections::HashSet<_> =
         rows[0].custom_fields.iter().map(|f| &f.name).collect();
-    assert_eq!(names.len(), 4);
+    assert_eq!(names.len(), 5);
 }
 
 #[test]
@@ -171,7 +171,7 @@ fn onepassword_windows_websites_keep_source_order_labels_metadata_and_primary() 
     let rows = parse_1pif(&source.to_string()).unwrap();
     let row = &rows[0];
     assert_eq!(row.url, "https://synthetic-primary.example");
-    assert_eq!(row.custom_fields.len(), 7 * 4);
+    assert_eq!(row.custom_fields.len(), 7 * 4 + 1);
     for (index, website) in source["overview"]["URLs"].as_array().unwrap().iter().enumerate() {
         let ordinal = index + 1;
         assert_eq!(website_field(row, ordinal, "URL").value, website["u"].as_str().unwrap());
@@ -204,7 +204,7 @@ fn onepassword_standard_website_occurrences_preserve_empty_and_raw_values() {
         let row = &rows[0];
         assert_eq!(row.url, primary.filter(|value| !value.is_empty()).unwrap_or("https://synthetic-fallback.example"));
         let offset = usize::from(primary.is_some());
-        assert_eq!(row.custom_fields.len(), (4 + offset) * 4);
+        assert_eq!(row.custom_fields.len(), (4 + offset) * 4 + 1);
         for (index, website) in source["secureContents"]["URLs"].as_array().unwrap().iter().enumerate() {
             assert_eq!(website_field(row, index + offset + 1, "URL").value, website["url"].as_str().unwrap());
             assert_eq!(website_field(row, index + offset + 1, "Source").value, format!("secureContents.URLs[{index}]"));
@@ -258,7 +258,7 @@ fn onepassword_malformed_duplicate_key_and_website_limits_refuse_whole_input() {
         let websites: Vec<_> = (0..count).map(|_| json!({"url":"https://synthetic-limit.example", "label":"same"})).collect();
         let source = json!({"typeName":"webforms.WebForm", "title":"Limit", "secureContents":{"URLs":websites}});
         let result = parse_1pif(&source.to_string());
-        if count == 128 { assert_eq!(result.unwrap()[0].custom_fields.len(), 128 * 4); }
+        if count == 128 { assert_eq!(result.unwrap()[0].custom_fields.len(), 128 * 4 + 1); }
         else { assert!(result.is_err()); }
     }
 }
@@ -296,5 +296,89 @@ fn onepassword_website_identity_survives_masked_snapshot_and_encrypted_reopen() 
         assert_eq!(serde_json::from_str::<serde_json::Value>(&metadata).unwrap(), *website);
     }
     assert_eq!(session.snapshot().unwrap().root.entries[0].url, "https://synthetic-primary.example");
+    assert!(session.get_entry_website_rules(&id).unwrap().is_none());
+}
+
+#[test]
+fn onepassword_complete_source_records_retain_raw_json_and_unknown_attributes() {
+    const RAW: &str = r#"{ "typeName" : "webforms.WebForm", "title":"Synthetic raw", "uuid":"synthetic-source-id", "createdAt":1.700e9, "future": { "secret":"synthetic-unknown-secret", "escape":"\u4e2d", "nullable":null }, "secureContents":{"password":" synthetic ","notesPlain":"first\r\nsecond","fields":[{"name":"extra","value":"synthetic-value","futureType":{"kind":7}}]} }"#;
+    let text = format!("\u{feff}***aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee***\r\n  {RAW}\t\r\n\r\n{WINDOWS}\r\n{{\"trashed\":true,\"future\":\"synthetic-discarded\"}}\r\n");
+    let rows = parse_1pif(&text).unwrap();
+    assert_eq!(rows.len(), 2);
+    let source = rows[0].custom_fields.last().unwrap();
+    assert_eq!(source.name, "1Password Source Item");
+    assert!(source.protected);
+    assert_eq!(source.value, RAW);
+    let parsed: serde_json::Value = serde_json::from_str(&source.value).unwrap();
+    assert_eq!(parsed["future"]["secret"], "synthetic-unknown-secret");
+    assert_eq!(parsed["future"]["escape"], "中");
+    assert_eq!(parsed["secureContents"]["fields"][0]["futureType"]["kind"], 7);
+    assert_eq!(rows[0].password, " synthetic ");
+    assert_eq!(rows[0].notes, "first\nsecond");
+    let windows = rows[1].custom_fields.last().unwrap();
+    assert_eq!(windows.name, "1Password Source Item");
+    assert!(windows.protected);
+    assert_eq!(windows.value, WINDOWS);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&windows.value).unwrap()["hmac"], "synthetic");
+    assert!(rows.iter().flat_map(|row| &row.custom_fields).all(|field| !field.value.contains("synthetic-discarded")));
+}
+
+#[test]
+fn onepassword_complete_source_archive_preserves_existing_field_name_ownership() {
+    let source = serde_json::json!({
+        "typeName":"webforms.WebForm", "title":"Synthetic source collision",
+        "secureContents":{"fields":[
+            {"name":"Source Item", "value":"synthetic-first"},
+            {"name":"Source Item (2)", "value":"synthetic-second"}
+        ], "URLs":[{"url":"literal {PASSWORD}", "label":"SecPivot.WebsiteRules"}]},
+        "future":{"rule":"never", "history":[{"password":"synthetic-old-only"}]}
+    });
+    let raw = source.to_string();
+    let rows = parse_1pif(&raw).unwrap();
+    let row = &rows[0];
+    assert_eq!(row.custom_fields[0].name, "1Password Source Item");
+    assert_eq!(row.custom_fields[0].value, "synthetic-first");
+    assert_eq!(row.custom_fields[1].name, "1Password Source Item (2)");
+    assert_eq!(row.custom_fields[1].value, "synthetic-second");
+    let archive = row.custom_fields.last().unwrap();
+    assert_eq!(archive.name, "1Password Source Item (3)");
+    assert!(archive.protected);
+    assert_eq!(archive.value, raw);
+    let unique: std::collections::HashSet<_> = row.custom_fields.iter().map(|field| &field.name).collect();
+    assert_eq!(unique.len(), row.custom_fields.len());
+    assert_eq!(website_field(row, 1, "URL").value, "literal {PASSWORD}");
+    assert_eq!(row.url, "literal {PASSWORD}");
+    assert!(row.custom_fields.iter().all(|field| field.name != "SecPivot.WebsiteRules"));
+}
+
+#[test]
+fn onepassword_complete_raw_archive_is_masked_and_survives_encrypted_reopen() {
+    const RAW: &str = r#"{ "overview":{"title":"Synthetic complete archive"},"details":{},"unknown":{"secret":"synthetic-unmapped-secret","number":1.2300e2,"text":"\u4e2d"},"category":"future", "history":[{"password":"synthetic-old-only"}] }"#;
+    let rows = parse_1pif(RAW).unwrap();
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("synthetic-source-archive.kdbx");
+    let mut session = VaultSession::default();
+    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    let mut payload = serde_json::to_value(&rows[0]).unwrap();
+    payload.as_object_mut().unwrap().insert("groupUuid".into(), ROOT_GROUP_UUID.into());
+    let input: EntryInput = serde_json::from_value(payload).unwrap();
+    let state = session.add_entries(&[input]).unwrap();
+    let id = state.root.entries[0].uuid.clone();
+    let archive = state.root.entries[0].custom_fields.iter().find(|field| field.name == "1Password Source Item").unwrap();
+    assert!(archive.protected && archive.value.is_empty());
+    let wire = serde_json::to_string(&state).unwrap();
+    for secret in ["synthetic-unmapped-secret", "synthetic-old-only", "unknown"] {
+        assert!(!wire.contains(secret));
+    }
+    assert_eq!(session.get_custom_field_value(&id, "1Password Source Item").unwrap().as_deref(), Some(RAW));
+    assert!(session.get_entry_website_rules(&id).unwrap().is_none());
+    session.save().unwrap();
+    session.close();
+    session.open(&path, "synthetic-master", None).unwrap();
+    assert_eq!(session.get_custom_field_value(&id, "1Password Source Item").unwrap().as_deref(), Some(RAW));
+    let reopened = session.snapshot().unwrap();
+    let entry = reopened.root.entries.iter().find(|entry| entry.uuid == id).unwrap();
+    assert!(entry.custom_fields.iter().all(|field| field.protected && field.value.is_empty()));
+    assert!(session.get_entry_history(&id).unwrap().is_empty());
     assert!(session.get_entry_website_rules(&id).unwrap().is_none());
 }

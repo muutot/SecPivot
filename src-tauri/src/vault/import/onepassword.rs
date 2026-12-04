@@ -1,5 +1,5 @@
 //! 1PIF is one JSON object per line, with optional `***UUID***` separators.
-//! Map known fields and retain unmapped secure data as protected JSON fields.
+//! Map known fields and retain each complete source record as protected JSON.
 //! Binary attachments and folder hierarchy require a separate import contract.
 
 use super::{fields::FieldNames, onepux_archive::SecretJson, ImportRow};
@@ -93,7 +93,7 @@ pub fn parse_1pif(text: &str) -> Result<Vec<ImportRow>, String> {
         {
             return Err(format!("第 {} 行含有尚不支持的 1PIF 分组层级", index + 1));
         }
-        rows.push(parse_record(record).map_err(|_| fail())?);
+        rows.push(parse_record(record, line).map_err(|_| fail())?);
     }
     if records == 0 {
         return Err("未找到有效 1PIF JSON 行记录；1PUX ZIP 格式尚不支持".into());
@@ -101,7 +101,7 @@ pub fn parse_1pif(text: &str) -> Result<Vec<ImportRow>, String> {
     Ok(rows)
 }
 
-fn parse_record(record: Record) -> Result<ImportRow, ()> {
+fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
     let mut names = FieldNames::new("1Password");
     let (title, mut contents, primary, mut urls, contents_source) = if let Some(overview) = record.overview {
         let records = overview.urls.unwrap_or_default();
@@ -203,6 +203,12 @@ fn parse_record(record: Record) -> Result<ImportRow, ()> {
             add_custom(&mut row, &mut names, &format!("Website {} {suffix}", index + 1), value.to_owned(), true);
         }
     }
+    // Keep the complete validated record, including unknown top-level and
+    // nested attributes. Copy the original JSON text once rather than
+    // normalizing numbers, escapes, key order or internal whitespace. This
+    // field uses the same collision owner as mapped source fields and is
+    // always protected, even when the record contains no mapped password.
+    add_custom(&mut row, &mut names, "Source Item", source_record.to_owned(), true);
     Ok(row)
 }
 
