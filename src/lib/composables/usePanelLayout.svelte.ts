@@ -193,10 +193,12 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
   }
 
   function canResize(): boolean {
+    // Match the viewport media query; shell borders reduce the content width.
+    // The measured content dimensions still constrain the pane in detailBounds.
     return (
       mainContentElement !== null &&
-      contentWidth > 720 &&
       typeof window !== "undefined" &&
+      window.innerWidth > 720 &&
       typeof document !== "undefined"
     );
   }
