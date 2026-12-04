@@ -1450,3 +1450,9 @@ Owner or displayed-column-order changes also retire current drag/resize through
 an untracked cleanup effect. Detached callbacks remain retired across owner/
 order ABA, and resize releases capture/restores the grid. Width changes alone
 do not trigger this effect; see docs/ENTRY-REPORT-COLUMN-GESTURE-RETIREMENT.md.
+
+Column drag movement/release/cancellation are limited to the captured pointer
+ID. Owned pointercancel retires listeners/visible drag state without reordering
+or saving; normal owned release keeps its existing commit path. Resize rules
+remain unchanged. See docs/ENTRY-COLUMN-DRAG-CANCEL-REPAIR.md; product and
+actual-pointer acceptance remain delegated.

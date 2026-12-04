@@ -289,3 +289,60 @@ test("automatic resizing retains its manual grid and temporary save refusal", ()
   assert.equal(f.listenerCount(), 0);
   assert.equal(f.classes.size, 0);
 });
+
+test("foreign pointer move release and cancellation cannot control the owned column drag", () => {
+  const f = fixture();
+  const foreign = (x = 300) => ({ ...f.event(x), pointerId: 2 });
+  f.c.exports.start(f.event(), "title", 0);
+  f.emit("pointermove", foreign());
+  assert.equal(f.c.colDrag, null);
+  f.emit("pointerup", foreign());
+  f.emit("pointercancel", foreign());
+  assert.equal(f.listenerCount(), 3);
+  assert.deepEqual(f.calls, []);
+  assert.equal(f.classes.size, 0);
+  f.emit("pointermove", f.event(300));
+  assert.equal(f.c.colDrag.id, "title");
+  assert.equal(f.c.colDropIndex, 2);
+  f.emit("pointermove", foreign(35));
+  f.emit("pointerup", foreign());
+  f.emit("pointercancel", foreign());
+  assert.equal(f.c.colDropIndex, 2);
+  assert.equal(f.listenerCount(), 3);
+  assert.equal(f.classes.has("dragging-column"), true);
+  assert.deepEqual(f.calls, []);
+  f.emit("pointerup", f.event(300));
+  assert.deepEqual(f.calls, [["reorder", "title", 2], ["save"]]);
+  assert.equal(f.listenerCount(), 0);
+  assert.equal(f.classes.size, 0);
+  assert.equal(f.c.colDrag, null);
+  assert.equal(f.c.colDropIndex, null);
+});
+
+test("owned pointer cancellation retires inactive and active drags without reordering or saving", () => {
+  for (const active of [false, true]) {
+    const f = fixture();
+    f.c.exports.start(f.event(), "title", 0);
+    if (active) f.emit("pointermove", f.event(300));
+    const lateMove = [...f.listeners.get("pointermove")][0];
+    const lateRelease = [...f.listeners.get("pointerup")][0];
+    const lateCancel = [...f.listeners.get("pointercancel")][0];
+    f.emit("pointercancel", f.event(300));
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.listenerCount(), 0);
+    assert.equal(f.classes.size, 0);
+    assert.equal(f.c.endColumnGesture, null);
+    assert.equal(f.c.colDrag, null);
+    assert.equal(f.c.colDropIndex, null);
+    assert.equal(f.c.suppressColumnSort, false);
+    assert.equal(f.timers.length, 0);
+    lateMove(f.event(310));
+    lateRelease(f.event(310));
+    lateCancel(f.event(310));
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.c.colDrag, null);
+    assert.equal(f.c.colDropIndex, null);
+    assert.equal(f.c.suppressColumnSort, false);
+    assert.equal(f.timers.length, 0);
+  }
+});

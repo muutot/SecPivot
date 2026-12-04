@@ -641,12 +641,13 @@
     // Report columns are a fixed projection, not indices in the saved layout.
     if (event.button !== 0 || columnLayoutOwner) return;
     const layoutOwner = columnLayoutOwner;
+    const pointerId = event.pointerId;
     const startX = event.clientX;
     const startY = event.clientY;
     let active = false;
     let retired = false;
     const onMove = (moveEvent: PointerEvent): void => {
-      if (retired) return;
+      if (retired || moveEvent.pointerId !== pointerId) return;
       if (columnLayoutOwner !== layoutOwner) {
         detach();
         colDrag = null;
@@ -665,12 +666,12 @@
       retired = true;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointercancel", onCancel);
       document.body.classList.remove("dragging-column");
       if (endColumnGesture === detach) endColumnGesture = null;
     };
-    const onUp = (): void => {
-      if (retired) return;
+    const onUp = (upEvent: PointerEvent): void => {
+      if (retired || upEvent.pointerId !== pointerId) return;
       detach();
       if (active && columnLayoutOwner === layoutOwner) {
         oncolumnreorder(colId, colDropIndex ?? fromIndex);
@@ -681,11 +682,17 @@
       colDrag = null;
       colDropIndex = null;
     };
+    const onCancel = (cancelEvent: PointerEvent): void => {
+      if (retired || cancelEvent.pointerId !== pointerId) return;
+      detach();
+      colDrag = null;
+      colDropIndex = null;
+    };
     endColumnGesture?.();
     endColumnGesture = detach;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointercancel", onCancel);
   }
 
   function computeColumnDropIndex(clientX: number): number {
