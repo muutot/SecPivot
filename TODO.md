@@ -1,3 +1,5 @@
+Windows 系统字体目录组合验收已封存：29阶段通过，前端1742、原生1611+ACL2、真实只读 GDI 枚举、6组实际界面/43范围/48张有效图片/55项几何检查，唯一完整验证通过且仅构建一次。主线程复核178份证据及报告摘要无漂移，并以完整提交 cherry-pick 合入报告。保留原外部键盘 runner 失败，仅续其余5场景；后续剪贴板隐私源码独立，不扩大勾选正式 TODO。见 docs/SYSTEM-FONT-FAMILY-BATCH-VERIFICATION.md。
+
 剪贴板隐私两项已开发，等待后续组合验收：官方 ClipboardNoPersist/UseClipboardViewerIgnoreFormat 默认开启，TS/Rust 严格布尔、旧配置重载、Windows 元数据先于文本/条目载荷发布、原生清除代次及窗口票据回执已接通。紧凑共享开关由独立布局 agent 提交；原有完整回归夹具保留并补充各失败位置与四种策略组合。主线程仅源码/Git/静态 AST 复核，唯一验证 agent 继续当前字体目录冻结批，再一次验收新组合；不以准备测试或源码关闭正式 TODO。见 docs/CLIPBOARD-PRIVACY-PUBLICATION.md。
 
 字号/全部字体样式组合验收已封存：29阶段有界通过，前端1728、原生1608+ACL2、6组实际界面/43功能范围/48张有效图片；主线程复核188份证据及报告摘要无漂移。唯一构建包含最终产品字节及上一批字体草稿/Select修复，原旧默认预期失败保留，仅续验失败和未执行阶段。见 docs/FONT-SIZE-ALL-STYLES-BATCH-VERIFICATION.md；Windows字体目录是下一独立组合批，正式未完成项不扩大勾选。
