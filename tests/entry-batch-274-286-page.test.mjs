@@ -450,6 +450,11 @@ test("temporary modified and size widths belong to exact live owner and hidden c
     const owner = c.entryReportView;
     assert.equal(owner.columnState.width, kind === "lastModified" ? 190 : 110);
     assert.equal(c.exports.tableColumns().length, 2);
+    const shown = c.exports.tableColumns();
+    assert.deepEqual(Array.from(shown, (column) => column.id), [c.reportColumn, "title"]);
+    assert.equal(shown[1], c.columns.visibleCols[0]);
+    assert.equal(shown[0].width, owner.columnState.width);
+    assert.deepEqual(c.columns.visibleCols, [{ id: "title", width: 100 }]);
     const resize = c.exports.resizeTableColumn();
     for (const [value, expected] of [
       [2, 30],
@@ -480,9 +485,19 @@ test("normal already-visible report column preserves existing width and uses nor
   await c.exports.applyEntryMetadataFind("lastModified", c.exports.captureExpiryFindTarget());
   c.reportColumn = "modified";
   c.entryReportViewCurrent = true;
-  assert.equal(c.exports.tableColumns(), c.columns.visibleCols);
+  const saved = c.columns.visibleCols;
+  const savedValues = saved.map((column) => ({ ...column }));
+  const promoted = c.exports.tableColumns();
+  assert.notEqual(promoted, saved);
+  assert.deepEqual(Array.from(promoted, (column) => column.id), ["modified", "title"]);
+  assert.equal(promoted[0], saved[1]);
+  assert.equal(promoted[1], saved[0]);
+  assert.equal(promoted[0].width, 77);
+  assert.equal(promoted[1].width, 100);
+  assert.deepEqual(saved, savedValues);
   c.exports.resizeTableColumn()("modified", 85);
   assert.deepEqual(c.calls, [["saved-width", "modified", 85]]);
+  assert.deepEqual(c.columns.visibleCols, savedValues);
 });
 test("report column cycle and database mode exit owner; rearrange first confirmation makes no mutation", async () => {
   const f = fixture(),

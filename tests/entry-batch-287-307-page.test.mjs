@@ -116,6 +116,8 @@ function fixture() {
     tagView: {},
     expiryView: null,
     entryReportView: null,
+    similarPasswordOccurrences: null,
+    entryMenuOccurrenceGeneration: 0,
     entryFilterOwner: {},
     browseGroup: G,
     selectedGroup: G,
@@ -354,10 +356,16 @@ test("actual quality temporary column carries independent hint clamps local widt
   const f = fixture();
   await publish(f, "quality");
   assert.equal(f.c.reportColumn, "quality-estimate");
+  const saved = f.c.columns.visibleCols;
+  const savedValues = saved.map((column) => ({ ...column }));
   const cols = f.c.exports.tableColumns();
-  assert.equal(cols.at(-1).width, 140);
-  assert.equal(cols.at(-1).sortable, false);
-  assert.equal(cols.at(-1).hint, t("en", "passwordQualityFind.estimateHint"));
+  assert.equal(cols[0].width, 140);
+  assert.equal(cols[0].sortable, false);
+  assert.equal(cols[0].hint, t("en", "passwordQualityFind.estimateHint"));
+  assert.deepEqual(Array.from(cols, (column) => column.id), ["quality-estimate", "title"]);
+  assert.equal(cols[1], saved[0]);
+  assert.equal(cols[1].width, 140);
+  assert.deepEqual(f.c.columns.visibleCols, savedValues);
   assert.equal(f.c.exports.reportColumnText(f.entries[2], "quality-estimate"), "3 bit");
   assert.equal(f.c.exports.reportColumnText(f.entries[3], "quality-estimate"), "");
   const resize = f.c.exports.resizeTableColumn();
@@ -370,6 +378,7 @@ test("actual quality temporary column carries independent hint clamps local widt
   resize("quality-estimate", 150);
   assert.equal(old.columnState.width, 30);
   assert.equal(f.calls.filter((c) => c[0] === "persist-width").length, 0);
+  assert.deepEqual(f.c.columns.visibleCols, savedValues);
 });
 test("actual full menu group capture and dispatch select sole visible group and reject replacement selection ABA", async () => {
   for (const change of ["none", "report", "selection", "source", "missing", "pending", "error"]) {

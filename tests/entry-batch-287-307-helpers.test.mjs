@@ -255,11 +255,27 @@ test("actual column explanation retains localized sort action and refuses malfor
     (n) => ts.isFunctionDeclaration(n) && n.name?.text === "columnHeaderTitle",
   );
   assert.equal(functions.length, 1);
-  const code = ts.transpileModule(functions[0].getText(ast) + "\nexports.run=columnHeaderTitle", {
-    compilerOptions: { target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const labelSource = readFileSync("src/lib/services/columns.svelte.ts", "utf8");
+  const labelAst = ts.createSourceFile("columns.ts", labelSource, ts.ScriptTarget.Latest, true);
+  const labelKeys = labelAst.statements.filter(
+    (node) => ts.isVariableStatement(node) &&
+      node.declarationList.declarations.some(
+        (declaration) => declaration.name.getText(labelAst) === "COLUMN_LABEL_KEYS",
+      ),
+  );
+  const labelFunctions = labelAst.statements.filter(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === "columnLabel",
+  );
+  assert.equal(labelKeys.length, 1, "complete actual label key declaration");
+  assert.equal(labelKeys[0].declarationList.declarations.length, 1);
+  assert.equal(labelFunctions.length, 1, "complete actual column label function");
+  const code = ts.transpileModule(
+    labelKeys[0].getText(labelAst) + "\n" + labelFunctions[0].getText(labelAst) +
+      "\n" + functions[0].getText(ast) + "\nexports.run=columnHeaderTitle",
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
+  ).outputText;
   for (const lang of ["en", "zh-CN"]) {
-    const c = { exports: {}, t, lang };
+    const c = { exports: {}, t, lang, columnLayoutOwner: null };
     runInNewContext(code, c);
     for (const sortable of [true, false]) {
       const base = t(lang, sortable ? "table.sortCycle" : "table.reorderOnly");
@@ -270,5 +286,24 @@ test("actual column explanation retains localized sort action and refuses malfor
       for (const hint of [undefined, null, 1, "", " ", "bad\ntext", "x".repeat(2049)])
         assert.equal(c.exports.run({ sortable, hint }), base);
     }
+    c.columnLayoutOwner = {};
+    assert.equal(c.exports.columnLabel(lang, "size", "Ignored fallback"), t(lang, "columns.size"));
+    assert.equal(c.exports.columnLabel(lang, "modified", "Ignored fallback"), t(lang, "columns.modified"));
+    for (const id of ["size", "modified", "quality-estimate", "similarity-score", "custom:Public"]) {
+      const column = { id, label: "Synthetic fallback", sortable: false };
+      const base = c.exports.columnLabel(lang, id, column.label);
+      assert.equal(c.exports.run(column), base);
+      assert.notEqual(base, t(lang, "table.reorderOnly"));
+      assert.equal(
+        c.exports.run({ ...column, hint: "Independent estimated model" }),
+        `Independent estimated model — ${base}`,
+      );
+      for (const hint of [undefined, null, 1, "", " ", "bad\ntext", "x".repeat(2049)])
+        assert.equal(c.exports.run({ ...column, hint }), base);
+    }
+    const sortable = { id: "title", label: "Fallback", sortable: true };
+    assert.equal(c.exports.run(sortable), t(lang, "table.sortCycle"));
+    c.columnLayoutOwner = null;
+    assert.equal(c.exports.run({ ...sortable, sortable: false }), t(lang, "table.reorderOnly"));
   }
 });
