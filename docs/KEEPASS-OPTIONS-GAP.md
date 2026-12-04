@@ -136,11 +136,14 @@ remain open. One full attempt and uncovered continuation retain initial failures
 see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 Standard/password fonts94-96 development overlays the older font-size-only gap.
-Both independent saved overrides now apply local family, compact pixel size and
-bold/italic through the actual bootstrap/password nodes. Default-disabled/reset
-restores original typography and density. Full AceFont/installed-font/unit/DPI
-support and native WebView/platform verification remain open. Combined synthetic
-runtime/theme evidence passed; see `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md`.
+Both independent saved overrides apply local family and compact size through the
+actual bootstrap/password nodes. Named local families, arbitrary finite points
+within6-15pt (or integer8-20px), underline and strikeout are subsequent developed
+extensions awaiting their next composed acceptance. Default-disabled/reset
+restores original typography and density. Complete AceFont/installed-font
+enumeration/other units/DPI and native WebView remain open. Prior evidence covers
+its original source only; see `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md`,
+`docs/FONT-SIZE-UNITS.md` and `docs/DISPLAY-FONT-STYLES.md`.
 
 Password-reference91–93 has bounded combined evidence: frontend1000, replay29,
 1386 fully exercised non-provider native tests, official42 and actual-component30.
@@ -334,11 +337,11 @@ DeleteUnusedCustomIcons 与 `MainForm_Functions.cs` 的 ShowDbMntncResults。
 附件文本显示偏好通过本批配置与实际文本预览验证。官方 `AceUI.DataEditorWordWrap`
 默认 true、DataEditorForm 的 WordWrap/字体菜单作用于附件数据编辑器；本端
 映射到现有纯文本附件内存预览，关闭自动换行后保留显式换行并横向滚动。
-`general.dataEditorFont` 为受限实现：默认/等宽/无衬线/衬线四种本机字体，
-0 跟随界面或8–32px、粗体/斜体、独立字体重置。外观 Display 与预览内
+`general.dataEditorFont` 为受限实现：四种预设及有界本机字体名称，
+0 跟随界面或整数8–32px/有限小数6–24pt，粗体/斜体/下划线/删除线、独立字体重置。外观 Display 与预览内
 “文本显示选项”共享同一控件，即时修改显示但不写附件字节或外部编辑器。
-完整任意 AceFont、点单位/字体安装枚举、富文本样式与内置内容编辑均未实现，
-不能据字体开关关闭完整数据编辑器 TODO。配置重载、实际三主题/窄屏/嵌套Escape及长行字节不变通过；真实WebView/附件provider保持待验。
+完整任意 AceFont、其他单位/字体安装枚举、富文本样式与内置内容编辑均未实现，
+不能据字体开关关闭完整数据编辑器 TODO。原配置重载、三主题/窄屏/嵌套Escape及长行字节证据限于原始来源；后续本机名称/字号单位/装饰组合待下一统一验收，真实WebView/附件provider保持待验。见 docs/LOCAL-FONT-FAMILY-SETTINGS.md、docs/FONT-SIZE-UNITS.md 与 docs/DATA-EDITOR-FONT-STYLES.md。
 
 `Defaults.FileSaveAsDirectory` 和 `UI.ShowImportStatusDialog` 生产实现通过本批配置/完整当前picker与activity/主题窄屏合成验证。
 官方本地 VS2022 源码 `UIUtil.CreateSaveFileDialog` 只对 Database context 应用目录；

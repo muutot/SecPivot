@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod data_editor_font_style_tests;
 #[cfg(test)]
+mod display_font_style_tests;
+#[cfg(test)]
 mod entry_detail_visibility_tests;
 #[cfg(test)]
 mod entry_list_sorting_tests;

@@ -1,3 +1,5 @@
+标准/密码字体完整四样式已开发：新增独立下划线/删除线严格布尔配置，默认关闭，保存/重载/跨窗/bootstrap 与独立 Reset 接通；语义文字装饰避开密码/附件的祖先传播，密码跟随与独立 none 均保留，默认及 Reset 保留链接原样。3组前端、2组原生为准备数量，专门布局代理补共享 Toggle，字号/附件样式与最后修复合批仅构建一次。见 docs/DISPLAY-FONT-STYLES.md，完整 AceFont/真实平台仍未关闭。Select 触控内部滚动修复完整提交已合入，唯一验证代理续验原真实失败。
+
 详情/工具栏/语言偏好合批的有界验证已封存：1648组组合前端、1570组原生+ACL2、10个实际组件场景/41张通过图片；主线程复核312份证据无摘要或大小漂移。原失败保留，唯一旧构建未含最终own-menu修复，下一图标/编辑器/RPC完整组合构建覆盖。见 docs/DETAIL-TOOLBAR-LANGUAGE-VIEW-BATCH-VERIFICATION.md，正式TODO不扩大勾选。
 
 普通条目编辑器库内图标选择已开发：复用紧凑共享选择器与原69格，custom/builtin/default/untouched草稿最终一次保存；7组完整脚本/markup用例已准备，主题/语言/窄短窗口及原生合同随下一合批验证。见 docs/ENTRY-EDITOR-CUSTOM-ICONS.md，未关闭宽泛TODO。

@@ -1,3 +1,5 @@
+DisplayFontSettings reuses two existing setting-row/Toggle controls for underline and strikeout after italic, with the same bilingual labels as DataEditorSettings. Generic saved change, enabled retention, kind/reset keys, local-name/point drafts and fixed nonsecret samples remain. Both independent font resets clear the new flags. No scoped CSS or density change. See docs/DISPLAY-FONT-STYLES.md and docs/DISPLAY-FONT-DECORATION-LAYOUT.md; next combined actual acceptance remains delegated.
+
 Attachment underline/strikeout reuse two existing setting-row Toggle controls in DataEditorSettings for both Appearance and the nested text-preview dialog. Each updates the complete normalized font once; Reset clears both without changing other fonts or word wrap. Font name drafts now compare saved family/name values after real coarse parent prop invalidation; size drafts compare size/unit/max. Equal values preserve draft/touched state, while source changes and existing Reset/kind/unmount retire them. See docs/DATA-EDITOR-FONT-STYLES.md and docs/FONT-FAMILY-DRAFT-PROP-OWNERSHIP-REPAIR.md; actual UI continuation and the later combined batch remain delegated.
 
 FontSizeSettings provides existing px Select options plus a px/pt unit row. Point input is a local plain-decimal draft with explicit Apply, zero inheritance, quarter-point arrow step and arbitrary legal decimal admission. Size/unit/max changes retire its draft; family/bold/italic changes retain it. Both name and size controls share existing parent Reset/kind keys without size keys. Unit choice atomically saves converted size/unit. See docs/FONT-SIZE-UNIT-LAYOUT.md; final runtime/theme/narrow acceptance belongs to the sole verifier.
@@ -407,7 +409,7 @@ independent DisplayFontSettings cards before existing density/size controls.
 Each reuses setting-card/heading/row, Select, Toggle, fixed nonsecret text sample
 and action Button; no new scoped CSS. Disabled overrides retain choices, Reset
 clears only that font. Enabled explicit standard size disables only the existing
-base slider. Families use presets or a bounded quoted local name; sizes remain8-20px.
+base slider. Families use presets or a bounded quoted local name; sizes use0/integer8-20px or fractional6-15pt, with independent four-style flags.
 Actual themes/narrow windows, persistence and computed styles are still pending.
 
 Password-reference91–93 bounded verification is complete: actual persisted

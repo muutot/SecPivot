@@ -321,6 +321,8 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
         size_unit: "px".into(),
         bold: true,
         italic: true,
+        underline: false,
+        strikeout: false,
     };
     let password = DisplayFont {
         enabled: true,
@@ -330,6 +332,8 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
         size_unit: "px".into(),
         bold: false,
         italic: false,
+        underline: false,
+        strikeout: false,
     };
     let mut config = store.get().unwrap();
     config.general.standard_font = standard.clone();

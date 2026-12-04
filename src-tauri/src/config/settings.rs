@@ -168,6 +168,8 @@ pub struct DisplayFont {
     pub size_unit: String,
     pub bold: bool,
     pub italic: bool,
+    pub underline: bool,
+    pub strikeout: bool,
 }
 
 impl Default for DisplayFont {
@@ -180,6 +182,8 @@ impl Default for DisplayFont {
             size_unit: "px".into(),
             bold: false,
             italic: false,
+            underline: false,
+            strikeout: false,
         }
     }
 }

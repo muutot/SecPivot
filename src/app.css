@@ -41,6 +41,9 @@
   --font-size-cardPreview: 11px;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --font-password: var(--font-mono);
+  --font-standard-decoration: none;
+  --font-standard-link-decoration: underline;
+  --font-password-decoration: none;
   --settings-page-title-size: 18px;
   --settings-heading-size: var(--font-size-cardTitle, 13px);
   --settings-description-size: var(--font-size-secondary, 11px);
@@ -60,11 +63,30 @@
   box-sizing: border-box;
 }
 
+/* Decorate text surfaces, keeping independent password/attachment owners clear
+   of ancestor lines that CSS descendants cannot cancel. */
+:root[data-standard-font-decorated="true"]
+  :is(button, input, textarea, select, label, span, p, strong, em, small, code, kbd, pre,
+    a, h1, h2, h3, h4, h5, h6, th, td, dt, dd, li, summary, output):not(.password-font, .preview-text, .password-font *, .preview-text *):not(:has(.password-font, .preview-text)) {
+  text-decoration-line: var(--font-standard-decoration);
+}
+
+:root[data-standard-font-decorated="true"]
+  :is(a:hover, a:focus):not(.password-font, .preview-text, .password-font *, .preview-text *):not(:has(.password-font, .preview-text)) {
+  text-decoration-line: var(--font-standard-link-decoration);
+}
+
+:root[data-standard-font-decorated="true"][data-password-font="false"]
+  :is(input, textarea, span).password-font {
+  text-decoration-line: var(--font-standard-decoration);
+}
+
 :root[data-password-font="true"] :is(input, textarea, span).password-font {
   font-family: var(--font-password);
   font-size: var(--font-password-size);
   font-weight: var(--font-password-weight);
   font-style: var(--font-password-style);
+  text-decoration-line: var(--font-password-decoration);
 }
 
 :root[data-theme="light"] {

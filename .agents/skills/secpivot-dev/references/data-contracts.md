@@ -1,4 +1,6 @@
-Attachment font style extension adds DataEditorFont.underline/strikeout, strict booleans with false container defaults in TS/Rust. Shared base normalization is normalizeFontPresentation; DisplayFont remains its own schema without decoration fields, which cannot leak through a spread. Existing save/reload/normalization and font Reset preserve standard/password/word-wrap settings. See docs/DATA-EDITOR-FONT-STYLES.md; two native and two frontend groups are prepared for the next combined batch.
+DisplayFont now includes underline/strikeout in TS/Rust, both strict bool with false container defaults. normalizeDisplayFont owns explicit validated flags independently of attachment settings; all three fonts share only the code-owned decoration keyword projection. Actual settings save/load/bootstrap/storage events retain independent styles and each Reset. See docs/DISPLAY-FONT-STYLES.md; three frontend and two native groups are prepared for the next composed milestone.
+
+Attachment font style extension adds DataEditorFont.underline/strikeout, strict booleans with false container defaults in TS/Rust. Shared base normalization is normalizeFontPresentation; At the initial attachment source, DisplayFont excluded decoration fields; the later display extension adds its own independently normalized flags. Existing save/reload/normalization and font Reset preserve standard/password/word-wrap settings. See docs/DATA-EDITOR-FONT-STYLES.md; two native and two frontend groups are prepared for the next combined batch.
 
 Font size extension adds sizeUnit:"px"|"pt" (px default) to DataEditorFont/DisplayFont and changes only Rust font size to f64; FontSizes remains integer pixels. Zero inherits UI size in either unit. Pixels retain integer8–20/32; points accept finite6–15/24 including arbitrary decimals. TS invalid size updates retain a complete normalized fallback size/unit pair; native invalid sizes become0 and unknown string units becomepx. Existing JSON integer sizes load withpx, and actual settings/native save/reload preserve fractions. See docs/FONT-SIZE-UNITS.md; new fixtures are prepared, not accepted.
 
@@ -646,8 +648,8 @@ remain open. One full attempt and uncovered continuation retain initial failures
 see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 Display fonts94-96 implementation: general.standardFont and
-passwordFont use DisplayFont{enabled,family,customFamily,size,sizeUnit,bold,italic}, with independent
-false/default/empty/0/px/false/false defaults in TS/Rust. Strict booleans, preset or
+passwordFont use DisplayFont{enabled,family,customFamily,size,sizeUnit,bold,italic,underline,strikeout}, with independent
+false/default/empty/0/px/false/false/false/false defaults in TS/Rust. Strict booleans, preset or
 bounded quoted local families and zero/integer8-20px/fractional6-15pt normalization use the existing settings save/load path.
 settings-bootstrap applies standard base-size precedence and independent
 password tokens without extra IPC or vault/credential schema fields. Native

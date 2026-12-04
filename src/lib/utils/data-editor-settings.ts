@@ -15,7 +15,7 @@ export const DEFAULT_DATA_EDITOR_FONT: DataEditorFont = {
 
 type FontPresentation = Pick<DataEditorFont, "family" | "customFamily" | "size" | "sizeUnit" | "bold" | "italic">;
 
-/** Common font fields without attachment-only text decorations. */
+/** Common family/size/weight fields; each font normalizes its own decoration flags. */
 export function normalizeFontPresentation(
   source: unknown,
   fallback: FontPresentation = DEFAULT_DATA_EDITOR_FONT,

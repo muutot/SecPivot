@@ -300,6 +300,8 @@ export interface DisplayFont {
   sizeUnit: FontSizeUnit;
   bold: boolean;
   italic: boolean;
+  underline: boolean;
+  strikeout: boolean;
 }
 
 /** Local text-attachment presentation; zero size inherits the UI text size. */

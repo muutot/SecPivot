@@ -1,5 +1,9 @@
 import type { DisplayFont } from "$lib/types/settings";
-import { dataEditorFontFamily, normalizeFontPresentation } from "$lib/utils/data-editor-settings";
+import {
+  dataEditorFontFamily,
+  dataEditorTextDecoration,
+  normalizeFontPresentation,
+} from "$lib/utils/data-editor-settings";
 import { fontSizeCss, fontSizeInPixels, isValidFontSize } from "$lib/utils/font-size";
 
 export const DEFAULT_DISPLAY_FONT: DisplayFont = {
@@ -10,6 +14,8 @@ export const DEFAULT_DISPLAY_FONT: DisplayFont = {
   sizeUnit: "px",
   bold: false,
   italic: false,
+  underline: false,
+  strikeout: false,
 };
 
 export function normalizeDisplayFont(
@@ -25,6 +31,8 @@ export function normalizeDisplayFont(
     ...saved,
     size: isValidFontSize(saved.size, saved.sizeUnit, 20) ? saved.size : 0,
     enabled: typeof fallback.enabled === "boolean" ? fallback.enabled : false,
+    underline: fallback.underline === true,
+    strikeout: fallback.strikeout === true,
   };
   const font = normalizeFontPresentation(value, defaultFont);
   const validSize = isValidFontSize(font.size, font.sizeUnit, 20);
@@ -33,11 +41,16 @@ export function normalizeDisplayFont(
     size: validSize ? font.size : defaultFont.size,
     sizeUnit: validSize ? font.sizeUnit : defaultFont.sizeUnit,
     enabled: typeof value.enabled === "boolean" ? value.enabled : defaultFont.enabled,
+    underline: typeof value.underline === "boolean" ? value.underline : defaultFont.underline,
+    strikeout: typeof value.strikeout === "boolean" ? value.strikeout : defaultFont.strikeout,
   };
 }
 
 /** Family values are preset stacks or a quoted local name; no font resource loads. */
 export const displayFontFamily = dataEditorFontFamily;
+
+/** Shared code-owned line keywords; each font retains independent flags. */
+export const displayFontTextDecoration = dataEditorTextDecoration;
 
 /** Apply nonsecret presentation settings and remove every disabled override. */
 export function applyDisplayFonts(
@@ -63,6 +76,13 @@ export function applyDisplayFonts(
   );
   root.style.fontWeight = standard.enabled ? (standard.bold ? "700" : "400") : "";
   root.style.fontStyle = standard.enabled ? (standard.italic ? "italic" : "normal") : "";
+  const standardDecoration = displayFontTextDecoration(standard);
+  root.dataset.standardFontDecorated = String(standard.enabled && standardDecoration !== "none");
+  set("--font-standard-decoration", standard.enabled ? standardDecoration : undefined);
+  set(
+    "--font-standard-link-decoration",
+    standard.enabled ? (standard.strikeout ? "underline line-through" : "underline") : undefined,
+  );
   root.dataset.passwordFont = String(password.enabled);
   set(
     "--font-password",
@@ -76,6 +96,10 @@ export function applyDisplayFonts(
   set(
     "--font-password-style",
     password.enabled ? (password.italic ? "italic" : "normal") : undefined,
+  );
+  set(
+    "--font-password-decoration",
+    password.enabled ? displayFontTextDecoration(password) : undefined,
   );
   return size;
 }
