@@ -84,7 +84,7 @@ mod api {
         pub publication_order: Vec<u32>,
         registrations: usize,
         allocation_calls: usize,
-        lock_calls: usize,
+        pub lock_calls: usize,
     }
     impl State {
         pub fn new(failure: Failure) -> Self {
