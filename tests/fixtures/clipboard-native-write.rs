@@ -631,4 +631,41 @@ mod tests {
             assert_eq!(s.owned_allocations(), 0);
         });
     }
+
+    #[test]
+    fn committed_binary_callback_runs_once_with_all_formats_under_same_lock() {
+        api::reset(Failure::None);
+        let mut called = 0;
+        let value = clipboard::write_clipboard_bytes_committed_with_privacy(
+            "synthetic-format", &[0, 255, 42], clipboard::ClipboardPrivacy::default(), || {
+                called += 1;
+                api::inspect(|s| {
+                    assert!(s.open && s.owner_live);
+                    assert_eq!((s.publications, s.closes), (5, 0));
+                    assert_eq!(s.formats.get(&100), Some(&vec![0, 255, 42]));
+                });
+                Ok(71u64)
+            },
+        ).unwrap();
+        assert_eq!((value, called), (71, 1));
+        api::inspect(|s| assert_eq!((s.opens, s.closes, s.empties), (1, 1, 1)));
+    }
+
+    #[test]
+    fn failed_binary_commit_clears_payload_and_metadata_before_unlock() {
+        api::reset(Failure::None);
+        let result = clipboard::write_clipboard_bytes_committed_with_privacy(
+            "synthetic-format", &[0, 255, 42], clipboard::ClipboardPrivacy::default(), || {
+                api::inspect(|s| { assert!(s.open); assert_eq!(s.formats.len(), 5); });
+                Err::<(), _>("synthetic-binary-commit-refused".into())
+            },
+        );
+        assert_eq!(result.unwrap_err(), "synthetic-binary-commit-refused");
+        api::inspect(|s| {
+            assert_eq!((s.opens, s.closes, s.empties), (1, 1, 2));
+            assert!(s.formats.is_empty());
+            assert!(s.freed_zeroed.is_empty());
+            assert_eq!(s.owned_allocations(), 0);
+        });
+    }
 }

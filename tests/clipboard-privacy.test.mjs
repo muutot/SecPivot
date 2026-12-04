@@ -40,7 +40,7 @@ globalThis.__TAURI_INTERNALS__ = {
     throw new Error(`Unexpected synthetic IPC: ${command}`);
   },
 };
-const { copyText, clearClipboard, clearClipboardIfUnchanged } = await import("../src/lib/utils/clipboard.ts");
+const { copyText, clearClipboard, clearClipboardIfUnchanged, publishEntryExchange } = await import("../src/lib/utils/clipboard.ts");
 const { appSettings, DEFAULT_SECURITY_SETTINGS, normalizeSettings } = await import("../src/lib/services/settings.ts");
 after(() => appSettings.destroy());
 
@@ -191,5 +191,77 @@ test("explicit clearing drains a pending native copy and retires its late ticket
   assert.equal(followed, false);
   assert.ok(calls.findIndex((call) => call.command === "clipboard_write_text") < calls.findIndex((call) => call.command === "clipboard_clear"));
   assert.equal(calls.some((call) => call.command === "clipboard_schedule_wipe"), false);
+  assert.deepEqual(browserWrites, []);
+});
+
+test("binary publication drains a pending native text write and retires its old follow-up", async () => {
+  await reset();
+  writeGate = gate();
+  const pending = writeGate;
+  let followed = false;
+  const copying = copyText("synthetic-old-text", () => { followed = true; });
+  await pending.started.promise;
+  let binaryStarted = false;
+  const binary = publishEntryExchange(async (whenCurrent) => {
+    binaryStarted = true;
+    assert.equal(whenCurrent(), true);
+    clipboardText = "synthetic-binary-publication";
+    return 2;
+  });
+  assert.equal(binaryStarted, false);
+  pending.done.resolve();
+  assert.equal(await binary, 2);
+  await copying;
+  writeGate = undefined;
+  assert.equal(followed, false);
+  assert.equal(clipboardText, "synthetic-binary-publication");
+  assert.deepEqual(browserWrites, []);
+});
+
+test("queued binary publication cancelled by explicit clear never calls its native publisher", async () => {
+  await reset();
+  writeGate = gate();
+  const pending = writeGate;
+  const copying = copyText("synthetic-in-flight-text");
+  await pending.started.promise;
+  let binaryCalled = false;
+  const binary = publishEntryExchange(async () => { binaryCalled = true; return 1; });
+  const refused = assert.rejects(binary, /CLIPBOARD_COPY_REPLACED/);
+  const clearing = clearClipboard();
+  pending.done.resolve();
+  await Promise.all([copying, refused, clearing]);
+  writeGate = undefined;
+  assert.equal(binaryCalled, false);
+  assert.equal(clipboardText, "");
+});
+
+test("binary publication awaiting settings can revalidate retirement before sending native IPC", async () => {
+  await reset();
+  const pending = gate();
+  let binaryPublished = false;
+  const binary = publishEntryExchange(async (whenCurrent) => {
+    pending.started.resolve();
+    await pending.done.promise;
+    if (!whenCurrent()) throw new Error("CLIPBOARD_COPY_REPLACED");
+    binaryPublished = true;
+    return 1;
+  });
+  const refused = assert.rejects(binary, /CLIPBOARD_COPY_REPLACED/);
+  await pending.started.promise;
+  const copying = copyText("synthetic-new-text");
+  pending.done.resolve();
+  await Promise.all([refused, copying]);
+  assert.equal(binaryPublished, false);
+  assert.equal(clipboardText, "synthetic-new-text");
+});
+
+test("failed binary publication releases the shared queue for the next native text copy", async () => {
+  await reset();
+  const binary = publishEntryExchange(async () => { throw new Error("synthetic-entry-write-refused"); });
+  const refused = assert.rejects(binary, /synthetic-entry-write-refused/);
+  const copying = copyText("synthetic-next-text");
+  await Promise.all([refused, copying]);
+  assert.equal(clipboardText, "synthetic-next-text");
+  assert.equal(calls.filter((call) => call.command === "clipboard_write_text").length, 1);
   assert.deepEqual(browserWrites, []);
 });

@@ -22,6 +22,7 @@ import {
   copyDuplicatePasswordFindReport,
 } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
+import { publishEntryExchange } from "$lib/utils/clipboard";
 import {
   applyEntryInputIcon,
   resolveEntryInputIcon,
@@ -2977,9 +2978,11 @@ export const vault: VaultStore = {
     const topology = topologyRevision;
     const admitted = () => currentSessionEpoch(sessionId) === epoch &&
       topologyRevision === topology && activeSessionId === sessionId;
-    await appSettings.flush(true);
-    if (!admitted()) throw new Error("CLIPBOARD_COPY_REPLACED");
-    return invokeSession<number>("copy_entries_exchange", { uuids: selected, encrypt }, sessionId);
+    return publishEntryExchange(async (whenCurrent) => {
+      await appSettings.flush(true);
+      if (!whenCurrent() || !admitted()) throw new Error("CLIPBOARD_COPY_REPLACED");
+      return invokeSession<number>("copy_entries_exchange", { uuids: selected, encrypt }, sessionId);
+    });
   },
 
   async pasteEntriesExchange(groupUuid: string): Promise<{ uuids: string[]; state: VaultState }> {

@@ -719,7 +719,7 @@ pub(crate) fn parse_1pif(text: String) -> Result<Vec<crate::vault::ImportRow>, S
 /// KeePass `Entry → Data Exchange → Copy Entry (Encrypted|Unencrypted)`: put the
 /// addressed entries on the clipboard as a KDBX entry-exchange payload. The
 /// payload is never text, so the renderer cannot build it; it only asks for the
-/// copy and then schedules `clipboard_schedule_exchange_wipe`.
+/// copy; native publication commits its wipe before the reply.
 #[tauri::command]
 pub(crate) fn copy_entries_exchange(
     vaults: tauri::State<'_, VaultSessions>,
@@ -729,12 +729,16 @@ pub(crate) fn copy_entries_exchange(
     uuids: Vec<String>,
     encrypt: bool,
 ) -> Result<usize, String> {
-    let (privacy, _) = config.clipboard_preferences()?;
+    let (privacy, seconds) = config.clipboard_preferences()?;
     with_vault_session(
         vaults.inner(),
         session.inner(),
         session_id.as_deref(),
-        |target| target.copy_entries_to_exchange_with_privacy(&uuids, encrypt, privacy),
+        |target| {
+            let payload = target.prepare_entries_exchange_payload(&uuids, encrypt)?;
+            super::clipboard::copy_native_entries(&payload, seconds, privacy)?;
+            Ok(uuids.len())
+        },
     )
 }
 

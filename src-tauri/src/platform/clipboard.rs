@@ -455,8 +455,28 @@ pub(crate) fn write_clipboard_bytes_with_privacy(
     bytes: &[u8],
     privacy: ClipboardPrivacy,
 ) -> Result<(), String> {
+    write_clipboard_bytes_committed_with_privacy(format, bytes, privacy, || Ok(()))
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn write_clipboard_bytes_committed_with_privacy<T>(
+    format: &str,
+    bytes: &[u8],
+    privacy: ClipboardPrivacy,
+    commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
     let id = register_format(format)?;
-    write_clipboard_data_committed(id, bytes, privacy, || Ok(()))
+    write_clipboard_data_committed(id, bytes, privacy, commit)
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn write_clipboard_bytes_committed_with_privacy<T>(
+    _format: &str,
+    _bytes: &[u8],
+    _privacy: ClipboardPrivacy,
+    _commit: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    Err("当前平台不支持条目数据交换".to_owned())
 }
 
 #[cfg(not(target_os = "windows"))]

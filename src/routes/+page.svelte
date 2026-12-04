@@ -267,7 +267,6 @@
   import TcatoOverlay from "$lib/components/TcatoOverlay.svelte";
   import WindowControls from "$lib/components/WindowControls.svelte";
   import { buildCsv, parseCsv, parseCsvRows } from "$lib/utils/csv";
-  import { scheduleExchangeWipe } from "$lib/utils/clipboard";
   import { buildKeePassXml, parseKdbxXml } from "$lib/utils/kdbx-xml";
   import { formatDateOnly } from "$lib/utils/date";
   import { formatBytes, formatKeePassSize } from "$lib/utils/format";
@@ -2906,9 +2905,8 @@
 
   /** KeePass `Entry → Data Exchange → Copy Entry`: put the selected entries on
    *  the clipboard as a KDBX entry-exchange payload. Both variants carry
-   *  plaintext field values, so this schedules the exchange wipe (the text wipe
-   *  never sees a binary payload) and the backend keeps the whole exchange
-   *  server-side. */
+   *  plaintext field values; the native transaction publishes and schedules
+   *  the binary wipe before replying. The payload remains server-side. */
   async function copyEntriesExchange(encrypt: boolean): Promise<void> {
     const view = sessionView.capture();
     if (!view) return;
@@ -2928,7 +2926,6 @@
         vault.copyEntriesExchange(uuids, encrypt),
       );
       if (!sessionView.isCurrent(view)) return;
-      scheduleExchangeWipe();
       flash(t(settings.general.language, "page.copiedEntries", { count: copied }));
     } catch (e) {
       if (sessionView.isCurrent(view))

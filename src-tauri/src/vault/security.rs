@@ -1013,41 +1013,38 @@ impl VaultSession {
     /// on the clipboard under KeePass' own `Entries-F` format
     /// (`Entry → Data Exchange → Copy Entry`). Both variants carry plaintext
     /// field values — the encrypted one only adds a DPAPI wrapper — so the
-    /// caller must schedule the exchange wipe like a password copy.
+    /// production command publishes and schedules the exchange atomically.
+    #[allow(dead_code)]
     pub fn copy_entries_to_exchange(
         &self,
         uuids: &[String],
         encrypt: bool,
     ) -> Result<usize, String> {
-        self.copy_entries_to_exchange_with_privacy(
-            uuids, encrypt, crate::platform::clipboard::ClipboardPrivacy::default(),
-        )
+        let payload = self.prepare_entries_exchange_payload(uuids, encrypt)?;
+        crate::platform::clipboard::write_clipboard_bytes(
+            crate::vault::exchange::CLIP_FORMAT_ENTRIES, &payload,
+        )?;
+        Ok(uuids.len())
     }
 
-    pub(crate) fn copy_entries_to_exchange_with_privacy(
+    /// Pure owned preparation for the addressed native publication command.
+    pub(crate) fn prepare_entries_exchange_payload(
         &self,
         uuids: &[String],
         encrypt: bool,
-        privacy: crate::platform::clipboard::ClipboardPrivacy,
-    ) -> Result<usize, String> {
+    ) -> Result<zeroize::Zeroizing<Vec<u8>>, String> {
         if uuids.is_empty() {
             return Err("没有选中条目".to_owned());
         }
-        let document = {
+        let document = zeroize::Zeroizing::new({
             let db = self.require_db()?;
             let ids = uuids
                 .iter()
                 .map(|uuid| parse_entry_id(uuid))
                 .collect::<Result<Vec<_>, _>>()?;
             crate::vault::exchange::build_entries_document(db, &ids)?
-        };
-        let payload = crate::vault::exchange::encode_payload(&document, encrypt)?;
-        crate::platform::clipboard::write_clipboard_bytes_with_privacy(
-            crate::vault::exchange::CLIP_FORMAT_ENTRIES,
-            &payload,
-            privacy,
-        )?;
-        Ok(uuids.len())
+        });
+        crate::vault::exchange::encode_payload(&document, encrypt).map(zeroize::Zeroizing::new)
     }
 
     /// Read an entry-exchange payload back from the clipboard and insert the

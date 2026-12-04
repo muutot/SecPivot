@@ -202,6 +202,32 @@ mod platform {
             write_clipboard_text_committed(text, commit)
         }
         pub fn privacy() -> Option<ClipboardPrivacy> { *PRIVACY.lock().unwrap() }
+        pub fn write_clipboard_bytes_committed_with_privacy<T>(
+            format: &str, bytes: &[u8], privacy: ClipboardPrivacy,
+            commit: impl FnOnce() -> Result<T, String>,
+        ) -> Result<T, String> {
+            assert_eq!(format, crate::vault::exchange::CLIP_FORMAT_ENTRIES);
+            if FAIL_WRITE.swap(false, Ordering::SeqCst) {
+                return Err("synthetic-write-refused".into());
+            }
+            *PRIVACY.lock().unwrap() = Some(privacy);
+            let mut slot = BINARY.lock().unwrap();
+            let _open = Open::acquire();
+            *slot = Some(bytes.to_vec());
+            *TEXT.lock().unwrap() = None;
+            if ZERO_SEQUENCE.swap(false, Ordering::SeqCst) {
+                SEQUENCE.store(0, Ordering::SeqCst);
+            } else { SEQUENCE.fetch_add(1, Ordering::SeqCst); }
+            match commit() {
+                Ok(value) => Ok(value),
+                Err(error) => {
+                    assert!(OPEN.load(Ordering::SeqCst));
+                    *slot = None;
+                    SEQUENCE.fetch_add(1, Ordering::SeqCst);
+                    Err(error)
+                }
+            }
+        }
         pub fn read_clipboard_text() -> Result<Option<String>, String> {
             Ok(contents())
         }
@@ -363,6 +389,97 @@ mod commands {
                 ).err().unwrap(), "synthetic-config-refused");
                 assert_eq!(api::contents().as_deref(), Some("synthetic-previous"));
                 assert!(is_current_native_copy(generation));
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn binary_native_publication_commits_saved_policy_sequence_and_wipe_before_reply() {
+                for no_persist in [false, true] {
+                    for viewer_ignore in [false, true] {
+                        reset();
+                        let privacy = api::ClipboardPrivacy { no_persist, viewer_ignore };
+                        let bytes = b"synthetic-binary-entry";
+                        copy_native_entries(bytes, 1800, privacy).unwrap();
+                        assert_eq!(api::privacy(), Some(privacy));
+                        assert_eq!(api::binary_contents().as_deref(), Some(bytes.as_slice()));
+                        let (generation, wipe) = {
+                            let publication = PUBLICATION.lock().unwrap();
+                            assert!(publication.native_is_current());
+                            let (generation, task) = publication.owned.as_ref().unwrap();
+                            assert!(matches!(task.format, ClipboardFormat::Entries));
+                            assert_eq!(task.sequence, Some(api::sequence()));
+                            assert!(task.fingerprint.matches(Some(bytes)));
+                            (*generation, task.clone())
+                        };
+                        assert!(is_current_native_copy(generation));
+                        assert_eq!(clipboard_schedule_exchange_wipe(1800).unwrap_err(), "CLIPBOARD_COPY_REPLACED");
+                        assert!(wipe_scheduler().is_current(generation));
+                        perform_wipe(wipe_scheduler(), generation, wipe);
+                        assert!(api::binary_contents().is_none());
+                    }
+                }
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn text_and_binary_native_generations_cannot_clear_each_others_replacements() {
+                reset();
+                let text_generation = copy_native_text("synthetic-text", 1800).unwrap();
+                let text_sequence = api::sequence();
+                let bytes = b"synthetic-entry";
+                copy_native_entries(bytes, 1800, api::ClipboardPrivacy::default()).unwrap();
+                let (binary_generation, binary_task) = PUBLICATION.lock().unwrap().owned.clone().unwrap();
+                perform_wipe(wipe_scheduler(), text_generation, task("synthetic-text", Some(text_sequence)));
+                assert_eq!(api::binary_contents().as_deref(), Some(bytes.as_slice()));
+                copy_native_text("synthetic-latest-text", 1800).unwrap();
+                perform_wipe(wipe_scheduler(), binary_generation, binary_task);
+                assert_eq!(api::contents().as_deref(), Some("synthetic-latest-text"));
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn external_equal_binary_payload_survives_old_native_timer_and_approved_exit() {
+                reset();
+                let bytes = b"synthetic-external-equal";
+                copy_native_entries(bytes, 0, api::ClipboardPrivacy::default()).unwrap();
+                let (generation, wipe) = PUBLICATION.lock().unwrap().owned.clone().unwrap();
+                api::external_copy_bytes(bytes);
+                assert!(!is_current_native_copy(generation));
+                perform_wipe(wipe_scheduler(), generation, wipe);
+                assert_eq!(api::binary_contents().as_deref(), Some(bytes.as_slice()));
+                assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                assert_eq!(api::binary_contents().as_deref(), Some(bytes.as_slice()));
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn failed_binary_write_preserves_old_copy_and_commit_errors_rollback_binary() {
+                reset();
+                let previous = copy_native_text("synthetic-previous", 1800).unwrap();
+                api::fail_next_write();
+                assert_eq!(copy_native_entries(b"synthetic-refused", 1800, api::ClipboardPrivacy::default()).unwrap_err(), "synthetic-write-refused");
+                assert!(is_current_native_copy(previous));
+                assert_eq!(api::contents().as_deref(), Some("synthetic-previous"));
+                reset();
+                api::zero_next_sequence();
+                assert_eq!(copy_native_entries(b"synthetic-sequence-refused", 1800, api::ClipboardPrivacy::default()).unwrap_err(), "CLIPBOARD_SEQUENCE_UNAVAILABLE");
+                assert!(api::binary_contents().is_none());
+                assert!(PUBLICATION.lock().unwrap().owned.is_none());
+                reset();
+                assert!(copy_native_entries(b"synthetic-deadline-refused", u64::MAX, api::ClipboardPrivacy::default()).is_err());
+                assert!(api::binary_contents().is_none());
+                assert!(PUBLICATION.lock().unwrap().native.is_none());
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn zero_interval_native_binary_copy_retains_only_owned_fingerprint_for_exit() {
+                reset();
+                copy_native_entries(b"synthetic-zero-interval", 0, api::ClipboardPrivacy::default()).unwrap();
+                assert!(clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                assert!(api::binary_contents().is_none());
+                assert!(PUBLICATION.lock().unwrap().owned.is_none());
+                assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
                 clipboard_cancel_scheduled_wipe().unwrap();
             }
 

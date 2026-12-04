@@ -423,6 +423,46 @@ pub(crate) fn copy_native_text_with_privacy(
     Ok(generation)
 }
 
+/// Entry exchange commits native ownership before returning to its renderer.
+/// The caller owns a zeroizing payload; the worker retains only its digest.
+pub(crate) fn copy_native_entries(
+    bytes: &[u8],
+    seconds: u64,
+    privacy: clipboard::ClipboardPrivacy,
+) -> Result<(), String> {
+    if !cfg!(target_os = "windows") {
+        return Err("当前平台不支持条目数据交换".to_owned());
+    }
+    if seconds > 0 {
+        ensure_wipe_worker()?;
+    }
+    let mut publication = PUBLICATION.lock().map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+    #[cfg(desktop)]
+    super::window_copy::actions().clear();
+    let scheduler = wipe_scheduler();
+    let fingerprint = WipeFingerprint::from_bytes(bytes);
+    let native = clipboard::write_clipboard_bytes_committed_with_privacy(
+        crate::vault::exchange::CLIP_FORMAT_ENTRIES, bytes, privacy, || {
+            let sequence = clipboard_sequence();
+            if sequence == 0 { return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into()); }
+            let generation = scheduler.reserve()?;
+            if seconds > 0 && !scheduler.schedule_reserved(
+                generation,
+                WipeTask { format: ClipboardFormat::Entries, fingerprint: fingerprint.clone(), sequence: Some(sequence) },
+                Duration::from_secs(seconds),
+            )? {
+                return Err("CLIPBOARD_SCHEDULE_UNAVAILABLE".into());
+            }
+            Ok(NativePublication { sequence, generation })
+        },
+    )?;
+    publication.owned = Some((native.generation, WipeTask {
+        format: ClipboardFormat::Entries, fingerprint, sequence: Some(native.sequence),
+    }));
+    publication.native = Some(native);
+    Ok(())
+}
+
 /// Cancel without creating a worker when no wipe has ever been scheduled.
 #[tauri::command]
 pub(crate) fn clipboard_cancel_scheduled_wipe() -> Result<(), String> {

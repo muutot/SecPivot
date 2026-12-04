@@ -65,12 +65,15 @@ visible-lifetime guard through native publication and follow-up admission.
 Native all-vault menu copies pass the captured saved flags. Binary entry
 exchange snapshots UUIDs/session/epoch/topology, flushes settings and validates
 the same source before invoking its addressed native command. Its payload uses
-the same privacy transaction; existing binary fingerprint scheduling remains.
+the same privacy transaction. Its native command commits the binary
+fingerprint/sequence/generation wipe before replying, and the renderer uses
+the shared write queue instead of a second scheduling IPC. See
+`CLIPBOARD-ENTRY-OWNERSHIP.md` for the complete transaction and queue contract.
 
 Prepared evidence includes the complete original synthetic writer/publication
-and auto-type fixture bodies with explicit import/API seams retained, five new
-writer groups, two native command groups, two native persistence/default
-groups and eight frontend service groups. These cover four policy combinations,
+and auto-type fixture bodies with explicit import/API seams retained, seven new
+writer groups, seven native publication/command groups, two native persistence/default
+groups and twelve frontend service groups. These cover four policy combinations,
 exact registered-format bytes and ordering, each preparation/publication failure
 position, commit rollback, saved scalar use, window-ticket ownership, strict
 receipt admission, unsupported fallback, source retirement and explicit clear

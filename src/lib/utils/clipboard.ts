@@ -218,7 +218,23 @@ export async function clearClipboardIfUnchanged(): Promise<void> {
   if (owned) await clearOwnedClipboard(owned);
 }
 
-/** Schedule native clearing of the secret-bearing binary entry format. */
+/** Serialize entry publication with text and explicit clearing. Retire older
+ * renderer ownership before waiting for settings/native IPC. */
+export function publishEntryExchange<T>(
+  publish: (whenCurrent: () => boolean) => Promise<T>,
+): Promise<T> {
+  const epoch = ++operationEpoch;
+  cancelRendererTimer();
+  releaseOwnership(lastCopy);
+  return serializeWrite(() => {
+    const whenCurrent = () => epoch === operationEpoch;
+    if (!whenCurrent()) throw new Error("CLIPBOARD_COPY_REPLACED");
+    return publish(whenCurrent);
+  });
+}
+
+/** Legacy bridge for callers that published binary content separately.
+ * Production entry exchange commits its wipe in the native write command. */
 export async function scheduleExchangeWipe(): Promise<void> {
   operationEpoch += 1;
   cancelRendererTimer();
