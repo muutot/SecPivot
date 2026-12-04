@@ -744,3 +744,10 @@ all phase/worker/transaction/test-default bodies retain bytes. Locked primary
 API and macro argument-order review is static, not product acceptance. Sole
 verifier owns later omitted/null/valid/invalid/cleanup/generated-wrapper
 checks outside frozen287–307. See docs/NATIVE-IMPORT-PROGRESS-ARGUMENT.md.
+
+Passive group-value parent lookup repair integrates source0b0e82e9 via
+cherry-pick -x. Raw Entry.id() resolves the same immutable Database EntryRef
+and its recorded parent; missing entry/group refuses without a root fallback.
+The complete group walk and all other resolver bytes remain. Sole verifier
+retains both E0599 RED logs and continues only native test/lint stages plus
+source-matched group/passive regressions. See docs/PASSWORD-FIND-PARENT-TOPOLOGY-REPAIR.md.

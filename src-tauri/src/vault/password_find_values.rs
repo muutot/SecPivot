@@ -195,7 +195,9 @@ impl<'path> PasswordFindValues<'path> {
         if !matches!(token, "GROUP" | "GROUP_PATH" | "GROUPPATH" | "GROUP_NOTES") {
             return Ok(None);
         }
-        let group = db.group(entry.parent_id()).ok_or("QUICK_FIND_UNAVAILABLE")?;
+        // Raw Entry exposes its ID; EntryRef owns access to parent topology.
+        let parent = db.entry(entry.id()).ok_or("QUICK_FIND_UNAVAILABLE")?.parent_id();
+        let group = db.group(parent).ok_or("QUICK_FIND_UNAVAILABLE")?;
         if token == "GROUP" || token == "GROUP_NOTES" {
             let value = if token == "GROUP" { group.name.as_str() }
                 else { group.notes.as_deref().unwrap_or_default() };
