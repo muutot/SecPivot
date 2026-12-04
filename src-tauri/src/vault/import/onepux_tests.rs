@@ -599,11 +599,118 @@ fn website_record_shape_and_aggregate_field_budget_refuse_before_publication() {
     let mut used = HashSet::new();
     let mut counts = OnePuxCounts::default();
     assert_eq!(
-        prepare_item(&item(), &archive, &mut used, &mut budget, &mut counts)
+        prepare_item(&item(), "accounts[0].vaults[0].items[0]", &archive, &mut used, &mut budget, &mut counts)
             .err()
             .as_deref(),
         Some(LIMIT)
     );
+}
+
+#[test]
+fn website_metadata_and_source_positions_remain_protected_exact_and_separate_after_reopen() {
+    let mut data = data();
+    data["accounts"][0]["vaults"].as_array_mut().unwrap().truncate(1);
+    let websites = json!([
+        {"label":null,"url":" raw synthetic URI \t", "uuid":"website-source-id", "futureBehavior":{"mode":"uninterpreted","enabled":false}},
+        {"label":"same","url":"https://same.synthetic.example", "futureBehavior":null},
+        {"label":"same","url":"https://same.synthetic.example", "unknown":[1,null,"source-value"]},
+        {"label":"","url":"", "SecPivot.WebsiteRules":"source data only"}
+    ]);
+    let source = &mut data["accounts"][0]["vaults"][0]["items"][0];
+    source["overview"]["urls"] = websites.clone();
+    source["overview"]["tags"] = json!(["safe"]);
+    source["details"]["sections"] = json!([{"title":"Website 1","fields":[
+        {"title":"Source","value":{"string":"source field collision"}},
+        {"title":"Metadata","value":{"string":"metadata field collision"}}
+    ]}]);
+    let (_dir, mut session, path) = session();
+    let state = session.import_1pux(prepare_1pux_import(&fixture(&data)).unwrap(), ROOT_GROUP_UUID).unwrap();
+    let wire = serde_json::to_string(&state).unwrap();
+    for hidden in ["website-source-id", "uninterpreted", "source-value", "source field collision", "metadata field collision"] {
+        assert!(!wire.contains(hidden));
+    }
+    session.save().unwrap(); session.close(); session.open(&path, "synthetic-master", None).unwrap();
+    let id = {
+        let db = session.require_db().unwrap();
+        let entry = db.iter_all_entries().find(|entry| entry.get("Title") == Some("Synthetic Login")).unwrap();
+        assert!(!entry.fields.contains_key("SecPivot.WebsiteRules"));
+        assert_eq!(entry.get("1Password Website 1 Label"), Some(""));
+        assert_eq!(entry.get("1Password Website 1 Source (2)"), Some("source field collision"));
+        assert_eq!(entry.get("1Password Website 1 Metadata (2)"), Some("metadata field collision"));
+        assert!(entry.fields["1Password Website 1 Source (2)"].is_protected());
+        assert!(entry.fields["1Password Website 1 Metadata (2)"].is_protected());
+        for (index, website) in websites.as_array().unwrap().iter().enumerate() {
+            let source_key = format!("1Password Website {} Source", index + 1);
+            let metadata_key = format!("1Password Website {} Metadata", index + 1);
+            assert!(entry.fields[&source_key].is_protected());
+            assert!(entry.fields[&metadata_key].is_protected());
+            assert_eq!(entry.get(&source_key), Some(format!("accounts[0].vaults[0].items[0].overview.urls[{index}]").as_str()));
+            let metadata: Json = serde_json::from_str(entry.get(&metadata_key).unwrap()).unwrap();
+            assert_eq!(&metadata, website);
+        }
+        entry.id().uuid().to_string()
+    };
+    for (index, website) in websites.as_array().unwrap().iter().enumerate() {
+        let key = format!("1Password Website {} Metadata", index + 1);
+        let text = session.get_custom_field_value(&id, &key).unwrap().unwrap();
+        assert_eq!(&serde_json::from_str::<Json>(&text).unwrap(), website);
+    }
+    assert!(session.get_entry_website_rules(&id).unwrap().is_none());
+    session.close();
+}
+
+#[test]
+fn website_sources_keep_full_account_vault_item_positions_instead_of_source_uuid_aliases() {
+    let mut first = data()["accounts"][0].clone();
+    first["vaults"].as_array_mut().unwrap().truncate(1);
+    first["vaults"][0]["items"][0]["overview"]["tags"] = json!(["safe"]);
+    let mut second = first.clone(); second["attrs"]["uuid"] = json!("account-b");
+    let mut vault = second["vaults"][0].clone(); vault["attrs"]["uuid"] = json!("vault-b");
+    let mut second_item = vault["items"][0].clone(); second_item["uuid"] = json!("second-item-id");
+    vault["items"].as_array_mut().unwrap().push(second_item);
+    second["vaults"].as_array_mut().unwrap().push(vault);
+    let data = json!({"accounts":[first,second]});
+    let (_dir, mut session, _path) = session();
+    let plan = prepare_1pux_import(&fixture(&data)).unwrap();
+    let counts = plan.counts();
+    assert_eq!((counts.accounts, counts.vaults, counts.items), (2, 3, 4));
+    session.import_1pux(plan, ROOT_GROUP_UUID).unwrap();
+    let db = session.require_db().unwrap();
+    let sources = db.iter_all_entries().filter(|entry| entry.get("Title") == Some("Synthetic Login"))
+        .map(|entry| entry.get("1Password Website 1 Source").unwrap().to_owned()).collect::<HashSet<_>>();
+    assert_eq!(sources, [
+        "accounts[0].vaults[0].items[0].overview.urls[0]",
+        "accounts[1].vaults[0].items[0].overview.urls[0]",
+        "accounts[1].vaults[1].items[0].overview.urls[0]",
+        "accounts[1].vaults[1].items[1].overview.urls[0]",
+    ].into_iter().map(str::to_owned).collect());
+}
+
+#[test]
+fn website_occurrences_are_bounded_before_field_expansion_and_keep_existing_primary_selection() {
+    for count in [128, 129] {
+        let mut data = data(); data["accounts"][0]["vaults"].as_array_mut().unwrap().truncate(1);
+        let source = &mut data["accounts"][0]["vaults"][0]["items"][0];
+        source["overview"]["url"] = json!("");
+        source["overview"]["urls"] = Json::Array((0..count).map(|index| json!({"url":if index == 0 { "" } else { "later synthetic URI" },"label":null})).collect());
+        source["overview"]["tags"] = json!(["safe"]);
+        let (_dir, mut session, _path) = session();
+        let before = session.require_db().unwrap().clone();
+        let revision = session.revision;
+        let plan = prepare_1pux_import(&fixture(&data));
+        if count == 129 {
+            assert_eq!(plan.err().as_deref(), Some(LIMIT));
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!(session.revision, revision);
+        } else {
+            session.import_1pux(plan.unwrap(), ROOT_GROUP_UUID).unwrap();
+            let db = session.require_db().unwrap();
+            let entry = db.iter_all_entries().find(|entry| entry.get("Title") == Some("Synthetic Login")).unwrap();
+            assert_eq!(entry.get("URL"), Some(""));
+            assert!(entry.fields.contains_key("1Password Website 128 Metadata"));
+            assert!(!entry.fields.contains_key("1Password Website 129 Metadata"));
+        }
+    }
 }
 
 #[test]

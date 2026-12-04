@@ -219,6 +219,7 @@ fn document(
 
 fn prepare_item(
     source: &Json,
+    source_path: &str,
     archive: &OnePuxArchive,
     used: &mut HashSet<String>,
     budget: &mut Budget,
@@ -244,6 +245,9 @@ fn prepare_item(
     let mut names = FieldNames::new("1Password");
     custom(&mut item, &mut names, "Source Item", budget.json(source)?);
     let urls = array(overview, "urls", false)?;
+    if urls.len() > 128 {
+        return Err(LIMIT.into());
+    }
     for (index, website) in urls.iter().enumerate() {
         // Ordinals keep duplicate/empty labels and URLs distinct. Source labels
         // never become field names, plugin controls, or automatic match rules.
@@ -260,6 +264,18 @@ fn prepare_item(
             &mut names,
             &format!("Website {} Label", index + 1),
             budget.text(label, true)?,
+        );
+        custom(
+            &mut item,
+            &mut names,
+            &format!("Website {} Source", index + 1),
+            budget.text(&format!("{source_path}.overview.urls[{index}]"), true)?,
+        );
+        custom(
+            &mut item,
+            &mut names,
+            &format!("Website {} Metadata", index + 1),
+            budget.json(website)?,
         );
     }
     let mut url = text(overview, "url")?;
@@ -360,7 +376,7 @@ pub fn prepare_1pux_import(bytes: &[u8]) -> Result<OnePuxImport, String> {
     let mut used = HashSet::new();
     let mut account_ids = HashSet::new();
     let mut root = budget.group("1Password")?;
-    for account in array(archive.data(), "accounts", true)? {
+    for (account_index, account) in array(archive.data(), "accounts", true)?.iter().enumerate() {
         let attrs = account.get("attrs").ok_or(INVALID)?;
         if !account_ids.insert(identity(attrs)?) {
             return Err(INVALID.into());
@@ -375,7 +391,7 @@ pub fn prepare_1pux_import(bytes: &[u8]) -> Result<OnePuxImport, String> {
         let mut account_group = budget.group(name)?;
         counts.accounts += 1;
         let mut vault_ids = HashSet::new();
-        for vault in array(account, "vaults", true)? {
+        for (vault_index, vault) in array(account, "vaults", true)?.iter().enumerate() {
             let attrs = vault.get("attrs").ok_or(INVALID)?;
             if !vault_ids.insert(identity(attrs)?) {
                 return Err(INVALID.into());
@@ -388,13 +404,14 @@ pub fn prepare_1pux_import(bytes: &[u8]) -> Result<OnePuxImport, String> {
             let mut archived_group = None;
             counts.vaults += 1;
             let mut item_ids = HashSet::new();
-            for source in array(vault, "items", true)? {
+            for (item_index, source) in array(vault, "items", true)?.iter().enumerate() {
                 if !item_ids.insert(identity(source)?) {
                     return Err(INVALID.into());
                 }
                 reserve(&mut counts.items, 1, 8192)?;
+                let source_path = format!("accounts[{account_index}].vaults[{vault_index}].items[{item_index}]");
                 let (item, archived) =
-                    prepare_item(source, &archive, &mut used, &mut budget, &mut counts)?;
+                    prepare_item(source, &source_path, &archive, &mut used, &mut budget, &mut counts)?;
                 if archived {
                     if archived_group.is_none() {
                         archived_group = Some(budget.group("归档")?);

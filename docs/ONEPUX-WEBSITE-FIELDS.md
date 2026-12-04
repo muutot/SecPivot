@@ -1,5 +1,10 @@
 # Individually usable 1PUX website records
 
+This earlier URL/Label unit is extended by the later protected Source/Metadata
+and full archive-position unit in `docs/ONEPUX-WEBSITE-METADATA.md`. The notes
+below describe the original two-field source freeze; new composed verification
+is pending separately.
+
 The native 1PUX mapper now stores every `overview.urls` record as two protected custom fields: `1Password Website N URL` and `1Password Website N Label`. Ordinals follow source array order. Repeated URLs, repeated or empty labels, empty URLs and raw whitespace remain distinct and exact. The shared field-name allocator preserves any collision with later source section fields by assigning its existing suffix.
 
 The existing primary `URL` selection is preserved: nonempty `overview.url` wins, otherwise the first website record supplies it. Unknown website attributes remain in the complete protected Source Item archive. Additional fields use the existing protected custom-field reader and masked snapshot path; values are never returned as plaintext import rows. Both fields count against the existing aggregate text and field budgets before publication.
