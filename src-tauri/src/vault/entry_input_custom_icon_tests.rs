@@ -37,7 +37,12 @@ fn entry_input_custom_icon_and_content_share_one_history_publication_and_reopen(
     for modern in [false, true] {
         let (dir, mut session, id, destination) = fixture();
         let icon = editor_test_icon(&mut session, 3);
-        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_icon_builtin(37);
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_icon_builtin(37);
         session.mark_dirty();
         reopen(&dir, &mut session);
         let original = session.require_db().unwrap().clone();
@@ -52,11 +57,19 @@ fn entry_input_custom_icon_and_content_share_one_history_publication_and_reopen(
         assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
         assert_eq!(entry.icon_builtin(), Some(37));
         assert_eq!(entry.history.as_ref().unwrap().get_entries().len(), 1);
-        assert!(entry.historical(0).unwrap().content_eq(&original.entry(id).unwrap()));
-        assert_eq!(entry.historical(0).unwrap().times, original.entry(id).unwrap().times);
+        assert!(entry
+            .historical(0)
+            .unwrap()
+            .content_eq(&original.entry(id).unwrap()));
+        assert_eq!(
+            entry.historical(0).unwrap().times,
+            original.entry(id).unwrap().times
+        );
         assert_eq!(entry.get_title(), Some("Synthetic combined icon edit"));
         assert_eq!(entry.attachments_named().count(), 2);
-        assert!(!serde_json::to_string(&result).unwrap().contains("synthetic-password"));
+        assert!(!serde_json::to_string(&result)
+            .unwrap()
+            .contains("synthetic-password"));
         reopen(&dir, &mut session);
         let entry = session.require_db().unwrap().entry(id).unwrap();
         assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(icon)));
@@ -88,7 +101,10 @@ fn entry_input_custom_icon_omission_replacement_builtin_and_reset_preserve_versi
         let mut input = input_from(&session, id);
         input.title = "Synthetic preserve icon".into();
         run(&mut session, id, modern, &request(id, input)).unwrap();
-        assert_eq!(session.require_db().unwrap().entry(id).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
+        assert_eq!(
+            session.require_db().unwrap().entry(id).unwrap().icon(),
+            Some(&keepass::db::Icon::Custom(first))
+        );
         versions.push(session.require_db().unwrap().clone());
         let mut input = input_from(&session, id);
         input.custom_icon = Some(second.to_string());
@@ -96,7 +112,10 @@ fn entry_input_custom_icon_omission_replacement_builtin_and_reset_preserve_versi
         let entry = session.require_db().unwrap().entry(id).unwrap();
         assert_eq!(entry.icon(), Some(&keepass::db::Icon::Custom(second)));
         assert_eq!(entry.icon_builtin(), Some(19));
-        assert_eq!(entry.historical(1).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
+        assert_eq!(
+            entry.historical(1).unwrap().icon(),
+            Some(&keepass::db::Icon::Custom(first))
+        );
         for icon in [Some(68), None] {
             versions.push(session.require_db().unwrap().clone());
             let mut input = input_from(&session, id);
@@ -109,10 +128,22 @@ fn entry_input_custom_icon_omission_replacement_builtin_and_reset_preserve_versi
         let entry = session.require_db().unwrap().entry(id).unwrap();
         assert_eq!(entry.history.as_ref().unwrap().get_entries().len(), 4);
         // History::add_entry inserts at zero, so the most recent prior state is first.
-        assert_eq!(entry.historical(0).unwrap().icon(), Some(&keepass::db::Icon::BuiltIn(68)));
-        assert_eq!(entry.historical(1).unwrap().icon(), Some(&keepass::db::Icon::Custom(second)));
-        assert_eq!(entry.historical(2).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
-        assert_eq!(entry.historical(3).unwrap().icon(), Some(&keepass::db::Icon::Custom(first)));
+        assert_eq!(
+            entry.historical(0).unwrap().icon(),
+            Some(&keepass::db::Icon::BuiltIn(68))
+        );
+        assert_eq!(
+            entry.historical(1).unwrap().icon(),
+            Some(&keepass::db::Icon::Custom(second))
+        );
+        assert_eq!(
+            entry.historical(2).unwrap().icon(),
+            Some(&keepass::db::Icon::Custom(first))
+        );
+        assert_eq!(
+            entry.historical(3).unwrap().icon(),
+            Some(&keepass::db::Icon::Custom(first))
+        );
         assert_eq!(versions.len(), 4);
         for (index, database) in versions.iter().rev().enumerate() {
             let historical = entry.historical(index).unwrap();
@@ -149,7 +180,10 @@ fn entry_input_icon_invalid_selection_refuses_every_route_without_partial_batch(
             input.title = "Synthetic refused".into();
             input.custom_icon = custom.clone();
             input.icon = builtin;
-            assert!(editor_icon_route(&mut session, id, input, route).is_err(), "{route}");
+            assert!(
+                editor_icon_route(&mut session, id, input, route).is_err(),
+                "{route}"
+            );
             assert_eq!(session.require_db().unwrap(), &original, "{route}");
             assert_eq!(state(&session), published, "{route}");
         }
@@ -169,7 +203,14 @@ fn entry_input_custom_icons_create_and_import_publish_once_and_survive_kdbx() {
         let result = editor_icon_route(&mut session, id, input, route).unwrap();
         assert_eq!(result.revision, revision + 1);
         let group_id = helpers::parse_group_id(&destination).unwrap();
-        let entries: Vec<_> = session.require_db().unwrap().group(group_id).unwrap().entries().map(|e| e.id()).collect();
+        let entries: Vec<_> = session
+            .require_db()
+            .unwrap()
+            .group(group_id)
+            .unwrap()
+            .entries()
+            .map(|e| e.id())
+            .collect();
         assert_eq!(entries.len(), if route == "batch" { 2 } else { 1 });
         let added = *entries.last().unwrap();
         let entry = session.require_db().unwrap().entry(added).unwrap();
