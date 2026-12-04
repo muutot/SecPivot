@@ -1562,6 +1562,7 @@
 
   .detail-head {
     display: flex;
+    flex-wrap: wrap;
     flex: 0 0 auto;
     align-items: flex-start;
     justify-content: space-between;
@@ -1575,7 +1576,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    flex: 1;
+    flex: 1 1 40px;
     min-width: 0;
     overflow: hidden;
   }
@@ -1631,8 +1632,13 @@
 
   .detail-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 4px;
     flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
   }
 
   .detail-btn {
@@ -1641,6 +1647,7 @@
     justify-content: center;
     width: 26px;
     height: 26px;
+    flex: 0 0 auto;
     padding: 0;
     border: 1px solid var(--border-color);
     border-radius: var(--settings-control-radius, 6px);
@@ -1874,6 +1881,7 @@
 
   .field-label {
     display: block;
+    overflow-wrap: anywhere;
     margin-bottom: 4px;
     color: var(--text-faint);
     font-size: var(--font-size-tiny, 10px);
@@ -1908,7 +1916,8 @@
   .inline-edit {
     flex: 1;
     min-width: 0;
-    height: 24px;
+    height: auto;
+    min-height: 24px;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -1978,6 +1987,7 @@
   .attachment-dropzone {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: 8px;
     border: 1px dashed var(--border-subtle);
     border-radius: var(--settings-control-radius, 6px);
@@ -1994,6 +2004,7 @@
 
   .attachment-drop-hint {
     margin: 0;
+    overflow-wrap: anywhere;
     color: var(--text-faint);
     font-size: var(--font-size-tiny, 10px);
     text-align: center;
@@ -2002,14 +2013,17 @@
   .attachment-list {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: 6px;
   }
 
   .attachment-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    height: 32px;
+    min-width: 0;
+    min-height: 32px;
     padding: 0 8px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--settings-control-radius, 6px);
@@ -2017,8 +2031,9 @@
   }
 
   .attachment-name {
-    flex: 1;
+    flex: 1 1 4em;
     min-width: 0;
+    max-width: 100%;
     font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2027,6 +2042,9 @@
 
   .attachment-size {
     flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     color: var(--text-faint);
     font-size: var(--font-size-tiny, 10px);
     font-variant-numeric: tabular-nums;
@@ -2065,14 +2083,17 @@
   .history-list {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: 6px;
   }
 
   .history-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    height: 36px;
+    min-width: 0;
+    min-height: 36px;
     padding: 0 8px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--settings-control-radius, 6px);
@@ -2084,10 +2105,12 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    flex: 1;
+    max-width: 100%;
+    flex: 1 1 4em;
   }
 
   .history-time {
+    overflow-wrap: anywhere;
     font-size: var(--font-size-tiny, 10px);
     color: var(--text-faint);
     font-variant-numeric: tabular-nums;
@@ -2103,6 +2126,7 @@
 
   .history-hint {
     margin: 8px 0 0;
+    overflow-wrap: anywhere;
     color: var(--text-faint);
     font-size: var(--font-size-tiny, 10px);
   }
@@ -2119,6 +2143,8 @@
 
   .tab-empty p {
     margin: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font-size: var(--font-size-secondary, 11px);
   }
 </style>
