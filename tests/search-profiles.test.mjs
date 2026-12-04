@@ -80,6 +80,9 @@ function pageFixture(searches = [profile("Work 2"), profile("Work 10")]) {
       advancedQuery: query({ text: "applied before" }),
       advancedSearchDraft: null,
       tagView: null,
+      expiryView: null,
+      entryReportView: null,
+      entryFilterOwner: {},
       currentVaultSessionId: "session-A",
       currentVaultEpoch: Symbol("epoch-A"),
       selectedGroup: "synthetic-current-group",
@@ -364,7 +367,9 @@ test("named parents own exact four leaf IDs and noninteractive Find/Open separat
       locale,
     };
     const searchMenu = buildToolbarMenuItems(input).find((i) => i.id === "search");
-    const parents = searchMenu.children.filter((i) => i.children && i.id !== "search-tags");
+    const parents = searchMenu.children.filter(
+      (i) => i.children && i.id.startsWith("search-profile-menu:"),
+    );
     assert.deepEqual(
       parents.map((i) => i.label),
       ["Work 2", "Work 10"],

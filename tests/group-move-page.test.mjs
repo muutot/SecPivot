@@ -26,6 +26,9 @@ function fixture() {
     selectedGroup: "old",
     browseGroup: "old",
     tagView: null,
+    expiryView: null,
+    entryReportView: null,
+    entryFilterOwner: {},
     revealGroupUuid: "old",
     selection: {
       selectedEntry: { uuid: "old-entry" },

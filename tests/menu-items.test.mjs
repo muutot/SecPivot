@@ -9,6 +9,12 @@ const { buildBlankMenuItems, buildEntryMenuItems, buildToolbarMenuItems } =
 
 const baseEntry = { username: "u", password: "p", url: "https://x", favorite: false };
 const zh = { locale: "zh-CN" };
+const entryActionItems = (items) =>
+  items.flatMap((item) =>
+    item.id === "entry-copy-values" || item.id === "entry-autotype-menu"
+      ? [item, ...item.children]
+      : [item],
+  );
 
 describe("buildEntryMenuItems", () => {
   it("offers one single/batch duplication command and gates native readonly or busy sessions", () => {
@@ -79,7 +85,9 @@ describe("buildEntryMenuItems", () => {
       isDesktop: false,
       ...zh,
     });
-    const disabledIds = items.filter((item) => item.disabled).map((item) => item.id);
+    const disabledIds = entryActionItems(items)
+      .filter((item) => item.disabled)
+      .map((item) => item.id);
     assert.ok(disabledIds.includes("tcato"));
     assert.ok(disabledIds.includes("download-favicon"));
     assert.ok(!disabledIds.includes("copy-password"), "browser demo has demo passwords");
@@ -92,7 +100,9 @@ describe("buildEntryMenuItems", () => {
       isDesktop: true,
       ...zh,
     });
-    const disabledIds = items.filter((item) => item.disabled).map((item) => item.id);
+    const disabledIds = entryActionItems(items)
+      .filter((item) => item.disabled)
+      .map((item) => item.id);
     assert.ok(disabledIds.includes("copy-username"));
     assert.ok(disabledIds.includes("copy-url"));
   });
@@ -150,7 +160,7 @@ describe("buildEntryMenuItems", () => {
       isDesktop: true,
       locale: "en",
     });
-    const byId = Object.fromEntries(items.map((item) => [item.id, item]));
+    const byId = Object.fromEntries(entryActionItems(items).map((item) => [item.id, item]));
     assert.equal(byId["edit-selected"].label, "Edit selected entries (3)");
     assert.equal(byId.edit.label, "Edit entry");
     assert.equal(byId.tcato.label, "Fill with TCATO overlay");

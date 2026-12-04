@@ -94,6 +94,9 @@ function fixture() {
     selectedGroup: B,
     browseGroup: B,
     tagView: "synthetic tag",
+    expiryView: null,
+    entryReportView: null,
+    entryFilterOwner: {},
     search: "retained query",
     advancedQuery: { text: "retained advanced" },
     revealGroupUuid: B,
@@ -142,6 +145,14 @@ function fixture() {
     capture: () => (validView ? view : null),
     isCurrent: (t) => validView && t === view,
   };
+  Object.defineProperty(c, "entryParentNavigationContext", {
+    get: () =>
+      c.currentVault
+        ? c.desktop
+          ? c.entryPreviousParentContext
+          : navigation.buildBrowserEntryParentNavigationContext(c.currentVault.root)
+        : null,
+  });
   c.vault = {
     get: () => currentRaw,
     getSessionEpoch: () => currentEpoch,

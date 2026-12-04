@@ -146,6 +146,9 @@ function fixture(t) {
       isTauriRuntime: () => false,
       isTcatoOverlay: false,
       tagView: null,
+      expiryView: null,
+      entryReportView: null,
+      entryFilterOwner: {},
       get currentVault() {
         return client.get(data);
       },
@@ -246,6 +249,7 @@ function fixture(t) {
     toggleFromMenu() {
       const context = {
         appSettings,
+        entryFilterOwner: {},
         handleSearchMenuAction: () => false,
         get settings() {
           return client.get(settings);

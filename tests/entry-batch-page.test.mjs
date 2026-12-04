@@ -40,7 +40,9 @@ const retirement = ast.statements
   .find(
     (n) =>
       ts.isExpressionStatement(n) &&
-      n.getText(ast).includes("if (tagView && !tagViewCurrent) tagView = null;"),
+      ts.isCallExpression(n.expression) &&
+      n.expression.expression.getText(ast) === "$effect" &&
+      n.getText(ast).includes("if (tagView && !tagViewCurrent)"),
   )
   .getText(ast);
 const code = ts.transpileModule(
@@ -87,6 +89,9 @@ function fixture() {
     isTauriRuntime: () => true,
     sessionView: { isCurrent: () => current, capture: () => ({ sessionId: "synthetic-session" }) },
     tagView: null,
+    expiryView: null,
+    entryReportView: null,
+    entryFilterOwner: {},
     tagViewIndex: buildTagViewIndex(root),
     emptyQuickFindIds: new Set(),
     search: "original",

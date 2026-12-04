@@ -133,7 +133,9 @@ test("actual advanced entry menu honors visibility, desktop, replay and HOTP wri
             showAdvAutoTypeCommands: enabled,
             locale: "en",
           });
-          const advanced = menu.find((item) => item.id === "autotype-advanced");
+          const autoType = menu.find((item) => item.id === "entry-autotype-menu");
+          assert(autoType);
+          const advanced = autoType.children.find((item) => item.id === "autotype-advanced");
           assert.equal(Boolean(advanced), enabled);
           if (!advanced) continue;
           assert.equal(advanced.children.length, 10);
