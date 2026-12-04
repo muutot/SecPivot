@@ -42,3 +42,8 @@ The independent worktree starts at Main
 parser, formatter and rendered UI remain with the sole verifier's later
 latest-Main batch. This document is preparation evidence, not runtime acceptance
 or TODO completion.
+
+Root integration also extends the existing complete-script fixture props seam
+with size=12 default and prop updates. All three original preview test bodies
+and their failure/recovery/stale-element assertions are unchanged; no extra
+geometry-mirroring group is added. Source AST parsing is static review only.

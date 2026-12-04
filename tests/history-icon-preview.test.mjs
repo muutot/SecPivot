@@ -13,12 +13,12 @@ const client = await import(pathToFileURL(require.resolve("svelte/internal/clien
 const source = readFileSync("src/lib/components/HistoryIconPreview.svelte", "utf8");
 const scripts = [...source.matchAll(/<script lang="ts">([^]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
-const declaration = "let { index, imageUrl }: Props = $props();";
+const declaration = "let { index, imageUrl, size = 12 }: Props = $props();";
 assert.equal(scripts[0][1].split(declaration).length, 2);
 let script = scripts[0][1].replace(declaration,
-  "let index = $state(globalThis.fixtureProps.index); let imageUrl = $state(globalThis.fixtureProps.imageUrl);");
+  "let index = $state(globalThis.fixtureProps.index); let imageUrl = $state(globalThis.fixtureProps.imageUrl); let size = $state(globalThis.fixtureProps.size ?? 12);");
 script += "\nexport const read = () => ({previewUrl, failedImageUrl, glyph: keepassIconName(index)});" +
-  "\nexport const props = (next) => {index = next.index; imageUrl = next.imageUrl;};" +
+  "\nexport const props = (next) => {index = next.index; imageUrl = next.imageUrl; size = next.size ?? 12;};" +
   "\nexport const bind = (element) => {imageElement = element;};" +
   "\nexport const reject = rejectImage;";
 const compiled = compileModule(ts.transpile(script, {target: ts.ScriptTarget.ESNext}), {generate: "client"}).js.code;
