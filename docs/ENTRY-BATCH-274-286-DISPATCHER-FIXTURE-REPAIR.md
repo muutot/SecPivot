@@ -66,10 +66,10 @@ repaired file and reconstructed both complete original files byte-for-byte in
 memory. Both reconstructed files matched the repair-parent Git blobs and the
 actual failed snapshot.
 
-| File | Original SHA256 | Repaired SHA256 |
-| --- | --- | --- |
+| File                                      | Original SHA256                                                    | Repaired SHA256                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `tests/entry-batch-257-273-page.test.mjs` | `0153b6170cf948181c0c00f2606ec886ccdb50cee073832a122fe8f222d32a1d` | `d45fb2dbba9710a6f543cbd70d5310f33cf265c70378dc72cd0b5c55c4ca28d7` |
-| `tests/subgroup-browsing.test.mjs` | `810a99fa9d65bb469d7f1ce90126be451681553e390985a32d864b17a0128d97` | `0c0172cfc2d9b4c644a7050c17bd5c7cfd142e646d958c31a84c9299a1c8045a` |
+| `tests/subgroup-browsing.test.mjs`        | `810a99fa9d65bb469d7f1ce90126be451681553e390985a32d864b17a0128d97` | `0c0172cfc2d9b4c644a7050c17bd5c7cfd142e646d958c31a84c9299a1c8045a` |
 
 All 109 original assertion-source lines and all 17 original
 `test`/`it`/`describe` declaration lines are unchanged. These are static source

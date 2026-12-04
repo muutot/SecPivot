@@ -29,17 +29,17 @@ this commit. TODO and shared skill/reference files remain primary-agent owned.
 
 ## Exact fixture changes
 
-| Fixture | Repair | Retained coverage |
-| --- | --- | --- |
-| `autotype-advanced.test.mjs` | Locate the fixed `entry-autotype-menu` parent, assert its presence, then find its direct `autotype-advanced` child. | Existing visibility, ten-child count, replay and HOTP availability assertions. |
-| `entry-batch-257-273-page.test.mjs` | Supply inactive expiry/report views and the filter owner; expose `entryParentNavigationContext` through the existing native previous-parent context or actual browser navigation helper. | Complete extracted navigation, sorting, reorder, move, export and mutation bodies and all source/selection/lifecycle assertions. |
-| `entry-batch-page.test.mjs` | Identify the complete current `$effect` containing the tag-retirement condition instead of matching its obsolete one-line spelling; supply inactive expiry/report views and the filter owner. | The whole selected production effect, whole function bodies, current tag-ID getter and all original tag/quick-edit assertions. |
-| `group-batch-page.test.mjs` | Supply inactive expiry/report views and the filter owner to current advanced-range callbacks. | Complete group Find/Open, draft and range bodies plus captured invocation, source, lifecycle and focus assertions. |
-| `group-move-page.test.mjs` | Supply inactive expiry/report views and the filter owner to the complete move callback. | Original success, readonly, stale-view, existing selection and delayed reveal assertions; original error catch remains unchanged. |
-| `menu-items.test.mjs` | Flatten only the fixed Copy Values and Auto-Type parents by one level for existing leaf lookups. | Original desktop/empty-field disabled checks and English-label assertions; unrelated menu structures are unchanged. |
-| `native-advanced-search-page.test.mjs` | Supply inactive expiry/report views and the filter owner to actual advanced-range callbacks. | Current full controller/composable/range/subtree extraction and all original native admission and filtering assertions. |
-| `search-profiles.test.mjs` | Supply inactive expiry/report views and the filter owner; enumerate only exact `search-profile-menu:` parents. | Existing named-parent order, four leaf identities, separator, disabled-state, scope, retirement and persistence assertions. |
-| `subgroup-browsing.test.mjs` | Supply inactive expiry/report views and the filter owner to the complete Page filter initialization; supply the filter owner to the real toolbar dispatcher. | Existing reactive `sortedEntries` getter, both complete selection effects, whole action dispatcher and every browsing/selection/settings assertion. |
+| Fixture                                | Repair                                                                                                                                                                                        | Retained coverage                                                                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `autotype-advanced.test.mjs`           | Locate the fixed `entry-autotype-menu` parent, assert its presence, then find its direct `autotype-advanced` child.                                                                           | Existing visibility, ten-child count, replay and HOTP availability assertions.                                                                      |
+| `entry-batch-257-273-page.test.mjs`    | Supply inactive expiry/report views and the filter owner; expose `entryParentNavigationContext` through the existing native previous-parent context or actual browser navigation helper.      | Complete extracted navigation, sorting, reorder, move, export and mutation bodies and all source/selection/lifecycle assertions.                    |
+| `entry-batch-page.test.mjs`            | Identify the complete current `$effect` containing the tag-retirement condition instead of matching its obsolete one-line spelling; supply inactive expiry/report views and the filter owner. | The whole selected production effect, whole function bodies, current tag-ID getter and all original tag/quick-edit assertions.                      |
+| `group-batch-page.test.mjs`            | Supply inactive expiry/report views and the filter owner to current advanced-range callbacks.                                                                                                 | Complete group Find/Open, draft and range bodies plus captured invocation, source, lifecycle and focus assertions.                                  |
+| `group-move-page.test.mjs`             | Supply inactive expiry/report views and the filter owner to the complete move callback.                                                                                                       | Original success, readonly, stale-view, existing selection and delayed reveal assertions; original error catch remains unchanged.                   |
+| `menu-items.test.mjs`                  | Flatten only the fixed Copy Values and Auto-Type parents by one level for existing leaf lookups.                                                                                              | Original desktop/empty-field disabled checks and English-label assertions; unrelated menu structures are unchanged.                                 |
+| `native-advanced-search-page.test.mjs` | Supply inactive expiry/report views and the filter owner to actual advanced-range callbacks.                                                                                                  | Current full controller/composable/range/subtree extraction and all original native admission and filtering assertions.                             |
+| `search-profiles.test.mjs`             | Supply inactive expiry/report views and the filter owner; enumerate only exact `search-profile-menu:` parents.                                                                                | Existing named-parent order, four leaf identities, separator, disabled-state, scope, retirement and persistence assertions.                         |
+| `subgroup-browsing.test.mjs`           | Supply inactive expiry/report views and the filter owner to the complete Page filter initialization; supply the filter owner to the real toolbar dispatcher.                                  | Existing reactive `sortedEntries` getter, both complete selection effects, whole action dispatcher and every browsing/selection/settings assertion. |
 
 The subgroup RED reports `sortedEntries is not defined`. Direct static comparison
 shows that the original frozen fixture already has the getter returning
@@ -63,17 +63,17 @@ original file in memory, and compared it byte-for-byte with the original Git blo
 All nine comparisons passed. The hashes below identify complete original and
 repaired file contents, including unchanged assertions and extraction code.
 
-| File | Original SHA256 | Repaired SHA256 |
-| --- | --- | --- |
-| `tests/autotype-advanced.test.mjs` | `fa81f758b7339b0182fb9df8c3fab262f6b7b07c11b0675d7dd20ff54edc2ced` | `0259db5cf2f0dfdaef61bd1e3d48786c2b6840375802a5500b5b079d67e023b8` |
-| `tests/entry-batch-257-273-page.test.mjs` | `da62cb3206cbdbd8c8ad17be8c5dde652fc19e368b74cd789c2393f0395d980e` | `0153b6170cf948181c0c00f2606ec886ccdb50cee073832a122fe8f222d32a1d` |
-| `tests/entry-batch-page.test.mjs` | `2e8651f684ab3c6fbf4100bcbab09a30d2cb3f57d04cc37da55258c2861eaebe` | `db39a20e6c59d7d8d067d37edcc953fb2f76dcc535ed906781b23c2e3e4a11d1` |
-| `tests/group-batch-page.test.mjs` | `5b6b31d7facedd6774131a69dd02221f2f66597343a7b16e11e194861351a315` | `663b13c0ab4289a14e7fd1e1497d3416ca06c69282f810faed1f237a775be009` |
-| `tests/group-move-page.test.mjs` | `f50e5ecc0a713488746e604aaae2f21dc1dec9e33e4d9271f955f3187e1cb1a9` | `0f7112861fab207018466f7112ff052af2b93ab1c5f6bfe35bb5f866eff84d10` |
-| `tests/menu-items.test.mjs` | `83477779425581a3a13c45aeece1525931c7ad328d730179ac72deb69330ef60` | `f2d6fe05804f8ac13f89711a34adea73f421aae164434473648820b1680cfa46` |
+| File                                         | Original SHA256                                                    | Repaired SHA256                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `tests/autotype-advanced.test.mjs`           | `fa81f758b7339b0182fb9df8c3fab262f6b7b07c11b0675d7dd20ff54edc2ced` | `0259db5cf2f0dfdaef61bd1e3d48786c2b6840375802a5500b5b079d67e023b8` |
+| `tests/entry-batch-257-273-page.test.mjs`    | `da62cb3206cbdbd8c8ad17be8c5dde652fc19e368b74cd789c2393f0395d980e` | `0153b6170cf948181c0c00f2606ec886ccdb50cee073832a122fe8f222d32a1d` |
+| `tests/entry-batch-page.test.mjs`            | `2e8651f684ab3c6fbf4100bcbab09a30d2cb3f57d04cc37da55258c2861eaebe` | `db39a20e6c59d7d8d067d37edcc953fb2f76dcc535ed906781b23c2e3e4a11d1` |
+| `tests/group-batch-page.test.mjs`            | `5b6b31d7facedd6774131a69dd02221f2f66597343a7b16e11e194861351a315` | `663b13c0ab4289a14e7fd1e1497d3416ca06c69282f810faed1f237a775be009` |
+| `tests/group-move-page.test.mjs`             | `f50e5ecc0a713488746e604aaae2f21dc1dec9e33e4d9271f955f3187e1cb1a9` | `0f7112861fab207018466f7112ff052af2b93ab1c5f6bfe35bb5f866eff84d10` |
+| `tests/menu-items.test.mjs`                  | `83477779425581a3a13c45aeece1525931c7ad328d730179ac72deb69330ef60` | `f2d6fe05804f8ac13f89711a34adea73f421aae164434473648820b1680cfa46` |
 | `tests/native-advanced-search-page.test.mjs` | `49243e633cb8fb725c4fc77280adc0583ccd1fa310b608b05397acddcbd49a9e` | `caafd392a54bc62fa3a8884155c54b7520cc1d07830f1be4b9bf8e767b22503f` |
-| `tests/search-profiles.test.mjs` | `919111e834a9858355e275a4fe781b9a713417b01dd0c5d6b4422acfc578b72a` | `d1a4877f3f9f5cd42f316519cb215e233b0c879ea958dc363d929209d9a6b3be` |
-| `tests/subgroup-browsing.test.mjs` | `c4452a785b6a7650850359c9b942199123008e85ed94f358b9de64d6d39fcc49` | `810a99fa9d65bb469d7f1ce90126be451681553e390985a32d864b17a0128d97` |
+| `tests/search-profiles.test.mjs`             | `919111e834a9858355e275a4fe781b9a713417b01dd0c5d6b4422acfc578b72a` | `d1a4877f3f9f5cd42f316519cb215e233b0c879ea958dc363d929209d9a6b3be` |
+| `tests/subgroup-browsing.test.mjs`           | `c4452a785b6a7650850359c9b942199123008e85ed94f358b9de64d6d39fcc49` | `810a99fa9d65bb469d7f1ce90126be451681553e390985a32d864b17a0128d97` |
 
 The audit also compared the ordered original assertion-source lines and all
 `test`/`it`/`describe` declaration lines:

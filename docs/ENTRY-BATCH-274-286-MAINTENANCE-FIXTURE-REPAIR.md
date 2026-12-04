@@ -53,8 +53,8 @@ byte-for-byte. All 23 original assertion-source lines and all three original tes
 declaration lines are unchanged. These are static source counts, not executed
 parameter-vector counts.
 
-| Fixture | Original SHA256 | Repaired SHA256 |
-| --- | --- | --- |
+| Fixture                                | Original SHA256                                                    | Repaired SHA256                                                    |
+| -------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `tests/maintenance-tags-page.test.mjs` | `9231990e890f0e2af1b258ed7f70c185ba5e37a1ba2852f8a66518ab31e22a67` | `43409f2588c4009b20fb3f73f1f4f527e4fc1a004e0c694f0d0b838a5a51f6eb` |
 
 `git diff --check` passed for the one-line patch. Staged test/document bytes
