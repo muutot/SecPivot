@@ -20,6 +20,18 @@ catalog page when present. Empty catalogs, unmatched searches, unsupported
 platforms and loading have separate local messages. Loader failure displays
 generic translated Feedback and Retry without rendering exception details.
 
+A compact selected-font sample occupies its own row in the existing modal
+footer, so long catalog scrolling keeps the effect available beside the dialog
+actions. It appears only when the current, unfinished dialog has an admitted
+selection on its visible page (`canChoose`). The example uses only Root's fixed
+translated `settings.systemFontSample` text; `settings.systemFontPreview` is
+separate UI-font explanation. Only the sample span receives
+`style:font-family={localFontFamilyCss(selected)}`. That existing helper quotes
+the complete local name, escapes punctuation and provides system-ui/sans-serif
+fallback. Search, page changes and retired dialog props hide the sample through
+the existing selection guard. Previewing does not change the draft, Apply or
+global font, and reads no vault fields or attachment text.
+
 The listbox has one Tab target and uses an active descendant for the selected
 option. Individual option buttons have `tabindex=-1`. Arrow keys, Home and End
 move within the current page; Page Up and Page Down change page; Enter chooses
@@ -53,8 +65,12 @@ control-size `TextField`, `Button`, inline `Feedback` and scrollable large
 `ModalShell`. Option colors use `--text-primary`, `--hover-bg`, `--selection-color`
 and `--card-bg`; size and radius use the existing settings tokens. Names wrap
 within the available width. Parent actions wrap, and pagination takes a wrapped
-footer row so Cancel and Choose remain reachable. No token alias, fixed input
-column, ancestor layout rule, custom font preview or font-file access is added.
+footer row so Cancel and Choose remain reachable. The sample reuses the current
+border/card/text/radius/base-font-size tokens, wraps within its row and leaves
+the explanation in the existing settings-note typography. The shared modal's
+body scroll and short-window outer fallback remain the only scroll owners. No
+token alias, fixed input column, ancestor layout rule or font-file access is
+added.
 
 Eleven prepared groups in `system-font-family-dialog.test.mjs` retain complete
 production scripts and actual `$props` declarations for both components. Only
@@ -77,6 +93,7 @@ The sole verifier's later assembled batch should include these actual scenes:
 | Draft and source lifetime | Valid/invalid drafts survive Cancel and equal-value size/style writes; Reset, font kind replacement, disable, preset change and close retire the old dialog. |
 | Delayed loader and fresh reopening | Cancel, source replacement or close rejects late success/error; reopening queries a fresh catalog and old callbacks cannot affect it. |
 | Search and keyboard | Search, empty/no-match states, 48-entry pages, initial page, Arrow/Home/End/Page keys, Enter and repeated closing retain visible selection and nested focus ownership. |
+| Selected-font sample | The current visible-page selection changes only the fixed sample's local font; the explanation retains the UI font. Long catalog scrolling keeps the footer sample reachable, and cleared/retired selection hides it. |
 | Fallback and retry | Browser/non-Windows retain manual entry; native null shows unsupported; generic failure offers Retry and never publishes exception text. |
 | Locales, themes and size | English/Chinese, dark/light/custom, long names, 320px width and short windows retain contrast, wrapping, reachable actions and keyboard selection reveal. |
 
@@ -94,3 +111,12 @@ compiler/parser, formatter, build and actual UI remain with the sole verifier
 after integration through a complete `cherry-pick -x` commit. This later feature
 is outside the current font-size/style freeze. Prepared source does not close
 platform/font-editor parity or any broad TODO.
+
+The sample continuation starts at UI source
+`ae213c56fdf2e38c4416de3ad674b9179db4e2e5` and owns only the dialog and this
+document. Root owns the two new locale keys and shared reference currency. The
+existing fixture already imports the real helper namespace; its complete eleven
+bodies and entire file remain unchanged. No redundant markup-mirroring test is
+added for this reversible sample. Source/Git review and whitespace checking
+remain the only local checks; the catalog composition has not frozen, and the
+sample joins that same single assembled verifier batch.

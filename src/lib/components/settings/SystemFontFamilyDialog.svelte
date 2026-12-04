@@ -2,7 +2,7 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import { appSettings } from "$lib/services/settings";
   import { loadSystemFontFamilies } from "$lib/services/system-font-families";
-  import { isLocalFontFamilyName } from "$lib/utils/local-font-family";
+  import { isLocalFontFamilyName, localFontFamilyCss } from "$lib/utils/local-font-family";
   import { t } from "$lib/i18n";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
@@ -251,6 +251,14 @@
     {/if}
   {/if}
   {#snippet actions()}
+    {#if canChoose}
+      <div class="font-preview">
+        <span class="settings-note">{t(lang, "settings.systemFontPreview")}</span>
+        <span class="font-sample" style:font-family={localFontFamilyCss(selected)}>
+          {t(lang, "settings.systemFontSample")}
+        </span>
+      </div>
+    {/if}
     {#if phase === "ready" && page.count > 1}
       <nav class="pagination" aria-label={t(lang, "settings.systemFontTitle")}>
         <Button disabled={finished || page.index === 0} onclick={() => changePage(-1)}>
@@ -301,6 +309,30 @@
   .font-option.selected {
     border-color: var(--selection-color);
     background: color-mix(in srgb, var(--selection-color) 18%, var(--card-bg));
+  }
+
+  .font-preview {
+    display: grid;
+    flex: 1 1 100%;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--settings-control-radius, 6px);
+    background: var(--card-bg);
+    text-align: left;
+  }
+
+  .font-preview .settings-note {
+    margin: 0;
+  }
+
+  .font-sample {
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-base, 14px);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   .pagination {
