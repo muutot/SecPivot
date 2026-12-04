@@ -32,7 +32,48 @@ const ast = ts.createSourceFile(
   true,
   ts.ScriptKind.TS,
 );
+const commandSurfaceDefaults = {
+  groupModalOpen: false,
+  groupIconDialogUuid: null,
+  groupAutoTypeUuid: null,
+  groupMetaUuid: null,
+  groupPropertiesDraft: null,
+  reportOpen: false,
+  confirmState: null,
+  duplicationDraft: null,
+  groupDuplicationDraft: null,
+  entryTagDraft: null,
+  pendingEntryTagTarget: null,
+  pendingEntryQuickEditTarget: null,
+  pendingEntryPreviousParentTarget: null,
+  entryMoveGroupDraft: null,
+  entryColorDraft: null,
+  entryIconDraft: null,
+  customIconDraft: null,
+  entryMenu: null,
+  blankMenu: null,
+  columnMenu: null,
+  advancedSearchOpen: false,
+  autotypePick: null,
+  remoteConflict: null,
+  emergencyExportOpen: false,
+  xmlExportDraft: null,
+  kdbxExportDraft: null,
+  dbMetaOpen: false,
+  dbSettingsOpen: false,
+  similarOpen: false,
+  expiredOpen: false,
+  largeOpen: false,
+  timelineOpen: false,
+  historyEventsDraft: null,
+  hibpOpen: false,
+  faviconDialog: null,
+  maintenancePrompt: null,
+  importStatus: null,
+};
+
 const names = [
+  "isCommandSurfaceOpen",
   "captureEntryColumnsTarget",
   "captureEntryDetailVisibilityTarget",
   "toggleToolbarMenu",
@@ -48,6 +89,26 @@ const functions = names.map((name) => {
 const code = ts.transpileModule([...functions, `({${names.join(",")}})`].join("\n"), {
   compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.None },
 }).outputText;
+
+const toolbarMenuDeclarations = ast.statements.filter(
+  (node) => ts.isVariableStatement(node) &&
+    node.declarationList.declarations.some((decl) =>
+      ts.isIdentifier(decl.name) && decl.name.text === "toolbarMenuItems"),
+);
+assert.equal(toolbarMenuDeclarations.length, 1, "One complete actual toolbar menu declaration");
+const toolbarMenuDeclaration = toolbarMenuDeclarations[0].declarationList.declarations.find(
+  (decl) => ts.isIdentifier(decl.name) && decl.name.text === "toolbarMenuItems",
+);
+const toolbarMenuInput = toolbarMenuDeclaration.initializer.arguments[0].arguments[0];
+assert.ok(ts.isObjectLiteralExpression(toolbarMenuInput));
+const admissions = toolbarMenuInput.properties.filter(
+  (node) => ts.isPropertyAssignment(node) && node.name.getText(ast) === "canSetDetailVisibility",
+);
+assert.equal(admissions.length, 1, "One complete actual preference admission expression");
+const admissionCode = ts.transpileModule(`(${admissions[0].initializer.getText(ast)})`, {
+  compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.None },
+}).outputText;
+
 const ownerDeclarations = ["detailPreferenceOwner", "observedDetailPreference"].map((name) => {
   const matches = ast.statements.filter(
     (node) =>
@@ -159,6 +220,8 @@ async function fixture(t, initial = true, selected = true) {
   const view = { sessionId: "synthetic-detail-menu", generation: 1 };
   const context = {
     ...helpers,
+    ...commandSurfaceDefaults,
+    editor: { editorOpen: false },
     buildToolbarMenuItems,
     appSettings,
     layout,
@@ -196,7 +259,7 @@ async function fixture(t, initial = true, selected = true) {
     vault: { get: () => context.activeSource, getSessionEpoch: () => context.epoch },
     isFileReloadBlocked: () => context.blocked,
     isVaultClosePending: () => context.closing,
-    isCommandSurfaceOpen: () => context.modal,
+    isAnyModalOpen: () => context.modal,
   });
   const api = runInNewContext(code, context);
   let disposed = false;
@@ -214,6 +277,7 @@ async function fixture(t, initial = true, selected = true) {
   return {
     context,
     api,
+    admitted: () => runInNewContext(admissionCode, context),
     source,
     view,
     layout,
@@ -425,4 +489,100 @@ test("complete toolbar opening captures the details target and refuses source re
   await appSettings.flush(true);
   assert.equal(writes.length, 0);
   assert.equal(store.get(appSettings).general.showDetailOnSelect, true);
+});
+
+test("complete predicate admits only the owning preference menu and the actual leaf input", async (t) => {
+  const f = await fixture(t, true);
+  assert.equal(f.api.isCommandSurfaceOpen(), false);
+  f.api.toggleToolbarMenu({
+    stopPropagation() {},
+    currentTarget: { getBoundingClientRect: () => ({ left: 10, bottom: 30 }) },
+  });
+  const target = f.context.toolbarMenu.detailTarget;
+  assert.ok(target?.current());
+  const plainMenu = {
+    ...f.context.toolbarMenu,
+    detailTarget: { ...target },
+  };
+  f.context.toolbarMenu = client.proxy(plainMenu);
+  assert.notEqual(f.context.toolbarMenu, plainMenu, "Actual Svelte state proxies the menu");
+  assert.notEqual(f.context.toolbarMenu.detailTarget, plainMenu.detailTarget);
+  assert.equal(f.context.toolbarMenu.detailTarget.current, target.current);
+  assert.equal(target.current(), true, "Own-menu identity survives the nested state proxy");
+  assert.equal(f.api.isCommandSurfaceOpen(), true, "Default callers still reject the open menu");
+  assert.equal(f.api.isCommandSurfaceOpen({ allowToolbarMenu: true }), false);
+  assert.equal(f.target(), null, "Fresh capture retains strict command-surface admission");
+  assert.equal(f.admitted(), true, "Complete actual derived menu admission remains enabled");
+  f.run(target);
+  await appSettings.flush(true);
+  client.flush();
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].general.showDetailOnSelect, false);
+  assert.equal(target.current(), false, "The changed saved preference retires the used owner");
+});
+
+test("complete production predicate refuses every other blocker with and without its own menu", async (t) => {
+  const f = await fixture(t, true);
+  const blockers = ["modal", "editor.editorOpen", ...Object.keys(commandSurfaceDefaults)];
+  for (const menuOpen of [false, true]) {
+    let target = f.target();
+    if (menuOpen) {
+      f.api.toggleToolbarMenu({
+        stopPropagation() {},
+        currentTarget: { getBoundingClientRect: () => ({ left: 10, bottom: 30 }) },
+      });
+      target = f.context.toolbarMenu.detailTarget;
+    }
+    assert.ok(target?.current());
+    for (const blocker of blockers) {
+      const object = blocker === "editor.editorOpen" ? f.context.editor : f.context;
+      const key = blocker === "editor.editorOpen" ? "editorOpen" : blocker;
+      const baseline = object[key];
+      object[key] = baseline === false ? true : {};
+      assert.equal(f.api.isCommandSurfaceOpen(), true, blocker);
+      assert.equal(f.api.isCommandSurfaceOpen({ allowToolbarMenu: true }), true, blocker);
+      assert.equal(target.current(), false, blocker);
+      assert.equal(f.target(), null, blocker);
+      if (menuOpen) assert.equal(f.admitted(), false, blocker);
+      f.run(target);
+      object[key] = baseline;
+      assert.equal(target.current(), true, "Removing only " + blocker + " restores its owner");
+    }
+  }
+  await appSettings.flush(true);
+  assert.equal(writes.length, 0, "No rejected blocker reaches settings persistence");
+});
+
+test("an older preference target refuses a replacement or foreign toolbar menu", async (t) => {
+  const f = await fixture(t, true);
+  const event = {
+    stopPropagation() {},
+    currentTarget: { getBoundingClientRect: () => ({ left: 10, bottom: 30 }) },
+  };
+  f.api.toggleToolbarMenu(event);
+  const target = f.context.toolbarMenu.detailTarget;
+  assert.ok(target?.current());
+  f.api.toggleToolbarMenu(event);
+  assert.equal(f.context.toolbarMenu, null);
+  assert.equal(target.current(), true, "The existing close-before-dispatch timing remains valid");
+  f.api.toggleToolbarMenu(event);
+  const replacement = f.context.toolbarMenu;
+  assert.notEqual(replacement.detailTarget, target);
+  assert.equal(target.current(), false);
+  assert.equal(replacement.detailTarget.current(), true);
+  f.run(target);
+  for (const foreign of [null, { current: () => true }]) {
+    f.context.toolbarMenu = { ...replacement, detailTarget: foreign };
+    assert.equal(target.current(), false);
+    assert.equal(replacement.detailTarget.current(), false);
+    f.run(target);
+  }
+  f.context.toolbarMenu = replacement;
+  assert.equal(f.admitted(), true);
+  f.context.epoch += 1;
+  assert.equal(replacement.detailTarget.current(), false, "Own-menu exemption preserves epoch admission");
+  assert.equal(f.admitted(), false);
+  f.run(target);
+  await appSettings.flush(true);
+  assert.equal(writes.length, 0);
 });

@@ -1994,18 +1994,21 @@
     );
   }
 
+  // Captured callbacks retain identity through the toolbar menu's deep state proxy.
   function captureEntryDetailVisibilityTarget(): EntryDetailVisibilityTarget | null {
     const source = captureEntryColumnsTarget();
     if (!source || !source.current() || isCommandSurfaceOpen()) return null;
     const owner = detailPreferenceOwner;
     const preference = settings.general.showDetailOnSelect ?? true;
-    return {
+    const target: EntryDetailVisibilityTarget = {
       current: () =>
         source.current() &&
         detailPreferenceOwner === owner &&
         (settings.general.showDetailOnSelect ?? true) === preference &&
-        !isCommandSurfaceOpen(),
+        (toolbarMenu === null || toolbarMenu.detailTarget?.current === target.current) &&
+        !isCommandSurfaceOpen({ allowToolbarMenu: true }),
     };
+    return target;
   }
 
   function captureToolbarVisibilityTarget(): ToolbarVisibilityTarget | null {
@@ -2013,13 +2016,15 @@
     if (!source || !source.current() || isCommandSurfaceOpen()) return null;
     const owner = toolbarPreferenceOwner;
     const preference = settings.general.showToolbar ?? true;
-    return {
+    const target: ToolbarVisibilityTarget = {
       current: () =>
         source.current() &&
         toolbarPreferenceOwner === owner &&
         (settings.general.showToolbar ?? true) === preference &&
-        !isCommandSurfaceOpen(),
+        (toolbarMenu === null || toolbarMenu.toolbarTarget?.current === target.current) &&
+        !isCommandSurfaceOpen({ allowToolbarMenu: true }),
     };
+    return target;
   }
 
   function captureViewLanguageTarget(): ViewLanguageTarget | null {
@@ -2027,13 +2032,15 @@
     if (!source || !source.current() || isCommandSurfaceOpen()) return null;
     const owner = languagePreferenceOwner;
     const preference = settings.general.language;
-    return {
+    const target: ViewLanguageTarget = {
       current: () =>
         source.current() &&
         languagePreferenceOwner === owner &&
         settings.general.language === preference &&
-        !isCommandSurfaceOpen(),
+        (toolbarMenu === null || toolbarMenu.languageTarget?.current === target.current) &&
+        !isCommandSurfaceOpen({ allowToolbarMenu: true }),
     };
+    return target;
   }
 
   function openEntryColumnsDialog(target: EntryColumnsTarget): void {
@@ -3343,7 +3350,7 @@
   }
 
   /** Page-owned command surfaces, plus dialogs owned by child components. */
-  function isCommandSurfaceOpen(): boolean {
+  function isCommandSurfaceOpen(options: { allowToolbarMenu?: boolean } = {}): boolean {
     return Boolean(
       isAnyModalOpen() ||
       editor.editorOpen ||
@@ -3366,7 +3373,7 @@
       customIconDraft ||
       entryMenu ||
       blankMenu ||
-      toolbarMenu !== null ||
+      (toolbarMenu !== null && !options.allowToolbarMenu) ||
       columnMenu !== null ||
       advancedSearchOpen ||
       autotypePick !== null ||
