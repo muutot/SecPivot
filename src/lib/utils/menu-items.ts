@@ -482,6 +482,7 @@ export type ToolbarMenuInput = {
   /** Folded toolbar recovery actions use independently captured Page capabilities. */
   canCreateEntry?: boolean;
   canSaveEntryChanges?: boolean;
+  canChangeLanguage?: boolean;
   detailPanePosition?: DetailPanePosition;
   canChangeDetailPosition?: boolean;
   /** Main-window preference; independent of database writability. */
@@ -578,6 +579,7 @@ export function buildToolbarMenuItems({
   canSetToolbarVisibility = false,
   canCreateEntry = false,
   canSaveEntryChanges = false,
+  canChangeLanguage = false,
   detailPanePosition = "right",
   canChangeDetailPosition = false,
   alwaysOnTop = false,
@@ -759,6 +761,22 @@ export function buildToolbarMenuItems({
       label: t(locale, "menu.view"),
       icon: "eye",
       children: [
+        {
+          id: "change-language",
+          label: t(locale, "menu.changeLanguage"),
+          icon: "globe",
+          disabled: busy || !canChangeLanguage,
+          children: (["zh-CN", "en"] as const).map<ContextMenuItem>((language) => ({
+            id: `view-language-${language}`,
+            label: t(
+              locale,
+              language === "zh-CN" ? "settings.language.zh" : "settings.language.en",
+            ),
+            icon: locale === language ? "check" : "globe",
+            checked: locale === language,
+            disabled: busy || !canChangeLanguage,
+          })),
+        },
         {
           id: "toggle-always-on-top",
           label: t(locale, "settings.alwaysOnTop"),
