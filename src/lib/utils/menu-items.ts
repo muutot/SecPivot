@@ -6,7 +6,7 @@
 
 import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
 import type { GroupReorder, VaultEntry } from "$lib/types/vault";
-import type { Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
+import type { DetailPanePosition, Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
 import { sortedTagViews, tagViewAction, type TagView } from "$lib/utils/tag-views";
@@ -468,6 +468,8 @@ export type ToolbarMenuInput = {
   canExportKdbx?: boolean;
   /** Whether the detail panel is currently shown (drives the toggle label). */
   detailVisible: boolean;
+  detailPanePosition?: DetailPanePosition;
+  canChangeDetailPosition?: boolean;
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
   listGrouping?: ListGroupingMode;
@@ -552,6 +554,8 @@ export function buildToolbarMenuItems({
   selectedEntryReport = null,
   canExportKdbx = false,
   detailVisible,
+  detailPanePosition = "right",
+  canChangeDetailPosition = false,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
   databaseOrder = false,
@@ -727,6 +731,19 @@ export function buildToolbarMenuItems({
       label: t(locale, "menu.view"),
       icon: "eye",
       children: [
+        {
+          id: "detail-position",
+          label: t(locale, "general.detailPanePosition"),
+          icon: "grid",
+          disabled: !canChangeDetailPosition || busy,
+          children: (["right", "bottom"] as const).map<ContextMenuItem>((position) => ({
+            id: `detail-position-${position}`,
+            label: t(locale, position === "right" ? "general.detailPaneRight" : "general.detailPaneBottom"),
+            icon: position === detailPanePosition ? "check" : "grid",
+            checked: position === detailPanePosition,
+            disabled: !canChangeDetailPosition || busy,
+          })),
+        },
         {
           id: "toggle-hide-passwords",
           label: t(locale, "security.hidePasswordsMain"),

@@ -50,3 +50,12 @@ The layout source commit is `8e750e73a7c32812bd7496183548c50b6621f532`;
 Root integrates it as a complete cherry-pick with provenance. Shared references
 describe the final configuration/controller/Page ownership. See
 `DETAIL-PANEL-LAYOUT.md` for the grid and shared-control contract.
+
+More → View → Entry details position exposes the same two persisted choices through
+exact detail-position-right/detail-position-bottom leaves. The builder defaults
+capability to false, checks the current position and disables the branch/leaves
+when busy or unavailable. detailPaneMenuAction requires the unique enabled direct
+View/position/leaf path; a duplicate, missing, unknown or cascade terminal refuses.
+The complete Page dispatcher rechecks current vault, busy, reload, close and modal
+state and skips a repeated choice. Four prepared actual-menu/full-dispatcher groups
+cover the localized matrix and refusal boundaries. Existing menu chrome is reused.

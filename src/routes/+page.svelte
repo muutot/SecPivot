@@ -67,6 +67,7 @@
     planEntryParentNavigation,
   } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
+  import { detailPaneMenuAction } from "$lib/utils/detail-pane-menu";
   import {
     ENTRY_METADATA_FIND_ACTIONS,
     buildEntryMetadataFindContext,
@@ -5437,6 +5438,8 @@
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
+      detailPanePosition: settings.general.detailPanePosition,
+      canChangeDetailPosition: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
       databaseOrder: entryReportView ? false : databaseOrder,
@@ -6530,6 +6533,20 @@
     locateTarget?: EntryParentNavigationTarget | null,
     expiryTarget?: ExpiryFindTarget | null,
   ): void {
+    if (id.startsWith("detail-position-")) {
+      if (!currentVault || busy || $fileReloadApplying || isFileReloadBlocked() ||
+        isVaultClosePending() || isCommandSurfaceOpen()) return;
+      const position = detailPaneMenuAction(buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        detailPanePosition: settings.general.detailPanePosition,
+        canChangeDetailPosition: true,
+        busy,
+      }), id);
+      if (position && position !== settings.general.detailPanePosition)
+        appSettings.updateGeneral("detailPanePosition", position);
+      return;
+    }
     if (id === "find-similar-password-pairs" || id === "find-similar-password-clusters") {
       if (
         !expiryTarget ||
