@@ -79,6 +79,7 @@ const surfaces = [
   "expiredOpen",
   "largeOpen",
   "timelineOpen",
+  "historyEventsDraft",
   "hibpOpen",
   "faviconDialog",
   "maintenancePrompt",

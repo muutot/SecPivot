@@ -18,6 +18,7 @@ const source = ts.createSourceFile("HistoryEventsDialog.ts", match[1], ts.Script
 const functions = ["changeLabel", "eventLabels", "eventKey", "eventPage", "groupRows", "timeOfDay", "selectRow"];
 const constants = ["PAGE_SIZE", "FIELD_LABELS"];
 const declarations = [];
+const constantNodes = new Map();
 for (const name of constants) {
   const matches = source.statements.filter((node) => ts.isVariableStatement(node)
     && node.declarationList.declarations.length === 1
@@ -25,6 +26,7 @@ for (const name of constants) {
     && node.declarationList.declarations[0].name.text === name);
   assert.equal(matches.length, 1, `Unique complete constant ${name}`);
   declarations.push(matches[0].getText(source));
+  constantNodes.set(name, matches[0].declarationList.declarations[0].initializer);
 }
 for (const name of functions) {
   const matches = source.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
@@ -166,5 +168,20 @@ test("dialog reuses shared scroll, focus and controls and reads only current met
   assert.match(component, /row\.iconUrl/);
   assert.match(component, /overflow-wrap:\s*anywhere/);
   assert.match(component, /@media \(max-width: 480px\)/);
-  assert.doesNotMatch(component, /\$lib\/services\/vault|\.password\b|\.totp\b|\.customFields\b|\.attachments\b/);
+  const fieldLabels = constantNodes.get("FIELD_LABELS");
+  assert.ok(ts.isObjectLiteralExpression(fieldLabels), "Actual field labels are a complete object");
+  const passwordLabels = fieldLabels.properties.filter((node) =>
+    ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "password");
+  assert.equal(passwordLabels.length, 1, "One actual password field label is required");
+  const label = passwordLabels[0].initializer;
+  assert.ok(ts.isStringLiteral(label), "A label must not evaluate any entry value");
+  assert.equal(label.text, "tcato.password");
+  const scriptOffset = match.index + match[0].indexOf(match[1]);
+  const labelStart = scriptOffset + label.getStart(source);
+  const labelEnd = scriptOffset + label.end;
+  assert.equal(component.slice(labelStart, labelEnd), label.getText(source));
+  // Exclude only this admitted static label literal. Every actual expression,
+  // import, other string and markup byte still participates in the original gate.
+  const metadataSource = component.slice(0, labelStart) + '""' + component.slice(labelEnd);
+  assert.doesNotMatch(metadataSource, /\$lib\/services\/vault|\.password\b|\.totp\b|\.customFields\b|\.attachments\b/);
 });
