@@ -8,8 +8,10 @@ reads; inherited searching determines membership, current exact `<TAN>` titles
 and empty expanded values are excluded. Quality-check and expiry flags do not
 add exclusions. Passwords expand through the read-only report context, including
 its explicit remaining NonActive limits. There is no vault/settings/history/time
-write, save or browser password fallback. Frontend service/menu/UI remain next
-development steps, so this commit alone is not a completed user-facing feature.
+write, save or browser password fallback. The original310 commit alone was not
+a user-facing feature. Development311–314 supplies service, copied metadata,
+menu and source-owned repeated list integration; assembled acceptance remains
+pending (see docs/SIMILAR-PASSWORD-FIND-VIEW.md).
 
 Pair scores use classic insertion/deletion/substitution Levenshtein distance
 over UTF-16 units with single-precision `1 - distance / max(lengthA,lengthB)`.
