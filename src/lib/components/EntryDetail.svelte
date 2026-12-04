@@ -1548,13 +1548,20 @@
     height: 100%;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
+    /* Keep the complete chrome and content reachable when the pane is
+       shorter than its natural field/notes layout. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-padding-block: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-color) transparent;
     border-left: 1px solid var(--border-subtle);
     background: var(--card-bg);
   }
 
   .detail-head {
     display: flex;
+    flex: 0 0 auto;
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
@@ -1677,6 +1684,8 @@
 
   .detail-tabs {
     display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 2px;
     padding: 8px 14px 0;
     border-bottom: 1px solid var(--border-subtle);
@@ -1684,6 +1693,9 @@
   }
 
   .detail-tab {
+    flex: 0 0 auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 5px 12px;
     border: 0;
     border-bottom: 2px solid transparent;
@@ -1708,31 +1720,27 @@
   }
 
   .detail-body {
-    flex: 1;
+    /* Grow into spare height, but let the outer pane scroll rather than
+       shrinking the fields below the notes editor's minimum. */
+    flex: 1 0 auto;
     min-width: 0;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: visible;
     padding: 12px 14px 16px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-color) transparent;
   }
 
   .fields-layout {
     display: flex;
     flex-direction: column;
-    height: 100%;
-    min-height: 0;
+    height: auto;
+    min-height: 100%;
     gap: 0;
   }
 
   .fields-scroll {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-color) transparent;
+    overflow: visible;
   }
 
   .notes-section {
