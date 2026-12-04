@@ -141,6 +141,12 @@ mod admission {
             }
             Ok(())
         }
+
+        fn curves(&mut self, count: usize) -> Result<(), &'static str> {
+            // Charge curved segments more than straight primitive points.
+            // This joint work bound is conservative accounting, not a CPU deadline.
+            self.points(count.checked_mul(32).ok_or(INVALID)?)
+        }
     }
 
     fn u16_at(bytes: &[u8], offset: usize) -> Result<u16, &'static str> {
@@ -297,12 +303,26 @@ mod admission {
                 }
                 40 => { exact(record, 12)?; objects.delete(u32_at(record, 8)? as usize)?; }
                 42 | 43 => { exact(record, 24)?; rectangle(record, 8)?; objects.points(4)?; }
-                3 | 4 | 86 | 87 => {
+                44 => {
+                    exact(record, 32)?;
+                    rectangle(record, 8)?;
+                    for at in [24, 28] {
+                        let value = i32_at(record, at)?;
+                        coordinate(value)?;
+                        if value <= 0 { return Err(INVALID); }
+                    }
+                    objects.points(32)?;
+                }
+                2 | 3 | 4 | 5 | 85 | 86 | 87 | 88 => {
                     rectangle(record, 8)?;
                     let count = u32_at(record, 24)? as usize;
                     if matches!(kind, 3 | 86) && count < 3 { return Err(INVALID); }
-                    objects.points(count)?;
-                    let point_size = if kind >= 86 { 4 } else { 8 };
+                    if matches!(kind, 2 | 85) && (count < 4 || (count - 1) % 3 != 0)
+                        || matches!(kind, 5 | 88) && (count < 3 || count % 3 != 0)
+                    { return Err(INVALID); }
+                    if matches!(kind, 2 | 5 | 85 | 88) { objects.curves(count)?; }
+                    else { objects.points(count)?; }
+                    let point_size = if kind >= 85 { 4 } else { 8 };
                     exact(record, 28 + count * point_size)?;
                     if point_size == 8 {
                         for point in (28..record.len()).step_by(8) { pair(record, point, false, false)?; }

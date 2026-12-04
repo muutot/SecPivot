@@ -255,3 +255,134 @@ fn non_windows_refuses_vector_decoding_without_claiming_native_support() {
         assert!(super::super::images::import_png(&source).is_err());
     }
 }
+
+fn curve_record(kind: u32, points: &[[i32; 2]]) -> Vec<u8> {
+    let mut record = emf_record(kind, &[0, 0, 96, 48, points.len() as i32]);
+    for point in points {
+        for value in point {
+            if kind >= 85 { record.extend_from_slice(&(*value as i16).to_le_bytes()); }
+            else { record.extend_from_slice(&value.to_le_bytes()); }
+        }
+    }
+    let size = record.len() as u32;
+    put32(&mut record, 4, size);
+    record
+}
+
+fn red_curve_emf(kind: u32) -> Vec<u8> {
+    let points = [[8, 40], [24, 4], [72, 4], [88, 40]];
+    let mut records = vec![emf_record(38, &[1, 0, 3, 0, 0xff]), emf_record(37, &[1])];
+    let to = matches!(kind, 5 | 88);
+    if to { records.push(emf_record(27, &points[0])); }
+    records.push(curve_record(kind, if to { &points[1..] } else { &points }));
+    records.push(emf_record(37, &[0x80000007u32 as i32]));
+    records.push(emf_record(40, &[1]));
+    emf(&records, 96, 48)
+}
+
+fn red_round_rect_emf() -> Vec<u8> {
+    emf(&[
+        emf_record(39, &[1, 0, 0xff, 0]),
+        emf_record(37, &[1]),
+        emf_record(37, &[0x80000008u32 as i32]),
+        emf_record(44, &[8, 8, 88, 40, 16, 16]),
+        emf_record(37, &[0x80000000u32 as i32]),
+        emf_record(40, &[1]),
+    ], 96, 48)
+}
+
+#[test]
+fn cubic_curve_records_require_complete_counts_and_exact_point_widths() {
+    for kind in [2, 5, 85, 88] {
+        assert_eq!(inspect(&red_curve_emf(kind)).unwrap().kind, Kind::Emf);
+        let to = matches!(kind, 5 | 88);
+        for count in 0..=8 {
+            let points = vec![[0, 0]; count];
+            let valid = if to { count >= 3 && count % 3 == 0 } else { count >= 4 && (count - 1) % 3 == 0 };
+            assert_eq!(inspect(&emf(&[curve_record(kind, &points)], 96, 48)).is_ok(), valid, "kind {kind} count {count}");
+        }
+        let points = vec![[0, 0]; if to { 3 } else { 4 }];
+        let record = curve_record(kind, &points);
+        let mut truncated = record.clone();
+        truncated.truncate(record.len() - 4);
+        assert!(inspect(&emf(&[truncated], 96, 48)).is_err());
+        let mut trailing = record.clone();
+        trailing.extend_from_slice(&[0; 4]);
+        let size = trailing.len() as u32;
+        put32(&mut trailing, 4, size);
+        assert!(inspect(&emf(&[trailing], 96, 48)).is_err());
+        let wrong_kind = match kind { 2 => 85, 5 => 88, 85 => 2, 88 => 5, _ => unreachable!() };
+        let mut wrong_width = record;
+        put32(&mut wrong_width, 0, wrong_kind);
+        assert!(inspect(&emf(&[wrong_width], 96, 48)).is_err());
+    }
+    assert!(inspect(&emf(&[curve_record(2, &[[0, 0], [1_000_001, 0], [0, 0], [0, 0]])], 96, 48)).is_err());
+}
+
+#[test]
+fn curved_primitives_obey_weighted_aggregate_and_joint_canvas_limits() {
+    let points = vec![[0, 0]; 1023];
+    for kind in [5, 88] {
+        let record = curve_record(kind, &points);
+        assert_eq!(inspect(&emf(&[record], 1, 1)).unwrap().primitive_work, 1023 * 32);
+        assert!(inspect(&emf(&[curve_record(kind, &vec![[0, 0]; 1026])], 1, 1)).is_err());
+        assert!(inspect(&emf(&[curve_record(kind, &[[0, 0]; 3])], 1024, 512)).is_ok());
+        assert!(inspect(&emf(&[curve_record(kind, &[[0, 0]; 3])], 1024, 1024)).is_err());
+    }
+    assert_eq!(inspect(&red_round_rect_emf()).unwrap().primitive_work, 32);
+    assert!(inspect(&emf(&[emf_record(44, &[0, 0, 1024, 2048, 16, 16])], 1024, 2048)).is_ok());
+    assert!(inspect(&emf(&[emf_record(44, &[0, 0, 1024, 2049, 16, 16])], 1024, 2049)).is_err());
+}
+
+#[test]
+fn rounded_rectangles_refuse_invalid_corner_sizes_and_unadmitted_operations() {
+    assert!(inspect(&red_round_rect_emf()).is_ok());
+    for corners in [[0, 16], [16, 0], [-1, 16], [16, -1], [1_000_001, 16], [16, 1_000_001]] {
+        assert!(inspect(&emf(&[emf_record(44, &[8, 8, 88, 40, corners[0], corners[1]])], 96, 48)).is_err());
+    }
+    assert!(inspect(&emf(&[emf_record(44, &[8, 8, 88, 40])], 96, 48)).is_err());
+    assert!(inspect(&emf(&[emf_record(44, &[8, 8, 88, 40, 16, 16, 0])], 96, 48)).is_err());
+    for kind in [6, 45, 46, 47, 70, 89] {
+        assert!(inspect(&emf(&[emf_record(kind, &[0, 0, 96, 48, 16, 16])], 96, 48)).is_err());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn real_curved_memory_rendering_survives_icon_import_and_encrypted_reopen() {
+    use crate::vault::{custom_icons, VaultSession};
+    let mut sources: Vec<_> = [2, 5, 85, 88].into_iter().map(red_curve_emf).collect();
+    sources.push(red_round_rect_emf());
+    for (index, source) in sources.iter().enumerate() {
+        let decoded = super::decode(source).unwrap().to_rgba8();
+        assert_eq!(decoded.dimensions(), (96, 48));
+        if index < 4 {
+            assert!((40..=56).any(|x| (8..=20).any(|y| {
+                let pixel = decoded.get_pixel(x, y).0;
+                pixel[0] > 200 && pixel[1] < 40 && pixel[2] < 40 && pixel[3] > 200
+            })), "the curved middle must be drawn above its endpoint line");
+        } else {
+            assert_eq!(decoded.get_pixel(48, 24).0, [255, 0, 0, 255]);
+            assert_eq!(decoded.get_pixel(8, 8).0[3], 0);
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("synthetic-curved-icons.kdbx");
+    let mut session = VaultSession::default();
+    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    let token = session.custom_icon_catalog_origin(session.revision).unwrap();
+    let prepared = sources.iter().map(|source| custom_icons::prepare_custom_icon(source, Some("Synthetic curve")).unwrap()).collect();
+    let result = session.import_custom_icons(prepared, session.revision, token).unwrap();
+    assert_eq!(result.uuids.len(), 5);
+    let identities: std::collections::HashSet<_> = result.uuids.iter().collect();
+    assert_eq!(identities.len(), 5);
+    session.save().unwrap();
+    session.close();
+    session.open(&path, "synthetic-master", None).unwrap();
+    let icons = session.require_db().unwrap();
+    assert_eq!(icons.num_custom_icons(), 5);
+    for icon in icons.iter_all_custom_icons() {
+        assert!(icon.data.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(image::load_from_memory(&icon.data).unwrap().to_rgba8().dimensions(), (96, 48));
+    }
+}

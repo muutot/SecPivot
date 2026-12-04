@@ -23,7 +23,8 @@ Placeable WMF requires a valid checksum, explicit positive bounds/inch and a
 consistent 18-byte standard header; an ordinary unframed WMF is refused.
 
 Supported records are mapping/background/fill/COPYPEN state, point/line,
-rectangle/ellipse, polygon/polyline (including EMF 16-bit points), simple
+rectangle/ellipse, EMF rounded rectangles/cubic Bézier curves, polygon/polyline
+(including EMF 16-bit points), simple
 pen/solid/null/hatch brush creation, selection/deletion, and bounded SaveDC with
 relative RestoreDC(-1). Only brush/pen stock objects 0..8 are admitted. Selected
 or saved objects cannot be deleted; missing, duplicate and out-of-range owners
@@ -32,7 +33,9 @@ external profiles, arbitrary transforms, unknown records and unsupported vector
 operations refuse before native parsing. There is no unrestricted fallback.
 
 Limits are 4096 records, 256 object slots, 64 saved DC states, 32768 aggregate
-primitive points, bounded coordinates and viewport extents. Header bounds and
+primitive-work units, bounded coordinates and viewport extents. Cubic points
+cost 32 units each and rounded rectangles cost 32; straight primitives retain
+their original charges. See CUSTOM-ICON-EMF-CURVES.md. Header bounds and
 nominal physical dimensions are checked; actual GDI+ dimensions are checked again
 before raster allocation (4096 per side, at most 4 Mi pixels).
 Each nominal/actual canvas also passes a conservative area-times-primitive-work
