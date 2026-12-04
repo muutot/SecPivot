@@ -669,12 +669,13 @@ test("an older preference target refuses a replacement or foreign toolbar menu",
 test("actual observer lifetime counts one persistent subscription without hiding new subscriptions", async (t) => {
   const f = await fixture(t);
   assert.equal(f.subscriptions(), 1, "The snapshot read has already unsubscribed");
-  assert.equal(f.subscriptionCalls(), 2, "One transient get and one complete observer subscription");
-  const owner = f.observed.owner();
-  appSettings.updateGeneral(
-    "showToolbar",
-    !store.get(appSettings).general.showToolbar,
+  assert.equal(
+    f.subscriptionCalls(),
+    2,
+    "One transient get and one complete observer subscription",
   );
+  const owner = f.observed.owner();
+  appSettings.updateGeneral("showToolbar", !store.get(appSettings).general.showToolbar);
   client.flush();
   await appSettings.flush(true);
   assert.equal(f.observed.owner(), owner);
