@@ -255,7 +255,7 @@ fn cancelled_nil_and_oversized_values_refuse_entire_reports_without_partial_outp
         .unwrap()
         .entry_mut(id)
         .unwrap()
-        .set_protected(FIELD_PASSWORD, &"x".repeat(64 * 1024 + 1));
+        .set_protected(FIELD_PASSWORD, "x".repeat(64 * 1024 + 1));
     assert!(session
         .find_duplicate_passwords(session.revision, &|| false)
         .is_err());
@@ -331,7 +331,7 @@ fn estimator_utf16_limit_and_shared_cancel_step_text_deadline_limits_are_enforce
         .unwrap()
         .entry_mut(id)
         .unwrap()
-        .set_protected(FIELD_PASSWORD, &"x".repeat(257));
+        .set_protected(FIELD_PASSWORD, "x".repeat(257));
     assert!(session
         .find_password_quality(session.revision, &|| false)
         .is_err());
@@ -785,8 +785,13 @@ fn emit_password_quality_official_comparison() {
         .iter()
         .enumerate()
         .map(|(index, value)| {
-            let bits = estimate_quality(value, &mut budget(&|| false)).unwrap();
-            serde_json::json!({"id": format!("v{index:02}"), "bits": bits})
+            match estimate_quality(value, &mut budget(&|| false)) {
+                Ok(bits) => serde_json::json!({"id": format!("v{index:02}"), "bits": bits}),
+                Err(error) => {
+                    assert!(error == "QUICK_FIND_LIMIT", "unexpected quality oracle refusal");
+                    serde_json::json!({"id": format!("v{index:02}"), "refusal": "resource-limit"})
+                }
+            }
         })
         .collect();
     std::fs::write(
