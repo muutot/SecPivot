@@ -380,8 +380,8 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— standard/pas
 | KeyTransformWeakWarning                | true  | ⚠️ `security.keyTransformWeakWarning`：改 KDF/主密钥及打开库升级提醒已接入；真实 WebView/provider 待验            |
 | ClipboardClearOnExit                   | true  | ⚠️ 独立 `security.clipboardClearOnExit` 默认开；批准退出后Windows按本端当前指纹清理，零定时亦可；统一验证待做     |
 | ClipboardClearAfterSeconds             | 12    | ✅ `clipboardClearSeconds`（默认 20）⚠️ 默认值不同                                                                |
-| ClipboardNoPersist | true | ⚠️ Windows 历史/云同步排除元数据已开发，文本/条目同事务发布；待组合验收 |
-| UseClipboardViewerIgnoreFormat | true | ⚠️ Windows 查看器忽略格式已开发，严格布尔重载及原生复制已接通；待组合验收 |
+| ClipboardNoPersist                     | true  | ⚠️ Windows 历史/云同步排除元数据已开发，文本/条目同事务发布；待组合验收                                           |
+| UseClipboardViewerIgnoreFormat         | true  | ⚠️ Windows 查看器忽略格式已开发，严格布尔重载及原生复制已接通；待组合验收                                         |
 | ClearKeyCommandLineParams              | true  | ➖                                                                                                                |
 | SslCertsAcceptInvalid                  | false | ➖ 证书校验                                                                                                       |
 | PreventScreenCapture                   | false | ✅ `screenCaptureGuard`                                                                                           |

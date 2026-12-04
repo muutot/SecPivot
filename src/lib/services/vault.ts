@@ -2976,12 +2976,18 @@ export const vault: VaultStore = {
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
     const topology = topologyRevision;
-    const admitted = () => currentSessionEpoch(sessionId) === epoch &&
-      topologyRevision === topology && activeSessionId === sessionId;
+    const admitted = () =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId;
     return publishEntryExchange(async (whenCurrent) => {
       await appSettings.flush(true);
       if (!whenCurrent() || !admitted()) throw new Error("CLIPBOARD_COPY_REPLACED");
-      return invokeSession<number>("copy_entries_exchange", { uuids: selected, encrypt }, sessionId);
+      return invokeSession<number>(
+        "copy_entries_exchange",
+        { uuids: selected, encrypt },
+        sessionId,
+      );
     });
   },
 

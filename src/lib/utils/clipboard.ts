@@ -19,7 +19,9 @@ interface NativeCopyReceipt {
 /** Hint selects the bridge; only its explicit null response permits fallback. */
 function hasNativeClipboardHint(): boolean {
   return (
-    isTauriRuntime() && !isMobile() && typeof navigator !== "undefined" &&
+    isTauriRuntime() &&
+    !isMobile() &&
+    typeof navigator !== "undefined" &&
     /Windows|Win32|Win64/i.test(`${navigator.userAgent} ${navigator.platform}`)
   );
 }
@@ -30,9 +32,17 @@ function admitNativeReceipt(source: unknown): NativeCopyReceipt | null {
     throw new Error("Invalid native clipboard receipt");
   }
   const receipt = source as Partial<NativeCopyReceipt>;
-  if (typeof receipt.clearSeconds !== "number" || !Number.isSafeInteger(receipt.clearSeconds) || receipt.clearSeconds < 0 ||
-    !(receipt.windowToken === null || (typeof receipt.windowToken === "string" &&
-      receipt.windowToken.length > 0 && receipt.windowToken.length <= 128))) {
+  if (
+    typeof receipt.clearSeconds !== "number" ||
+    !Number.isSafeInteger(receipt.clearSeconds) ||
+    receipt.clearSeconds < 0 ||
+    !(
+      receipt.windowToken === null ||
+      (typeof receipt.windowToken === "string" &&
+        receipt.windowToken.length > 0 &&
+        receipt.windowToken.length <= 128)
+    )
+  ) {
     throw new Error("Invalid native clipboard receipt");
   }
   return receipt as NativeCopyReceipt;
@@ -105,10 +115,12 @@ export async function copyText(
         const origin = windowOrigin?.whenCurrent()
           ? { token: windowOrigin.token, sessionId: windowOrigin.sessionId }
           : undefined;
-        const receipt = admitNativeReceipt(await invoke<unknown>("clipboard_write_text", {
-          text,
-          ...(origin ? { windowOrigin: origin } : {}),
-        }));
+        const receipt = admitNativeReceipt(
+          await invoke<unknown>("clipboard_write_text", {
+            text,
+            ...(origin ? { windowOrigin: origin } : {}),
+          }),
+        );
         if (receipt !== null) {
           nativeReceipt = receipt;
           copied = true;

@@ -1022,7 +1022,8 @@ impl VaultSession {
     ) -> Result<usize, String> {
         let payload = self.prepare_entries_exchange_payload(uuids, encrypt)?;
         crate::platform::clipboard::write_clipboard_bytes(
-            crate::vault::exchange::CLIP_FORMAT_ENTRIES, &payload,
+            crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+            &payload,
         )?;
         Ok(uuids.len())
     }

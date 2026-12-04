@@ -3,6 +3,8 @@
 //! to `<project_dir>/conf/config.json`.
 
 #[cfg(test)]
+mod clipboard_privacy_tests;
+#[cfg(test)]
 mod data_editor_font_style_tests;
 #[cfg(test)]
 mod display_font_style_tests;
@@ -25,8 +27,6 @@ mod options_batch_43_60_tests;
 #[cfg(test)]
 mod options_batch_61_84_tests;
 pub mod settings;
-#[cfg(test)]
-mod clipboard_privacy_tests;
 pub mod store;
 #[cfg(test)]
 mod tests;

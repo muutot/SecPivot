@@ -191,7 +191,10 @@ impl ConfigStore {
     pub(crate) fn clipboard_preferences(
         &self,
     ) -> Result<(crate::platform::clipboard::ClipboardPrivacy, u64), String> {
-        let settings = self.config.lock().map_err(|_| "CLIPBOARD_SETTINGS_UNAVAILABLE")?;
+        let settings = self
+            .config
+            .lock()
+            .map_err(|_| "CLIPBOARD_SETTINGS_UNAVAILABLE")?;
         Ok((
             crate::platform::clipboard::ClipboardPrivacy {
                 no_persist: settings.security.clipboard_no_persist,

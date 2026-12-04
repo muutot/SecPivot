@@ -52,10 +52,13 @@ pub(crate) fn clipboard_write_text(
         // The native write released publication before taking the active
         // session mutex. record_copy also validates this exact generation.
         let requested_token = window_origin.as_ref().map(|origin| origin.token.clone());
-        let window_token = super::window_copy::record_copy(
-            &app, &window, window_origin, generation, seconds,
-        ).or(requested_token);
-        Ok(Some(ClipboardWriteReceipt { clear_seconds: seconds, window_token }))
+        let window_token =
+            super::window_copy::record_copy(&app, &window, window_origin, generation, seconds)
+                .or(requested_token);
+        Ok(Some(ClipboardWriteReceipt {
+            clear_seconds: seconds,
+            window_token,
+        }))
     }
     #[cfg(not(all(desktop, target_os = "windows")))]
     {
@@ -436,29 +439,50 @@ pub(crate) fn copy_native_entries(
     if seconds > 0 {
         ensure_wipe_worker()?;
     }
-    let mut publication = PUBLICATION.lock().map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+    let mut publication = PUBLICATION
+        .lock()
+        .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
     #[cfg(desktop)]
     super::window_copy::actions().clear();
     let scheduler = wipe_scheduler();
     let fingerprint = WipeFingerprint::from_bytes(bytes);
     let native = clipboard::write_clipboard_bytes_committed_with_privacy(
-        crate::vault::exchange::CLIP_FORMAT_ENTRIES, bytes, privacy, || {
+        crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+        bytes,
+        privacy,
+        || {
             let sequence = clipboard_sequence();
-            if sequence == 0 { return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into()); }
+            if sequence == 0 {
+                return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into());
+            }
             let generation = scheduler.reserve()?;
-            if seconds > 0 && !scheduler.schedule_reserved(
-                generation,
-                WipeTask { format: ClipboardFormat::Entries, fingerprint: fingerprint.clone(), sequence: Some(sequence) },
-                Duration::from_secs(seconds),
-            )? {
+            if seconds > 0
+                && !scheduler.schedule_reserved(
+                    generation,
+                    WipeTask {
+                        format: ClipboardFormat::Entries,
+                        fingerprint: fingerprint.clone(),
+                        sequence: Some(sequence),
+                    },
+                    Duration::from_secs(seconds),
+                )?
+            {
                 return Err("CLIPBOARD_SCHEDULE_UNAVAILABLE".into());
             }
-            Ok(NativePublication { sequence, generation })
+            Ok(NativePublication {
+                sequence,
+                generation,
+            })
         },
     )?;
-    publication.owned = Some((native.generation, WipeTask {
-        format: ClipboardFormat::Entries, fingerprint, sequence: Some(native.sequence),
-    }));
+    publication.owned = Some((
+        native.generation,
+        WipeTask {
+            format: ClipboardFormat::Entries,
+            fingerprint,
+            sequence: Some(native.sequence),
+        },
+    ));
     publication.native = Some(native);
     Ok(())
 }

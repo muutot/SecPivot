@@ -27,12 +27,12 @@ receive explicit current policy. Windows registers and prepares all buffers
 before opening/changing the clipboard, then uses the same invisible owner,
 OpenClipboard guard and publication transaction for markers and payload:
 
-| Setting | Registered format | Exact bytes |
-| --- | --- | --- |
-| Viewer ignore | `Clipboard Viewer Ignore` | NUL-terminated UTF-16LE `SecPivot` |
-| No persist | `ExcludeClipboardContentFromMonitorProcessing` | `01 00 00 00` |
-| No persist | `CanUploadToCloudClipboard` | `00 00 00 00` |
-| No persist | `CanIncludeInClipboardHistory` | `00 00 00 00` |
+| Setting       | Registered format                              | Exact bytes                        |
+| ------------- | ---------------------------------------------- | ---------------------------------- |
+| Viewer ignore | `Clipboard Viewer Ignore`                      | NUL-terminated UTF-16LE `SecPivot` |
+| No persist    | `ExcludeClipboardContentFromMonitorProcessing` | `01 00 00 00`                      |
+| No persist    | `CanUploadToCloudClipboard`                    | `00 00 00 00`                      |
+| No persist    | `CanIncludeInClipboardHistory`                 | `00 00 00 00`                      |
 
 Every requested marker is published before the secret-bearing text or entry
 payload. Preparation failure preserves the existing clipboard. Marker/payload

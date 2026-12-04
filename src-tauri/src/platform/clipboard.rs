@@ -27,7 +27,10 @@ pub(crate) struct ClipboardPrivacy {
 
 impl Default for ClipboardPrivacy {
     fn default() -> Self {
-        Self { no_persist: true, viewer_ignore: true }
+        Self {
+            no_persist: true,
+            viewer_ignore: true,
+        }
     }
 }
 
@@ -37,9 +40,15 @@ fn prepare_privacy_formats(
 ) -> Result<Vec<(u32, ClipboardWriteBuffer)>, String> {
     let mut formats = Vec::with_capacity(4);
     if privacy.viewer_ignore {
-        let marker: Vec<u8> = "SecPivot".encode_utf16().chain([0])
-            .flat_map(u16::to_le_bytes).collect();
-        formats.push((register_format("Clipboard Viewer Ignore")?, ClipboardWriteBuffer::new(&marker)?));
+        let marker: Vec<u8> = "SecPivot"
+            .encode_utf16()
+            .chain([0])
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        formats.push((
+            register_format("Clipboard Viewer Ignore")?,
+            ClipboardWriteBuffer::new(&marker)?,
+        ));
     }
     if privacy.no_persist {
         for (name, value) in [
@@ -47,7 +56,10 @@ fn prepare_privacy_formats(
             ("CanUploadToCloudClipboard", 0u32),
             ("CanIncludeInClipboardHistory", 0u32),
         ] {
-            formats.push((register_format(name)?, ClipboardWriteBuffer::new(&value.to_le_bytes())?));
+            formats.push((
+                register_format(name)?,
+                ClipboardWriteBuffer::new(&value.to_le_bytes())?,
+            ));
         }
     }
     Ok(formats)
