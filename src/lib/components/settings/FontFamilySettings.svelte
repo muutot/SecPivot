@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import { appSettings } from "$lib/services/settings";
+  import { getSystemFontFamiliesSupport } from "$lib/services/system-font-families";
   import type { DataEditorFont } from "$lib/types/settings";
   import { isLocalFontFamilyName, normalizeLocalFontFamily } from "$lib/utils/local-font-family";
   import { t } from "$lib/i18n";
   import Select from "$lib/components/Select.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
+  import SystemFontFamilyDialog from "$lib/components/settings/SystemFontFamilyDialog.svelte";
 
   interface Props {
     family: DataEditorFont["family"];
@@ -34,12 +36,20 @@
   const valid = $derived(isLocalFontFamilyName(draft));
   const invalid = $derived(touched && !valid);
   let disposed = false;
+  const canUseSystemFonts = getSystemFontFamiliesSupport();
+  let systemDialog = $state<{
+    initialValue: string;
+    onselect: (name: string) => void;
+    onclose: () => void;
+  } | null>(null);
+  let systemDialogOwner: object | undefined;
 
   $effect(() => {
     const nextFamily = family;
     const nextCustomFamily = customFamily;
     untrack(() => {
       if (nextFamily === syncedFamily && nextCustomFamily === syncedCustomFamily) return;
+      retireSystemDialog();
       syncedFamily = nextFamily;
       syncedCustomFamily = nextCustomFamily;
       draft = nextFamily === "custom" ? nextCustomFamily : "";
@@ -49,10 +59,48 @@
 
   onDestroy(() => {
     disposed = true;
+    retireSystemDialog();
   });
+
+  function retireSystemDialog(): void {
+    systemDialogOwner = undefined;
+    systemDialog = null;
+  }
+
+  function openSystemDialog(): void {
+    if (disposed || family !== "custom" || !canUseSystemFonts) return;
+    retireSystemDialog();
+    const owner = {};
+    const sourceFamily = family;
+    const sourceName = customFamily;
+    systemDialogOwner = owner;
+    systemDialog = {
+      initialValue: draft,
+      onselect: (name) => {
+        if (
+          disposed ||
+          systemDialogOwner !== owner ||
+          family !== sourceFamily ||
+          customFamily !== sourceName
+        ) {
+          return;
+        }
+        const value = normalizeLocalFontFamily(name);
+        if (value === undefined || !isLocalFontFamilyName(value)) return;
+        draft = value;
+        touched = true;
+        retireSystemDialog();
+      },
+      onclose: () => {
+        if (disposed || systemDialogOwner !== owner) return;
+        retireSystemDialog();
+      },
+    };
+  }
 
   function chooseFamily(next: DataEditorFont["family"]): void {
     if (disposed) return;
+    retireSystemDialog();
     draft = next === "custom" ? customFamily : "";
     touched = false;
     onchange(next, customFamily);
@@ -100,9 +148,29 @@
   {#if invalid}
     <p class="settings-note warn" role="status">{t(lang, "settings.fontFamilyInvalid")}</p>
   {/if}
-  <div class="setting-row">
+  <div class="setting-row font-actions">
     <Button variant="action" disabled={!valid} onclick={applyFamily}>
       {t(lang, "common.apply")}
     </Button>
+    {#if canUseSystemFonts}
+      <Button variant="action" onclick={openSystemDialog}>
+        {t(lang, "settings.systemFontChoose")}
+      </Button>
+    {/if}
   </div>
+  {#if systemDialog}
+    {#key systemDialog?.onselect}
+      <SystemFontFamilyDialog
+        initialValue={systemDialog?.initialValue ?? ""}
+        onselect={systemDialog?.onselect ?? retireSystemDialog}
+        onclose={systemDialog?.onclose ?? retireSystemDialog}
+      />
+    {/key}
+  {/if}
 {/if}
+
+<style>
+  .font-actions {
+    flex-wrap: wrap;
+  }
+</style>
