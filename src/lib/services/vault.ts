@@ -2151,7 +2151,7 @@ export const vault: VaultStore = {
         pushEntry(group, entry);
       }
       uuid = entry.uuid;
-      const { icon, customIcon, attachments, ...fields } = input;
+      const { icon, customIcon, customIconFallback, attachments, ...fields } = input;
       Object.assign(entry, fields, {
         hasTotp: Boolean(input.totp),
         totp: input.totp || undefined,
@@ -2405,7 +2405,7 @@ export const vault: VaultStore = {
           // icon (custom favicons survive content-only edits), `null` clears
           // it. `Object.assign` would copy `icon: undefined` over the entry,
           // so the icon key is excluded from the merge and applied explicitly.
-          const { icon, customIcon, tags, ...rest } = input;
+          const { icon, customIcon, customIconFallback, tags, ...rest } = input;
           Object.assign(entry, rest, {
             groupUuid: input.groupUuid,
             hasTotp: Boolean(input.totp),

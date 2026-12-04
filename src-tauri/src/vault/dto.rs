@@ -537,6 +537,9 @@ pub struct EntryInput {
     /// Custom selection retains the independent built-in fallback.
     #[serde(default)]
     pub custom_icon: Option<String>,
+    /// Only with custom_icon: absent keeps fallback, null clears it.
+    #[serde(default, deserialize_with = "de_entry_icon")]
+    pub custom_icon_fallback: Option<Option<u32>>,
     /// `#RRGGBB` background color; empty/absent clears it.
     #[serde(default)]
     pub color: Option<String>,

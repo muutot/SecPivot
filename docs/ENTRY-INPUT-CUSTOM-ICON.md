@@ -3,7 +3,8 @@
 The ordinary full entry input now accepts `customIcon`, the UUID of an existing
 icon in the same database. It is saved in the existing `save_entry`,
 `update_entry`, `add_entry` or `import_entries` transaction. The ordinary editor
-selection UI is a following independent development unit. No new command or
+selection UI is integrated, and template fallback inheritance is documented in
+[ENTRY-TEMPLATE-CUSTOM-ICONS.md](ENTRY-TEMPLATE-CUSTOM-ICONS.md). No new command or
 configuration field is introduced.
 
 The input contract is explicit:
@@ -12,7 +13,8 @@ The input contract is explicit:
 - `icon: 0..68` selects a built-in icon and removes any custom override.
 - `icon: null` resets both the override and raw built-in icon to the default.
 - `customIcon: uuid` selects an existing database icon and preserves the entry's
-  independent raw built-in fallback.
+  independent raw built-in fallback unless customIconFallback explicitly supplies
+  null (clear) or 0..68 (set). That input-only key requires customIcon.
 - A custom UUID and a present `icon` value together refuse the entire request.
   Invalid, oversized, missing and foreign custom UUIDs refuse before mutation.
 
@@ -32,7 +34,7 @@ combined icon/content/movement submission and discards equal submissions.
 The browser preview uses `entry-input-icon.ts` to validate the selected UUID
 against own catalog entries, reject duplicate case aliases and apply the same
 keep/custom/built-in/default distinction. The four complete service methods
-exclude both icon fields from generic object merges. Custom selection preserves
+exclude all three icon input fields from generic object merges. Custom selection preserves
 the old built-in fallback; a built-in/default selection removes the custom
 override. Preview changes stay on the existing cloned draft until publication.
 This simulation does not prove native KDBX persistence or history behavior.

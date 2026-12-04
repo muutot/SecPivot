@@ -46,7 +46,8 @@ const script = scripts[0][1]
 const hooks = `
 export const fixtureRead = () => ({ iconIndex, iconTouched, customIconUuid,
   customIconSelected, customIconUrl, iconPicker, saving, templateLoading,
-  editorCurrent, targetGroupUuid, ready: passwordReady && totpReady && protectedFieldsReady });
+  editorCurrent, targetGroupUuid, title, password, templateUuid, templateError, appliedTemplateUuid,
+  templateIconFallback, ready: passwordReady && totpReady && protectedFieldsReady });
 export const fixtureHandlers = { openEntryIconPicker, closeEntryIconPicker,
   applyEntryIconPicker, entryIconSourceCurrent, entryIconPickerCurrent,
   pickIcon, pickCustomIcon, applyTemplate, submit };
@@ -98,7 +99,7 @@ function entry(overrides = {}) {
 }
 function fixture(ctx, options = {}) {
   const initialEntry = options.create ? null : entry(options.entry);
-  const template = entry({ uuid: "template", icon: 9, title: "Template entry" });
+  const template = entry({ uuid: "template", icon: 9, customIcon: undefined, title: "Template entry", ...options.template });
   const seed = {
     path: "C:/synthetic/editor-icons.kdbx",
     fileName: "editor-icons.kdbx",
@@ -133,7 +134,7 @@ function fixture(ctx, options = {}) {
     getEntryPassword: async () => {
       reads.push("password");
       if (passwordFailure) throw new Error("Synthetic template read failure");
-      return "";
+      return options.readPassword?.() ?? "";
     },
     setEntryIcon: (...args) => mutations.push(["setEntryIcon", args]),
     saveEntry: (...args) => mutations.push(["saveEntry", args]),
@@ -214,6 +215,7 @@ function fixture(ctx, options = {}) {
       if (stage === "epoch") epoch = Symbol("replacement-epoch");
       if (stage === "reload") reload.set(true);
       if (stage === "closed") closed.set(true);
+      if (stage === "inplace-revision") state.update((value) => { value.revision++; return value; });
       state.update((value) => ({
         ...value,
         ...(stage === "revision" ? { revision: value.revision + 1 } : {}),
@@ -522,5 +524,117 @@ test("complete component retains shared picker, compact grid and guarded nested 
     const inert = node.attributes.find((attr) => attr.name === "inert");
     assert(inert, "Every underlying panel is inert while the picker owns focus");
     assert(component.slice(inert.start, inert.end).includes("iconPicker"));
+  }
+});
+
+
+test("complete create template preserves its custom UUID and native fallback in one save", async (ctx) => {
+  for (const fallback of [37, undefined]) {
+    const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: fallback } });
+    await settle();
+    await f.applyTemplate(f.template.uuid);
+    assert.equal(f.read().title, "Template entry");
+    assert.equal(f.read().customIconUuid, otherUuid);
+    assert.equal(f.read().customIconUrl, otherUrl);
+    assert.equal(f.read().templateIconFallback, fallback ?? null);
+    assert.deepEqual(f.mutations, []);
+    f.submit();
+    await settle();
+    assert.equal(f.saves.length, 1);
+    assert.equal(f.saves[0][0].customIcon, otherUuid);
+    assert.equal(f.saves[0][0].customIconFallback, fallback ?? null);
+    assert.equal(Object.hasOwn(f.saves[0][0], "icon"), false);
+    assert.deepEqual(f.mutations, []);
+    f.pickIcon(68);
+    f.submit();
+    await settle();
+    assert.equal(f.saves[1][0].icon, 68);
+    assert.equal(Object.hasOwn(f.saves[1][0], "customIcon"), false);
+    assert.equal(Object.hasOwn(f.saves[1][0], "customIconFallback"), false);
+  }
+});
+
+test("complete template icon refusal preserves every draft value before hidden reads", async (ctx) => {
+  for (const template of [
+    { customIcon: "invalid", icon: 37 },
+    { customIcon: "33333333-3333-4333-8333-333333333333", icon: 37 },
+    { customIcon: otherUuid, icon: 69 },
+  ]) {
+    const f = fixture(ctx, { create: true, template });
+    await settle();
+    f.inject("title");
+    f.openEntryIconPicker();
+    f.applyEntryIconPicker(f.read().iconPicker, { kind: "builtIn", index: 5 });
+    const before = f.read();
+    const readCount = f.reads.length;
+    await f.applyTemplate(f.template.uuid);
+    assert.equal(f.read().title, before.title);
+    assert.equal(f.read().password, before.password);
+    assert.equal(f.read().iconIndex, 5);
+    assert.equal(f.read().customIconUuid, null);
+    assert.equal(f.read().templateLoading, false);
+    assert.equal(f.read().templateUuid, "");
+    assert(f.read().templateError);
+    assert.equal(f.reads.length, readCount);
+    assert.deepEqual(f.saves, []);
+    assert.deepEqual(f.mutations, []);
+  }
+});
+
+test("complete template prefill retires stale reads and cannot override a later blank template", async (ctx) => {
+  for (const stage of ["session", "epoch", "revision", "inplace-revision", "root", "path", "readonly", "reload", "closed", "group", "destroy"]) {
+    let finish;
+    const read = new Promise((resolve) => { finish = resolve; });
+    const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: 37 }, readPassword: () => read });
+    await settle();
+    f.inject("title");
+    const pending = f.applyTemplate(f.template.uuid);
+    assert.equal(f.read().templateLoading, true, stage);
+    if (stage === "destroy") f.destroy();
+    else if (stage === "group") f.inject(stage);
+    else f.changeSource(stage);
+    finish("synthetic-template-password");
+    await pending;
+    assert.equal(f.read().title, "Created entry", stage);
+    assert.equal(f.read().password, "", stage);
+    assert.equal(f.read().customIconUuid, null, stage);
+    assert.deepEqual(f.saves, [], stage);
+    assert.deepEqual(f.mutations, [], stage);
+    if (stage !== "destroy") assert.equal(f.read().templateLoading, false, stage);
+  }
+  let finish;
+  const read = new Promise((resolve) => { finish = resolve; });
+  const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: 37 }, readPassword: () => read });
+  await settle();
+  const pending = f.applyTemplate(f.template.uuid);
+  await f.applyTemplate("");
+  assert.equal(f.read().title, "");
+  assert.equal(f.read().customIconUuid, null);
+  finish("synthetic-retired-password");
+  await pending;
+  assert.equal(f.read().title, "");
+  assert.equal(f.read().password, "");
+  assert.equal(f.read().customIconUuid, null);
+  assert.equal(f.read().templateLoading, false);
+  assert.equal(f.read().appliedTemplateUuid, "");
+});
+
+
+test("complete template admission refuses unknown and already stale sources before publishing selection", async (ctx) => {
+  for (const stage of ["unknown", "session", "epoch", "readonly", "reload", "closed"]) {
+    const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: 37 } });
+    await settle();
+    f.inject("title");
+    const before = f.read();
+    const readCount = f.reads.length;
+    if (stage !== "unknown") f.changeSource(stage);
+    await f.applyTemplate(stage === "unknown" ? "missing-template" : f.template.uuid);
+    assert.equal(f.read().title, before.title, stage);
+    assert.equal(f.read().password, before.password, stage);
+    assert.equal(f.read().templateUuid, before.templateUuid, stage);
+    assert.equal(f.read().templateLoading, false, stage);
+    assert.equal(f.reads.length, readCount, stage);
+    assert.deepEqual(f.saves, [], stage);
+    assert.deepEqual(f.mutations, [], stage);
   }
 });

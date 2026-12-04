@@ -631,7 +631,7 @@ pub(crate) enum EntryIconUpdate {
     Keep,
     Default,
     BuiltIn(usize),
-    Custom(CustomIconId),
+    Custom(CustomIconId, Option<Option<usize>>),
 }
 
 pub(crate) fn resolve_entry_icon_update(
@@ -651,7 +651,16 @@ pub(crate) fn resolve_entry_icon_update(
             .find(|icon| icon.id().uuid() == uuid)
             .map(|icon| icon.id())
             .ok_or("自定义图标不存在；未修改任何内容")?;
-        return Ok(EntryIconUpdate::Custom(id));
+        let fallback = match input.custom_icon_fallback {
+            None => None,
+            Some(None) => Some(None),
+            Some(Some(index)) if index <= 68 => Some(Some(index as usize)),
+            Some(Some(_)) => return Err("内置图标编号无效；未修改任何内容".into()),
+        };
+        return Ok(EntryIconUpdate::Custom(id, fallback));
+    }
+    if input.custom_icon_fallback.is_some() {
+        return Err("自定义图标回退缺少图标来源；未修改任何内容".into());
     }
     match input.icon {
         None => Ok(EntryIconUpdate::Keep),
@@ -670,9 +679,15 @@ pub(crate) fn write_fields(
         EntryIconUpdate::Keep => {},
         EntryIconUpdate::Default => entry.set_icon_none(),
         EntryIconUpdate::BuiltIn(index) => entry.set_icon_builtin(index),
-        EntryIconUpdate::Custom(id) => entry
-            .set_icon_custom(id)
-            .map_err(|_| "自定义图标不存在；未修改任何内容")?,
+        EntryIconUpdate::Custom(id, fallback) => {
+            if let Some(fallback) = fallback {
+                match fallback {
+                    Some(index) => entry.set_icon_builtin(index),
+                    None => entry.set_icon_none(),
+                }
+            }
+            entry.set_icon_custom(id).map_err(|_| "自定义图标不存在；未修改任何内容")?;
+        },
     }
     entry.set(FIELD_TITLE, Value::unprotected(input.title.clone()));
     entry.set(FIELD_USERNAME, Value::unprotected(input.username.clone()));

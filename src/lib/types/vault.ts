@@ -599,6 +599,8 @@ export interface EntryInput {
   /** Existing database custom-icon UUID; mutually exclusive with `icon`.
    * Absent preserves the icon. Custom selection retains the built-in fallback. */
   customIcon?: string;
+  /** Only with customIcon: absent preserves fallback; null clears it. */
+  customIconFallback?: number | null;
   /** `#RRGGBB` background color; empty/absent clears it. */
   color?: string;
   /** Comma-separated tags; absent keeps the current tags, empty clears them. */

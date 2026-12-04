@@ -20,14 +20,17 @@ Only a complete UUID matching exactly one captured catalog key is admitted;
 matching is case insensitive and the original catalog spelling is retained.
 Choosing a built-in always clears the custom draft. If the previous selection
 was custom, clicking its native fallback first selects that built-in; clicking
-the selected built-in again resets it. A successful template application keeps
-its existing built-in behavior and clears the custom draft. A failed template
-read preserves the current draft.
+the selected built-in again resets it. Templates now copy their existing custom
+UUID and independent built-in fallback, or explicitly select their built-in/default
+icon. A failed or stale template read preserves the current draft. The later
+contract/source guards are documented in
+[ENTRY-TEMPLATE-CUSTOM-ICONS.md](ENTRY-TEMPLATE-CUSTOM-ICONS.md).
 
 ## Final save contract
 
 The complete `submit` and `runSave` path calls `onsaved` once. A touched custom
-draft sends `EntryInput.customIcon` and omits `icon`. A built-in sends `icon`,
+draft sends `EntryInput.customIcon` and omits `icon`; a custom template may also
+supply the paired `customIconFallback`. A built-in sends `icon`,
 and reset sends `icon: null`; both omit `customIcon`. An untouched icon omits
 both keys, preserving the native current icon. There is no follow-up
 `setEntryIcon` call or immediate vault mutation. The native/catalog transaction

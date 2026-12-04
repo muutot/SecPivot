@@ -1,5 +1,19 @@
 import type { CustomField, VaultEntry, VaultGroup, WebsiteRuleSet } from "$lib/types/vault";
 import { copyLinkedFields } from "$lib/utils/linked-field-draft";
+import { resolveEntryInputIcon, type EntryInputIconUpdate } from "$lib/utils/entry-input-icon";
+
+/** Copy only a current catalog-owned icon and its independent native fallback. */
+export function resolveTemplateIcon(
+  entry: Pick<VaultEntry, "icon" | "customIcon">,
+  catalog: Record<string, string> | undefined,
+): EntryInputIconUpdate {
+  return resolveEntryInputIcon(
+    entry.customIcon !== undefined
+      ? { customIcon: entry.customIcon, customIconFallback: entry.icon ?? null }
+      : { icon: entry.icon ?? null },
+    catalog,
+  );
+}
 
 /** Resolve every hidden value before a template can replace the editor draft.
  * A missing protected field/OTP is a failed read, never an empty default. */

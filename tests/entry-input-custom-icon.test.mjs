@@ -181,3 +181,41 @@ test("complete native service branches forward custom UUID in the existing captu
   assert.equal(f.calls[3].args.uuid, E);
   assert.equal(f.published.length, 0);
 });
+
+
+test("custom fallback admission is paired, strict and independently applied", () => {
+  const catalog = { [A]: image };
+  for (const selection of [
+    { customIconFallback: 1 }, { icon: 1, customIconFallback: null },
+    { customIcon: A, customIconFallback: -1 }, { customIcon: A, customIconFallback: 69 },
+    { customIcon: A, customIconFallback: 1.5 }, { customIcon: A, customIconFallback: NaN },
+  ]) assert.throws(() => resolveEntryInputIcon(selection, catalog));
+  const entry = { icon: 37, customIcon: B };
+  applyEntryInputIcon(entry, resolveEntryInputIcon({ customIcon: A, customIconFallback: 68 }, catalog));
+  assert.deepEqual(entry, { icon: 68, customIcon: A });
+  applyEntryInputIcon(entry, resolveEntryInputIcon({ customIcon: A, customIconFallback: null }, catalog));
+  assert.deepEqual(entry, { customIcon: A });
+});
+
+test("complete browser edit/create/import preserve explicit custom fallback atomically", async () => {
+  for (const route of ["edit", "update", "create", "add", "batch"]) {
+    const f = fixture();
+    const submit = (value) => route === "edit" ? f.api.saveEntry({ target: { mode: "edit", uuid: E }, input: value })
+      : route === "update" ? f.api.updateEntry(E, value)
+      : route === "create" ? f.api.saveEntry({ target: { mode: "create" }, input: value })
+      : route === "add" ? f.api.addEntry(value)
+      : f.api.addEntries([{ ...input(), customIcon: A, customIconFallback: 5 }, value]);
+    const value = { ...input(), customIcon: B, customIconFallback: 68 };
+    await submit(value);
+    const target = route === "edit" || route === "update" ? f.entry() : f.context.browserState.root.entries.at(-1);
+    assert.equal(target.customIcon, B, route);
+    assert.equal(target.icon, 68, route);
+    assert.equal(Object.hasOwn(target, "customIconFallback"), false, route);
+    assert.equal(f.published.length, 1, route);
+    const before = structuredClone(f.context.browserState);
+    await assert.rejects(submit({ ...value, customIconFallback: 69 }));
+    assert.deepEqual(f.context.browserState, before, route);
+    assert.equal(f.published.length, 1, route);
+    assert.equal(f.calls.length, 0, route);
+  }
+});

@@ -4,11 +4,11 @@ export type EntryInputIconUpdate =
   | { kind: "keep" }
   | { kind: "default" }
   | { kind: "builtIn"; index: number }
-  | { kind: "custom"; uuid: string };
+  | { kind: "custom"; uuid: string; fallback?: number | null };
 
 /** Browser preview admission; native commands resolve against their own catalog. */
 export function resolveEntryInputIcon(
-  input: Pick<EntryInput, "icon" | "customIcon">,
+  input: Pick<EntryInput, "icon" | "customIcon" | "customIconFallback">,
   catalog: Record<string, string> | undefined,
 ): EntryInputIconUpdate {
   if (input.customIcon !== undefined) {
@@ -22,8 +22,13 @@ export function resolveEntryInputIcon(
     const matches = Object.entries(catalog ?? {}).filter(([key]) => key.toLowerCase() === uuid);
     if (matches.length !== 1 || typeof matches[0][1] !== "string" || !matches[0][1])
       throw new Error("custom icon not found");
-    return { kind: "custom", uuid };
+    const fallback = input.customIconFallback;
+    if (fallback !== undefined && fallback !== null &&
+        (!Number.isInteger(fallback) || fallback < 0 || fallback > 68))
+      throw new Error("invalid custom icon fallback");
+    return { kind: "custom", uuid, ...(fallback !== undefined ? { fallback } : {}) };
   }
+  if (input.customIconFallback !== undefined) throw new Error("custom icon fallback requires custom icon");
   if (input.icon === undefined) return { kind: "keep" };
   if (input.icon === null) return { kind: "default" };
   if (!Number.isInteger(input.icon) || input.icon < 0 || input.icon > 68)
@@ -37,6 +42,8 @@ export function applyEntryInputIcon(entry: VaultEntry, update: EntryInputIconUpd
       return;
     case "custom":
       entry.customIcon = update.uuid;
+      if (update.fallback === null) delete entry.icon;
+      else if (update.fallback !== undefined) entry.icon = update.fallback;
       return;
     case "default":
       delete entry.icon;

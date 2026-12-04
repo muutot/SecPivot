@@ -29,7 +29,7 @@
   import AppIcon from "$lib/components/AppIcon.svelte";
   import { shortestMatchable } from "$lib/utils/match-url";
   import { runExclusiveTask } from "$lib/utils/session-state";
-  import { resolveTemplateSecrets } from "$lib/utils/templates";
+  import { resolveTemplateSecrets, resolveTemplateIcon } from "$lib/utils/templates";
   import { KEEPASS_COLORS, KEEPASS_ICON_CHOICES, keepassIconName } from "$lib/utils/keepass-icons";
   import GroupPicker from "$lib/components/GroupPicker.svelte";
   import ModalShell from "$lib/components/ModalShell.svelte";
@@ -188,6 +188,8 @@
   /** Whether the current draft uses a database custom icon. */
   let customIconSelected = $state(!!initialCustomIconUrl);
   let customIconUuid = $state<string | null>(multi ? null : (initialEntry?.customIcon ?? null));
+  /** Explicit template fallback; ordinary custom picks preserve the native current fallback. */
+  let templateIconFallback = $state<number | null | undefined>(undefined);
   const customIconUrl = $derived(
     customIconSelected && customIconUuid ? sourceCustomIcons[customIconUuid] : undefined,
   );
@@ -712,6 +714,7 @@
     markTouched("icon");
     iconTouched = true;
     const reset = !customIconSelected && iconIndex === index;
+    templateIconFallback = undefined;
     customIconSelected = false;
     customIconUuid = null;
     iconIndex = reset ? null : index;
@@ -723,6 +726,7 @@
     iconTouched = true;
     iconIndex = null;
     customIconUuid = initialEntry?.customIcon ?? null;
+    templateIconFallback = undefined;
     customIconSelected = true;
   }
 
@@ -809,6 +813,7 @@
     iconTouched = true;
     customIconUuid = customUuid;
     customIconSelected = customUuid !== null;
+    if (customUuid === null) templateIconFallback = undefined;
     iconIndex = selection?.kind === "builtIn" ? selection.index : null;
     iconPicker = null;
   }
@@ -854,7 +859,9 @@
     ) {
       sequenceDraft = null;
     }
-    if (vault.getActiveSessionId() !== editorSessionId || state?.path !== editorPath) {
+    if (vault.getActiveSessionId() !== editorSessionId || state?.path !== editorPath ||
+        (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !== editorSequenceEpoch ||
+        state?.root.uuid !== sourceIconRootUuid) {
       editorCurrent = false;
       templateOperation += 1;
       templateLoading = false;
@@ -1020,11 +1027,8 @@
    *  snapshot and cannot be re-fetched wholesale. The target group stays the
    *  caller's choice, never the template's own group. */
   async function applyTemplate(uuid: string): Promise<void> {
-    if (mode !== "create" || saving) return;
-    const operation = ++templateOperation;
-    const current = () => templateAlive && operation === templateOperation;
-    templateError = "";
-    templateUuid = uuid;
+    if (mode !== "create" || !templateAlive || !editorCurrent || saving || iconPicker || sequenceDraft ||
+        get(fileReloadApplying) || isVaultClosePending()) return;
     const template: VaultEntry | undefined = uuid
       ? templates.find((t) => t.uuid === uuid)
       : {
@@ -1040,9 +1044,29 @@
         };
     if (!template) return;
     const sessionId = vault.getActiveSessionId();
+    const sourceState = get(vault);
+    const sourceRoot = sourceState?.root;
+    const sourceRevision = sourceState?.revision;
+    const sourceEpoch = sessionId ? vault.getSessionEpoch(sessionId) : undefined;
+    const group = targetGroupUuid;
+    const operation = ++templateOperation;
+    const current = () => {
+      const state = get(vault);
+      return templateAlive && editorCurrent && operation === templateOperation && !saving &&
+        !iconPicker && !sequenceDraft && !get(fileReloadApplying) && !isVaultClosePending() &&
+        sessionId === editorSessionId && vault.getActiveSessionId() === sessionId &&
+        (sessionId ? vault.getSessionEpoch(sessionId) : undefined) === sourceEpoch &&
+        sourceEpoch === editorSequenceEpoch && state?.path === editorPath && !state?.readOnly &&
+        !!sourceRoot && state?.root === sourceRoot && state?.revision === sourceRevision &&
+        state?.root.uuid === sourceIconRootUuid && targetGroupUuid === group &&
+        (!uuid || templates.find((entry) => entry.uuid === uuid) === template);
+    };
+    if (!current() || (uuid && !sessionId)) return;
+    templateError = "";
+    templateUuid = uuid;
     templateLoading = true;
     try {
-      if (uuid && !sessionId) throw new Error(t(lang, "error.sessionNotOpen"));
+      const templateIcon = resolveTemplateIcon(template, sourceCustomIcons);
       const resolved =
         uuid && sessionId
           ? await resolveTemplateSecrets(template, {
@@ -1072,10 +1096,13 @@
       foregroundHex = template.foregroundColor ?? "";
       colorHex = template.color ?? "";
       expiresLocal = template.expires ? toDateTimeInput(template.expires) : "";
-      iconIndex = template.icon ?? null;
+      iconIndex = templateIcon.kind === "builtIn" ? templateIcon.index : null;
       iconTouched = true;
-      customIconSelected = false;
-      customIconUuid = null;
+      customIconSelected = templateIcon.kind === "custom";
+      customIconUuid = templateIcon.kind === "custom"
+        ? Object.keys(sourceCustomIcons).find((key) => key.toLowerCase() === templateIcon.uuid) ?? null
+        : null;
+      templateIconFallback = templateIcon.kind === "custom" ? templateIcon.fallback : undefined;
       totp = resolved.totp;
       customFields = resolved.customFields;
       linksDraft.replace(resolved.linkedFields);
@@ -1091,7 +1118,10 @@
       templateUuid = appliedTemplateUuid;
       templateError = t(lang, "editor.templateLoadFailed");
     } finally {
-      if (current()) templateLoading = false;
+      if (templateAlive && operation === templateOperation) {
+        templateUuid = appliedTemplateUuid;
+        templateLoading = false;
+      }
     }
   }
 
@@ -1140,7 +1170,7 @@
       return;
     }
     if (!title.trim() && !username.trim() && !password) return;
-    // Untouched omits both icon keys. A custom draft sends only its UUID;
+    // Untouched omits all icon keys. A custom draft may include a template fallback;
     // a built-in draft sends its index and `null` resets to default.
     const customIconValue = iconTouched && customIconSelected ? customIconUuid : null;
     const iconValue: number | null | undefined = !iconTouched || customIconValue
@@ -1177,6 +1207,8 @@
           expires: expiresValue,
           ...(iconValue !== undefined ? { icon: iconValue } : {}),
           ...(customIconValue ? { customIcon: customIconValue } : {}),
+          ...(customIconValue && templateIconFallback !== undefined
+            ? { customIconFallback: templateIconFallback } : {}),
           color: colorHex || undefined,
           tags: tags.trim(),
           customFields: customFields
