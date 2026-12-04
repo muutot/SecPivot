@@ -14,17 +14,29 @@ export function buildBrowserExpiryFindContext(
   const tree = buildGroupExpansionContext(root);
   if (!tree) return null;
   const validId = (value: unknown): value is string =>
-    typeof value === "string" && value.length > 0 && value.length <= 128
-      && !/[\u0000-\u001f\u007f]/.test(value);
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 128 &&
+    !/[\u0000-\u001f\u007f]/.test(value);
   const entries = new Map<string, { groupUuid: string }>();
   for (const group of tree.groups) {
-    if (!validId(group.uuid) || typeof group.enableSearching !== "boolean"
-      || !Array.isArray(group.entries) || group.entries.length > 100_000) return null;
+    if (
+      !validId(group.uuid) ||
+      typeof group.enableSearching !== "boolean" ||
+      !Array.isArray(group.entries) ||
+      group.entries.length > 100_000
+    )
+      return null;
     for (let index = 0; index < group.entries.length; index += 1) {
       if (!(index in group.entries) || entries.size >= 100_000) return null;
       const entry = group.entries[index];
-      if (!entry || !validId(entry.uuid) || entries.has(entry.uuid)
-        || entry.groupUuid !== group.uuid) return null;
+      if (
+        !entry ||
+        !validId(entry.uuid) ||
+        entries.has(entry.uuid) ||
+        entry.groupUuid !== group.uuid
+      )
+        return null;
       entries.set(entry.uuid, { groupUuid: group.uuid });
     }
   }
@@ -56,9 +68,17 @@ export function copyExpiryFindIds(
   revision: number,
   context: ExpiryFindMembership | null = buildEntryPreviousParentContext(root),
 ): Set<string> | null {
-  if (!context || context.root !== root || !result || result.revision !== revision
-    || !Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(result.entryIds)
-    || result.entryIds.length > 100_000) return null;
+  if (
+    !context ||
+    context.root !== root ||
+    !result ||
+    result.revision !== revision ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    !Array.isArray(result.entryIds) ||
+    result.entryIds.length > 100_000
+  )
+    return null;
   const ids = new Set<string>();
   for (let index = 0; index < result.entryIds.length; index += 1) {
     if (!(index in result.entryIds)) return null;
@@ -71,10 +91,15 @@ export function copyExpiryFindIds(
 
 /** Browser demo only: UTC calendar arithmetic followed by local day end. */
 export function expiryFindLimit(range: ExpiryFindRange, now: number): number | null {
-  if (!Number.isFinite(now) || !EXPIRY_FIND_ACTIONS.some((action) => action.id === range)) return null;
+  if (!Number.isFinite(now) || !EXPIRY_FIND_ACTIONS.some((action) => action.id === range))
+    return null;
   const target = new Date(now);
-  if (!Number.isFinite(target.getTime()) || target.getUTCFullYear() < 1
-    || target.getUTCFullYear() > 9999) return null;
+  if (
+    !Number.isFinite(target.getTime()) ||
+    target.getUTCFullYear() < 1 ||
+    target.getUTCFullYear() > 9999
+  )
+    return null;
   if (range === "expired" || range === "future") return now;
   if (range === "month1" || range === "month2") {
     const day = target.getUTCDate();
@@ -90,9 +115,13 @@ export function expiryFindLimit(range: ExpiryFindRange, now: number): number | n
   }
   if (!Number.isFinite(target.getTime()) || target.getUTCFullYear() > 9999) return null;
   target.setHours(23, 59, 59, 0);
-  return Number.isFinite(target.getTime()) && target.getFullYear() >= 1
-    && target.getFullYear() <= 9999 && target.getUTCFullYear() >= 1
-    && target.getUTCFullYear() <= 9999 ? target.getTime() : null;
+  return Number.isFinite(target.getTime()) &&
+    target.getFullYear() >= 1 &&
+    target.getFullYear() <= 9999 &&
+    target.getUTCFullYear() >= 1 &&
+    target.getUTCFullYear() <= 9999
+    ? target.getTime()
+    : null;
 }
 
 /** No password, reference, history, custom-value or OTP resolution. */
@@ -109,12 +138,18 @@ export function browserExpiryFindIds(
     if (!group.enableSearching) continue;
     for (const entry of group.entries) {
       if (entry.expires === undefined) continue;
-      if (typeof entry.expires !== "string" || entry.expires.length > 128
-        || entry.expires.includes("\0")) return null;
+      if (
+        typeof entry.expires !== "string" ||
+        entry.expires.length > 128 ||
+        entry.expires.includes("\0")
+      )
+        return null;
       const expiry = Date.parse(entry.expires);
       if (!Number.isFinite(expiry)) return null;
-      const matches = range === "expired" ? expiry <= now
-        : expiry > now && (range === "future" || expiry <= limit);
+      const matches =
+        range === "expired"
+          ? expiry <= now
+          : expiry > now && (range === "future" || expiry <= limit);
       if (matches && entry.title !== "<TAN>") ids.add(entry.uuid);
     }
   }

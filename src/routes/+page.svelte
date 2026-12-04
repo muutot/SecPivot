@@ -62,7 +62,10 @@
     planEntriesMoveToGroup,
     type EntryMoveGroupChoice,
   } from "$lib/utils/entry-move-group";
-  import { buildBrowserEntryParentNavigationContext, planEntryParentNavigation } from "$lib/utils/entry-parent-navigation";
+  import {
+    buildBrowserEntryParentNavigationContext,
+    planEntryParentNavigation,
+  } from "$lib/utils/entry-parent-navigation";
   import { entryGroupedMenuPath, enabledEntryGroupedAction } from "$lib/utils/entry-grouped-menu";
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
   import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, type PasswordQualityReport } from "$lib/utils/password-quality-find";
@@ -71,7 +74,14 @@
   import type { SimilarPasswordFindMode } from "$lib/types/vault";
   import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import { formatLocalDateTime } from "$lib/utils/date";
-  import { EXPIRY_FIND_ACTIONS, buildBrowserExpiryFindContext, browserExpiryFindIds, copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
+  import {
+    EXPIRY_FIND_ACTIONS,
+    buildBrowserExpiryFindContext,
+    browserExpiryFindIds,
+    copyExpiryFindIds,
+    resolveExpiryFindAction,
+    type ExpiryFindRange,
+  } from "$lib/utils/expiry-find";
   import { buildGroupReorderContext, planGroupReorder } from "$lib/utils/group-reorder";
   import { planGroupExpansion, type GroupExpansionCommit } from "$lib/utils/group-expansion";
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
@@ -92,7 +102,12 @@
   import { collectTemplateEntries } from "$lib/utils/templates";
   import { t } from "$lib/i18n";
   import { advancedAutoTypeSequence, advancedAutoTypeOtpKind } from "$lib/utils/autotype-commands";
-  import { BUILTIN_COLUMNS, COL_TITLE_DEFAULT, columnLabel, useEntryColumns } from "$lib/services/columns.svelte";
+  import {
+    BUILTIN_COLUMNS,
+    COL_TITLE_DEFAULT,
+    columnLabel,
+    useEntryColumns,
+  } from "$lib/services/columns.svelte";
   import {
     cancelFaviconDownload,
     runFaviconDownload,
@@ -406,8 +421,9 @@
   );
   const entryParentNavigationContext = $derived(
     currentVault
-      ? (isTauriRuntime() ? entryPreviousParentContext
-        : buildBrowserEntryParentNavigationContext(currentVault.root))
+      ? isTauriRuntime()
+        ? entryPreviousParentContext
+        : buildBrowserEntryParentNavigationContext(currentVault.root)
       : null,
   );
   const entryMetadataFindContext = $derived(
@@ -424,7 +440,9 @@
   );
   const expiryFindContext = $derived(
     currentVault
-      ? (isTauriRuntime() ? entryPreviousParentContext : buildBrowserExpiryFindContext(currentVault.root))
+      ? isTauriRuntime()
+        ? entryPreviousParentContext
+        : buildBrowserExpiryFindContext(currentVault.root)
       : null,
   );
   const entryReorderContext = $derived(
@@ -1082,8 +1100,12 @@
   });
 
   const entryReportViewCurrent = $derived(
-    !!entryReportView && expirySourceCurrent(entryReportView)
-      && !search.trim() && !advancedQuery && !tagView && !expiryView,
+    !!entryReportView &&
+      expirySourceCurrent(entryReportView) &&
+      !search.trim() &&
+      !advancedQuery &&
+      !tagView &&
+      !expiryView,
   );
   $effect(() => {
     const owner = entryReportView;
@@ -1309,10 +1331,16 @@
     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
     search: () => search,
     advancedQuery: () => advancedQuery,
-    expiryEntryIds: () => entryReportView !== null
-      ? (entryReportViewCurrent ? entryReportView.report.entryIds : emptyQuickFindIds)
-      : expiryView === null ? null
-      : expiryViewCurrent ? expiryView.status.ids : emptyQuickFindIds,
+    expiryEntryIds: () =>
+      entryReportView !== null
+        ? entryReportViewCurrent
+          ? entryReportView.report.entryIds
+          : emptyQuickFindIds
+        : expiryView === null
+          ? null
+          : expiryViewCurrent
+            ? expiryView.status.ids
+            : emptyQuickFindIds,
     tagEntryIds: () =>
       tagView === null
         ? null
@@ -1350,11 +1378,12 @@
   });
   const filteredEntries = $derived(entryFilter.filteredEntries);
   const entryListGrouped = $derived(
-    !entryReportView && shouldGroupEntries(
-      settings.general.listGrouping,
-      browseGroup === null || Boolean(search.trim() || advancedQuery),
-      settings.general.showEntriesOfSubGroups,
-    ),
+    !entryReportView &&
+      shouldGroupEntries(
+        settings.general.listGrouping,
+        browseGroup === null || Boolean(search.trim() || advancedQuery),
+        settings.general.showEntriesOfSubGroups,
+      ),
   );
 
   type SortCol = string;
@@ -1395,21 +1424,37 @@
       width: entryReportView!.columnState.width,
       sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score" }];
   });
-  const tableGridCols = $derived(tableColumns === columns.visibleCols
-    ? columns.entryGridCols
-    : ["34px", ...tableColumns.map((column) =>
-      (column.id === "title" && column.width <= 0 ? COL_TITLE_DEFAULT : column.width) + "px"), "70px"].join(" "));
+  const tableGridCols = $derived(
+    tableColumns === columns.visibleCols
+      ? columns.entryGridCols
+      : [
+          "34px",
+          ...tableColumns.map(
+            (column) =>
+              (column.id === "title" && column.width <= 0 ? COL_TITLE_DEFAULT : column.width) +
+              "px",
+          ),
+          "70px",
+        ].join(" "),
+  );
   const resizeTableColumn = $derived.by(() => {
     const owner = entryReportView;
-    const temporaryColumn = reportColumn && !columns.visibleCols.some(
-      (column) => column.id === reportColumn) ? reportColumn : null;
+    const temporaryColumn =
+      reportColumn && !columns.visibleCols.some((column) => column.id === reportColumn)
+        ? reportColumn
+        : null;
     return (colId: string, width: number): false | void => {
       if (colId !== temporaryColumn) {
         columns.resizeEntryColumn(colId, width);
         return;
       }
-      if (owner && entryReportView === owner && expirySourceCurrent(owner)
-        && Number.isFinite(width)) owner.columnState.width = Math.min(400, Math.max(30, width));
+      if (
+        owner &&
+        entryReportView === owner &&
+        expirySourceCurrent(owner) &&
+        Number.isFinite(width)
+      )
+        owner.columnState.width = Math.min(400, Math.max(30, width));
       // Temporary report width never enters saved column preferences.
       return false;
     };
@@ -1529,8 +1574,8 @@
 
   const displayRowsBuilt = $derived.by(() => {
     const report = entryReportViewCurrent ? entryReportView?.report : null;
-    if (report?.kind === "duplicates") return buildDuplicatePasswordDisplayRows(
-      report, sortedEntries, (number, count) =>
+    if (report?.kind === "duplicates")
+      return buildDuplicatePasswordDisplayRows(report, sortedEntries, (number, count) =>
         t(settings.general.language, "duplicatePasswordFind.group", { number, count }),
     );
     if (report?.kind === "similarPairs" || report?.kind === "similarClusters") {
@@ -5047,8 +5092,10 @@
     const version = selection.selectionVersion;
     const primaryUuid = entry.uuid;
     const reportOwner = entryReportView;
-    const report = entryReportViewCurrent && reportOwner?.report.kind === "duplicates"
-      ? reportOwner.report : null;
+    const report =
+      entryReportViewCurrent && reportOwner?.report.kind === "duplicates"
+        ? reportOwner.report
+        : null;
     const groupIds = report ? duplicatePasswordGroupIds(report, primaryUuid) : null;
     const similarReport = entryReportViewCurrent && reportOwner
       && (reportOwner.report.kind === "similarPairs" || reportOwner.report.kind === "similarClusters")
@@ -5126,8 +5173,10 @@
               epoch: vault.getSessionEpoch(view.sessionId),
               root,
               enabled: entryReportView ? false : databaseOrder,
-              sourceCurrent: () => vault.get() === source && currentVault?.root === root
-                && entryReportView === reportOwner,
+              sourceCurrent: () =>
+                vault.get() === source &&
+                currentVault?.root === root &&
+                entryReportView === reportOwner,
             }
           : null,
     };
@@ -5140,16 +5189,31 @@
     selection.selectedEntry = sortedEntries[0]?.entry ?? null;
   }
 
-  function entryGroupedSourceCurrent(target: EntryGroupedActionTarget | null, entry: VaultEntry): boolean {
-    return !!target && !entryPreviousParentDisposed && entryTagTargetCurrent(target)
-      && target.sourceRoot === currentVault?.root && target.sourceCurrent()
-      && target.selectionCurrent() && selection.selectedEntry?.uuid === entry.uuid
-      && target.uuids.includes(entry.uuid)
-      && treeIndex?.entryByUuid.get(entry.uuid)?.groupUuid === entry.groupUuid
-      && !busy && !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending();
+  function entryGroupedSourceCurrent(
+    target: EntryGroupedActionTarget | null,
+    entry: VaultEntry,
+  ): boolean {
+    return (
+      !!target &&
+      !entryPreviousParentDisposed &&
+      entryTagTargetCurrent(target) &&
+      target.sourceRoot === currentVault?.root &&
+      target.sourceCurrent() &&
+      target.selectionCurrent() &&
+      selection.selectedEntry?.uuid === entry.uuid &&
+      target.uuids.includes(entry.uuid) &&
+      treeIndex?.entryByUuid.get(entry.uuid)?.groupUuid === entry.groupUuid &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
-  function entryDuplicateGroupPlan(target: EntryGroupedActionTarget | null, entry: VaultEntry): VaultEntry[] | null {
+  function entryDuplicateGroupPlan(
+    target: EntryGroupedActionTarget | null,
+    entry: VaultEntry,
+  ): VaultEntry[] | null {
     if (!target?.duplicateGroup || !entryGroupedSourceCurrent(target, entry)) return null;
     const ids = target.duplicateGroup();
     if (!ids || ids.length < 2 || ids.length > 100_000 || !ids.includes(entry.uuid)) return null;
@@ -5324,10 +5388,13 @@
       if (!groupedTarget || isCommandSurfaceOpen()) return;
       const entries = entryDuplicateGroupPlan(groupedTarget, entry);
       if (!entries) return;
-      const leaves = buildEntryMenuItems({ entry, selectedCount: groupedTarget.uuids.length,
-        isDesktop: isTauriRuntime(), locale: settings.general.language,
-        duplicatePasswordGroupCount: entries.length })
-        .filter((item) => item.id === id);
+      const leaves = buildEntryMenuItems({
+        entry,
+        selectedCount: groupedTarget.uuids.length,
+        isDesktop: isTauriRuntime(),
+        locale: settings.general.language,
+        duplicatePasswordGroupCount: entries.length,
+      }).filter((item) => item.id === id);
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
       selection.selectedUuids = new Set(entries.map((member) => member.uuid));
       selection.selectedEntry = entry;
@@ -5335,13 +5402,22 @@
       return;
     }
     if (entryGroupedMenuPath(id)) {
-      if (!groupedTarget || !entryGroupedSourceCurrent(groupedTarget, entry)
-        || isCommandSurfaceOpen()) return;
+      if (
+        !groupedTarget ||
+        !entryGroupedSourceCurrent(groupedTarget, entry) ||
+        isCommandSurfaceOpen()
+      )
+        return;
       const nativeInput = isTauriRuntime() && !isMobile();
       const items = buildEntryMenuItems({
-        entry, selectedCount: groupedTarget.uuids.length, locale: settings.general.language,
-        isDesktop: isTauriRuntime(), canCopyValues: true, canAutoType: nativeInput,
-        canTcato: nativeInput, canAutoTypeHotp: nativeInput && !currentVault?.readOnly,
+        entry,
+        selectedCount: groupedTarget.uuids.length,
+        locale: settings.general.language,
+        isDesktop: isTauriRuntime(),
+        canCopyValues: true,
+        canAutoType: nativeInput,
+        canTcato: nativeInput,
+        canAutoTypeHotp: nativeInput && !currentVault?.readOnly,
         showAdvAutoTypeCommands: settings.general.showAdvAutoTypeCommands,
       });
       if (!enabledEntryGroupedAction(items, id)) return;
@@ -5804,12 +5880,19 @@
   }
 
   function expirySourceCurrent(owner: ExpiryFindSource): boolean {
-    return !expiryFindDisposed && sessionView.isCurrent(owner.view)
-      && currentVaultSessionId === owner.view.sessionId
-      && vault.getSessionEpoch(owner.view.sessionId) === owner.epoch
-      && currentVault?.revision === owner.revision && currentVault?.root === owner.root
-      && owner.sourceCurrent() && !busy && !$fileReloadApplying
-      && !isFileReloadBlocked() && !isVaultClosePending();
+    return (
+      !expiryFindDisposed &&
+      sessionView.isCurrent(owner.view) &&
+      currentVaultSessionId === owner.view.sessionId &&
+      vault.getSessionEpoch(owner.view.sessionId) === owner.epoch &&
+      currentVault?.revision === owner.revision &&
+      currentVault?.root === owner.root &&
+      owner.sourceCurrent() &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isFileReloadBlocked() &&
+      !isVaultClosePending()
+    );
   }
 
   function captureExpiryFindTarget(): ExpiryFindTarget | null {
@@ -5817,8 +5900,15 @@
     const source = vault.get();
     const root = currentVault?.root;
     const revision = currentVault?.revision;
-    if (!view || !source || !root || revision === undefined
-      || !Number.isSafeInteger(revision) || revision < 0) return null;
+    if (
+      !view ||
+      !source ||
+      !root ||
+      revision === undefined ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
+      return null;
     const query = search;
     const advanced = advancedQuery;
     const tag = tagView;
@@ -5827,12 +5917,21 @@
     const expiryOwner = expiryView;
     const reportOwner = entryReportView;
     const filterOwner = entryFilterOwner;
-    return { view, epoch: vault.getSessionEpoch(view.sessionId), revision, root,
+    return {
+      view,
+      epoch: vault.getSessionEpoch(view.sessionId),
+      revision,
+      root,
       sourceCurrent: () => vault.get() === source && currentVault?.root === root,
-      filterCurrent: () => entryFilterOwner === filterOwner
-        && search === query && advancedQuery === advanced
-        && tagView === tag && browseGroup === browse && selectedGroup === group
-        && expiryView === expiryOwner && entryReportView === reportOwner,
+      filterCurrent: () =>
+        entryFilterOwner === filterOwner &&
+        search === query &&
+        advancedQuery === advanced &&
+        tagView === tag &&
+        browseGroup === browse &&
+        selectedGroup === group &&
+        expiryView === expiryOwner &&
+        entryReportView === reportOwner,
     };
   }
 
@@ -5855,27 +5954,45 @@
     selection.selectionAnchor = null;
     const status = $state({ ids: new Set<string>(), pending: true, error: false });
     const owner: ExpiryFindView = {
-      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
-      sourceCurrent: target.sourceCurrent, range, requestId: crypto.randomUUID(), status,
+      view: target.view,
+      epoch: target.epoch,
+      revision: target.revision,
+      root: target.root,
+      sourceCurrent: target.sourceCurrent,
+      range,
+      requestId: crypto.randomUUID(),
+      status,
     };
     expiryView = owner;
     const generation = ++searchFocusGeneration;
-    const current = (): boolean => expiryView === owner && expirySourceCurrent(owner)
-      && !search.trim() && !advancedQuery && !tagView;
+    const current = (): boolean =>
+      expiryView === owner &&
+      expirySourceCurrent(owner) &&
+      !search.trim() &&
+      !advancedQuery &&
+      !tagView;
     try {
       const result = isTauriRuntime()
         ? await vault.callInSession(owner.view.sessionId, () =>
-          vault.findExpiry(range, owner.revision, owner.requestId, current))
+            vault.findExpiry(range, owner.revision, owner.requestId, current),
+          )
         : null;
       if (!current()) return;
-      const ids = result ? copyExpiryFindIds(owner.root, result, owner.revision, expiryFindContext)
+      const ids = result
+        ? copyExpiryFindIds(owner.root, result, owner.revision, expiryFindContext)
         : browserExpiryFindIds(owner.root, range);
       if (!ids) throw new Error("EXPIRY_FIND_UNAVAILABLE");
       owner.status.ids = ids;
       owner.status.pending = false;
-      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
-        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
-        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      const focusCurrent = (): boolean =>
+        current() &&
+        generation === searchFocusGeneration &&
+        canFocusSearch() &&
+        !isCommandSurfaceOpen() &&
+        browseGroup === null &&
+        selectedGroup === null &&
+        selection.selectedEntry === null &&
+        selection.selectedUuids.size === 0;
       await tick();
       if (focusCurrent()) resultTable?.focusResults(focusCurrent);
     } catch {
@@ -5887,7 +6004,10 @@
     }
   }
 
-  async function applyEntryMetadataFind(kind: EntryMetadataFindKind, target: ExpiryFindTarget): Promise<void> {
+  async function applyEntryMetadataFind(
+    kind: EntryMetadataFindKind,
+    target: ExpiryFindTarget,
+  ): Promise<void> {
     if (!expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
     const context = entryMetadataFindContext;
     const report = context?.[kind];
@@ -5905,18 +6025,30 @@
     selection.selectionAnchor = null;
     const columnState = $state({ width: kind === "lastModified" ? 190 : 110 });
     const owner: EntryReportView = {
-      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
+      view: target.view,
+      epoch: target.epoch,
+      revision: target.revision,
+      root: target.root,
       sourceCurrent: target.sourceCurrent,
       report: { kind, entryIds: new Set(report.entryIds), rank: new Map(report.rank) },
       columnState,
     };
     entryReportView = owner;
     const generation = ++searchFocusGeneration;
-    const focusCurrent = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
-      && generation === searchFocusGeneration && canFocusSearch() && !isCommandSurfaceOpen()
-      && !search.trim() && !advancedQuery && !tagView && !expiryView
-      && browseGroup === null && selectedGroup === null
-      && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+    const focusCurrent = (): boolean =>
+      entryReportView === owner &&
+      expirySourceCurrent(owner) &&
+      generation === searchFocusGeneration &&
+      canFocusSearch() &&
+      !isCommandSurfaceOpen() &&
+      !search.trim() &&
+      !advancedQuery &&
+      !tagView &&
+      !expiryView &&
+      browseGroup === null &&
+      selectedGroup === null &&
+      selection.selectedEntry === null &&
+      selection.selectedUuids.size === 0;
     try {
       await tick();
       if (focusCurrent()) resultTable?.focusResults(focusCurrent);
@@ -5927,8 +6059,14 @@
 
   async function applyDuplicatePasswordFind(target: ExpiryFindTarget): Promise<void> {
     const context = duplicatePasswordFindContext;
-    if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
-      || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    if (
+      !context ||
+      context.root !== target.root ||
+      !expiryFindTargetCurrent(target) ||
+      isCommandSurfaceOpen() ||
+      !isTauriRuntime()
+    )
+      return;
     entryFilterOwner = {};
     search = "";
     advancedQuery = null;
@@ -5940,29 +6078,53 @@
     selection.selectedEntry = null;
     selection.selectedUuids = new Set();
     selection.selectionAnchor = null;
-    let report = $state.raw<DuplicatePasswordReport>({ kind: "duplicates",
-      groups: [], entryIds: new Set(), rank: new Map() });
+    let report = $state.raw<DuplicatePasswordReport>({
+      kind: "duplicates",
+      groups: [],
+      entryIds: new Set(),
+      rank: new Map(),
+    });
     const status = $state({ pending: true, error: false });
     const owner: EntryReportView = {
-      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
-      sourceCurrent: target.sourceCurrent, requestId: crypto.randomUUID(),
-      get report() { return report; }, columnState: { width: 110 }, status,
+      view: target.view,
+      epoch: target.epoch,
+      revision: target.revision,
+      root: target.root,
+      sourceCurrent: target.sourceCurrent,
+      requestId: crypto.randomUUID(),
+      get report() {
+        return report;
+      },
+      columnState: { width: 110 },
+      status,
     };
     entryReportView = owner;
     const generation = ++searchFocusGeneration;
-    const current = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
-      && !search.trim() && !advancedQuery && !tagView && !expiryView;
+    const current = (): boolean =>
+      entryReportView === owner &&
+      expirySourceCurrent(owner) &&
+      !search.trim() &&
+      !advancedQuery &&
+      !tagView &&
+      !expiryView;
     try {
       const result = await vault.callInSession(owner.view.sessionId, () =>
-        vault.findDuplicatePasswords(owner.revision, owner.requestId!, current));
+        vault.findDuplicatePasswords(owner.revision, owner.requestId!, current),
+      );
       if (!current()) return;
       const copied = copyDuplicatePasswordFindReport(owner.root, result, owner.revision, context);
       if (!copied) throw new Error("DUPLICATE_PASSWORD_FIND_UNAVAILABLE");
       report = copied;
       status.pending = false;
-      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
-        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
-        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      const focusCurrent = (): boolean =>
+        current() &&
+        generation === searchFocusGeneration &&
+        canFocusSearch() &&
+        !isCommandSurfaceOpen() &&
+        browseGroup === null &&
+        selectedGroup === null &&
+        selection.selectedEntry === null &&
+        selection.selectedUuids.size === 0;
       await tick();
       if (focusCurrent()) resultTable?.focusResults(focusCurrent);
     } catch {
@@ -5975,8 +6137,14 @@
 
   async function applyPasswordQualityFind(target: ExpiryFindTarget): Promise<void> {
     const context = passwordQualityFindContext;
-    if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
-      || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    if (
+      !context ||
+      context.root !== target.root ||
+      !expiryFindTargetCurrent(target) ||
+      isCommandSurfaceOpen() ||
+      !isTauriRuntime()
+    )
+      return;
     entryFilterOwner = {};
     search = "";
     advancedQuery = null;
@@ -5988,30 +6156,54 @@
     selection.selectedEntry = null;
     selection.selectedUuids = new Set();
     selection.selectionAnchor = null;
-    let report = $state.raw<PasswordQualityReport>({ kind: "quality",
-      qualities: new Map(), entryIds: new Set(), rank: new Map() });
+    let report = $state.raw<PasswordQualityReport>({
+      kind: "quality",
+      qualities: new Map(),
+      entryIds: new Set(),
+      rank: new Map(),
+    });
     const status = $state({ pending: true, error: false });
     const columnState = $state({ width: 140 });
     const owner: EntryReportView = {
-      view: target.view, epoch: target.epoch, revision: target.revision, root: target.root,
-      sourceCurrent: target.sourceCurrent, requestId: crypto.randomUUID(),
-      get report() { return report; }, columnState, status,
+      view: target.view,
+      epoch: target.epoch,
+      revision: target.revision,
+      root: target.root,
+      sourceCurrent: target.sourceCurrent,
+      requestId: crypto.randomUUID(),
+      get report() {
+        return report;
+      },
+      columnState,
+      status,
     };
     entryReportView = owner;
     const generation = ++searchFocusGeneration;
-    const current = (): boolean => entryReportView === owner && expirySourceCurrent(owner)
-      && !search.trim() && !advancedQuery && !tagView && !expiryView;
+    const current = (): boolean =>
+      entryReportView === owner &&
+      expirySourceCurrent(owner) &&
+      !search.trim() &&
+      !advancedQuery &&
+      !tagView &&
+      !expiryView;
     try {
       const result = await vault.callInSession(owner.view.sessionId, () =>
-        vault.findPasswordQuality(owner.revision, owner.requestId!, current));
+        vault.findPasswordQuality(owner.revision, owner.requestId!, current),
+      );
       if (!current()) return;
       const copied = copyPasswordQualityFindReport(owner.root, result, owner.revision, context);
       if (!copied) throw new Error("PASSWORD_QUALITY_FIND_UNAVAILABLE");
       report = copied;
       status.pending = false;
-      const focusCurrent = (): boolean => current() && generation === searchFocusGeneration
-        && canFocusSearch() && !isCommandSurfaceOpen() && browseGroup === null
-        && selectedGroup === null && selection.selectedEntry === null && selection.selectedUuids.size === 0;
+      const focusCurrent = (): boolean =>
+        current() &&
+        generation === searchFocusGeneration &&
+        canFocusSearch() &&
+        !isCommandSurfaceOpen() &&
+        browseGroup === null &&
+        selectedGroup === null &&
+        selection.selectedEntry === null &&
+        selection.selectedUuids.size === 0;
       await tick();
       if (focusCurrent()) resultTable?.focusResults(focusCurrent);
     } catch {
@@ -6110,13 +6302,21 @@
       return;
     }
     if (id === "find-duplicate-passwords") {
-      if (!expiryTarget || !duplicatePasswordFindContext
-        || duplicatePasswordFindContext.root !== expiryTarget.root
-        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
-      const parents = buildToolbarMenuItems({ locale: settings.general.language,
-        detailVisible: layout.detailVisible, busy, canSearch: true,
-        canFindDuplicatePasswords: isTauriRuntime() && !!duplicatePasswordFindContext })
-        .filter((item) => item.id === "search");
+      if (
+        !expiryTarget ||
+        !duplicatePasswordFindContext ||
+        duplicatePasswordFindContext.root !== expiryTarget.root ||
+        !expiryFindTargetCurrent(expiryTarget) ||
+        isCommandSurfaceOpen()
+      )
+        return;
+      const parents = buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        canSearch: true,
+        canFindDuplicatePasswords: isTauriRuntime() && !!duplicatePasswordFindContext,
+      }).filter((item) => item.id === "search");
       if (parents.length !== 1 || parents[0].disabled) return;
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
@@ -6124,13 +6324,21 @@
       return;
     }
     if (id === "find-password-quality") {
-      if (!expiryTarget || !passwordQualityFindContext
-        || passwordQualityFindContext.root !== expiryTarget.root
-        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
-      const parents = buildToolbarMenuItems({ locale: settings.general.language,
-        detailVisible: layout.detailVisible, busy, canSearch: true,
-        canFindPasswordQuality: isTauriRuntime() && !!passwordQualityFindContext })
-        .filter((item) => item.id === "search");
+      if (
+        !expiryTarget ||
+        !passwordQualityFindContext ||
+        passwordQualityFindContext.root !== expiryTarget.root ||
+        !expiryFindTargetCurrent(expiryTarget) ||
+        isCommandSurfaceOpen()
+      )
+        return;
+      const parents = buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        canSearch: true,
+        canFindPasswordQuality: isTauriRuntime() && !!passwordQualityFindContext,
+      }).filter((item) => item.id === "search");
       if (parents.length !== 1 || parents[0].disabled) return;
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
@@ -6142,9 +6350,14 @@
       if (!expiryTarget || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
       const context = entryMetadataFindContext;
       if (!context || context.root !== expiryTarget.root || !context[reportKind]) return;
-      const items = buildToolbarMenuItems({ locale: settings.general.language,
-        detailVisible: layout.detailVisible, busy, canSearch: true,
-        canFindLastModified: !!context.lastModified, canFindLargeEntries: !!context.large });
+      const items = buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        canSearch: true,
+        canFindLastModified: !!context.lastModified,
+        canFindLargeEntries: !!context.large,
+      });
       const parents = items.filter((item) => item.id === "search");
       if (parents.length !== 1 || parents[0].disabled) return;
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
@@ -6154,10 +6367,18 @@
     }
     if (id.startsWith("find-expiry-")) {
       const range = resolveExpiryFindAction(id);
-      if (!range || !expiryFindContext || !expiryTarget || !expiryFindTargetCurrent(expiryTarget)
-        || isCommandSurfaceOpen()) return;
+      if (
+        !range ||
+        !expiryFindContext ||
+        !expiryTarget ||
+        !expiryFindTargetCurrent(expiryTarget) ||
+        isCommandSurfaceOpen()
+      )
+        return;
       const searches = buildToolbarMenuItems({
-        detailVisible: layout.detailVisible, busy, locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        locale: settings.general.language,
         canSearch: !!currentVault && !$fileReloadApplying && !isVaultClosePending(),
         canFindExpiry: !!expiryFindContext && expiryFindTargetCurrent(expiryTarget),
       }).filter((item) => item.id === "search");
@@ -6210,8 +6431,7 @@
     else if (id === "toggle-subgroup-entries") {
       entryFilterOwner = {};
       appSettings.updateGeneral("showEntriesOfSubGroups", !settings.general.showEntriesOfSubGroups);
-    }
-    else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");
+    } else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");
     else if (id === "list-grouping-on") appSettings.updateGeneral("listGrouping", "on");
     else if (id === "list-grouping-off") appSettings.updateGeneral("listGrouping", "off");
     else if (id === "security-report") void handleOpenReport();
@@ -6326,11 +6546,15 @@
           : t(settings.general.language, ENTRY_METADATA_FIND_ACTIONS.find(
               (action) => action.kind === entryReportView?.report.kind)!.label)
           : expiryViewCurrent && expiryView
-          ? t(settings.general.language, expiryView.status.pending ? "expiryFind.pending"
-            : EXPIRY_FIND_ACTIONS.find((action) => action.id === expiryView?.range)!.label)
-          : tagViewCurrent && tagView
-          ? t(settings.general.language, "search.tagView", { name: tagView.name })
-          : null}
+            ? t(
+                settings.general.language,
+                expiryView.status.pending
+                  ? "expiryFind.pending"
+                  : EXPIRY_FIND_ACTIONS.find((action) => action.id === expiryView?.range)!.label,
+              )
+            : tagViewCurrent && tagView
+              ? t(settings.general.language, "search.tagView", { name: tagView.name })
+              : null}
         ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
         onsave={handleSave}
         onsaveas={() => void handleSaveAs()}
@@ -6461,10 +6685,13 @@
             selectedUuids={selection.selectedUuids}
             {showDescriptions}
             entryRowHeight={groupDensity.entryRowHeight}
-            searchActive={Boolean(search || advancedQuery || tagView || expiryView || entryReportView)}
-            searchPending={quickFindState.pending || nativeAdvancedState.pending
-              || Boolean(expiryViewCurrent && expiryView?.status.pending)
-              || Boolean(entryReportViewCurrent && entryReportView?.status?.pending)}
+            searchActive={Boolean(
+              search || advancedQuery || tagView || expiryView || entryReportView,
+            )}
+            searchPending={quickFindState.pending ||
+              nativeAdvancedState.pending ||
+              Boolean(expiryViewCurrent && expiryView?.status.pending) ||
+              Boolean(entryReportViewCurrent && entryReportView?.status?.pending)}
             mobileColumns={Boolean(reportColumn) || settings.general.mobileColumns}
             separatorColor={settings.general.groupSeparatorColor ?? ""}
             zebra={settings.general.alternatingRowColors}

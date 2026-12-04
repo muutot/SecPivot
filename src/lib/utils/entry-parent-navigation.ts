@@ -21,19 +21,26 @@ export function buildBrowserEntryParentNavigationContext(
   const tree = buildGroupExpansionContext(root);
   if (!tree) return null;
   const validId = (value: unknown): value is string =>
-    typeof value === "string" && value.length > 0 && value.length <= 128
-      && !/[\u0000-\u001f\u007f]/.test(value);
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 128 &&
+    !/[\u0000-\u001f\u007f]/.test(value);
   const groupUuids = new Set<string>();
   const entries = new Map<string, { groupUuid: string }>();
   for (const group of tree.groups) {
-    if (!validId(group.uuid) || !Array.isArray(group.entries)
-      || group.entries.length > 100_000) return null;
+    if (!validId(group.uuid) || !Array.isArray(group.entries) || group.entries.length > 100_000)
+      return null;
     groupUuids.add(group.uuid);
     for (let index = 0; index < group.entries.length; index += 1) {
       if (!(index in group.entries) || entries.size >= 100_000) return null;
       const entry = group.entries[index];
-      if (!entry || !validId(entry.uuid) || entries.has(entry.uuid)
-        || entry.groupUuid !== group.uuid) return null;
+      if (
+        !entry ||
+        !validId(entry.uuid) ||
+        entries.has(entry.uuid) ||
+        entry.groupUuid !== group.uuid
+      )
+        return null;
       entries.set(entry.uuid, { groupUuid: group.uuid });
     }
   }

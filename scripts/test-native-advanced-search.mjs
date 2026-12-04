@@ -16,9 +16,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 assert.equal(process.argv.length, 2);
 const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
 const module = read("src-tauri/src/commands/advanced_search.rs");
-const commands = [...module.matchAll(/#\[tauri::command\]\n(?:pub\(crate\) )(?:async )?fn (\w+)\(/g)].map(
-  (match) => match[1],
-);
+const commands = [
+  ...module.matchAll(/#\[tauri::command\]\n(?:pub\(crate\) )(?:async )?fn (\w+)\(/g),
+].map((match) => match[1]);
 const hasSimilar = commands.includes("find_similar_passwords");
 assert.deepEqual(commands, [
   "validate_advanced_search_query",
@@ -36,7 +36,9 @@ assert.equal(fixture.split("// PRODUCTION_ADVANCED_SEARCH_MODULE").length, 2);
 fixture = fixture.replace("// PRODUCTION_ADVANCED_SEARCH_MODULE", () => body);
 const declaration = (path, kind, name) => {
   const source = read(path);
-  const matches = [...source.matchAll(new RegExp("^pub\\(crate\\) " + kind + " " + name + "\\b", "gm"))];
+  const matches = [
+    ...source.matchAll(new RegExp("^pub\\(crate\\) " + kind + " " + name + "\\b", "gm")),
+  ];
   assert.equal(matches.length, 1, name + " unique actual declaration");
   let start = matches[0].index;
   while (start > 0) {
@@ -45,7 +47,10 @@ const declaration = (path, kind, name) => {
     if (!source.slice(previousStart, previousEnd).startsWith("#[")) break;
     start = previousStart;
   }
-  assert(source.slice(start, matches[0].index).includes("serde::"), name + " actual serde attributes");
+  assert(
+    source.slice(start, matches[0].index).includes("serde::"),
+    name + " actual serde attributes",
+  );
   const opening = source.indexOf("{", matches[0].index);
   assert(opening > matches[0].index, name + " complete declaration opening");
   let depth = 0;
@@ -56,9 +61,17 @@ const declaration = (path, kind, name) => {
   assert.fail(name + " complete declaration closing");
 };
 const reportMetadata = [
-  declaration("src-tauri/src/vault/duplicate_password_find.rs", "struct", "DuplicatePasswordFindResult"),
+  declaration(
+    "src-tauri/src/vault/duplicate_password_find.rs",
+    "struct",
+    "DuplicatePasswordFindResult",
+  ),
   declaration("src-tauri/src/vault/password_quality_find.rs", "struct", "PasswordQualityFindRow"),
-  declaration("src-tauri/src/vault/password_quality_find.rs", "struct", "PasswordQualityFindResult"),
+  declaration(
+    "src-tauri/src/vault/password_quality_find.rs",
+    "struct",
+    "PasswordQualityFindResult",
+  ),
 ];
 if (hasSimilar) {
   for (const [kind, name] of [
@@ -72,7 +85,9 @@ if (hasSimilar) {
   }
 }
 assert.equal(fixture.split("// PRODUCTION_REPORT_METADATA_MODULE").length, 2);
-fixture = fixture.replace("// PRODUCTION_REPORT_METADATA_MODULE", () => reportMetadata.join("\n\n"));
+fixture = fixture.replace("// PRODUCTION_REPORT_METADATA_MODULE", () =>
+  reportMetadata.join("\n\n"),
+);
 const expiryModule = read("src-tauri/src/vault/expiry_find.rs");
 const expiryStart = expiryModule.indexOf("#[derive(Clone, Copy, serde::Deserialize)]");
 const expiryEnd = expiryModule.indexOf("impl VaultSession {");

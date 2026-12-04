@@ -17,7 +17,9 @@ export type DuplicatePasswordReport = {
 };
 
 /** Capture only bounded native identity, stored order and searching metadata. */
-export function buildDuplicatePasswordFindContext(root: VaultGroup): DuplicatePasswordFindContext | null {
+export function buildDuplicatePasswordFindContext(
+  root: VaultGroup,
+): DuplicatePasswordFindContext | null {
   const ownership = buildEntryPreviousParentContext(root);
   const tree = ownership ? buildGroupExpansionContext(root) : null;
   if (!ownership || !tree) return null;
@@ -41,9 +43,17 @@ export function copyDuplicatePasswordFindReport(
   revision: number,
   context: DuplicatePasswordFindContext | null = buildDuplicatePasswordFindContext(root),
 ): DuplicatePasswordReport | null {
-  if (!context || context.root !== root || !result || result.revision !== revision
-    || !Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(result.groups)
-    || result.groups.length > 50_000) return null;
+  if (
+    !context ||
+    context.root !== root ||
+    !result ||
+    result.revision !== revision ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    !Array.isArray(result.groups) ||
+    result.groups.length > 50_000
+  )
+    return null;
   const groups: string[][] = [];
   const entryIds = new Set<string>();
   let previousSize = Infinity;
@@ -51,16 +61,26 @@ export function copyDuplicatePasswordFindReport(
   for (let index = 0; index < result.groups.length; index += 1) {
     if (!(index in result.groups)) return null;
     const group = result.groups[index];
-    if (!Array.isArray(group) || group.length < 2 || group.length > previousSize
-      || group.length > 100_000 - entryIds.size) return null;
+    if (
+      !Array.isArray(group) ||
+      group.length < 2 ||
+      group.length > previousSize ||
+      group.length > 100_000 - entryIds.size
+    )
+      return null;
     const copy: string[] = [];
     let lastPosition = -1;
     for (let member = 0; member < group.length; member += 1) {
       if (!(member in group)) return null;
       const id = group[member];
       const position = typeof id === "string" ? context.positions.get(id) : undefined;
-      if (position === undefined || position <= lastPosition || entryIds.has(id)
-        || !context.searchable.has(id)) return null;
+      if (
+        position === undefined ||
+        position <= lastPosition ||
+        entryIds.has(id) ||
+        !context.searchable.has(id)
+      )
+        return null;
       copy.push(id);
       entryIds.add(id);
       lastPosition = position;
@@ -71,8 +91,12 @@ export function copyDuplicatePasswordFindReport(
     previousFirst = first;
     groups.push(copy);
   }
-  return { kind: "duplicates", groups, entryIds,
-    rank: new Map([...entryIds].map((id, position) => [id, position])) };
+  return {
+    kind: "duplicates",
+    groups,
+    entryIds,
+    rank: new Map([...entryIds].map((id, position) => [id, position])),
+  };
 }
 
 /** Reuse existing compact group rows; the labels contain no password data. */
@@ -88,7 +112,11 @@ export function buildDuplicatePasswordDisplayRows(
   const rows: BuiltDisplayRows["rows"] = [];
   for (let index = 0; index < report.groups.length; index += 1) {
     const group = report.groups[index];
-    rows.push({ kind: "group", id: `duplicate-password-${index}`, label: groupLabel(index + 1, group.length) });
+    rows.push({
+      kind: "group",
+      id: `duplicate-password-${index}`,
+      label: groupLabel(index + 1, group.length),
+    });
     for (const id of group) {
       const entry = byId.get(id);
       if (!entry) return empty;

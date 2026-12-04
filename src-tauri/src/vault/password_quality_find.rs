@@ -47,15 +47,22 @@ impl VaultSession {
         let mut ordered = Vec::new();
         for (position, row) in rows.iter().enumerate() {
             resolver.budget.step(0)?;
-            if !row.searchable { continue; }
-            let entry = db.entry(row.id).ok_or("PASSWORD_QUALITY_FIND_UNAVAILABLE")?;
+            if !row.searchable {
+                continue;
+            }
+            let entry = db
+                .entry(row.id)
+                .ok_or("PASSWORD_QUALITY_FIND_UNAVAILABLE")?;
             // Unlike duplicate reports, official quality-list membership opts
             // out disabled quality checking and exact current TAN entries.
-            if !entry.quality_check || entry.get(FIELD_TITLE) == Some("<TAN>") { continue; }
-            let password = resolver.compile_entry(
-                &entry, entry.get(FIELD_PASSWORD).unwrap_or_default(), 0,
-            )?;
-            if password.is_empty() { continue; }
+            if !entry.quality_check || entry.get(FIELD_TITLE) == Some("<TAN>") {
+                continue;
+            }
+            let password =
+                resolver.compile_entry(&entry, entry.get(FIELD_PASSWORD).unwrap_or_default(), 0)?;
+            if password.is_empty() {
+                continue;
+            }
             let quality = estimate_quality(&password, resolver.budget)?;
             ordered.push((quality, position));
         }
@@ -65,12 +72,15 @@ impl VaultSession {
         for (quality, position) in ordered {
             resolver.budget.step(0)?;
             result.push(PasswordQualityFindRow {
-                entry_id: rows[position].id.uuid().to_string(), quality,
+                entry_id: rows[position].id.uuid().to_string(),
+                quality,
             });
         }
         resolver.budget.step(0)?;
         Ok(PasswordQualityFindResult {
-            revision: self.revision, model: "secpivot-pattern-v1", rows: result,
+            revision: self.revision,
+            model: "secpivot-pattern-v1",
+            rows: result,
         })
     }
 }

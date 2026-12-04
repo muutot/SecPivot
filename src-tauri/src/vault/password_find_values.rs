@@ -11,8 +11,11 @@ const MAX_VALUE: usize = 64 * 1024;
 const MAX_ENVIRONMENT_KEYS: usize = 128;
 
 pub(super) fn same_environment_key(left: &str, right: &str) -> bool {
-    if cfg!(target_os = "windows") { left.eq_ignore_ascii_case(right) }
-    else { left == right }
+    if cfg!(target_os = "windows") {
+        left.eq_ignore_ascii_case(right)
+    } else {
+        left == right
+    }
 }
 
 pub(super) struct Conversion<'a> {
@@ -23,21 +26,41 @@ pub(super) struct Conversion<'a> {
 
 /// Parse delimiters from the original source before resolving any parameter.
 /// A resolved password containing that delimiter cannot inject another mode.
-pub(super) fn conversion<'a>(text: &'a str, budget: &mut Budget<'_>) -> Result<Option<Conversion<'a>>, String> {
-    let (prefix, replacement) = if text.get(..8).is_some_and(|value| value.eq_ignore_ascii_case("{T-CONV:")) {
+pub(super) fn conversion<'a>(
+    text: &'a str,
+    budget: &mut Budget<'_>,
+) -> Result<Option<Conversion<'a>>, String> {
+    let (prefix, replacement) = if text
+        .get(..8)
+        .is_some_and(|value| value.eq_ignore_ascii_case("{T-CONV:"))
+    {
         ("{T-CONV:", false)
-    } else if text.get(..14).is_some_and(|value| value.eq_ignore_ascii_case("{T-REPLACE-RX:")) {
+    } else if text
+        .get(..14)
+        .is_some_and(|value| value.eq_ignore_ascii_case("{T-REPLACE-RX:"))
+    {
         ("{T-REPLACE-RX:", true)
-    } else { return Ok(None); };
-    let separator = text[prefix.len()..].chars().next().ok_or("QUICK_FIND_UNAVAILABLE")?;
+    } else {
+        return Ok(None);
+    };
+    let separator = text[prefix.len()..]
+        .chars()
+        .next()
+        .ok_or("QUICK_FIND_UNAVAILABLE")?;
     let mut cursor = prefix.len() + separator.len_utf8();
     let mut parameters = Vec::new();
     loop {
         budget.step(0)?;
         if text[cursor..].starts_with('}') {
-            return Ok(Some(Conversion { end: cursor + 1, parameters, replacement }));
+            return Ok(Some(Conversion {
+                end: cursor + 1,
+                parameters,
+                replacement,
+            }));
         }
-        let end = text[cursor..].find(separator).map(|index| cursor + index)
+        let end = text[cursor..]
+            .find(separator)
+            .map(|index| cursor + index)
             .ok_or("QUICK_FIND_UNAVAILABLE")?;
         budget.step(end - cursor)?;
         parameters.push(&text[cursor..end]);
@@ -47,9 +70,14 @@ pub(super) fn conversion<'a>(text: &'a str, budget: &mut Budget<'_>) -> Result<O
 
 /// Remove balanced report comments before any field or environment is read.
 /// Brace bytes cannot occur inside a multibyte UTF-8 code point.
-pub(super) fn remove_comments(text: &str, budget: &mut Budget<'_>) -> Result<Zeroizing<String>, String> {
+pub(super) fn remove_comments(
+    text: &str,
+    budget: &mut Budget<'_>,
+) -> Result<Zeroizing<String>, String> {
     budget.step(text.len())?;
-    if text.len() > MAX_VALUE { return Err("QUICK_FIND_LIMIT".into()); }
+    if text.len() > MAX_VALUE {
+        return Err("QUICK_FIND_LIMIT".into());
+    }
     let bytes = text.as_bytes();
     let mut out = Zeroizing::new(String::new());
     let mut cursor = 0usize;
@@ -71,7 +99,9 @@ pub(super) fn remove_comments(text: &str, budget: &mut Budget<'_>) -> Result<Zer
             }
             end += 1;
         }
-        if braces != 0 { break; }
+        if braces != 0 {
+            break;
+        }
         out.push_str(&text[copied..cursor]);
         copied = end;
         cursor = end;
@@ -97,7 +127,13 @@ pub(super) struct PasswordFindValues<'path> {
 
 impl<'path> PasswordFindValues<'path> {
     pub(super) fn new(database_path: &'path str) -> Self {
-        Self { database_path, time: None, paths: SequencePaths::default(), environment: Vec::new(), replacements: Default::default() }
+        Self {
+            database_path,
+            time: None,
+            paths: SequencePaths::default(),
+            environment: Vec::new(),
+            replacements: Default::default(),
+        }
     }
 
     pub(super) fn environment(
@@ -117,7 +153,10 @@ impl<'path> PasswordFindValues<'path> {
         for cached in &self.environment {
             budget.step(cached.key.len())?;
             if same_environment_key(&cached.key, key) {
-                return Ok(cached.value.as_ref().map(|value| Zeroizing::new(value.as_str().to_owned())));
+                return Ok(cached
+                    .value
+                    .as_ref()
+                    .map(|value| Zeroizing::new(value.as_str().to_owned())));
             }
         }
         if self.environment.len() >= MAX_ENVIRONMENT_KEYS {
@@ -144,8 +183,13 @@ impl<'path> PasswordFindValues<'path> {
             None
         };
         budget.step(0)?;
-        let result = value.as_ref().map(|value| Zeroizing::new(value.as_str().to_owned()));
-        self.environment.push(EnvironmentValue { key: Zeroizing::new(key.to_owned()), value });
+        let result = value
+            .as_ref()
+            .map(|value| Zeroizing::new(value.as_str().to_owned()));
+        self.environment.push(EnvironmentValue {
+            key: Zeroizing::new(key.to_owned()),
+            value,
+        });
         Ok(result)
     }
 
@@ -158,7 +202,9 @@ impl<'path> PasswordFindValues<'path> {
     ) -> Result<Option<Zeroizing<String>>, String> {
         budget.step(0)?;
         if token == "UUID" {
-            return Ok(Some(Zeroizing::new(entry.id().uuid().simple().to_string().to_ascii_uppercase())));
+            return Ok(Some(Zeroizing::new(
+                entry.id().uuid().simple().to_string().to_ascii_uppercase(),
+            )));
         }
         // Password-report contexts have no URL override's parent string. The
         // official report constructor leaves Base null, so known BASE values
@@ -170,21 +216,41 @@ impl<'path> PasswordFindValues<'path> {
         }
         if let Some(raw) = database_component(self.database_path, token) {
             budget.step(raw.len())?;
-            if raw.len() > MAX_VALUE { return Err("QUICK_FIND_LIMIT".into()); }
+            if raw.len() > MAX_VALUE {
+                return Err("QUICK_FIND_LIMIT".into());
+            }
             return Ok(Some(Zeroizing::new(raw.to_owned())));
         }
         if matches!(token, "APPDIR" | "ENV_DIRSEP" | "ENV_PROGRAMFILES_X86") {
-            let value = self.paths.resolve(token).map_err(|_| "QUICK_FIND_UNAVAILABLE")?;
+            let value = self
+                .paths
+                .resolve(token)
+                .map_err(|_| "QUICK_FIND_UNAVAILABLE")?;
             if let Some(value) = value {
                 let value = Zeroizing::new(value);
                 budget.step(value.len())?;
-                if value.len() > MAX_VALUE { return Err("QUICK_FIND_LIMIT".into()); }
+                if value.len() > MAX_VALUE {
+                    return Err("QUICK_FIND_LIMIT".into());
+                }
                 return Ok(Some(value));
             }
         }
-        if matches!(token,
-            "DT_YEAR" | "DT_MONTH" | "DT_DAY" | "DT_HOUR" | "DT_MINUTE" | "DT_SECOND" | "DT_SIMPLE"
-            | "DT_UTC_YEAR" | "DT_UTC_MONTH" | "DT_UTC_DAY" | "DT_UTC_HOUR" | "DT_UTC_MINUTE" | "DT_UTC_SECOND" | "DT_UTC_SIMPLE"
+        if matches!(
+            token,
+            "DT_YEAR"
+                | "DT_MONTH"
+                | "DT_DAY"
+                | "DT_HOUR"
+                | "DT_MINUTE"
+                | "DT_SECOND"
+                | "DT_SIMPLE"
+                | "DT_UTC_YEAR"
+                | "DT_UTC_MONTH"
+                | "DT_UTC_DAY"
+                | "DT_UTC_HOUR"
+                | "DT_UTC_MINUTE"
+                | "DT_UTC_SECOND"
+                | "DT_UTC_SIMPLE"
         ) {
             let time = self.time.get_or_insert_with(SequenceTime::capture);
             let value = time.resolve(token).ok_or("QUICK_FIND_UNAVAILABLE")?;
@@ -199,10 +265,15 @@ impl<'path> PasswordFindValues<'path> {
         let parent = db.entry(entry.id()).ok_or("QUICK_FIND_UNAVAILABLE")?.parent_id();
         let group = db.group(parent).ok_or("QUICK_FIND_UNAVAILABLE")?;
         if token == "GROUP" || token == "GROUP_NOTES" {
-            let value = if token == "GROUP" { group.name.as_str() }
-                else { group.notes.as_deref().unwrap_or_default() };
+            let value = if token == "GROUP" {
+                group.name.as_str()
+            } else {
+                group.notes.as_deref().unwrap_or_default()
+            };
             budget.step(value.len())?;
-            if value.len() > MAX_VALUE { return Err("QUICK_FIND_LIMIT".into()); }
+            if value.len() > MAX_VALUE {
+                return Err("QUICK_FIND_LIMIT".into());
+            }
             return Ok(Some(Zeroizing::new(value.to_owned())));
         }
         // Match raw-name dot paths: skip the topmost ancestor, except when the
@@ -217,7 +288,9 @@ impl<'path> PasswordFindValues<'path> {
             }
             let group = db.group(id).ok_or("QUICK_FIND_UNAVAILABLE")?;
             let parent = group.parent_id();
-            if parent.is_none() && !ids.is_empty() { break; }
+            if parent.is_none() && !ids.is_empty() {
+                break;
+            }
             ids.push(id);
             current = parent;
         }
@@ -225,10 +298,17 @@ impl<'path> PasswordFindValues<'path> {
         for (index, id) in ids.into_iter().rev().enumerate() {
             let group = db.group(id).ok_or("QUICK_FIND_UNAVAILABLE")?;
             budget.step(group.name.len())?;
-            if value.len().saturating_add(group.name.len()).saturating_add(if index > 0 { 1 } else { 0 }) > MAX_VALUE {
+            if value
+                .len()
+                .saturating_add(group.name.len())
+                .saturating_add(if index > 0 { 1 } else { 0 })
+                > MAX_VALUE
+            {
                 return Err("QUICK_FIND_LIMIT".into());
             }
-            if index > 0 { value.push('.'); }
+            if index > 0 {
+                value.push('.');
+            }
             value.push_str(&group.name);
         }
         Ok(Some(value))
@@ -238,7 +318,10 @@ impl<'path> PasswordFindValues<'path> {
 /// Pure lexical projection of the captured database locator. No path is opened,
 /// normalized, percent-decoded or used as an I/O/launch target.
 fn database_component<'a>(path: &'a str, token: &str) -> Option<&'a str> {
-    if !matches!(token, "DB_PATH" | "DB_DIR" | "DOCDIR" | "DB_NAME" | "DB_BASENAME" | "DB_EXT") {
+    if !matches!(
+        token,
+        "DB_PATH" | "DB_DIR" | "DOCDIR" | "DB_NAME" | "DB_BASENAME" | "DB_EXT"
+    ) {
         return None;
     }
     let separator = path.rfind(|ch| ch == '/' || (cfg!(target_os = "windows") && ch == '\\'));

@@ -61,12 +61,11 @@ impl VaultSession {
             if !row.searchable {
                 continue;
             }
-            let entry = db.entry(row.id).ok_or("DUPLICATE_PASSWORD_FIND_UNAVAILABLE")?;
-            let password = resolver.compile_entry(
-                &entry,
-                entry.get(FIELD_PASSWORD).unwrap_or_default(),
-                0,
-            )?;
+            let entry = db
+                .entry(row.id)
+                .ok_or("DUPLICATE_PASSWORD_FIND_UNAVAILABLE")?;
+            let password =
+                resolver.compile_entry(&entry, entry.get(FIELD_PASSWORD).unwrap_or_default(), 0)?;
             // Quality-check flags, TAN titles and expiry do not exclude a
             // duplicate. Empty expanded passwords never form a group.
             if password.is_empty() {
@@ -100,6 +99,9 @@ impl VaultSession {
             result.push(ids);
         }
         resolver.budget.step(0)?;
-        Ok(DuplicatePasswordFindResult { revision: self.revision, groups: result })
+        Ok(DuplicatePasswordFindResult {
+            revision: self.revision,
+            groups: result,
+        })
     }
 }

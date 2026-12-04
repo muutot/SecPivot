@@ -1,8 +1,8 @@
 //! Read-only Quick Find: passwords/expanded values never enter its result DTO.
+use super::password_find_values::PasswordFindValues;
 use super::{
     helpers, VaultSession, FIELD_NOTES, FIELD_PASSWORD, FIELD_URL, FIELD_USERNAME, RESERVED_FIELDS,
 };
-use super::password_find_values::PasswordFindValues;
 use keepass::db::{Entry, EntryId, GroupId, GroupRef};
 use keepass::Database;
 use std::time::{Duration, Instant};
@@ -326,8 +326,13 @@ impl Dereferencer<'_, '_, '_> {
             return Err(LIMIT.to_owned());
         }
         let uncommented = if self.passive_values.is_some() {
-            Some(super::password_find_values::remove_comments(text, self.budget)?)
-        } else { None };
+            Some(super::password_find_values::remove_comments(
+                text,
+                self.budget,
+            )?)
+        } else {
+            None
+        };
         let text = uncommented.as_deref().map_or(text, |value| value.as_str());
         let mut out = Zeroizing::new(String::new());
         let mut rest = text;
@@ -338,7 +343,9 @@ impl Dereferencer<'_, '_, '_> {
             out.push_str(&rest[..start]);
             rest = &rest[start..];
             if self.passive_values.is_some() {
-                if let Some(conversion) = super::password_find_values::conversion(rest, self.budget)? {
+                if let Some(conversion) =
+                    super::password_find_values::conversion(rest, self.budget)?
+                {
                     let value = if conversion.replacement {
                         self.compile_replacement(entry, &conversion.parameters, depth)?
                     } else {
@@ -408,8 +415,18 @@ impl Dereferencer<'_, '_, '_> {
             let _value = self.compile_entry(entry, parameter, depth + 1)?;
         }
         let mode = Zeroizing::new(mode.to_ascii_lowercase());
-        if !matches!(mode.as_str(), "u" | "upper" | "l" | "lower" | "base64" | "base64-dec"
-            | "hex" | "hex-dec" | "uri" | "uri-dec") {
+        if !matches!(
+            mode.as_str(),
+            "u" | "upper"
+                | "l"
+                | "lower"
+                | "base64"
+                | "base64-dec"
+                | "hex"
+                | "hex-dec"
+                | "uri"
+                | "uri-dec"
+        ) {
             // Official nonactive conversion treats raw/unknown modes as text.
             // Auto-Type retains its stricter execution-oriented whitelist.
             return Ok(input);
@@ -418,7 +435,9 @@ impl Dereferencer<'_, '_, '_> {
             .map_err(|_| "QUICK_FIND_UNAVAILABLE")?;
         let value = Zeroizing::new(value);
         self.budget.step(value.len())?;
-        if value.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
+        if value.len() > MAX_VALUE {
+            return Err(LIMIT.to_owned());
+        }
         Ok(value)
     }
 
@@ -438,25 +457,41 @@ impl Dereferencer<'_, '_, '_> {
         let pattern = self.compile_entry(entry, parameters[1], depth + 1)?;
         let replacement = if let Some(parameter) = parameters.get(2) {
             self.compile_entry(entry, parameter, depth + 1)?
-        } else { Zeroizing::new(String::new()) };
+        } else {
+            Zeroizing::new(String::new())
+        };
         for parameter in parameters.iter().skip(3) {
             let _value = self.compile_entry(entry, parameter, depth + 1)?;
         }
-        let values = self.passive_values.as_mut().ok_or("QUICK_FIND_UNAVAILABLE")?;
+        let values = self
+            .passive_values
+            .as_mut()
+            .ok_or("QUICK_FIND_UNAVAILABLE")?;
         let budget = &mut self.budget;
         let result = crate::platform::autotype::values::replace_text(
-            &input, &pattern, &replacement, &mut values.replacements,
-            &mut || budget.step(0).map_err(crate::platform::autotype::AutotypeError::Policy),
+            &input,
+            &pattern,
+            &replacement,
+            &mut values.replacements,
+            &mut || {
+                budget
+                    .step(0)
+                    .map_err(crate::platform::autotype::AutotypeError::Policy)
+            },
         );
         let value = match result {
             Ok(value) => Zeroizing::new(value),
-            Err(crate::platform::autotype::AutotypeError::Policy(code)) if code == LIMIT || code == CANCELLED => {
+            Err(crate::platform::autotype::AutotypeError::Policy(code))
+                if code == LIMIT || code == CANCELLED =>
+            {
                 return Err(code);
             }
             Err(_) => return Err("QUICK_FIND_UNAVAILABLE".into()),
         };
         self.budget.step(value.len())?;
-        if value.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
+        if value.len() > MAX_VALUE {
+            return Err(LIMIT.to_owned());
+        }
         Ok(value)
     }
 
@@ -480,8 +515,9 @@ impl Dereferencer<'_, '_, '_> {
             };
             let literal = &rest[..=end];
             // Delimiters distinguish environment recursion from brace tokens.
-            if self.stack.iter().any(|(id, key)| *id == entry.id()
-                && super::password_find_values::same_environment_key(key, literal)) {
+            if self.stack.iter().any(|(id, key)| {
+                *id == entry.id() && super::password_find_values::same_environment_key(key, literal)
+            }) {
                 if out.len().saturating_add(literal.len()) > MAX_VALUE {
                     return Err(LIMIT.to_owned());
                 }
@@ -489,10 +525,14 @@ impl Dereferencer<'_, '_, '_> {
                 rest = &rest[end + 1..];
                 continue;
             }
-            let value = self.passive_values.as_mut().ok_or("QUICK_FIND_UNAVAILABLE")?
+            let value = self
+                .passive_values
+                .as_mut()
+                .ok_or("QUICK_FIND_UNAVAILABLE")?
                 .environment(&rest[1..end], self.budget)?;
             if let Some(value) = value {
-                self.stack.push((entry.id(), Zeroizing::new(literal.to_owned())));
+                self.stack
+                    .push((entry.id(), Zeroizing::new(literal.to_owned())));
                 let resolved = self.compile_entry(entry, &value, depth + 1);
                 self.stack.pop();
                 let resolved = resolved?;
@@ -504,7 +544,9 @@ impl Dereferencer<'_, '_, '_> {
             } else {
                 // Advance one delimiter on a miss so %unknown%KNOWN% can still
                 // replace its overlapping %KNOWN% pair.
-                if out.len() >= MAX_VALUE { return Err(LIMIT.to_owned()); }
+                if out.len() >= MAX_VALUE {
+                    return Err(LIMIT.to_owned());
+                }
                 out.push('%');
                 rest = &rest[1..];
             }
@@ -566,7 +608,9 @@ impl Dereferencer<'_, '_, '_> {
         }
         let passive = if let Some(values) = self.passive_values.as_mut() {
             values.resolve(self.db, entry, &upper, self.budget)?
-        } else { None };
+        } else {
+            None
+        };
         if let Some(value) = passive {
             // Group name/notes/path values use the current entry context, with
             // the existing shared recursion stack/budget and zeroizing output.

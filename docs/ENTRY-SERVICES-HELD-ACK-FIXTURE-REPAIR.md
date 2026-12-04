@@ -28,10 +28,10 @@ contains the batch's additional source changes and differs from the bare Git
 baseline. Continuation must use the recorded frozen dependency closure with
 this fixture repair integrated.
 
-| Source | Frozen SHA-256 |
-| --- | --- |
-| vault.ts | `8283840eeca1f046a7c9dd66c3e51f85b6fbde31fd4ebf026a1c76f24ff905b0` |
-| settings.ts | `84c8caf4ce0f60c8ff893963855a6545d81b1f41c0b2dacfc144db6dfb88b6c0` |
+| Source           | Frozen SHA-256                                                     |
+| ---------------- | ------------------------------------------------------------------ |
+| vault.ts         | `8283840eeca1f046a7c9dd66c3e51f85b6fbde31fd4ebf026a1c76f24ff905b0` |
+| settings.ts      | `84c8caf4ce0f60c8ff893963855a6545d81b1f41c0b2dacfc144db6dfb88b6c0` |
 | session-state.ts | `40c55f853fa89c7f4d3e41b724fa4cf21da23b4fd975543cf243986adb0f60d8` |
 
 The bare baseline vault.ts SHA-256 is
@@ -47,14 +47,14 @@ same open-before-release sequence.
 
 The complete frozen production paths execute these ordered steps:
 
-| Entry point | Ordering before native completion |
-| --- | --- |
-| open | topology queue → strict settings flush → open_vault → topology/session publication |
-| closeAll | topology queue → strict settings flush → close_all_vaults → topology/epoch/cache retirement |
-| refreshRemote | capture session/epoch → strict settings flush → refresh_remote_vault → epoch replacement |
-| reorderEntries / moveEntriesToGroup / moveEntriesPreviousParent | capture source → offer → strict settings flush → mutation → guarded publication |
-| exportText / exportKdbx | capture source/scope/key → strict settings flush → export → guarded completion/owned-key cleanup |
-| setActiveSession | existing cached session → serialized backend activation → epoch-checked commit → topology publication |
+| Entry point                                                     | Ordering before native completion                                                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| open                                                            | topology queue → strict settings flush → open_vault → topology/session publication                    |
+| closeAll                                                        | topology queue → strict settings flush → close_all_vaults → topology/epoch/cache retirement           |
+| refreshRemote                                                   | capture session/epoch → strict settings flush → refresh_remote_vault → epoch replacement              |
+| reorderEntries / moveEntriesToGroup / moveEntriesPreviousParent | capture source → offer → strict settings flush → mutation → guarded publication                       |
+| exportText / exportKdbx                                         | capture source/scope/key → strict settings flush → export → guarded completion/owned-key cleanup      |
+| setActiveSession                                                | existing cached session → serialized backend activation → epoch-checked commit → topology publication |
 
 LatestPersistQueue shares one running drain. Its strict flush cannot complete
 until the held set_config acknowledgement resolves. Consequently, awaiting a

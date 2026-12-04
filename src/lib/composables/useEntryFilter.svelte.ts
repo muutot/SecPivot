@@ -61,9 +61,11 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
     if (!snapshot) return [];
     const expiryIds = options.expiryEntryIds?.() ?? null;
     if (expiryIds !== null) {
-      return options.selectedSubtree().flatMap((group) =>
-        group.entries.filter((entry) => expiryIds.has(entry.uuid)).map((entry) => ({ entry })),
-      );
+      return options
+        .selectedSubtree()
+        .flatMap((group) =>
+          group.entries.filter((entry) => expiryIds.has(entry.uuid)).map((entry) => ({ entry })),
+        );
     }
     const tagIds = options.tagEntryIds?.() ?? null;
     if (tagIds !== null) {

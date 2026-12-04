@@ -2,7 +2,9 @@
 use super::helpers::group_searching_enabled;
 use super::quick_find::Budget;
 use super::{NativeAdvancedSearchResult, VaultSession, FIELD_TITLE};
-use chrono::{DateTime, Datelike, Duration as DateDuration, Local, Months, NaiveDateTime, TimeZone, Utc};
+use chrono::{
+    DateTime, Datelike, Duration as DateDuration, Local, Months, NaiveDateTime, TimeZone, Utc,
+};
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
@@ -34,7 +36,10 @@ impl ExpiryFindWindow {
         Self::at(range, Utc::now(), &|target| {
             let local = target.with_timezone(&Local);
             let end = local.date_naive().and_hms_opt(23, 59, 59)?;
-            Local.from_local_datetime(&end).single().map(|time| time.naive_utc())
+            Local
+                .from_local_datetime(&end)
+                .single()
+                .map(|time| time.naive_utc())
         })
     }
 
@@ -64,7 +69,8 @@ impl ExpiryFindWindow {
         };
         let limit = match target {
             Some(target) => Some(
-                target.filter(|time| (1..=9999).contains(&time.year()))
+                target
+                    .filter(|time| (1..=9999).contains(&time.year()))
                     .and_then(end_of_local_day)
                     .filter(|time| (1..=9999).contains(&time.year()))
                     .ok_or("EXPIRY_FIND_TIME_UNAVAILABLE")?,
@@ -96,7 +102,10 @@ impl VaultSession {
     ) -> Result<NativeAdvancedSearchResult, String> {
         self.advanced_search_origin(revision)?;
         let db = self.require_db()?;
-        if db.has_pending_history() || db.num_groups() > MAX_OBJECTS || db.num_entries() > MAX_OBJECTS {
+        if db.has_pending_history()
+            || db.num_groups() > MAX_OBJECTS
+            || db.num_entries() > MAX_OBJECTS
+        {
             return Err("EXPIRY_FIND_LIMIT".into());
         }
         let mut budget = Budget {
@@ -121,7 +130,10 @@ impl VaultSession {
             let searchable = group_searching_enabled(group.enable_searching, inherited);
             for entry_id in group.entry_ids() {
                 budget.step(0)?;
-                if entry_id.uuid().is_nil() || !entries.insert(entry_id) || entries.len() > MAX_OBJECTS {
+                if entry_id.uuid().is_nil()
+                    || !entries.insert(entry_id)
+                    || entries.len() > MAX_OBJECTS
+                {
                     return Err("EXPIRY_FIND_LIMIT".into());
                 }
                 let entry = db.entry(entry_id).ok_or("EXPIRY_FIND_UNAVAILABLE")?;
@@ -131,7 +143,9 @@ impl VaultSession {
                 if !searchable || entry.times.expires != Some(true) {
                     continue;
                 }
-                let Some(expiry) = entry.times.expiry else { continue };
+                let Some(expiry) = entry.times.expiry else {
+                    continue;
+                };
                 if !window.matches(expiry) {
                     continue;
                 }
@@ -153,6 +167,9 @@ impl VaultSession {
         if groups.len() != db.num_groups() || entries.len() != db.num_entries() {
             return Err("EXPIRY_FIND_UNAVAILABLE".into());
         }
-        Ok(NativeAdvancedSearchResult { revision: self.revision, entry_ids })
+        Ok(NativeAdvancedSearchResult {
+            revision: self.revision,
+            entry_ids,
+        })
     }
 }
