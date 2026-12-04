@@ -488,3 +488,144 @@ fn compound_and_multi_key_values_are_not_flattened_or_lost() {
         assert_eq!(stored, source);
     }
 }
+
+#[test]
+fn snapshot_refusal_restores_real_reload_candidate_and_success_invalidates_it() {
+    use crate::vault::file_reload::{check_file, reload_file, ReloadStatus, STALE};
+
+    for snapshot_refuses in [true, false] {
+        let (_dir, mut session, path) = session();
+        let mut external = VaultSession::default();
+        external.open(&path, "synthetic-master", None).unwrap();
+        external
+            .add_group(&crate::vault::GroupInput {
+                parent_uuid: Some(ROOT_GROUP_UUID.into()),
+                icon: None,
+                name: "external 1pux rollback candidate".into(),
+            })
+            .unwrap();
+        external.save().unwrap();
+        external.close();
+        external.open(&path, "synthetic-master", None).unwrap();
+        let complete_external = external.require_db().unwrap().clone();
+        external.close();
+        let external_bytes = std::fs::read(&path).unwrap();
+        let ticket = session.prepare_file_check().unwrap();
+        let changed = check_file(&ticket).unwrap().unwrap();
+        let job = session.prepare_file_reload(&ticket, changed).unwrap();
+        let ready = session
+            .stage_file_reload(ticket, reload_file(job).unwrap())
+            .unwrap();
+        assert_eq!(ready.status, ReloadStatus::Ready);
+        assert!(ready.state.is_none());
+        let token = ready.token.unwrap();
+        session.snapshot().unwrap();
+        let original_db = session.require_db().unwrap().clone();
+        let original_metadata = (
+            session.dirty,
+            session.revision,
+            session.status_revision,
+            session.save_failures,
+            session.modified_at.clone(),
+            session.mirror_warning.clone(),
+            session.local_base_hash,
+            session.history_lifetime,
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+        );
+        let lifetime = session.native_import_lifetime(ROOT_GROUP_UUID).unwrap();
+        let plan = prepare_1pux_import(&fixture(&data())).unwrap();
+        // Only the path is temporarily absent; the real snapshot method must
+        // refuse after insertion, without stubbing the publisher or reload.
+        let saved_path = snapshot_refuses.then(|| session.path.take());
+        let result = session.import_1pux_for_lifetime(plan, ROOT_GROUP_UUID, lifetime);
+        if snapshot_refuses {
+            assert!(result.is_err());
+            assert_eq!(session.require_db().unwrap(), &original_db);
+            assert_eq!(
+                (
+                    session.dirty,
+                    session.revision,
+                    session.status_revision,
+                    session.save_failures,
+                    session.modified_at.clone(),
+                    session.mirror_warning.clone(),
+                    session.local_base_hash,
+                    session.history_lifetime,
+                    serde_json::to_value(&session.cached_snapshot).unwrap(),
+                ),
+                original_metadata
+            );
+            assert!(session.path.is_none());
+            assert!(
+                session.pending_file_reload.is_some(),
+                "refused 1pux publication lost the real staged reload candidate"
+            );
+            session.path = saved_path.unwrap();
+            let applied = session.apply_file_reload(&token).unwrap();
+            assert_eq!(applied.status, ReloadStatus::Reloaded);
+            assert!(applied
+                .state
+                .unwrap()
+                .root
+                .children
+                .iter()
+                .any(|group| group.name == "external 1pux rollback candidate"));
+            assert_eq!(session.require_db().unwrap(), &complete_external);
+            assert!(session.pending_file_reload.is_none());
+            assert_eq!(session.revision, original_metadata.1 + 1);
+            assert!(!session.dirty);
+            assert_ne!(session.history_lifetime, lifetime);
+            assert_eq!(
+                session.local_base_hash,
+                Some(crate::crypto::sha256_bytes(&external_bytes))
+            );
+            assert_eq!(session.apply_file_reload(&token).err().as_deref(), Some(STALE));
+        } else {
+            let accepted = result.unwrap();
+            assert_eq!(accepted.revision, original_metadata.1 + 1);
+            assert!(accepted.dirty);
+            assert!(accepted
+                .root
+                .children
+                .iter()
+                .any(|group| group.name == "1Password"));
+            assert!(accepted
+                .root
+                .children
+                .iter()
+                .all(|group| group.name != "external 1pux rollback candidate"));
+            assert!(session.pending_file_reload.is_none());
+            assert_eq!(session.history_lifetime, lifetime);
+            assert_eq!(session.local_base_hash, original_metadata.6);
+            let accepted_db = session.require_db().unwrap().clone();
+            let accepted_cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+            let accepted_metadata = (
+                session.dirty,
+                session.revision,
+                session.status_revision,
+                session.modified_at.clone(),
+                session.history_lifetime,
+            );
+            assert_eq!(session.apply_file_reload(&token).err().as_deref(), Some(STALE));
+            assert_eq!(session.require_db().unwrap(), &accepted_db);
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                accepted_cache
+            );
+            assert_eq!(
+                (
+                    session.dirty,
+                    session.revision,
+                    session.status_revision,
+                    session.modified_at.clone(),
+                    session.history_lifetime,
+                ),
+                accepted_metadata
+            );
+        }
+        assert_eq!(session.password.as_deref(), Some("synthetic-master"));
+        assert!(session.keyfile.is_none());
+        assert_eq!(std::fs::read(&path).unwrap(), external_bytes);
+        session.close();
+    }
+}

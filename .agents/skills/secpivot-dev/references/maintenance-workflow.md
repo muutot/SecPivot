@@ -1,3 +1,5 @@
+All command tests entering the actual process-wide 1PUX parser take import_worker_test_guard at test entry; direct preparation/completion tests remain independent. The cfg(test) mutex isolates intentional busy tests without changing production semaphore admission. Complete lifetime/reload-candidate controls are in docs/ONEPUX-LIFETIME-AND-RELOAD-FIXTURES.md; final assembled acceptance is delegated.
+
 The native password_report_batch_tests module uses complete current report/compiler/estimator bodies with synthetic data. Its explicit ignored comparison emitter preserves real refusal budgets; missing scores are not scoring acceptance. See docs/ENTRY-BATCH-287-307-ACCEPTANCE-PREPARATION.md; separate fixture repair and sole-verifier continuation close original failures.
 
 The 287–307 report fixtures in tests/entry-batch-287-307-{helpers,page,services}.test.mjs cover complete report DTO, Page publication/selection and service ownership paths using synthetic IPC. Later similarity/import/layout sources require the next assembled batch and current dependency binding; historical passing bytes do not prove later sources.
