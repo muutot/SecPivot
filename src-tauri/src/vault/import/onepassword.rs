@@ -2,10 +2,12 @@
 //! Map known fields and retain unmapped secure data as protected JSON fields.
 //! Binary attachments and folder hierarchy require a separate import contract.
 
-use super::{fields::FieldNames, ImportRow};
+use super::{fields::FieldNames, onepux_archive::SecretJson, ImportRow};
 use serde::Deserialize;
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use zeroize::Zeroizing;
+
+const MAX_WEBSITES: usize = 128;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,12 +29,33 @@ struct Overview {
     title: String,
     url: Option<String>,
     #[serde(rename = "URLs")]
-    urls: Option<Vec<WinUrl>>,
+    urls: Option<Vec<Value>>,
 }
 
-#[derive(Deserialize)]
-struct WinUrl {
-    u: String,
+struct SourceWebsite {
+    url: Zeroizing<String>,
+    label: Zeroizing<String>,
+    source: String,
+    metadata: SecretJson,
+}
+
+impl SourceWebsite {
+    fn record(value: Value, key: &str, source: String) -> Result<Self, ()> {
+        let metadata = SecretJson(value);
+        let record = metadata.0.as_object().ok_or(())?;
+        let url = Zeroizing::new(record.get(key).and_then(Value::as_str).ok_or(())?.to_owned());
+        let label = Zeroizing::new(optional_string(record, "label")?.to_owned());
+        Ok(Self { url, label, source, metadata })
+    }
+
+    fn primary(value: &str, source: &str) -> Self {
+        Self {
+            url: Zeroizing::new(value.to_owned()),
+            label: Zeroizing::new(String::new()),
+            source: source.to_owned(),
+            metadata: SecretJson(Value::String(value.to_owned())),
+        }
+    }
 }
 
 /// Parse the standard and Windows OpVault JSON-line variants. No partial result
@@ -54,7 +77,10 @@ pub fn parse_1pif(text: &str) -> Result<Vec<ImportRow>, String> {
             }
         }
         let fail = || format!("第 {} 行不是受支持的有效 1Password 1PIF 记录", index + 1);
-        let record: Record = serde_json::from_str(line).map_err(|_| fail())?;
+        // The shared owned decoder refuses repeated keys before any descriptor
+        // can lose source identity through serde's last-value map behavior.
+        let source: SecretJson = serde_json::from_str(line).map_err(|_| fail())?;
+        let record: Record = serde_json::from_value(source.0.clone()).map_err(|_| fail())?;
         records += 1;
         if record.trashed {
             continue;
@@ -77,23 +103,31 @@ pub fn parse_1pif(text: &str) -> Result<Vec<ImportRow>, String> {
 
 fn parse_record(record: Record) -> Result<ImportRow, ()> {
     let mut names = FieldNames::new("1Password");
-    let (title, mut contents, mut urls) = if let Some(overview) = record.overview {
-        let mut urls: Vec<String> = overview
-            .urls
-            .unwrap_or_default()
+    let (title, mut contents, primary, mut urls, contents_source) = if let Some(overview) = record.overview {
+        let records = overview.urls.unwrap_or_default();
+        if records.len() + usize::from(overview.url.is_some()) > MAX_WEBSITES {
+            return Err(());
+        }
+        let mut urls: Vec<SourceWebsite> = records
             .into_iter()
-            .map(|u| u.u)
-            .collect();
-        urls.extend(overview.url);
-        (overview.title, record.details.ok_or(())?, urls)
+            .enumerate()
+            .map(|(index, value)| SourceWebsite::record(value, "u", format!("overview.URLs[{index}]")))
+            .collect::<Result<_, _>>()?;
+        if let Some(value) = &overview.url {
+            urls.push(SourceWebsite::primary(value, "overview.url"));
+        }
+        (overview.title, record.details.ok_or(())?, overview.url, urls, "details.URLs")
     } else {
         if record.type_name.as_deref().is_none_or(str::is_empty) {
             return Err(());
         }
+        let urls = record.location.as_ref().map(|value| SourceWebsite::primary(value, "location")).into_iter().collect();
         (
             record.title.ok_or(())?,
             record.secure_contents.ok_or(())?,
-            record.location.into_iter().collect(),
+            record.location,
+            urls,
+            "secureContents.URLs",
         )
     };
     if ["attachments", "documentAttributes"].iter().any(|key| {
@@ -117,21 +151,23 @@ fn parse_record(record: Record) -> Result<ImportRow, ()> {
         custom_fields: Vec::new(),
     };
     let mut extra = record.extra;
-    for url in take_array(&mut contents, "URLs")?
-        .into_iter()
-        .chain(take_array(&mut extra, "URLs")?)
-    {
-        let u = url.as_object().ok_or(())?;
-        urls.push(u.get("url").and_then(Value::as_str).ok_or(())?.to_owned());
-    }
-    let mut unique = Vec::new();
-    let mut seen = HashSet::new();
-    for url in urls {
-        if !url.is_empty() && seen.insert(url.clone()) {
-            unique.push(url);
+    for (source, values) in [
+        (contents_source, take_array(&mut contents, "URLs")?),
+        ("URLs", take_array(&mut extra, "URLs")?),
+    ] {
+        if urls.len().checked_add(values.len()).is_none_or(|count| count > MAX_WEBSITES) {
+            return Err(());
+        }
+        for (index, value) in values.into_iter().enumerate() {
+            urls.push(SourceWebsite::record(value, "url", format!("{source}[{index}]"))?);
         }
     }
-    row.url = unique.join(" ");
+    if urls.len() > MAX_WEBSITES {
+        return Err(());
+    }
+    row.url = primary.filter(|value| !value.is_empty()).unwrap_or_else(|| {
+        urls.iter().find(|value| !value.url.is_empty()).map(|value| value.url.to_string()).unwrap_or_default()
+    });
     for field in take_array(&mut contents, "fields")? {
         add_field(&mut row, &mut names, &field, false, "")?;
     }
@@ -152,6 +188,20 @@ fn parse_record(record: Record) -> Result<ImportRow, ()> {
             Value::Object(contents).to_string(),
             true,
         );
+    }
+    // Append after the existing mapped fields so their established order and
+    // field-name ownership stay intact. Ordinals preserve every occurrence;
+    // labels and unknown metadata remain protected data, never match controls.
+    for (index, website) in urls.iter().enumerate() {
+        let metadata = Zeroizing::new(serde_json::to_string(&website.metadata.0).map_err(|_| ())?);
+        for (suffix, value) in [
+            ("URL", website.url.as_str()),
+            ("Label", website.label.as_str()),
+            ("Source", website.source.as_str()),
+            ("Metadata", metadata.as_str()),
+        ] {
+            add_custom(&mut row, &mut names, &format!("Website {} {suffix}", index + 1), value.to_owned(), true);
+        }
     }
     Ok(row)
 }
