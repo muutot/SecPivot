@@ -1,4 +1,4 @@
-//! Bounded raster decoding and PNG output; no file, URL or credential access.
+//! Bounded raster/vector decoding and PNG output; no file, URL or credential access.
 use image::{DynamicImage, ImageFormat, ImageReader, Limits};
 use std::io::Cursor;
 
@@ -7,6 +7,9 @@ pub(super) const MAX_INPUT_BYTES: usize = 8 * 1024 * 1024;
 fn decode(bytes: &[u8]) -> Result<DynamicImage, String> {
     if bytes.is_empty() || bytes.len() > MAX_INPUT_BYTES {
         return Err("图标图片为空或超过 8 MiB 上限".into());
+    }
+    if super::metafiles::recognizes(bytes) {
+        return super::metafiles::decode(bytes);
     }
     let mut reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
@@ -23,7 +26,7 @@ fn decode(bytes: &[u8]) -> Result<DynamicImage, String> {
                 | ImageFormat::WebP
         )
     ) {
-        return Err("仅支持 PNG、JPEG、GIF、BMP、ICO、TIFF 和 WebP 图标图片".into());
+        return Err("仅支持 PNG、JPEG、GIF、BMP、ICO、TIFF、WebP 及 Windows 有界 EMF/WMF 图标图片".into());
     }
     let mut limits = Limits::default();
     limits.max_image_width = Some(4096);

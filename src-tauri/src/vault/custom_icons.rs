@@ -12,6 +12,8 @@ pub(crate) const MAX_ICON_NAME_BYTES: usize = 4096;
 const MAX_STEPS: usize = 2_000_000;
 #[path = "custom_icon_images.rs"]
 mod images;
+#[path = "custom_icon_metafiles.rs"]
+mod metafiles;
 pub(crate) const MAX_ICON_INPUT_BYTES: usize = images::MAX_INPUT_BYTES;
 
 pub(crate) struct PreparedCustomIcon {

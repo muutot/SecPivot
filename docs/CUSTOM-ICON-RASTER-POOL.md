@@ -26,8 +26,10 @@ content, using the pinned image0.25.8. Input is at most8MiB, dimensions at most
 4096x4096 and decoder/output allocation accounting requests64MiB. Decoder-internal
 accounting is best-effort; this is not a process-memory or CPU deadline guarantee.
 Inputs with zero dimensions, unknown/unsupported formats or decode failures refuse.
-Animations/multipage formats use the decoder's first image. Vector EMF/WMF and
-complete GDI+ codec compatibility remain open.
+Animations/multipage formats use the decoder's first image. Later Windows classic
+EMF/placeable WMF admission and private GDI+ raster development are recorded in
+`docs/CUSTOM-ICON-METAFILES.md`; they are outside this historical raster freeze and
+unverified. Unsupported records and complete GDI+ compatibility remain open.
 
 Import normalizes decoded pixels to PNG, stripping source container metadata.
 Images with both dimensions at most128 retain their geometry; if either is

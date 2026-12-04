@@ -273,12 +273,18 @@ export async function pickCustomIconFiles(): Promise<CustomIconFile[] | null> {
     const picked = await openDocument(["image/*", "application/octet-stream"]);
     return picked?.uri ? [{ path: picked.uri, name: picked.name ?? null }] : null;
   }
+  let metafiles = false;
+  try {
+    metafiles = (await invoke<unknown>("custom_icon_metafile_supported")) === true;
+  } catch {
+    // An unavailable native capability keeps the existing raster picker usable.
+  }
   const picked = await open({
     multiple: true,
     filters: [
       {
         name: t(lang(), "customIcons.imageFiles"),
-        extensions: ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp"],
+        extensions: ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp", ...(metafiles ? ["emf", "wmf"] : [])],
       },
       { name: t(lang(), "customIcons.allFiles"), extensions: ["*"] },
     ],

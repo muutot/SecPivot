@@ -1,0 +1,257 @@
+use super::admission::{inspect, Kind};
+
+fn put16(bytes: &mut [u8], offset: usize, value: u16) {
+    bytes[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+}
+
+fn put32(bytes: &mut [u8], offset: usize, value: u32) {
+    bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+}
+
+fn emf_record(kind: u32, values: &[i32]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(&kind.to_le_bytes());
+    bytes.extend_from_slice(&(8 + values.len() as u32 * 4).to_le_bytes());
+    for value in values { bytes.extend_from_slice(&value.to_le_bytes()); }
+    bytes
+}
+
+fn emf(records: &[Vec<u8>], width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = vec![0; 88];
+    put32(&mut bytes, 0, 1);
+    put32(&mut bytes, 4, 88);
+    put32(&mut bytes, 16, width);
+    put32(&mut bytes, 20, height);
+    put32(&mut bytes, 32, width * 2540 / 96);
+    put32(&mut bytes, 36, height * 2540 / 96);
+    put32(&mut bytes, 40, 0x464d_4520);
+    put32(&mut bytes, 44, 0x10000);
+    put32(&mut bytes, 52, records.len() as u32 + 2);
+    put16(&mut bytes, 56, 8);
+    for (offset, value) in [(72, 960), (76, 960), (80, 254), (84, 254)] { put32(&mut bytes, offset, value); }
+    for record in records { bytes.extend_from_slice(record); }
+    bytes.extend_from_slice(&emf_record(14, &[0, 0, 20]));
+    let length = bytes.len() as u32;
+    put32(&mut bytes, 48, length);
+    bytes
+}
+
+fn red_emf(width: u32, height: u32) -> Vec<u8> {
+    emf(&[
+        emf_record(39, &[1, 0, 0x000000ff, 0]),
+        emf_record(37, &[1]),
+        emf_record(37, &[0x80000008u32 as i32]),
+        emf_record(43, &[8, 8, width as i32 - 8, height as i32 - 8]),
+        emf_record(37, &[0x80000000u32 as i32]),
+        emf_record(40, &[1]),
+    ], width, height)
+}
+
+fn wmf_record(kind: u16, words: &[u16]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(&(3 + words.len() as u32).to_le_bytes());
+    bytes.extend_from_slice(&kind.to_le_bytes());
+    for value in words { bytes.extend_from_slice(&value.to_le_bytes()); }
+    bytes
+}
+
+fn checksum(bytes: &mut [u8]) {
+    let mut value = 0;
+    for offset in (0..20).step_by(2) { value ^= u16::from_le_bytes([bytes[offset], bytes[offset + 1]]); }
+    put16(bytes, 20, value);
+}
+
+fn wmf(records: &[Vec<u8>], width: u16, height: u16) -> Vec<u8> {
+    let mut bytes = vec![0; 40];
+    put32(&mut bytes, 0, 0x9ac6_cdd7);
+    put16(&mut bytes, 10, width);
+    put16(&mut bytes, 12, height);
+    put16(&mut bytes, 14, 96);
+    checksum(&mut bytes);
+    put16(&mut bytes, 22, 1);
+    put16(&mut bytes, 24, 9);
+    put16(&mut bytes, 26, 0x300);
+    put16(&mut bytes, 32, 8);
+    let max = records.iter().map(|r| r.len() / 2).max().unwrap_or(3).max(3) as u32;
+    put32(&mut bytes, 34, max);
+    for record in records { bytes.extend_from_slice(record); }
+    bytes.extend_from_slice(&wmf_record(0, &[]));
+    let words = (bytes.len() as u32 - 22) / 2;
+    put32(&mut bytes, 28, words);
+    bytes
+}
+
+fn red_wmf() -> Vec<u8> {
+    wmf(&[
+        wmf_record(0x0103, &[8]),
+        wmf_record(0x020c, &[48, 96]),
+        wmf_record(0x020e, &[48, 96]),
+        wmf_record(0x02fc, &[0, 0xff, 0, 0]),
+        wmf_record(0x012d, &[0]),
+        wmf_record(0x012d, &[0x8008]),
+        wmf_record(0x041b, &[40, 88, 8, 8]),
+        wmf_record(0x012d, &[0x8000]),
+        wmf_record(0x01f0, &[0]),
+    ], 96, 48)
+}
+
+#[test]
+fn content_admission_retains_two_distinct_vector_families_and_avoids_raster_signatures() {
+    assert_eq!(inspect(&red_emf(96, 48)).unwrap().kind, Kind::Emf);
+    assert_eq!(inspect(&red_wmf()).unwrap().kind, Kind::Wmf { bounds: [0, 0, 96, 48], inch: 96 });
+    assert_eq!(inspect(&red_emf(96, 48)).unwrap().primitive_work, 4);
+    assert!(super::recognizes(&red_emf(96, 48)));
+    assert!(super::recognizes(&red_wmf()));
+    for bytes in [&b"\x89PNG\r\n\x1a\n"[..], &b"\xff\xd8\xff"[..], &b"\0\0\x01\0"[..], &b"<svg/>"[..]] {
+        assert!(!super::recognizes(bytes));
+        assert!(inspect(bytes).is_err());
+    }
+}
+
+#[test]
+fn emf_header_and_record_structure_refuse_truncation_extra_bytes_metadata_and_bad_dimensions() {
+    let source = red_emf(96, 48);
+    for length in [0, 4, 44, 87, source.len() - 1] { assert!(inspect(&source[..length]).is_err()); }
+    for (offset, value) in [(4, 84), (40, 0), (44, 0), (48, 0), (52, 1), (52, 4097),
+        (60, 1), (64, 88), (68, 1), (72, 0), (80, 0), (16, 4097), (16, 0), (32, u32::MAX)] {
+        let mut broken = source.clone(); put32(&mut broken, offset, value); assert!(inspect(&broken).is_err());
+    }
+    let mut broken = source.clone(); put16(&mut broken, 56, 257); assert!(inspect(&broken).is_err());
+    let mut broken = source.clone(); broken.extend_from_slice(&[0; 4]); assert!(inspect(&broken).is_err());
+    for value in [0, 7, 10, u32::MAX] {
+        let mut broken = source.clone(); put32(&mut broken, 92, value); assert!(inspect(&broken).is_err());
+    }
+    let mut broken = source; let last = broken.len() - 4; put32(&mut broken, last, 0); assert!(inspect(&broken).is_err());
+    assert!(inspect(&emf(&[], 4096, 4096)).is_err());
+}
+
+#[test]
+fn wmf_headers_refuse_checksum_unframed_inputs_declared_lengths_and_unsupported_records() {
+    let source = red_wmf();
+    for length in [0, 4, 21, 39, source.len() - 1] { assert!(inspect(&source[..length]).is_err()); }
+    assert!(inspect(&source[22..]).is_err());
+    for (offset, value) in [(4, 1), (14, 0), (14, 0xffff), (22, 0), (24, 8), (26, 0), (32, 257), (38, 1)] {
+        let mut broken = source.clone(); put16(&mut broken, offset, value); checksum(&mut broken); assert!(inspect(&broken).is_err());
+    }
+    for (offset, value) in [(16, 1), (28, 0), (34, 0), (40, u32::MAX)] {
+        let mut broken = source.clone(); put32(&mut broken, offset, value); checksum(&mut broken); assert!(inspect(&broken).is_err());
+    }
+    let mut broken = source; broken[20] ^= 1; assert!(inspect(&broken).is_err());
+    for kind in [0x0626, 0x0b41, 0x0521, 0x02fb, 0xffff] { assert!(inspect(&wmf(&[wmf_record(kind, &[])], 96, 48)).is_err()); }
+}
+
+#[test]
+fn vector_record_allowlist_rejects_comments_escape_dib_text_profiles_and_invalid_transforms() {
+    for kind in [70, 76, 81, 82, 83, 84, 98, 105, 106, 112, 122] {
+        assert!(inspect(&emf(&[emf_record(kind, &[0, 0, 0, 0])], 96, 48)).is_err());
+    }
+    for record in [emf_record(9, &[0, 1]), emf_record(11, &[4097, 1]), emf_record(10, &[1_000_001, 0]),
+        emf_record(17, &[9]), emf_record(20, &[7]), emf_record(38, &[1, 0, 4097, 0, 0]),
+        emf_record(39, &[1, 5, 0, 0]), emf_record(39, &[1, 0, 0x01000000, 0])] {
+        assert!(inspect(&emf(&[record], 96, 48)).is_err());
+    }
+    for record in [wmf_record(0x020e, &[4097, 1]), wmf_record(0x020c, &[0, 1]),
+        wmf_record(0x02fa, &[0, 1, 1, 0, 0]), wmf_record(0x02fc, &[3, 0, 0, 0])] {
+        assert!(inspect(&wmf(&[record], 96, 48)).is_err());
+    }
+}
+
+#[test]
+fn object_lifetimes_and_dc_restoration_require_existing_unselected_bounded_owners() {
+    let create = emf_record(39, &[1, 0, 0xff, 0]);
+    for records in [vec![emf_record(37, &[1])], vec![create.clone(), create.clone()],
+        vec![emf_record(39, &[0, 0, 0, 0])], vec![emf_record(37, &[0x8000000du32 as i32])],
+        vec![create.clone(), emf_record(37, &[1]), emf_record(40, &[1])],
+        vec![create.clone(), emf_record(37, &[1]), emf_record(33, &[]), emf_record(37, &[0x80000000u32 as i32]), emf_record(40, &[1])],
+        vec![emf_record(34, &[-1])], vec![emf_record(33, &[])]] {
+        assert!(inspect(&emf(&records, 96, 48)).is_err());
+    }
+    let balanced = [create, emf_record(37, &[1]), emf_record(33, &[]), emf_record(37, &[0x80000000u32 as i32]),
+        emf_record(34, &[-1]), emf_record(37, &[0x80000000u32 as i32]), emf_record(40, &[1])];
+    assert!(inspect(&emf(&balanced, 96, 48)).is_ok());
+    assert!(inspect(&wmf(&[wmf_record(0x012d, &[0])], 96, 48)).is_err());
+    assert!(inspect(&wmf(&[wmf_record(0x0127, &[0xffff])], 96, 48)).is_err());
+}
+
+#[test]
+fn aggregate_records_points_and_declared_poly_sizes_have_exact_admission_boundaries() {
+    let mut values = vec![0, 0, 96, 48, 32768];
+    values.resize(5 + 32768 * 2, 0);
+    assert!(inspect(&emf(&[emf_record(4, &values)], 1, 1)).is_ok());
+    assert!(inspect(&emf(&[emf_record(4, &values)], 96, 48)).is_err());
+    values[4] = 32769; values.extend_from_slice(&[0, 0]);
+    assert!(inspect(&emf(&[emf_record(4, &values)], 96, 48)).is_err());
+    assert!(inspect(&emf(&[emf_record(4, &[0, 0, 96, 48, 2, 0, 0])], 96, 48)).is_err());
+    assert!(inspect(&emf(&[emf_record(3, &[0, 0, 96, 48, 2, 0, 0, 1, 1])], 96, 48)).is_err());
+    let records = vec![emf_record(18, &[1]); 4094];
+    assert!(inspect(&emf(&records, 96, 48)).is_ok());
+    let records = vec![emf_record(18, &[1]); 4095];
+    assert!(inspect(&emf(&records, 96, 48)).is_err());
+    assert!(inspect(&vec![0; 8 * 1024 * 1024 + 1]).is_err());
+}
+
+#[cfg(windows)]
+#[test]
+fn real_memory_gdi_vectors_normalize_red_pixels_and_retain_import_preview_export_geometry() {
+    for source in [red_emf(96, 48), red_wmf()] {
+        let decoded = super::decode(&source).unwrap().to_rgba8();
+        assert_eq!(decoded.dimensions(), (96, 48));
+        assert_eq!(decoded.get_pixel(48, 24).0, [255, 0, 0, 255]);
+        for png in [super::super::images::import_png(&source).unwrap(), super::super::images::preview_png(&source).unwrap(),
+            super::super::images::export_png(&source).unwrap()] {
+            assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+            assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().get_pixel(48, 24).0, [255, 0, 0, 255]);
+        }
+    }
+    let large = red_emf(192, 96);
+    let imported = image::load_from_memory(&super::super::images::import_png(&large).unwrap()).unwrap();
+    let preview = image::load_from_memory(&super::super::images::preview_png(&large).unwrap()).unwrap();
+    let exported = image::load_from_memory(&super::super::images::export_png(&large).unwrap()).unwrap();
+    assert_eq!((imported.width(), imported.height()), (128, 128));
+    assert_eq!((preview.width(), preview.height()), (128, 64));
+    assert_eq!((exported.width(), exported.height()), (192, 96));
+}
+
+#[cfg(windows)]
+#[test]
+fn vector_batch_import_preserves_existing_content_settings_and_encrypted_reopen() {
+    use crate::vault::{custom_icons, VaultSession};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("synthetic-metafile-icons.kdbx");
+    let mut session = VaultSession::default();
+    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    let before = session.require_db().unwrap().clone();
+    let token = session.custom_icon_catalog_origin(session.revision).unwrap();
+    let prepared = [red_emf(96, 48), red_wmf()].iter().enumerate().map(|(i, source)| {
+        custom_icons::prepare_custom_icon(source, Some(&format!("Synthetic vector {i}"))).unwrap()
+    }).collect();
+    let result = session.import_custom_icons(prepared, session.revision, token).unwrap();
+    assert_eq!(result.uuids.len(), 2);
+    assert_ne!(result.uuids[0], result.uuids[1]);
+    let db = session.require_db().unwrap();
+    assert_eq!(db.config, before.config);
+    assert_eq!(db.meta, before.meta);
+    assert_eq!(db.num_entries(), before.num_entries());
+    assert_eq!(db.num_groups(), before.num_groups());
+    for icon in db.iter_all_custom_icons() {
+        assert_eq!(icon.entries(true).count(), 0);
+        assert_eq!(icon.groups().count(), 0);
+        assert!(icon.last_modification_time.is_none());
+    }
+    session.save().unwrap();
+    session.close();
+    session.open(&path, "synthetic-master", None).unwrap();
+    assert_eq!(session.require_db().unwrap().num_custom_icons(), 2);
+    for icon in session.require_db().unwrap().iter_all_custom_icons() {
+        assert_eq!(image::load_from_memory(&icon.data).unwrap().to_rgba8().get_pixel(48, 24).0, [255, 0, 0, 255]);
+    }
+}
+
+#[cfg(not(windows))]
+#[test]
+fn non_windows_refuses_vector_decoding_without_claiming_native_support() {
+    for source in [red_emf(96, 48), red_wmf()] {
+        assert!(super::decode(&source).unwrap_err().contains("Windows"));
+        assert!(super::super::images::import_png(&source).is_err());
+    }
+}

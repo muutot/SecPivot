@@ -22,7 +22,7 @@ globalThis.__TAURI_INTERNALS__ = {
     return respond(command, args);
   },
 };
-const { pickImportFile } = await import("../src/lib/services/io.ts");
+const { pickImportFile, pickCustomIconFiles } = await import("../src/lib/services/io.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
@@ -131,4 +131,37 @@ test("a file-read error reports only in the current view", async () => {
   assert.equal(host.notices.length, 1);
   assert.equal(host.notices[0], t("zh-CN", "io.readFailedGeneric"));
   assert.ok(!host.notices[0].includes("synthetic provider error"));
+});
+
+test("native icon capability adds metafile filters without reading selected file bytes", async () => {
+  fixture("Other desktop");
+  respond = async (command) => command === "custom_icon_metafile_supported" ? true : ["synthetic.emf", "synthetic.wmf"];
+  assert.deepEqual(await pickCustomIconFiles(), [{ path: "synthetic.emf", name: null }, { path: "synthetic.wmf", name: null }]);
+  assert.deepEqual(calls.map((call) => call.command), ["custom_icon_metafile_supported", "plugin:dialog|open"]);
+  assert.deepEqual(calls[1].args.options.filters[0].extensions, ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp", "emf", "wmf"]);
+  assert.equal(calls[1].args.options.multiple, true);
+});
+
+test("icon picker accepts only a strict native true and keeps raster selection after capability errors", async () => {
+  for (const value of [false, null, "true", 1, {}, [], new Error("synthetic capability failure")]) {
+    fixture("Windows");
+    respond = async (command) => {
+      if (command === "custom_icon_metafile_supported") {
+        if (value instanceof Error) throw value;
+        return value;
+      }
+      return null;
+    };
+    assert.equal(await pickCustomIconFiles(), null);
+    assert.deepEqual(calls[1].args.options.filters[0].extensions, ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp"]);
+    assert.deepEqual(calls.map((call) => call.command), ["custom_icon_metafile_supported", "plugin:dialog|open"]);
+  }
+});
+
+test("Android icon selection keeps SAF and does not request Windows decoder capability", async () => {
+  fixture("Android");
+  respond = async () => ({ uri: "content://synthetic/document/vector", name: "synthetic.emf" });
+  assert.deepEqual(await pickCustomIconFiles(), [{ path: "content://synthetic/document/vector", name: "synthetic.emf" }]);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].command.includes("open_document"));
 });

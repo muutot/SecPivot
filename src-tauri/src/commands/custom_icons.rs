@@ -16,6 +16,12 @@ pub(super) fn reserve_icon_worker() -> Result<tokio::sync::OwnedSemaphorePermit,
         .map_err(|_| "图标管理正在进行，请稍后重试".to_owned())
 }
 
+/// Report the compiled native decoder, without reading a vault or opening a picker.
+#[tauri::command]
+pub(crate) fn custom_icon_metafile_supported() -> bool {
+    cfg!(windows)
+}
+
 /// The caller owns cancellation; workers hold only a view of that owner.
 pub(super) struct IconOrigin {
     pub(super) session_id: String,

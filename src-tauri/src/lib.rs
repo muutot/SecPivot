@@ -741,6 +741,7 @@ pub fn run() {
             commands::set_entries_color,
             commands::set_entries_icon,
             commands::get_custom_icon_catalog,
+            commands::custom_icon_metafile_supported,
             commands::get_custom_icon_previews,
             commands::rename_custom_icon,
             commands::delete_custom_icons,
