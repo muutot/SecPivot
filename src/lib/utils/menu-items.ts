@@ -473,6 +473,7 @@ export type ToolbarMenuInput = {
   /** Main-window preference; independent of database writability. */
   alwaysOnTop?: boolean;
   canSetAlwaysOnTop?: boolean;
+  canConfigureColumns?: boolean;
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
   listGrouping?: ListGroupingMode;
@@ -561,6 +562,7 @@ export function buildToolbarMenuItems({
   canChangeDetailPosition = false,
   alwaysOnTop = false,
   canSetAlwaysOnTop = false,
+  canConfigureColumns = false,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
   databaseOrder = false,
@@ -742,6 +744,12 @@ export function buildToolbarMenuItems({
           icon: alwaysOnTop ? "check" : "eye",
           checked: alwaysOnTop,
           disabled: !canSetAlwaysOnTop || busy,
+        },
+        {
+          id: "configure-columns",
+          label: t(locale, "colconfig.title"),
+          icon: "sliders",
+          disabled: !canConfigureColumns || busy,
         },
         {
           id: "detail-position",

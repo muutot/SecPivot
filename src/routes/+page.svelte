@@ -123,6 +123,13 @@
   import { resolveGroupSearchAction, type GroupSearchContext } from "$lib/utils/group-search-menu";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
+  import {
+    prepareEntryColumnChoices,
+    copyEntryColumnChoiceResult,
+    sameEntryColumnChoices,
+    entryColumnsMenuEnabled,
+    type EntryColumnChoice,
+  } from "$lib/utils/entry-column-settings";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
   import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
@@ -230,6 +237,7 @@
   import GroupDuplicationDialog from "$lib/components/GroupDuplicationDialog.svelte";
   import GroupMetaDialog from "$lib/components/GroupMetaDialog.svelte";
   import EntryDetail from "$lib/components/EntryDetail.svelte";
+  import EntryColumnsDialog from "$lib/components/EntryColumnsDialog.svelte";
   import EntryEditorDialog from "$lib/components/EntryEditorDialog.svelte";
   import EntryTable, {
     type ContextMenuPoint,
@@ -1826,7 +1834,15 @@
   }
 
   /** Right-click a table column header → column config menu. */
-  let columnMenu = $state<{ x: number; y: number } | null>(null);
+  type EntryColumnsTarget = { current: () => boolean };
+  type EntryColumnsDraft = {
+    kind: "dialog";
+    target: EntryColumnsTarget;
+    baseline: EntryColumnState[];
+    catalog: EntryColumnChoice[];
+  };
+  let entryColumnsDisposed = false;
+  let columnMenu = $state.raw<EntryColumnsDraft | { kind?: "menu"; x: number; y: number } | null>(null);
   const columnMenuSections = $derived.by(() => {
     const sections: ColumnMenuSection[] = [
       {
@@ -1859,6 +1875,65 @@
     openContextMenu("page");
   }
 
+  function captureEntryColumnsTarget(): EntryColumnsTarget | null {
+    const view = sessionView.capture();
+    const source = vault.get();
+    const root = currentVault?.root;
+    if (!view || !source || !root || view.sessionId !== currentVaultSessionId) return null;
+    const epoch = vault.getSessionEpoch(view.sessionId);
+    return { current: () => !entryColumnsDisposed && sessionView.isCurrent(view) &&
+      vault.getSessionEpoch(view.sessionId) === epoch && vault.get() === source &&
+      currentVault?.root === root && !busy && !$fileReloadApplying &&
+      !isFileReloadBlocked() && !isVaultClosePending() };
+  }
+
+  function entryColumnsDraftCurrent(draft: EntryColumnsDraft): boolean {
+    return columnMenu === draft && draft.target.current() &&
+      sameEntryColumnChoices(settings.general.entryColumns, draft.baseline);
+  }
+
+  function openEntryColumnsDialog(target: EntryColumnsTarget): void {
+    if (!target.current() || isCommandSurfaceOpen()) return;
+    const baseline = settings.general.entryColumns.map(({ id, visible, width }) => ({ id, visible, width }));
+    const catalog = prepareEntryColumnChoices(baseline, BUILTIN_COLUMNS.map((column) => ({
+      id: column.id,
+      label: columnLabel(settings.general.language, column.id, column.label),
+    })), columns.customColumnNames);
+    if (!catalog) { flash(t(settings.general.language, "colconfig.unavailable"), "error"); return; }
+    if (!target.current() || !sameEntryColumnChoices(settings.general.entryColumns, baseline) ||
+      isCommandSurfaceOpen()) return;
+    columnMenu = { kind: "dialog", target, baseline, catalog };
+  }
+
+  function closeEntryColumnsDialog(draft: EntryColumnsDraft): void {
+    if (columnMenu === draft) columnMenu = null;
+  }
+
+  function applyEntryColumnsDialog(draft: EntryColumnsDraft, value: unknown): void {
+    if (!entryColumnsDraftCurrent(draft)) return;
+    const result = copyEntryColumnChoiceResult(draft.catalog, value);
+    if (!result) { flash(t(settings.general.language, "colconfig.invalidInput"), "error"); return; }
+    if (!entryColumnsDraftCurrent(draft)) return;
+    closeEntryColumnsDialog(draft);
+    if (!sameEntryColumnChoices(draft.catalog, result)) appSettings.updateGeneral("entryColumns", result);
+  }
+
+  $effect(() => {
+    const surface = columnMenu;
+    if (surface?.kind !== "dialog") return;
+    void currentVaultEpoch;
+    void currentVault?.root;
+    void settings.general.entryColumns;
+    void busy;
+    void $fileReloadApplying;
+    if (!entryColumnsDraftCurrent(surface)) columnMenu = null;
+  });
+
+  onDestroy(() => {
+    entryColumnsDisposed = true;
+    if (columnMenu?.kind === "dialog") columnMenu = null;
+  });
+
   // Owner symmetry with GroupNode: when another surface (e.g. the group
   // tree) owns the context menu, drop every page-level menu so two menus
   // can never be visible at once.
@@ -1868,7 +1943,7 @@
       entryMenu = null;
       blankMenu = null;
       toolbarMenu = null;
-      columnMenu = null;
+      if (columnMenu?.kind !== "dialog") columnMenu = null;
     }
   });
 
@@ -5178,6 +5253,7 @@
     orderTarget: EntryDatabaseOrderTarget | null;
     locateTarget: EntryParentNavigationTarget | null;
     expiryTarget: ExpiryFindTarget | null;
+    columnsTarget: EntryColumnsTarget | null;
   } | null>(null);
 
   function openEntryMenu(
@@ -5302,6 +5378,7 @@
       y: rect.bottom + 4,
       locateTarget: captureEntryParentNavigation(),
       expiryTarget: captureExpiryFindTarget(),
+      columnsTarget: captureEntryColumnsTarget(),
       orderTarget:
         view && root
           ? {
@@ -5473,6 +5550,7 @@
       alwaysOnTop: settings.general.alwaysOnTop,
       canSetAlwaysOnTop: isTauriRuntime() && !isMobile() && !busy &&
         !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending(),
+      canConfigureColumns: Boolean(toolbarMenu?.columnsTarget?.current()),
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
       databaseOrder: entryReportView ? false : databaseOrder,
@@ -6592,7 +6670,19 @@
     orderTarget?: EntryDatabaseOrderTarget | null,
     locateTarget?: EntryParentNavigationTarget | null,
     expiryTarget?: ExpiryFindTarget | null,
+    columnsTarget?: EntryColumnsTarget | null,
   ): void {
+    if (id === "configure-columns") {
+      if (!columnsTarget?.current() || isCommandSurfaceOpen()) return;
+      if (!entryColumnsMenuEnabled(buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        canConfigureColumns: true,
+        busy,
+      }), id)) return;
+      openEntryColumnsDialog(columnsTarget);
+      return;
+    }
     if (id === "toggle-always-on-top") {
       if (!isTauriRuntime() || isMobile() || busy || $fileReloadApplying ||
         isFileReloadBlocked() || isVaultClosePending() || isCommandSurfaceOpen()) return;
@@ -7387,7 +7477,16 @@
   />
 {/each}
 
-{#if columnMenu}
+{#if columnMenu?.kind === "dialog"}
+  {@const draft = columnMenu}
+  {#key draft}
+    <EntryColumnsDialog
+      columns={draft.catalog}
+      onapply={(value) => applyEntryColumnsDialog(draft, value)}
+      onclose={() => closeEntryColumnsDialog(draft)}
+    />
+  {/key}
+{:else if columnMenu}
   <ColumnConfigMenu
     x={columnMenu.x}
     y={columnMenu.y}
@@ -7820,7 +7919,7 @@
       const menu = toolbarMenu;
       toolbarMenu = null;
       closeContextMenu("page");
-      handleToolbarMenuAction(id, menu?.orderTarget, menu?.locateTarget, menu?.expiryTarget);
+      handleToolbarMenuAction(id, menu?.orderTarget, menu?.locateTarget, menu?.expiryTarget, menu?.columnsTarget);
     }}
   />
 {/if}
