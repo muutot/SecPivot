@@ -715,3 +715,10 @@ Password-report309 extracts two statically identical complete topology bodies as
 Similar-password310 implements native pair/cluster algorithm and source-bound command as one development unit outside frozen287–307. Sole verifier owns later full numeric/UTF-16/order/threshold/cancel/command and regression acceptance; service/menu/UI are pending and no TODO is closed. Root did source/Git only.
 
 Maintenance-confirmation315 fixture continuation integrates repair sourceb2ea5f65 with only entryFilterOwner:{} in its complete-function VM context, preserving23 original assertions and the actual Page source. The 24-file233-case closure retained230PASS/3RED before this repair; sole verifier performs only the affected maintenance file continuation. No production behavior or prior RED evidence is rewritten. See docs/ENTRY-BATCH-274-286-MAINTENANCE-FIXTURE-REPAIR.md; later308+ source remains outside frozen287–307.
+
+Native import status is a logical development unit after frozen287–307.
+Root owns implementation/source review/commits and Main cherry-pick -x; the
+sole verifier owns later Channel/phase/refusal/source-ABA/lifetime/native/
+actual-UI/formatter acceptance. Existing native helper tests route through
+complete production bodies with disabled status, preserving their assertions.
+No broad TODO is closed; see docs/NATIVE-IMPORT-STATUS.md.

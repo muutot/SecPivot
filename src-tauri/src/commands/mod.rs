@@ -44,6 +44,7 @@ pub(crate) mod groups;
 pub(crate) mod history_properties;
 pub(crate) mod import;
 pub(crate) mod import_bitwarden;
+pub(crate) mod import_progress;
 pub(crate) mod import_xml;
 pub(crate) mod maintenance;
 #[cfg(desktop)]

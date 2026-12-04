@@ -1,4 +1,5 @@
 //! Native binary import path: no plaintext archive/rows/attachments in IPC.
+use super::import_progress::{ImportProgress, NativeImportPhase};
 use super::with_vault_session;
 use crate::vault::{self, OnePuxCounts, OnePuxImport, VaultSession, VaultSessions, VaultState};
 use serde::Serialize;
@@ -28,13 +29,24 @@ fn validate_path(path: &Path, file_name: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-fn prepare_file(path: &Path, file_name: Option<&str>) -> Result<OnePuxImport, String> {
+fn prepare_file_with_progress(
+    path: &Path,
+    file_name: Option<&str>,
+    progress: &ImportProgress,
+) -> Result<OnePuxImport, String> {
     validate_path(path, file_name)?;
+    progress.report(NativeImportPhase::Reading);
     let bytes = Zeroizing::new(
         vault::file_io::read_with_limit(path, "1PUX 文件", 64 * 1024 * 1024)
             .map_err(|_| "无法读取 1PUX 文件或文件超过 64 MiB 上限")?,
     );
+    progress.report(NativeImportPhase::Parsing);
     vault::prepare_1pux_import(&bytes)
+}
+
+#[cfg(test)]
+fn prepare_file(path: &Path, file_name: Option<&str>) -> Result<OnePuxImport, String> {
+    prepare_file_with_progress(path, file_name, &ImportProgress::default())
 }
 
 fn complete(
@@ -61,18 +73,44 @@ pub(crate) async fn import_1pux_file(
     path: String,
     file_name: Option<String>,
     target_group_uuid: Option<String>,
+    progress: Option<tauri::ipc::Channel<NativeImportPhase>>,
 ) -> Result<OnePuxImportResult, String> {
-    import_for_session(
+    import_for_session_with_progress(
         vaults.inner(),
         session.inner(),
         session_id,
         path,
         file_name,
         target_group_uuid,
+        ImportProgress::new(progress),
     )
     .await
 }
 
+async fn import_for_session_with_progress(
+    vaults: &VaultSessions,
+    session: &Mutex<VaultSession>,
+    session_id: String,
+    path: String,
+    file_name: Option<String>,
+    target_group_uuid: Option<String>,
+    progress: ImportProgress,
+) -> Result<OnePuxImportResult, String> {
+    let target = target_group_uuid.unwrap_or_else(|| vault::ROOT_GROUP_UUID.to_owned());
+    with_vault_session(vaults, session, Some(&session_id), |session| {
+        session.validate_1pux_target(&target)
+    })?;
+    let worker_progress = progress.clone();
+    let plan = tauri::async_runtime::spawn_blocking(move || {
+        prepare_file_with_progress(Path::new(&path), file_name.as_deref(), &worker_progress)
+    })
+    .await
+    .map_err(|_| "1PUX 导入任务异常；未导入任何内容")??;
+    progress.report(NativeImportPhase::Applying);
+    complete(vaults, session, &session_id, &target, plan)
+}
+
+#[cfg(test)]
 async fn import_for_session(
     vaults: &VaultSessions,
     session: &Mutex<VaultSession>,
@@ -81,16 +119,16 @@ async fn import_for_session(
     file_name: Option<String>,
     target_group_uuid: Option<String>,
 ) -> Result<OnePuxImportResult, String> {
-    let target = target_group_uuid.unwrap_or_else(|| vault::ROOT_GROUP_UUID.to_owned());
-    with_vault_session(vaults, session, Some(&session_id), |session| {
-        session.validate_1pux_target(&target)
-    })?;
-    let plan = tauri::async_runtime::spawn_blocking(move || {
-        prepare_file(Path::new(&path), file_name.as_deref())
-    })
+    import_for_session_with_progress(
+        vaults,
+        session,
+        session_id,
+        path,
+        file_name,
+        target_group_uuid,
+        ImportProgress::default(),
+    )
     .await
-    .map_err(|_| "1PUX 导入任务异常；未导入任何内容")??;
-    complete(vaults, session, &session_id, &target, plan)
 }
 
 #[cfg(test)]

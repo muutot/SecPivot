@@ -2622,3 +2622,13 @@ Similar-report318 connects the exact clicked occurrence group to a closure-held 
 Expiry-fixture319 integrates sole-verifier sourcee743db28 using cherry-pick -x: actual expiry lib tests and complete command/window injection retain nine native groups and old11+expiry7 command groups. Bounded274–286 execution is sealed separately; script/fixture dependencies for newer duplicate/quality/similarity command modules require the assigned independent repair before later assembled acceptance. Current development is not validated by old-source PASS. See docs/ENTRY-BATCH-274-286-VERIFICATION.md.
 
 Entry-fixture320 integrates sole-verifier source18023f3b via cherry-pick -x: five complete menu/metadata/Page/service/table fixtures and preparation document belong to frozen274–286, with original failures and affected closure recorded separately. Source extraction keeps full callbacks and explicit external synthetic seams; current later frontend changes require their own assembled acceptance. See docs/ENTRY-BATCH-274-286-VERIFICATION-PREPARATION.md and docs/ENTRY-BATCH-274-286-VERIFICATION.md.
+
+Native import status development adds commands/import_progress.rs and
+utils/native-import-progress.ts. Three file commands expose an optional
+request-local Channel of fixed reading/parsing/applying strings. Worker
+preparation and final application report actual phase boundaries; io.ts owns
+the existing captured status activity and vault.ts owns source/epoch/topology
+observation and final channel detachment. Test-only old helper adapters call
+the same complete production functions with a disabled reporter. No global
+listener or progress state is introduced. See docs/NATIVE-IMPORT-STATUS.md;
+sole-verifier acceptance remains pending outside frozen287–307.

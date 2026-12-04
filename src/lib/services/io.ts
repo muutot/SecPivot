@@ -43,6 +43,7 @@ import { t } from "$lib/i18n";
 import type { TipKind } from "$lib/services/tips";
 import { vault } from "$lib/services/vault";
 import { tick } from "svelte";
+import type { NativeImportStatusPhase } from "$lib/utils/native-import-progress";
 
 /** Current UI locale for toasts (read lazily: the language can change at
  *  runtime via settings). */
@@ -77,6 +78,7 @@ export type ImportStatusOwner = {
 
 type ImportActivity = {
   current: () => boolean;
+  nativeProgress?: (phase: NativeImportStatusPhase) => void;
   show: (phase: ImportStatusPhase) => Promise<boolean>;
   finish: () => void;
 };
@@ -89,24 +91,32 @@ function beginImport(host: IoHost, view: SessionViewToken): ImportActivity {
     epoch: vault.getSessionEpoch(view.sessionId),
   };
   const enabled = get(appSettings).general.showImportStatusDialog;
+  let finished = false;
   const current = () =>
+    !finished &&
     host.sessionView.isCurrent(view) &&
     host.operations.isCurrent(owner.operation) &&
     vault.getSessionEpoch(view.sessionId) === owner.epoch;
   host.setBusy(true);
   return {
     current,
+    nativeProgress: enabled && host.setImportStatus
+      ? (phase) => {
+          if (current()) host.setImportStatus?.(owner, phase);
+        }
+      : undefined,
     show: async (phase) => {
       if (!current()) return false;
       if (enabled && host.setImportStatus) {
         host.setImportStatus(owner, phase);
         await tick();
-        // Yield before synchronous parsing; never claim native fine-grained progress.
+        // Yield before synchronous browser parsing and initial native feedback.
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
       return current();
     },
     finish: () => {
+      finished = true;
       host.setImportStatus?.(owner, null);
       if (host.sessionView.isCurrent(view) && host.operations.isCurrent(owner.operation))
         host.setBusy(false);
@@ -432,7 +442,7 @@ export async function importBitwarden(
     const uriSettings = copyBitwardenUriSettings(chosen);
     if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
-      vault.importBitwarden(selection.uri, selection.name ?? null, baseGroupUuid, uriSettings),
+      vault.importBitwarden(selection.uri, selection.name ?? null, baseGroupUuid, uriSettings, activity.nativeProgress),
     );
     if (!activity.current()) return;
     host.notify(
@@ -482,7 +492,7 @@ export async function importKeePassXml(
     if (!selection?.uri) return;
     if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
-      vault.importKeePassXml(selection.uri, selection.name ?? null, baseGroupUuid),
+      vault.importKeePassXml(selection.uri, selection.name ?? null, baseGroupUuid, activity.nativeProgress),
     );
     if (!activity.current()) return;
     host.notify(t(lang(), "io.imported", { n: counts.items }));
@@ -525,7 +535,7 @@ export async function importOnePux(
     if (!selection?.uri) return;
     if (!(await activity.show("processing"))) return;
     const counts = await vault.callInSession(view.sessionId, () =>
-      vault.importOnePux(selection.uri, selection.name ?? null, baseGroupUuid),
+      vault.importOnePux(selection.uri, selection.name ?? null, baseGroupUuid, activity.nativeProgress),
     );
     if (!activity.current()) return;
     host.notify(

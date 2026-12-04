@@ -2776,3 +2776,13 @@ Similar-report314 connects both exact native Search leaves to a captured Page re
 Similar-report316 adds a complete bounded occurrence context and source-owned physical-range selection. EntryTable forwards row IDs through click/context/Enter/accessibility paths; Page captures report/context/selection identity and deduplicates actual UUIDs for Shift ranges, refusing stale anchors. Existing entry actions and CSS bytes remain; context group IDs prepare subsequent menu selection. Actual assembled/formatter/interaction evidence is delegated outside frozen287–307. See docs/SIMILAR-PASSWORD-OCCURRENCE-SELECTION.md; no TODO is closed.
 
 Similar-report318 connects the exact clicked occurrence group to a closure-held entry-menu plan. Exact raw report/context/rows/source/view/epoch/revision plus menu generation and selection Set/version/primary are repeated before unique enabled direct-leaf admission. Other/manual/foreign menus retire the old generation; synchronous after-close dispatch remains valid. Complete2–2000 visible unique IDs select the current pair/cluster, retain primary and clear range anchors without write/IPC/secret reads. Page CSS is unchanged; combined actual-UI/formatter/ABA acceptance stays sole-verifier outside frozen287–307. See docs/SIMILAR-PASSWORD-GROUP-SELECTION.md.
+
+Native import status channels carry only one of three fixed phase strings,
+never input, path, field name, count, percentage, session ID or credentials.
+The channel is per invocation; source publication/revision, active topology,
+epoch and the existing Page/activity owner guard observations. Disabled status
+creates no channel. Finishing retires the activity and replaces the channel
+handler to release its view closure; transport failure does not change import
+admission, worker ownership, zeroizing preparation or publication rollback.
+No broadcast/log/provider/clipboard path is added. See docs/NATIVE-IMPORT-STATUS.md;
+actual IPC/provider/full-client and whole-process lifetime evidence stay open.

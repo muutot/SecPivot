@@ -4,6 +4,7 @@ import { copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from
 import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, PASSWORD_QUALITY_MODEL } from "$lib/utils/password-quality-find";
 import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
+import { openNativeImportProgress, type NativeImportStatusPhase } from "$lib/utils/native-import-progress";
 import {
   isAndroid,
   isMobile,
@@ -274,17 +275,20 @@ interface VaultStore {
     path: string,
     fileName: string | null,
     targetGroupUuid: string | null,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
   ) => Promise<KeePassXmlCounts>;
   importBitwarden: (
     path: string,
     fileName: string | null,
     targetGroupUuid: string | null,
     uriSettings: BitwardenUriSettings,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
   ) => Promise<BitwardenCounts>;
   importOnePux: (
     path: string,
     fileName: string | null,
     targetGroupUuid: string | null,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
   ) => Promise<OnePuxCounts>;
   updateEntry: (uuid: string, input: EntryInput) => Promise<VaultState>;
   updateEntryFlags: (uuid: string, flags: EntryFlags) => Promise<VaultState>;
@@ -2087,6 +2091,7 @@ export const vault: VaultStore = {
     fileName: string | null,
     targetGroupUuid: string | null,
     uriSettings: BitwardenUriSettings,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
   ): Promise<BitwardenCounts> {
     if (!isTauriRuntime())
       throw new Error(
@@ -2094,37 +2099,84 @@ export const vault: VaultStore = {
       );
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const result = await invokeSession<BitwardenImportResult>(
-      "import_bitwarden_file",
-      { path, fileName, targetGroupUuid, uriSettings: copyBitwardenUriSettings(uriSettings) },
-      sessionId,
+    const source = get(state);
+    const topology = topologyRevision;
+    const revision = source?.revision;
+    const progress = openNativeImportProgress(
+      onProgress,
+      () =>
+        source !== null &&
+        get(state) === source &&
+        source.revision === revision &&
+        activeSessionId === sessionId &&
+        topologyRevision === topology &&
+        currentSessionEpoch(sessionId) === epoch,
     );
-    commitSessionStateAtEpoch(sessionId, epoch, result.state);
-    return result.counts;
+    try {
+      const result = await invokeSession<BitwardenImportResult>(
+        "import_bitwarden_file",
+        {
+          path,
+          fileName,
+          targetGroupUuid,
+          uriSettings: copyBitwardenUriSettings(uriSettings),
+          ...(progress.channel ? { progress: progress.channel } : {}),
+        },
+        sessionId,
+      );
+      commitSessionStateAtEpoch(sessionId, epoch, result.state);
+      return result.counts;
+    } finally {
+      progress.close();
+    }
   },
 
   async importKeePassXml(
     path: string,
     fileName: string | null,
     targetGroupUuid: string | null,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
   ): Promise<KeePassXmlCounts> {
     if (!isTauriRuntime())
       throw new Error(t(lang(), "browser.unsupported", { feature: t(lang(), "page.filterXml") }));
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const result = await invokeSession<KeePassXmlImportResult>(
-      "import_keepass_xml_file",
-      { path, fileName, targetGroupUuid },
-      sessionId,
+    const source = get(state);
+    const topology = topologyRevision;
+    const revision = source?.revision;
+    const progress = openNativeImportProgress(
+      onProgress,
+      () =>
+        source !== null &&
+        get(state) === source &&
+        source.revision === revision &&
+        activeSessionId === sessionId &&
+        topologyRevision === topology &&
+        currentSessionEpoch(sessionId) === epoch,
     );
-    commitSessionStateAtEpoch(sessionId, epoch, result.state);
-    return result.counts;
+    try {
+      const result = await invokeSession<KeePassXmlImportResult>(
+        "import_keepass_xml_file",
+        {
+          path,
+          fileName,
+          targetGroupUuid,
+          ...(progress.channel ? { progress: progress.channel } : {}),
+        },
+        sessionId,
+      );
+      commitSessionStateAtEpoch(sessionId, epoch, result.state);
+      return result.counts;
+    } finally {
+      progress.close();
+    }
   },
 
   async importOnePux(
     path: string,
     fileName: string | null,
     targetGroupUuid: string | null,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
   ): Promise<OnePuxCounts> {
     if (!isTauriRuntime()) {
       throw new Error(
@@ -2133,13 +2185,35 @@ export const vault: VaultStore = {
     }
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
-    const result = await invokeSession<OnePuxImportResult>(
-      "import_1pux_file",
-      { path, fileName, targetGroupUuid },
-      sessionId,
+    const source = get(state);
+    const topology = topologyRevision;
+    const revision = source?.revision;
+    const progress = openNativeImportProgress(
+      onProgress,
+      () =>
+        source !== null &&
+        get(state) === source &&
+        source.revision === revision &&
+        activeSessionId === sessionId &&
+        topologyRevision === topology &&
+        currentSessionEpoch(sessionId) === epoch,
     );
-    commitSessionStateAtEpoch(sessionId, epoch, result.state);
-    return result.counts;
+    try {
+      const result = await invokeSession<OnePuxImportResult>(
+        "import_1pux_file",
+        {
+          path,
+          fileName,
+          targetGroupUuid,
+          ...(progress.channel ? { progress: progress.channel } : {}),
+        },
+        sessionId,
+      );
+      commitSessionStateAtEpoch(sessionId, epoch, result.state);
+      return result.counts;
+    } finally {
+      progress.close();
+    }
   },
 
   async addEntries(inputs: ImportEntryInput[]): Promise<VaultState> {

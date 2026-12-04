@@ -1100,7 +1100,9 @@ forms, dot/dot-dot UNC server or share components (including device namespaces),
 invalid Windows characters and lengths over4096 UTF-16 units. Invalid
 typed config fields default safely; serde/default preserves old configs.
 Only desktop database creation/Save As consumes it. `general.showImportStatusDialog`
-defaults false with strict bool normalization. No vault IPC changes.
+defaults false with strict bool normalization. Native file imports accept an
+optional request-local `progress` channel with only `reading`, `parsing` and
+`applying` string observations; see `docs/NATIVE-IMPORT-STATUS.md`.
 IoHost.setImportStatus receives an opaque Symbol id, captured view/operation/
 native epoch and generic phase or null, never percent or file data. Native config/current picker/activity and actual synthetic theme-width checks pass; real dialog/provider execution remains partial.
 
@@ -1519,7 +1521,7 @@ EntryDetail snapshot replacement invalidates secret caches without resetting
 notes/inline drafts; snapshot identity rejects obsolete
 pending field/password reads. Browser preview refuses managed binding operations.
 
-`import_bitwarden_file({sessionId,path,fileName?,targetGroupUuid?,uriSettings})` returns
+`import_bitwarden_file({sessionId,path,fileName?,targetGroupUuid?,uriSettings,progress?})` returns
 `{state:VaultState,counts:{folders,collections,items,unresolvedMemberships}}`.
 The menu routes to native selection/reading/preparation; plaintext rows never
 cross IPC. The legacy parse_bitwarden_json command remains for compatibility.
@@ -3344,7 +3346,7 @@ the previous database, dirty/revision/time and cache. It returns masked VaultSta
 not import rows or binary bytes. Native synthetic tests cover save/reopen and
 failure rollback. The API is exposed through the native command below.
 
-`import_1pux_file({ sessionId, path, fileName?, targetGroupUuid? })` requires a
+`import_1pux_file({ sessionId, path, fileName?, targetGroupUuid?, progress? })` requires a
 stable originating session ID and returns `{ state: VaultState, counts:
 OnePuxCounts }` in camelCase. `commands/import.rs` validates session/writability/
 target before I/O, reads at most 64 MiB into Zeroizing input in spawn_blocking,
