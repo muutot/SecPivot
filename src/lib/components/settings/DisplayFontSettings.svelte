@@ -93,6 +93,22 @@
       />
     </div>
     <div class="setting-row">
+      <span class="settings-label">{t(lang, "settings.previewFontUnderline")}</span>
+      <Toggle
+        checked={font.underline}
+        ariaLabel={`${title}: ${t(lang, "settings.previewFontUnderline")}`}
+        onchange={(value) => change("underline", value)}
+      />
+    </div>
+    <div class="setting-row">
+      <span class="settings-label">{t(lang, "settings.previewFontStrikeout")}</span>
+      <Toggle
+        checked={font.strikeout}
+        ariaLabel={`${title}: ${t(lang, "settings.previewFontStrikeout")}`}
+        onchange={(value) => change("strikeout", value)}
+      />
+    </div>
+    <div class="setting-row">
       <span
         class:password-font={kind === "passwordFont"}
         style:font-size={kind === "standardFont" ? "var(--font-size-base)" : undefined}
