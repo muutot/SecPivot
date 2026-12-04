@@ -956,7 +956,11 @@
         </div>
         <div class="read-value" class:changed={favoriteDiff}>
           {#if favoriteDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-          <AppIcon name="star" size={12} filled={version.favorite} />
+          <AppIcon
+            name="star"
+            size={12}
+            filled={showCurrent.favorite ? entry.favorite : version.favorite}
+          />
           <span class="read-text">
             {(showCurrent.favorite ? entry.favorite : version.favorite)
               ? t(lang, "detail.favorited")
