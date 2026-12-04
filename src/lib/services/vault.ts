@@ -1,3 +1,4 @@
+import { buildSimilarPasswordFindContext, copySimilarPasswordFindResult } from "$lib/utils/similar-password-find";
 import { writable, get } from "svelte/store";
 import { copyExpiryFindIds, resolveExpiryFindAction, type ExpiryFindRange } from "$lib/utils/expiry-find";
 import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, PASSWORD_QUALITY_MODEL } from "$lib/utils/password-quality-find";
@@ -16,6 +17,8 @@ import type {
   NativeAdvancedSearchResult,
   DuplicatePasswordFindResult,
   PasswordQualityFindResult,
+  SimilarPasswordFindMode,
+  SimilarPasswordFindResult,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
   EntryListValuesResult,
@@ -191,6 +194,7 @@ interface VaultStore {
   findExpiry: (range: ExpiryFindRange, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<NativeAdvancedSearchResult>;
   findDuplicatePasswords: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<DuplicatePasswordFindResult>;
   findPasswordQuality: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<PasswordQualityFindResult>;
+  findSimilarPasswords: (mode: SimilarPasswordFindMode, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<SimilarPasswordFindResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -1363,6 +1367,32 @@ export const vault: VaultStore = {
     return { revision, model: PASSWORD_QUALITY_MODEL, rows: [...report.entryIds].map((entryId) => ({
       entryId, quality: report.qualities.get(entryId)!,
     })) };
+  },
+  async findSimilarPasswords(mode, revision, requestId, whenCurrent): Promise<SimilarPasswordFindResult> {
+    if ((mode !== "pairs" && mode !== "clusters") || !isTauriRuntime()
+      || !Number.isSafeInteger(revision) || revision < 0
+      || typeof requestId !== "string"
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
+      throw new Error("SIMILAR_PASSWORD_FIND_UNAVAILABLE");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const root = original?.root;
+    const admitted = (): boolean => currentSessionEpoch(sessionId) === epoch
+      && topologyRevision === topology && activeSessionId === sessionId
+      && get(state) === original && original?.root === root && original?.revision === revision
+      && (!whenCurrent || whenCurrent());
+    if (!original || !root || !admitted()) throw new Error("SIMILAR_PASSWORD_FIND_STALE");
+    const context = buildSimilarPasswordFindContext(root);
+    if (!context) throw new Error("SIMILAR_PASSWORD_FIND_UNAVAILABLE");
+    const result = await backendInvoke<SimilarPasswordFindResult>("find_similar_passwords", {
+      sessionId, revision, requestId, mode,
+    });
+    if (!admitted()) throw new Error("SIMILAR_PASSWORD_FIND_STALE");
+    const resultCopy = copySimilarPasswordFindResult(root, result, revision, mode, context);
+    if (!resultCopy) throw new Error("SIMILAR_PASSWORD_FIND_UNAVAILABLE");
+    return resultCopy;
   },
   async cancelAdvancedSearch(requestId): Promise<void> {
     if (isTauriRuntime()) await backendInvoke("cancel_advanced_search", { requestId });

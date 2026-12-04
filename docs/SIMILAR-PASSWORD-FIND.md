@@ -46,3 +46,25 @@ and complete command/ABA/cancel/refusal/cleanup/rollback regressions remain assi
 to the sole verifier after frozen287–307. Root performed source/Git review only,
 without product commands or formatter. Full SprEngine/platform/client/UI and
 quality-model parity remain open; no TODO is checked.
+
+## Frontend admission — development311
+
+The typed `vault.findSimilarPasswords(mode,revision,requestId,whenCurrent?)`
+service captures the active native session, epoch, topology generation, raw vault
+publication, root and revision. Optional Page ownership is checked before and
+after IPC. Only fixed modes and UUID-v4 requests are accepted. The complete
+metadata-only topology context excludes exact current TAN titles and disabled
+searching, without reading passwords or approximating expanded emptiness.
+
+`copySimilarPasswordFindResult` copies explicit metadata fields only. It rejects
+sparse/wrong-mode results, ineligible identities, duplicate pairs/centers/members,
+nonfinite/out-of-range scores, wrong native f32 ordering, invalid preorder ties,
+self edges, oversized results and inconsistent strict threshold counts. Returned
+center edges must be reciprocal with the same normalized f32 score; overlapping
+clusters remain valid. Public metadata cannot establish expanded emptiness or
+recompute complete centrality, so this gate makes neither claim.
+
+The service publishes no secret state, browser analysis, settings or database
+mutation. UI/menu remain subsequent development; frozen287–307 evidence does not
+cover311. Root completed source/Git review only, with product/formatter/actual-UI
+acceptance deferred to the sole verifier. No TODO is closed.

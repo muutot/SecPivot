@@ -15,6 +15,22 @@ export interface EntryDuplicationResult {
   state: VaultState;
 }
 
+export type SimilarPasswordFindMode = "pairs" | "clusters";
+
+export interface SimilarPasswordFindResult {
+  revision: number;
+  mode: SimilarPasswordFindMode;
+  pairs: { entryA: string; entryB: string; similarity: number }[];
+  clusters: {
+    centerId: string;
+    centrality: number;
+    members: { entryId: string; similarity: number }[];
+    above90: number;
+    above70: number;
+    above50: number;
+  }[];
+}
+
 /** Native quality scores are metadata from the explicitly identified model. */
 export interface PasswordQualityFindResult {
   revision: number;

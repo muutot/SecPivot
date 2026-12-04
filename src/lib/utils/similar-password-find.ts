@@ -1,0 +1,122 @@
+import type { SimilarPasswordFindMode, SimilarPasswordFindResult, VaultGroup } from "$lib/types/vault";
+import { buildDuplicatePasswordFindContext } from "$lib/utils/duplicate-password-find";
+import { buildGroupExpansionContext } from "$lib/utils/group-expansion";
+
+export type SimilarPasswordFindContext = {
+  root: VaultGroup;
+  positions: ReadonlyMap<string, number>;
+  eligible: ReadonlySet<string>;
+};
+
+export function buildSimilarPasswordFindContext(root: VaultGroup): SimilarPasswordFindContext | null {
+  const source = buildDuplicatePasswordFindContext(root);
+  const tree = source ? buildGroupExpansionContext(root) : null;
+  if (!source || !tree) return null;
+  const eligible = new Set<string>();
+  for (const group of tree.groups) {
+    for (const entry of group.entries) {
+      if (typeof entry.title !== "string") return null;
+      if (source.searchable.has(entry.uuid) && entry.title !== "<TAN>") eligible.add(entry.uuid);
+    }
+  }
+  return { root, positions: source.positions, eligible };
+}
+
+const scoreValid = (value: unknown): value is number => typeof value === "number"
+  && Number.isFinite(value) && value >= 0 && value < 1 && Math.fround(value) < 1;
+
+/** Copy only validated metadata; no public field can prove expanded-password emptiness. */
+export function copySimilarPasswordFindResult(
+  root: VaultGroup,
+  result: SimilarPasswordFindResult,
+  revision: number,
+  mode: SimilarPasswordFindMode,
+  context: SimilarPasswordFindContext | null = buildSimilarPasswordFindContext(root),
+): SimilarPasswordFindResult | null {
+  if (!context || context.root !== root || !result || result.revision !== revision || result.mode !== mode
+    || (mode !== "pairs" && mode !== "clusters") || !Number.isSafeInteger(revision) || revision < 0
+    || !Array.isArray(result.pairs) || !Array.isArray(result.clusters)) return null;
+  const cap = Math.min(1000, Math.max(Math.floor(context.eligible.size / 2), 20));
+  const eligible = (id: unknown): id is string => typeof id === "string" && context.eligible.has(id);
+  const copied: SimilarPasswordFindResult = { revision, mode, pairs: [], clusters: [] };
+  if (mode === "pairs") {
+    if (result.clusters.length !== 0 || result.pairs.length > cap) return null;
+    const seen = new Set<string>();
+    let previous = Infinity;
+    let previousA = -1;
+    let previousB = -1;
+    for (let index = 0; index < result.pairs.length; index += 1) {
+      if (!(index in result.pairs)) return null;
+      const row = result.pairs[index];
+      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+      const { entryA, entryB, similarity } = row;
+      if (!eligible(entryA) || !eligible(entryB) || !scoreValid(similarity)) return null;
+      const a = context.positions.get(entryA)!;
+      const b = context.positions.get(entryB)!;
+      const score = Math.fround(similarity);
+      const key = `${entryA}/${entryB}`;
+      if (a >= b || seen.has(key) || score > previous
+        || (score === previous && (a < previousA || (a === previousA && b <= previousB)))) return null;
+      seen.add(key);
+      previous = score;
+      previousA = a;
+      previousB = b;
+      copied.pairs.push({ entryA, entryB, similarity });
+    }
+    return copied;
+  }
+  if (result.pairs.length !== 0 || result.clusters.length > Math.min(cap, context.eligible.size)) return null;
+  const centers = new Map<string, Map<string, number>>();
+  let total = 0;
+  let previous = Infinity;
+  let previousCenter = -1;
+  for (let index = 0; index < result.clusters.length; index += 1) {
+    if (!(index in result.clusters)) return null;
+    const cluster = result.clusters[index];
+    if (!cluster || typeof cluster !== "object" || Array.isArray(cluster)) return null;
+    const { centerId, centrality, members, above90, above70, above50 } = cluster;
+    if (!eligible(centerId) || centers.has(centerId) || typeof centrality !== "number"
+      || !Number.isFinite(centrality) || centrality < 0 || centrality > 8_185_905
+      || !Array.isArray(members) || members.length < 1 || members.length > 1999) return null;
+    total += members.length;
+    if (total > 100_000) return null;
+    const weight = Math.fround(centrality);
+    const center = context.positions.get(centerId)!;
+    if (weight > previous || (weight === previous && center <= previousCenter)) return null;
+    previous = weight;
+    previousCenter = center;
+    const scores = new Map<string, number>();
+    const copiedMembers: SimilarPasswordFindResult["clusters"][number]["members"] = [];
+    let lastScore = Infinity;
+    let lastPosition = -1;
+    let count90 = 0;
+    let count70 = 0;
+    for (let member = 0; member < members.length; member += 1) {
+      if (!(member in members)) return null;
+      const row = members[member];
+      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+      const { entryId, similarity } = row;
+      if (!eligible(entryId) || entryId === centerId || scores.has(entryId) || !scoreValid(similarity)) return null;
+      const score = Math.fround(similarity);
+      const position = context.positions.get(entryId)!;
+      if (score <= 0.5 || score > lastScore || (score === lastScore && position <= lastPosition)) return null;
+      scores.set(entryId, score);
+      lastScore = score;
+      lastPosition = position;
+      if (score > Math.fround(0.9)) count90 += 1;
+      if (score > Math.fround(0.7)) count70 += 1;
+      copiedMembers.push({ entryId, similarity });
+    }
+    if (above90 !== count90 || above70 !== count70 || above50 !== copiedMembers.length) return null;
+    centers.set(centerId, scores);
+    copied.clusters.push({ centerId, centrality, members: copiedMembers, above90, above70, above50 });
+  }
+  // Returned centers retain their full >50% neighborhoods, so any edge between
+  // two returned centers must be present with the same native f32 score both ways.
+  for (const [center, members] of centers) {
+    for (const [other, score] of members) {
+      if (centers.has(other) && centers.get(other)!.get(center) !== score) return null;
+    }
+  }
+  return copied;
+}
