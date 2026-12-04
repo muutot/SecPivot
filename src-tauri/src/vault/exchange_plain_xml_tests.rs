@@ -1,6 +1,7 @@
 //! Synthetic in-memory exchange preparation; no OS clipboard or input target.
 use super::*;
 use keepass::db::{CustomDataItem, CustomDataValue, EntryId, Value};
+use uuid::Uuid;
 
 const ROOT: &str = "AQAAAAAAAAAAAAAAAAAAAA==";
 const ENTRY: &str = "AgAAAAAAAAAAAAAAAAAAAA==";
