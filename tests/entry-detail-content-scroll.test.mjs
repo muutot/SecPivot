@@ -85,7 +85,7 @@ function element(className) {
 }
 
 function expression(attr) {
-  const node = attr.expression ?? attr.value?.[0]?.expression;
+  const node = attr.expression ?? attr.value?.expression ?? attr.value?.[0]?.expression;
   assert.ok(
     node && Number.isInteger(node.start) && Number.isInteger(node.end),
     "Complete production attribute expression",
