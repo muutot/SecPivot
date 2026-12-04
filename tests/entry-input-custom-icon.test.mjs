@@ -380,7 +380,9 @@ test("complete batch icon refusal preserves all targets and native forwarding st
 });
 
 test("host DTO comparison preserves undefined properties and arrays across the VM boundary", () => {
-  const value = runInNewContext("({ optional: undefined, nested: { value: 'synthetic' }, rows: [undefined, null] })");
+  const value = runInNewContext(
+    "({ optional: undefined, nested: { value: 'synthetic' }, rows: [undefined, null] })",
+  );
   const copied = structuredClone(value);
   assert.notEqual(Object.getPrototypeOf(value), Object.getPrototypeOf(copied));
   assert.deepEqual(copied, {
