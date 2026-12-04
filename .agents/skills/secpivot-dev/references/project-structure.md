@@ -2114,6 +2114,10 @@ native lifetime before I/O and owns one try-acquired blocking parser permit;
 `import_1pux` is a synchronous test-only adapter into the same complete body;
 `onepux_tests.rs` verifies account/vault identity, source archives, exact binary
 binding, masking, typed-string secret getter usability and synthetic KDBX reopen.
+The mapper also preserves each source website as protected ordinal URL/Label
+fields with shared collision allocation and aggregate budgets; it does not
+interpret source matching metadata. Complete website getter/reopen/masking and
+shape/budget controls are in the same native test module.
 Compound/multi-key source values remain protected JSON. `commands/import.rs` exposes the
 bounded spawn_blocking read/prepare and stable-origin completion, covered by
 `commands/import_tests.rs`. `io.ts::importOnePux`, `vault.ts::importOnePux` and the

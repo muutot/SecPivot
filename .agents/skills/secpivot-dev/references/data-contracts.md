@@ -3246,8 +3246,15 @@ Native tags follow the existing KeePass reader's trimming; exact tags/URLs and
 all typed/history data also remain in protected source JSON. Source history
 archiving does not create native History snapshots or dynamic URL matching.
 
-Only the primary 1PUX URL is currently native; extra URL records remain in
-protected Source Item. Official 1Password autofill behavior is per website:
+The primary 1PUX URL retains its existing overview.url/first-record fallback.
+Every overview.urls record also becomes protected custom fields named
+`1Password Website N URL` and `1Password Website N Label`, in source order.
+Empty/duplicate/raw strings remain distinct and exact; labels never become
+field keys or match rules. Both values consume the existing aggregate text/field
+budget, and the shared allocator preserves collisions with source section fields.
+Source Item retains the full original records, including unknown attributes.
+Only the primary display URL participates in existing legacy behavior; these
+additional fields do not broaden automatic website matching. Official 1Password autofill behavior is per website:
 site scope (PSL plus vendor-related-site rules), exact host including port,
 or Never (ignore that field). SecPivot's existing KPRPC accuracy is entry-wide
 and blockedURLs vetoes the entry, so those fields are not interchangeable with

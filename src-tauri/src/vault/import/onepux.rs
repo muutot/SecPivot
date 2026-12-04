@@ -244,9 +244,23 @@ fn prepare_item(
     let mut names = FieldNames::new("1Password");
     custom(&mut item, &mut names, "Source Item", budget.json(source)?);
     let urls = array(overview, "urls", false)?;
-    for url in urls {
-        text(url, "label")?;
-        text(url, "url")?;
+    for (index, website) in urls.iter().enumerate() {
+        // Ordinals keep duplicate/empty labels and URLs distinct. Source labels
+        // never become field names, plugin controls, or automatic match rules.
+        let label = text(website, "label")?;
+        let url = text(website, "url")?;
+        custom(
+            &mut item,
+            &mut names,
+            &format!("Website {} URL", index + 1),
+            budget.text(url, true)?,
+        );
+        custom(
+            &mut item,
+            &mut names,
+            &format!("Website {} Label", index + 1),
+            budget.text(label, true)?,
+        );
     }
     let mut url = text(overview, "url")?;
     if let Some(first) = urls.first().filter(|_| url.is_empty()) {

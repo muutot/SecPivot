@@ -490,6 +490,121 @@ fn compound_and_multi_key_values_are_not_flattened_or_lost() {
 }
 
 #[test]
+fn website_records_remain_individually_usable_protected_and_ordered_after_reopen() {
+    let websites = json!([
+        {"label":"duplicate", "url":"https://synthetic-first.example", "futureMode":"unknown"},
+        {"label":"duplicate", "url":"https://synthetic-second.example"},
+        {"label":"", "url":""},
+        {"label":" raw label \t", "url":" raw synthetic website \t"},
+        {"label":"SecPivot.WebsiteRules", "url":"literal {PASSWORD}"},
+        {"label":"duplicate", "url":"https://synthetic-second.example"}
+    ]);
+    for primary in ["", "https://synthetic-primary.example"] {
+        let mut data = data();
+        data["accounts"][0]["vaults"]
+            .as_array_mut()
+            .unwrap()
+            .truncate(1);
+        let source = &mut data["accounts"][0]["vaults"][0]["items"][0];
+        source["overview"]["url"] = json!(primary);
+        source["overview"]["urls"] = websites.clone();
+        source["overview"]["tags"] = json!(["safe"]);
+        source["details"]["sections"] = json!([{
+            "title":"Website 1", "fields":[{
+                "title":"URL", "value":{"string":"synthetic section collision"}
+            }]
+        }]);
+        let (_dir, mut session, path) = session();
+        let plan = prepare_1pux_import(&fixture(&data)).unwrap();
+        assert_eq!(plan.counts().items, 1);
+        let state = session.import_1pux(plan, ROOT_GROUP_UUID).unwrap();
+        let wire = serde_json::to_string(&state).unwrap();
+        for hidden in [
+            "synthetic-second.example",
+            "raw synthetic website",
+            "literal {PASSWORD}",
+            "synthetic section collision",
+        ] {
+            assert!(!wire.contains(hidden));
+        }
+        session.save().unwrap();
+        session.close();
+        session.open(&path, "synthetic-master", None).unwrap();
+        let id = {
+            let db = session.require_db().unwrap();
+            let entry = db
+                .iter_all_entries()
+                .find(|entry| entry.get("Title") == Some("Synthetic Login"))
+                .unwrap();
+            assert_eq!(
+                entry.get("URL"),
+                Some(if primary.is_empty() {
+                    "https://synthetic-first.example"
+                } else {
+                    primary
+                })
+            );
+            assert!(!entry.fields.contains_key("SecPivot.WebsiteRules"));
+            let archived: Json =
+                serde_json::from_str(entry.get("1Password Source Item").unwrap()).unwrap();
+            assert_eq!(archived["overview"]["urls"], websites);
+            for (index, website) in websites.as_array().unwrap().iter().enumerate() {
+                for suffix in ["URL", "Label"] {
+                    let key = format!("1Password Website {} {suffix}", index + 1);
+                    let source_key = if suffix == "URL" { "url" } else { "label" };
+                    assert!(entry.fields[&key].is_protected());
+                    assert_eq!(entry.get(&key), website[source_key].as_str());
+                }
+            }
+            assert!(entry.fields["1Password Website 1 URL (2)"].is_protected());
+            assert_eq!(
+                entry.get("1Password Website 1 URL (2)"),
+                Some("synthetic section collision")
+            );
+            entry.id().uuid().to_string()
+        };
+        for (index, website) in websites.as_array().unwrap().iter().enumerate() {
+            let key = format!("1Password Website {} URL", index + 1);
+            assert_eq!(
+                session.get_custom_field_value(&id, &key).unwrap().as_deref(),
+                website["url"].as_str()
+            );
+        }
+        assert!(session.get_entry_website_rules(&id).unwrap().is_none());
+        session.close();
+    }
+}
+
+#[test]
+fn website_record_shape_and_aggregate_field_budget_refuse_before_publication() {
+    let original = data();
+    for key in ["label", "url"] {
+        for value in [json!(false), json!(7), json!({}), json!([])] {
+            let mut data = original.clone();
+            data["accounts"][0]["vaults"][0]["items"][0]["overview"]["urls"][0][key] =
+                value;
+            assert_eq!(
+                prepare_1pux_import(&fixture(&data)).err().as_deref(),
+                Some(INVALID)
+            );
+        }
+    }
+    let archive = parse_1pux_archive(&fixture(&original)).unwrap();
+    let mut budget = Budget {
+        fields: 65_536 - 4,
+        ..Default::default()
+    };
+    let mut used = HashSet::new();
+    let mut counts = OnePuxCounts::default();
+    assert_eq!(
+        prepare_item(&item(), &archive, &mut used, &mut budget, &mut counts)
+            .err()
+            .as_deref(),
+        Some(LIMIT)
+    );
+}
+
+#[test]
 fn snapshot_refusal_restores_real_reload_candidate_and_success_invalidates_it() {
     use crate::vault::file_reload::{check_file, reload_file, ReloadStatus, STALE};
 
