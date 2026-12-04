@@ -67,7 +67,7 @@
   import { ENTRY_METADATA_FIND_ACTIONS, buildEntryMetadataFindContext, resolveEntryMetadataFindAction, type EntryMetadataReport, type EntryMetadataFindKind } from "$lib/utils/entry-metadata-find";
   import { buildPasswordQualityFindContext, copyPasswordQualityFindReport, type PasswordQualityReport } from "$lib/utils/password-quality-find";
   import { buildSimilarPasswordFindContext, copySimilarPasswordFindReport, buildSimilarPasswordDisplayRows, type SimilarPasswordReport } from "$lib/utils/similar-password-find";
-  import { buildSimilarPasswordOccurrenceContext, similarPasswordRangeIds, type SimilarPasswordOccurrenceContext } from "$lib/utils/similar-password-find";
+  import { buildSimilarPasswordOccurrenceContext, similarPasswordRangeIds, similarPasswordGroupIds, type SimilarPasswordOccurrenceContext } from "$lib/utils/similar-password-find";
   import type { SimilarPasswordFindMode } from "$lib/types/vault";
   import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
   import { formatLocalDateTime } from "$lib/utils/date";
@@ -394,6 +394,7 @@
   type EntryGroupedActionTarget = EntryPreviousParentTarget & {
     selectionCurrent: () => boolean;
     duplicateGroup?: (() => readonly string[] | null) | null;
+    similarGroup?: (() => readonly string[] | null) | null;
   };
   type EntryReorderTarget = EntryPreviousParentTarget & {
     databaseOrder: boolean;
@@ -1696,6 +1697,7 @@
     return sections;
   });
   function openColumnMenu(e: MouseEvent, point?: ContextMenuPoint): void {
+    entryMenuOccurrenceGeneration += 1;
     e.preventDefault();
     entryMenu = null;
     blankMenu = null;
@@ -1709,6 +1711,7 @@
   // can never be visible at once.
   $effect(() => {
     if ($activeContextMenu !== "page") {
+      if (entryMenu) entryMenuOccurrenceGeneration += 1;
       entryMenu = null;
       blankMenu = null;
       toolbarMenu = null;
@@ -4996,6 +4999,7 @@
     }
   }
 
+  let entryMenuOccurrenceGeneration = 0;
   let entryMenu = $state<{
     x: number;
     y: number;
@@ -5008,6 +5012,7 @@
     sourceCurrent: () => boolean;
     selectionCurrent: () => boolean;
     duplicateGroup: (() => readonly string[] | null) | null;
+    similarGroup: (() => readonly string[] | null) | null;
     databaseOrder: boolean;
     sortCol: string;
     sortDir: "asc" | "desc";
@@ -5021,7 +5026,7 @@
     expiryTarget: ExpiryFindTarget | null;
   } | null>(null);
 
-  function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint): void {
+  function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint, occurrenceId?: string): void {
     event.preventDefault();
     event.stopPropagation();
     const view = sessionView.capture();
@@ -5029,6 +5034,7 @@
     blankMenu = null;
     toolbarMenu = null;
     columnMenu = null;
+    const occurrenceGeneration = ++entryMenuOccurrenceGeneration;
     // Right-click updates the selection (so menu actions target this entry)
     // but must not force the detail panel open.
     if (selection.selectedEntry !== entry) layout.suppressNextAutoOpen();
@@ -5044,6 +5050,12 @@
     const report = entryReportViewCurrent && reportOwner?.report.kind === "duplicates"
       ? reportOwner.report : null;
     const groupIds = report ? duplicatePasswordGroupIds(report, primaryUuid) : null;
+    const similarReport = entryReportViewCurrent && reportOwner
+      && (reportOwner.report.kind === "similarPairs" || reportOwner.report.kind === "similarClusters")
+      ? reportOwner.report : null;
+    const occurrences = similarPasswordOccurrences;
+    const similarIds = similarReport && occurrences && occurrenceId
+      ? similarPasswordGroupIds(occurrences, occurrenceId, primaryUuid) : null;
     entryMenu = {
       x: point?.x ?? event.clientX,
       y: point?.y ?? event.clientY,
@@ -5063,6 +5075,13 @@
           && entryReportViewCurrent && expirySourceCurrent(reportOwner)
           && !reportOwner.status?.pending && !reportOwner.status?.error
           ? [...groupIds] : null : null,
+      similarGroup: reportOwner && similarReport && occurrences && similarIds ? () =>
+        occurrenceGeneration === entryMenuOccurrenceGeneration
+          && entryReportView === reportOwner && reportOwner.report === similarReport
+          && similarPasswordOccurrences === occurrences && occurrences.rows === displayRows
+          && entryReportViewCurrent && expirySourceCurrent(reportOwner)
+          && !reportOwner.status?.pending && !reportOwner.status?.error
+          ? [...similarIds] : null : null,
       databaseOrder: databaseOrder && !entryReportView,
       sortCol,
       sortDir,
@@ -5071,6 +5090,7 @@
   }
 
   function openBlankMenu(event: MouseEvent, point?: ContextMenuPoint): void {
+    entryMenuOccurrenceGeneration += 1;
     event.preventDefault();
     entryMenu = null;
     toolbarMenu = null;
@@ -5080,6 +5100,7 @@
   }
 
   function toggleToolbarMenu(event: MouseEvent): void {
+    entryMenuOccurrenceGeneration += 1;
     event.stopPropagation();
     if (toolbarMenu) {
       toolbarMenu = null;
@@ -5144,6 +5165,22 @@
     return entries;
   }
 
+  function entrySimilarGroupPlan(target: EntryGroupedActionTarget | null, entry: VaultEntry): VaultEntry[] | null {
+    if (!target?.similarGroup || !entryGroupedSourceCurrent(target, entry)) return null;
+    const ids = target.similarGroup();
+    if (!ids || ids.length < 2 || ids.length > 2000 || !ids.includes(entry.uuid)) return null;
+    const visible = new Map(sortedEntries.map((row) => [row.entry.uuid, row.entry]));
+    const seen = new Set<string>();
+    const entries: VaultEntry[] = [];
+    for (const id of ids) {
+      const member = visible.get(id);
+      if (!member || seen.has(id)) return null;
+      seen.add(id);
+      entries.push(member);
+    }
+    return entries;
+  }
+
   function entryMenuItems(entry: VaultEntry): ContextMenuItem[] {
     return buildEntryMenuItems({
       entry,
@@ -5153,6 +5190,7 @@
       canQuickEdit: canMutateEntryTags() && !!entryMenu && entryTagTargetCurrent(entryMenu),
       canCopyValues: entryGroupedSourceCurrent(entryMenu, entry),
       duplicatePasswordGroupCount: entryDuplicateGroupPlan(entryMenu, entry)?.length ?? 0,
+      similarPasswordGroupCount: entrySimilarGroupPlan(entryMenu, entry)?.length ?? 0,
       canTcato: isTauriRuntime() && !isMobile() && entryGroupedSourceCurrent(entryMenu, entry),
       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
       canMovePreviousParent:
@@ -5266,6 +5304,22 @@
     reorderTarget?: EntryReorderTarget,
     groupedTarget?: EntryGroupedActionTarget,
   ): void {
+    if (id === "select-similar-password-group") {
+      if (!groupedTarget || isCommandSurfaceOpen()) return;
+      const entries = entrySimilarGroupPlan(groupedTarget, entry);
+      if (!entries) return;
+      const leaves = buildEntryMenuItems({ entry, selectedCount: groupedTarget.uuids.length,
+        isDesktop: isTauriRuntime(), locale: settings.general.language,
+        similarPasswordGroupCount: entries.length })
+        .filter((item) => item.id === id);
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      selection.selectedUuids = new Set(entries.map((member) => member.uuid));
+      selection.selectedEntry = entry;
+      selection.selectionAnchor = null;
+      selection.selectionVersion += 1;
+      similarSelectionAnchor = null;
+      return;
+    }
     if (id === "select-duplicate-password-group") {
       if (!groupedTarget || isCommandSurfaceOpen()) return;
       const entries = entryDuplicateGroupPlan(groupedTarget, entry);
@@ -7078,6 +7132,7 @@
     y={entryMenu.y}
     items={entryMenuItems(entryMenu.entry)}
     onclose={() => {
+      entryMenuOccurrenceGeneration += 1;
       entryMenu = null;
       closeContextMenu("page");
     }}
