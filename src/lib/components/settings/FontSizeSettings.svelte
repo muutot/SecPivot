@@ -39,7 +39,7 @@
   let disposed = false;
 
   $effect(() => {
-    draft = sizeUnit === "pt" ? String(size) : "";
+    draft = sizeUnit === "pt" && isValidFontSize(size, "pt", maxPixels) ? String(size) : "";
     touched = false;
   });
 

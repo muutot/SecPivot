@@ -199,3 +199,43 @@ test("hidden unit handlers and disposed size controls reject stale callbacks", (
   assert.equal(f.api.read().draft, "9.125");
   assert.deepEqual(f.writes, []);
 });
+
+test("pixel-cap changes retire point drafts with identical saved size and unit", (ctx) => {
+  for (const size of [0, 8.3]) {
+    const f = fixture(ctx, { size, sizeUnit: "pt", maxPixels: 32 });
+    f.api.input(input("9.125"));
+    client.flush();
+    f.api.props({ size, sizeUnit: "pt", maxPixels: 20 });
+    client.flush();
+    assert.equal(f.api.read().draft, String(size));
+    assert.equal(f.api.read().touched, false);
+    assert.equal(f.api.read().valid, true);
+    assert.equal(f.api.read().invalid, false);
+    f.api.input(input("12.125"));
+    client.flush();
+    f.api.props({ size, sizeUnit: "pt", maxPixels: 32 });
+    client.flush();
+    assert.equal(f.api.read().draft, String(size));
+    assert.equal(f.api.read().touched, false);
+    assert.deepEqual(f.writes, []);
+  }
+
+  const f = fixture(ctx, { size: 16.125, sizeUnit: "pt", maxPixels: 32 });
+  f.api.input(input("12.125"));
+  client.flush();
+  f.api.props({ size: 16.125, sizeUnit: "pt", maxPixels: 20 });
+  client.flush();
+  assert.equal(f.api.read().draft, "");
+  assert.equal(f.api.read().touched, false);
+  assert.equal(f.api.read().valid, false);
+  assert.equal(f.api.read().invalid, false);
+  f.api.apply();
+  assert.deepEqual(f.writes, []);
+  f.api.props({ size: 16.125, sizeUnit: "pt", maxPixels: 32 });
+  client.flush();
+  assert.equal(f.api.read().draft, "16.125");
+  assert.equal(f.api.read().touched, false);
+  assert.equal(f.api.read().valid, true);
+  assert.equal(f.api.read().invalid, false);
+  assert.deepEqual(f.writes, []);
+});

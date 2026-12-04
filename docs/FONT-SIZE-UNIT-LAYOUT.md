@@ -19,7 +19,11 @@ drafts show the existing warning note and control ring without saving.
 Unit selection converts the saved size through `convertFontSizeUnit` and
 publishes one pair, discarding unapplied point text. Zero remains zero;
 px-to-pt uses 3/4 and pt-to-px uses nearest integer with the appropriate pixel
-cap. Size/unit source changes replace the point draft and clear its warning.
+cap. Size/unit/pixel-cap source changes replace the point draft and clear its
+warning. A cap change restores the same saved point value only when it remains
+valid at that cap; otherwise the field becomes an untouched empty draft. This
+dependency also handles equal saved size/unit values and retains arbitrary
+legal decimals rather than rounding them to quarters.
 Unrelated family, bold and italic changes retain it. Unit-specific callbacks
 refuse after the corresponding input becomes hidden, and the destruction
 callback retires every handler on unmount.
@@ -38,17 +42,20 @@ label; unit/size accessible names preserve each font's contextual title prefix.
 Invalid feedback uses role=status. Full-width point input avoids a fixed narrow
 column. No CSS, inline style, token, color or settings-shell rule is introduced.
 
-Six prepared complete-production-script groups cover all original pixel options,
+Seven prepared complete-production-script groups cover all original pixel options,
 saved-value conversion, arbitrary decimal/zero Apply, invalid/range recovery,
-source updates versus unrelated fields and hidden/disposed callbacks. Props,
-language and unique ID are the only binding seams; handlers, effects, destruction
-and validation calls remain complete and import Root's actual size helper.
+source updates versus unrelated fields, hidden/disposed callbacks and equal
+size/unit cap-change retirement and recovery. The original six bodies remain
+unchanged. Props, language and unique ID are the only binding seams; handlers,
+effects, destruction and validation calls remain complete and import Root's
+actual size helper.
 These fixtures are preparation rather than rendered component acceptance.
 
 The sole verifier should include all three font kinds, both attachment settings
 entries, px/pt/zero/non-quarter decimals and both range caps in the later batch.
 Actual scenes should cover name-draft retention across size/unit changes,
 point-draft retention across family/weight changes, Reset/kind/close retirement,
+same-size/unit cap changes and invalid-at-new-cap recovery,
 keyboard focus, English/Chinese, dark/light/custom, 320px and short windows.
 Native number-input stepping must still allow arbitrary legal decimals on Apply.
 
@@ -59,3 +66,8 @@ and actual UI remain with the sole verifier's later combined batch. This feature
 is outside the earlier local-font-family freeze. Root owns types, helpers, Rust,
 rendering, locales, shared references and TODO; no full font/editor parity is
 claimed.
+
+The cap-dependency correction starts at source
+`788cbd2a8cd11fbe091f341536bb15f7adee4c02` and changes only the draft effect,
+adds one complete-script group and updates this document. Shared reference
+currency for the cap-owned draft remains with Root's integration commit.
