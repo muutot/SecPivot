@@ -1446,3 +1446,7 @@ drags crossing into a report; resize, sort exit and context-menu paths remain.
 Both component style blocks, readable width floors and horizontal scroller
 are unchanged. Actual narrow/theme/product acceptance is delegated; see
 docs/ENTRY-REPORT-METRIC-LAYOUT.md.
+Owner or displayed-column-order changes also retire current drag/resize through
+an untracked cleanup effect. Detached callbacks remain retired across owner/
+order ABA, and resize releases capture/restores the grid. Width changes alone
+do not trigger this effect; see docs/ENTRY-REPORT-COLUMN-GESTURE-RETIREMENT.md.

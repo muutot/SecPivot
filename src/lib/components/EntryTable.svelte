@@ -542,6 +542,17 @@
    *  for the rest of the process. */
   let endColumnGesture: (() => void) | null = null;
 
+  $effect(() => {
+    void columnLayoutOwner;
+    void columnOrder;
+    untrack(() => {
+      endColumnGesture?.();
+      endColumnGesture = null;
+      colDrag = null;
+      colDropIndex = null;
+    });
+  });
+
   onDestroy(() => {
     focusGeneration += 1;
     endColumnGesture?.();
@@ -568,9 +579,10 @@
     const commitResize = oncolumnresize;
     const saveResize = onsavelayout;
     const colIndex = visibleCols.findIndex((column) => column.id === colId);
+    let retired = false;
     document.body.classList.add("resizing-column");
     const onMove = (moveEvent: PointerEvent): void => {
-      if (moveEvent.pointerId !== event.pointerId) return;
+      if (retired || moveEvent.pointerId !== event.pointerId) return;
       const width = Math.min(
         COL_WIDTH_MAX,
         Math.max(COL_WIDTH_MIN, startWidth + (moveEvent.clientX - startX)),
@@ -585,6 +597,9 @@
       }
     };
     const detach = (): void => {
+      retired = true;
+      if (target.hasPointerCapture(event.pointerId))
+        target.releasePointerCapture(event.pointerId);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
@@ -593,7 +608,7 @@
       if (endColumnGesture === detach) endColumnGesture = null;
     };
     const onUp = (upEvent: PointerEvent): void => {
-      if (upEvent.pointerId !== event.pointerId) return;
+      if (retired || upEvent.pointerId !== event.pointerId) return;
       if (target.hasPointerCapture(upEvent.pointerId)) {
         target.releasePointerCapture(upEvent.pointerId);
       }
@@ -611,7 +626,7 @@
       if (commitResize(colId, finalWidth) !== false) saveResize();
     };
     const onCancel = (cancelEvent: PointerEvent): void => {
-      if (cancelEvent.pointerId !== event.pointerId) return;
+      if (retired || cancelEvent.pointerId !== event.pointerId) return;
       if (target.hasPointerCapture(cancelEvent.pointerId))
         target.releasePointerCapture(cancelEvent.pointerId);
       detach();
@@ -629,7 +644,9 @@
     const startX = event.clientX;
     const startY = event.clientY;
     let active = false;
+    let retired = false;
     const onMove = (moveEvent: PointerEvent): void => {
+      if (retired) return;
       if (columnLayoutOwner !== layoutOwner) {
         detach();
         colDrag = null;
@@ -645,6 +662,7 @@
       if (active) colDropIndex = computeColumnDropIndex(moveEvent.clientX);
     };
     const detach = (): void => {
+      retired = true;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -652,6 +670,7 @@
       if (endColumnGesture === detach) endColumnGesture = null;
     };
     const onUp = (): void => {
+      if (retired) return;
       detach();
       if (active && columnLayoutOwner === layoutOwner) {
         oncolumnreorder(colId, colDropIndex ?? fromIndex);
