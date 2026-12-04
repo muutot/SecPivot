@@ -2,7 +2,7 @@
 use super::{
     LinkedFieldSet, LinkedFieldTarget, FIELD_KPRPC_CONFIG, FIELD_RPC_OWNED_FIELDS, RESERVED_FIELDS,
 };
-use crate::crypto::primitives::sha256_bytes;
+use crate::crypto::sha256_bytes;
 use keepass::db::{EntryMut, EntryRef, Value};
 use serde::{Deserialize, Serialize};
 #[cfg(desktop)]
