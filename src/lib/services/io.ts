@@ -521,6 +521,54 @@ export async function importKeePassXml(
   }
 }
 
+/** Complete native 1PIF import: only selection identity and masked state cross IPC. */
+export async function importOnePif(
+  host: IoHost,
+  view: SessionViewToken,
+  baseGroupUuid: string | null,
+): Promise<void> {
+  if (!host.sessionView.isCurrent(view)) return;
+  if (!isTauriRuntime()) {
+    host.notify(
+      t(lang(), "browser.unsupported", { feature: t(lang(), "page.filter1pif") }),
+      "error",
+    );
+    return;
+  }
+  const activity = beginImport(host, view);
+  try {
+    const picked = isAndroid()
+      ? await openDocument(["text/plain", "application/octet-stream"])
+      : await open({
+          multiple: false,
+          filters: [{ name: t(lang(), "page.filter1pif"), extensions: ["1pif"] }],
+        });
+    if (!activity.current() || !picked) return;
+    const selection =
+      typeof picked === "string"
+        ? { uri: picked, name: null }
+        : Array.isArray(picked)
+          ? null
+          : picked;
+    if (!selection?.uri) return;
+    if (!(await activity.show("processing"))) return;
+    const counts = await vault.callInSession(view.sessionId, () =>
+      vault.importOnePif(
+        selection.uri,
+        selection.name ?? null,
+        baseGroupUuid,
+        activity.nativeProgress,
+      ),
+    );
+    if (!activity.current()) return;
+    host.notify(counts.items === 0 ? t(lang(), "page.no1pEntries") : t(lang(), "io.imported", { n: counts.items }));
+  } catch {
+    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
+  } finally {
+    activity.finish();
+  }
+}
+
 /** Native ZIP import: the renderer handles a selection and masked result only. */
 export async function importOnePux(
   host: IoHost,

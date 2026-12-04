@@ -84,6 +84,15 @@ export interface BitwardenImportResult {
   counts: BitwardenCounts;
 }
 
+export interface OnePifCounts {
+  items: number;
+}
+
+export interface OnePifImportResult {
+  state: VaultState;
+  counts: OnePifCounts;
+}
+
 export interface KeePassXmlCounts {
   groups: number;
   items: number;

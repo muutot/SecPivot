@@ -1,3 +1,5 @@
+Native 1PIF adds vault/import/onepassword_native.rs and commands/import_onepassword.rs, public OnePifCounts/OnePifImportResult, vault.importOnePif and io.importOnePif. Page handleImportOnePassword dispatches the captured selection directly through this native path; markup/CSS and existing import status primitives remain. Native 1PIF file import now sends only {sessionId,path,fileName,targetGroupUuid,progress?} to import_1pif_file and returns {state,counts:{items}}. A single bounded native reader/parser captures target/native lifetime before I/O and resolves the originating session at completion; parked origins are updated, closed/reopened/replaced ones reject old plans. The existing complete parser feeds owned native inputs with preserved protection/raw source fields, then the atomic entry publisher inserts flat into the captured group without group IPC or automatic save. Zeroizing read bytes, original row Drop and native plan Drop own local text cleanup. UTF-8/8MiB/8192records/262144tokens/depth<64 plus4096fields per item/65536aggregate/64MiB mapped text bound admission. Legacy parse_1pif remains a compatibility command. See docs/ONEPIF-NATIVE-IMPORT.md; prepared complete fixtures await the later sole-verifier composition.
+
 vault/import/onepux.rs passes full source array positions into prepare_item and records protected per-website Source/Metadata using the existing allocator and JSON budget. onepux_tests.rs retains all original groups with one private-call argument adaptation and adds three identity/protection/KDBX/boundary groups. No command/UI/schema ownership changes. See docs/ONEPUX-WEBSITE-METADATA.md; Root source/Git only, sole verifier later 1PIF/metafile/1PUX composition.
 
 vault/custom_icons.rs adds custom_icon_metafiles.rs admission and Windows-only custom_icon_metafile_native.rs memory raster ownership. custom_icon_metafile_tests.rs prepares six portable/two Windows groups; commands/custom_icons.rs/lib.rs register custom_icon_metafile_supported, and io.ts adds strict native-gated picker filters with three complete IO groups. Existing raster/native transaction bodies remain. See docs/CUSTOM-ICON-METAFILES.md; Root develops/source-reviews only and the sole verifier accepts a later 1PIF/icon composition. The later EMF extension admits cubic 32/16-bit point records and rounded rectangles with conservative weighted joint limits; three portable and one Windows groups are prepared while every prior body stays intact. See docs/CUSTOM-ICON-EMF-CURVES.md; it joins the same later composed gate.
@@ -2188,8 +2190,11 @@ persistence and durable completion retain their existing lock-free handoff.
 `vault/import.rs` defines shared import DTOs and the Bitwarden parser;
 `vault/import/onepassword.rs` parses real standard/Windows JSON-line 1PIF.
 `onepassword_tests.rs` covers true schema, strict failures, concealment and
-serde → batch EntryInput → KDBX save/reopen. The frontend `io-import.test.mjs`
-exercises the real bulk IPC mapping with a fake backend boundary. 1PIF folders
+serde → batch EntryInput → KDBX save/reopen. `onepassword_native.rs` now moves
+those mapped values into a native-only plan; `commands/import_onepassword.rs`
+owns the bounded file worker and originating lifetime. The frontend
+`io-onepif.test.mjs` covers the native menu/picker/feedback path; the shared
+`io-import.test.mjs` retains generic bulk IPC mapping coverage. 1PIF folders
 and binary attachments are refused rather than silently dropped; unmapped secure
 contents/history are preserved as protected JSON fields. Native client export
 verification remains missing. `vault/import/onepux_archive.rs` provides a

@@ -160,6 +160,7 @@ const mutations = () =>
       "import_bitwarden_file",
       "import_keepass_xml_file",
       "import_1pux_file",
+      "import_1pif_file",
     ].includes(call.command),
   );
 async function until(predicate) {
@@ -339,6 +340,7 @@ test("late native rejection has generic current feedback and suppresses stale fe
     ["importBitwarden", "import_bitwarden_file"],
     ["importKeePassXml", "import_keepass_xml_file"],
     ["importOnePux", "import_1pux_file"],
+    ["importOnePif", "import_1pif_file"],
   ]) {
     for (const action of ["current", "switch", "supersede", "replace"]) {
       const f = fixture();

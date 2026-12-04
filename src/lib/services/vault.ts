@@ -64,6 +64,8 @@ import type {
   DatabaseMaintenanceResult,
   ImportEntryInput,
   OnePuxImportResult,
+  OnePifImportResult,
+  OnePifCounts,
   OnePuxCounts,
   KeePassXmlCounts,
   KeePassXmlImportResult,
@@ -335,6 +337,12 @@ interface VaultStore {
     uriSettings: BitwardenUriSettings,
     onProgress?: (phase: NativeImportStatusPhase) => void,
   ) => Promise<BitwardenCounts>;
+  importOnePif: (
+    path: string,
+    fileName: string | null,
+    targetGroupUuid: string | null,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
+  ) => Promise<OnePifCounts>;
   importOnePux: (
     path: string,
     fileName: string | null,
@@ -2301,6 +2309,50 @@ export const vault: VaultStore = {
     try {
       const result = await invokeSession<KeePassXmlImportResult>(
         "import_keepass_xml_file",
+        {
+          path,
+          fileName,
+          targetGroupUuid,
+          ...(progress.channel ? { progress: progress.channel } : {}),
+        },
+        sessionId,
+      );
+      commitSessionStateAtEpoch(sessionId, epoch, result.state);
+      return result.counts;
+    } finally {
+      progress.close();
+    }
+  },
+
+  async importOnePif(
+    path: string,
+    fileName: string | null,
+    targetGroupUuid: string | null,
+    onProgress?: (phase: NativeImportStatusPhase) => void,
+  ): Promise<OnePifCounts> {
+    if (!isTauriRuntime()) {
+      throw new Error(
+        t(lang(), "browser.unsupported", { feature: t(lang(), "browser.feat1pImport") }),
+      );
+    }
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const source = get(state);
+    const topology = topologyRevision;
+    const revision = source?.revision;
+    const progress = openNativeImportProgress(
+      onProgress,
+      () =>
+        source !== null &&
+        get(state) === source &&
+        source.revision === revision &&
+        activeSessionId === sessionId &&
+        topologyRevision === topology &&
+        currentSessionEpoch(sessionId) === epoch,
+    );
+    try {
+      const result = await invokeSession<OnePifImportResult>(
+        "import_1pif_file",
         {
           path,
           fileName,

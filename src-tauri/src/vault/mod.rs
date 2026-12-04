@@ -360,7 +360,7 @@ pub use self::import::{
     parse_1pif, parse_1pux_archive, parse_bitwarden_json, prepare_1pux_import,
     prepare_bitwarden_import, prepare_keepass_xml_import, BitwardenCounts, BitwardenImport,
     ImportCustomField, ImportRow, KeePassXmlCounts, KeePassXmlImport, OnePuxArchive, OnePuxCounts,
-    OnePuxImport,
+    OnePuxImport, prepare_1pif_import, OnePifCounts, OnePifImport,
 };
 pub use self::sessions::VaultSessions;
 pub use self::temp_attachments::{sweep_stale_temp_attachments, AttachmentTempStore};

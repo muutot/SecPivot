@@ -26,7 +26,9 @@ The existing 8 MiB input cap and duplicate-key refusal apply before creating
 the archive. The extra raw-record strings total no more than the admitted input
 bytes because each accepted line is copied once. Existing row/field drop guards
 clear owned values. The legacy 1PIF row IPC still carries values in memory to
-the bulk mapper; this change does not claim native-only transport or complete
+the bulk mapper at this development source. The later menu migration in
+`docs/ONEPIF-NATIVE-IMPORT.md` uses native file transport; the compatibility
+parser command remains. This raw-archive unit does not claim complete
 framework/process memory erasure. Vault snapshots mask the protected archive,
 and explicit field access uses the existing secret-value command.
 

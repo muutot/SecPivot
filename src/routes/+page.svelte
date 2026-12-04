@@ -182,9 +182,9 @@
     downloadTextFile,
     importTextFile as runImportTextFile,
     importOnePux as runImportOnePux,
+    importOnePif as runImportOnePif,
     importKeePassXml as runImportKeePassXml,
     importBitwarden as runImportBitwarden,
-    importRowsToEntries,
     toCsvExportRows,
     toXmlExportRows,
     xmlToImportEntries,
@@ -206,7 +206,6 @@
     CustomIconCatalog,
     EntryFlags,
     EntryAutoTypeConfig,
-    ImportRow,
     AutoTypePickRequest,
     SelectedAutoTypeRequest,
     VaultEntry,
@@ -3024,21 +3023,7 @@
     if (!currentVault || busy) return;
     const view = sessionView.capture();
     if (!view) return;
-    const baseGroupUuid = selectedGroup;
-    if (!isTauriRuntime()) {
-      flash(
-        t(settings.general.language, "browser.unsupported", {
-          feature: t(settings.general.language, "browser.feat1pImport"),
-        }),
-        "error",
-      );
-      return;
-    }
-    await runImportTextFile(ioHost, view, baseGroupUuid, {
-      filters: [{ name: t(settings.general.language, "page.filter1pif"), extensions: ["1pif"] }],
-      parse: async (text) => importRowsToEntries(await invoke<ImportRow[]>("parse_1pif", { text })),
-      emptyMessage: t(settings.general.language, "page.no1pEntries"),
-    });
+    await runImportOnePif(ioHost, view, selectedGroup);
   }
 
   async function handleImportOnePux(): Promise<void> {

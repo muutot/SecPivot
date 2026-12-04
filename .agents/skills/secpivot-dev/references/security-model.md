@@ -1,3 +1,5 @@
+Native 1PIF file import now sends only {sessionId,path,fileName,targetGroupUuid,progress?} to import_1pif_file and returns {state,counts:{items}}. A single bounded native reader/parser captures target/native lifetime before I/O and resolves the originating session at completion; parked origins are updated, closed/reopened/replaced ones reject old plans. The existing complete parser feeds owned native inputs with preserved protection/raw source fields, then the atomic entry publisher inserts flat into the captured group without group IPC or automatic save. Zeroizing read bytes, original row Drop and native plan Drop own local text cleanup. UTF-8/8MiB/8192records/262144tokens/depth<64 plus4096fields per item/65536aggregate/64MiB mapped text bound admission. Legacy parse_1pif remains a compatibility command. See docs/ONEPIF-NATIVE-IMPORT.md; prepared complete fixtures await the later sole-verifier composition.
+
 1PUX per-website Source/Metadata values are protected KeePass strings, use masked snapshots/explicit protected-field retrieval and existing Zeroizing JSON serialization. Full archive positions distinguish equal source UUIDs in different account/vault/item scopes; unknown behavior remains JSON data and never becomes native WebsiteRuleSet or plugin controls. The128-occurrence/aggregate budget gates refuse complete preparation before candidate publication; source history remains an honest protected archive. See docs/ONEPUX-WEBSITE-METADATA.md; execution is pending on the sole verifier.
 
 Classic metafile icons have a complete bounded allowlist preflight before any Windows GDI/GDI+ call; text/fonts, comments/EMF+, escapes, external profiles, embedded images, unknown records and unrestricted fallback refuse. Private native handles and aligned ARGB/RGBA buffers live inside one decode with RAII, external codecs suppressed, no HDC/file/stream/input/credential access and synchronous flush before scan reads. Limits constrain input/owned buffers/record work, not whole-process heap or CPU time. Existing outside-session-lock image jobs and single candidate publication remain. See docs/CUSTOM-ICON-METAFILES.md; actual native/render/KDBX evidence is pending. The later EMF extension admits cubic 32/16-bit point records and rounded rectangles with conservative weighted joint limits; three portable and one Windows groups are prepared while every prior body stays intact. See docs/CUSTOM-ICON-EMF-CURVES.md; it joins the same later composed gate.
@@ -2212,8 +2214,11 @@ public UserName snapshot. Unmapped secure fields/password history use protected
 JSON fields; duplicates/reserved names cannot overwrite or drop their values.
 Binary attachments and folder hierarchy are rejected until supported. Parser
 errors disclose line numbers only, never the record, and incoming command text
-is zeroized after parsing. Imported secrets cross IPC only for the explicit
-import flow; this does not prove JavaScript heap zeroization or native exports.
+is zeroized after parsing in the compatibility command. The current 1PIF menu
+uses a native file worker and owned plan, so parsed rows/source records do not
+return through IPC; only masked state/counts/generic progress do. The legacy
+parser command still returns rows to explicit callers. This does not prove
+JavaScript heap zeroization, whole-process erasure or real native exports.
 
 Bitwarden's plaintext import rejects account/password-encrypted exports before
 mapping items. Encryption markers must be boolean when present; absent markers

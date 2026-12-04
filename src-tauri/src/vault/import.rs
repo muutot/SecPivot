@@ -12,6 +12,7 @@ mod bitwarden_uris;
 mod fields;
 mod keepass_xml;
 mod onepassword;
+mod onepassword_native;
 mod onepux;
 mod onepux_archive;
 mod tree;
@@ -19,6 +20,7 @@ pub use bitwarden_native::{prepare_bitwarden_import, BitwardenCounts, BitwardenI
 pub(crate) use keepass_xml::{build_entries_exchange_document, prepare_entry_exchange_import};
 pub use keepass_xml::{prepare_keepass_xml_import, KeePassXmlCounts, KeePassXmlImport};
 pub use onepassword::parse_1pif;
+pub use onepassword_native::{prepare_1pif_import, OnePifCounts, OnePifImport};
 pub use onepux::{prepare_1pux_import, OnePuxCounts, OnePuxImport};
 pub use onepux_archive::{parse_1pux_archive, OnePuxArchive};
 
