@@ -8,8 +8,11 @@ checked here.
 
 ## Original observed failure
 
-The actual complete Page at dark English, 1280 × 550, mouse and writable
-failed while opening More → View's Show Details leaf:
+The actual complete Page at dark English, 1280 × 550 and mouse
+failed while opening More → View's Show Details leaf. The original harness
+labeled this writable, but its later seed had set readOnly=true; the sole
+verifier retained that correction and the valid read-only preference failure:
+
 `assert(await leaf.isEnabled())`. The receipt contains no completed checks
 or observations. Opening More itself invalidated the three preference
 targets because their complete current guards rejected an open toolbar
