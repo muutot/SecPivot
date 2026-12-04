@@ -7,7 +7,7 @@ export function openNativeImportProgress(
   onPhase: ((phase: NativeImportStatusPhase) => void) | undefined,
   whenCurrent: () => boolean,
 ): { channel: Channel<unknown> | null; close: () => void } {
-  if (!onPhase) return { channel: null, close: () => {} };
+  if (!onPhase || !whenCurrent()) return { channel: null, close: () => {} };
   let closed = false;
   let lastPhase = 0;
   const channel = new Channel<unknown>((phase) => {

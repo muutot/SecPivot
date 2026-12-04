@@ -2099,6 +2099,7 @@ export const vault: VaultStore = {
       );
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);
+    const chosenSettings = copyBitwardenUriSettings(uriSettings);
     const source = get(state);
     const topology = topologyRevision;
     const revision = source?.revision;
@@ -2119,7 +2120,7 @@ export const vault: VaultStore = {
           path,
           fileName,
           targetGroupUuid,
-          uriSettings: copyBitwardenUriSettings(uriSettings),
+          uriSettings: chosenSettings,
           ...(progress.channel ? { progress: progress.channel } : {}),
         },
         sessionId,

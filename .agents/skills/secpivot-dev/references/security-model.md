@@ -2786,3 +2786,9 @@ handler to release its view closure; transport failure does not change import
 admission, worker ownership, zeroizing preparation or publication rollback.
 No broadcast/log/provider/clipboard path is added. See docs/NATIVE-IMPORT-STATUS.md;
 actual IPC/provider/full-client and whole-process lifetime evidence stay open.
+
+Native import observer creation preflights its source predicate. Bitwarden
+URI settings copy/validation precedes Channel creation, so local validation
+refusal registers no transport callback. This only gates display observation;
+existing native mutation admission/publication remains authoritative.
+See docs/NATIVE-IMPORT-STATUS.md; later combined acceptance remains delegated.

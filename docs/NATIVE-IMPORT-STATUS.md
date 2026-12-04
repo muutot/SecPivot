@@ -32,7 +32,9 @@ production bodies with `ImportProgress::default()`; original tests are retained.
 ## View ownership
 
 `utils/native-import-progress.ts` creates a channel only when a status callback
-is supplied. It accepts exactly the fixed strings in increasing phase order,
+is supplied and its source is current at creation. Bitwarden URI settings are
+copied and validated before creating the channel, so local validation refusal
+registers no callback. It accepts exactly the fixed strings in increasing phase order,
 ignores duplicates/regression/unknown payloads, and permanently retires when its
 current-source predicate fails. Callback failure cannot alter import behavior.
 Closing replaces the handler to release its captured view callback. Native
