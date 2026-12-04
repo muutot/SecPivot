@@ -3712,3 +3712,5 @@ Password-find-passive305 recursively compiles original-source replacement parame
 Password-find-passive308 adds known BASE/BASE:* empty report values without copying the entry URL/password or adding DTO/context settings. Report constructors have no override parent string; native exact nesting/ordinary Deref evidence is queued after frozen287–307.
 
 Password-report309 preserves duplicate/quality DTOs and error prefixes while sharing full raw-ID/parent/reachability/searching/preorder capture. Source checks remain caller-owned and no password is read before complete topology acceptance. See docs/PASSWORD-FIND-TOPOLOGY.md.
+
+Similar-password310 IPC accepts fixed pairs/clusters mode plus sessionId/revision/requestId, returning revision/mode/pairs/clusters with only canonical IDs, f32 similarities, cluster centrality and exact above90/70/50 counts. Inactive result array stays empty. Equal/empty/TAN/searching rules, deterministic ties and whole-result resource refusal are documented in docs/SIMILAR-PASSWORD-FIND.md.

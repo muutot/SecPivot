@@ -133,6 +133,8 @@ mod password_quality_find;
 pub(crate) use password_quality_find::PasswordQualityFindResult;
 mod duplicate_password_find;
 pub(crate) use duplicate_password_find::DuplicatePasswordFindResult;
+mod similar_password_find;
+pub(crate) use similar_password_find::{SimilarPasswordFindMode, SimilarPasswordFindResult};
 mod advanced_search;
 #[cfg(test)]
 mod advanced_search_tests;

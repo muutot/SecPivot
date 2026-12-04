@@ -709,3 +709,5 @@ ContextMenu touch gesture307 integrates source64005199. Non-touch pointermove ke
 Password-find-passive308 begins the next development batch after frozen main6c1da544/tree5b72bb164. Do not include it in287–307 build or supporting-source claims; only the sole verifier runs later exact BASE/nesting/Deref acceptance. Root performs source/Git integration and no broad TODO is closed.
 
 Password-report309 extracts two statically identical complete topology bodies as preparation for pair/cluster finders. Existing callers' expansion/order/secret bodies remain; sole verifier owns next-batch regression/refusal/deep/cancel checks, outside frozen287–307. Root commits/cherry-picks source only; no TODO is closed.
+
+Similar-password310 implements native pair/cluster algorithm and source-bound command as one development unit outside frozen287–307. Sole verifier owns later full numeric/UTF-16/order/threshold/cancel/command and regression acceptance; service/menu/UI are pending and no TODO is closed. Root did source/Git only.

@@ -2600,3 +2600,5 @@ Password-find-passive305 adds source-delimited T-REPLACE-RX report expansion thr
 Password-find-passive308 distinguishes the absent report parent-string BASE context from entry URL fields. Known BASE plus nine URL components expand empty under the inspected default SprContext; unsupported names/plain Deref stay literal. This is outside frozen287–307; see docs/PASSWORD-FIND-PASSIVE-VALUES.md.
 
 Password-report309 centralizes the identical complete raw topology walk in vault/password_find_rows.rs for duplicate/quality and upcoming similarity reports, preserving operation-specific fixed errors and metadata-only rows. This is outside frozen287–307; see docs/PASSWORD-FIND-TOPOLOGY.md.
+
+Similar-password310 adds vault/similar_password_find.rs and the main-only find_similar_passwords command through the shared search caller/cancel slot. Complete topology precedes read-only expansion; UTF-16 pairs/top heap and overlapping center clusters return UUIDs/aggregate scores only. Service/menu/UI follow; outside frozen287–307. See docs/SIMILAR-PASSWORD-FIND.md.
