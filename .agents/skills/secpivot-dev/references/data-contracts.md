@@ -3339,9 +3339,11 @@ text, 65536 fields, 8192 groups/items, 512 section fields and 128 files per item
 An import metadata entry holds protected export.attributes/export.data JSON and
 exact-path protected unreferenced binaries, retaining unknown parent/avatar data.
 
-`VaultSession::import_1pux(plan, target: &str)` validates an open/writable session
-and existing target, applies all groups/items/binaries to a database clone, then
-publishes once with one dirty/revision advance. Final snapshot errors restore
+`VaultSession::import_1pux_for_lifetime(plan, target, lifetime)` validates the
+original admitted non-nil database lifetime and an open/writable existing target
+before cloning or publishing. The synchronous `import_1pux` adapter is test-only
+and captures the current lifetime before delegating to this complete body.
+Groups/items/binaries publish once with one dirty/revision advance. Final snapshot errors restore
 the previous database, dirty/revision/time and cache. It returns masked VaultState,
 not import rows or binary bytes. Native synthetic tests cover save/reopen and
 failure rollback. The API is exposed through the native command below.
@@ -3350,8 +3352,10 @@ failure rollback. The API is exposed through the native command below.
 stable originating session ID and returns `{ state: VaultState, counts:
 OnePuxCounts }` in camelCase. `commands/import.rs` validates session/writability/
 target before I/O, reads at most 64 MiB into Zeroizing input in spawn_blocking,
-prepares outside the session lock, then resolves the same ID and target again
-for publication. Local extensions cannot be overridden by fileName; document
+prepares outside the session lock under one process-wide try-acquired parser
+permit, then resolves the same ID/target and captured native lifetime again
+for publication. Busy admission rejects before file I/O; the owned permit releases
+on preparation success, error or unwind, including an abandoned async waiter. Local extensions cannot be overridden by fileName; document
 URIs require the provider display name. Errors/join failures omit input contents.
 Tab switching can complete into the parked origin; closing it rejects completion.
 The source worker can outlive a close until it returns; no immediate worker

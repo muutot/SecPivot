@@ -3,7 +3,11 @@ use super::import_progress::{ImportProgress, NativeImportPhase};
 use super::with_vault_session;
 use crate::vault::{self, OnePuxCounts, OnePuxImport, VaultSession, VaultSessions, VaultState};
 use serde::Serialize;
-use std::{path::Path, sync::Mutex};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex, OnceLock},
+};
+use uuid::Uuid;
 use zeroize::Zeroizing;
 
 #[derive(Serialize)]
@@ -54,13 +58,19 @@ fn complete(
     session: &Mutex<VaultSession>,
     session_id: &str,
     target: &str,
+    lifetime: Uuid,
     plan: OnePuxImport,
 ) -> Result<OnePuxImportResult, String> {
     let counts = plan.counts();
     let state = with_vault_session(vaults, session, Some(session_id), |session| {
-        session.import_1pux(plan, target)
+        session.import_1pux_for_lifetime(plan, target, lifetime)
     })?;
     Ok(OnePuxImportResult { state, counts })
+}
+
+fn import_worker() -> &'static Arc<tokio::sync::Semaphore> {
+    static WORKER: OnceLock<Arc<tokio::sync::Semaphore>> = OnceLock::new();
+    WORKER.get_or_init(|| Arc::new(tokio::sync::Semaphore::new(1)))
 }
 
 /// Require a stable originating session, check it before file I/O, then resolve
@@ -97,17 +107,22 @@ async fn import_for_session_with_progress(
     progress: ImportProgress,
 ) -> Result<OnePuxImportResult, String> {
     let target = target_group_uuid.unwrap_or_else(|| vault::ROOT_GROUP_UUID.to_owned());
-    with_vault_session(vaults, session, Some(&session_id), |session| {
-        session.validate_1pux_target(&target)
+    let lifetime = with_vault_session(vaults, session, Some(&session_id), |session| {
+        session.native_import_lifetime(&target)
     })?;
+    let permit = import_worker()
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| "1PUX 导入任务正在进行，请稍后重试")?;
     let worker_progress = progress.clone();
     let plan = tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
         prepare_file_with_progress(Path::new(&path), file_name.as_deref(), &worker_progress)
     })
     .await
     .map_err(|_| "1PUX 导入任务异常；未导入任何内容")??;
     progress.report(NativeImportPhase::Applying);
-    complete(vaults, session, &session_id, &target, plan)
+    complete(vaults, session, &session_id, &target, lifetime, plan)
 }
 
 #[cfg(test)]

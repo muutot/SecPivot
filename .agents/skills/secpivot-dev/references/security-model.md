@@ -2439,9 +2439,12 @@ KDBX tests cover masking, binary/empty-file protection and exact rollback; there
 is now a Tauri command and guarded renderer picker as described below.
 
 `commands/import.rs::import_1pux_file` requires an originating session ID,
-validates its writable target before file reads, runs bounded preparation off
-the session lock and resolves the same ID/target at completion. Closed sessions
-reject; switches cannot redirect import to a new active vault. Input bytes are
+captures its non-nil native database lifetime and writable target before file
+reads. One process-wide parser permit is try-acquired before I/O and owned by
+the blocking worker until preparation returns or unwinds. Preparation runs off
+the session lock; completion resolves the same ID/target and verifies the captured
+lifetime before mutation. Closed or same-ID reopened sessions reject old plans;
+switches can still complete into the unchanged parked origin. Input bytes are
 Zeroizing worker memory. A started source worker is not immediately cancelled
 by lock/close and can retain temporary source data until return; byte/object
 ceilings do not bound provider I/O latency. No master key enters that worker.

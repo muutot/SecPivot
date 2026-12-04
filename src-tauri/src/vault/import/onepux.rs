@@ -7,6 +7,7 @@ use keepass::db::{GroupMut, Value};
 use serde::Serialize;
 use serde_json::{Map, Value as Json};
 use std::collections::{BTreeMap, HashSet};
+use uuid::Uuid;
 
 const INVALID: &str = "1PUX 导入数据无效或附件身份不明确；未导入任何内容";
 const LIMIT: &str = "1PUX 导入计划超过资源上限；未导入任何内容";
@@ -461,8 +462,23 @@ impl VaultSession {
 
     /// One publication of groups/entries/attachments. No earlier group IPCs and
     /// no partial mutation when target validation or final snapshot fails.
+    #[cfg(test)]
     pub fn import_1pux(&mut self, plan: OnePuxImport, target: &str) -> Result<VaultState, String> {
-        self.validate_1pux_target(target)?;
+        let lifetime = self.native_import_lifetime(target)?;
+        self.import_1pux_for_lifetime(plan, target, lifetime)
+    }
+
+    /// Deferred command plans retain the admitted database lifetime, including
+    /// when a closed registry slot is reopened with the same session ID.
+    pub(crate) fn import_1pux_for_lifetime(
+        &mut self,
+        plan: OnePuxImport,
+        target: &str,
+        lifetime: Uuid,
+    ) -> Result<VaultState, String> {
+        if self.native_import_lifetime(target)? != lifetime {
+            return Err("数据库会话已更换；未导入任何内容".into());
+        }
         let db = self.require_db()?;
         let target_id = if target == ROOT_GROUP_UUID {
             db.root().id()
