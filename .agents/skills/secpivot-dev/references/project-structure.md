@@ -2598,3 +2598,5 @@ Password-find-passive304 parses source-delimited T-CONV report parameters and re
 Password-find-passive305 adds source-delimited T-REPLACE-RX report expansion through the existing pure regex engine. values.rs exposes TextReplacementBudget/replace_text only; each PasswordFindValues owns a whole-report aggregate budget and shared-cancel callbacks. No Auto-Type parser/input or DTO change; see docs/PASSWORD-FIND-PASSIVE-VALUES.md.
 
 Password-find-passive308 distinguishes the absent report parent-string BASE context from entry URL fields. Known BASE plus nine URL components expand empty under the inspected default SprContext; unsupported names/plain Deref stay literal. This is outside frozen287–307; see docs/PASSWORD-FIND-PASSIVE-VALUES.md.
+
+Password-report309 centralizes the identical complete raw topology walk in vault/password_find_rows.rs for duplicate/quality and upcoming similarity reports, preserving operation-specific fixed errors and metadata-only rows. This is outside frozen287–307; see docs/PASSWORD-FIND-TOPOLOGY.md.

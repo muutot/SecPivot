@@ -127,6 +127,7 @@ pub use self::master_key_expiry::MasterKeyExpiryOffer;
 mod expiry_find;
 pub(crate) use expiry_find::{ExpiryFindRange, ExpiryFindWindow};
 mod password_find_values;
+mod password_find_rows;
 mod password_quality;
 mod password_quality_find;
 pub(crate) use password_quality_find::PasswordQualityFindResult;

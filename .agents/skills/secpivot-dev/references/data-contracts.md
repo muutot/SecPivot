@@ -3710,3 +3710,5 @@ Password-find-passive304 expands report-only T-CONV with original-source delimit
 Password-find-passive305 recursively compiles original-source replacement parameters, supports omitted replacement and extra-parameter compilation, and refuses complete reports on malformed/unsupported/resource failure. Pure replacement shares existing .NET group-number translation and bounded syntax; native result/schema/settings remain unchanged.
 
 Password-find-passive308 adds known BASE/BASE:* empty report values without copying the entry URL/password or adding DTO/context settings. Report constructors have no override parent string; native exact nesting/ordinary Deref evidence is queued after frozen287–307.
+
+Password-report309 preserves duplicate/quality DTOs and error prefixes while sharing full raw-ID/parent/reachability/searching/preorder capture. Source checks remain caller-owned and no password is read before complete topology acceptance. See docs/PASSWORD-FIND-TOPOLOGY.md.

@@ -1,14 +1,11 @@
 //! Duplicate-password groups expose current IDs only, never values or digests.
-use super::helpers::group_searching_enabled;
-use super::quick_find::{Budget, Dereferencer, Row};
-use super::{helpers, VaultSession, FIELD_PASSWORD};
+use super::quick_find::{Budget, Dereferencer};
+use super::{VaultSession, FIELD_PASSWORD};
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::time::{Duration, Instant};
 use zeroize::{Zeroize, Zeroizing};
-
-const MAX_OBJECTS: usize = 100_000;
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,69 +37,15 @@ impl VaultSession {
     ) -> Result<DuplicatePasswordFindResult, String> {
         self.advanced_search_origin(revision)?;
         let db = self.require_db()?;
-        if db.has_pending_history() || db.num_groups() > MAX_OBJECTS || db.num_entries() > MAX_OBJECTS {
-            return Err("DUPLICATE_PASSWORD_FIND_LIMIT".into());
-        }
         let mut budget = Budget {
             deadline: Instant::now() + Duration::from_secs(2),
             steps: 0,
             bytes: 0,
             cancelled,
         };
-        let bin = helpers::recycle_bin_id(db);
-        let mut groups = HashSet::new();
-        let mut entries = HashSet::new();
-        let mut rows = Vec::new();
-        let mut pending = vec![(db.root().id(), None, true, false)];
-        // Validate the complete raw topology before reading any password.
-        // Preorder is iterative, including disabled groups whose children can
-        // explicitly enable searching again. Bin admission follows searching.
-        while let Some((id, parent, inherited, recycled)) = pending.pop() {
-            budget.step(0)?;
-            if id.uuid().is_nil() || !groups.insert(id) || groups.len() > MAX_OBJECTS {
-                return Err("DUPLICATE_PASSWORD_FIND_LIMIT".into());
-            }
-            let group = db.group(id).ok_or("DUPLICATE_PASSWORD_FIND_UNAVAILABLE")?;
-            if group.parent_id() != parent {
-                return Err("DUPLICATE_PASSWORD_FIND_UNAVAILABLE".into());
-            }
-            let searchable = group_searching_enabled(group.enable_searching, inherited);
-            let recycled = recycled || bin == Some(id);
-            for entry_id in group.entry_ids() {
-                budget.step(0)?;
-                if entry_id.uuid().is_nil() || !entries.insert(entry_id) || entries.len() > MAX_OBJECTS {
-                    return Err("DUPLICATE_PASSWORD_FIND_LIMIT".into());
-                }
-                let entry = db.entry(entry_id).ok_or("DUPLICATE_PASSWORD_FIND_UNAVAILABLE")?;
-                if entry.parent_id() != id {
-                    return Err("DUPLICATE_PASSWORD_FIND_UNAVAILABLE".into());
-                }
-                // The shared pure resolver needs only identity and bin policy.
-                // Do not copy titles, paths, tags, history or unrelated fields.
-                rows.push(Row {
-                    id: entry_id,
-                    searchable,
-                    recycled,
-                    path: String::new(),
-                    group_name: String::new(),
-                    tags: Vec::new(),
-                });
-            }
-            let mut children = Vec::new();
-            for child in group.group_ids() {
-                budget.step(0)?;
-                if pending.len().saturating_add(children.len()) >= MAX_OBJECTS {
-                    return Err("DUPLICATE_PASSWORD_FIND_LIMIT".into());
-                }
-                children.push(child);
-            }
-            for child in children.into_iter().rev() {
-                pending.push((child, Some(id), searchable, recycled));
-            }
-        }
-        if groups.len() != db.num_groups() || entries.len() != db.num_entries() {
-            return Err("DUPLICATE_PASSWORD_FIND_UNAVAILABLE".into());
-        }
+        let rows = super::password_find_rows::collect_rows(
+            db, &mut budget, "DUPLICATE_PASSWORD_FIND_LIMIT", "DUPLICATE_PASSWORD_FIND_UNAVAILABLE",
+        )?;
         let mut resolver = Dereferencer {
             db,
             rows: &rows,
