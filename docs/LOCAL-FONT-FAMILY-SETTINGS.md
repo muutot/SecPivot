@@ -41,6 +41,11 @@ fallbacks and stale-token removal. Three native groups cover old configuration,
 strict serde types, the matching Unicode corpus and actual ConfigStore save/load,
 disable/reset and neighboring settings preservation.
 
+The independent layout agent also prepares five complete shared-control script
+groups for draft/apply/invalid/replacement/disposal behavior. Explicit parent
+Reset and kind keys, real mounted lifecycle and rendered layout still need
+combined acceptance. See `LOCAL-FONT-FAMILY-LAYOUT.md`.
+
 Root prepared these fixtures and reviewed source/Git changes without running
 product checks. The sole verifier will execute them in a later combined batch,
 including actual shared controls, three themes, both languages and narrow
