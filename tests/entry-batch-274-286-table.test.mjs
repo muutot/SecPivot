@@ -21,7 +21,19 @@ const reset = ast.statements
     (n) =>
       ts.isCallExpression(n) &&
       n.expression.getText(ast) === "$effect" &&
-      n.arguments[0].getText(ast).includes("void columnLayoutOwner;"),
+      n.arguments.length === 1 &&
+      ts.isArrowFunction(n.arguments[0]) &&
+      ts.isBlock(n.arguments[0].body) &&
+      n.arguments[0].getText(ast).includes("void columnLayoutOwner;") &&
+      n.arguments[0].body.statements.some(
+        (statement) =>
+          ts.isExpressionStatement(statement) &&
+          ts.isBinaryExpression(statement.expression) &&
+          statement.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          ts.isIdentifier(statement.expression.left) &&
+          statement.expression.left.text === "manualGridCols" &&
+          statement.expression.right.kind === ts.SyntaxKind.NullKeyword,
+      ),
   );
 assert.equal(reset.length, 1);
 const destroy = ast.statements

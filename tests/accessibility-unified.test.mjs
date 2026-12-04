@@ -210,8 +210,27 @@ const handlers = names.map((name) => {
   assert(node, "complete actual handler " + name);
   return node.getText(ast);
 });
+const groupDeclarations = ast.statements
+  .filter(ts.isVariableStatement)
+  .flatMap((node) => Array.from(node.declarationList.declarations))
+  .filter((node) => ts.isIdentifier(node.name) && node.name.text === "accessibleGroups");
+assert.equal(groupDeclarations.length, 1);
+const groupInitializer = groupDeclarations[0].initializer;
+assert(
+  groupInitializer &&
+    ts.isCallExpression(groupInitializer) &&
+    groupInitializer.expression.getText(ast) === "$derived.by" &&
+    groupInitializer.arguments.length === 1 &&
+    ts.isArrowFunction(groupInitializer.arguments[0]),
+  "complete actual accessible group owner",
+);
 const handlerJS = ts.transpileModule(
-  handlers.join("\n") + "\nexports.handlers={" + names.join(",") + "};",
+  handlers.join("\n") +
+    "\nexports.handlers={" +
+    names.join(",") +
+    "}; exports.accessibleGroups=" +
+    groupInitializer.arguments[0].getText(ast) +
+    ";",
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 function tableFixture() {
@@ -267,14 +286,7 @@ function tableFixture() {
         return layout.buildEntryRowOffsets(this.rows, this.rowHeight);
       },
       get accessibleGroups() {
-        const map = new Map();
-        let label = this.accessiblePage?.groupLabel ?? "";
-        for (let i = this.virtualRange.start; i < this.virtualRange.end; i++) {
-          const row = this.rows[i];
-          if (row.kind === "group") label = row.label;
-          else map.set(row.entry.uuid, label);
-        }
-        return map;
+        return this.exports.accessibleGroups();
       },
     };
   const table = {
@@ -321,11 +333,11 @@ test("actual paging/navigation preserves selected and group labels and rejects s
   await settle();
   assert.equal(f.context.accessiblePageIndex, 1);
   f.context.searchPending = false;
-  const entry = f.context.rows.find(
+  const entryRow = f.context.rows.find(
     (row) => row.kind === "entry" && row.entry.uuid === "entry-3",
-  ).entry;
+  );
   f.context.accessiblePageIndex = 0;
-  const label = f.accessibleRowLabel(entry);
+  const label = f.accessibleRowLabel(entryRow);
   assert(
     label.includes("Title 3") &&
       label.includes("Group 0") &&
@@ -400,4 +412,67 @@ test("actual accessible row and list key handlers retain action controls and nav
   f.handleListKeydown(event("Home"));
   await settle();
   assert.equal(f.context.accessiblePageIndex, 0);
+});
+
+test("actual accessible labels and keyboard actions keep separate occurrence owners for one entry", () => {
+  const f = tableFixture();
+  const entry = { uuid: "shared-entry", title: "Shared title", expired: true };
+  const first = {
+    kind: "entry",
+    id: "occurrence-first",
+    entry,
+    reportValue: { column: "usage", text: "first report value" },
+  };
+  const second = {
+    kind: "entry",
+    id: "occurrence-second",
+    entry,
+    reportValue: { column: "usage", text: "second report value" },
+  };
+  f.context.rows = [
+    { kind: "group", label: "First owner" },
+    first,
+    { kind: "group", label: "Second owner" },
+    second,
+  ];
+  f.context.selectedUuids = new Set([entry.uuid]);
+  const expected = ["First owner", "Second owner"];
+  for (const [position, row] of [first, second].entries()) {
+    const label = f.accessibleRowLabel(row);
+    assert(label.includes("Shared title"));
+    assert(label.includes(expected[position]));
+    assert(!label.includes(expected[1 - position]));
+    assert(label.includes(row.reportValue.text));
+    assert(label.includes("table.selected") && label.includes("table.expired"));
+  }
+  assert.equal(f.context.accessibleGroups.size, 2);
+  assert.equal(f.context.accessibleGroups.has(entry.uuid), false);
+  const selected = [], menus = [];
+  f.context.onselectentry = (current, occurrenceId) => selected.push({ current, occurrenceId });
+  f.context.onentrycontextmenu = (_event, current, _point, occurrenceId) =>
+    menus.push({ current, occurrenceId });
+  const target = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 60, height: 30 }) };
+  for (const [index, row] of [[1, first], [3, second]]) {
+    const event = (key) => ({
+      key,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      target,
+      currentTarget: target,
+      preventDefault() {},
+      stopPropagation() {},
+    });
+    f.handleRowKeydown(event("Enter"), index, row.entry);
+    f.handleRowKeydown(event("ContextMenu"), index, row.entry);
+  }
+  for (const received of [selected, menus]) {
+    assert.equal(received.length, 2);
+    assert.equal(received[0].current, entry);
+    assert.equal(received[1].current, entry);
+    assert.deepEqual(received.map((item) => item.occurrenceId), [first.id, second.id]);
+  }
+  f.context.screenReaderEnabled = false;
+  assert.equal(f.context.accessibleGroups.size, 0);
+  assert.equal(f.accessibleRowLabel(first), undefined);
 });
