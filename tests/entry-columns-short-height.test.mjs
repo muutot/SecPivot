@@ -63,6 +63,7 @@ function fixture(options = {}) {
   let buttonReads = 0;
   let active = null;
   const focused = [];
+  const pendingFocus = [];
   const selectors = [];
   const otherOwner = { scrollTop: 171 };
   const region = {
@@ -147,6 +148,14 @@ function fixture(options = {}) {
     page: { get: () => api.columnPage(api.filteredColumns(draft, ""), pageIndex) },
   });
   api = runInNewContext(`${code}\n({${names.join(",")}})`, context);
+  // Retain the complete task started by production moveColumn's void call.
+  // Releasing its host tick alone does not await the VM async continuation.
+  const completeFocusMovedColumn = api.focusMovedColumn;
+  context.focusMovedColumn = (...args) => {
+    const task = completeFocusMovedColumn(...args);
+    pendingFocus.push(task);
+    return task;
+  };
   return {
     api,
     id,
@@ -175,6 +184,7 @@ function fixture(options = {}) {
     async resume() {
       release();
       await tick;
+      await Promise.all(pendingFocus);
     },
     retire(kind) {
       if (kind === "alive") alive = false;
