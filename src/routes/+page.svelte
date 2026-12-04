@@ -5546,10 +5546,16 @@
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
       detailPanePosition: settings.general.detailPanePosition,
-      canChangeDetailPosition: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
+      canChangeDetailPosition:
+        Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
       alwaysOnTop: settings.general.alwaysOnTop,
-      canSetAlwaysOnTop: isTauriRuntime() && !isMobile() && !busy &&
-        !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending(),
+      canSetAlwaysOnTop:
+        isTauriRuntime() &&
+        !isMobile() &&
+        !busy &&
+        !$fileReloadApplying &&
+        !isFileReloadBlocked() &&
+        !isVaultClosePending(),
       canConfigureColumns: Boolean(toolbarMenu?.columnsTarget?.current()),
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
@@ -6684,29 +6690,50 @@
       return;
     }
     if (id === "toggle-always-on-top") {
-      if (!isTauriRuntime() || isMobile() || busy || $fileReloadApplying ||
-        isFileReloadBlocked() || isVaultClosePending() || isCommandSurfaceOpen()) return;
-      const next = alwaysOnTopMenuAction(buildToolbarMenuItems({
-        locale: settings.general.language,
-        detailVisible: layout.detailVisible,
-        alwaysOnTop: settings.general.alwaysOnTop,
-        canSetAlwaysOnTop: true,
-        busy,
-      }), id);
+      if (
+        !isTauriRuntime() ||
+        isMobile() ||
+        busy ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending() ||
+        isCommandSurfaceOpen()
+      )
+        return;
+      const next = alwaysOnTopMenuAction(
+        buildToolbarMenuItems({
+          locale: settings.general.language,
+          detailVisible: layout.detailVisible,
+          alwaysOnTop: settings.general.alwaysOnTop,
+          canSetAlwaysOnTop: true,
+          busy,
+        }),
+        id,
+      );
       if (next !== null && next !== settings.general.alwaysOnTop)
         appSettings.updateGeneral("alwaysOnTop", next);
       return;
     }
     if (id.startsWith("detail-position-")) {
-      if (!currentVault || busy || $fileReloadApplying || isFileReloadBlocked() ||
-        isVaultClosePending() || isCommandSurfaceOpen()) return;
-      const position = detailPaneMenuAction(buildToolbarMenuItems({
-        locale: settings.general.language,
-        detailVisible: layout.detailVisible,
-        detailPanePosition: settings.general.detailPanePosition,
-        canChangeDetailPosition: true,
-        busy,
-      }), id);
+      if (
+        !currentVault ||
+        busy ||
+        $fileReloadApplying ||
+        isFileReloadBlocked() ||
+        isVaultClosePending() ||
+        isCommandSurfaceOpen()
+      )
+        return;
+      const position = detailPaneMenuAction(
+        buildToolbarMenuItems({
+          locale: settings.general.language,
+          detailVisible: layout.detailVisible,
+          detailPanePosition: settings.general.detailPanePosition,
+          canChangeDetailPosition: true,
+          busy,
+        }),
+        id,
+      );
       if (position && position !== settings.general.detailPanePosition)
         appSettings.updateGeneral("detailPanePosition", position);
       return;
@@ -6967,111 +6994,111 @@
   >
     {#if currentVault}
       <div class="workspace-header">
-      <AppToolbar
-        bind:search
-        {iconOnlyButtons}
-        {toolbarItems}
-        {toolbarOrder}
-        {toolbarSeparators}
-        toolbarFullOrder={toolbarFullOrder as unknown as import("$lib/types/settings").ToolbarButtonId[]}
-        toolbarSides={toolbarSides as unknown as Record<
-          import("$lib/types/settings").ToolbarButtonId,
-          "left" | "right"
-        >}
-        toolbarFullSeparators={toolbarFullSeparators as unknown as import("$lib/types/settings").ToolbarButtonId[]}
-        {showWindowControls}
-        {busy}
-        dirty={currentVault.dirty}
-        readOnly={currentVault.readOnly}
-        sessionCount={$databaseTabs.length}
-        mobileNavOpen={layout.mobileNavOpen}
-        detailVisible={layout.detailVisible}
-        showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
-        toolbarMenuOpen={toolbarMenu !== null}
-        advancedFilterActive={advancedQuery !== null}
-        tagFilterLabel={entryReportViewCurrent && entryReportView
-          ? entryReportView.report.kind === "quality"
-            ? t(
-                settings.general.language,
-                entryReportView.status?.pending
-                  ? "passwordQualityFind.pending"
-                  : "passwordQualityFind.title",
-              )
-            : entryReportView.report.kind === "duplicates"
+        <AppToolbar
+          bind:search
+          {iconOnlyButtons}
+          {toolbarItems}
+          {toolbarOrder}
+          {toolbarSeparators}
+          toolbarFullOrder={toolbarFullOrder as unknown as import("$lib/types/settings").ToolbarButtonId[]}
+          toolbarSides={toolbarSides as unknown as Record<
+            import("$lib/types/settings").ToolbarButtonId,
+            "left" | "right"
+          >}
+          toolbarFullSeparators={toolbarFullSeparators as unknown as import("$lib/types/settings").ToolbarButtonId[]}
+          {showWindowControls}
+          {busy}
+          dirty={currentVault.dirty}
+          readOnly={currentVault.readOnly}
+          sessionCount={$databaseTabs.length}
+          mobileNavOpen={layout.mobileNavOpen}
+          detailVisible={layout.detailVisible}
+          showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
+          toolbarMenuOpen={toolbarMenu !== null}
+          advancedFilterActive={advancedQuery !== null}
+          tagFilterLabel={entryReportViewCurrent && entryReportView
+            ? entryReportView.report.kind === "quality"
               ? t(
                   settings.general.language,
                   entryReportView.status?.pending
-                    ? "duplicatePasswordFind.pending"
-                    : "duplicatePasswordFind.title",
+                    ? "passwordQualityFind.pending"
+                    : "passwordQualityFind.title",
                 )
-              : entryReportView.report.kind === "similarPairs"
+              : entryReportView.report.kind === "duplicates"
                 ? t(
                     settings.general.language,
                     entryReportView.status?.pending
-                      ? "similarPasswordFind.pairsPending"
-                      : "similarPasswordFind.pairsTitle",
+                      ? "duplicatePasswordFind.pending"
+                      : "duplicatePasswordFind.title",
                   )
-                : entryReportView.report.kind === "similarClusters"
+                : entryReportView.report.kind === "similarPairs"
                   ? t(
                       settings.general.language,
                       entryReportView.status?.pending
-                        ? "similarPasswordFind.clustersPending"
-                        : "similarPasswordFind.clustersTitle",
+                        ? "similarPasswordFind.pairsPending"
+                        : "similarPasswordFind.pairsTitle",
                     )
-                  : t(
-                      settings.general.language,
-                      ENTRY_METADATA_FIND_ACTIONS.find(
-                        (action) => action.kind === entryReportView?.report.kind,
-                      )!.label,
-                    )
-          : expiryViewCurrent && expiryView
-            ? t(
-                settings.general.language,
-                expiryView.status.pending
-                  ? "expiryFind.pending"
-                  : EXPIRY_FIND_ACTIONS.find((action) => action.id === expiryView?.range)!.label,
-              )
-            : tagViewCurrent && tagView
-              ? t(settings.general.language, "search.tagView", { name: tagView.name })
-              : null}
-        ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
-        onsave={handleSave}
-        onsaveas={() => void handleSaveAs()}
-        onclosedatabase={() => void handleCloseDatabase()}
-        onlock={handleLock}
-        onnewentry={editor.openCreate}
-        onclearsearch={() => {
-          entryFilterOwner = {};
-          search = "";
-          tagView = null;
-          expiryView = null;
-          entryReportView = null;
-        }}
-        onadvancedsearch={() => openAdvancedSearch()}
-        ontoggledetail={() =>
-          appSettings.updateGeneral("showDetailOnSelect", !settings.general.showDetailOnSelect)}
-        onreport={() => void handleOpenReport()}
-        onexportcsv={() => void handleExportCsv()}
-        onsettings={openSettings}
-        ontogglemenu={toggleToolbarMenu}
-        onsimilar={() => (similarOpen = true)}
-        onhibp={() => (hibpOpen = true)}
-        onexpired={() => (expiredOpen = true)}
-        onclearhistory={() => void handleClearHistory()}
-        ondbsettings={() => (dbSettingsOpen = true)}
-        onimportcsv={() => void handleImportCsv()}
-        onsearchsubmit={handleQuickFindSubmit}
-        onsearchinput={() => {
-          entryFilterOwner = {};
-          searchFocusGeneration++;
-          tagView = null;
-          expiryView = null;
-          entryReportView = null;
-        }}
-        bind:this={toolbarEl}
-      />
+                  : entryReportView.report.kind === "similarClusters"
+                    ? t(
+                        settings.general.language,
+                        entryReportView.status?.pending
+                          ? "similarPasswordFind.clustersPending"
+                          : "similarPasswordFind.clustersTitle",
+                      )
+                    : t(
+                        settings.general.language,
+                        ENTRY_METADATA_FIND_ACTIONS.find(
+                          (action) => action.kind === entryReportView?.report.kind,
+                        )!.label,
+                      )
+            : expiryViewCurrent && expiryView
+              ? t(
+                  settings.general.language,
+                  expiryView.status.pending
+                    ? "expiryFind.pending"
+                    : EXPIRY_FIND_ACTIONS.find((action) => action.id === expiryView?.range)!.label,
+                )
+              : tagViewCurrent && tagView
+                ? t(settings.general.language, "search.tagView", { name: tagView.name })
+                : null}
+          ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
+          onsave={handleSave}
+          onsaveas={() => void handleSaveAs()}
+          onclosedatabase={() => void handleCloseDatabase()}
+          onlock={handleLock}
+          onnewentry={editor.openCreate}
+          onclearsearch={() => {
+            entryFilterOwner = {};
+            search = "";
+            tagView = null;
+            expiryView = null;
+            entryReportView = null;
+          }}
+          onadvancedsearch={() => openAdvancedSearch()}
+          ontoggledetail={() =>
+            appSettings.updateGeneral("showDetailOnSelect", !settings.general.showDetailOnSelect)}
+          onreport={() => void handleOpenReport()}
+          onexportcsv={() => void handleExportCsv()}
+          onsettings={openSettings}
+          ontogglemenu={toggleToolbarMenu}
+          onsimilar={() => (similarOpen = true)}
+          onhibp={() => (hibpOpen = true)}
+          onexpired={() => (expiredOpen = true)}
+          onclearhistory={() => void handleClearHistory()}
+          ondbsettings={() => (dbSettingsOpen = true)}
+          onimportcsv={() => void handleImportCsv()}
+          onsearchsubmit={handleQuickFindSubmit}
+          onsearchinput={() => {
+            entryFilterOwner = {};
+            searchFocusGeneration++;
+            tagView = null;
+            expiryView = null;
+            entryReportView = null;
+          }}
+          bind:this={toolbarEl}
+        />
 
-      <VaultTabs />
+        <VaultTabs />
       </div>
 
       <div

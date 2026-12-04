@@ -6,7 +6,12 @@
 
 import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
 import type { GroupReorder, VaultEntry } from "$lib/types/vault";
-import type { DetailPanePosition, Language, ListGroupingMode, SavedSearch } from "$lib/types/settings";
+import type {
+  DetailPanePosition,
+  Language,
+  ListGroupingMode,
+  SavedSearch,
+} from "$lib/types/settings";
 import { advancedSearchInputError, requiresNativeAdvancedSearch } from "$lib/utils/entry-search";
 import { searchProfileAction, sortedSearchProfiles } from "$lib/utils/search-profiles";
 import { sortedTagViews, tagViewAction, type TagView } from "$lib/utils/tag-views";
@@ -758,7 +763,10 @@ export function buildToolbarMenuItems({
           disabled: !canChangeDetailPosition || busy,
           children: (["right", "bottom"] as const).map<ContextMenuItem>((position) => ({
             id: `detail-position-${position}`,
-            label: t(locale, position === "right" ? "general.detailPaneRight" : "general.detailPaneBottom"),
+            label: t(
+              locale,
+              position === "right" ? "general.detailPaneRight" : "general.detailPaneBottom",
+            ),
             icon: position === detailPanePosition ? "check" : "grid",
             checked: position === detailPanePosition,
             disabled: !canChangeDetailPosition || busy,

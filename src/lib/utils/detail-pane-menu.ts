@@ -6,8 +6,8 @@ export function detailPaneMenuAction(
   items: readonly ContextMenuItem[],
   id: string,
 ): DetailPanePosition | null {
-  const position = id === "detail-position-right" ? "right" :
-    id === "detail-position-bottom" ? "bottom" : null;
+  const position =
+    id === "detail-position-right" ? "right" : id === "detail-position-bottom" ? "bottom" : null;
   if (!position) return null;
   let current = items;
   const path = ["view", "detail-position", id];

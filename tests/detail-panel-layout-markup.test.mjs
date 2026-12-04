@@ -33,20 +33,32 @@ function attribute(node, name, type = "Attribute") {
 }
 
 function classText(node) {
-  const value = node.attributes?.find((item) => item.name === "class" && item.type === "Attribute")?.value;
-  return Array.isArray(value) ? value.filter((item) => item.type === "Text").map((item) => item.data).join("") : "";
+  const value = node.attributes?.find(
+    (item) => item.name === "class" && item.type === "Attribute",
+  )?.value;
+  return Array.isArray(value)
+    ? value
+        .filter((item) => item.type === "Text")
+        .map((item) => item.data)
+        .join("")
+    : "";
 }
 
 function element(className) {
-  const matches = findNodes(tree.fragment, (node) => node.type === "RegularElement"
-    && classText(node).split(/\s+/).includes(className));
+  const matches = findNodes(
+    tree.fragment,
+    (node) => node.type === "RegularElement" && classText(node).split(/\s+/).includes(className),
+  );
   assert.equal(matches.length, 1, `Unique complete ${className} element`);
   return matches[0];
 }
 
 function expression(attr) {
   const node = attr.expression ?? attr.value?.expression ?? attr.value?.[0]?.expression;
-  assert.ok(node && Number.isInteger(node.start) && Number.isInteger(node.end), "Complete expression");
+  assert.ok(
+    node && Number.isInteger(node.start) && Number.isInteger(node.end),
+    "Complete expression",
+  );
   return page.slice(node.start, node.end);
 }
 
@@ -68,13 +80,15 @@ const mobile = style.slice(mobileStart, mobileEnd);
 
 function rule(scope, selector) {
   const normalized = scope.replace(/\s+/g, " ");
-  const matches = [...normalized.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter((match) => match[1].trim() === selector);
+  const matches = [...normalized.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+    (match) => match[1].trim() === selector,
+  );
   assert.equal(matches.length, 1, `Unique complete CSS rule ${selector}`);
   const properties = Object.create(null);
   for (const declaration of matches[0][2].split(";")) {
     const colon = declaration.indexOf(":");
-    if (colon !== -1) properties[declaration.slice(0, colon).trim()] = declaration.slice(colon + 1).trim();
+    if (colon !== -1)
+      properties[declaration.slice(0, colon).trim()] = declaration.slice(colon + 1).trim();
   }
   return properties;
 }
@@ -82,9 +96,20 @@ function rule(scope, selector) {
 test("workspace header retains the complete toolbar and tabs inside one auto-height grid item", () => {
   const header = element("workspace-header");
   const components = header.fragment.nodes.filter((node) => node.type === "Component");
-  assert.deepEqual(components.map((node) => node.name), ["AppToolbar", "VaultTabs"]);
-  assert.equal(findNodes(tree.fragment, (node) => node.type === "Component" && node.name === "AppToolbar").length, 1);
-  assert.equal(findNodes(tree.fragment, (node) => node.type === "Component" && node.name === "VaultTabs").length, 1);
+  assert.deepEqual(
+    components.map((node) => node.name),
+    ["AppToolbar", "VaultTabs"],
+  );
+  assert.equal(
+    findNodes(tree.fragment, (node) => node.type === "Component" && node.name === "AppToolbar")
+      .length,
+    1,
+  );
+  assert.equal(
+    findNodes(tree.fragment, (node) => node.type === "Component" && node.name === "VaultTabs")
+      .length,
+    1,
+  );
   assert.ok(attribute(components[0], "onsearchinput"));
   assert.ok(attribute(components[0], "onclearsearch"));
   assert.equal(rule(desktop, ".workspace-header")["min-width"], "0");
@@ -99,8 +124,18 @@ test("detail position and visibility bind actual tracks without reading entry co
   assert.equal(expression(binding), "layout.mainContentElement");
   for (const detailPosition of ["right", "bottom"]) {
     for (const detailVisible of [false, true]) {
-      const layout = { detailPosition, detailVisible, groupWidth: 200, detailWidth: 300, detailHeight: 220 };
-      Object.defineProperty(layout, "selectedEntry", { get() { throw new Error("No entry content read"); } });
+      const layout = {
+        detailPosition,
+        detailVisible,
+        groupWidth: 200,
+        detailWidth: 300,
+        detailHeight: 220,
+      };
+      Object.defineProperty(layout, "selectedEntry", {
+        get() {
+          throw new Error("No entry content read");
+        },
+      });
       assert.equal(evaluate(position, layout), detailPosition === "bottom");
       assert.equal(evaluate(visible, layout), detailVisible);
       const value = evaluate(attribute(main, "style"), layout);
@@ -114,7 +149,10 @@ test("detail position and visibility bind actual tracks without reading entry co
 test("right and bottom detail panels occupy separate real grid tracks", () => {
   const main = rule(desktop, ".main-content");
   assert.equal(main.display, "grid");
-  assert.equal(main["grid-template-columns"], "var(--group-width, 200px) minmax(0, 1fr) var(--detail-width, 0px)");
+  assert.equal(
+    main["grid-template-columns"],
+    "var(--group-width, 200px) minmax(0, 1fr) var(--detail-width, 0px)",
+  );
   assert.equal(main["grid-template-rows"], "minmax(0, 1fr)");
   const detail = rule(desktop, ".detail-panel");
   assert.equal(detail.position, "relative");
@@ -143,8 +181,14 @@ test("detail separator exposes both keyboard orientations and current controller
   assert.equal(expression(attribute(separator, "aria-valuenow")), "layout.detailSeparatorValue");
   assert.equal(expression(attribute(separator, "aria-valuemin")), "layout.detailSeparatorMin");
   assert.equal(expression(attribute(separator, "aria-valuemax")), "layout.detailSeparatorMax");
-  assert.equal(evaluate(attribute(separator, "aria-orientation"), { detailPosition: "right" }), "vertical");
-  assert.equal(evaluate(attribute(separator, "aria-orientation"), { detailPosition: "bottom" }), "horizontal");
+  assert.equal(
+    evaluate(attribute(separator, "aria-orientation"), { detailPosition: "right" }),
+    "vertical",
+  );
+  assert.equal(
+    evaluate(attribute(separator, "aria-orientation"), { detailPosition: "bottom" }),
+    "horizontal",
+  );
   const vertical = rule(desktop, ".detail-resize-handle");
   assert.equal(vertical.cursor, "col-resize");
   assert.equal(vertical.width, "10px");
@@ -160,7 +204,10 @@ test("mobile retains a bounded full-detail overlay for both positions and hides 
   assert.equal(main.display, "block");
   assert.equal(main.height, "100%");
   assert.equal(main["min-width"], "0");
-  const detail = rule(mobile, ".main-content .detail-panel, .main-content.detail-bottom .detail-panel");
+  const detail = rule(
+    mobile,
+    ".main-content .detail-panel, .main-content.detail-bottom .detail-panel",
+  );
   assert.equal(detail.position, "absolute");
   assert.equal(detail.width, "100%");
   assert.equal(detail.height, "100%");
@@ -173,7 +220,10 @@ test("mobile retains a bounded full-detail overlay for both positions and hides 
 
 test("detail layout setting composes shared controls without another card or state implementation", () => {
   const settingTree = parse(settings, { modern: true });
-  const radios = findNodes(settingTree.fragment, (node) => node.type === "Component" && node.name === "RadioGroup");
+  const radios = findNodes(
+    settingTree.fragment,
+    (node) => node.type === "Component" && node.name === "RadioGroup",
+  );
   assert.equal(radios.length, 1);
   assert.match(settings, /position: "right" \| "bottom"/);
   assert.match(settings, /onchange: \(position: "right" \| "bottom"\) => void/);

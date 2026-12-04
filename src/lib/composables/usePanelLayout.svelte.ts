@@ -93,8 +93,14 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
         height: s.general.detailPaneHeight,
         position: s.general.detailPanePosition,
       };
-      if (gesture && (next.group !== previous.group || next.detail !== previous.detail ||
-        next.height !== previous.height || next.position !== previous.position)) gesture.cancel();
+      if (
+        gesture &&
+        (next.group !== previous.group ||
+          next.detail !== previous.detail ||
+          next.height !== previous.height ||
+          next.position !== previous.position)
+      )
+        gesture.cancel();
       savedLayout = next;
       if (!gesture) {
         groupWidth = next.group;
@@ -131,8 +137,11 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     const owner = options.layoutOwner?.();
     const position = detailPosition;
     const visible = detailVisible;
-    if (gesture && (gesture.owner !== owner || gesture.position !== position ||
-      (gesture.detail && !visible))) gesture.cancel();
+    if (
+      gesture &&
+      (gesture.owner !== owner || gesture.position !== position || (gesture.detail && !visible))
+    )
+      gesture.cancel();
   });
 
   $effect(() => () => gesture?.cancel());
@@ -177,12 +186,19 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
 
   function fittedDetail(): number {
     const bounds = detailBounds();
-    return Math.min(bounds.max, Math.max(bounds.min, detailPosition === "bottom" ? detailHeight : detailWidth));
+    return Math.min(
+      bounds.max,
+      Math.max(bounds.min, detailPosition === "bottom" ? detailHeight : detailWidth),
+    );
   }
 
   function canResize(): boolean {
-    return mainContentElement !== null && contentWidth > 720 &&
-      typeof window !== "undefined" && typeof document !== "undefined";
+    return (
+      mainContentElement !== null &&
+      contentWidth > 720 &&
+      typeof window !== "undefined" &&
+      typeof document !== "undefined"
+    );
   }
 
   function beginPanelDrag(
@@ -193,15 +209,25 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     read: () => number,
     write: (value: number) => void,
   ): void {
-    if (!canResize() || event.button !== 0 || event.isPrimary === false ||
-      !Number.isInteger(event.pointerId) || (detail && !detailVisible)) return;
+    if (
+      !canResize() ||
+      event.button !== 0 ||
+      event.isPrimary === false ||
+      !Number.isInteger(event.pointerId) ||
+      (detail && !detailVisible)
+    )
+      return;
     const target = event.currentTarget as HTMLElement | null;
     if (!target || typeof target.setPointerCapture !== "function") return;
     if (detail && detailBounds().min === detailBounds().max) return;
     gesture?.cancel();
     event.preventDefault();
     event.stopPropagation();
-    try { target.setPointerCapture(event.pointerId); } catch { return; }
+    try {
+      target.setPointerCapture(event.pointerId);
+    } catch {
+      return;
+    }
     const start = axis === "x" ? event.clientX : event.clientY;
     const startValue = read();
     const original = { group: groupWidth, detail: detailWidth, height: detailHeight };
@@ -209,9 +235,13 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     const position = detailPosition;
     const cursor = axis === "y" ? "resizing-row" : "resizing-column";
     let live = true;
-    const current = (): boolean => live && gesture === captured &&
-      options.layoutOwner?.() === owner && detailPosition === position &&
-      (!detail || detailVisible) && canResize();
+    const current = (): boolean =>
+      live &&
+      gesture === captured &&
+      options.layoutOwner?.() === owner &&
+      detailPosition === position &&
+      (!detail || detailVisible) &&
+      canResize();
     const cleanup = (): void => {
       if (!live) return;
       live = false;
@@ -222,8 +252,11 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
       target.removeEventListener("lostpointercapture", onCancel);
       document.body.classList.remove(cursor);
       try {
-        if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
-      } catch { /* The owning element may already have been detached. */ }
+        if (target.hasPointerCapture(event.pointerId))
+          target.releasePointerCapture(event.pointerId);
+      } catch {
+        /* The owning element may already have been detached. */
+      }
     };
     const cancel = (): void => {
       if (!live) return;
@@ -234,14 +267,22 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     };
     const onMove = (ev: PointerEvent): void => {
       if (ev.pointerId !== event.pointerId) return;
-      if (!current()) { cancel(); return; }
+      if (!current()) {
+        cancel();
+        return;
+      }
       const next = compute(startValue, (axis === "x" ? ev.clientX : ev.clientY) - start);
       if (next !== read()) write(next);
     };
     const onUp = (ev: PointerEvent): void => {
       if (ev.pointerId !== event.pointerId) return;
-      if (!current()) { cancel(); return; }
-      const changed = groupWidth !== original.group || detailWidth !== original.detail ||
+      if (!current()) {
+        cancel();
+        return;
+      }
+      const changed =
+        groupWidth !== original.group ||
+        detailWidth !== original.detail ||
         detailHeight !== original.height;
       cleanup();
       if (changed) saveLayout();
@@ -285,8 +326,15 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
   }
 
   function handleDetailResizeKey(event: KeyboardEvent): void {
-    if (!canResize() || !detailVisible || event.altKey || event.ctrlKey || event.metaKey ||
-      event.isComposing) return;
+    if (
+      !canResize() ||
+      !detailVisible ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.isComposing
+    )
+      return;
     const bottom = detailPosition === "bottom";
     const increase = bottom ? "ArrowUp" : "ArrowLeft";
     const decrease = bottom ? "ArrowDown" : "ArrowRight";
@@ -296,8 +344,18 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     gesture?.cancel();
     const bounds = detailBounds();
     const before = fittedDetail();
-    const next = event.key === "Home" ? bounds.min : event.key === "End" ? bounds.max :
-      Math.min(bounds.max, Math.max(bounds.min, before + (event.key === increase ? 1 : -1) * (event.shiftKey ? 50 : 10)));
+    const next =
+      event.key === "Home"
+        ? bounds.min
+        : event.key === "End"
+          ? bounds.max
+          : Math.min(
+              bounds.max,
+              Math.max(
+                bounds.min,
+                before + (event.key === increase ? 1 : -1) * (event.shiftKey ? 50 : 10),
+              ),
+            );
     if (next === before) return;
     if (bottom) detailHeight = Math.min(480, Math.max(120, next));
     else detailWidth = Math.min(640, Math.max(260, next));
@@ -347,12 +405,25 @@ export function usePanelLayout(options: PanelLayoutOptions): PanelLayout {
     set detailHeight(value) {
       detailHeight = value;
     },
-    get detailPosition() { return detailPosition; },
-    get mainContentElement() { return mainContentElement; },
-    set mainContentElement(value) { gesture?.cancel(); mainContentElement = value; },
-    get detailSeparatorValue() { return fittedDetail(); },
-    get detailSeparatorMin() { return detailBounds().min; },
-    get detailSeparatorMax() { return detailBounds().max; },
+    get detailPosition() {
+      return detailPosition;
+    },
+    get mainContentElement() {
+      return mainContentElement;
+    },
+    set mainContentElement(value) {
+      gesture?.cancel();
+      mainContentElement = value;
+    },
+    get detailSeparatorValue() {
+      return fittedDetail();
+    },
+    get detailSeparatorMin() {
+      return detailBounds().min;
+    },
+    get detailSeparatorMax() {
+      return detailBounds().max;
+    },
     get detailVisible() {
       return detailVisible;
     },

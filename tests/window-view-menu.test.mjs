@@ -8,14 +8,15 @@ register("./lib-alias-loader.mjs", new URL("./helpers/", import.meta.url));
 const { buildToolbarMenuItems } = await import("../src/lib/utils/menu-items.ts");
 const { alwaysOnTopMenuAction } = await import("../src/lib/utils/window-view-menu.ts");
 const ts = createRequire(import.meta.url)("typescript");
-const menu = (extra = {}) => buildToolbarMenuItems({
-  locale: "en",
-  detailVisible: false,
-  busy: false,
-  canSetAlwaysOnTop: true,
-  alwaysOnTop: false,
-  ...extra,
-});
+const menu = (extra = {}) =>
+  buildToolbarMenuItems({
+    locale: "en",
+    detailVisible: false,
+    busy: false,
+    canSetAlwaysOnTop: true,
+    alwaysOnTop: false,
+    ...extra,
+  });
 
 test("localized View topmost leaf reflects current preference and desktop availability", () => {
   for (const locale of ["en", "zh-CN"]) {
@@ -56,9 +57,16 @@ test("topmost authorization rejects unrelated, missing, duplicate, disabled and 
       assert.equal(alwaysOnTopMenuAction(tree, "toggle-always-on-top"), null, `${level}/${kind}`);
     }
   }
-  for (const patch of [{ children: [{ id: "forged" }] }, { checked: undefined }, { checked: "true" }]) {
+  for (const patch of [
+    { children: [{ id: "forged" }] },
+    { checked: undefined },
+    { checked: "true" },
+  ]) {
     const tree = menu().filter((item) => item.id === "view");
-    Object.assign(tree[0].children.find((item) => item.id === "toggle-always-on-top"), patch);
+    Object.assign(
+      tree[0].children.find((item) => item.id === "toggle-always-on-top"),
+      patch,
+    );
     assert.equal(alwaysOnTopMenuAction(tree, "toggle-always-on-top"), null);
   }
 });
@@ -66,8 +74,9 @@ test("topmost authorization rejects unrelated, missing, duplicate, disabled and 
 const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8");
 const script = page.match(/<script lang="ts">([^]*?)<\/script>/)[1];
 const ast = ts.createSourceFile("page.ts", script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-const handlers = ast.statements.filter((node) => ts.isFunctionDeclaration(node)
-  && node.name?.text === "handleToolbarMenuAction");
+const handlers = ast.statements.filter(
+  (node) => ts.isFunctionDeclaration(node) && node.name?.text === "handleToolbarMenuAction",
+);
 assert.equal(handlers.length, 1, "Unique complete actual Page dispatcher");
 const compiled = ts.transpileModule(`${handlers[0].getText(ast)}\nhandleToolbarMenuAction;`, {
   compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.None },
@@ -89,10 +98,12 @@ function fixture(overrides = {}) {
     layout: { detailVisible: false },
     buildToolbarMenuItems,
     alwaysOnTopMenuAction,
-    appSettings: { updateGeneral: (key, value) => {
-      calls.push([key, value]);
-      settings.general[key] = value;
-    } },
+    appSettings: {
+      updateGeneral: (key, value) => {
+        calls.push([key, value]);
+        settings.general[key] = value;
+      },
+    },
     ...overrides,
   };
   return { calls, context, run: runInNewContext(compiled, context) };
@@ -104,7 +115,10 @@ test("complete Page topmost dispatch uses the latest preference and works indepe
     f.run("toggle-always-on-top");
     assert.deepEqual(f.calls, [["alwaysOnTop", true]]);
     f.run("toggle-always-on-top");
-    assert.deepEqual(f.calls, [["alwaysOnTop", true], ["alwaysOnTop", false]]);
+    assert.deepEqual(f.calls, [
+      ["alwaysOnTop", true],
+      ["alwaysOnTop", false],
+    ]);
     f.context.settings.general.alwaysOnTop = true;
     f.run("toggle-always-on-top");
     assert.deepEqual(f.calls[2], ["alwaysOnTop", false]);

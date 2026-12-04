@@ -10,20 +10,37 @@ fn detail_pane_legacy_config_and_malformed_fields_preserve_loadability() {
     fs::create_dir_all(dir.path().join("conf")).unwrap();
     for old in [serde_json::json!({}), serde_json::json!({"general":{}})] {
         fs::write(dir.path().join("conf/config.json"), old.to_string()).unwrap();
-        let loaded = ConfigStore::load(dir.path().to_owned()).unwrap().get().unwrap();
+        let loaded = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
         assert_eq!(loaded.general.detail_pane_position, "right");
         assert_eq!(loaded.general.detail_pane_height, 220);
         assert_eq!(loaded.general.panel_widths.detail, 300);
     }
     for malformed in [
-        serde_json::Value::Null, serde_json::json!(false), serde_json::json!([]),
-        serde_json::json!({}), serde_json::json!("220"), serde_json::json!(119),
-        serde_json::json!(481), serde_json::json!(120.5), serde_json::json!(1e30),
+        serde_json::Value::Null,
+        serde_json::json!(false),
+        serde_json::json!([]),
+        serde_json::json!({}),
+        serde_json::json!("220"),
+        serde_json::json!(119),
+        serde_json::json!(481),
+        serde_json::json!(120.5),
+        serde_json::json!(1e30),
     ] {
-        fs::write(dir.path().join("conf/config.json"), serde_json::json!({
-            "general":{"detailPanePosition":malformed,"detailPaneHeight":malformed}
-        }).to_string()).unwrap();
-        let loaded = ConfigStore::load(dir.path().to_owned()).unwrap().get().unwrap();
+        fs::write(
+            dir.path().join("conf/config.json"),
+            serde_json::json!({
+                "general":{"detailPanePosition":malformed,"detailPaneHeight":malformed}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let loaded = ConfigStore::load(dir.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
         assert_eq!(loaded.general.detail_pane_position, "right");
         assert_eq!(loaded.general.detail_pane_height, 220);
     }
@@ -38,10 +55,22 @@ fn detail_pane_native_normalization_keeps_two_dimensions_independent() {
             config.general.detail_pane_height = height;
             config.general.panel_widths.detail = 420;
             let normalized = normalize_config(config);
-            assert_eq!(normalized.general.detail_pane_position,
-                if matches!(position, "right" | "bottom") {position} else {"right"});
-            assert_eq!(normalized.general.detail_pane_height,
-                if (120..=480).contains(&height) {height} else {220});
+            assert_eq!(
+                normalized.general.detail_pane_position,
+                if matches!(position, "right" | "bottom") {
+                    position
+                } else {
+                    "right"
+                }
+            );
+            assert_eq!(
+                normalized.general.detail_pane_height,
+                if (120..=480).contains(&height) {
+                    height
+                } else {
+                    220
+                }
+            );
             assert_eq!(normalized.general.panel_widths.detail, 420);
         }
     }
@@ -56,12 +85,15 @@ fn detail_pane_real_settings_save_reload_preserves_height_width_and_position() {
     config.general.detail_pane_height = 310;
     config.general.panel_widths.detail = 410;
     store.set(config).unwrap();
-    let loaded = ConfigStore::load(dir.path().to_owned()).unwrap().get().unwrap();
+    let loaded = ConfigStore::load(dir.path().to_owned())
+        .unwrap()
+        .get()
+        .unwrap();
     assert_eq!(loaded.general.detail_pane_position, "bottom");
     assert_eq!(loaded.general.detail_pane_height, 310);
     assert_eq!(loaded.general.panel_widths.detail, 410);
-    let raw: serde_json::Value = serde_json::from_slice(
-        &fs::read(dir.path().join("conf/config.json")).unwrap()).unwrap();
+    let raw: serde_json::Value =
+        serde_json::from_slice(&fs::read(dir.path().join("conf/config.json")).unwrap()).unwrap();
     assert_eq!(raw["general"]["detailPanePosition"], "bottom");
     assert_eq!(raw["general"]["detailPaneHeight"], 310);
     assert_eq!(raw["general"]["panelWidths"]["detail"], 410);

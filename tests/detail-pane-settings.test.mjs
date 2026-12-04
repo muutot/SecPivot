@@ -20,8 +20,25 @@ test("legacy and malformed detail settings keep explicit caller fallbacks", () =
   const fallback = structuredClone(DEFAULT_APP_SETTINGS);
   fallback.general.detailPanePosition = "bottom";
   fallback.general.detailPaneHeight = 310;
-  for (const invalid of [undefined, null, false, [], {}, "Bottom", " bottom ", "220", 119, 481, 120.5, NaN, Infinity]) {
-    const result = normalizeSettings({ general: { detailPanePosition: invalid, detailPaneHeight: invalid } }, fallback);
+  for (const invalid of [
+    undefined,
+    null,
+    false,
+    [],
+    {},
+    "Bottom",
+    " bottom ",
+    "220",
+    119,
+    481,
+    120.5,
+    NaN,
+    Infinity,
+  ]) {
+    const result = normalizeSettings(
+      { general: { detailPanePosition: invalid, detailPaneHeight: invalid } },
+      fallback,
+    );
     assert.equal(result.general.detailPanePosition, "bottom");
     assert.equal(result.general.detailPaneHeight, 310);
   }
@@ -33,10 +50,13 @@ test("legacy and malformed detail settings keep explicit caller fallbacks", () =
 test("both positions and height boundaries leave the right pane width independent", () => {
   for (const position of ["right", "bottom"]) {
     for (const height of [120, 220, 480]) {
-      const result = normalizeSettings({ general: {
-        detailPanePosition: position, detailPaneHeight: height,
-        panelWidths: { group: 210, detail: 410, urlCol: 190 },
-      } });
+      const result = normalizeSettings({
+        general: {
+          detailPanePosition: position,
+          detailPaneHeight: height,
+          panelWidths: { group: 210, detail: 410, urlCol: 190 },
+        },
+      });
       assert.equal(result.general.detailPanePosition, position);
       assert.equal(result.general.detailPaneHeight, height);
       assert.equal(result.general.panelWidths.detail, 410);

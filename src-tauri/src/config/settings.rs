@@ -504,14 +504,16 @@ fn deserialize_detail_pane_position<'de, D: serde::Deserializer<'de>>(
     Ok(match value.as_str() {
         Some("bottom") => "bottom",
         _ => "right",
-    }.into())
+    }
+    .into())
 }
 
 fn deserialize_detail_pane_height<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<i32, D::Error> {
     let value = serde_json::Value::deserialize(deserializer)?;
-    Ok(value.as_f64()
+    Ok(value
+        .as_f64()
         .filter(|v| v.fract() == 0.0 && (120.0..=480.0).contains(v))
         .map(|v| v as i32)
         .unwrap_or(220))
@@ -2094,7 +2096,10 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         clamp_i32(config.general.panel_widths.detail, 260, 640, 300);
     config.general.panel_widths.url_col =
         clamp_i32(config.general.panel_widths.url_col, 30, 400, 200);
-    if !matches!(config.general.detail_pane_position.as_str(), "right" | "bottom") {
+    if !matches!(
+        config.general.detail_pane_position.as_str(),
+        "right" | "bottom"
+    ) {
         config.general.detail_pane_position = "right".into();
     }
     config.general.detail_pane_height = clamp_i32(config.general.detail_pane_height, 120, 480, 220);
