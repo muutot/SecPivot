@@ -54,7 +54,8 @@ impl KeePassXmlImport {
         if ids.len() != self.counts.items {
             return Err("剪贴板条目成员无效".into());
         }
-        let mut subset = self.database
+        let mut subset = self
+            .database
             .clone_export_subset(None, Some(&ids), false)
             .map_err(|_| "剪贴板条目资源无效")?;
         let defaults = Database::new();
@@ -696,7 +697,10 @@ pub(crate) fn prepare_entry_exchange_import(bytes: &[u8]) -> Result<KeePassXmlIm
     prepare_keepass_xml_import_inner(bytes, true)
 }
 
-fn prepare_keepass_xml_import_inner(bytes: &[u8], entry_exchange: bool) -> Result<KeePassXmlImport, String> {
+fn prepare_keepass_xml_import_inner(
+    bytes: &[u8],
+    entry_exchange: bool,
+) -> Result<KeePassXmlImport, String> {
     let mut text = source_text(bytes)?;
     let mut xml = read_tree(
         &text,
@@ -707,7 +711,11 @@ fn prepare_keepass_xml_import_inner(bytes: &[u8], entry_exchange: bool) -> Resul
     if entry_exchange {
         exchange::restore_nested_history_names(&mut xml, "Document")?;
     }
-    let extensions = if entry_exchange { Some(exchange::read_extensions(&xml)?) } else { None };
+    let extensions = if entry_exchange {
+        Some(exchange::read_extensions(&xml)?)
+    } else {
+        None
+    };
     let meta = xml.one_mut("Meta").ok_or(INVALID)?;
     prep.legacy = meta.children.len() == 1
         && meta.one("Generator").map(|n| n.leaf()).transpose()? == Some("SecPivot");

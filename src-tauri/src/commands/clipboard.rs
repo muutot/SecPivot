@@ -449,7 +449,12 @@ pub(crate) fn copy_native_entries(
     seconds: u64,
     privacy: clipboard::ClipboardPrivacy,
 ) -> Result<(), String> {
-    copy_native_entries_with_format(crate::vault::exchange::CLIP_FORMAT_ENTRIES, bytes, seconds, privacy)
+    copy_native_entries_with_format(
+        crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+        bytes,
+        seconds,
+        privacy,
+    )
 }
 
 /// The selected official format is part of native wipe and exit ownership.
@@ -473,11 +478,8 @@ pub(crate) fn copy_native_entries_with_format(
     super::window_copy::actions().clear();
     let scheduler = wipe_scheduler();
     let fingerprint = WipeFingerprint::from_bytes(bytes);
-    let native = clipboard::write_clipboard_bytes_committed_with_privacy(
-        format,
-        bytes,
-        privacy,
-        || {
+    let native =
+        clipboard::write_clipboard_bytes_committed_with_privacy(format, bytes, privacy, || {
             let sequence = clipboard_sequence();
             if sequence == 0 {
                 return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into());
@@ -500,8 +502,7 @@ pub(crate) fn copy_native_entries_with_format(
                 sequence,
                 generation,
             })
-        },
-    )?;
+        })?;
     publication.owned = Some((
         native.generation,
         WipeTask {

@@ -16,17 +16,24 @@ fn is_legacy_document(document: &[u8]) -> Result<bool, String> {
         match event {
             Event::Start(start) | Event::Empty(start) => {
                 let name = start.name();
-                if name.as_ref() == b"History" || name.as_ref() == b"Binary"
-                    && path.last().map(Vec::as_slice) == Some(b"Entry")
-                    || start.try_get_attribute("ProtectInMemory")
-                        .map_err(|_| "剪贴板文档格式无效")?.is_some()
+                if name.as_ref() == b"History"
+                    || name.as_ref() == b"Binary"
+                        && path.last().map(Vec::as_slice) == Some(b"Entry")
+                    || start
+                        .try_get_attribute("ProtectInMemory")
+                        .map_err(|_| "剪贴板文档格式无效")?
+                        .is_some()
                 {
                     return Ok(false);
                 }
                 if path.last().map(Vec::as_slice) == Some(b"Meta") {
                     if name.as_ref() == b"Generator" {
-                        generator = !empty && reader.read_text(name)
-                            .map_err(|_| "剪贴板文档格式无效")?.as_ref() == "SecPivot";
+                        generator = !empty
+                            && reader
+                                .read_text(name)
+                                .map_err(|_| "剪贴板文档格式无效")?
+                                .as_ref()
+                                == "SecPivot";
                         continue;
                     }
                     if name.as_ref() != b"CustomIcons" {
@@ -40,7 +47,9 @@ fn is_legacy_document(document: &[u8]) -> Result<bool, String> {
                     }
                 }
             }
-            Event::End(_) => { path.pop(); }
+            Event::End(_) => {
+                path.pop();
+            }
             Event::Eof => return Ok(generator),
             _ => {}
         }

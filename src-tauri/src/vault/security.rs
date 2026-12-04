@@ -1057,7 +1057,8 @@ impl VaultSession {
         let payload = crate::platform::clipboard::read_clipboard_bytes_preferred(
             crate::vault::exchange::CLIP_FORMAT_ENTRIES,
             crate::vault::exchange::CLIP_FORMAT_ENTRY,
-        )?.ok_or_else(|| "剪贴板中没有条目数据".to_owned())?;
+        )?
+        .ok_or_else(|| "剪贴板中没有条目数据".to_owned())?;
         let document = Zeroizing::new(crate::vault::exchange::decode_payload(&payload.bytes)?);
         self.paste_entries_exchange_document(group_uuid, &document)
     }
@@ -1083,9 +1084,12 @@ impl VaultSession {
         }
         let source = crate::vault::exchange::parse_entries_database(document)?;
         let mut candidate = db.clone();
-        let inserted = candidate.import_entry_selection(source, target)
+        let inserted = candidate
+            .import_entry_selection(source, target)
             .map_err(|_| "剪贴板条目选择无效；未粘贴任何内容")?
-            .into_iter().map(|id| id.uuid().to_string()).collect();
+            .into_iter()
+            .map(|id| id.uuid().to_string())
+            .collect();
         let state = self.publish_entry_candidate(candidate)?;
         Ok((inserted, state))
     }

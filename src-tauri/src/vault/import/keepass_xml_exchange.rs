@@ -12,29 +12,46 @@ struct Annotations {
     history: Vec<Annotations>,
 }
 
-fn annotations(entry: &EntryRef<'_>, depth: usize, count: &mut usize) -> Result<Annotations, String> {
+fn annotations(
+    entry: &EntryRef<'_>,
+    depth: usize,
+    count: &mut usize,
+) -> Result<Annotations, String> {
     *count += 1;
     if depth > 60 || *count > 20480 {
         return Err("条目交换历史超限".into());
     }
-    let kinds = entry.custom_data.iter().filter_map(|(key, item)| {
-        match &item.value {
+    let kinds = entry
+        .custom_data
+        .iter()
+        .filter_map(|(key, item)| match &item.value {
             Some(CustomDataValue::String(_)) => None,
             Some(CustomDataValue::Binary(_)) => Some((key.clone(), "Binary")),
             None => Some((key.clone(), "None")),
-        }
-    }).collect();
-    let binaries = entry.attachments_named()
-        .map(|(name, attachment)| (name.to_owned(), attachment.data.is_protected())).collect();
+        })
+        .collect();
+    let binaries = entry
+        .attachments_named()
+        .map(|(name, attachment)| (name.to_owned(), attachment.data.is_protected()))
+        .collect();
     let mut history = Vec::new();
     for index in 0..entry.history.as_ref().map_or(0, |h| h.get_entries().len()) {
         let old = entry.historical(index).ok_or(INVALID)?;
         history.push(annotations(&old, depth + 1, count)?);
     }
-    Ok(Annotations { kinds, binaries, history })
+    Ok(Annotations {
+        kinds,
+        binaries,
+        history,
+    })
 }
 
-fn annotate_entry(node: &mut Node, annotations: &Annotations, owner: Uuid, historical: bool) -> Result<(), String> {
+fn annotate_entry(
+    node: &mut Node,
+    annotations: &Annotations,
+    owner: Uuid,
+    historical: bool,
+) -> Result<(), String> {
     // Historical versions belong to their current owner in official exchange.
     // Stored legacy history UUIDs never become independent pasted identities.
     node.put("UUID", STANDARD.encode(owner.as_bytes()));
@@ -42,7 +59,8 @@ fn annotate_entry(node: &mut Node, annotations: &Annotations, owner: Uuid, histo
         for item in &mut data.children {
             let key = item.required("Key")?.leaf()?;
             if let Some(kind) = annotations.kinds.get(key) {
-                item.attrs.insert("SecPivotType".into(), Zeroizing::new((*kind).into()));
+                item.attrs
+                    .insert("SecPivotType".into(), Zeroizing::new((*kind).into()));
             }
         }
     }
@@ -50,7 +68,8 @@ fn annotate_entry(node: &mut Node, annotations: &Annotations, owner: Uuid, histo
         let key = binary.required("Key")?.leaf()?;
         let protected = *annotations.binaries.get(key).ok_or(INVALID)?;
         binary.one_mut("Value").ok_or(INVALID)?.attrs.insert(
-            "SecPivotProtected".into(), Zeroizing::new(if protected { "True" } else { "False" }.into()),
+            "SecPivotProtected".into(),
+            Zeroizing::new(if protected { "True" } else { "False" }.into()),
         );
     }
     let old = node.one_mut("History");
@@ -73,11 +92,18 @@ fn annotate_entry(node: &mut Node, annotations: &Annotations, owner: Uuid, histo
 
 /// Use the complete existing serializer, retaining only selected entry resources.
 /// Fresh default metadata prevents unrelated database metadata entering a copy.
-pub(crate) fn build_entries_exchange_document(db: &Database, ids: &[EntryId]) -> Result<Vec<u8>, String> {
-    if ids.is_empty() || ids.len() > 4096 || ids.iter().collect::<std::collections::HashSet<_>>().len() != ids.len() {
+pub(crate) fn build_entries_exchange_document(
+    db: &Database,
+    ids: &[EntryId],
+) -> Result<Vec<u8>, String> {
+    if ids.is_empty()
+        || ids.len() > 4096
+        || ids.iter().collect::<std::collections::HashSet<_>>().len() != ids.len()
+    {
         return Err("条目交换选择为空、重复或超限".into());
     }
-    let mut subset = db.clone_export_subset(None, Some(ids), false)
+    let mut subset = db
+        .clone_export_subset(None, Some(ids), false)
         .map_err(|_| "条目交换选择或资源无效")?;
     let mut shapes = HashMap::new();
     let mut count = 0;
@@ -87,25 +113,38 @@ pub(crate) fn build_entries_exchange_document(db: &Database, ids: &[EntryId]) ->
     let defaults = Database::new();
     subset.meta = defaults.meta;
     subset.config = defaults.config;
-    let document = Zeroizing::new(subset.export_subset_plain_xml()
-        .map_err(|_| "条目交换 XML 序列化失败")?);
+    let document = Zeroizing::new(
+        subset
+            .export_subset_plain_xml()
+            .map_err(|_| "条目交换 XML 序列化失败")?,
+    );
     let text = source_text(&document)?;
     let mut tree = read_tree(&text, false)?;
-    let group = tree.one_mut("Root").ok_or(INVALID)?.one_mut("Group").ok_or(INVALID)?;
+    let group = tree
+        .one_mut("Root")
+        .ok_or(INVALID)?
+        .one_mut("Group")
+        .ok_or(INVALID)?;
     let mut entries = HashMap::new();
     let mut children = Vec::new();
     for mut child in std::mem::take(&mut group.children) {
         if child.name == "Entry" {
             let uuid = id(child.required("UUID")?.leaf()?)?;
             annotate_entry(&mut child, shapes.get(&uuid).ok_or(INVALID)?, uuid, false)?;
-            if entries.insert(uuid, child).is_some() { return Err(INVALID.into()); }
-        } else { children.push(child); }
+            if entries.insert(uuid, child).is_some() {
+                return Err(INVALID.into());
+            }
+        } else {
+            children.push(child);
+        }
     }
     // KeePass writes the supplied selection order, rather than database order.
     for id in ids {
         children.push(entries.remove(&id.uuid()).ok_or(INVALID)?);
     }
-    if !entries.is_empty() { return Err(INVALID.into()); }
+    if !entries.is_empty() {
+        return Err(INVALID.into());
+    }
     group.children = children;
     let mut output = Zeroizing::new(Vec::new());
     write_node(&tree, &mut quick_xml::Writer::new(&mut output))?;
@@ -131,7 +170,9 @@ pub(super) fn restore_nested_history_names(node: &mut Node, parent: &str) -> Res
         return Err(INVALID.into());
     }
     if node.name == "SecPivotHistory" {
-        if parent != "Entry" { return Err(INVALID.into()); }
+        if parent != "Entry" {
+            return Err(INVALID.into());
+        }
         node.name = "History".into();
     }
     let name = node.name.clone();
@@ -169,7 +210,9 @@ fn read_entry(node: &Node, remaining: &mut usize) -> Result<NativeExtensions, St
         let value = binary.required("Value")?;
         let protected = if value.attrs.contains_key("SecPivotProtected") {
             flag(value.attrs.get("SecPivotProtected"))?
-        } else { true };
+        } else {
+            true
+        };
         if binaries.insert(key, protected).is_some() {
             return Err(INVALID.into());
         }
@@ -177,11 +220,17 @@ fn read_entry(node: &Node, remaining: &mut usize) -> Result<NativeExtensions, St
     let mut history = Vec::new();
     if let Some(old) = node.one("History") {
         for entry in &old.children {
-            if entry.name != "Entry" { return Err(INVALID.into()); }
+            if entry.name != "Entry" {
+                return Err(INVALID.into());
+            }
             history.push(read_entry(entry, remaining)?);
         }
     }
-    Ok(NativeExtensions { kinds, binaries, history })
+    Ok(NativeExtensions {
+        kinds,
+        binaries,
+        history,
+    })
 }
 
 pub(super) fn read_extensions(tree: &Node) -> Result<HashMap<Uuid, NativeExtensions>, String> {
@@ -192,7 +241,10 @@ pub(super) fn read_extensions(tree: &Node) -> Result<HashMap<Uuid, NativeExtensi
     let mut remaining = MAX_BYTES;
     for entry in group.children.iter().filter(|n| n.name == "Entry") {
         let uuid = id(entry.required("UUID")?.leaf()?)?;
-        if extensions.insert(uuid, read_entry(entry, &mut remaining)?).is_some() {
+        if extensions
+            .insert(uuid, read_entry(entry, &mut remaining)?)
+            .is_some()
+        {
             return Err(INVALID.into());
         }
     }
@@ -200,19 +252,25 @@ pub(super) fn read_extensions(tree: &Node) -> Result<HashMap<Uuid, NativeExtensi
 }
 
 fn restore_entry(
-    entry: &mut EntryMut<'_>, extensions: NativeExtensions,
+    entry: &mut EntryMut<'_>,
+    extensions: NativeExtensions,
     binaries: &mut HashMap<AttachmentId, bool>,
 ) -> Result<(), String> {
     for (key, kind) in extensions.kinds {
         let item = entry.custom_data.get_mut(&key).ok_or(INVALID)?;
         item.value = match kind {
-            NativeKind::Binary(mut bytes) => Some(CustomDataValue::Binary(std::mem::take(&mut *bytes))),
+            NativeKind::Binary(mut bytes) => {
+                Some(CustomDataValue::Binary(std::mem::take(&mut *bytes)))
+            }
             NativeKind::None => None,
         };
     }
     for (name, protected) in extensions.binaries {
         let mut attachment = entry.attachment_by_name_mut(&name).ok_or(INVALID)?;
-        if binaries.insert(attachment.id(), protected).is_some_and(|old| old != protected) {
+        if binaries
+            .insert(attachment.id(), protected)
+            .is_some_and(|old| old != protected)
+        {
             return Err(INVALID.into());
         }
         if attachment.data.is_protected() != protected {
@@ -233,10 +291,17 @@ fn restore_entry(
     Ok(())
 }
 
-pub(super) fn restore_extensions(db: &mut Database, extensions: HashMap<Uuid, NativeExtensions>) -> Result<(), String> {
+pub(super) fn restore_extensions(
+    db: &mut Database,
+    extensions: HashMap<Uuid, NativeExtensions>,
+) -> Result<(), String> {
     let mut binaries = HashMap::new();
     for (uuid, extensions) in extensions {
-        restore_entry(&mut db.entry_mut(EntryId::from_uuid(uuid)).ok_or(INVALID)?, extensions, &mut binaries)?;
+        restore_entry(
+            &mut db.entry_mut(EntryId::from_uuid(uuid)).ok_or(INVALID)?,
+            extensions,
+            &mut binaries,
+        )?;
     }
     Ok(())
 }

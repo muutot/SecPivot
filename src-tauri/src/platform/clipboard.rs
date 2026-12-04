@@ -422,7 +422,10 @@ pub(crate) fn read_clipboard_bytes_preferred(
     use windows_sys::Win32::System::DataExchange::{
         GetClipboardSequenceNumber, IsClipboardFormatAvailable,
     };
-    let formats = [(preferred, register_format(preferred)?), (fallback, register_format(fallback)?)];
+    let formats = [
+        (preferred, register_format(preferred)?),
+        (fallback, register_format(fallback)?),
+    ];
     let _open = open_clipboard()?;
     for (format, id) in formats {
         // SAFETY: Both format IDs were registered and the clipboard is open.
@@ -437,7 +440,11 @@ pub(crate) fn read_clipboard_bytes_preferred(
         if sequence == 0 {
             return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into());
         }
-        return Ok(Some(ClipboardBytes { format, bytes, sequence }));
+        return Ok(Some(ClipboardBytes {
+            format,
+            bytes,
+            sequence,
+        }));
     }
     Ok(None)
 }
