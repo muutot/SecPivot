@@ -130,6 +130,8 @@ borrow the selected keyfile path without changing admission or credential scope.
 
 # Maintenance Workflow
 
+History Events complete-command preparation integrates source16564c96. The runner now requires the exact eight annotated commands in current source order, including cancel, and injects all three actual History DTO declarations plus the complete command module. The original25 test bodies/121 assertion lines remain intact; current30 declarations/158 assertion lines and five added source/queued/running/cross-command/error groups are development counts only. The unchanged Observation worker and original guards remain authoritative. Sole-verifier acceptance uses the latest assembled Main; see docs/HISTORY-EVENT-COMMAND-FIXTURE.md. Earlier six/seven-command records below describe their historical freezes.
+
 Native credential tests require exact `SECPIVOT_CREDENTIAL_LIVE=1` before any
 nonempty path/provider construction. Ordinary verification leaves it unset;
 the two test invocations are opt-out, with only three empty-path rejection
