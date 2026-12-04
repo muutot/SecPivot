@@ -1,3 +1,4 @@
+import { buildHistoryEventFindContext, copyHistoryEventFindResult } from "$lib/utils/history-event-find";
 import { buildSimilarPasswordFindContext, copySimilarPasswordFindResult } from "$lib/utils/similar-password-find";
 import { writable, get } from "svelte/store";
 import {
@@ -31,6 +32,7 @@ import type {
   PasswordQualityFindResult,
   SimilarPasswordFindMode,
   SimilarPasswordFindResult,
+  HistoryEventFindResult,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
   EntryListValuesResult,
@@ -206,6 +208,7 @@ interface VaultStore {
   findExpiry: (range: ExpiryFindRange, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<NativeAdvancedSearchResult>;
   findDuplicatePasswords: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<DuplicatePasswordFindResult>;
   findPasswordQuality: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<PasswordQualityFindResult>;
+  findHistoryEvents: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<HistoryEventFindResult>;
   findSimilarPasswords: (mode: SimilarPasswordFindMode, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<SimilarPasswordFindResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
@@ -1420,6 +1423,41 @@ export const vault: VaultStore = {
         quality: report.qualities.get(entryId)!,
       })),
     };
+  },
+  async findHistoryEvents(revision, requestId, whenCurrent): Promise<HistoryEventFindResult> {
+    if (
+      !isTauriRuntime() ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      typeof requestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)
+    )
+      throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const root = original?.root;
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      original?.root === root &&
+      original?.revision === revision &&
+      (!whenCurrent || whenCurrent());
+    if (!original || !root || !admitted()) throw new Error("HISTORY_EVENT_FIND_STALE");
+    const context = buildHistoryEventFindContext(root);
+    if (!context) throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
+    const result = await backendInvoke<HistoryEventFindResult>("find_history_events", {
+      sessionId,
+      revision,
+      requestId,
+    });
+    if (!admitted()) throw new Error("HISTORY_EVENT_FIND_STALE");
+    const resultCopy = copyHistoryEventFindResult(root, result, revision, context);
+    if (!resultCopy) throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
+    return resultCopy;
   },
   async findSimilarPasswords(mode, revision, requestId, whenCurrent): Promise<SimilarPasswordFindResult> {
     if ((mode !== "pairs" && mode !== "clusters") || !isTauriRuntime()

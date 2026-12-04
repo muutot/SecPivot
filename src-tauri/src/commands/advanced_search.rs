@@ -85,6 +85,7 @@ fn safe_error(error: String) -> String {
         _ if error.starts_with("DUPLICATE_PASSWORD_FIND_") => error,
         _ if error.starts_with("PASSWORD_QUALITY_FIND_") => error,
         _ if error.starts_with("SIMILAR_PASSWORD_FIND_") => error,
+        _ if error.starts_with("HISTORY_EVENT_FIND_") => error,
         _ => "ADVANCED_SEARCH_UNAVAILABLE".into(),
     }
 }
@@ -414,6 +415,69 @@ pub(crate) async fn find_similar_passwords(
         }
         let result = active
             .find_similar_passwords(mode, revision, &is_cancelled)
+            .map_err(safe_error)?;
+        if is_cancelled() {
+            return Err("ADVANCED_SEARCH_CANCELLED".into());
+        }
+        Ok(result)
+    })
+    .await
+    .map_err(|_| "ADVANCED_SEARCH_UNAVAILABLE".to_owned())?;
+    // Keep the owning permit on the async caller, rather than moving it into
+    // spawn_blocking. Drop/abort of this future invalidates a running worker.
+    drop(permit);
+    result
+}
+
+/// History event reports share the source-bound search caller/cancel slot.
+#[tauri::command]
+pub(crate) async fn find_history_events(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    session_id: String,
+    revision: u64,
+    request_id: String,
+) -> Result<crate::vault::HistoryEventFindResult, String> {
+    if window.label() != "main" {
+        return Err("ADVANCED_SEARCH_MAIN_ONLY".into());
+    }
+    let permit = app
+        .state::<NativeAdvancedSearchState>()
+        .begin(self::request_id(&request_id)?)?;
+    // Capture active identity before queueing, so switching away and back cannot
+    // admit an old request into the same textual session ID.
+    let (origin, active_end) = {
+        let sessions = app.state::<crate::vault::VaultSessions>();
+        let slot = app.state::<Mutex<crate::vault::VaultSession>>();
+        let active = slot.try_lock().map_err(|_| "ADVANCED_SEARCH_BUSY")?;
+        if sessions.active_id().as_deref() != Some(session_id.as_str()) || sessions.is_closing() {
+            return Err("ADVANCED_SEARCH_STALE".into());
+        }
+        (
+            active.advanced_search_origin(revision)?,
+            sessions.watch_active_end(|| {}),
+        )
+    };
+    let cancelled = permit.cancelled.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let sessions = app.state::<crate::vault::VaultSessions>();
+        let slot = app.state::<Mutex<crate::vault::VaultSession>>();
+        let active = slot
+            .try_lock()
+            .map_err(|_| "ADVANCED_SEARCH_BUSY".to_owned())?;
+        let is_cancelled = || {
+            cancelled.load(Ordering::Acquire) || !active_end.is_pending() || sessions.is_closing()
+        };
+        if is_cancelled() {
+            return Err("ADVANCED_SEARCH_CANCELLED".into());
+        }
+        if sessions.active_id().as_deref() != Some(session_id.as_str())
+            || !active.entry_menu_origin_matches(origin)
+        {
+            return Err("ADVANCED_SEARCH_STALE".into());
+        }
+        let result = active
+            .find_history_events(revision, &is_cancelled)
             .map_err(safe_error)?;
         if is_cancelled() {
             return Err("ADVANCED_SEARCH_CANCELLED".into());

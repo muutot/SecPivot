@@ -673,6 +673,7 @@ pub fn run() {
             commands::find_duplicate_passwords,
             commands::find_password_quality,
             commands::find_similar_passwords,
+            commands::find_history_events,
             commands::validate_advanced_search_query,
             commands::cancel_advanced_search,
             commands::entry_list_values,

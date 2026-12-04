@@ -450,6 +450,7 @@ export type ToolbarMenuInput = {
   selectedExpiryRange?: ExpiryFindRange | null;
   canFindLastModified?: boolean;
   canFindEntriesWithHistory?: boolean;
+  canFindHistoryEvents?: boolean;
   canFindLargeEntries?: boolean;
   canFindDuplicatePasswords?: boolean;
   canFindPasswordQuality?: boolean;
@@ -543,6 +544,7 @@ export function buildToolbarMenuItems({
   selectedExpiryRange = null,
   canFindLastModified = false,
   canFindEntriesWithHistory = false,
+  canFindHistoryEvents = false,
   canFindLargeEntries = false,
   canFindDuplicatePasswords = false,
   canFindPasswordQuality = false,
@@ -608,6 +610,12 @@ export function buildToolbarMenuItems({
           icon: selectedEntryReport === "lastModified" ? "check" : "clock",
           disabled: !canSearch || busy || !canFindLastModified,
           checked: selectedEntryReport === "lastModified",
+        },
+        {
+          id: "find-history-events",
+          label: t(locale, "historyEvents.title"),
+          icon: "clock",
+          disabled: !canSearch || busy || !canFindHistoryEvents,
         },
         {
           id: "find-entries-with-history",

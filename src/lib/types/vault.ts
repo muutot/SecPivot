@@ -947,6 +947,29 @@ export interface ChangeTimelineEvent {
   diff: HistoryDiff;
 }
 
+/** Names-only native history events; current entry metadata stays in the snapshot. */
+export interface HistoryEventChange {
+  kind: "title" | "username" | "password" | "url" | "notes" | "icon" |
+    "qualityCheck" | "expires" | "foregroundColor" | "backgroundColor" |
+    "tags" | "overrideUrl" | "uuid" | "autoType" | "customField" |
+    "attachment" | "customData" | "organization";
+  name: string | null;
+  change: "added" | "removed" | "modified";
+}
+export interface HistoryEventFindEvent {
+  entryId: string;
+  /** Earliest retained version is zero; repeated timestamps remain distinct. */
+  ordinal: number;
+  /** Exact UTC date with nine fractional digits; display may format to seconds. */
+  time: string;
+  created: boolean;
+  changes: HistoryEventChange[];
+}
+export interface HistoryEventFindResult {
+  revision: number;
+  events: HistoryEventFindEvent[];
+}
+
 /** Byte-size breakdown of everything an entry stores, following the KeePass
  *  official client's `PwEntry.GetSize()` accounting. */
 export interface EntryStorage {

@@ -73,6 +73,8 @@
   import { buildSimilarPasswordOccurrenceContext, similarPasswordRangeIds, similarPasswordGroupIds, type SimilarPasswordOccurrenceContext } from "$lib/utils/similar-password-find";
   import type { SimilarPasswordFindMode } from "$lib/types/vault";
   import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
+  import HistoryEventsDialog from "$lib/components/HistoryEventsDialog.svelte";
+  import { buildHistoryEventFindContext, copyHistoryEventFindResult, historyEventDisplayRows, type HistoryEventFindContext, type HistoryEventDisplayRow } from "$lib/utils/history-event-find";
   import { formatLocalDateTime } from "$lib/utils/date";
   import {
     EXPIRY_FIND_ACTIONS,
@@ -311,6 +313,12 @@
   };
   let entryReportView = $state.raw<EntryReportView | null>(null);
   let expiryView = $state.raw<ExpiryFindView | null>(null);
+  type HistoryEventsDraft = ExpiryFindTarget & {
+    requestId: string;
+    context: HistoryEventFindContext;
+    status: { rows: HistoryEventDisplayRow[]; pending: boolean; error: boolean };
+  };
+  let historyEventsDraft = $state.raw<HistoryEventsDraft | null>(null);
   let expiryFindDisposed = false;
   onDestroy(() => {
     expiryFindDisposed = true;
@@ -428,6 +436,9 @@
   );
   const entryMetadataFindContext = $derived(
     currentVault ? buildEntryMetadataFindContext(currentVault.root) : null,
+  );
+  const historyEventFindContext = $derived(
+    isTauriRuntime() && currentVault ? buildHistoryEventFindContext(currentVault.root) : null,
   );
   const passwordQualityFindContext = $derived(
     isTauriRuntime() && currentVault ? buildPasswordQualityFindContext(currentVault.root) : null,
@@ -3040,6 +3051,7 @@
       expiredOpen ||
       largeOpen ||
       timelineOpen ||
+      historyEventsDraft !== null ||
       hibpOpen ||
       faviconDialog !== null ||
       maintenancePrompt !== null ||
@@ -5314,6 +5326,8 @@
       selectedExpiryRange: expiryViewCurrent ? expiryView?.range ?? null : null,
       canFindLastModified: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!entryMetadataFindContext?.lastModified,
+      canFindHistoryEvents: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
+        && !!historyEventFindContext,
       canFindEntriesWithHistory: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
         && !!entryMetadataFindContext?.historyCount,
       canFindLargeEntries: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
@@ -5947,6 +5961,83 @@
     return !!target && expirySourceCurrent(target) && target.filterCurrent();
   }
 
+  function historyEventsDraftCurrent(draft: HistoryEventsDraft): boolean {
+    return historyEventsDraft === draft && expiryFindTargetCurrent(draft);
+  }
+
+  function closeHistoryEvents(draft: HistoryEventsDraft): void {
+    if (historyEventsDraft === draft) historyEventsDraft = null;
+    void vault.cancelAdvancedSearch(draft.requestId).catch(() => undefined);
+  }
+
+  $effect(() => {
+    const draft = historyEventsDraft;
+    if (draft && !historyEventsDraftCurrent(draft)) historyEventsDraft = null;
+    return () => {
+      if (draft) void vault.cancelAdvancedSearch(draft.requestId).catch(() => undefined);
+    };
+  });
+  onDestroy(() => {
+    const draft = historyEventsDraft;
+    historyEventsDraft = null;
+    if (draft) void vault.cancelAdvancedSearch(draft.requestId).catch(() => undefined);
+  });
+
+  async function openHistoryEvents(target: ExpiryFindTarget): Promise<void> {
+    const context = historyEventFindContext;
+    if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
+      || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    const status = $state({ rows: [] as HistoryEventDisplayRow[], pending: true, error: false });
+    const draft: HistoryEventsDraft = { ...target, context, requestId: crypto.randomUUID(), status };
+    historyEventsDraft = draft;
+    const current = (): boolean => historyEventsDraftCurrent(draft);
+    try {
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.findHistoryEvents(draft.revision, draft.requestId, current));
+      if (!current()) return;
+      const copy = copyHistoryEventFindResult(draft.root, result, draft.revision, context);
+      if (!copy) throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
+      status.rows = historyEventDisplayRows(context, copy, currentVault?.customIcons ?? {});
+      status.pending = false;
+    } catch {
+      if (!current()) return;
+      status.rows = [];
+      status.pending = false;
+      status.error = true;
+    }
+  }
+
+  function selectHistoryEvent(draft: HistoryEventsDraft, entryId: string): void {
+    if (!historyEventsDraftCurrent(draft) || draft.status.pending || draft.status.error
+      || !draft.context.entries.has(entryId)
+      || !draft.status.rows.some((row) => row.event.entryId === entryId)) return;
+    const entry = draft.context.entries.get(entryId)!.entry;
+    if (treeIndex?.entryByUuid.get(entryId) !== entry) return;
+    closeHistoryEvents(draft);
+    const filter = {};
+    entryFilterOwner = filter;
+    search = "";
+    advancedQuery = null;
+    tagView = null;
+    expiryView = null;
+    entryReportView = null;
+    browseGroup = entry.groupUuid;
+    selectedGroup = entry.groupUuid === draft.root.uuid ? null : entry.groupUuid;
+    setSingleSelection(entry);
+    revealGroupUuid = null;
+    const current = (): boolean => expirySourceCurrent(draft)
+      && historyEventsDraft === null && entryFilterOwner === filter
+      && selection.selectedEntry?.uuid === entryId && selection.selectedUuids.size === 1
+      && selection.selectedUuids.has(entryId) && browseGroup === entry.groupUuid
+      && !search && !advancedQuery && !tagView && !expiryView && !entryReportView
+      && !isCommandSurfaceOpen();
+    void tick().then(() => {
+      if (!current()) return;
+      revealGroupUuid = entry.groupUuid;
+      return resultTable?.focusResults(current);
+    });
+  }
+
   async function applyExpiryFind(range: ExpiryFindRange, target: ExpiryFindTarget): Promise<void> {
     if (!expiryFindContext || !expiryFindTargetCurrent(target) || isCommandSurfaceOpen()) return;
     entryFilterOwner = {};
@@ -6329,6 +6420,20 @@
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
       void applyDuplicatePasswordFind(expiryTarget);
+      return;
+    }
+    if (id === "find-history-events") {
+      if (!expiryTarget || !historyEventFindContext
+        || historyEventFindContext.root !== expiryTarget.root
+        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
+      const parents = buildToolbarMenuItems({ locale: settings.general.language,
+        detailVisible: layout.detailVisible, busy, canSearch: true,
+        canFindHistoryEvents: isTauriRuntime() && !!historyEventFindContext })
+        .filter((item) => item.id === "search");
+      if (parents.length !== 1 || parents[0].disabled) return;
+      const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
+      if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;
+      void openHistoryEvents(expiryTarget);
       return;
     }
     if (id === "find-password-quality") {
@@ -6928,6 +7033,17 @@
         largeOpen = false;
       }
     }}
+  />
+{/if}
+
+{#if historyEventsDraft}
+  {@const draft = historyEventsDraft}
+  <HistoryEventsDialog
+    rows={draft.status.rows}
+    loading={draft.status.pending}
+    failed={draft.status.error}
+    onclose={() => closeHistoryEvents(draft)}
+    onselect={(entryId) => selectHistoryEvent(draft, entryId)}
   />
 {/if}
 
