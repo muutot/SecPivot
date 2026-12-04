@@ -3704,3 +3704,5 @@ Password-find-passive300 supports report-only DT/DT_UTC(14), DB_PATH/DIR/NAME/BA
 Password-find-passive301 recognizes report-only %NAME% through bounded native per-key lazy lookup/cache, with literal missing/invalid names and recursive current-entry values. No environment/key/value DTO, persistence or renderer field is added. Native case/Unicode/refusal and cooperative capture limits are explicit in docs/PASSWORD-FIND-PASSIVE-VALUES.md.
 
 Password-find-passive302 removes balanced {C:...} comments in report-only compile paths including recursive field/REF/metadata/environment values, without any result/schema/setting changes. Nested/Unicode/malformed text behavior and existing resolver limits are documented in docs/PASSWORD-FIND-PASSIVE-VALUES.md.
+
+Password-find-passive304 expands report-only T-CONV with original-source delimiter ownership, recursive supplied parameters, raw/unknown identity and fewer-than-two removal. Shared pure case/Base64/hex/URI converter adds no command/result/schema/UI change. Malformed delimiter syntax and invalid Unicode decode refuse whole report; full official stage-order/culture differences stay explicit.

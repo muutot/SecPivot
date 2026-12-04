@@ -120,3 +120,36 @@ not distributed implementation. Synthetic Unicode/nested/adjacent/unclosed/
 secret-token/refusal/cancellation and ordinary Deref vectors remain pending in
 the sole verifier287+ batch. Text transforms and the other recorded NonActive
 gaps remain open; Root did no product execution and no TODO is checked.
+
+## Text conversion (development304)
+
+Report expansion now parses case-insensitive `{T-CONV:<sep>text<sep>mode<sep>}`
+from its original source before ordinary brace scanning. Parameters borrow slices
+of the current zeroizing input, so a field value containing the delimiter cannot
+inject a new mode or parameter. Each supplied parameter, including extras, compiles
+recursively with the current entry and shared budgets; different delimiters allow
+nested transformations. Fewer than two complete parameters remove the token after
+compiling those supplied parameters, as the official stage does. Malformed or
+unclosed delimiter syntax refuses the complete report rather than truncating
+the remainder as the official parser does. Scalar Unicode delimiters are accepted;
+.NET UTF-16 surrogate delimiter behavior is not claimed.
+
+Upper/lower aliases, UTF-8 Base64, uppercase hex and URI encoding/decoding share
+the existing pure Auto-Type conversion implementation. Base64 and hex decoding
+are additional supported modes. Raw and unknown modes return the compiled source
+unchanged under official report behavior. Only the pure converter is exposed;
+report execution never calls the key parser, terminal escaping, native input,
+character picker or OTP consumption. Auto-Type keeps its existing syntax, strict
+mode whitelist, terminal-value handling and limits.
+
+The report wraps returned text immediately in Zeroizing, bounds it64KiB and
+charges the shared text/cancel/time/step budget. Decoder partial/error buffers
+remain zeroizing in the existing converter; invalid UTF-8 refuses without lossy
+replacement. Case conversion uses Rust Unicode casing rather than current .NET
+culture; URI malformed-input and scalar handling retain the native converter
+boundaries. Converter256KiB scratch/output bounds are checked again against the
+report64KiB result limit. Full SprEngine transform ordering, regex replacement,
+BASE/selected-group/plugin/clipboard/PasswordEnc and quality-score parity remain
+open. Sole-verifier287+ will cover synthetic nested/dynamic/extra/malformed/Unicode/
+secret/cancel vectors and unchanged Auto-Type/ordinary Deref regressions; Root
+reviewed source only and no TODO is checked.

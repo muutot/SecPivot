@@ -9,6 +9,10 @@ mod transforms;
 const MAX_EXPANDED_BYTES: usize = 256 * 1024;
 const MAX_PLACEHOLDERS: usize = 1024;
 
+pub(crate) fn convert_text(value: &str, mode: &str) -> Result<String, AutotypeError> {
+    transforms::convert_text(value, mode)
+}
+
 /// Keep unsupported tokens for the key parser. Escaped braces never invoke
 /// the resolver, and replacement text is never scanned a second time.
 pub(crate) fn expand_values(

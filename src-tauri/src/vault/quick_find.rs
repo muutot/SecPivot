@@ -332,8 +332,22 @@ impl Dereferencer<'_, '_, '_> {
         let mut out = Zeroizing::new(String::new());
         let mut rest = text;
         while let Some(start) = rest.find('{') {
+            if out.len().saturating_add(start) > MAX_VALUE {
+                return Err(LIMIT.to_owned());
+            }
             out.push_str(&rest[..start]);
             rest = &rest[start..];
+            if self.passive_values.is_some() {
+                if let Some(conversion) = super::password_find_values::conversion(rest, self.budget)? {
+                    let value = self.compile_conversion(entry, &conversion.parameters, depth)?;
+                    if out.len().saturating_add(value.len()) > MAX_VALUE {
+                        return Err(LIMIT.to_owned());
+                    }
+                    out.push_str(&value);
+                    rest = &rest[conversion.end..];
+                    continue;
+                }
+            }
             let Some(end) = rest.find('}') else {
                 break;
             };
@@ -368,6 +382,40 @@ impl Dereferencer<'_, '_, '_> {
             return self.compile_environment(entry, &out, depth);
         }
         Ok(out)
+    }
+
+    fn compile_conversion(
+        &mut self,
+        entry: &Entry,
+        parameters: &[&str],
+        depth: usize,
+    ) -> Result<Zeroizing<String>, String> {
+        if parameters.len() < 2 {
+            for parameter in parameters {
+                let _value = self.compile_entry(entry, parameter, depth + 1)?;
+            }
+            return Ok(Zeroizing::new(String::new()));
+        }
+        // Compile all supplied parameters, including ignored extras, in the
+        // same current-entry context. No active Auto-Type parser is invoked.
+        let input = self.compile_entry(entry, parameters[0], depth + 1)?;
+        let mode = self.compile_entry(entry, parameters[1], depth + 1)?;
+        for parameter in &parameters[2..] {
+            let _value = self.compile_entry(entry, parameter, depth + 1)?;
+        }
+        let mode = Zeroizing::new(mode.to_ascii_lowercase());
+        if !matches!(mode.as_str(), "u" | "upper" | "l" | "lower" | "base64" | "base64-dec"
+            | "hex" | "hex-dec" | "uri" | "uri-dec") {
+            // Official nonactive conversion treats raw/unknown modes as text.
+            // Auto-Type retains its stricter execution-oriented whitelist.
+            return Ok(input);
+        }
+        let value = crate::platform::autotype::values::convert_text(&input, &mode)
+            .map_err(|_| "QUICK_FIND_UNAVAILABLE")?;
+        let value = Zeroizing::new(value);
+        self.budget.step(value.len())?;
+        if value.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
+        Ok(value)
     }
 
     fn compile_environment(

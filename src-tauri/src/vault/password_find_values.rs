@@ -15,6 +15,34 @@ pub(super) fn same_environment_key(left: &str, right: &str) -> bool {
     else { left == right }
 }
 
+pub(super) struct Conversion<'a> {
+    pub(super) end: usize,
+    pub(super) parameters: Vec<&'a str>,
+}
+
+/// Parse delimiters from the original source before resolving any parameter.
+/// A resolved password containing that delimiter cannot inject another mode.
+pub(super) fn conversion<'a>(text: &'a str, budget: &mut Budget<'_>) -> Result<Option<Conversion<'a>>, String> {
+    let prefix = "{T-CONV:";
+    if !text.get(..prefix.len()).is_some_and(|value| value.eq_ignore_ascii_case(prefix)) {
+        return Ok(None);
+    }
+    let separator = text[prefix.len()..].chars().next().ok_or("QUICK_FIND_UNAVAILABLE")?;
+    let mut cursor = prefix.len() + separator.len_utf8();
+    let mut parameters = Vec::new();
+    loop {
+        budget.step(0)?;
+        if text[cursor..].starts_with('}') {
+            return Ok(Some(Conversion { end: cursor + 1, parameters }));
+        }
+        let end = text[cursor..].find(separator).map(|index| cursor + index)
+            .ok_or("QUICK_FIND_UNAVAILABLE")?;
+        budget.step(end - cursor)?;
+        parameters.push(&text[cursor..end]);
+        cursor = end + separator.len_utf8();
+    }
+}
+
 /// Remove balanced report comments before any field or environment is read.
 /// Brace bytes cannot occur inside a multibyte UTF-8 code point.
 pub(super) fn remove_comments(text: &str, budget: &mut Budget<'_>) -> Result<Zeroizing<String>, String> {

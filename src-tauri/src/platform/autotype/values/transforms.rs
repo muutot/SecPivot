@@ -72,7 +72,16 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
         return Err(invalid());
     }
     let input = parameter_value(&source, resolve, count)?;
-    match mode.as_str() {
+    convert_text(&input, &mode)
+}
+
+/// Pure conversion shared with read-only reports. This does not parse keys,
+/// resolve values, escape input, display a picker or consume an OTP counter.
+pub(super) fn convert_text(input: &str, mode: &str) -> Result<String, AutotypeError> {
+    if input.len() > MAX_EXPANDED_BYTES {
+        return Err(limit());
+    }
+    match mode {
         "u" | "upper" => case_output(input.chars().flat_map(char::to_uppercase)),
         "l" | "lower" => case_output(input.chars().flat_map(char::to_lowercase)),
         "base64" => {
@@ -82,11 +91,11 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
             }
             Ok(base64::engine::general_purpose::STANDARD.encode(input.as_bytes()))
         }
-        "base64-dec" => decode_base64(&input),
-        "hex" => encode_hex(&input),
-        "hex-dec" => decode_hex(&input),
-        "uri" => encode_uri(&input),
-        "uri-dec" => decode_uri(&input),
+        "base64-dec" => decode_base64(input),
+        "hex" => encode_hex(input),
+        "hex-dec" => decode_hex(input),
+        "uri" => encode_uri(input),
+        "uri-dec" => decode_uri(input),
         _ => Err(invalid()),
     }
 }
