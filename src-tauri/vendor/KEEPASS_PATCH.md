@@ -327,3 +327,40 @@ entry-accessor changes are outside this repair. Product continuation remains
 the sole verifier's responsibility; this repair is not a passing full gate.
 
 Development265 extends only the already patched group.rs with raw parent_id and bounded exact-permutation reorder_entries. It validates complete entry membership and raw ownership before replacing the ordered identity set, without touching entry contents/history/provenance/timestamps/resources. Native first-party planning and candidate publication remain required. Only the reviewed group.rs patch section/hash changes; static reverse reconstruction matches its upstream SHA. Dependency/formatting/native/KDBX/official acceptance is delegated and pending; see docs/ENTRY-REARRANGE.md.
+
+## Complete entry-exchange provenance repair
+
+Main source `7785df66c75063a9b7d663eddfa0b1b04d16d934`, cherry-picked from
+`97e84f42c5a9b29c0d82aeec9ad999f2905980bc`, added
+`Database::import_entry_selection` to the already patched `src/db/types/mod.rs`.
+The complete 53-line insertion was the only change from the preceding reviewed
+file, but its patch section and provenance record retained the preceding bytes.
+The original exchange gate therefore stopped at this file's hash assertion.
+
+The helper admits a flat, nonempty source selection with a single root, complete
+membership and matching raw parents. It reuses `import_group_tree` for fresh
+identities, history, shared binaries, custom icons and reference remapping.
+Current and historical bodies are rebound to the destination; previous-parent
+bookkeeping is cleared, and `SecPivot.OriginalGroup` that identifies the temporary
+wrapper is rebound while retaining its protection flag. The wrapper is removed,
+selection order is appended to the target, and resource ownership is rebuilt.
+First-party bounded preparation, source admission, candidate publication and
+rollback remain mandatory. No destination settings or deletion intent is adopted.
+See `docs/ENTRY-EXCHANGE-PLAINXML-PASTE.md` for the development contract.
+
+The sole verifier formatted only this module in a separate candidate with
+`--edition 2021 --config skip_children=true`. The formatted insertion is 70 lines;
+all preceding module and test bytes remain exact. Formatting changes only
+whitespace and one optional trailing call-argument comma. The reviewed patched
+SHA-256 is now:
+
+`3046912a9bde78619388f46d956ae1bf2125fbe088c75fc9a2fd36517aa9c96a`
+
+Only this file's zero-context patch section and patched hash change. Reversing
+the prior patch after removing the helper reconstructs all 60 original upstream
+hashes. Applying the updated full patch reconstructs all 60 reviewed package
+hashes; the other 59 package files and twelve complete patch sections remain
+unchanged, including the MIT license and published Cargo locks. The repair
+changes no fixture or oracle. These are static provenance findings; product
+verification remains with the sole verifier. Original failure and formatter
+artifacts are recorded in `docs/ENTRY-EXCHANGE-KEEPASS-PROVENANCE-REPAIR.md`.

@@ -1979,7 +1979,7 @@ index b6594f71..2601b52a 100644
 +    pub master_key_change_force_once: Option<bool>,
 +
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..7519fd5c 100644
+index 5ef7d761..aec15287 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
 @@ -25 +25,260 @@ pub use history::History;
@@ -2498,7 +2498,7 @@ index 5ef7d761..7519fd5c 100644
 +    }
 +}
 +
-@@ -64,0 +572,513 @@ impl Database {
+@@ -64,0 +572,583 @@ impl Database {
 +    /// Whether an unfinished history or merge operation owns resource leases.
 +    /// These owners are in memory and are not part of persisted entry history.
 +    pub fn has_pending_history(&self) -> bool {
@@ -2717,6 +2717,76 @@ index 5ef7d761..7519fd5c 100644
 +            .insert(root);
 +        self.rebuild_attachment_references();
 +        Ok(root)
++    }
++
++    /// Paste a complete flat entry selection directly into an existing group.
++    /// Fresh identities, history and resources use the same admitted import map;
++    /// the temporary source wrapper and all its parent bookkeeping are removed.
++    pub fn import_entry_selection(
++        &mut self,
++        source: Self,
++        target: GroupId,
++    ) -> Result<Vec<EntryId>, &'static str> {
++        if source.groups.len() != 1 || source.entries.is_empty() {
++            return Err("Import must contain a flat nonempty entry selection");
++        }
++        let source_root = source
++            .groups
++            .get(&source.root)
++            .ok_or("Import root is missing")?;
++        if !source_root.groups.is_empty()
++            || source_root.entries.len() != source.entries.len()
++            || source_root.entries.iter().any(|id| {
++                source
++                    .entries
++                    .get(id)
++                    .is_none_or(|entry| entry.parent != source.root)
++            })
++        {
++            return Err("Import entry selection is detached");
++        }
++        let wrapper = self.import_group_tree(source, target)?;
++        let ids = self
++            .groups
++            .get(&wrapper)
++            .ok_or("Import wrapper is missing")?
++            .entry_ids()
++            .collect::<Vec<_>>();
++        fn reparent(entry: &mut Entry, target: GroupId, wrapper: GroupId) {
++            entry.parent = target;
++            entry.previous_parent_group = None;
++            if let Some(value) = entry.fields.get_mut("SecPivot.OriginalGroup") {
++                if Uuid::parse_str(value.get()).ok() == Some(wrapper.uuid()) {
++                    let text = target.uuid().to_string();
++                    *value = if value.is_protected() {
++                        Value::protected(text)
++                    } else {
++                        Value::unprotected(text)
++                    };
++                }
++            }
++            if let Some(history) = &mut entry.history {
++                for old in &mut history.entries {
++                    reparent(old, target, wrapper);
++                }
++            }
++        }
++        for id in &ids {
++            reparent(
++                self.entries.get_mut(id).ok_or("Import entry is missing")?,
++                target,
++                wrapper,
++            );
++        }
++        let destination = self
++            .groups
++            .get_mut(&target)
++            .ok_or("Import target is missing")?;
++        destination.groups.shift_remove(&wrapper);
++        destination.entries.extend(ids.iter().copied());
++        self.groups.remove(&wrapper);
++        self.rebuild_attachment_references();
++        Ok(ids)
 +    }
 +
 +    /// Export the complete database as plaintext KeePass XML, including history
@@ -3012,13 +3082,13 @@ index 5ef7d761..7519fd5c 100644
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +1112,2 @@ impl Database {
+@@ -91,0 +1182,2 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -109,0 +1132,2 @@ impl Database {
+@@ -109,0 +1202,2 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -143,0 +1168,363 @@ impl Database {
+@@ -143,0 +1238,363 @@ impl Database {
 +    /// Rebuild one entry's attachment/custom-icon reverse references and collect
 +    /// only attachments with no entry or in-flight history owner.
 +    pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
@@ -3382,7 +3452,7 @@ index 5ef7d761..7519fd5c 100644
 +        map
 +    }
 +
-@@ -266,0 +1654,246 @@ impl Database {
+@@ -266,0 +1724,246 @@ impl Database {
 +    /// Duplicate a complete group immediately after its source sibling.
 +    /// Matches PwGroup.Duplicate: fresh group/current/history UUIDs and new
 +    /// current creation/access times, preserving all other metadata and literal
@@ -3629,7 +3699,7 @@ index 5ef7d761..7519fd5c 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1920,991 @@ impl Database {
+@@ -286,0 +1990,991 @@ impl Database {
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(

@@ -800,18 +800,28 @@ impl Database {
         if source.groups.len() != 1 || source.entries.is_empty() {
             return Err("Import must contain a flat nonempty entry selection");
         }
-        let source_root = source.groups.get(&source.root).ok_or("Import root is missing")?;
+        let source_root = source
+            .groups
+            .get(&source.root)
+            .ok_or("Import root is missing")?;
         if !source_root.groups.is_empty()
             || source_root.entries.len() != source.entries.len()
             || source_root.entries.iter().any(|id| {
-                source.entries.get(id).is_none_or(|entry| entry.parent != source.root)
+                source
+                    .entries
+                    .get(id)
+                    .is_none_or(|entry| entry.parent != source.root)
             })
         {
             return Err("Import entry selection is detached");
         }
         let wrapper = self.import_group_tree(source, target)?;
-        let ids = self.groups.get(&wrapper).ok_or("Import wrapper is missing")?
-            .entry_ids().collect::<Vec<_>>();
+        let ids = self
+            .groups
+            .get(&wrapper)
+            .ok_or("Import wrapper is missing")?
+            .entry_ids()
+            .collect::<Vec<_>>();
         fn reparent(entry: &mut Entry, target: GroupId, wrapper: GroupId) {
             entry.parent = target;
             entry.previous_parent_group = None;
@@ -832,9 +842,16 @@ impl Database {
             }
         }
         for id in &ids {
-            reparent(self.entries.get_mut(id).ok_or("Import entry is missing")?, target, wrapper);
+            reparent(
+                self.entries.get_mut(id).ok_or("Import entry is missing")?,
+                target,
+                wrapper,
+            );
         }
-        let destination = self.groups.get_mut(&target).ok_or("Import target is missing")?;
+        let destination = self
+            .groups
+            .get_mut(&target)
+            .ok_or("Import target is missing")?;
         destination.groups.shift_remove(&wrapper);
         destination.entries.extend(ids.iter().copied());
         self.groups.remove(&wrapper);
