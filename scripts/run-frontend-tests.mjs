@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TEST_DIR = join(ROOT, "tests");
 const SUFFIX = ".test.mjs";
-/** Floor on the number of *test files* discovered (currently 26). This guards
+/** Floor on the number of *test files* discovered. This guards
  *  discovery, not coverage: if the files stop being found — renamed, moved into
  *  a subdirectory, excluded by a bad ignore rule — the suite would otherwise
  *  report success having run nothing. Lower it only together with a deliberate
@@ -63,8 +63,17 @@ if (files.length < MIN_TEST_FILES) {
 }
 
 console.log(`test:frontend: running ${files.length} test files`);
-const result = spawnSync(process.execPath, ["--test", ...files], {
+// cwd already anchors every file; avoid repeating the absolute workspace path
+// for each argument and exceeding Windows' process command-line limit.
+const result = spawnSync(process.execPath, ["--test", ...files.map((file) => relative(ROOT, file))], {
   cwd: ROOT,
   stdio: "inherit",
 });
+if (result.error) {
+  console.error(
+    `test:frontend: cannot start node --test: ${result.error.code ?? result.error.name}: ` +
+      result.error.message,
+  );
+  process.exit(1);
+}
 process.exit(result.status ?? 1);
