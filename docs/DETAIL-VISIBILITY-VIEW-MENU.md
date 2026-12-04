@@ -2,7 +2,7 @@
 
 View → Show detail pane now uses the existing general.showDetailOnSelect setting. The menu, toolbar eye button and General toolbar settings therefore share one saved preference. The View checkbox represents that preference even when the selected pane was temporarily collapsed. A successful menu action changes the setting once through appSettings.updateGeneral; it never marks vault content dirty or reads fields.
 
-The unique direct View/toggle-detail leaf follows Detail pane position. Its bilingual static label and check/eye icons reuse ContextMenu's compact rows. It remains reachable when the toolbar button is pinned or hidden. No CSS, theme token, layout metric, new configuration field or IPC command is introduced.
+The unique direct View/toggle-detail leaf follows Show toolbar and precedes Detail pane position. Its bilingual static label and check/eye icons reuse ContextMenu's compact rows. It remains reachable when the toolbar button is pinned or hidden. No CSS, theme token, layout metric, new configuration field or IPC command is introduced.
 
 The Page captures the actual source, SessionViewGuard, native session epoch and root at menu opening. Dispatch requires the same live source plus idle, reload, close, modal and disposal admission. A dedicated raw preference owner changes on every actual boolean publication, including synchronous false → true ABA. Unrelated settings publications preserve the target. One client-untracked subscription rejects late callbacks after cleanup. The complete actual builder must produce one enabled View parent and one checked terminal leaf, then the source is checked again before the settings update. Closing the menu before its captured callback runs retains a valid target.
 

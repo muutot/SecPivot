@@ -1,3 +1,5 @@
+View 菜单顺序与分隔已按当前支持的官方项对齐：切换语言、工具栏、详情及位置、置顶、列与排序/分组、子组、密码显示，现有增强置于末组；原能力与业务表达式保留。3组新增完整布局测试与实际组件验证交下一批，正式条目不打勾。Windows 前端测试启动修复保留完整集合，唯一验证代理续验当前批。见 docs/VIEW-MENU-ORDER-LAYOUT.md 与 docs/FRONTEND-RUNNER-WINDOWS-LAUNCH-REPAIR.md。
+
 分组选择器自定义图标显示已开发：条目编辑器传入本次来源的现有图标目录，当前路径与子组行按自定义图标/原内置回退显示，保留13/14px紧凑尺寸及浏览/确认行为。属于其他图标界面补齐，下一批统一实际组件验证，完整条目不打勾。见 docs/GROUP-PICKER-CUSTOM-ICONS.md。
 
 Columns/Sorting bounded acceptance is sealed in docs/COLUMNS-SORTING-VIEW-BATCH-VERIFICATION.md: 1599 composed frontend groups, native1565 plus ACL2,29 canonical stages and final affected UI PASS. Root reviewed346 ledger artifacts with no size/hash drift. Original failures remain; the one24df product build excludes the later focus repair. The next detail/toolbar/language latest-Main batch builds that final composition once. Earlier development notes remain historical, and no broad TODO is checked.
