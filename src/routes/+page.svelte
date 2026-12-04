@@ -6776,6 +6776,7 @@
     oncontextmenu={(e) => e.preventDefault()}
   >
     {#if currentVault}
+      <div class="workspace-header">
       <AppToolbar
         bind:search
         {iconOnlyButtons}
@@ -6881,10 +6882,14 @@
       />
 
       <VaultTabs />
+      </div>
 
       <div
         class="main-content"
-        style={`--group-width: ${layout.groupWidth}px; --detail-width: ${layout.detailVisible ? layout.detailWidth : 0}px`}
+        class:detail-bottom={layout.detailPosition === "bottom"}
+        class:detail-visible={layout.detailVisible}
+        bind:this={layout.mainContentElement}
+        style={`--group-width: ${layout.groupWidth}px; --detail-width: ${layout.detailVisible ? layout.detailWidth : 0}px; --detail-height: ${layout.detailVisible ? layout.detailHeight : 0}px`}
         data-tauri-drag-region
       >
         {#if layout.mobileNavOpen}
@@ -7024,12 +7029,19 @@
           <span
             class="detail-resize-handle"
             role="separator"
-            aria-orientation="vertical"
+            tabindex="0"
+            aria-orientation={layout.detailPosition === "bottom" ? "horizontal" : "vertical"}
+            aria-label={t(settings.general.language, "page.resizeDetail")}
+            aria-controls="entry-detail-panel"
+            aria-valuenow={layout.detailSeparatorValue}
+            aria-valuemin={layout.detailSeparatorMin}
+            aria-valuemax={layout.detailSeparatorMax}
             title={t(settings.general.language, "page.resizeDetail")}
             onpointerdown={layout.startDetailResize}
+            onkeydown={layout.handleDetailResizeKey}
           ></span>
 
-          <section class="detail-panel">
+          <section class="detail-panel" id="entry-detail-panel">
             {#if selection.selectedEntry}
               {#key currentVaultEpoch}
                 <EntryDetail
@@ -7831,23 +7843,39 @@
     display: none;
   }
 
+  .workspace-header {
+    min-width: 0;
+  }
+
   .main-content {
     display: grid;
-    grid-template-columns: var(--group-width, 200px) minmax(0, 1fr);
+    grid-template-columns: var(--group-width, 200px) minmax(0, 1fr) var(--detail-width, 0px);
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
+    min-width: 0;
     position: relative;
   }
 
+  .main-content.detail-bottom {
+    grid-template-columns: var(--group-width, 200px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--detail-height, 0px);
+  }
+
   .group-panel {
+    grid-column: 1;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
     border-right: 1px solid var(--border-subtle);
     background: var(--surface-bg);
   }
 
   .entry-panel {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -7855,15 +7883,26 @@
   }
 
   .detail-panel {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 0;
-    width: var(--detail-width, 300px);
+    grid-column: 3;
+    grid-row: 1;
+    position: relative;
+    min-height: 0;
     min-width: 0;
+    overflow: hidden;
     z-index: 2;
     border-left: 1px solid var(--border-color);
     background: var(--card-bg);
+  }
+
+  .main-content.detail-bottom .group-panel {
+    grid-row: 1 / -1;
+  }
+
+  .main-content.detail-bottom .detail-panel {
+    grid-column: 2;
+    grid-row: 2;
+    border-left: 0;
+    border-top: 1px solid var(--border-color);
   }
 
   .detail-resize-handle {
@@ -7875,6 +7914,16 @@
     width: 10px;
     cursor: col-resize;
     touch-action: none;
+  }
+
+  .main-content.detail-bottom .detail-resize-handle {
+    top: auto;
+    bottom: calc(var(--detail-height, 220px) - 5px);
+    left: var(--group-width, 200px);
+    right: 0;
+    width: auto;
+    height: 10px;
+    cursor: row-resize;
   }
 
   .group-resize-handle {
@@ -8013,7 +8062,8 @@
       height: 100dvh;
     }
 
-    .main-content {
+    .main-content,
+    .main-content.detail-bottom {
       display: block;
       position: relative;
       min-width: 0;
@@ -8062,13 +8112,17 @@
       display: none;
     }
 
-    .detail-panel {
+    .main-content .detail-panel,
+    .main-content.detail-bottom .detail-panel {
       position: absolute;
       top: 0;
       bottom: 0;
       left: 0;
+      right: 0;
       width: 100%;
+      height: 100%;
       border-left: 1px solid var(--border-color);
+      border-top: 0;
     }
 
     .status-bar {
@@ -8085,6 +8139,11 @@
 
   :global(body.resizing-column) {
     cursor: col-resize !important;
+    user-select: none;
+  }
+
+  :global(body.resizing-row) {
+    cursor: row-resize !important;
     user-select: none;
   }
 
