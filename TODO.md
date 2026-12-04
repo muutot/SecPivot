@@ -1,3 +1,5 @@
+Columns/Sorting bounded acceptance is sealed in docs/COLUMNS-SORTING-VIEW-BATCH-VERIFICATION.md: 1599 composed frontend groups, native1565 plus ACL2,29 canonical stages and final affected UI PASS. Root reviewed346 ledger artifacts with no size/hash drift. Original failures remain; the one24df product build excludes the later focus repair. The next detail/toolbar/language latest-Main batch builds that final composition once. Earlier development notes remain historical, and no broad TODO is checked.
+
 View 语言入口已开发：菜单首项“切换语言”提供中文 / English，复用现有 general.language 保存链并即时生效；当前值不保存，捕获完整来源与语言代次拒绝旧菜单及同步 ABA。8组前端与2组原生为准备数量，与详情显示/工具栏折叠统一验证；正式未完成条目不变。见 docs/VIEW-LANGUAGE-SELECTION.md。
 
 列配置短窗口焦点修复已合入：行高超过滚动内容区时优先完整露出聚焦按钮，沿用既有8px余量及完整来源/草稿/销毁守卫；样式和外层短窗滚动不变。新增8组回归为准备数量，原v11真实失败保留；唯一验证代理续验，下一详情/工具栏合批构建覆盖最终产品字节。见 docs/ENTRY-COLUMNS-SHORT-HEIGHT-REPAIR.md。
