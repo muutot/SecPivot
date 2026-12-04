@@ -368,6 +368,7 @@ export const en: Record<I18nKey, string> = {
   "menu.deleteEntry": "Delete entry",
   "menu.newEntry": "New entry",
   "menu.newGroup": "New group",
+  "menu.selectSimilarPasswordGroup": "Select similar-password group ({count})",
   "menu.selectAll": "Select all entries",
   "menu.save": "Save database",
   "menu.saveAs": "Save as…",

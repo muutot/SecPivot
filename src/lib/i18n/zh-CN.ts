@@ -333,6 +333,7 @@ export const zhCN = {
   "menu.deleteEntry": "删除条目",
   "menu.newEntry": "新建条目",
   "menu.newGroup": "新建分组",
+  "menu.selectSimilarPasswordGroup": "选中同组相似密码条目（{count}）",
   "menu.selectAll": "全选条目",
   "menu.save": "保存数据库",
   "menu.saveAs": "另存为…",

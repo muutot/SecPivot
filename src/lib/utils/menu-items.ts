@@ -33,6 +33,8 @@ export type EntryMenuInput = {
   selectedCount: number;
   /** Current duplicate-report group size; omitted or invalid counts hide selection. */
   duplicatePasswordGroupCount?: number;
+  /** Complete pair/cluster occurrence size; invalid counts hide group selection. */
+  similarPasswordGroupCount?: number;
   /** Whether the real desktop backend is available (Tauri runtime). */
   isDesktop: boolean;
   /** The complete selected batch has an admitted previous-parent move plan. */
@@ -62,6 +64,7 @@ export function buildEntryMenuItems({
   entry,
   selectedCount,
   duplicatePasswordGroupCount = 0,
+  similarPasswordGroupCount = 0,
   isDesktop,
   canMovePreviousParent = false,
   canMoveToGroup = false,
@@ -83,6 +86,10 @@ export function buildEntryMenuItems({
     Number.isSafeInteger(duplicatePasswordGroupCount) &&
     duplicatePasswordGroupCount >= 2 &&
     duplicatePasswordGroupCount <= 100000;
+  const hasSimilarPasswordGroup =
+    Number.isSafeInteger(similarPasswordGroupCount) &&
+    similarPasswordGroupCount >= 2 &&
+    similarPasswordGroupCount <= 2000;
   const copyItems: ContextMenuItem[] = [
     {
       id: "copy-username",
@@ -354,6 +361,17 @@ export function buildEntryMenuItems({
             id: "select-duplicate-password-group",
             label: t(locale, "duplicatePasswordFind.selectGroup", {
               count: duplicatePasswordGroupCount,
+            }),
+            icon: "check" as const,
+          },
+        ]
+      : []),
+    ...(hasSimilarPasswordGroup
+      ? [
+          {
+            id: "select-similar-password-group",
+            label: t(locale, "menu.selectSimilarPasswordGroup", {
+              count: similarPasswordGroupCount,
             }),
             icon: "check" as const,
           },
