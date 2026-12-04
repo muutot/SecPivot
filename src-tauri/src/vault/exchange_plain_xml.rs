@@ -33,7 +33,7 @@ fn is_legacy_document(document: &[u8]) -> Result<bool, String> {
                                 .read_text(name)
                                 .map_err(|_| "剪贴板文档格式无效")?
                                 .as_ref()
-                                == "SecPivot";
+                                == b"SecPivot";
                         continue;
                     }
                     if name.as_ref() != b"CustomIcons" {
