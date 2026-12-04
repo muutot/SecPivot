@@ -404,6 +404,52 @@ pub fn read_clipboard_bytes(format: &str) -> Result<Option<Vec<u8>>, String> {
     read_bytes_open(id)
 }
 
+/// One selected format and sequence captured under the same clipboard lock.
+/// The owned frame is zeroized when its paste/scheduling caller releases it.
+pub(crate) struct ClipboardBytes {
+    pub format: &'static str,
+    pub bytes: zeroize::Zeroizing<Vec<u8>>,
+    pub sequence: u32,
+}
+
+/// Fall back only when the preferred format is absent. An advertised format
+/// with unreadable or invalid data refuses the whole read, without guessing.
+#[cfg(target_os = "windows")]
+pub(crate) fn read_clipboard_bytes_preferred(
+    preferred: &'static str,
+    fallback: &'static str,
+) -> Result<Option<ClipboardBytes>, String> {
+    use windows_sys::Win32::System::DataExchange::{
+        GetClipboardSequenceNumber, IsClipboardFormatAvailable,
+    };
+    let formats = [(preferred, register_format(preferred)?), (fallback, register_format(fallback)?)];
+    let _open = open_clipboard()?;
+    for (format, id) in formats {
+        // SAFETY: Both format IDs were registered and the clipboard is open.
+        if unsafe { IsClipboardFormatAvailable(id) } == 0 {
+            continue;
+        }
+        let bytes = zeroize::Zeroizing::new(
+            read_bytes_open(id)?.ok_or_else(|| "CLIPBOARD_FORMAT_UNREADABLE".to_owned())?,
+        );
+        // SAFETY: Read-only counter while the same clipboard lock is held.
+        let sequence = unsafe { GetClipboardSequenceNumber() };
+        if sequence == 0 {
+            return Err("CLIPBOARD_SEQUENCE_UNAVAILABLE".into());
+        }
+        return Ok(Some(ClipboardBytes { format, bytes, sequence }));
+    }
+    Ok(None)
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn read_clipboard_bytes_preferred(
+    _preferred: &'static str,
+    _fallback: &'static str,
+) -> Result<Option<ClipboardBytes>, String> {
+    Ok(None)
+}
+
 #[cfg(target_os = "windows")]
 fn read_bytes_open(id: u32) -> Result<Option<Vec<u8>>, String> {
     let handle = unsafe { GetClipboardData(id) };

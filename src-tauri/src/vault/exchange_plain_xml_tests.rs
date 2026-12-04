@@ -288,3 +288,14 @@ fn complete_writer_refuses_empty_duplicate_and_missing_selection_before_mutation
     assert!(import::build_entries_exchange_document(&source, &[EntryId::from_uuid(Uuid::new_v4())]).is_err());
     assert_eq!(source, original);
 }
+
+#[test]
+fn official_exchange_format_uses_the_captured_bounded_selection_count() {
+    assert_eq!(exchange::clipboard_format_for_count(1).unwrap(), "Entry-F");
+    for count in [2, 3, 4096] {
+        assert_eq!(exchange::clipboard_format_for_count(count).unwrap(), "Entries-F");
+    }
+    for count in [0, 4097, usize::MAX] {
+        assert!(exchange::clipboard_format_for_count(count).is_err());
+    }
+}

@@ -139,7 +139,18 @@ pub(crate) fn clipboard_clear_if_matches(fingerprint: [u8; 32]) -> Result<Option
 #[derive(Clone, Copy)]
 enum ClipboardFormat {
     Text,
+    Entry,
     Entries,
+}
+
+impl ClipboardFormat {
+    fn from_exchange_name(format: &str) -> Result<Self, String> {
+        match format {
+            crate::vault::exchange::CLIP_FORMAT_ENTRY => Ok(Self::Entry),
+            crate::vault::exchange::CLIP_FORMAT_ENTRIES => Ok(Self::Entries),
+            _ => Err("CLIPBOARD_EXCHANGE_FORMAT_INVALID".into()),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -272,8 +283,12 @@ fn clear_task(
                     current.map(str::as_bytes),
                 )
         }),
-        ClipboardFormat::Entries => clipboard::clear_clipboard_bytes_if(
-            crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+        ClipboardFormat::Entry | ClipboardFormat::Entries => clipboard::clear_clipboard_bytes_if(
+            if matches!(task.format, ClipboardFormat::Entry) {
+                crate::vault::exchange::CLIP_FORMAT_ENTRY
+            } else {
+                crate::vault::exchange::CLIP_FORMAT_ENTRIES
+            },
             |current| {
                 task.sequence
                     .is_none_or(|sequence| sequence == clipboard_sequence())
@@ -428,11 +443,23 @@ pub(crate) fn copy_native_text_with_privacy(
 
 /// Entry exchange commits native ownership before returning to its renderer.
 /// The caller owns a zeroizing payload; the worker retains only its digest.
+#[allow(dead_code)]
 pub(crate) fn copy_native_entries(
     bytes: &[u8],
     seconds: u64,
     privacy: clipboard::ClipboardPrivacy,
 ) -> Result<(), String> {
+    copy_native_entries_with_format(crate::vault::exchange::CLIP_FORMAT_ENTRIES, bytes, seconds, privacy)
+}
+
+/// The selected official format is part of native wipe and exit ownership.
+pub(crate) fn copy_native_entries_with_format(
+    format: &str,
+    bytes: &[u8],
+    seconds: u64,
+    privacy: clipboard::ClipboardPrivacy,
+) -> Result<(), String> {
+    let wipe_format = ClipboardFormat::from_exchange_name(format)?;
     if !cfg!(target_os = "windows") {
         return Err("当前平台不支持条目数据交换".to_owned());
     }
@@ -447,7 +474,7 @@ pub(crate) fn copy_native_entries(
     let scheduler = wipe_scheduler();
     let fingerprint = WipeFingerprint::from_bytes(bytes);
     let native = clipboard::write_clipboard_bytes_committed_with_privacy(
-        crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+        format,
         bytes,
         privacy,
         || {
@@ -460,7 +487,7 @@ pub(crate) fn copy_native_entries(
                 && !scheduler.schedule_reserved(
                     generation,
                     WipeTask {
-                        format: ClipboardFormat::Entries,
+                        format: wipe_format,
                         fingerprint: fingerprint.clone(),
                         sequence: Some(sequence),
                     },
@@ -478,7 +505,7 @@ pub(crate) fn copy_native_entries(
     publication.owned = Some((
         native.generation,
         WipeTask {
-            format: ClipboardFormat::Entries,
+            format: wipe_format,
             fingerprint,
             sequence: Some(native.sequence),
         },
@@ -561,15 +588,17 @@ pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), Strin
     if !cfg!(target_os = "windows") {
         return Ok(());
     }
-    let Some(ours) = clipboard::read_clipboard_bytes(crate::vault::exchange::CLIP_FORMAT_ENTRIES)?
+    let Some(ours) = clipboard::read_clipboard_bytes_preferred(
+        crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+        crate::vault::exchange::CLIP_FORMAT_ENTRY,
+    )?
     else {
         return Ok(());
     };
-    let ours = Zeroizing::new(ours);
     let task = WipeTask {
-        format: ClipboardFormat::Entries,
-        fingerprint: WipeFingerprint::from_bytes(ours.as_slice()),
-        sequence: None,
+        format: ClipboardFormat::from_exchange_name(ours.format)?,
+        fingerprint: WipeFingerprint::from_bytes(ours.bytes.as_slice()),
+        sequence: Some(ours.sequence),
     };
     publication.owned = Some((generation, task.clone()));
     drop(ours);

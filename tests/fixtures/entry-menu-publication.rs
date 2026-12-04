@@ -68,6 +68,7 @@ mod crypto {
 }
 mod vault {
     pub mod exchange {
+        pub const CLIP_FORMAT_ENTRY: &str = "synthetic-single-entry-format";
         pub const CLIP_FORMAT_ENTRIES: &str = "synthetic-entry-format";
     }
 }
@@ -96,6 +97,14 @@ mod platform {
         };
         static TEXT: Mutex<Option<String>> = Mutex::new(None);
         static BINARY: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+        static SINGLE_BINARY: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+        fn binary_slot(format: &str) -> &'static Mutex<Option<Vec<u8>>> {
+            match format {
+                crate::vault::exchange::CLIP_FORMAT_ENTRY => &SINGLE_BINARY,
+                crate::vault::exchange::CLIP_FORMAT_ENTRIES => &BINARY,
+                _ => panic!("unrecognized synthetic format"),
+            }
+        }
         static SEQUENCE: AtomicU32 = AtomicU32::new(1);
         static OPEN: AtomicBool = AtomicBool::new(false);
         static FAIL_WRITE: AtomicBool = AtomicBool::new(false);
@@ -123,6 +132,7 @@ mod platform {
             assert!(!OPEN.load(Ordering::SeqCst));
             *TEXT.lock().unwrap() = None;
             *BINARY.lock().unwrap() = None;
+            *SINGLE_BINARY.lock().unwrap() = None;
             SEQUENCE.store(1, Ordering::SeqCst);
             FAIL_WRITE.store(false, Ordering::SeqCst);
             ZERO_SEQUENCE.store(false, Ordering::SeqCst);
@@ -141,13 +151,31 @@ mod platform {
             assert!(!OPEN.load(Ordering::SeqCst));
             *TEXT.lock().unwrap() = Some(text.to_owned());
             *BINARY.lock().unwrap() = None;
+            *SINGLE_BINARY.lock().unwrap() = None;
             SEQUENCE.fetch_add(1, Ordering::SeqCst);
         }
         pub fn external_copy_bytes(bytes: &[u8]) {
             assert!(!OPEN.load(Ordering::SeqCst));
             *TEXT.lock().unwrap() = None;
             *BINARY.lock().unwrap() = Some(bytes.to_vec());
+            *SINGLE_BINARY.lock().unwrap() = None;
             SEQUENCE.fetch_add(1, Ordering::SeqCst);
+        }
+        pub fn external_copy_format(format: &str, bytes: &[u8]) {
+            assert!(!OPEN.load(Ordering::SeqCst));
+            *TEXT.lock().unwrap() = None;
+            *BINARY.lock().unwrap() = None;
+            *SINGLE_BINARY.lock().unwrap() = None;
+            *binary_slot(format).lock().unwrap() = Some(bytes.to_vec());
+            SEQUENCE.fetch_add(1, Ordering::SeqCst);
+        }
+        pub fn add_format(format: &str, bytes: &[u8]) {
+            assert!(!OPEN.load(Ordering::SeqCst));
+            *binary_slot(format).lock().unwrap() = Some(bytes.to_vec());
+            SEQUENCE.fetch_add(1, Ordering::SeqCst);
+        }
+        pub fn format_contents(format: &str) -> Option<Vec<u8>> {
+            binary_slot(format).lock().unwrap().clone()
         }
         pub fn binary_contents() -> Option<Vec<u8>> {
             BINARY.lock().unwrap().clone()
@@ -178,6 +206,7 @@ mod platform {
             let _open = Open::acquire();
             *slot = Some(text.to_owned());
             *BINARY.lock().unwrap() = None;
+            *SINGLE_BINARY.lock().unwrap() = None;
             if ZERO_SEQUENCE.swap(false, Ordering::SeqCst) {
                 SEQUENCE.store(0, Ordering::SeqCst);
             } else {
@@ -206,13 +235,16 @@ mod platform {
             format: &str, bytes: &[u8], privacy: ClipboardPrivacy,
             commit: impl FnOnce() -> Result<T, String>,
         ) -> Result<T, String> {
-            assert_eq!(format, crate::vault::exchange::CLIP_FORMAT_ENTRIES);
+            let destination = binary_slot(format);
             if FAIL_WRITE.swap(false, Ordering::SeqCst) {
                 return Err("synthetic-write-refused".into());
             }
             *PRIVACY.lock().unwrap() = Some(privacy);
-            let mut slot = BINARY.lock().unwrap();
+            let mut slot = destination.lock().unwrap();
             let _open = Open::acquire();
+            if format == crate::vault::exchange::CLIP_FORMAT_ENTRY {
+                *BINARY.lock().unwrap() = None;
+            } else { *SINGLE_BINARY.lock().unwrap() = None; }
             *slot = Some(bytes.to_vec());
             *TEXT.lock().unwrap() = None;
             if ZERO_SEQUENCE.swap(false, Ordering::SeqCst) {
@@ -255,16 +287,30 @@ mod platform {
             SEQUENCE.fetch_add(1, Ordering::SeqCst);
             Ok(true)
         }
+        pub struct ClipboardBytes {
+            pub format: &'static str,
+            pub bytes: zeroize::Zeroizing<Vec<u8>>,
+            pub sequence: u32,
+        }
+        pub fn read_clipboard_bytes_preferred(
+            preferred: &'static str, fallback: &'static str,
+        ) -> Result<Option<ClipboardBytes>, String> {
+            let _open = Open::acquire();
+            for format in [preferred, fallback] {
+                if let Some(bytes) = format_contents(format) {
+                    return Ok(Some(ClipboardBytes { format, bytes: zeroize::Zeroizing::new(bytes), sequence: sequence() }));
+                }
+            }
+            Ok(None)
+        }
         pub fn read_clipboard_bytes(format: &str) -> Result<Option<Vec<u8>>, String> {
-            assert_eq!(format, crate::vault::exchange::CLIP_FORMAT_ENTRIES);
-            Ok(binary_contents())
+            Ok(format_contents(format))
         }
         pub fn clear_clipboard_bytes_if(
             format: &str,
             predicate: impl FnOnce(Option<&[u8]>) -> bool,
         ) -> Result<bool, String> {
-            assert_eq!(format, crate::vault::exchange::CLIP_FORMAT_ENTRIES);
-            let mut slot = BINARY.lock().unwrap();
+            let mut slot = binary_slot(format).lock().unwrap();
             let _open = Open::acquire();
             CLEAR_CALLS.fetch_add(1, Ordering::SeqCst);
             if !predicate(slot.as_deref()) {
@@ -274,6 +320,10 @@ mod platform {
                 return Err("synthetic-clear-refused".into());
             }
             *slot = None;
+            *TEXT.lock().unwrap() = None;
+            if format == crate::vault::exchange::CLIP_FORMAT_ENTRY {
+                *BINARY.lock().unwrap() = None;
+            } else { *SINGLE_BINARY.lock().unwrap() = None; }
             CLEARED.fetch_add(1, Ordering::SeqCst);
             SEQUENCE.fetch_add(1, Ordering::SeqCst);
             Ok(true)
@@ -766,6 +816,122 @@ mod commands {
                     clipboard_cancel_scheduled_wipe().unwrap();
                 }
             }
+            #[test]
+            fn both_official_formats_commit_exact_policy_sequence_and_timer_ownership() {
+                use crate::vault::exchange::{CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES};
+                for format in [CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES] {
+                    for no_persist in [false, true] {
+                        for viewer_ignore in [false, true] {
+                            reset();
+                            let privacy = api::ClipboardPrivacy { no_persist, viewer_ignore };
+                            let bytes = b"synthetic-selected-format";
+                            copy_native_entries_with_format(format, bytes, 1800, privacy).unwrap();
+                            assert_eq!(api::privacy(), Some(privacy));
+                            assert_eq!(api::format_contents(format).as_deref(), Some(bytes.as_slice()));
+                            let (generation, wipe) = PUBLICATION.lock().unwrap().owned.clone().unwrap();
+                            assert_eq!(matches!(wipe.format, ClipboardFormat::Entry), format == CLIP_FORMAT_ENTRY);
+                            assert_eq!(wipe.sequence, Some(api::sequence()));
+                            assert!(wipe.fingerprint.matches(Some(bytes)));
+                            assert!(is_current_native_copy(generation));
+                            assert_eq!(clipboard_schedule_exchange_wipe(1800).unwrap_err(), "CLIPBOARD_COPY_REPLACED");
+                            perform_wipe(wipe_scheduler(), generation, wipe);
+                            assert!(api::format_contents(format).is_none());
+                            assert!(PUBLICATION.lock().unwrap().owned.is_none());
+                        }
+                    }
+                }
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn single_and_multiple_native_generations_preserve_equal_replacements() {
+                use crate::vault::exchange::{CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES};
+                for (old, latest) in [(CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES), (CLIP_FORMAT_ENTRIES, CLIP_FORMAT_ENTRY)] {
+                    reset();
+                    let bytes = b"synthetic-equal-frames";
+                    copy_native_entries_with_format(old, bytes, 1800, api::ClipboardPrivacy::default()).unwrap();
+                    let (generation, wipe) = PUBLICATION.lock().unwrap().owned.clone().unwrap();
+                    copy_native_entries_with_format(latest, bytes, 0, api::ClipboardPrivacy::default()).unwrap();
+                    perform_wipe(wipe_scheduler(), generation, wipe);
+                    assert_eq!(api::format_contents(latest).as_deref(), Some(bytes.as_slice()));
+                    assert!(api::format_contents(old).is_none());
+                    assert!(clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                    assert!(api::format_contents(latest).is_none());
+                    assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                }
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn equal_foreign_frames_in_either_format_survive_old_timer_and_exit() {
+                use crate::vault::exchange::{CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES};
+                for owned in [CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES] {
+                    for foreign in [CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES] {
+                        reset();
+                        let bytes = b"synthetic-foreign-frame";
+                        copy_native_entries_with_format(owned, bytes, 0, api::ClipboardPrivacy::default()).unwrap();
+                        let (generation, wipe) = PUBLICATION.lock().unwrap().owned.clone().unwrap();
+                        api::external_copy_format(foreign, bytes);
+                        perform_wipe(wipe_scheduler(), generation, wipe);
+                        assert_eq!(api::format_contents(foreign).as_deref(), Some(bytes.as_slice()));
+                        assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                        assert_eq!(api::format_contents(foreign).as_deref(), Some(bytes.as_slice()));
+                        assert_eq!(api::cleared(), 0);
+                    }
+                }
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn invalid_format_and_single_entry_commit_failures_never_report_success() {
+                use crate::vault::exchange::CLIP_FORMAT_ENTRY;
+                reset();
+                let previous = copy_native_text("synthetic-existing", 0).unwrap();
+                assert_eq!(copy_native_entries_with_format("synthetic-unregistered-format", b"synthetic-refused", 0, api::ClipboardPrivacy::default()).unwrap_err(), "CLIPBOARD_EXCHANGE_FORMAT_INVALID");
+                assert_eq!(api::contents().as_deref(), Some("synthetic-existing"));
+                assert!(is_current_native_copy(previous));
+                api::fail_next_write();
+                assert_eq!(copy_native_entries_with_format(CLIP_FORMAT_ENTRY, b"synthetic-refused", 1800, api::ClipboardPrivacy::default()).unwrap_err(), "synthetic-write-refused");
+                assert!(is_current_native_copy(previous));
+                reset();
+                api::zero_next_sequence();
+                assert_eq!(copy_native_entries_with_format(CLIP_FORMAT_ENTRY, b"synthetic-zero-sequence", 1800, api::ClipboardPrivacy::default()).unwrap_err(), "CLIPBOARD_SEQUENCE_UNAVAILABLE");
+                assert!(api::format_contents(CLIP_FORMAT_ENTRY).is_none());
+                assert!(PUBLICATION.lock().unwrap().owned.is_none());
+                reset();
+                assert!(copy_native_entries_with_format(CLIP_FORMAT_ENTRY, b"synthetic-invalid-deadline", u64::MAX, api::ClipboardPrivacy::default()).is_err());
+                assert!(api::format_contents(CLIP_FORMAT_ENTRY).is_none());
+                assert!(PUBLICATION.lock().unwrap().native.is_none());
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
+            #[test]
+            fn legacy_exchange_schedule_captures_preferred_format_and_foreign_sequence() {
+                use crate::vault::exchange::{CLIP_FORMAT_ENTRY, CLIP_FORMAT_ENTRIES};
+                for both in [false, true] {
+                    reset();
+                    api::external_copy_format(CLIP_FORMAT_ENTRY, b"synthetic-single");
+                    if both { api::add_format(CLIP_FORMAT_ENTRIES, b"synthetic-multiple"); }
+                    clipboard_schedule_exchange_wipe(0).unwrap();
+                    let (generation, wipe) = PUBLICATION.lock().unwrap().owned.clone().unwrap();
+                    let expected = if both { CLIP_FORMAT_ENTRIES } else { CLIP_FORMAT_ENTRY };
+                    assert_eq!(matches!(wipe.format, ClipboardFormat::Entries), both);
+                    assert_eq!(wipe.sequence, Some(api::sequence()));
+                    let bytes = api::format_contents(expected).unwrap();
+                    api::external_copy_format(expected, &bytes);
+                    perform_wipe(wipe_scheduler(), generation, wipe);
+                    assert!(!clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                    assert_eq!(api::format_contents(expected), Some(bytes));
+                    assert_eq!(api::cleared(), 0);
+                }
+                reset();
+                api::external_copy_format(CLIP_FORMAT_ENTRY, b"synthetic-zero-interval-single");
+                clipboard_schedule_exchange_wipe(0).unwrap();
+                assert!(clear_our_copy_on_exit(&crate::tauri::AppHandle).unwrap());
+                assert!(api::format_contents(CLIP_FORMAT_ENTRY).is_none());
+                clipboard_cancel_scheduled_wipe().unwrap();
+            }
+
         }
     }
 }

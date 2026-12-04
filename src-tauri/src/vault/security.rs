@@ -1010,7 +1010,7 @@ impl VaultSession {
     }
 
     /// Serialize the given entries into a KDBX entry-exchange payload and put it
-    /// on the clipboard under KeePass' own `Entries-F` format
+    /// on the clipboard under KeePass' own `Entry-F` / `Entries-F` format
     /// (`Entry → Data Exchange → Copy Entry`). Both variants carry plaintext
     /// field values — the encrypted one only adds a DPAPI wrapper — so the
     /// production command publishes and schedules the exchange atomically.
@@ -1020,11 +1020,9 @@ impl VaultSession {
         uuids: &[String],
         encrypt: bool,
     ) -> Result<usize, String> {
+        let format = crate::vault::exchange::clipboard_format_for_count(uuids.len())?;
         let payload = self.prepare_entries_exchange_payload(uuids, encrypt)?;
-        crate::platform::clipboard::write_clipboard_bytes(
-            crate::vault::exchange::CLIP_FORMAT_ENTRIES,
-            &payload,
-        )?;
+        crate::platform::clipboard::write_clipboard_bytes(format, &payload)?;
         Ok(uuids.len())
     }
 
@@ -1056,11 +1054,11 @@ impl VaultSession {
         &mut self,
         group_uuid: &str,
     ) -> Result<(Vec<String>, super::dto::VaultState), String> {
-        let payload = Zeroizing::new(crate::platform::clipboard::read_clipboard_bytes(
+        let payload = crate::platform::clipboard::read_clipboard_bytes_preferred(
             crate::vault::exchange::CLIP_FORMAT_ENTRIES,
-        )?
-        .ok_or_else(|| "剪贴板中没有条目数据".to_owned())?);
-        let document = Zeroizing::new(crate::vault::exchange::decode_payload(&payload)?);
+            crate::vault::exchange::CLIP_FORMAT_ENTRY,
+        )?.ok_or_else(|| "剪贴板中没有条目数据".to_owned())?;
+        let document = Zeroizing::new(crate::vault::exchange::decode_payload(&payload.bytes)?);
         self.paste_entries_exchange_document(group_uuid, &document)
     }
 

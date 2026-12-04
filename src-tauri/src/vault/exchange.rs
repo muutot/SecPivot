@@ -19,7 +19,7 @@
 //! Wire format (framing byte-identical to KeePass' `EntryUtil`):
 //!
 //! ```text
-//! clipboard format : "Entries-F"            (KeePass' own custom format name)
+//! clipboard format : "Entry-F" (one entry) / "Entries-F" (multiple entries)
 //! payload          : [flags: u32 LE][gzip(kdbx xml document)]
 //! flags bit 0      : payload is DPAPI-protected
 //! DPAPI entropy    : F8 03 FA 51 87 18 49 5D (KeePass `ClipDomainSep`)
@@ -51,8 +51,20 @@ use uuid::Uuid;
 mod plain_xml;
 pub(crate) use plain_xml::parse_entries_database;
 
-/// KeePass' clipboard format name for a whole-entry package.
+/// KeePass' clipboard format name for one complete entry.
+pub const CLIP_FORMAT_ENTRY: &str = "Entry-F";
+
+/// KeePass' clipboard format name for multiple complete entries.
 pub const CLIP_FORMAT_ENTRIES: &str = "Entries-F";
+
+/// Select the official format from the captured, bounded selection.
+pub(crate) fn clipboard_format_for_count(count: usize) -> Result<&'static str, String> {
+    match count {
+        1 => Ok(CLIP_FORMAT_ENTRY),
+        2..=4096 => Ok(CLIP_FORMAT_ENTRIES),
+        _ => Err("条目交换选择数量无效".into()),
+    }
+}
 
 /// `flags & 1` — the payload is DPAPI-protected.
 const FLAG_ENCRYPTED: u32 = 1;

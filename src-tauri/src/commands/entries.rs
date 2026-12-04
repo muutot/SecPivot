@@ -735,8 +735,9 @@ pub(crate) fn copy_entries_exchange(
         session.inner(),
         session_id.as_deref(),
         |target| {
+            let format = crate::vault::exchange::clipboard_format_for_count(uuids.len())?;
             let payload = target.prepare_entries_exchange_payload(&uuids, encrypt)?;
-            super::clipboard::copy_native_entries(&payload, seconds, privacy)?;
+            super::clipboard::copy_native_entries_with_format(format, &payload, seconds, privacy)?;
             Ok(uuids.len())
         },
     )

@@ -18,7 +18,8 @@ mod windows_sys {
             }
             pub mod DataExchange {
                 pub use crate::api::{
-                    CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard,
+                    CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
+                    IsClipboardFormatAvailable, OpenClipboard,
                     RegisterClipboardFormatW, SetClipboardData,
                 };
             }
@@ -77,6 +78,9 @@ mod api {
         pub clipboard_changed: bool,
         pub formats: BTreeMap<u32, Vec<u8>>,
         pub format_names: BTreeMap<u32, String>,
+        format_handles: BTreeMap<u32, usize>,
+        pub reads: Vec<u32>,
+        pub sequence: u32,
         pub publication_order: Vec<u32>,
         registrations: usize,
         allocation_calls: usize,
@@ -103,6 +107,9 @@ mod api {
                 clipboard_changed: false,
                 formats: BTreeMap::new(),
                 format_names: BTreeMap::new(),
+                format_handles: BTreeMap::new(),
+                reads: vec![],
+                sequence: 7,
                 publication_order: vec![],
                 registrations: 0,
                 allocation_calls: 0,
@@ -122,6 +129,30 @@ mod api {
     }
     fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
         STATE.with(|s| f(&mut s.borrow_mut()))
+    }
+    pub fn seed_format(name: &str, bytes: &[u8], reported_len: usize) {
+        assert!(bytes.len() <= 128, "synthetic read fixture only");
+        let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        let format = unsafe { RegisterClipboardFormatW(wide.as_ptr()) };
+        with(|s| {
+            assert!(!s.open);
+            let handle = s.next;
+            s.next += 1;
+            let mut data = vec![0u64; bytes.len().div_ceil(8).max(1)];
+            // SAFETY: Copy only the bounded synthetic bytes into live storage.
+            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.as_mut_ptr().cast(), bytes.len()); }
+            s.allocations.insert(handle, Allocation { data, len: reported_len, locks: 0, transferred: true });
+            s.formats.insert(format, bytes.to_vec());
+            s.format_handles.insert(format, handle);
+        });
+    }
+    pub fn advertise_unreadable(name: &str) {
+        let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        let format = unsafe { RegisterClipboardFormatW(wide.as_ptr()) };
+        with(|s| { assert!(!s.open); s.formats.insert(format, vec![]); });
+    }
+    pub fn set_sequence(sequence: u32) {
+        with(|s| { assert!(!s.open); s.sequence = sequence; });
     }
     pub unsafe fn CreateWindowExW(
         _: u32,
@@ -196,6 +227,7 @@ mod api {
             s.clipboard_changed = true;
             s.posted = None;
             s.formats.clear();
+            s.format_handles.clear();
             1
         })
     }
@@ -287,6 +319,7 @@ mod api {
                 Some(std::slice::from_raw_parts(v.data.as_ptr().cast::<u8>(), v.len).to_vec());
             s.posted_format = Some(format);
             s.formats.insert(format, s.posted.clone().unwrap());
+            s.format_handles.insert(format, handle as usize);
             handle
         })
     }
@@ -311,8 +344,18 @@ mod api {
             id
         })
     }
-    pub unsafe fn GetClipboardData(_: u32) -> *mut c_void {
-        panic!("no read in writer fixture")
+    pub unsafe fn GetClipboardData(format: u32) -> *mut c_void {
+        with(|s| {
+            assert!(s.open, "read under the existing native lock");
+            s.reads.push(format);
+            s.format_handles.get(&format).copied().unwrap_or(0) as *mut c_void
+        })
+    }
+    pub unsafe fn IsClipboardFormatAvailable(format: u32) -> i32 {
+        with(|s| { assert!(s.open); i32::from(s.formats.contains_key(&format)) })
+    }
+    pub unsafe fn GetClipboardSequenceNumber() -> u32 {
+        with(|s| { assert!(s.open, "sequence belongs to the same read lock"); s.sequence })
     }
 }
 
@@ -668,4 +711,86 @@ mod tests {
             assert_eq!(s.owned_allocations(), 0);
         });
     }
+    #[test]
+    fn preferred_entry_read_uses_one_lock_and_one_captured_sequence() {
+        api::reset(Failure::None);
+        api::seed_format("Entries-F", b"synthetic-preferred", 19);
+        api::seed_format("Entry-F", b"synthetic-fallback", 18);
+        let result = clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").unwrap().unwrap();
+        assert_eq!(result.format, "Entries-F");
+        assert_eq!(result.bytes.as_slice(), b"synthetic-preferred");
+        assert_eq!(result.sequence, 7);
+        api::inspect(|s| {
+            assert_eq!((s.opens, s.closes, s.empties), (1, 1, 0));
+            assert_eq!(s.reads, vec![100]);
+            assert_eq!(s.formats.len(), 2);
+            assert!(!s.open);
+        });
+    }
+
+    #[test]
+    fn single_entry_fallback_is_read_only_when_preferred_format_is_absent() {
+        api::reset(Failure::None);
+        api::seed_format("Entry-F", b"synthetic-single", 16);
+        let result = clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").unwrap().unwrap();
+        assert_eq!(result.format, "Entry-F");
+        assert_eq!(result.bytes.as_slice(), b"synthetic-single");
+        api::inspect(|s| { assert_eq!((s.opens, s.closes), (1, 1)); assert_eq!(s.reads, vec![100]); });
+        api::reset(Failure::None);
+        assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").unwrap().is_none());
+        api::inspect(|s| { assert_eq!((s.opens, s.closes), (1, 1)); assert!(s.reads.is_empty()); });
+    }
+
+    #[test]
+    fn advertised_unreadable_preferred_entry_format_never_falls_back() {
+        api::reset(Failure::None);
+        api::advertise_unreadable("Entries-F");
+        api::seed_format("Entry-F", b"synthetic-fallback", 18);
+        assert_eq!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").err().unwrap(), "CLIPBOARD_FORMAT_UNREADABLE");
+        api::inspect(|s| { assert_eq!(s.reads, vec![100]); assert_eq!((s.opens, s.closes), (1, 1)); assert_eq!(s.formats.len(), 2); });
+    }
+
+    #[test]
+    fn invalid_preferred_entry_size_refuses_before_locking_or_fallback() {
+        for len in [0, 64 * 1024 * 1024 + 1] {
+            api::reset(Failure::None);
+            api::seed_format("Entries-F", b"synthetic-invalid-size", len);
+            api::seed_format("Entry-F", b"synthetic-fallback", 18);
+            assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").is_err());
+            api::inspect(|s| {
+                assert_eq!(s.reads, vec![100]);
+                assert_eq!(s.lock_calls, 0);
+                assert_eq!((s.opens, s.closes, s.empties), (1, 1, 0));
+            });
+        }
+    }
+
+    #[test]
+    fn preferred_entry_lock_failure_never_reads_the_other_format() {
+        api::reset(Failure::Lock);
+        api::seed_format("Entries-F", b"synthetic-preferred", 19);
+        api::seed_format("Entry-F", b"synthetic-fallback", 18);
+        assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").is_err());
+        api::inspect(|s| { assert_eq!(s.reads, vec![100]); assert_eq!((s.opens, s.closes), (1, 1)); assert_eq!(s.lock_calls, 1); });
+    }
+
+    #[test]
+    fn zero_entry_read_sequence_refuses_without_fallback_or_clear() {
+        api::reset(Failure::None);
+        api::seed_format("Entries-F", b"synthetic-preferred", 19);
+        api::seed_format("Entry-F", b"synthetic-fallback", 18);
+        api::set_sequence(0);
+        assert_eq!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").err().unwrap(), "CLIPBOARD_SEQUENCE_UNAVAILABLE");
+        api::inspect(|s| { assert_eq!(s.reads, vec![100]); assert_eq!((s.opens, s.closes, s.empties), (1, 1, 0)); });
+    }
+
+    #[test]
+    fn entry_format_registration_failure_performs_no_clipboard_read() {
+        for at in [1, 2] {
+            api::reset(Failure::RegisterAt(at));
+            assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").is_err());
+            api::inspect(|s| { assert_eq!(s.opens, 0); assert!(s.reads.is_empty()); });
+        }
+    }
+
 }
