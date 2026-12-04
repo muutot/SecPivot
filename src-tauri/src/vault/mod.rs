@@ -132,6 +132,8 @@ mod password_find_values;
 mod password_find_rows;
 mod password_quality;
 mod password_quality_find;
+#[cfg(test)]
+mod password_report_batch_tests;
 pub(crate) use password_quality_find::PasswordQualityFindResult;
 mod duplicate_password_find;
 pub(crate) use duplicate_password_find::DuplicatePasswordFindResult;

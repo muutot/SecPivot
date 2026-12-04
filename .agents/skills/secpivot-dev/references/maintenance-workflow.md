@@ -1,3 +1,5 @@
+The native password_report_batch_tests module uses complete current report/compiler/estimator bodies with synthetic data. Its explicit ignored comparison emitter preserves real refusal budgets; missing scores are not scoring acceptance. See docs/ENTRY-BATCH-287-307-ACCEPTANCE-PREPARATION.md; separate fixture repair and sole-verifier continuation close original failures.
+
 The 287–307 report fixtures in tests/entry-batch-287-307-{helpers,page,services}.test.mjs cover complete report DTO, Page publication/selection and service ownership paths using synthetic IPC. Later similarity/import/layout sources require the next assembled batch and current dependency binding; historical passing bytes do not prove later sources.
 
 The legacy 274–286 Page fixture binds its already extracted complete report-current derived guard through a live getter; enabling it cannot bypass source admission. Ordinary grouped-menu context also supplies null similarity occurrences and the initial generation. The original 14 groups/59 assertions remain; see docs/ENTRY-BATCH-274-286-REPORT-CONTEXT-FIXTURE-REPAIR.md. Runtime acceptance is owned by the sole verifier.
