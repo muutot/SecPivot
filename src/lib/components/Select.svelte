@@ -259,10 +259,15 @@
     };
     const onResize = (): void => closeMenu();
     const onScroll = (e: Event): void => {
-      // The open listbox scrolls internally; only outside scrolls reposition
-      // the anchored popover and need a close.
-      if (listEl?.contains(e.target as Node)) return;
-      closeMenu();
+      const target = e.target;
+      // Portal and unrelated control scrolling cannot move the trigger.
+      if (target instanceof Node && listEl?.contains(target)) return;
+      if (
+        target === window ||
+        target === document ||
+        (target instanceof Node && target !== triggerEl && target.contains(triggerEl))
+      )
+        closeMenu();
     };
     document.addEventListener("mousedown", onDocDown);
     document.addEventListener("focusin", onFocusIn);

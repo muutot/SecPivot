@@ -301,3 +301,178 @@ test("actual Select rejects stale pointer indexes disabled publication and post-
     assert.equal(f.frames.length, 0);
   }
 });
+
+const registrationEffects = ast.statements.filter(
+  (node) =>
+    ts.isExpressionStatement(node) &&
+    ts.isCallExpression(node.expression) &&
+    node.expression.expression.getText(ast) === "$effect" &&
+    node.expression.arguments.length === 1 &&
+    ts.isArrowFunction(node.expression.arguments[0]) &&
+    node.expression.arguments[0]
+      .getText(ast)
+      .includes('window.addEventListener("scroll", onScroll, true)'),
+);
+assert.equal(registrationEffects.length, 1, "One complete actual Select listener effect");
+const registrationCode = ts.transpileModule(
+  `(${registrationEffects[0].expression.arguments[0].getText(ast)})`,
+  { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+).outputText;
+
+function scrollFixture(mode = "pointer") {
+  const f = fixture();
+  class FixtureNode {
+    constructor(parentNode = null) {
+      this.parentNode = parentNode;
+    }
+    contains(node) {
+      for (let current = node; current; current = current.parentNode) {
+        if (current === this) return true;
+      }
+      return false;
+    }
+  }
+  const body = new FixtureNode();
+  const panel = new FixtureNode(body);
+  const row = new FixtureNode(panel);
+  f.c.triggerEl = Object.assign(new FixtureNode(row), f.c.triggerEl);
+  f.c.listEl = Object.assign(new FixtureNode(body), f.c.listEl);
+  f.c.Node = FixtureNode;
+  f.c.document.body = body;
+  const inputNode = new FixtureNode(row);
+  const textarea = new FixtureNode(panel);
+  const unrelatedPanel = new FixtureNode(body);
+  const triggerChild = new FixtureNode(f.c.triggerEl);
+  const optionNode = new FixtureNode(f.c.listEl);
+  const active = [];
+  const removed = [];
+  for (const surface of [f.c.document, f.c.window]) {
+    surface.addEventListener = (type, listener, capture = false) => {
+      active.push({ surface, type, listener, capture });
+    };
+    surface.removeEventListener = (type, listener, capture = false) => {
+      const index = active.findIndex(
+        (item) =>
+          item.surface === surface &&
+          item.type === type &&
+          item.listener === listener &&
+          item.capture === capture,
+      );
+      assert(index >= 0, "Cleanup removes the exact registered listener and capture mode");
+      removed.push(active.splice(index, 1)[0]);
+    };
+  }
+  f.c.document.activeElement = inputNode;
+  f.c.triggerEl.focus();
+  if (mode === "keyboard") f.c.onTriggerKeydown(f.event("ArrowDown"));
+  else f.c.openMenu();
+  const cleanup = runInNewContext(registrationCode, f.c)();
+  assert.equal(typeof cleanup, "function");
+  assert.equal(active.length, 4);
+  assert.equal(
+    active.filter(
+      (item) => item.surface === f.c.window && item.type === "scroll" && item.capture === true,
+    ).length,
+    1,
+  );
+  const dispatch = (surface, type, target) => {
+    for (const item of [...active]) {
+      if (item.surface === surface && item.type === type) item.listener({ type, target });
+    }
+  };
+  return {
+    ...f,
+    active,
+    removed,
+    cleanup,
+    dispatch,
+    nodes: { body, panel, row, inputNode, textarea, unrelatedPanel, triggerChild, optionNode },
+  };
+}
+
+test("actual Select capture listener ignores portal and unrelated control internal scroll for pointer and keyboard opening", () => {
+  for (const mode of ["pointer", "keyboard"]) {
+    const f = scrollFixture(mode);
+    f.c.onListKeydown(f.event("b"));
+    const before = {
+      open: f.c.open,
+      highlight: f.c.highlight,
+      prefix: f.c.prefix,
+      prefixUntil: f.c.prefixUntil,
+      focusRequest: f.c.focusRequest,
+      pos: { ...f.c.pos },
+    };
+    const triggerRect = f.c.triggerEl.getBoundingClientRect();
+    for (const target of [
+      f.nodes.inputNode,
+      f.nodes.textarea,
+      f.nodes.unrelatedPanel,
+      f.c.triggerEl,
+      f.nodes.triggerChild,
+      f.c.listEl,
+      f.nodes.optionNode,
+      null,
+      {},
+    ]) {
+      f.dispatch(f.c.window, "scroll", target);
+      assert.deepEqual(
+        {
+          open: f.c.open,
+          highlight: f.c.highlight,
+          prefix: f.c.prefix,
+          prefixUntil: f.c.prefixUntil,
+          focusRequest: f.c.focusRequest,
+          pos: { ...f.c.pos },
+        },
+        before,
+      );
+      assert.deepEqual(f.c.triggerEl.getBoundingClientRect(), triggerRect);
+      assert.deepEqual(f.changes, []);
+    }
+    f.settle();
+    assert.equal(f.c.open, true);
+    assert.equal(f.c.document.activeElement, f.c.listEl);
+    f.cleanup();
+  }
+});
+
+test("actual Select capture listener closes only moving ancestor and document viewport scroll owners", () => {
+  for (const targetName of ["row", "panel", "body", "document", "window"]) {
+    const f = scrollFixture();
+    f.c.onListKeydown(f.event("b"));
+    const request = f.c.focusRequest;
+    const target = f.nodes[targetName] ?? f.c[targetName];
+    f.dispatch(f.c.window, "scroll", target);
+    assert.equal(f.c.open, false, targetName);
+    assert.equal(f.c.highlight, -1);
+    assert.equal(f.c.prefix, "");
+    assert.equal(f.c.prefixUntil, 0);
+    assert.equal(f.c.focusRequest, request + 1);
+    assert.deepEqual(f.changes, []);
+    f.settle();
+    assert.equal(f.c.document.activeElement, f.c.triggerEl);
+    f.cleanup();
+  }
+});
+
+test("actual Select listener effect preserves outside pointer focus resize closure and exact capture cleanup", () => {
+  for (const [surfaceName, type] of [
+    ["document", "mousedown"],
+    ["document", "focusin"],
+    ["window", "resize"],
+  ]) {
+    const f = scrollFixture();
+    f.dispatch(f.c[surfaceName], type, f.nodes.inputNode);
+    assert.equal(f.c.open, false);
+    assert.deepEqual(f.changes, []);
+    f.cleanup();
+    assert.equal(f.active.length, 0);
+    assert.equal(f.removed.length, 4);
+    assert.equal(f.removed.filter((item) => item.type === "scroll" && item.capture === true).length, 1);
+    f.c.openMenu();
+    f.dispatch(f.c.window, "scroll", f.nodes.panel);
+    f.dispatch(f.c.document, "focusin", f.nodes.inputNode);
+    assert.equal(f.c.open, true, "Removed old listeners cannot close a later opening");
+    assert.deepEqual(f.changes, []);
+  }
+});
