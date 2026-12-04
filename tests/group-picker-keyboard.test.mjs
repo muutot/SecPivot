@@ -37,10 +37,21 @@ function element(className) {
   assert.equal(found.length, 1, className);
   return found[0];
 }
-function expression(node, name) {
-  const value = node.attributes.find((attr) => attr.name === name)?.value?.[0]?.expression;
-  assert.ok(value, `${node.name}.${name}`);
-  return pickerSource.slice(value.start, value.end);
+function expression(node, name, source = pickerSource) {
+  const label = `${node.name}.${name}`;
+  const attributes = (node.attributes ?? []).filter(
+    (attr) => attr.type === "Attribute" && attr.name === name,
+  );
+  assert.equal(attributes.length, 1, label);
+  const value = attributes[0].value;
+  if (Array.isArray(value)) assert.equal(value.length, 1, label);
+  const tag = Array.isArray(value) ? value[0] : value;
+  assert.equal(tag?.type, "ExpressionTag", label);
+  const body = tag.expression;
+  assert.ok(body && typeof body.type === "string", label);
+  assert.ok(Number.isInteger(body.start) && Number.isInteger(body.end), label);
+  assert.ok(body.start >= 0 && body.start < body.end && body.end <= source.length, label);
+  return source.slice(body.start, body.end);
 }
 const triggerNode = element("picker-trigger");
 const panelNode = element("picker-panel");
@@ -376,4 +387,35 @@ test("keyboard bindings stay on the trigger and listbox while clicks retain actu
   assert.equal(crumbNode.name, "button");
   assert.equal(confirmNode.name, "button");
   assert.equal(pickerSource.includes("acquireEscapeScope"), false);
+});
+
+test("callback extraction accepts exact Svelte expression shapes and refuses ambiguity", () => {
+  for (const [source, array] of [
+    ["<button onclick={handleClick}></button>", false],
+    ['<button onclick="{handleClick}"></button>', true],
+  ]) {
+    const button = parse(source, { modern: true }).fragment.nodes[0];
+    const attribute = button.attributes.find((attr) => attr.name === "onclick");
+    assert.equal(Array.isArray(attribute.value), array);
+    assert.equal(expression(button, "onclick", source), "handleClick");
+    const tag = array ? attribute.value[0] : attribute.value;
+    const text = { type: "Text", data: "synthetic" };
+    for (const value of [
+      true,
+      [],
+      [tag, tag],
+      [text, tag],
+      text,
+      { type: "UnknownTag", expression: tag.expression },
+      { type: "ExpressionTag" },
+      { ...tag, expression: { ...tag.expression, start: -1 } },
+      { ...tag, expression: { ...tag.expression, end: source.length + 1 } },
+    ]) {
+      const malformed = { ...button, attributes: [{ ...attribute, value }] };
+      assert.throws(() => expression(malformed, "onclick", source), /button\.onclick/);
+    }
+    assert.throws(() => expression(button, "missing", source), /button\.missing/);
+    const duplicate = { ...button, attributes: [attribute, attribute] };
+    assert.throws(() => expression(duplicate, "onclick", source), /button\.onclick/);
+  }
 });
