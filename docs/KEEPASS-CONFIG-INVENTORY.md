@@ -1,3 +1,5 @@
+Windows installed-family enumeration is subsequent development with explicit names-only selection, bounded complete catalog and retained manual-name Apply. Its source and prepared fixtures await a later batch after size/all-style acceptance; macOS/Linux/Android enumeration and full AceFont remain open. See docs/SYSTEM-FONT-FAMILY-SELECTION.md.
+
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.
 Coverage is1096 frontend tests,1423 fully exercised non-provider native tests,

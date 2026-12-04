@@ -51,6 +51,7 @@ pub(crate) mod maintenance;
 pub(crate) mod qrcode;
 pub(crate) mod quick_find;
 pub(crate) mod remote;
+pub(crate) mod system_fonts;
 #[cfg(desktop)]
 pub(crate) mod tcato;
 #[cfg(test)]
@@ -96,6 +97,7 @@ pub(crate) use self::import::*;
 pub(crate) use self::import_bitwarden::*;
 pub(crate) use self::import_xml::*;
 pub(crate) use self::maintenance::*;
+pub(crate) use self::system_fonts::*;
 #[cfg(desktop)]
 pub(crate) use self::qrcode::*;
 pub(crate) use self::quick_find::*;

@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use super::RECENT_FILES_MAX;
 
 /// Same UTF-16 limit, control rejection and whitespace trim as the renderer.
-fn normalize_local_font_family(source: &str) -> String {
+pub(crate) fn normalize_local_font_family(source: &str) -> String {
     if source.encode_utf16().count() > 128
         || source
             .chars()
