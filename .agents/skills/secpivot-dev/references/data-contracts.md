@@ -3734,3 +3734,11 @@ Similar-report317 integrates layout source7396e221 using cherry-pick -x. Optiona
 Similar-report318 connects the exact clicked occurrence group to a closure-held entry-menu plan. Exact raw report/context/rows/source/view/epoch/revision plus menu generation and selection Set/version/primary are repeated before unique enabled direct-leaf admission. Other/manual/foreign menus retire the old generation; synchronous after-close dispatch remains valid. Complete2–2000 visible unique IDs select the current pair/cluster, retain primary and clear range anchors without write/IPC/secret reads. Page CSS is unchanged; combined actual-UI/formatter/ABA acceptance stays sole-verifier outside frozen287–307. See docs/SIMILAR-PASSWORD-GROUP-SELECTION.md.
 
 Expiry-fixture319 integrates sole-verifier sourcee743db28 using cherry-pick -x: actual expiry lib tests and complete command/window injection retain nine native groups and old11+expiry7 command groups. Bounded274–286 execution is sealed separately; script/fixture dependencies for newer duplicate/quality/similarity command modules require the assigned independent repair before later assembled acceptance. Current development is not validated by old-source PASS. See docs/ENTRY-BATCH-274-286-VERIFICATION.md.
+
+The current native-advanced-search fixture accepts the exact six-command
+composition with duplicate/quality and seven-command composition with similarity.
+It injects the complete actual command module and complete report DTO declarations,
+retaining serde casing and fixed request/caller ownership. The original18 groups
+remain unchanged; seven additional report groups use observed synthetic domain
+seams. Counts are source preparation until sole-verifier execution. See
+docs/NATIVE-ADVANCED-SEARCH-COMMAND-FIXTURE-REPAIR.md for source-bound limits.

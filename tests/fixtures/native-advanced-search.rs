@@ -71,6 +71,7 @@ mod vault {
         pub(crate) revision: u64,
         pub(crate) entry_ids: Vec<String>,
     }
+    // PRODUCTION_REPORT_METADATA_MODULE
     #[derive(Clone, Copy)]
     pub(crate) struct Origin(u64, u64);
     pub(crate) struct ActiveEnd(Arc<AtomicBool>);
@@ -138,6 +139,66 @@ mod vault {
             // domain metadata behavior belongs to the real VaultSession lib tests.
             let _ = window;
             self.native_advanced_search(&config::AdvancedSearchQuery, revision, cancelled)
+        }
+        pub(crate) fn find_duplicate_passwords(
+            &self,
+            revision: u64,
+            cancelled: &impl Fn() -> bool,
+        ) -> Result<DuplicatePasswordFindResult, String> {
+            self.native_advanced_search(&config::AdvancedSearchQuery, revision, cancelled)?;
+            Ok(DuplicatePasswordFindResult {
+                revision,
+                groups: vec![vec!["synthetic-first".into(), "synthetic-second".into()]],
+            })
+        }
+        pub(crate) fn find_password_quality(
+            &self,
+            revision: u64,
+            cancelled: &impl Fn() -> bool,
+        ) -> Result<PasswordQualityFindResult, String> {
+            self.native_advanced_search(&config::AdvancedSearchQuery, revision, cancelled)?;
+            Ok(PasswordQualityFindResult {
+                revision,
+                model: "synthetic-quality-v1",
+                rows: vec![
+                    PasswordQualityFindRow { entry_id: "synthetic-first".into(), quality: 0 },
+                    PasswordQualityFindRow { entry_id: "synthetic-second".into(), quality: 42 },
+                ],
+            })
+        }
+        #[cfg(feature = "similar-password-find")]
+        pub(crate) fn find_similar_passwords(
+            &self,
+            mode: SimilarPasswordFindMode,
+            revision: u64,
+            cancelled: &impl Fn() -> bool,
+        ) -> Result<SimilarPasswordFindResult, String> {
+            self.native_advanced_search(&config::AdvancedSearchQuery, revision, cancelled)?;
+            let (pairs, clusters) = match mode {
+                SimilarPasswordFindMode::Pairs => (
+                    vec![SimilarPasswordFindPair {
+                        entry_a: "synthetic-first".into(),
+                        entry_b: "synthetic-second".into(),
+                        similarity: 0.5,
+                    }],
+                    vec![],
+                ),
+                SimilarPasswordFindMode::Clusters => (
+                    vec![],
+                    vec![SimilarPasswordFindCluster {
+                        center_id: "synthetic-first".into(),
+                        centrality: 0.5,
+                        members: vec![
+                            SimilarPasswordFindMember { entry_id: "synthetic-first".into(), similarity: 1.0 },
+                            SimilarPasswordFindMember { entry_id: "synthetic-second".into(), similarity: 0.5 },
+                        ],
+                        above90: 1,
+                        above70: 1,
+                        above50: 2,
+                    }],
+                ),
+            };
+            Ok(SimilarPasswordFindResult { revision, mode, pairs, clusters })
         }
         pub(crate) fn native_advanced_search(
             &self,
@@ -289,6 +350,281 @@ mod command {
                 config::AdvancedSearchQuery,
             )
             .await
+        }
+        #[derive(Clone, Copy, Debug)]
+        enum Report {
+            Duplicate,
+            Quality,
+            #[cfg(feature = "similar-password-find")]
+            Pairs,
+            #[cfg(feature = "similar-password-find")]
+            Clusters,
+        }
+        impl Report {
+            fn variants() -> Vec<Self> {
+                let reports = vec![Self::Duplicate, Self::Quality];
+                #[cfg(feature = "similar-password-find")]
+                let reports = {
+                    let mut reports = reports;
+                    reports.extend([Self::Pairs, Self::Clusters]);
+                    reports
+                };
+                reports
+            }
+            fn limit_error(self) -> &'static str {
+                match self {
+                    Self::Duplicate => "DUPLICATE_PASSWORD_FIND_LIMIT",
+                    Self::Quality => "PASSWORD_QUALITY_FIND_LIMIT",
+                    #[cfg(feature = "similar-password-find")]
+                    Self::Pairs | Self::Clusters => "SIMILAR_PASSWORD_FIND_LIMIT",
+                }
+            }
+            fn expected(self) -> serde_json::Value {
+                match self {
+                    Self::Duplicate => serde_json::json!({
+                        "revision": 7, "groups": [["synthetic-first", "synthetic-second"]],
+                    }),
+                    Self::Quality => serde_json::json!({
+                        "revision": 7, "model": "synthetic-quality-v1",
+                        "rows": [
+                            {"entryId": "synthetic-first", "quality": 0},
+                            {"entryId": "synthetic-second", "quality": 42},
+                        ],
+                    }),
+                    #[cfg(feature = "similar-password-find")]
+                    Self::Pairs => serde_json::json!({
+                        "revision": 7, "mode": "pairs", "clusters": [],
+                        "pairs": [{"entryA": "synthetic-first", "entryB": "synthetic-second", "similarity": 0.5}],
+                    }),
+                    #[cfg(feature = "similar-password-find")]
+                    Self::Clusters => serde_json::json!({
+                        "revision": 7, "mode": "clusters", "pairs": [],
+                        "clusters": [{
+                            "centerId": "synthetic-first", "centrality": 0.5,
+                            "members": [
+                                {"entryId": "synthetic-first", "similarity": 1.0},
+                                {"entryId": "synthetic-second", "similarity": 0.5},
+                            ],
+                            "above90": 1, "above70": 1, "above50": 2,
+                        }],
+                    }),
+                }
+            }
+        }
+        async fn dispatch_report(
+            app: tauri::AppHandle,
+            report: Report,
+            label: &'static str,
+            session_id: String,
+            revision: u64,
+            id: String,
+        ) -> Result<serde_json::Value, String> {
+            match report {
+                Report::Duplicate => find_duplicate_passwords(
+                    app, tauri::WebviewWindow(label), session_id, revision, id,
+                ).await.map(|result| serde_json::to_value(result).unwrap()),
+                Report::Quality => find_password_quality(
+                    app, tauri::WebviewWindow(label), session_id, revision, id,
+                ).await.map(|result| serde_json::to_value(result).unwrap()),
+                #[cfg(feature = "similar-password-find")]
+                Report::Pairs | Report::Clusters => find_similar_passwords(
+                    app,
+                    tauri::WebviewWindow(label),
+                    match report {
+                        Report::Pairs => vault::SimilarPasswordFindMode::Pairs,
+                        Report::Clusters => vault::SimilarPasswordFindMode::Clusters,
+                        _ => unreachable!(),
+                    },
+                    session_id, revision, id,
+                ).await.map(|result| serde_json::to_value(result).unwrap()),
+            }
+        }
+        async fn run_report(
+            app: tauri::AppHandle,
+            report: Report,
+            id: String,
+        ) -> Result<serde_json::Value, String> {
+            dispatch_report(app, report, "main", "synthetic-session".into(), 7, id).await
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn report_actual_dtos_serialize_only_complete_metadata_and_release_owner() {
+            for report in Report::variants() {
+                let (app, observation, release) = fixture(Outcome::Success);
+                let caller = tokio::spawn(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()));
+                tokio::time::timeout(Duration::from_secs(3), observation.started.notified()).await.unwrap();
+                release.send(()).unwrap();
+                assert_eq!(caller.await.unwrap().unwrap(), report.expected(), "{report:?}");
+                assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                assert!(!observation.cancelled.load(Ordering::Acquire));
+                assert!(app.search.current.lock().unwrap().is_none());
+                assert_eq!(app.session.lock().unwrap().revision, 7);
+                assert_eq!(app.session.lock().unwrap().lifetime, 4);
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn report_main_and_exact_request_admission_preserve_existing_owner() {
+            for report in Report::variants() {
+                let (app, observation, _) = fixture(Outcome::Success);
+                let permit = app.search.begin(uuid::Uuid::new_v4()).unwrap();
+                assert_eq!(
+                    dispatch_report(app.clone(), report, "overlay", "synthetic-session".into(), 7,
+                        uuid::Uuid::new_v4().to_string()).await.unwrap_err(),
+                    "ADVANCED_SEARCH_MAIN_ONLY",
+                );
+                for id in ["invalid".into(), uuid::Uuid::nil().to_string(), uuid::Uuid::from_u128(1).to_string()] {
+                    assert_eq!(run_report(app.clone(), report, id).await.unwrap_err(), "ADVANCED_SEARCH_INVALID_REQUEST");
+                    assert!(!permit.cancelled.load(Ordering::Acquire));
+                }
+                assert!(!permit.cancelled.load(Ordering::Acquire));
+                assert_eq!(observation.calls.load(Ordering::Acquire), 0);
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn report_busy_revision_closing_and_active_sources_refuse_before_domain() {
+            for report in Report::variants() {
+                let (app, observation, _) = fixture(Outcome::Success);
+                let held = app.session.lock().unwrap();
+                assert_eq!(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()).await.unwrap_err(), "ADVANCED_SEARCH_BUSY");
+                drop(held);
+                app.session.lock().unwrap().revision = 8;
+                assert_eq!(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()).await.unwrap_err(), "ADVANCED_SEARCH_STALE");
+                app.session.lock().unwrap().revision = 7;
+                app.vaults.closing.store(true, Ordering::Release);
+                assert_eq!(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()).await.unwrap_err(), "ADVANCED_SEARCH_STALE");
+                app.vaults.closing.store(false, Ordering::Release);
+                app.vaults.switch("other");
+                assert_eq!(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()).await.unwrap_err(), "ADVANCED_SEARCH_STALE");
+                assert_eq!(observation.calls.load(Ordering::Acquire), 0);
+                assert!(app.search.current.lock().unwrap().is_none());
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn report_running_abort_and_explicit_cancel_refuse_publication() {
+            for report in Report::variants() {
+                for abort in [false, true] {
+                    let (app, observation, release) = fixture(Outcome::Success);
+                    let id = uuid::Uuid::new_v4().to_string();
+                    let caller = tokio::spawn(run_report(app.clone(), report, id.clone()));
+                    tokio::time::timeout(Duration::from_secs(3), observation.started.notified()).await.unwrap();
+                    if abort {
+                        caller.abort();
+                        assert!(caller.await.unwrap_err().is_cancelled());
+                        release.send(()).unwrap();
+                    } else {
+                        cancel_advanced_search(tauri::WebviewWindow("main"), app.state(), id).unwrap();
+                        release.send(()).unwrap();
+                        assert_eq!(caller.await.unwrap().unwrap_err(), "ADVANCED_SEARCH_CANCELLED");
+                    }
+                    wait(|| observation.completed.load(Ordering::Acquire)).await;
+                    assert!(observation.cancelled.load(Ordering::Acquire));
+                    assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                    assert!(app.search.current.lock().unwrap().is_none());
+                }
+            }
+        }
+        #[test]
+        fn report_queued_revision_lifetime_active_end_busy_and_abort_refuse_domain() {
+            for report in Report::variants() {
+                for change in ["revision", "lifetime", "away-back", "busy", "abort"] {
+                    let runtime = tokio::runtime::Builder::new_multi_thread()
+                        .worker_threads(1).max_blocking_threads(1).enable_all().build().unwrap();
+                    runtime.block_on(async {
+                        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+                        let (block_tx, block_rx) = mpsc::channel();
+                        let blocker = tokio::task::spawn_blocking(move || {
+                            ready_tx.send(()).unwrap();
+                            block_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                        });
+                        ready_rx.await.unwrap();
+                        let (app, observation, _) = fixture(Outcome::Success);
+                        let caller = tokio::spawn(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()));
+                        wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                        let mut held = None;
+                        match change {
+                            "revision" => app.session.lock().unwrap().revision += 1,
+                            "lifetime" => app.session.lock().unwrap().lifetime += 1,
+                            "away-back" => { app.vaults.switch("other"); app.vaults.switch("synthetic-session"); }
+                            "busy" => held = Some(app.session.lock().unwrap()),
+                            "abort" => {}
+                            _ => unreachable!(),
+                        }
+                        if change == "abort" {
+                            caller.abort();
+                            assert!(caller.await.unwrap_err().is_cancelled());
+                            block_tx.send(()).unwrap();
+                            wait(|| Arc::strong_count(&app.vaults) == 1).await;
+                        } else {
+                            block_tx.send(()).unwrap();
+                            let expected = match change {
+                                "away-back" => "ADVANCED_SEARCH_CANCELLED",
+                                "busy" => "ADVANCED_SEARCH_BUSY",
+                                _ => "ADVANCED_SEARCH_STALE",
+                            };
+                            assert_eq!(caller.await.unwrap().unwrap_err(), expected, "{report:?}/{change}");
+                        }
+                        drop(held);
+                        blocker.await.unwrap();
+                        assert_eq!(observation.calls.load(Ordering::Acquire), 0, "{report:?}/{change}");
+                        assert!(app.search.current.lock().unwrap().is_none());
+                    });
+                }
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn report_fixed_error_categories_and_worker_panic_release_owner() {
+            for report in Report::variants() {
+                for (outcome, expected) in [
+                    (Outcome::Refused(report.limit_error()), report.limit_error()),
+                    (Outcome::Refused("QUICK_FIND_LIMIT"), "ADVANCED_SEARCH_LIMIT"),
+                    (Outcome::Refused("QUICK_FIND_CANCELLED"), "ADVANCED_SEARCH_CANCELLED"),
+                    (Outcome::Refused("synthetic opaque report failure"), "ADVANCED_SEARCH_UNAVAILABLE"),
+                    (Outcome::Panic, "ADVANCED_SEARCH_UNAVAILABLE"),
+                ] {
+                    let (app, observation, release) = fixture(outcome);
+                    let caller = tokio::spawn(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()));
+                    tokio::time::timeout(Duration::from_secs(3), observation.started.notified()).await.unwrap();
+                    release.send(()).unwrap();
+                    assert_eq!(caller.await.unwrap().unwrap_err(), expected, "{report:?}");
+                    assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                    assert!(app.search.current.lock().unwrap().is_none());
+                }
+            }
+        }
+        #[test]
+        fn report_cross_replacement_preserves_new_actual_caller_owner() {
+            for report in Report::variants() {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(1).max_blocking_threads(1).enable_all().build().unwrap();
+                runtime.block_on(async {
+                    let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+                    let (block_tx, block_rx) = mpsc::channel();
+                    let blocker = tokio::task::spawn_blocking(move || {
+                        ready_tx.send(()).unwrap();
+                        block_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                    });
+                    ready_rx.await.unwrap();
+                    let (app, observation, release) = fixture(Outcome::Success);
+                    let first = tokio::spawn(run_report(app.clone(), report, uuid::Uuid::new_v4().to_string()));
+                    wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                    let old = app.search.current.lock().unwrap().as_ref().unwrap().clone();
+                    app.vaults.watched.store(false, Ordering::Release);
+                    let next = match report { Report::Duplicate => Report::Quality, _ => Report::Duplicate };
+                    let second = tokio::spawn(run_report(app.clone(), next, uuid::Uuid::new_v4().to_string()));
+                    wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
+                    let current = app.search.current.lock().unwrap().as_ref().unwrap().clone();
+                    assert!(old.1.load(Ordering::Acquire));
+                    assert!(!current.1.load(Ordering::Acquire));
+                    block_tx.send(()).unwrap();
+                    blocker.await.unwrap();
+                    assert_eq!(first.await.unwrap().unwrap_err(), "ADVANCED_SEARCH_CANCELLED");
+                    assert!(!current.1.load(Ordering::Acquire));
+                    tokio::time::timeout(Duration::from_secs(3), observation.started.notified()).await.unwrap();
+                    release.send(()).unwrap();
+                    assert_eq!(second.await.unwrap().unwrap(), next.expected());
+                    assert_eq!(observation.calls.load(Ordering::Acquire), 1);
+                    assert!(app.search.current.lock().unwrap().is_none());
+                });
+            }
         }
         #[test]
         fn complete_validation_main_busy_and_search_owners_are_independent() {

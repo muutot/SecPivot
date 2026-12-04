@@ -722,3 +722,11 @@ sole verifier owns later Channel/phase/refusal/source-ABA/lifetime/native/
 actual-UI/formatter acceptance. Existing native helper tests route through
 complete production bodies with disabled status, preserving their assertions.
 No broad TODO is closed; see docs/NATIVE-IMPORT-STATUS.md.
+
+Complete advanced-search fixture repair integrates sourcef09408fa via
+cherry-pick -x. The exact six/seven annotated command identities and complete
+actual module/DTO declarations are required; unknown/missing/duplicate commands
+refuse. Original18 groups/85 assertion lines and Observation worker remain;
+seven report groups are preparation, not accepted executions. Sole verifier
+owns frozen287–307 formatting/acceptance and later seven-command acceptance;
+see docs/NATIVE-ADVANCED-SEARCH-COMMAND-FIXTURE-REPAIR.md. No TODO is closed.
