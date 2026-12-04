@@ -1941,6 +1941,8 @@ export const en: Record<I18nKey, string> = {
   "settings.systemFontEmpty": "No font names are available.",
   "settings.systemFontNoMatches": "No matching font names.",
   "settings.systemFontSelected": "Selected font: {name}",
+  "settings.systemFontPreview": "Font preview",
+  "settings.systemFontSample": "Aa Bb Cc 0123456789",
   "settings.systemFontCount": "Installed fonts: {count}",
   "settings.systemFontPage": "Page {page} of {pages}",
   "settings.fontSample": "Font sample",

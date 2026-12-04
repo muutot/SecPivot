@@ -1,4 +1,4 @@
-Windows installed-family enumeration is subsequent development with explicit names-only selection, bounded complete catalog and retained manual-name Apply. Its source and prepared fixtures await a later batch after size/all-style acceptance; macOS/Linux/Android enumeration and full AceFont remain open. See docs/SYSTEM-FONT-FAMILY-SELECTION.md.
+Windows installed-family selection now has a complete names-only GDI service, searchable48-row dialog, guarded draft/Apply contract and fixed selected-font sample. Three service/eleven complete UI-script groups and native catalog/GDI groups are prepared; the original seven family fixture bodies remain intact. This source awaits the later composed batch after size/all-style acceptance; macOS/Linux/Android enumeration and full AceFont remain open. See docs/SYSTEM-FONT-FAMILY-SELECTION.md and docs/SYSTEM-FONT-FAMILY-LAYOUT.md.
 
 Search/menu/regex139–152 bounded composite verification is complete; see
 docs/SEARCH-MENU-REGEX-VERIFICATION.md for frozen sources and retained failures.

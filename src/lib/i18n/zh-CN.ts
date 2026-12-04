@@ -1524,6 +1524,8 @@ export const zhCN = {
   "settings.systemFontEmpty": "没有可用的字体名称。",
   "settings.systemFontNoMatches": "没有匹配的字体名称。",
   "settings.systemFontSelected": "已选字体：{name}",
+  "settings.systemFontPreview": "字体预览",
+  "settings.systemFontSample": "中文 汉字 Aa Bb 0123456789",
   "settings.systemFontCount": "已安装字体：{count}",
   "settings.systemFontPage": "第 {page} / {pages} 页",
   "settings.fontSample": "字体示例",

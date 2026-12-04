@@ -41,8 +41,10 @@ unsupported, including browser/mobile without invoking native code. A malformed
 or oversized result throws instead of silently dropping names. No persistent or
 cross-dialog catalog cache is created; reopening queries the current system.
 
-The layout agent owns FontFamilySettings, SystemFontFamilyDialog, a focused
-complete-script fixture and docs/SYSTEM-FONT-FAMILY-LAYOUT.md. The custom-family
+The complete layout commit is
+`ae213c56fdf2e38c4416de3ad674b9179db4e2e5`: FontFamilySettings,
+SystemFontFamilyDialog, its focused complete-script fixture and
+docs/SYSTEM-FONT-FAMILY-LAYOUT.md. The custom-family
 Apply row gains an installed-font chooser. Search and 48-row pages keep a bounded
 DOM and complete accessible names. Choosing fills the parent draft only; the
 existing Apply saves. Cancel preserves the previous draft and writes nothing.
@@ -50,6 +52,11 @@ Parent source-pair and dialog lifecycle ownership reject stale results, selected
 names and close callbacks after Reset, kind/source changes, disable or disposal.
 An equal family/name pair during size/style updates retains the draft and dialog.
 Generic loading/empty/unsupported/failure text never reflects a native exception.
+The complete sample continuation is
+`1fe1f066c72d8a5d352ceb8aa06a87a146d2b098`. It uses only fixed translated text
+and the existing
+quoted local-family CSS helper. Its caption retains the interface font; the
+sample does not load font resources or change a saved font.
 
 The existing seven complete FontFamilySettings/parent fixture bodies retain
 their original assertions. Both generated-module adapters resolve the new
