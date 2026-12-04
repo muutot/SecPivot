@@ -39,6 +39,7 @@ function fixture(kind = "repairTags", extra = {}) {
     $fileReloadApplying: false,
     selectedGroup: "gone",
     browseGroup: "existing",
+    entryFilterOwner: {},
     treeIndex: { groupByUuid: new Map([["existing", {}]]) },
     isVaultClosePending: () => false,
     sessionView: { isCurrent: () => true },
