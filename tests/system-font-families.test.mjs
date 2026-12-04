@@ -19,24 +19,49 @@ globalThis.window = {
   addEventListener() {},
   removeEventListener() {},
 };
-const { getSystemFontFamiliesSupport, loadSystemFontFamilies, normalizeSystemFontFamilies, SYSTEM_FONT_FAMILY_LIMIT } =
-  await import("../src/lib/services/system-font-families.ts");
+const {
+  getSystemFontFamiliesSupport,
+  loadSystemFontFamilies,
+  normalizeSystemFontFamilies,
+  SYSTEM_FONT_FAMILY_LIMIT,
+} = await import("../src/lib/services/system-font-families.ts");
 const { appSettings, DEFAULT_APP_SETTINGS } = await import("../src/lib/services/settings.ts");
 const { get } = await import("svelte/store");
 after(() => appSettings.destroy());
 
 test("complete installed-font catalogs retain Unicode distinct families and refuse malformed or oversized results", () => {
   assert.equal(normalizeSystemFontFamilies(null), null);
-  const fonts = normalizeSystemFontFamilies(["思源宋体", "Segoe UI", "Arial Unicode MS", "Arial", "Segoe UI"]);
+  const fonts = normalizeSystemFontFamilies([
+    "思源宋体",
+    "Segoe UI",
+    "Arial Unicode MS",
+    "Arial",
+    "Segoe UI",
+  ]);
   assert.deepEqual(fonts, ["Arial", "Arial Unicode MS", "Segoe UI", "思源宋体"]);
   assert(Object.isFrozen(fonts));
   assert.deepEqual(normalizeSystemFontFamilies([]), []);
   assert.deepEqual(normalizeSystemFontFamilies(["  Segoe UI  ", "Segoe UI"]), ["Segoe UI"]);
-  for (const invalid of [undefined, false, 12, "Arial", {}, [""], ["@Arial"], ["bad\nfont"], ["x".repeat(129)], ["Font\ud800"], ["Arial", null]])
+  for (const invalid of [
+    undefined,
+    false,
+    12,
+    "Arial",
+    {},
+    [""],
+    ["@Arial"],
+    ["bad\nfont"],
+    ["x".repeat(129)],
+    ["Font\ud800"],
+    ["Arial", null],
+  ])
     assert.throws(() => normalizeSystemFontFamilies(invalid), /Invalid installed font catalog/);
   const full = Array.from({ length: SYSTEM_FONT_FAMILY_LIMIT }, (_, i) => `Font ${i}`);
   assert.equal(normalizeSystemFontFamilies(full).length, SYSTEM_FONT_FAMILY_LIMIT);
-  assert.throws(() => normalizeSystemFontFamilies([...full, "One more family"]), /Invalid installed font catalog/);
+  assert.throws(
+    () => normalizeSystemFontFamilies([...full, "One more family"]),
+    /Invalid installed font catalog/,
+  );
 });
 
 test("browser mobile and unsupported desktop hints never enumerate or write presentation settings", async () => {
@@ -46,7 +71,11 @@ test("browser mobile and unsupported desktop hints never enumerate or write pres
   assert.equal(getSystemFontFamiliesSupport(), false);
   assert.equal(await loadSystemFontFamilies(), null);
   window.__TAURI_INTERNALS__ = bridge;
-  for (const [userAgent, name] of [["Android Windows", "Win32"], ["Macintosh", "MacIntel"], ["Linux x86_64", "Linux"]]) {
+  for (const [userAgent, name] of [
+    ["Android Windows", "Win32"],
+    ["Macintosh", "MacIntel"],
+    ["Linux x86_64", "Linux"],
+  ]) {
     platform.userAgent = userAgent;
     platform.platform = name;
     assert.equal(getSystemFontFamiliesSupport(), false);
@@ -71,6 +100,12 @@ test("explicit native font loading has no cached or partial success and never pe
     await assert.rejects(() => loadSystemFontFamilies());
   }
   assert.equal(calls.length, 7);
-  assert(calls.every(call => call.command === "list_system_font_families" && (call.args === undefined || Object.keys(call.args).length === 0)));
+  assert(
+    calls.every(
+      (call) =>
+        call.command === "list_system_font_families" &&
+        (call.args === undefined || Object.keys(call.args).length === 0),
+    ),
+  );
   assert.deepEqual(get(appSettings), before);
 });

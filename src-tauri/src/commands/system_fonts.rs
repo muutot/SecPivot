@@ -22,10 +22,11 @@ impl FontCatalog {
         if self.callbacks > CALLBACK_LIMIT {
             return Err("Installed font enumeration exceeded its limit".into());
         }
-        let end = face.iter().position(|&unit| unit == 0)
+        let end = face
+            .iter()
+            .position(|&unit| unit == 0)
             .ok_or("Invalid installed font name")?;
-        let source = String::from_utf16(&face[..end])
-            .map_err(|_| "Invalid installed font name")?;
+        let source = String::from_utf16(&face[..end]).map_err(|_| "Invalid installed font name")?;
         // GDI reports vertical faces prefixed by @ in addition to their family.
         if source.starts_with('@') {
             return Ok(());
@@ -54,7 +55,9 @@ fn enumerate_windows_fonts() -> Result<Vec<String>, String> {
     impl Drop for DeviceContext {
         fn drop(&mut self) {
             // The screen DC is released on the same worker that acquired it.
-            unsafe { ReleaseDC(std::ptr::null_mut(), self.0); }
+            unsafe {
+                ReleaseDC(std::ptr::null_mut(), self.0);
+            }
         }
     }
     struct Enumeration {
@@ -82,8 +85,14 @@ fn enumerate_windows_fonts() -> Result<Vec<String>, String> {
         }));
         match result {
             Ok(Ok(())) => 1,
-            Ok(Err(error)) => { context.error = Some(error); 0 }
-            Err(_) => { context.error = Some("Installed font enumeration failed".into()); 0 }
+            Ok(Err(error)) => {
+                context.error = Some(error);
+                0
+            }
+            Err(_) => {
+                context.error = Some("Installed font enumeration failed".into());
+                0
+            }
         }
     }
 
@@ -94,10 +103,23 @@ fn enumerate_windows_fonts() -> Result<Vec<String>, String> {
     let dc = DeviceContext(handle);
     // A blank face name with DEFAULT_CHARSET enumerates every installed family,
     // across scripts; exact duplicate families collapse in the names-only set.
-    let query = LOGFONTW { lfCharSet: DEFAULT_CHARSET, ..unsafe { std::mem::zeroed() } };
-    let mut context = Enumeration { catalog: FontCatalog::default(), started: Instant::now(), error: None };
+    let query = LOGFONTW {
+        lfCharSet: DEFAULT_CHARSET,
+        ..unsafe { std::mem::zeroed() }
+    };
+    let mut context = Enumeration {
+        catalog: FontCatalog::default(),
+        started: Instant::now(),
+        error: None,
+    };
     let completed = unsafe {
-        EnumFontFamiliesExW(dc.0, &query, Some(collect), (&mut context as *mut Enumeration) as LPARAM, 0)
+        EnumFontFamiliesExW(
+            dc.0,
+            &query,
+            Some(collect),
+            (&mut context as *mut Enumeration) as LPARAM,
+            0,
+        )
     };
     if let Some(error) = context.error {
         return Err(error);
@@ -117,19 +139,28 @@ pub(crate) async fn list_system_font_families() -> Result<Option<Vec<String>>, S
         static ENUMERATING: AtomicBool = AtomicBool::new(false);
         struct EnumerationLease;
         impl Drop for EnumerationLease {
-            fn drop(&mut self) { ENUMERATING.store(false, Ordering::Release); }
+            fn drop(&mut self) {
+                ENUMERATING.store(false, Ordering::Release);
+            }
         }
-        if ENUMERATING.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+        if ENUMERATING
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
             return Err("Installed font enumeration is already running".into());
         }
         let lease = EnumerationLease;
         tauri::async_runtime::spawn_blocking(move || {
             let _lease = lease;
             enumerate_windows_fonts().map(Some)
-        }).await.map_err(|_| "Installed font enumeration failed".to_string())?
+        })
+        .await
+        .map_err(|_| "Installed font enumeration failed".to_string())?
     }
     #[cfg(not(windows))]
-    { Ok(None) }
+    {
+        Ok(None)
+    }
 }
 
 #[cfg(test)]
@@ -143,15 +174,31 @@ mod tests {
     #[test]
     fn catalog_keeps_complete_unicode_families_and_exact_duplicates_without_vertical_aliases() {
         let mut catalog = FontCatalog::default();
-        for name in ["Segoe UI", "思源宋体", "@思源宋体", "Segoe UI", "Arial", "Arial Unicode MS"] {
+        for name in [
+            "Segoe UI",
+            "思源宋体",
+            "@思源宋体",
+            "Segoe UI",
+            "Arial",
+            "Arial Unicode MS",
+        ] {
             catalog.admit(&face(name)).unwrap();
         }
-        assert_eq!(catalog.names.into_iter().collect::<Vec<_>>(), ["Arial", "Arial Unicode MS", "Segoe UI", "思源宋体"]);
+        assert_eq!(
+            catalog.names.into_iter().collect::<Vec<_>>(),
+            ["Arial", "Arial Unicode MS", "Segoe UI", "思源宋体"]
+        );
     }
 
     #[test]
     fn catalog_refuses_malformed_names_and_never_returns_a_truncated_over_budget_result() {
-        for invalid in [vec![65], vec![0], vec![0xd800, 0], face("bad\nfont"), face(&"x".repeat(129))] {
+        for invalid in [
+            vec![65],
+            vec![0],
+            vec![0xd800, 0],
+            face("bad\nfont"),
+            face(&"x".repeat(129)),
+        ] {
             let mut catalog = FontCatalog::default();
             assert!(catalog.admit(&invalid).is_err());
         }
@@ -161,7 +208,10 @@ mod tests {
         }
         assert_eq!(catalog.names.len(), FAMILY_LIMIT);
         assert!(catalog.admit(&face("One more font")).is_err());
-        let mut catalog = FontCatalog { callbacks: CALLBACK_LIMIT, ..FontCatalog::default() };
+        let mut catalog = FontCatalog {
+            callbacks: CALLBACK_LIMIT,
+            ..FontCatalog::default()
+        };
         assert!(catalog.admit(&face("Arial")).is_err());
         assert!(catalog.names.is_empty());
     }
@@ -175,7 +225,10 @@ mod tests {
         assert!(fonts.windows(2).all(|pair| pair[0] < pair[1]));
         for family in fonts {
             assert!(!family.starts_with('@'));
-            assert_eq!(crate::config::settings::normalize_local_font_family(&family), family);
+            assert_eq!(
+                crate::config::settings::normalize_local_font_family(&family),
+                family
+            );
         }
     }
 }

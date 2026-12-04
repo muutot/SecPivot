@@ -6,8 +6,12 @@ export const SYSTEM_FONT_FAMILY_LIMIT = 4096;
 
 /** Visibility hint only; the native result remains authoritative. */
 export function getSystemFontFamiliesSupport(): boolean {
-  return isTauriRuntime() && !isMobile() && typeof navigator !== "undefined" &&
-    /Windows|Win32|Win64/i.test(`${navigator.userAgent} ${navigator.platform}`);
+  return (
+    isTauriRuntime() &&
+    !isMobile() &&
+    typeof navigator !== "undefined" &&
+    /Windows|Win32|Win64/i.test(`${navigator.userAgent} ${navigator.platform}`)
+  );
 }
 
 /** Admit the whole names-only catalog; never publish a truncated/invalid list. */

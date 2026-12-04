@@ -86,16 +86,16 @@ mirrored, and the seven existing family fixture bodies remain unchanged here.
 
 The sole verifier's later assembled batch should include these actual scenes:
 
-| Scene | Expected observation |
-| --- | --- |
-| Three font settings | Attachment, standard and password custom-family controls share the picker; choosing fills only that draft, and Apply saves only the selected font. |
-| Both attachment entries | Appearance settings and the nested attachment-font dialog retain the same draft/save contract without modifying attachment bytes. |
-| Draft and source lifetime | Valid/invalid drafts survive Cancel and equal-value size/style writes; Reset, font kind replacement, disable, preset change and close retire the old dialog. |
-| Delayed loader and fresh reopening | Cancel, source replacement or close rejects late success/error; reopening queries a fresh catalog and old callbacks cannot affect it. |
-| Search and keyboard | Search, empty/no-match states, 48-entry pages, initial page, Arrow/Home/End/Page keys, Enter and repeated closing retain visible selection and nested focus ownership. |
-| Selected-font sample | The current visible-page selection changes only the fixed sample's local font; the explanation retains the UI font. Long catalog scrolling keeps the footer sample reachable, and cleared/retired selection hides it. |
-| Fallback and retry | Browser/non-Windows retain manual entry; native null shows unsupported; generic failure offers Retry and never publishes exception text. |
-| Locales, themes and size | English/Chinese, dark/light/custom, long names, 320px width and short windows retain contrast, wrapping, reachable actions and keyboard selection reveal. |
+| Scene                              | Expected observation                                                                                                                                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three font settings                | Attachment, standard and password custom-family controls share the picker; choosing fills only that draft, and Apply saves only the selected font.                                                                    |
+| Both attachment entries            | Appearance settings and the nested attachment-font dialog retain the same draft/save contract without modifying attachment bytes.                                                                                     |
+| Draft and source lifetime          | Valid/invalid drafts survive Cancel and equal-value size/style writes; Reset, font kind replacement, disable, preset change and close retire the old dialog.                                                          |
+| Delayed loader and fresh reopening | Cancel, source replacement or close rejects late success/error; reopening queries a fresh catalog and old callbacks cannot affect it.                                                                                 |
+| Search and keyboard                | Search, empty/no-match states, 48-entry pages, initial page, Arrow/Home/End/Page keys, Enter and repeated closing retain visible selection and nested focus ownership.                                                |
+| Selected-font sample               | The current visible-page selection changes only the fixed sample's local font; the explanation retains the UI font. Long catalog scrolling keeps the footer sample reachable, and cleared/retired selection hides it. |
+| Fallback and retry                 | Browser/non-Windows retain manual entry; native null shows unsupported; generic failure offers Retry and never publishes exception text.                                                                              |
+| Locales, themes and size           | English/Chinese, dark/light/custom, long names, 320px width and short windows retain contrast, wrapping, reachable actions and keyboard selection reveal.                                                             |
 
 This independent unit starts at Main
 `3bb08a5217da7ea288d60b5fa1a81121af21b56e`. Root's service/API source is

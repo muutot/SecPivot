@@ -239,8 +239,8 @@
             tabindex="-1"
             data-font-index={index}
             disabled={finished}
-            onclick={() => selectFont(name)}
-          >{name}</button>
+            onclick={() => selectFont(name)}>{name}</button
+          >
         {/each}
       </div>
     {/if}

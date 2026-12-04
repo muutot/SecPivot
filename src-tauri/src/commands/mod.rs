@@ -97,11 +97,11 @@ pub(crate) use self::import::*;
 pub(crate) use self::import_bitwarden::*;
 pub(crate) use self::import_xml::*;
 pub(crate) use self::maintenance::*;
-pub(crate) use self::system_fonts::*;
 #[cfg(desktop)]
 pub(crate) use self::qrcode::*;
 pub(crate) use self::quick_find::*;
 pub(crate) use self::remote::*;
+pub(crate) use self::system_fonts::*;
 #[cfg(desktop)]
 pub(crate) use self::tcato::*;
 #[cfg(desktop)]

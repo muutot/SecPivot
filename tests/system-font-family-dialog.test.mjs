@@ -219,7 +219,10 @@ test("the complete catalog is captured once per open and its initial selection f
 });
 
 test("search and pagination require a visible catalog member before explicit selection", async (ctx) => {
-  const catalog = ["中文 字体", ...Array.from({ length: 100 }, (_, index) => `Alpha Family ${index}`)];
+  const catalog = [
+    "中文 字体",
+    ...Array.from({ length: 100 }, (_, index) => `Alpha Family ${index}`),
+  ];
   const f = dialogFixture(ctx, async () => catalog);
   await drain();
   f.api.select("Alpha Family 70");
@@ -262,7 +265,9 @@ test("search and pagination require a visible catalog member before explicit sel
 });
 
 test("list keyboard navigation stays within the current page and Enter chooses only once", async (ctx) => {
-  const f = dialogFixture(ctx, async () => Array.from({ length: 60 }, (_, index) => `Font ${index}`));
+  const f = dialogFixture(ctx, async () =>
+    Array.from({ length: 60 }, (_, index) => `Font ${index}`),
+  );
   await drain();
   for (const extra of [
     { isComposing: true },
