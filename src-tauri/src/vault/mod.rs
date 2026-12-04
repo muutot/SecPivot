@@ -104,6 +104,7 @@ mod history_event_find_tests;
 mod history_selection_tests;
 #[cfg(desktop)]
 mod hosts;
+mod rpc_owned_fields;
 mod import;
 #[cfg(test)]
 pub(crate) use bitwarden_uri::domain_worker_test_guard;
@@ -303,10 +304,12 @@ pub(crate) const FIELD_KPRPC_CONFIG: &str = "KPRPC JSON";
 pub(crate) const FIELD_WEBSITE_RULES: &str = "SecPivot.WebsiteRules";
 /// Protected same-entry binding metadata; no macro or cross-entry evaluation.
 pub(crate) const FIELD_LINKED_FIELDS: &str = "SecPivot.LinkedFields";
+/// Protected fingerprints of additional fields created by this RPC write path.
+pub(crate) const FIELD_RPC_OWNED_FIELDS: &str = "SecPivot.RpcOwnedFields";
 
 /// Standard columns and managed fields excluded from generic custom-field edits
 /// and snapshots. Native exports must preserve managed fields explicitly.
-pub(crate) const RESERVED_FIELDS: [&str; 10] = [
+pub(crate) const RESERVED_FIELDS: [&str; 11] = [
     FIELD_TITLE,
     FIELD_USERNAME,
     FIELD_PASSWORD,
@@ -317,6 +320,7 @@ pub(crate) const RESERVED_FIELDS: [&str; 10] = [
     FIELD_ORIGINAL_GROUP,
     FIELD_WEBSITE_RULES,
     FIELD_LINKED_FIELDS,
+    FIELD_RPC_OWNED_FIELDS,
 ];
 
 // Argon2 parameters for newly created vaults (OWASP-recommended).

@@ -366,7 +366,7 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
     if write_custom_fields(login).iter().any(|(name, _)| {
         matches!(
             name.trim(),
-            FIELD_WEBSITE_RULES | super::FIELD_LINKED_FIELDS
+            FIELD_WEBSITE_RULES | super::FIELD_LINKED_FIELDS | super::FIELD_RPC_OWNED_FIELDS
         )
     }) {
         return Err(RpcError::InvalidMessage(
@@ -379,6 +379,7 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
             parent_uuid,
             entry_id,
         } => {
+            let fields = super::rpc_owned_fields::prepare(None, write_custom_fields(login), None).map_err(RpcError::InvalidMessage)?;
             let bin_id = recycle_bin_id(db);
             let parent_id = Uuid::parse_str(parent_uuid)
                 .ok()
@@ -394,7 +395,7 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
             let mut entry = parent_group
                 .add_entry_with_id(*entry_id)
                 .map_err(|_| RpcError::InvalidMessage("新建条目 UUID 已存在，请重试".to_owned()))?;
-            apply_login_write(&mut entry, login, &login.urls.join(" "), None);
+            apply_login_write(&mut entry, login, &login.urls.join(" "), None, fields);
             entry.set_icon_none();
             Ok(entry_id.uuid().to_string())
         }
@@ -413,6 +414,7 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
             let merged_urls = merge_urls(&current, &login.urls, *url_merge_mode);
             let existing = db.entry(id).ok_or(RpcError::EntryNotFound)?;
             let links = super::linked_fields::read(&existing).map_err(RpcError::InvalidMessage)?;
+            let fields = super::rpc_owned_fields::prepare(Some(&existing), write_custom_fields(login), links.as_ref()).map_err(RpcError::InvalidMessage)?;
             let managed = existing.fields.contains_key(FIELD_WEBSITE_RULES);
             if managed && merged_urls != current {
                 return Err(RpcError::InvalidMessage(
@@ -431,7 +433,7 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
             let mut entry = db.entry_mut(id).ok_or(RpcError::EntryNotFound)?;
             entry.edit_tracking(|tracked| {
                 let mut this = tracked.as_mut();
-                apply_login_write(&mut this, login, &stored_urls, links);
+                apply_login_write(&mut this, login, &stored_urls, links, fields);
             });
             // Same retention caps as `set_login`: keep the RPC write path's
             // history bounded.
@@ -693,18 +695,13 @@ fn apply_login_write(
     login: &RpcLoginWrite,
     urls: &str,
     mut links: Option<super::LinkedFieldSet>,
+    fields: super::rpc_owned_fields::RpcFieldPlan,
 ) {
     entry.set(FIELD_TITLE, Value::unprotected(login.title.clone()));
     entry.set(FIELD_URL, Value::unprotected(urls.to_owned()));
     entry.set(FIELD_USERNAME, Value::unprotected(write_username(login)));
     entry.set(FIELD_PASSWORD, Value::protected(write_password(login)));
-    for (name, value) in write_custom_fields(login) {
-        // Browser custom-field writes are explicit literal replacements.
-        if let Some(links) = &mut links {
-            links.links.retain(|link| link.name != name);
-        }
-        entry.set(name, Value::unprotected(value));
-    }
+    super::rpc_owned_fields::apply(entry, fields, &mut links);
     if let Some(links) = &links {
         super::linked_fields::set(entry, Some(links));
     }

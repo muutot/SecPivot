@@ -133,6 +133,9 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use tempfile::TempDir;
 
+#[cfg(desktop)]
+include!("rpc_owned_fields_tests.rs");
+
 fn create_session(dir: &TempDir) -> (VaultSession, std::path::PathBuf) {
     let path = dir.path().join("test.kdbx");
     let mut session = VaultSession::default();

@@ -799,6 +799,7 @@ impl VaultSession {
                 },
             );
             super::linked_fields::refresh(entry);
+            super::rpc_owned_fields::forget_changed(entry);
             // A same-value alias detachment or stale dependent repair is still
             // a change. Value equality also distinguishes protection flags.
             Ok(entry.fields != before.fields)

@@ -831,6 +831,7 @@ pub(crate) fn sync_custom_fields(entry: &mut EntryMut<'_>, fields: &[CustomField
     if let Some(bindings) = bindings {
         super::linked_fields::set(entry, Some(&bindings));
     }
+    super::rpc_owned_fields::forget_changed(entry);
 }
 
 /// A pre-decoded attachment payload, ready to write.

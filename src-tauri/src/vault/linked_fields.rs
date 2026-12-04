@@ -190,6 +190,7 @@ pub(super) fn set(entry: &mut EntryMut<'_>, bindings: Option<&LinkedFieldSet>) {
         }
     }
     refresh(entry);
+    super::rpc_owned_fields::forget_changed(entry);
 }
 
 /// Called inside the caller's existing history transaction, never on a snapshot read.
