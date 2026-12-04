@@ -361,44 +361,40 @@ for (const { viewportWidth, desktop } of [
       assert.equal(f.saved().detailPaneHeight, desktop ? 120 : 220);
     });
 
-    test(
-      `right and group controllers at viewport ${viewportWidth} and content ${contentWidth}`,
-      (t) => {
-        const f = fixture(t);
-        f.resize(contentWidth, 600, viewportWidth);
-        assert.equal(f.layout.detailSeparatorMin, 260);
-        assert.equal(f.layout.detailSeparatorMax, rightMax);
-        f.key("ArrowLeft");
-        assert.equal(f.layout.detailWidth, desktop ? 310 : 300);
-        assert.equal(f.saved().panelWidths.detail, desktop ? 310 : 300);
-        f.start();
-        assert.equal(f.target.captures.has(7), desktop);
-        assert.equal(f.cursorClasses.has("resizing-column"), desktop);
-        f.send("pointermove", { clientX: 560 });
-        assert.equal(f.layout.detailWidth, desktop ? rightMax : 300);
-        assert.equal(f.saved().panelWidths.detail, desktop ? 310 : 300);
-        f.send("pointerup");
-        assert.equal(f.saved().panelWidths.detail, desktop ? rightMax : 300);
-        assert.equal(f.saved().detailPaneHeight, 220);
-        if (desktop)
-          assert.equal(f.layout.groupWidth + f.layout.detailWidth + 200, contentWidth);
-        f.key("Home");
-        assert.equal(f.layout.detailWidth, desktop ? 260 : 300);
-        f.key("End");
-        assert.equal(f.layout.detailWidth, desktop ? rightMax : 300);
-        f.layout.startGroupResize(f.event());
-        assert.equal(f.target.captures.has(7), desktop);
-        f.send("pointermove", { clientX: 620 });
-        assert.equal(f.layout.groupWidth, desktop ? 220 : 200);
-        assert.equal(f.saved().panelWidths.group, 200);
-        f.send("pointerup");
-        assert.equal(f.saved().panelWidths.group, desktop ? 220 : 200);
-        assert.equal(f.saved().panelWidths.detail, desktop ? rightMax : 300);
-        assert.equal(f.saved().detailPaneHeight, 220);
-        assert.equal(f.target.captures.size, 0);
-        assert.equal(f.window.listenerCount(), 0);
-        assert.equal(f.cursorClasses.size, 0);
-      },
-    );
+    test(`right and group controllers at viewport ${viewportWidth} and content ${contentWidth}`, (t) => {
+      const f = fixture(t);
+      f.resize(contentWidth, 600, viewportWidth);
+      assert.equal(f.layout.detailSeparatorMin, 260);
+      assert.equal(f.layout.detailSeparatorMax, rightMax);
+      f.key("ArrowLeft");
+      assert.equal(f.layout.detailWidth, desktop ? 310 : 300);
+      assert.equal(f.saved().panelWidths.detail, desktop ? 310 : 300);
+      f.start();
+      assert.equal(f.target.captures.has(7), desktop);
+      assert.equal(f.cursorClasses.has("resizing-column"), desktop);
+      f.send("pointermove", { clientX: 560 });
+      assert.equal(f.layout.detailWidth, desktop ? rightMax : 300);
+      assert.equal(f.saved().panelWidths.detail, desktop ? 310 : 300);
+      f.send("pointerup");
+      assert.equal(f.saved().panelWidths.detail, desktop ? rightMax : 300);
+      assert.equal(f.saved().detailPaneHeight, 220);
+      if (desktop) assert.equal(f.layout.groupWidth + f.layout.detailWidth + 200, contentWidth);
+      f.key("Home");
+      assert.equal(f.layout.detailWidth, desktop ? 260 : 300);
+      f.key("End");
+      assert.equal(f.layout.detailWidth, desktop ? rightMax : 300);
+      f.layout.startGroupResize(f.event());
+      assert.equal(f.target.captures.has(7), desktop);
+      f.send("pointermove", { clientX: 620 });
+      assert.equal(f.layout.groupWidth, desktop ? 220 : 200);
+      assert.equal(f.saved().panelWidths.group, 200);
+      f.send("pointerup");
+      assert.equal(f.saved().panelWidths.group, desktop ? 220 : 200);
+      assert.equal(f.saved().panelWidths.detail, desktop ? rightMax : 300);
+      assert.equal(f.saved().detailPaneHeight, 220);
+      assert.equal(f.target.captures.size, 0);
+      assert.equal(f.window.listenerCount(), 0);
+      assert.equal(f.cursorClasses.size, 0);
+    });
   }
 }
