@@ -22,7 +22,11 @@ import {
   copyDuplicatePasswordFindReport,
 } from "$lib/utils/duplicate-password-find";
 import { invoke } from "@tauri-apps/api/core";
-import { applyEntryInputIcon, resolveEntryInputIcon, resolveEntryPatchIcon } from "$lib/utils/entry-input-icon";
+import {
+  applyEntryInputIcon,
+  resolveEntryInputIcon,
+  resolveEntryPatchIcon,
+} from "$lib/utils/entry-input-icon";
 import {
   openNativeImportProgress,
   type NativeImportStatusPhase,

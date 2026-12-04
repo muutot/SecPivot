@@ -8,8 +8,8 @@ use super::helpers::{
 use super::serialize::{
     add_attachment_payloads, apply_patch_fields, attachment_size, custom_data_entries,
     decode_attachments, delete_history_entry, entry_size, format_iso, history_cap,
-    resolve_entry_icon_update, resolve_entry_patch_icon, sync_attachments, sync_custom_fields, trim_entry_history,
-    trim_entry_history_by_size, write_fields, AttachmentPayload,
+    resolve_entry_icon_update, resolve_entry_patch_icon, sync_attachments, sync_custom_fields,
+    trim_entry_history, trim_entry_history_by_size, write_fields, AttachmentPayload,
 };
 use super::*;
 use keepass::db::{

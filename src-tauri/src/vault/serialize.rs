@@ -634,12 +634,27 @@ pub(crate) enum EntryIconUpdate {
     Custom(CustomIconId, Option<Option<usize>>),
 }
 
-pub(crate) fn resolve_entry_icon_update(db: &Database, input: &EntryInput) -> Result<EntryIconUpdate, String> {
-    resolve_entry_icon_parts(db, input.icon, input.custom_icon.as_deref(), input.custom_icon_fallback)
+pub(crate) fn resolve_entry_icon_update(
+    db: &Database,
+    input: &EntryInput,
+) -> Result<EntryIconUpdate, String> {
+    resolve_entry_icon_parts(
+        db,
+        input.icon,
+        input.custom_icon.as_deref(),
+        input.custom_icon_fallback,
+    )
 }
 
-pub(crate) fn resolve_entry_patch_icon(db: &Database, patch: &EntryPatch) -> Result<EntryIconUpdate, String> {
-    let icon = if patch.clear_icon { Some(None) } else { patch.icon.map(Some) };
+pub(crate) fn resolve_entry_patch_icon(
+    db: &Database,
+    patch: &EntryPatch,
+) -> Result<EntryIconUpdate, String> {
+    let icon = if patch.clear_icon {
+        Some(None)
+    } else {
+        patch.icon.map(Some)
+    };
     resolve_entry_icon_parts(db, icon, patch.custom_icon.as_deref(), None)
 }
 
@@ -693,8 +708,10 @@ fn write_entry_icon(entry: &mut EntryMut<'_>, icon: EntryIconUpdate) -> Result<(
                     None => entry.set_icon_none(),
                 }
             }
-            entry.set_icon_custom(id).map_err(|_| "自定义图标不存在；未修改任何内容")?;
-        },
+            entry
+                .set_icon_custom(id)
+                .map_err(|_| "自定义图标不存在；未修改任何内容")?;
+        }
     }
     Ok(())
 }
@@ -744,7 +761,11 @@ pub(crate) fn write_fields(
 
 /// Apply a partial batch-edit patch to an entry. Absent fields are skipped;
 /// the `clear_*` flags and empty-string values clear optional attributes.
-pub(crate) fn apply_patch_fields(entry: &mut EntryMut<'_>, patch: &EntryPatch, icon: EntryIconUpdate) -> Result<(), String> {
+pub(crate) fn apply_patch_fields(
+    entry: &mut EntryMut<'_>,
+    patch: &EntryPatch,
+    icon: EntryIconUpdate,
+) -> Result<(), String> {
     if let Some(title) = &patch.title {
         entry.set(FIELD_TITLE, Value::unprotected(title.clone()));
     }

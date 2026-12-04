@@ -110,7 +110,13 @@ function entry(overrides = {}) {
 }
 function fixture(ctx, options = {}) {
   const initialEntry = options.create ? null : entry(options.entry);
-  const template = entry({ uuid: "template", icon: 9, customIcon: undefined, title: "Template entry", ...options.template });
+  const template = entry({
+    uuid: "template",
+    icon: 9,
+    customIcon: undefined,
+    title: "Template entry",
+    ...options.template,
+  });
   const seed = {
     path: "C:/synthetic/editor-icons.kdbx",
     fileName: "editor-icons.kdbx",
@@ -225,7 +231,11 @@ function fixture(ctx, options = {}) {
       if (stage === "epoch") epoch = Symbol("replacement-epoch");
       if (stage === "reload") reload.set(true);
       if (stage === "closed") closed.set(true);
-      if (stage === "inplace-revision") state.update((value) => { value.revision++; return value; });
+      if (stage === "inplace-revision")
+        state.update((value) => {
+          value.revision++;
+          return value;
+        });
       state.update((value) => ({
         ...value,
         ...(stage === "revision" ? { revision: value.revision + 1 } : {}),
@@ -542,7 +552,6 @@ test("complete component retains shared picker, compact grid and guarded nested 
   }
 });
 
-
 test("complete create template preserves its custom UUID and native fallback in one save", async (ctx) => {
   for (const fallback of [37, undefined]) {
     const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: fallback } });
@@ -597,10 +606,28 @@ test("complete template icon refusal preserves every draft value before hidden r
 });
 
 test("complete template prefill retires stale reads and cannot override a later blank template", async (ctx) => {
-  for (const stage of ["session", "epoch", "revision", "inplace-revision", "root", "path", "readonly", "reload", "closed", "group", "destroy"]) {
+  for (const stage of [
+    "session",
+    "epoch",
+    "revision",
+    "inplace-revision",
+    "root",
+    "path",
+    "readonly",
+    "reload",
+    "closed",
+    "group",
+    "destroy",
+  ]) {
     let finish;
-    const read = new Promise((resolve) => { finish = resolve; });
-    const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: 37 }, readPassword: () => read });
+    const read = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const f = fixture(ctx, {
+      create: true,
+      template: { customIcon: otherUuid, icon: 37 },
+      readPassword: () => read,
+    });
     await settle();
     f.inject("title");
     const pending = f.applyTemplate(f.template.uuid);
@@ -618,8 +645,14 @@ test("complete template prefill retires stale reads and cannot override a later 
     if (stage !== "destroy") assert.equal(f.read().templateLoading, false, stage);
   }
   let finish;
-  const read = new Promise((resolve) => { finish = resolve; });
-  const f = fixture(ctx, { create: true, template: { customIcon: otherUuid, icon: 37 }, readPassword: () => read });
+  const read = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const f = fixture(ctx, {
+    create: true,
+    template: { customIcon: otherUuid, icon: 37 },
+    readPassword: () => read,
+  });
   await settle();
   const pending = f.applyTemplate(f.template.uuid);
   await f.applyTemplate("");
@@ -633,7 +666,6 @@ test("complete template prefill retires stale reads and cannot override a later 
   assert.equal(f.read().templateLoading, false);
   assert.equal(f.read().appliedTemplateUuid, "");
 });
-
 
 test("complete template admission refuses unknown and already stale sources before publishing selection", async (ctx) => {
   for (const stage of ["unknown", "session", "epoch", "readonly", "reload", "closed"]) {
@@ -670,7 +702,6 @@ test("complete password-hiding module retains its parameter-property constructor
   assert.equal(changes, 1, "The complete constructor retains the actual changed callback");
 });
 
-
 test("complete multi editor custom selection stays local and saves one combined patch", async (ctx) => {
   const f = fixture(ctx, { multi: true });
   await settle();
@@ -701,7 +732,19 @@ test("complete multi editor custom selection stays local and saves one combined 
 });
 
 test("complete multi editor refuses stale targets and source or modal blockers", async (ctx) => {
-  for (const stage of ["targets", "session", "epoch", "revision", "readonly", "root", "reload", "closed", "saving", "sequence", "destroy"]) {
+  for (const stage of [
+    "targets",
+    "session",
+    "epoch",
+    "revision",
+    "readonly",
+    "root",
+    "reload",
+    "closed",
+    "saving",
+    "sequence",
+    "destroy",
+  ]) {
     const f = fixture(ctx, { multi: true });
     await settle();
     f.openEntryIconPicker();

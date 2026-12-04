@@ -100,7 +100,7 @@
   const multi = mode === "edit-multi";
   const initialEntry = (() => entry)();
   const initialGroupUuid = (() => groupUuid)();
-  const sourceBatchEntryUuids = (() => multi ? entries.map((item) => item.uuid) : [])();
+  const sourceBatchEntryUuids = (() => (multi ? entries.map((item) => item.uuid) : []))();
   /** Images stay with this editor instance's captured vault, like its group draft. */
   const sourceCustomIcons = (() => get(vault)?.customIcons ?? {})();
   const sourceIconRootUuid = (() => get(vault)?.root.uuid)();
@@ -709,7 +709,14 @@
   }
 
   function pickIcon(index: number): void {
-    if (!entryIconSourceCurrent() || iconPicker || !Number.isInteger(index) || index < 0 || index > 68) return;
+    if (
+      !entryIconSourceCurrent() ||
+      iconPicker ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index > 68
+    )
+      return;
     markTouched("icon");
     iconTouched = true;
     const reset = !customIconSelected && iconIndex === index;
@@ -731,14 +738,20 @@
 
   function entryIconSourceCurrent(): boolean {
     const state = get(vault);
-    if (multi && (
-      !state || state.revision !== editorSequenceRevision ||
-      !sourceBatchEntryUuids.length || sourceBatchEntryUuids.length > 100_000 ||
-      new Set(sourceBatchEntryUuids).size !== sourceBatchEntryUuids.length ||
-      entries.length !== sourceBatchEntryUuids.length ||
-      !sourceBatchEntryUuids.every((uuid, index) =>
-        entries[index]?.uuid === uuid && buildVaultTreeIndex(state.root).entryByUuid.has(uuid))
-    )) return false;
+    if (
+      multi &&
+      (!state ||
+        state.revision !== editorSequenceRevision ||
+        !sourceBatchEntryUuids.length ||
+        sourceBatchEntryUuids.length > 100_000 ||
+        new Set(sourceBatchEntryUuids).size !== sourceBatchEntryUuids.length ||
+        entries.length !== sourceBatchEntryUuids.length ||
+        !sourceBatchEntryUuids.every(
+          (uuid, index) =>
+            entries[index]?.uuid === uuid && buildVaultTreeIndex(state.root).entryByUuid.has(uuid),
+        ))
+    )
+      return false;
     return (
       templateAlive &&
       editorCurrent &&
@@ -865,9 +878,13 @@
     ) {
       sequenceDraft = null;
     }
-    if (vault.getActiveSessionId() !== editorSessionId || state?.path !== editorPath ||
-        (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !== editorSequenceEpoch ||
-        state?.root.uuid !== sourceIconRootUuid) {
+    if (
+      vault.getActiveSessionId() !== editorSessionId ||
+      state?.path !== editorPath ||
+      (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) !==
+        editorSequenceEpoch ||
+      state?.root.uuid !== sourceIconRootUuid
+    ) {
       editorCurrent = false;
       templateOperation += 1;
       templateLoading = false;
@@ -1033,8 +1050,17 @@
    *  snapshot and cannot be re-fetched wholesale. The target group stays the
    *  caller's choice, never the template's own group. */
   async function applyTemplate(uuid: string): Promise<void> {
-    if (mode !== "create" || !templateAlive || !editorCurrent || saving || iconPicker || sequenceDraft ||
-        get(fileReloadApplying) || isVaultClosePending()) return;
+    if (
+      mode !== "create" ||
+      !templateAlive ||
+      !editorCurrent ||
+      saving ||
+      iconPicker ||
+      sequenceDraft ||
+      get(fileReloadApplying) ||
+      isVaultClosePending()
+    )
+      return;
     const template: VaultEntry | undefined = uuid
       ? templates.find((t) => t.uuid === uuid)
       : {
@@ -1058,14 +1084,28 @@
     const operation = ++templateOperation;
     const current = () => {
       const state = get(vault);
-      return templateAlive && editorCurrent && operation === templateOperation && !saving &&
-        !iconPicker && !sequenceDraft && !get(fileReloadApplying) && !isVaultClosePending() &&
-        sessionId === editorSessionId && vault.getActiveSessionId() === sessionId &&
+      return (
+        templateAlive &&
+        editorCurrent &&
+        operation === templateOperation &&
+        !saving &&
+        !iconPicker &&
+        !sequenceDraft &&
+        !get(fileReloadApplying) &&
+        !isVaultClosePending() &&
+        sessionId === editorSessionId &&
+        vault.getActiveSessionId() === sessionId &&
         (sessionId ? vault.getSessionEpoch(sessionId) : undefined) === sourceEpoch &&
-        sourceEpoch === editorSequenceEpoch && state?.path === editorPath && !state?.readOnly &&
-        !!sourceRoot && state?.root === sourceRoot && state?.revision === sourceRevision &&
-        state?.root.uuid === sourceIconRootUuid && targetGroupUuid === group &&
-        (!uuid || templates.find((entry) => entry.uuid === uuid) === template);
+        sourceEpoch === editorSequenceEpoch &&
+        state?.path === editorPath &&
+        !state?.readOnly &&
+        !!sourceRoot &&
+        state?.root === sourceRoot &&
+        state?.revision === sourceRevision &&
+        state?.root.uuid === sourceIconRootUuid &&
+        targetGroupUuid === group &&
+        (!uuid || templates.find((entry) => entry.uuid === uuid) === template)
+      );
     };
     if (!current() || (uuid && !sessionId)) return;
     templateError = "";
@@ -1105,9 +1145,12 @@
       iconIndex = templateIcon.kind === "builtIn" ? templateIcon.index : null;
       iconTouched = true;
       customIconSelected = templateIcon.kind === "custom";
-      customIconUuid = templateIcon.kind === "custom"
-        ? Object.keys(sourceCustomIcons).find((key) => key.toLowerCase() === templateIcon.uuid) ?? null
-        : null;
+      customIconUuid =
+        templateIcon.kind === "custom"
+          ? (Object.keys(sourceCustomIcons).find(
+              (key) => key.toLowerCase() === templateIcon.uuid,
+            ) ?? null)
+          : null;
       templateIconFallback = templateIcon.kind === "custom" ? templateIcon.fallback : undefined;
       totp = resolved.totp;
       customFields = resolved.customFields;
@@ -1212,7 +1255,8 @@
           ...(iconValue !== undefined ? { icon: iconValue } : {}),
           ...(customIconValue ? { customIcon: customIconValue } : {}),
           ...(customIconValue && templateIconFallback !== undefined
-            ? { customIconFallback: templateIconFallback } : {}),
+            ? { customIconFallback: templateIconFallback }
+            : {}),
           color: colorHex || undefined,
           tags: tags.trim(),
           customFields: customFields
@@ -1635,7 +1679,9 @@
               <button
                 type="button"
                 class="icon-option"
-                class:selected={(!multi || iconTouched) && !customIconSelected && iconIndex === index}
+                class:selected={(!multi || iconTouched) &&
+                  !customIconSelected &&
+                  iconIndex === index}
                 onclick={() => pickIcon(index)}
                 title={multi && iconMulti
                   ? t(lang, "editor.multiIconTarget", { index })

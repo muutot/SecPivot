@@ -45,14 +45,14 @@ CSS/settings/maintenance reference currency updates during integration.
 The sole verifier should use the complete real SettingsDialog with database
 and keyboard panels, plus standalone panels with both `showHeader` values:
 
-| Case | Width / height | Source fixture and expected observation |
-| --- | --- | --- |
-| Ordinary profile | 1280 / 720 | Short and long synthetic profile names; metadata/actions stay compact when space permits. |
-| Narrow profile | 320 / 360 | English/Chinese and 20px standard font; full action labels remain reachable, names retain space and the draft footer wraps. |
-| Desktop sidebar | 721 / 360 | Actual settings sidebar reduces panel width; wrapping follows the available card width rather than only a viewport breakpoint. |
-| Long keyboard chord | 320 / 360 | `Ctrl+Alt+Shift+Meta+ArrowDown`; heading and full chord remain contained, Add/Remove are reachable. |
-| Recording / unbound | 320 / 240 | Both locales; recording, cancel, remove and new binding controls remain visible through the existing vertical scroller. |
-| Interaction | 320 / 360 | Add/edit/default/delete/cancel/save a synthetic profile; record/remove/cancel a synthetic keyboard binding through the unchanged real handlers. |
+| Case                | Width / height | Source fixture and expected observation                                                                                                         |
+| ------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ordinary profile    | 1280 / 720     | Short and long synthetic profile names; metadata/actions stay compact when space permits.                                                       |
+| Narrow profile      | 320 / 360      | English/Chinese and 20px standard font; full action labels remain reachable, names retain space and the draft footer wraps.                     |
+| Desktop sidebar     | 721 / 360      | Actual settings sidebar reduces panel width; wrapping follows the available card width rather than only a viewport breakpoint.                  |
+| Long keyboard chord | 320 / 360      | `Ctrl+Alt+Shift+Meta+ArrowDown`; heading and full chord remain contained, Add/Remove are reachable.                                             |
+| Recording / unbound | 320 / 240      | Both locales; recording, cancel, remove and new binding controls remain visible through the existing vertical scroller.                         |
+| Interaction         | 320 / 360      | Add/edit/default/delete/cancel/save a synthetic profile; record/remove/cancel a synthetic keyboard binding through the unchanged real handlers. |
 
 Run these across dark, light and custom themes. Inspect containment, keyboard
 focus, full labels and footer reachability; no screenshot proves native
