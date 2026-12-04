@@ -1043,7 +1043,7 @@ impl VaultSession {
                 .iter()
                 .map(|uuid| parse_entry_id(uuid))
                 .collect::<Result<Vec<_>, _>>()?;
-            crate::vault::exchange::build_entries_document(db, &ids)?
+            crate::vault::import::build_entries_exchange_document(db, &ids)?
         });
         crate::vault::exchange::encode_payload(&document, encrypt).map(zeroize::Zeroizing::new)
     }

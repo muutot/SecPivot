@@ -19,6 +19,10 @@ const ENCRYPTED: &str = "仅支持明文 KeePass XML；请从 KeePass 导出未�
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 const MAX_BINARY: usize = 256 * 1024 * 1024;
 
+#[path = "keepass_xml_exchange.rs"]
+mod exchange;
+pub(crate) use exchange::build_entries_exchange_document;
+
 #[derive(Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeePassXmlCounts {
@@ -157,7 +161,7 @@ fn repeated(parent: &str, child: &str) -> bool {
         (parent, child),
         ("Group", "Group" | "Entry")
             | ("Entry", "String" | "Binary")
-            | ("History", "Entry")
+            | ("History" | "SecPivotHistory", "Entry")
             | ("CustomData", "Item")
             | ("CustomIcons", "Icon")
             | ("Binaries", "Binary")
@@ -428,6 +432,7 @@ struct Preparation {
     expanded: usize,
     fields: usize,
     legacy: bool,
+    allow_nested_history: bool,
 }
 
 impl Preparation {
@@ -589,7 +594,7 @@ impl Preparation {
                         .insert("Ref".into(), Zeroizing::new(binary.to_string()));
                 }
                 "History" => {
-                    if historical.is_some() {
+                    if historical.is_some() && !self.allow_nested_history {
                         return Err(INVALID.into());
                     }
                     for old in &mut child.children {
@@ -684,12 +689,25 @@ fn write_node(node: &Node, writer: &mut quick_xml::Writer<&mut Vec<u8>>) -> Resu
 }
 
 pub fn prepare_keepass_xml_import(bytes: &[u8]) -> Result<KeePassXmlImport, String> {
+    prepare_keepass_xml_import_inner(bytes, false)
+}
+
+pub(crate) fn prepare_entry_exchange_import(bytes: &[u8]) -> Result<KeePassXmlImport, String> {
+    prepare_keepass_xml_import_inner(bytes, true)
+}
+
+fn prepare_keepass_xml_import_inner(bytes: &[u8], entry_exchange: bool) -> Result<KeePassXmlImport, String> {
     let mut text = source_text(bytes)?;
     let mut xml = read_tree(
         &text,
         bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]),
     )?;
     let mut prep = Preparation::default();
+    prep.allow_nested_history = entry_exchange;
+    if entry_exchange {
+        exchange::restore_nested_history_names(&mut xml, "Document")?;
+    }
+    let extensions = if entry_exchange { Some(exchange::read_extensions(&xml)?) } else { None };
     let meta = xml.one_mut("Meta").ok_or(INVALID)?;
     prep.legacy = meta.children.len() == 1
         && meta.one("Generator").map(|n| n.leaf()).transpose()? == Some("SecPivot");
@@ -749,8 +767,11 @@ pub fn prepare_keepass_xml_import(bytes: &[u8]) -> Result<KeePassXmlImport, Stri
     prep.group(root.one_mut("Group").ok_or(INVALID)?)?;
     let mut normalized = Zeroizing::new(Vec::new());
     write_node(&xml, &mut quick_xml::Writer::new(&mut normalized))?;
-    let database =
+    let mut database =
         Database::from_unencrypted_inner_xml(&normalized, &prep.binaries).map_err(|_| INVALID)?;
+    if let Some(extensions) = extensions {
+        exchange::restore_extensions(&mut database, extensions)?;
+    }
     let archive = Value::protected(std::mem::take(&mut *text));
     Ok(KeePassXmlImport {
         database,

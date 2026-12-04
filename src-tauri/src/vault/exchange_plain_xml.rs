@@ -63,7 +63,7 @@ pub(crate) fn parse_entries_database(document: &[u8]) -> Result<Database, String
         }
         Ok(database)
     } else {
-        crate::vault::prepare_keepass_xml_import(document)?
+        crate::vault::import::prepare_entry_exchange_import(document)?
             .into_entry_exchange_database()
     }
 }

@@ -174,3 +174,117 @@ fn direct_flat_import_refuses_group_selection_without_changing_destination() {
     assert!(target.import_entry_selection(source, target_id).is_err());
     assert_eq!(target, original);
 }
+
+#[test]
+fn complete_writer_keeps_selection_order_and_excludes_unselected_metadata() {
+    let mut source = exchange::parse_entries_database(&official_document()).unwrap();
+    let ids = source.root().entry_ids().collect::<Vec<_>>();
+    source.meta.database_name = Some("Unselected synthetic database metadata".into());
+    source.meta.custom_data.insert("unselected metadata".into(), CustomDataItem { value: Some(CustomDataValue::String("unselected synthetic value".into())), last_modification_time: None });
+    let unselected = {
+        let mut root = source.root_mut();
+        let mut entry = root.add_entry();
+        entry.set_protected("Password", "unselected synthetic password");
+        entry.add_attachment("unselected.bin", Value::unprotected(b"unselected synthetic binary".to_vec()));
+        entry.as_ref().id()
+    };
+    let original = source.clone();
+    let document = import::build_entries_exchange_document(&source, &[ids[1], ids[0]]).unwrap();
+    assert_eq!(source, original);
+    let text = std::str::from_utf8(&document).unwrap();
+    assert!(text.starts_with("<KeePassFile>"));
+    assert!(text.contains("ProtectInMemory=\"True\""));
+    assert!(text.contains("2024-01-02T03:04:05Z"));
+    assert!(text.contains("<History>"));
+    assert!(!text.contains("Unselected synthetic"));
+    assert!(!text.contains("unselected synthetic"));
+    let parsed = exchange::parse_entries_database(&document).unwrap();
+    assert_eq!(parsed.root().entries().map(|e| e.get_title().unwrap_or_default().to_owned()).collect::<Vec<_>>(), vec!["synthetic other", "synthetic current"]);
+    assert!(parsed.entry(unselected).is_none());
+    assert_eq!(parsed.num_attachments(), 1);
+    assert_eq!(parsed.num_groups(), 1);
+    // The standard XML importer can also read the exchanged standard fields;
+    // custom extension interpretation is reserved to the exchange path.
+    assert_eq!(prepare_keepass_xml_import(&document).unwrap().counts().items, 2);
+}
+
+#[test]
+fn complete_writer_preserves_native_metadata_kinds_and_binary_memory_flags() {
+    let mut source = exchange::parse_entries_database(&official_document()).unwrap();
+    let id = source.root().entry_ids().next().unwrap();
+    {
+        let mut entry = source.entry_mut(id).unwrap();
+        entry.set_unprotected("BinDes-0", "ordinary synthetic field");
+        entry.custom_data.insert("bytes".into(), CustomDataItem { value: Some(CustomDataValue::Binary(vec![0, 1, 255])), last_modification_time: None });
+        entry.custom_data.insert("absent".into(), CustomDataItem { value: None, last_modification_time: None });
+        entry.attachment_by_name_mut("current.bin").unwrap().data = Value::unprotected(vec![0, 1, 255]);
+        let mut old = entry.historical(0).unwrap();
+        old.custom_data.insert("bytes".into(), CustomDataItem { value: Some(CustomDataValue::Binary(vec![255, 0])), last_modification_time: None });
+        old.custom_data.insert("absent".into(), CustomDataItem { value: None, last_modification_time: None });
+    }
+    let document = import::build_entries_exchange_document(&source, &[id]).unwrap();
+    let (_dir, mut session, _path) = session();
+    let ids = session.paste_entries_exchange_document("root", &document).unwrap().0;
+    let db = session.require_db().unwrap();
+    let entry = db.entry(EntryId::from_uuid(Uuid::parse_str(&ids[0]).unwrap())).unwrap();
+    assert_eq!(entry.get("BinDes-0"), Some("ordinary synthetic field"));
+    assert_eq!(entry.custom_data["bytes"].value, Some(CustomDataValue::Binary(vec![0, 1, 255])));
+    assert_eq!(entry.custom_data["absent"].value, None);
+    assert_eq!(entry.custom_data["plain"].value, Some(CustomDataValue::String("YWJj".into())));
+    assert!(!entry.attachments_named().next().unwrap().1.data.is_protected());
+    let old = entry.historical(0).unwrap();
+    assert_eq!(old.custom_data["bytes"].value, Some(CustomDataValue::Binary(vec![255, 0])));
+    assert_eq!(old.custom_data["absent"].value, None);
+    assert!(!old.attachments_named().next().unwrap().1.data.is_protected());
+}
+
+#[test]
+fn malformed_native_extensions_and_shared_binary_conflicts_reject_the_whole_paste() {
+    let valid = String::from_utf8(official_document()).unwrap();
+    let (_dir, mut session, _path) = session();
+    let original = session.require_db().unwrap().clone();
+    for document in [
+        valid.replace("<Item><Key>plain", "<Item SecPivotType=\"Unknown\"><Key>plain"),
+        valid.replace("<Item><Key>plain", "<Item SecPivotType=\"None\"><Key>plain"),
+        valid.replace("<Value Ref=\"41\"/>", "<Value Ref=\"41\" SecPivotProtected=\"invalid\"/>"),
+        valid.replacen("<Value Ref=\"41\"/>", "<Value Ref=\"41\" SecPivotProtected=\"False\"/>", 1),
+    ] {
+        assert!(session.paste_entries_exchange_document("root", document.as_bytes()).is_err());
+        assert_eq!(session.require_db().unwrap(), &original);
+    }
+}
+
+#[test]
+fn complete_exchange_preserves_nested_native_history_without_enabling_file_import() {
+    let nested = String::from_utf8(official_document()).unwrap().replace(
+        "<Binary><Key>old.bin</Key><Value Ref=\"41\"/></Binary></Entry>",
+        &format!("<Binary><Key>old.bin</Key><Value Ref=\"41\"/></Binary><History><Entry><UUID>{ENTRY}</UUID><String><Key>Password</Key><Value ProtectInMemory=\"True\">synthetic ancestor</Value></String></Entry></History></Entry>"),
+    );
+    assert!(prepare_keepass_xml_import(nested.as_bytes()).is_err());
+    let source = exchange::parse_entries_database(nested.as_bytes()).unwrap();
+    let id = source.root().entry_ids().next().unwrap();
+    let document = import::build_entries_exchange_document(&source, &[id]).unwrap();
+    assert!(std::str::from_utf8(&document).unwrap().contains("<SecPivotHistory>"));
+    assert_eq!(prepare_keepass_xml_import(&document).unwrap().counts().history, 1);
+    let (_dir, mut session, _path) = session();
+    let ids = session.paste_entries_exchange_document("root", &document).unwrap().0;
+    let db = session.require_db().unwrap();
+    let current = db.entry(EntryId::from_uuid(Uuid::parse_str(&ids[0]).unwrap())).unwrap();
+    let old = current.historical(0).unwrap();
+    let ancestor = old.historical(0).unwrap();
+    assert_eq!(ancestor.get("Password"), Some("synthetic ancestor"));
+    assert!(ancestor.fields["Password"].is_protected());
+    assert_eq!(ancestor.id(), current.id());
+    assert_eq!(ancestor.parent_id(), db.root().id());
+}
+
+#[test]
+fn complete_writer_refuses_empty_duplicate_and_missing_selection_before_mutation() {
+    let source = exchange::parse_entries_database(&official_document()).unwrap();
+    let original = source.clone();
+    let id = source.root().entry_ids().next().unwrap();
+    assert!(import::build_entries_exchange_document(&source, &[]).is_err());
+    assert!(import::build_entries_exchange_document(&source, &[id, id]).is_err());
+    assert!(import::build_entries_exchange_document(&source, &[EntryId::from_uuid(Uuid::new_v4())]).is_err());
+    assert_eq!(source, original);
+}

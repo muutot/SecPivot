@@ -26,13 +26,12 @@
 //! ```
 //!
 //! Official KeePass writes the PlainXml document directly into gzip, without
-//! outer or inner KDBX headers. The current writer below retains SecPivot's old
-//! dialect; its output still needs migration to official timestamps, binaries
-//! and `ProtectInMemory` markers. Production paste admits complete official
-//! PlainXml through the bounded native importer, including entry history.
+//! outer or inner KDBX headers. Production copy uses the complete native XML
+//! serializer, with official timestamps, binaries and `ProtectInMemory` markers.
+//! Production paste admits the complete model, including nested native history.
 //!
-//! The old writer does not carry entry history. Its identified legacy payloads
-//! continue through the original DTO parser. CustomData values
+//! The compatibility writer below does not carry entry history. Its identified
+//! legacy payloads continue through the original DTO parser. CustomData values
 //! retain their native kinds through SecPivot's internal `SecPivotType`
 //! extension; this does not establish official PlainXml interoperability.
 
@@ -344,6 +343,7 @@ pub struct XmlIconName {
 /// value using SecPivot's internal legacy marker. Official KeePass PlainXml uses
 /// `ProtectInMemory`; this internal payload carries no encryption, so the caller
 /// must route the framed payload through the scheduled clipboard wipe.
+#[allow(dead_code)] // Compatibility writer and original complete legacy fixtures.
 pub fn build_entries_document(db: &Database, ids: &[EntryId]) -> Result<Vec<u8>, String> {
     let mut binaries: Vec<XmlBinary> = Vec::new();
     let mut custom_icons: HashMap<String, XmlCustomIcon> = HashMap::new();
