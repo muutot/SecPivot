@@ -123,6 +123,7 @@
   import { resolveGroupSearchAction, type GroupSearchContext } from "$lib/utils/group-search-menu";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
+  import { prepareEntrySortMenu, resolveEntrySortMenuAction } from "$lib/utils/entry-sort-menu";
   import {
     prepareEntryColumnChoices,
     copyEntryColumnChoiceResult,
@@ -1831,6 +1832,14 @@
     } else {
       databaseOrder = true;
     }
+  }
+
+  function currentEntrySortMenu(enabled: boolean) {
+    return prepareEntrySortMenu(columns.visibleCols.map((column) => ({
+      id: column.id,
+      label: columnLabel(settings.general.language, column.id, column.label),
+      sortable: column.sortable,
+    })), sortCol, sortDir, enabled);
   }
 
   /** Right-click a table column header → column config menu. */
@@ -5557,6 +5566,7 @@
         !isFileReloadBlocked() &&
         !isVaultClosePending(),
       canConfigureColumns: Boolean(toolbarMenu?.columnsTarget?.current()),
+      entrySortMenu: currentEntrySortMenu(!entryReportView && Boolean(toolbarMenu?.columnsTarget?.current())),
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
       databaseOrder: entryReportView ? false : databaseOrder,
@@ -6678,6 +6688,30 @@
     expiryTarget?: ExpiryFindTarget | null,
     columnsTarget?: EntryColumnsTarget | null,
   ): void {
+    if (id.startsWith("entry-sort-")) {
+      if (!columnsTarget?.current() || entryReportView || isCommandSurfaceOpen()) return;
+      const model = currentEntrySortMenu(true);
+      if (!model) return;
+      const action = resolveEntrySortMenuAction(buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        entrySortMenu: model,
+        databaseOrder,
+        busy,
+      }), id);
+      if (!action || !columnsTarget.current() || entryReportView || isCommandSurfaceOpen()) return;
+      if ("column" in action) {
+        if (databaseOrder || sortCol !== action.column) {
+          databaseOrder = false;
+          sortCol = action.column;
+          sortDir = "asc";
+        }
+      } else {
+        databaseOrder = false;
+        sortDir = action.direction;
+      }
+      return;
+    }
     if (id === "configure-columns") {
       if (!columnsTarget?.current() || isCommandSurfaceOpen()) return;
       if (!entryColumnsMenuEnabled(buildToolbarMenuItems({

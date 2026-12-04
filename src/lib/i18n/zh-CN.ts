@@ -353,6 +353,9 @@ export const zhCN = {
   "menu.showDetail": "显示详情面板",
   "menu.view": "视图",
   "menu.databaseOrder": "按数据库顺序显示",
+  "menu.sorting": "排序",
+  "menu.sortAscending": "升序",
+  "menu.sortDescending": "降序",
   "menu.showSubgroupEntries": "显示子分组条目",
   "settings.showEntriesOfSubGroups": "显示子分组条目",
   "settings.showEntriesOfSubGroupsDesc":

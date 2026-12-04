@@ -388,6 +388,9 @@ export const en: Record<I18nKey, string> = {
   "menu.showDetail": "Show detail pane",
   "menu.view": "View",
   "menu.databaseOrder": "Use database order",
+  "menu.sorting": "Sorting",
+  "menu.sortAscending": "Ascending",
+  "menu.sortDescending": "Descending",
   "menu.showSubgroupEntries": "Show entries of subgroups",
   "settings.showEntriesOfSubGroups": "Show entries of subgroups",
   "settings.showEntriesOfSubGroupsDesc":

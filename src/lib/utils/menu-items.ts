@@ -24,6 +24,7 @@ import { QUICK_ENTRY_COLORS } from "$lib/utils/entry-quick-edit";
 import { GROUP_REORDER_ACTIONS } from "$lib/utils/group-reorder";
 import { EXPIRY_FIND_ACTIONS, type ExpiryFindRange } from "$lib/utils/expiry-find";
 import { t } from "$lib/i18n";
+import { entrySortColumnAction, type EntrySortMenu } from "$lib/utils/entry-sort-menu";
 import {
   ADVANCED_AUTOTYPE_COMMANDS,
   ADVANCED_AUTOTYPE_OTP_COMMANDS,
@@ -479,6 +480,7 @@ export type ToolbarMenuInput = {
   alwaysOnTop?: boolean;
   canSetAlwaysOnTop?: boolean;
   canConfigureColumns?: boolean;
+  entrySortMenu?: EntrySortMenu | null;
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
   listGrouping?: ListGroupingMode;
@@ -568,6 +570,7 @@ export function buildToolbarMenuItems({
   alwaysOnTop = false,
   canSetAlwaysOnTop = false,
   canConfigureColumns = false,
+  entrySortMenu = null,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
   databaseOrder = false,
@@ -755,6 +758,29 @@ export function buildToolbarMenuItems({
           label: t(locale, "colconfig.title"),
           icon: "sliders",
           disabled: !canConfigureColumns || busy,
+        },
+        {
+          id: "entry-sorting",
+          label: t(locale, "menu.sorting"),
+          icon: "sliders",
+          disabled: busy || !entrySortMenu?.enabled || !entrySortMenu.columns.length,
+          children: [
+            ...(entrySortMenu?.columns ?? []).map<ContextMenuItem>((column) => ({
+              id: entrySortColumnAction(column.id),
+              label: column.label,
+              icon: !databaseOrder && entrySortMenu?.column === column.id ? "check" : "grid",
+              checked: !databaseOrder && entrySortMenu?.column === column.id,
+              disabled: busy || !entrySortMenu?.enabled,
+            })),
+            ...(["asc", "desc"] as const).map<ContextMenuItem>((direction) => ({
+              id: direction === "asc" ? "entry-sort-ascending" : "entry-sort-descending",
+              label: t(locale, direction === "asc" ? "menu.sortAscending" : "menu.sortDescending"),
+              icon: !databaseOrder && entrySortMenu?.direction === direction ? "check" : "sliders",
+              checked: !databaseOrder && entrySortMenu?.direction === direction,
+              separatorBefore: direction === "asc",
+              disabled: busy || !entrySortMenu?.enabled || !entrySortMenu.columns.some((column) => column.id === entrySortMenu.column),
+            })),
+          ],
         },
         {
           id: "detail-position",
