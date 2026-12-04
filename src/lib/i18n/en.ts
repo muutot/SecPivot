@@ -1617,7 +1617,8 @@ export const en: Record<I18nKey, string> = {
   "history.qualityOff": "Password quality check off",
   "timeline.totp": "TOTP",
   "historyEvents.title": "History events",
-  "historyEvents.desc": "All retained versions and creation events, including the recycle bin. Entries use their current title and group.",
+  "historyEvents.desc":
+    "All retained versions and creation events, including the recycle bin. Entries use their current title and group.",
   "historyEvents.loading": "Reading history events…",
   "historyEvents.empty": "No history events.",
   "historyEvents.count": "{count} events",

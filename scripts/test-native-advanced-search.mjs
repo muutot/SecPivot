@@ -85,11 +85,7 @@ if (hasSimilar) {
     reportMetadata.push(declaration("src-tauri/src/vault/similar_password_find.rs", kind, name));
   }
 }
-for (const name of [
-  "HistoryEventFindResult",
-  "HistoryEventFindEvent",
-  "HistoryEventChange",
-]) {
+for (const name of ["HistoryEventFindResult", "HistoryEventFindEvent", "HistoryEventChange"]) {
   reportMetadata.push(declaration("src-tauri/src/vault/history_event_find.rs", "struct", name));
 }
 assert.equal(fixture.split("// PRODUCTION_REPORT_METADATA_MODULE").length, 2);

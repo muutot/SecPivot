@@ -566,7 +566,10 @@ fn website_records_remain_individually_usable_protected_and_ordered_after_reopen
         for (index, website) in websites.as_array().unwrap().iter().enumerate() {
             let key = format!("1Password Website {} URL", index + 1);
             assert_eq!(
-                session.get_custom_field_value(&id, &key).unwrap().as_deref(),
+                session
+                    .get_custom_field_value(&id, &key)
+                    .unwrap()
+                    .as_deref(),
                 website["url"].as_str()
             );
         }
@@ -581,8 +584,7 @@ fn website_record_shape_and_aggregate_field_budget_refuse_before_publication() {
     for key in ["label", "url"] {
         for value in [json!(false), json!(7), json!({}), json!([])] {
             let mut data = original.clone();
-            data["accounts"][0]["vaults"][0]["items"][0]["overview"]["urls"][0][key] =
-                value;
+            data["accounts"][0]["vaults"][0]["items"][0]["overview"]["urls"][0][key] = value;
             assert_eq!(
                 prepare_1pux_import(&fixture(&data)).err().as_deref(),
                 Some(INVALID)

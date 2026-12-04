@@ -14,22 +14,40 @@ const component = readFileSync(
 );
 const match = component.match(/<script lang="ts">([^]*?)<\/script>/);
 assert.ok(match, "One complete production script is required");
-const source = ts.createSourceFile("HistoryEventsDialog.ts", match[1], ts.ScriptTarget.Latest, true);
-const functions = ["changeLabel", "eventLabels", "eventKey", "eventPage", "groupRows", "timeOfDay", "selectRow"];
+const source = ts.createSourceFile(
+  "HistoryEventsDialog.ts",
+  match[1],
+  ts.ScriptTarget.Latest,
+  true,
+);
+const functions = [
+  "changeLabel",
+  "eventLabels",
+  "eventKey",
+  "eventPage",
+  "groupRows",
+  "timeOfDay",
+  "selectRow",
+];
 const constants = ["PAGE_SIZE", "FIELD_LABELS"];
 const declarations = [];
 const constantNodes = new Map();
 for (const name of constants) {
-  const matches = source.statements.filter((node) => ts.isVariableStatement(node)
-    && node.declarationList.declarations.length === 1
-    && ts.isIdentifier(node.declarationList.declarations[0].name)
-    && node.declarationList.declarations[0].name.text === name);
+  const matches = source.statements.filter(
+    (node) =>
+      ts.isVariableStatement(node) &&
+      node.declarationList.declarations.length === 1 &&
+      ts.isIdentifier(node.declarationList.declarations[0].name) &&
+      node.declarationList.declarations[0].name.text === name,
+  );
   assert.equal(matches.length, 1, `Unique complete constant ${name}`);
   declarations.push(matches[0].getText(source));
   constantNodes.set(name, matches[0].declarationList.declarations[0].initializer);
 }
 for (const name of functions) {
-  const matches = source.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
+  const matches = source.statements.filter(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+  );
   assert.equal(matches.length, 1, `Unique complete function ${name}`);
   assert.ok(matches[0].body, `Complete body ${name}`);
   declarations.push(matches[0].getText(source));
@@ -53,9 +71,15 @@ function fixture(initial = []) {
   return {
     api,
     selected,
-    replace(value) { rows = value; },
-    pending(value) { loading = value; },
-    fail(value) { failed = value; },
+    replace(value) {
+      rows = value;
+    },
+    pending(value) {
+      loading = value;
+    },
+    fail(value) {
+      failed = value;
+    },
   };
 }
 
@@ -76,8 +100,14 @@ test("history event keys retain every same-time version and distinct current ent
 
 test("complete event label helpers show creation, unchanged and all named changes", () => {
   const { api } = fixture();
-  assert.equal(api.eventLabels({ created: true, changes: [] }, "en")[0], t("en", "historyEvents.created"));
-  assert.equal(api.eventLabels({ created: false, changes: [] }, "en")[0], t("en", "historyEvents.unchanged"));
+  assert.equal(
+    api.eventLabels({ created: true, changes: [] }, "en")[0],
+    t("en", "historyEvents.created"),
+  );
+  assert.equal(
+    api.eventLabels({ created: false, changes: [] }, "en")[0],
+    t("en", "historyEvents.unchanged"),
+  );
   const changes = [
     { kind: "customField", name: "same name", change: "added" },
     { kind: "attachment", name: "same name", change: "removed" },
@@ -87,13 +117,27 @@ test("complete event label helpers show creation, unchanged and all named change
   ];
   const labels = api.eventLabels({ created: false, changes }, "en");
   assert.equal(labels.length, changes.length);
-  assert.equal(labels[0], t("en", "timeline.fieldChange", { name: "same name", change: t("en", "timeline.added") }));
-  assert.equal(labels[1], t("en", "timeline.attachmentChange", { name: "same name", change: t("en", "timeline.removed") }));
-  assert.equal(labels[2], `${t("en", "history.tabCustomData")} same name${t("en", "timeline.modified")}`);
+  assert.equal(
+    labels[0],
+    t("en", "timeline.fieldChange", { name: "same name", change: t("en", "timeline.added") }),
+  );
+  assert.equal(
+    labels[1],
+    t("en", "timeline.attachmentChange", {
+      name: "same name",
+      change: t("en", "timeline.removed"),
+    }),
+  );
+  assert.equal(
+    labels[2],
+    `${t("en", "history.tabCustomData")} same name${t("en", "timeline.modified")}`,
+  );
   assert.equal(labels[3], t("en", "historyEvents.organization"));
   assert.equal(labels[4], t("en", "tcato.password"));
-  const long = "<tag>&\"".repeat(500);
-  assert.ok(api.changeLabel({ kind: "customData", name: long, change: "added" }, "zh-CN").includes(long));
+  const long = '<tag>&"'.repeat(500);
+  assert.ok(
+    api.changeLabel({ kind: "customData", name: long, change: "added" }, "zh-CN").includes(long),
+  );
   assert.match(component, /\{#each labels as label, index \(index\)\}/);
   assert.match(component, /class="change" title=\{label\}>\{label\}/);
   assert.doesNotMatch(component, /\{@html/);
@@ -134,7 +178,13 @@ test("day grouping and seconds retain chronological input without duplicate day 
   assert.equal(groups.length, 3);
   assert.equal(groups[0].rows.length, 2);
   assert.equal(new Set(groups.map((group) => group.key)).size, 3);
-  assert.equal(groups.flatMap((group) => group.rows).map(api.eventKey).join("|"), "A:2|A:1|B:1|B:0");
+  assert.equal(
+    groups
+      .flatMap((group) => group.rows)
+      .map(api.eventKey)
+      .join("|"),
+    "A:2|A:1|B:1|B:0",
+  );
   assert.match(api.timeOfDay(first.event.time), /^\d{2}:\d{2}:07$/);
   assert.equal(api.timeOfDay("invalid"), "invalid");
 });
@@ -142,7 +192,11 @@ test("day grouping and seconds retain chronological input without duplicate day 
 test("complete row activation refuses detached rows and loading or failure", () => {
   const original = row("A", 1);
   for (const key of ["password", "totp", "customFields", "attachments", "notes", "url"]) {
-    Object.defineProperty(original.entry, key, { get() { throw new Error(`Forbidden read ${key}`); } });
+    Object.defineProperty(original.entry, key, {
+      get() {
+        throw new Error(`Forbidden read ${key}`);
+      },
+    });
   }
   const f = fixture([original]);
   f.api.selectRow(original);
@@ -170,8 +224,10 @@ test("dialog reuses shared scroll, focus and controls and reads only current met
   assert.match(component, /@media \(max-width: 480px\)/);
   const fieldLabels = constantNodes.get("FIELD_LABELS");
   assert.ok(ts.isObjectLiteralExpression(fieldLabels), "Actual field labels are a complete object");
-  const passwordLabels = fieldLabels.properties.filter((node) =>
-    ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "password");
+  const passwordLabels = fieldLabels.properties.filter(
+    (node) =>
+      ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "password",
+  );
   assert.equal(passwordLabels.length, 1, "One actual password field label is required");
   const label = passwordLabels[0].initializer;
   assert.ok(ts.isStringLiteral(label), "A label must not evaluate any entry value");
@@ -183,5 +239,8 @@ test("dialog reuses shared scroll, focus and controls and reads only current met
   // Exclude only this admitted static label literal. Every actual expression,
   // import, other string and markup byte still participates in the original gate.
   const metadataSource = component.slice(0, labelStart) + '""' + component.slice(labelEnd);
-  assert.doesNotMatch(metadataSource, /\$lib\/services\/vault|\.password\b|\.totp\b|\.customFields\b|\.attachments\b/);
+  assert.doesNotMatch(
+    metadataSource,
+    /\$lib\/services\/vault|\.password\b|\.totp\b|\.customFields\b|\.attachments\b/,
+  );
 });

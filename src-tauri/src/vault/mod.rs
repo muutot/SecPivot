@@ -95,8 +95,8 @@ mod group_move_tests;
 #[cfg(test)]
 mod group_search_tests;
 pub(crate) mod helpers;
-mod history_properties;
 mod history_event_find;
+mod history_properties;
 pub(crate) use history_event_find::HistoryEventFindResult;
 #[cfg(test)]
 mod history_event_find_tests;

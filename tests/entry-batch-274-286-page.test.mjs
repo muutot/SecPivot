@@ -447,9 +447,13 @@ test("temporary metadata widths belong to exact live owner and hidden column nev
       c = f.c;
     await c.exports.applyEntryMetadataFind(kind, c.exports.captureExpiryFindTarget());
     c.entryReportViewCurrent = true;
-    c.reportColumn = kind === "lastModified" ? "modified" : kind === "historyCount" ? "historyCount" : "size";
+    c.reportColumn =
+      kind === "lastModified" ? "modified" : kind === "historyCount" ? "historyCount" : "size";
     const owner = c.entryReportView;
-    assert.equal(owner.columnState.width, kind === "lastModified" ? 190 : kind === "historyCount" ? 80 : 110);
+    assert.equal(
+      owner.columnState.width,
+      kind === "lastModified" ? 190 : kind === "historyCount" ? 80 : 110,
+    );
     assert.equal(c.exports.tableColumns().length, 2);
     const shown = c.exports.tableColumns();
     assert.deepEqual(
@@ -509,8 +513,30 @@ test("normal already-visible report column preserves existing width and uses nor
 });
 
 test("history report dispatch preserves prior filters on stale source and admits only one enabled direct leaf", async () => {
-  for (const kind of ["raw", "root", "revision", "epoch", "view", "session", "busy", "reload", "blocked", "close", "dispose", "query", "advanced", "tag", "browse", "group", "expiry", "report", "surface", "none"]) {
-    const f = fixture(), c = f.c;
+  for (const kind of [
+    "raw",
+    "root",
+    "revision",
+    "epoch",
+    "view",
+    "session",
+    "busy",
+    "reload",
+    "blocked",
+    "close",
+    "dispose",
+    "query",
+    "advanced",
+    "tag",
+    "browse",
+    "group",
+    "expiry",
+    "report",
+    "surface",
+    "none",
+  ]) {
+    const f = fixture(),
+      c = f.c;
     const target = c.exports.captureExpiryFindTarget();
     assert(target);
     retire(f, kind);
@@ -518,7 +544,12 @@ test("history report dispatch preserves prior filters on stale source and admits
     await Promise.resolve();
     if (kind === "none") {
       assert.equal(c.entryReportView.report.kind, "historyCount");
-      assert.deepEqual(Array.from(c.entryReportView.report.entryIds), ["root row", "first", "second", "bin row"]);
+      assert.deepEqual(Array.from(c.entryReportView.report.entryIds), [
+        "root row",
+        "first",
+        "second",
+        "bin row",
+      ]);
       assert.equal(c.search, "");
       assert.equal(c.browseGroup, null);
       assert.equal(c.selection.selectedEntry, null);
@@ -529,8 +560,16 @@ test("history report dispatch preserves prior filters on stale source and admits
     }
     assert.equal(c.calls.length, 0, "metadata report needs no IPC");
   }
-  for (const defect of ["missing", "duplicate", "disabled", "nested", "foreign-context", "missing-capability"]) {
-    const f = fixture(), c = f.c;
+  for (const defect of [
+    "missing",
+    "duplicate",
+    "disabled",
+    "nested",
+    "foreign-context",
+    "missing-capability",
+  ]) {
+    const f = fixture(),
+      c = f.c;
     const target = c.exports.captureExpiryFindTarget();
     const leaf = { id: "find-entries-with-history", disabled: false };
     const parent = { id: "search", disabled: false, children: [leaf] };
@@ -538,7 +577,8 @@ test("history report dispatch preserves prior filters on stale source and admits
     if (defect === "duplicate") parent.children.push({ ...leaf });
     if (defect === "disabled") leaf.disabled = true;
     if (defect === "nested") leaf.children = [{ id: "unexpected" }];
-    if (defect === "foreign-context") c.entryMetadataFindContext = { ...c.entryMetadataFindContext, root: { ...f.root } };
+    if (defect === "foreign-context")
+      c.entryMetadataFindContext = { ...c.entryMetadataFindContext, root: { ...f.root } };
     if (defect === "missing-capability") c.entryMetadataFindContext.historyCount = null;
     c.buildToolbarMenuItems = () => [parent];
     c.exports.handleToolbarMenuAction("find-entries-with-history", null, null, target);

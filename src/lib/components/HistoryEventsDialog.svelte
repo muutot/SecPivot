@@ -142,7 +142,9 @@
     {:else if rows.length === 0}
       <p class="settings-note" role="status">{t(lang, "historyEvents.empty")}</p>
     {:else}
-      <p class="settings-note" role="status">{t(lang, "historyEvents.count", { count: rows.length })}</p>
+      <p class="settings-note" role="status">
+        {t(lang, "historyEvents.count", { count: rows.length })}
+      </p>
       <div bind:this={listRef} class="events">
         {#each dayGroups as group (group.key)}
           <div class="day-label">{group.day}</div>
@@ -156,7 +158,10 @@
                   onclick={() => selectRow(row)}
                   title={t(lang, "hibp.locateEntry")}
                 >
-                  <time datetime={row.event.time} title={formatLocalDateTime(row.event.time, dateLocale)}>
+                  <time
+                    datetime={row.event.time}
+                    title={formatLocalDateTime(row.event.time, dateLocale)}
+                  >
                     {timeOfDay(row.event.time)}
                   </time>
                   <span class="entry-icon" aria-hidden="true">
@@ -168,7 +173,9 @@
                   </span>
                   <span class="entry-info">
                     <strong title={row.entry.title}>{row.entry.title}</strong>
-                    {#if row.entry.username}<span title={row.entry.username}>{row.entry.username}</span>{/if}
+                    {#if row.entry.username}<span title={row.entry.username}
+                        >{row.entry.username}</span
+                      >{/if}
                     <span title={row.groupName}>{row.groupName}</span>
                   </span>
                   <span class="changes">
@@ -191,7 +198,11 @@
           {t(lang, "historyEvents.previousPage")}
         </Button>
         <span class="settings-note" role="status">
-          {t(lang, "historyEvents.pageRange", { first: page.first, last: page.last, total: page.total })}
+          {t(lang, "historyEvents.pageRange", {
+            first: page.first,
+            last: page.last,
+            total: page.total,
+          })}
         </span>
         <Button disabled={page.index === page.count - 1} onclick={() => changePage(1)}>
           {t(lang, "historyEvents.nextPage")}

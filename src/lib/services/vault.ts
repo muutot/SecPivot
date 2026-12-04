@@ -1,5 +1,11 @@
-import { buildHistoryEventFindContext, copyHistoryEventFindResult } from "$lib/utils/history-event-find";
-import { buildSimilarPasswordFindContext, copySimilarPasswordFindResult } from "$lib/utils/similar-password-find";
+import {
+  buildHistoryEventFindContext,
+  copyHistoryEventFindResult,
+} from "$lib/utils/history-event-find";
+import {
+  buildSimilarPasswordFindContext,
+  copySimilarPasswordFindResult,
+} from "$lib/utils/similar-password-find";
 import { writable, get } from "svelte/store";
 import {
   copyExpiryFindIds,
@@ -208,11 +214,33 @@ interface VaultStore {
     revision: number,
     requestId: string,
   ) => Promise<NativeAdvancedSearchResult>;
-  findExpiry: (range: ExpiryFindRange, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<NativeAdvancedSearchResult>;
-  findDuplicatePasswords: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<DuplicatePasswordFindResult>;
-  findPasswordQuality: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<PasswordQualityFindResult>;
-  findHistoryEvents: (revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<HistoryEventFindResult>;
-  findSimilarPasswords: (mode: SimilarPasswordFindMode, revision: number, requestId: string, whenCurrent?: () => boolean) => Promise<SimilarPasswordFindResult>;
+  findExpiry: (
+    range: ExpiryFindRange,
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ) => Promise<NativeAdvancedSearchResult>;
+  findDuplicatePasswords: (
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ) => Promise<DuplicatePasswordFindResult>;
+  findPasswordQuality: (
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ) => Promise<PasswordQualityFindResult>;
+  findHistoryEvents: (
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ) => Promise<HistoryEventFindResult>;
+  findSimilarPasswords: (
+    mode: SimilarPasswordFindMode,
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ) => Promise<SimilarPasswordFindResult>;
   cancelAdvancedSearch: (requestId: string) => Promise<void>;
   cancelQuickFind: (requestId: string) => Promise<void>;
   databaseMaintenanceOffer: (expectedRevision: number) => Promise<DatabaseMaintenanceOffer>;
@@ -1462,11 +1490,20 @@ export const vault: VaultStore = {
     if (!resultCopy) throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
     return resultCopy;
   },
-  async findSimilarPasswords(mode, revision, requestId, whenCurrent): Promise<SimilarPasswordFindResult> {
-    if ((mode !== "pairs" && mode !== "clusters") || !isTauriRuntime()
-      || !Number.isSafeInteger(revision) || revision < 0
-      || typeof requestId !== "string"
-      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))
+  async findSimilarPasswords(
+    mode,
+    revision,
+    requestId,
+    whenCurrent,
+  ): Promise<SimilarPasswordFindResult> {
+    if (
+      (mode !== "pairs" && mode !== "clusters") ||
+      !isTauriRuntime() ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      typeof requestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)
+    )
       throw new Error("SIMILAR_PASSWORD_FIND_UNAVAILABLE");
     const sessionId = captureSessionId();
     const epoch = captureSessionEpoch(sessionId);

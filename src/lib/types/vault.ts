@@ -949,10 +949,25 @@ export interface ChangeTimelineEvent {
 
 /** Names-only native history events; current entry metadata stays in the snapshot. */
 export interface HistoryEventChange {
-  kind: "title" | "username" | "password" | "url" | "notes" | "icon" |
-    "qualityCheck" | "expires" | "foregroundColor" | "backgroundColor" |
-    "tags" | "overrideUrl" | "uuid" | "autoType" | "customField" |
-    "attachment" | "customData" | "organization";
+  kind:
+    | "title"
+    | "username"
+    | "password"
+    | "url"
+    | "notes"
+    | "icon"
+    | "qualityCheck"
+    | "expires"
+    | "foregroundColor"
+    | "backgroundColor"
+    | "tags"
+    | "overrideUrl"
+    | "uuid"
+    | "autoType"
+    | "customField"
+    | "attachment"
+    | "customData"
+    | "organization";
   name: string | null;
   change: "added" | "removed" | "modified";
 }

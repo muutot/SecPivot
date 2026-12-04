@@ -1,4 +1,10 @@
-import type { HistoryEventChange, HistoryEventFindEvent, HistoryEventFindResult, VaultEntry, VaultGroup } from "$lib/types/vault";
+import type {
+  HistoryEventChange,
+  HistoryEventFindEvent,
+  HistoryEventFindResult,
+  VaultEntry,
+  VaultGroup,
+} from "$lib/types/vault";
 import { buildEntryPreviousParentContext } from "$lib/utils/entry-previous-parent";
 import { buildGroupExpansionContext } from "$lib/utils/group-expansion";
 
@@ -10,13 +16,31 @@ export type HistoryEventDisplayRow = {
 };
 export type HistoryEventFindContext = {
   root: VaultGroup;
-  entries: ReadonlyMap<string, { entry: VaultEntry; position: number; count: number; groupName: string }>;
+  entries: ReadonlyMap<
+    string,
+    { entry: VaultEntry; position: number; count: number; groupName: string }
+  >;
   total: number;
 };
 const KINDS: readonly HistoryEventChange["kind"][] = [
-  "title", "username", "password", "url", "notes", "icon", "qualityCheck", "expires",
-  "customField", "attachment", "foregroundColor", "backgroundColor", "tags", "overrideUrl",
-  "uuid", "customData", "autoType", "organization",
+  "title",
+  "username",
+  "password",
+  "url",
+  "notes",
+  "icon",
+  "qualityCheck",
+  "expires",
+  "customField",
+  "attachment",
+  "foregroundColor",
+  "backgroundColor",
+  "tags",
+  "overrideUrl",
+  "uuid",
+  "customData",
+  "autoType",
+  "organization",
 ];
 const NAMED = new Set(["customField", "attachment", "customData"]);
 const MAX_EVENTS = 100_000;
@@ -27,7 +51,10 @@ export function buildHistoryEventFindContext(root: VaultGroup): HistoryEventFind
   const tree = ownership ? buildGroupExpansionContext(root) : null;
   if (!ownership || !tree) return null;
   const paths = new Map<string, string>();
-  const entries = new Map<string, { entry: VaultEntry; position: number; count: number; groupName: string }>();
+  const entries = new Map<
+    string,
+    { entry: VaultEntry; position: number; count: number; groupName: string }
+  >();
   let total = 0;
   let pathBytes = 0;
   for (const group of tree.groups) {
@@ -40,10 +67,17 @@ export function buildHistoryEventFindContext(root: VaultGroup): HistoryEventFind
     paths.set(group.uuid, groupName);
     for (const entry of group.entries) {
       const count = entry.historyCount;
-      if (!ownership.entries.has(entry.uuid) || typeof entry.title !== "string"
-        || typeof entry.username !== "string" || !Number.isSafeInteger(count)
-        || count === undefined || count < 0 || count > 0xffffffff
-        || count + 1 > MAX_EVENTS - total) return null;
+      if (
+        !ownership.entries.has(entry.uuid) ||
+        typeof entry.title !== "string" ||
+        typeof entry.username !== "string" ||
+        !Number.isSafeInteger(count) ||
+        count === undefined ||
+        count < 0 ||
+        count > 0xffffffff ||
+        count + 1 > MAX_EVENTS - total
+      )
+        return null;
       total += count + 1;
       entries.set(entry.uuid, { entry, count, position: entries.size, groupName });
     }
@@ -53,23 +87,44 @@ export function buildHistoryEventFindContext(root: VaultGroup): HistoryEventFind
 
 /** Fixed-width native UTC retains sub-millisecond ordering. Legacy unknowns are past. */
 function timeKey(value: unknown): string | null {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{9}Z$/.test(value)) return null;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{9}Z$/.test(value))
+    return null;
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1
-    || date.toISOString().slice(0, 19) !== value.slice(0, 19)) return null;
-  if (value >= "2999-12-27T23:59:59.000000000Z" && value <= "2999-12-29T23:59:59.000000000Z"
-    && date.getUTCMinutes() === 59 && date.getUTCSeconds() === 59) return "0";
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.getUTCFullYear() < 1 ||
+    date.toISOString().slice(0, 19) !== value.slice(0, 19)
+  )
+    return null;
+  if (
+    value >= "2999-12-27T23:59:59.000000000Z" &&
+    value <= "2999-12-29T23:59:59.000000000Z" &&
+    date.getUTCMinutes() === 59 &&
+    date.getUTCSeconds() === 59
+  )
+    return "0";
   return value;
 }
 
 /** Admit only a complete, ordered report. Copy known names/flags before publishing. */
 export function copyHistoryEventFindResult(
-  root: VaultGroup, result: HistoryEventFindResult, revision: number,
+  root: VaultGroup,
+  result: HistoryEventFindResult,
+  revision: number,
   context: HistoryEventFindContext | null = buildHistoryEventFindContext(root),
 ): HistoryEventFindResult | null {
-  if (!context || context.root !== root || !result || result.revision !== revision
-    || !Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(result.events)
-    || result.events.length !== context.total || result.events.length > MAX_EVENTS) return null;
+  if (
+    !context ||
+    context.root !== root ||
+    !result ||
+    result.revision !== revision ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    !Array.isArray(result.events) ||
+    result.events.length !== context.total ||
+    result.events.length > MAX_EVENTS
+  )
+    return null;
   const seen = new Map<string, Set<number>>();
   const events: HistoryEventFindEvent[] = [];
   let previousTime: string | null = null;
@@ -82,13 +137,22 @@ export function copyHistoryEventFindResult(
     if (!event || typeof event !== "object" || Array.isArray(event)) return null;
     const source = context.entries.get(event.entryId);
     const time = timeKey(event.time);
-    if (!source || time === null || !Number.isSafeInteger(event.ordinal) || event.ordinal < 0
-      || event.ordinal > source.count || event.created !== (event.ordinal === 0)
-      || !Array.isArray(event.changes) || event.changes.length > 100_000
-      || (event.created && event.changes.length !== 0)
-      || (previousTime !== null && time > previousTime)
-      || (time === previousTime && (source.position < previousPosition
-        || (source.position === previousPosition && event.ordinal >= previousOrdinal)))) return null;
+    if (
+      !source ||
+      time === null ||
+      !Number.isSafeInteger(event.ordinal) ||
+      event.ordinal < 0 ||
+      event.ordinal > source.count ||
+      event.created !== (event.ordinal === 0) ||
+      !Array.isArray(event.changes) ||
+      event.changes.length > 100_000 ||
+      (event.created && event.changes.length !== 0) ||
+      (previousTime !== null && time > previousTime) ||
+      (time === previousTime &&
+        (source.position < previousPosition ||
+          (source.position === previousPosition && event.ordinal >= previousOrdinal)))
+    )
+      return null;
     const ordinals = seen.get(event.entryId) ?? new Set<number>();
     if (ordinals.has(event.ordinal)) return null;
     ordinals.add(event.ordinal);
@@ -102,9 +166,14 @@ export function copyHistoryEventFindResult(
       if (!item || typeof item !== "object" || Array.isArray(item)) return null;
       const order = KINDS.indexOf(item.kind);
       const named = NAMED.has(item.kind);
-      if (order < 0 || order < previousKind || (named ? typeof item.name !== "string" || !item.name : item.name !== null)
-        || !["added", "removed", "modified"].includes(item.change)
-        || (item.kind === "organization" && event.changes.length !== 1)) return null;
+      if (
+        order < 0 ||
+        order < previousKind ||
+        (named ? typeof item.name !== "string" || !item.name : item.name !== null) ||
+        !["added", "removed", "modified"].includes(item.change) ||
+        (item.kind === "organization" && event.changes.length !== 1)
+      )
+        return null;
       const identity = `${item.kind}:${item.name ?? ""}`;
       if (identities.has(identity)) return null;
       identities.add(identity);
@@ -113,7 +182,13 @@ export function copyHistoryEventFindResult(
       changes.push({ kind: item.kind, name: item.name, change: item.change });
       previousKind = order;
     }
-    events.push({ entryId: event.entryId, ordinal: event.ordinal, time: event.time, created: event.created, changes });
+    events.push({
+      entryId: event.entryId,
+      ordinal: event.ordinal,
+      time: event.time,
+      created: event.created,
+      changes,
+    });
     previousTime = time;
     previousPosition = source.position;
     previousOrdinal = event.ordinal;
@@ -125,12 +200,17 @@ export function copyHistoryEventFindResult(
 }
 
 export function historyEventDisplayRows(
-  context: HistoryEventFindContext, result: HistoryEventFindResult,
+  context: HistoryEventFindContext,
+  result: HistoryEventFindResult,
   icons: Readonly<Record<string, string>> = {},
 ): HistoryEventDisplayRow[] {
   return result.events.map((event) => {
     const source = context.entries.get(event.entryId)!;
-    return { event, entry: source.entry, groupName: source.groupName,
-      iconUrl: source.entry.customIcon ? icons[source.entry.customIcon] : undefined };
+    return {
+      event,
+      entry: source.entry,
+      groupName: source.groupName,
+      iconUrl: source.entry.customIcon ? icons[source.entry.customIcon] : undefined,
+    };
   });
 }

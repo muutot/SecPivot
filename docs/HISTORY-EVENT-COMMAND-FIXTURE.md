@@ -43,16 +43,16 @@ Complete inverse reconstruction of the actual Git patch recovers both original f
 
 LF-normalized SHA-256 values captured before production formatting or execution:
 
-| Source | SHA-256 |
-| --- | --- |
-| Original runner | `c66f4ea96543d10231961e108597c42ca02d00a08355c1a5240f3ce708b07f4b` |
-| Original Rust fixture | `6d86dc026ee75de823dbcca4125a420194d998b7c01cc3445040f5d5e56a9ae7` |
-| Complete actual command module | `dc0763fcfee0856a2e116a0877051256a86292ce70971874964fc5508f840bfe` |
-| Complete module after permitted Tauri adaptation | `c00fa78a8fa5b92b06f60f66913d271fe269f15230425f48e698cf04332da893` |
-| Actual History Events source file | `913248ad8a1671fe0560d70bce13e3c05a311f69664ba21a4414841ff85743d8` |
+| Source                                               | SHA-256                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| Original runner                                      | `c66f4ea96543d10231961e108597c42ca02d00a08355c1a5240f3ce708b07f4b` |
+| Original Rust fixture                                | `6d86dc026ee75de823dbcca4125a420194d998b7c01cc3445040f5d5e56a9ae7` |
+| Complete actual command module                       | `dc0763fcfee0856a2e116a0877051256a86292ce70971874964fc5508f840bfe` |
+| Complete module after permitted Tauri adaptation     | `c00fa78a8fa5b92b06f60f66913d271fe269f15230425f48e698cf04332da893` |
+| Actual History Events source file                    | `913248ad8a1671fe0560d70bce13e3c05a311f69664ba21a4414841ff85743d8` |
 | Complete actual `HistoryEventFindResult` declaration | `2e64487ec611905624e139c1db84add8d04ca62f8ce5540024af55a3f1fbce52` |
-| Complete actual `HistoryEventFindEvent` declaration | `d99be4573a1080167ea7cbef156b769a3beb67d86cbbd7d4a0477f78f8ee0864` |
-| Complete actual `HistoryEventChange` declaration | `db66064d87771787fe67c2460c83defcc79f196d2c55c6c43ba8d1f4188c16cf` |
+| Complete actual `HistoryEventFindEvent` declaration  | `d99be4573a1080167ea7cbef156b769a3beb67d86cbbd7d4a0477f78f8ee0864` |
+| Complete actual `HistoryEventChange` declaration     | `db66064d87771787fe67c2460c83defcc79f196d2c55c6c43ba8d1f4188c16cf` |
 
 The command module and History Events source matched Root's current Main bytes during this review. The runner always reads the final assembled current source; historical hashes are provenance, not a source override.
 

@@ -93,9 +93,21 @@
     type SimilarPasswordOccurrenceContext,
   } from "$lib/utils/similar-password-find";
   import type { SimilarPasswordFindMode } from "$lib/types/vault";
-  import { buildDuplicatePasswordFindContext, copyDuplicatePasswordFindReport, buildDuplicatePasswordDisplayRows, duplicatePasswordGroupIds, type DuplicatePasswordReport } from "$lib/utils/duplicate-password-find";
+  import {
+    buildDuplicatePasswordFindContext,
+    copyDuplicatePasswordFindReport,
+    buildDuplicatePasswordDisplayRows,
+    duplicatePasswordGroupIds,
+    type DuplicatePasswordReport,
+  } from "$lib/utils/duplicate-password-find";
   import HistoryEventsDialog from "$lib/components/HistoryEventsDialog.svelte";
-  import { buildHistoryEventFindContext, copyHistoryEventFindResult, historyEventDisplayRows, type HistoryEventFindContext, type HistoryEventDisplayRow } from "$lib/utils/history-event-find";
+  import {
+    buildHistoryEventFindContext,
+    copyHistoryEventFindResult,
+    historyEventDisplayRows,
+    type HistoryEventFindContext,
+    type HistoryEventDisplayRow,
+  } from "$lib/utils/history-event-find";
   import { formatLocalDateTime } from "$lib/utils/date";
   import {
     EXPIRY_FIND_ACTIONS,
@@ -1438,13 +1450,22 @@
   /** Column visibility/width/order, grid template, sort keys and cell text
    *  live in the extracted service; see `columns.svelte.ts`. */
   const columns = useEntryColumns(() => allEntries);
-  const reportColumn = $derived(entryReportViewCurrent && entryReportView
-    ? (entryReportView.report.kind === "lastModified" ? "modified"
-      : entryReportView.report.kind === "historyCount" ? "historyCount"
-      : entryReportView.report.kind === "large" ? "size"
-      : entryReportView.report.kind === "quality" ? "quality-estimate"
-      : entryReportView.report.kind === "similarPairs" || entryReportView.report.kind === "similarClusters"
-        ? "similarity-score" : null) : null);
+  const reportColumn = $derived(
+    entryReportViewCurrent && entryReportView
+      ? entryReportView.report.kind === "lastModified"
+        ? "modified"
+        : entryReportView.report.kind === "historyCount"
+          ? "historyCount"
+          : entryReportView.report.kind === "large"
+            ? "size"
+            : entryReportView.report.kind === "quality"
+              ? "quality-estimate"
+              : entryReportView.report.kind === "similarPairs" ||
+                  entryReportView.report.kind === "similarClusters"
+                ? "similarity-score"
+                : null
+      : null,
+  );
   const tableColumns = $derived.by((): EntryTableColumn[] => {
     const visible = columns.visibleCols;
     if (!reportColumn) return visible;
@@ -1460,8 +1481,11 @@
         ? { hint: t(settings.general.language, "passwordQualityFind.estimateHint") }
         : {}),
       width: entryReportView!.columnState.width,
-      sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score"
-        && reportColumn !== "historyCount" };
+      sortable:
+        reportColumn !== "quality-estimate" &&
+        reportColumn !== "similarity-score" &&
+        reportColumn !== "historyCount",
+    };
     const title = visible.find((column) => column.id === "title");
     // Report criteria lead the temporary view; saved layout keeps its own order.
     return [
@@ -5419,23 +5443,28 @@
       nativeSearchAvailable: isTauriRuntime(),
       canSearchSelectedGroup: Boolean(selectedGroup && treeIndex?.groupByUuid.has(selectedGroup)),
       canLocateEntryParent: entryParentNavigationCurrent(toolbarMenu?.locateTarget ?? null),
-      canFindExpiry: !!expiryFindContext && expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
-      selectedExpiryRange: expiryViewCurrent ? expiryView?.range ?? null : null,
-      canFindLastModified: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!entryMetadataFindContext?.lastModified,
-      canFindHistoryEvents: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!historyEventFindContext,
-      canFindEntriesWithHistory: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!entryMetadataFindContext?.historyCount,
-      canFindLargeEntries: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!entryMetadataFindContext?.large,
-      canFindDuplicatePasswords: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!duplicatePasswordFindContext,
-      canFindPasswordQuality: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!passwordQualityFindContext,
-      canFindSimilarPasswords: expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null)
-        && !!similarPasswordFindContext,
-      selectedEntryReport: entryReportViewCurrent ? entryReportView?.report.kind ?? null : null,
+      canFindExpiry:
+        !!expiryFindContext && expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
+      selectedExpiryRange: expiryViewCurrent ? (expiryView?.range ?? null) : null,
+      canFindLastModified:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) &&
+        !!entryMetadataFindContext?.lastModified,
+      canFindHistoryEvents:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) && !!historyEventFindContext,
+      canFindEntriesWithHistory:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) &&
+        !!entryMetadataFindContext?.historyCount,
+      canFindLargeEntries:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) &&
+        !!entryMetadataFindContext?.large,
+      canFindDuplicatePasswords:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) &&
+        !!duplicatePasswordFindContext,
+      canFindPasswordQuality:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) && !!passwordQualityFindContext,
+      canFindSimilarPasswords:
+        expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) && !!similarPasswordFindContext,
+      selectedEntryReport: entryReportViewCurrent ? (entryReportView?.report.kind ?? null) : null,
       canExportKdbx:
         isTauriRuntime() && !isMobile() && !busy && !$fileReloadApplying && !isVaultClosePending(),
       detailVisible: layout.detailVisible,
@@ -6090,15 +6119,27 @@
 
   async function openHistoryEvents(target: ExpiryFindTarget): Promise<void> {
     const context = historyEventFindContext;
-    if (!context || context.root !== target.root || !expiryFindTargetCurrent(target)
-      || isCommandSurfaceOpen() || !isTauriRuntime()) return;
+    if (
+      !context ||
+      context.root !== target.root ||
+      !expiryFindTargetCurrent(target) ||
+      isCommandSurfaceOpen() ||
+      !isTauriRuntime()
+    )
+      return;
     const status = $state({ rows: [] as HistoryEventDisplayRow[], pending: true, error: false });
-    const draft: HistoryEventsDraft = { ...target, context, requestId: crypto.randomUUID(), status };
+    const draft: HistoryEventsDraft = {
+      ...target,
+      context,
+      requestId: crypto.randomUUID(),
+      status,
+    };
     historyEventsDraft = draft;
     const current = (): boolean => historyEventsDraftCurrent(draft);
     try {
       const result = await vault.callInSession(draft.view.sessionId, () =>
-        vault.findHistoryEvents(draft.revision, draft.requestId, current));
+        vault.findHistoryEvents(draft.revision, draft.requestId, current),
+      );
       if (!current()) return;
       const copy = copyHistoryEventFindResult(draft.root, result, draft.revision, context);
       if (!copy) throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
@@ -6113,9 +6154,14 @@
   }
 
   function selectHistoryEvent(draft: HistoryEventsDraft, entryId: string): void {
-    if (!historyEventsDraftCurrent(draft) || draft.status.pending || draft.status.error
-      || !draft.context.entries.has(entryId)
-      || !draft.status.rows.some((row) => row.event.entryId === entryId)) return;
+    if (
+      !historyEventsDraftCurrent(draft) ||
+      draft.status.pending ||
+      draft.status.error ||
+      !draft.context.entries.has(entryId) ||
+      !draft.status.rows.some((row) => row.event.entryId === entryId)
+    )
+      return;
     const entry = draft.context.entries.get(entryId)!.entry;
     if (treeIndex?.entryByUuid.get(entryId) !== entry) return;
     closeHistoryEvents(draft);
@@ -6130,12 +6176,20 @@
     selectedGroup = entry.groupUuid === draft.root.uuid ? null : entry.groupUuid;
     setSingleSelection(entry);
     revealGroupUuid = null;
-    const current = (): boolean => expirySourceCurrent(draft)
-      && historyEventsDraft === null && entryFilterOwner === filter
-      && selection.selectedEntry?.uuid === entryId && selection.selectedUuids.size === 1
-      && selection.selectedUuids.has(entryId) && browseGroup === entry.groupUuid
-      && !search && !advancedQuery && !tagView && !expiryView && !entryReportView
-      && !isCommandSurfaceOpen();
+    const current = (): boolean =>
+      expirySourceCurrent(draft) &&
+      historyEventsDraft === null &&
+      entryFilterOwner === filter &&
+      selection.selectedEntry?.uuid === entryId &&
+      selection.selectedUuids.size === 1 &&
+      selection.selectedUuids.has(entryId) &&
+      browseGroup === entry.groupUuid &&
+      !search &&
+      !advancedQuery &&
+      !tagView &&
+      !expiryView &&
+      !entryReportView &&
+      !isCommandSurfaceOpen();
     void tick().then(() => {
       if (!current()) return;
       revealGroupUuid = entry.groupUuid;
@@ -6227,7 +6281,9 @@
     selection.selectedEntry = null;
     selection.selectedUuids = new Set();
     selection.selectionAnchor = null;
-    const columnState = $state({ width: kind === "lastModified" ? 190 : kind === "historyCount" ? 80 : 110 });
+    const columnState = $state({
+      width: kind === "lastModified" ? 190 : kind === "historyCount" ? 80 : 110,
+    });
     const owner: EntryReportView = {
       view: target.view,
       epoch: target.epoch,
@@ -6613,13 +6669,21 @@
       return;
     }
     if (id === "find-history-events") {
-      if (!expiryTarget || !historyEventFindContext
-        || historyEventFindContext.root !== expiryTarget.root
-        || !expiryFindTargetCurrent(expiryTarget) || isCommandSurfaceOpen()) return;
-      const parents = buildToolbarMenuItems({ locale: settings.general.language,
-        detailVisible: layout.detailVisible, busy, canSearch: true,
-        canFindHistoryEvents: isTauriRuntime() && !!historyEventFindContext })
-        .filter((item) => item.id === "search");
+      if (
+        !expiryTarget ||
+        !historyEventFindContext ||
+        historyEventFindContext.root !== expiryTarget.root ||
+        !expiryFindTargetCurrent(expiryTarget) ||
+        isCommandSurfaceOpen()
+      )
+        return;
+      const parents = buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        canSearch: true,
+        canFindHistoryEvents: isTauriRuntime() && !!historyEventFindContext,
+      }).filter((item) => item.id === "search");
       if (parents.length !== 1 || parents[0].disabled) return;
       const leaves = parents[0].children?.filter((item) => item.id === id) ?? [];
       if (leaves.length !== 1 || leaves[0].disabled || leaves[0].children?.length) return;

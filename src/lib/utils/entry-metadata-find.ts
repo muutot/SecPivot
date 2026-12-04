@@ -114,8 +114,10 @@ export function buildEntryMetadataFindContext(root: VaultGroup): EntryMetadataFi
   const report = (kind: EntryMetadataFindKind): EntryMetadataReport => {
     const candidates = kind === "historyCount" ? rows.filter((row) => row.historyCount > 0) : rows;
     const ordered = [...candidates].sort((a, b) => {
-      const left = kind === "lastModified" ? a.modified : kind === "historyCount" ? a.historyCount : a.size;
-      const right = kind === "lastModified" ? b.modified : kind === "historyCount" ? b.historyCount : b.size;
+      const left =
+        kind === "lastModified" ? a.modified : kind === "historyCount" ? a.historyCount : a.size;
+      const right =
+        kind === "lastModified" ? b.modified : kind === "historyCount" ? b.historyCount : b.size;
       if (left === null || right === null) {
         if (left !== right) return left === null ? 1 : -1;
       } else if (left !== right) return left > right ? -1 : 1;
