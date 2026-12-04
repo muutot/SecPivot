@@ -468,7 +468,10 @@ test("actual Select listener effect preserves outside pointer focus resize closu
     f.cleanup();
     assert.equal(f.active.length, 0);
     assert.equal(f.removed.length, 4);
-    assert.equal(f.removed.filter((item) => item.type === "scroll" && item.capture === true).length, 1);
+    assert.equal(
+      f.removed.filter((item) => item.type === "scroll" && item.capture === true).length,
+      1,
+    );
     f.c.openMenu();
     f.dispatch(f.c.window, "scroll", f.nodes.panel);
     f.dispatch(f.c.document, "focusin", f.nodes.inputNode);
