@@ -5,9 +5,10 @@
   interface Props {
     index?: number;
     imageUrl?: string;
+    size?: 12 | 16;
   }
 
-  let { index, imageUrl }: Props = $props();
+  let { index, imageUrl, size = 12 }: Props = $props();
   let failedImageUrl = $state<string | undefined>();
   let imageElement = $state<HTMLImageElement | undefined>();
   const previewUrl = $derived(imageUrl && imageUrl !== failedImageUrl ? imageUrl : undefined);
@@ -18,22 +19,22 @@
   }
 </script>
 
-<span class="history-icon" aria-hidden="true">
+<span class="history-icon" class:large={size === 16} aria-hidden="true">
   {#if previewUrl}
     {@const source = previewUrl}
     {#key source}
       <img
         bind:this={imageElement}
         src={source}
-        width="12"
-        height="12"
+        width={size}
+        height={size}
         alt=""
         draggable="false"
         onerror={(event) => rejectImage(event, source)}
       />
     {/key}
   {:else}
-    <AppIcon name={keepassIconName(index)} size={12} />
+    <AppIcon name={keepassIconName(index)} size={size} />
   {/if}
 </span>
 
@@ -49,9 +50,15 @@
 
   .history-icon img {
     display: block;
-    width: 12px;
-    height: 12px;
+    width: 100%;
+    height: 100%;
     flex-shrink: 0;
     object-fit: contain;
+  }
+
+  .history-icon.large {
+    flex-basis: 16px;
+    width: 16px;
+    height: 16px;
   }
 </style>

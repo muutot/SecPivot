@@ -218,8 +218,10 @@ test("dialog reuses shared scroll, focus and controls and reads only current met
   assert.match(component, /row\.entry\.title/);
   assert.match(component, /row\.entry\.username/);
   assert.match(component, /row\.groupName/);
-  assert.match(component, /keepassIconName\(row\.entry\.icon\)/);
-  assert.match(component, /row\.iconUrl/);
+  assert.match(
+    component,
+    /<HistoryIconPreview\s+index=\{row\.entry\.icon\}\s+imageUrl=\{row\.iconUrl\}\s+size=\{16\}\s*\/>/,
+  );
   assert.match(component, /overflow-wrap:\s*anywhere/);
   assert.match(component, /@media \(max-width: 480px\)/);
   const fieldLabels = constantNodes.get("FIELD_LABELS");

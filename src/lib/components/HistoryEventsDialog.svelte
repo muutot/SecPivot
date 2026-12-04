@@ -5,8 +5,7 @@
   import { appSettings } from "$lib/services/settings";
   import { t, type I18nKey } from "$lib/i18n";
   import { formatLocalDate, formatLocalDateTime } from "$lib/utils/date";
-  import { keepassIconName } from "$lib/utils/keepass-icons";
-  import AppIcon from "$lib/components/AppIcon.svelte";
+  import HistoryIconPreview from "$lib/components/HistoryIconPreview.svelte";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
 
@@ -165,11 +164,7 @@
                     {timeOfDay(row.event.time)}
                   </time>
                   <span class="entry-icon" aria-hidden="true">
-                    {#if row.iconUrl}
-                      <img src={row.iconUrl} alt="" draggable="false" />
-                    {:else}
-                      <AppIcon name={keepassIconName(row.entry.icon)} size={16} />
-                    {/if}
+                    <HistoryIconPreview index={row.entry.icon} imageUrl={row.iconUrl} size={16} />
                   </span>
                   <span class="entry-info">
                     <strong title={row.entry.title}>{row.entry.title}</strong>
@@ -267,12 +262,6 @@
     display: flex;
     width: 16px;
     height: 16px;
-  }
-
-  .entry-icon img {
-    width: 16px;
-    height: 16px;
-    object-fit: contain;
   }
 
   .entry-info {
