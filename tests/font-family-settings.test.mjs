@@ -287,7 +287,11 @@ test("actual shared parent font invalidation preserves pending valid and invalid
       const prior = f.current();
       const next = { ...prior, ...change };
       f.update(next);
-      assert.notEqual(f.current(), prior, "A real replacement invalidates both actual prop getters");
+      assert.notEqual(
+        f.current(),
+        prior,
+        "A real replacement invalidates both actual prop getters",
+      );
       assert.deepEqual(f.current(), next);
       assert.deepEqual(f.api.read(), before);
       assert.deepEqual(f.writes, []);
