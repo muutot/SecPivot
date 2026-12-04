@@ -287,10 +287,12 @@ export interface EntryListSorting {
   databaseOrder: boolean;
 }
 
-/** Optional compact UI/password presentation using code-owned local stacks. */
+/** Optional compact UI/password presentation using local fonts. */
 export interface DisplayFont {
   enabled: boolean;
-  family: "default" | "mono" | "sans" | "serif";
+  family: "default" | "mono" | "sans" | "serif" | "custom";
+  /** A bounded local family name, used only when family is custom. */
+  customFamily: string;
   /** Zero follows the existing UI base size; explicit values are compact px. */
   size: number;
   bold: boolean;
@@ -299,7 +301,8 @@ export interface DisplayFont {
 
 /** Local text-attachment presentation; zero size inherits the UI text size. */
 export interface DataEditorFont {
-  family: "default" | "mono" | "sans" | "serif";
+  family: "default" | "mono" | "sans" | "serif" | "custom";
+  customFamily: string;
   size: number;
   bold: boolean;
   italic: boolean;

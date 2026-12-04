@@ -1,5 +1,7 @@
 historyEventDisplayRows admits only an own nonempty string image slot for the current entry custom UUID. Missing, inherited and malformed slots keep iconUrl undefined while preserving the raw entry builtin/custom pair, event identities, order and group metadata. No command, native DTO, schema, config or secret read changes. See docs/HISTORY-EVENT-IMAGE-CATALOG.md; three frontend groups are prepared for the later history batch.
 
+Named-family extension: DataEditorFont and DisplayFont add customFamily:string (empty default) and family=custom. TS/Rust enforce the same raw128-UTF16 limit, C0/C1 and line-separator rejection, and ECMAScript whitespace trim; renderer also rejects unpaired surrogates. Invalid TS updates retain a normalized fallback, invalid native string content becomes empty, and wrong serde types remain errors. Old config container defaults and ordinary settings persistence carry the new field. utils/local-font-family quotes/escapes one local family; actual document bootstrap and text preview consume it without new IPC or font resources. Three native and five frontend groups are prepared; acceptance is delegated. See docs/LOCAL-FONT-FAMILY-SETTINGS.md.
+
 get_entry_history now projects HistoryVersion.icon from historical.icon_builtin(), retaining the optional raw builtin fallback beneath customIcon. Both fields may be present; absent and explicit zero stay distinct. Existing history_diff already compares this raw pair, and builtin/default projection is unchanged. See docs/HISTORY-CUSTOM-ICON-FALLBACK-PROJECTION.md; three native groups are prepared, not accepted.
 
 HistoryVersionDialog accepts optional readonly source customIcons image metadata from EntryDetail. Historical/current icon and customIcon remain an independent pair: a nonempty custom UUID owns classification, with an explicit builtin number displayed as fallback and absent fallback kept distinct from zero. Own nonempty string image slots supply only the decorative preview; no native DTO/schema/command/config or secret-read change. See docs/HISTORY-CUSTOM-ICON-VIEW.md.
@@ -636,9 +638,9 @@ remain open. One full attempt and uncovered continuation retain initial failures
 see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 Display fonts94-96 implementation: general.standardFont and
-passwordFont use DisplayFont{enabled,family,size,bold,italic}, with independent
-false/default/0/false/false defaults in TS/Rust. Strict booleans, code-owned
-families and zero/8-20px normalization use the existing settings save/load path.
+passwordFont use DisplayFont{enabled,family,customFamily,size,bold,italic}, with independent
+false/default/empty/0/false/false defaults in TS/Rust. Strict booleans, preset or
+bounded quoted local families and zero/8-20px normalization use the existing settings save/load path.
 settings-bootstrap applies standard base-size precedence and independent
 password tokens without extra IPC or vault/credential schema fields. Native
 old-config/load and actual bootstrap/normalizer checks are pending. See
@@ -857,13 +859,14 @@ serialization is reclaimed into Zeroizing on Drop. Parser/library temporaries,
 framework query copies and whole-process erasure are not claimed. Native domain/config/controller and synthetic UI checks pass; complete AppHandle command concurrency and independent resolver oracle remain partial.
 
 Text-preview batch adds general.dataEditorWordWrap (strict bool/default
-true) and dataEditorFont {family,size,bold,italic}. TS/Rust container defaults
-agree on default/0/false/false. Family accepts only default/mono/sans/serif;
+true) and dataEditorFont {family,customFamily,size,bold,italic}. TS/Rust container defaults
+agree on default/empty/0/false/false. Family accepts default/mono/sans/serif/custom;
 size accepts0 or integer8–32px, with invalid values normalized to the default.
 The TS utility supports a current fallback and returns a fresh font object;
 settings writes replace the nested object. Zero size follows secondary UI font,
 default family keeps the existing preview font and an explicit family maps only
-to code-owned local CSS font stacks. No arbitrary CSS or remote font URL is stored.
+to preset local CSS stacks or one bounded quoted local family name. No arbitrary
+CSS declaration or remote font resource is stored.
 Word-wrap toggling changes only pre white-space/word-break and horizontal scrolling;
 font/bold/italic are presentation. No vault/attachment IPC, bytes or external editor
 contract changes. DataEditorSettings is shared between Appearance Display and the

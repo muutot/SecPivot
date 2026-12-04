@@ -6,6 +6,18 @@ use std::collections::{HashMap, HashSet};
 
 use super::RECENT_FILES_MAX;
 
+/// Same UTF-16 limit, control rejection and whitespace trim as the renderer.
+fn normalize_local_font_family(source: &str) -> String {
+    if source.encode_utf16().count() > 128
+        || source.chars().any(|c| matches!(c as u32, 0..=0x1f | 0x7f..=0x9f | 0x2028 | 0x2029))
+    {
+        return String::new();
+    }
+    source.trim_matches(|c: char| {
+        matches!(c as u32, 0x20 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x202f | 0x205f | 0x3000 | 0xfeff)
+    }).to_owned()
+}
+
 /// Default backup file name template. `{name}` = file stem, `{timestamp}` =
 /// `YYYYMMDDHHmmssSSS`, `{ext}` = original extension.
 pub(crate) const DEFAULT_BACKUP_TEMPLATE: &str = "{name}.{timestamp}.{ext}.bak";
@@ -129,6 +141,7 @@ pub struct FontSizes {
 pub struct DisplayFont {
     pub enabled: bool,
     pub family: String,
+    pub custom_family: String,
     /// Zero follows the UI base size; explicit compact values are pixels.
     pub size: i32,
     pub bold: bool,
@@ -140,6 +153,7 @@ impl Default for DisplayFont {
         Self {
             enabled: false,
             family: "default".into(),
+            custom_family: String::new(),
             size: 0,
             bold: false,
             italic: false,
@@ -151,6 +165,7 @@ impl Default for DisplayFont {
 #[serde(rename_all = "camelCase", default)]
 pub struct DataEditorFont {
     pub family: String,
+    pub custom_family: String,
     /// Zero follows the shared secondary UI text size; explicit values are px.
     pub size: i32,
     pub bold: bool,
@@ -161,6 +176,7 @@ impl Default for DataEditorFont {
     fn default() -> Self {
         Self {
             family: "default".into(),
+            custom_family: String::new(),
             size: 0,
             bold: false,
             italic: false,
@@ -2148,17 +2164,20 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         &mut config.general.standard_font,
         &mut config.general.password_font,
     ] {
-        if !matches!(font.family.as_str(), "default" | "mono" | "sans" | "serif") {
+        if !matches!(font.family.as_str(), "default" | "mono" | "sans" | "serif" | "custom") {
             font.family = "default".into();
         }
+        font.custom_family = normalize_local_font_family(&font.custom_family);
         if font.size != 0 && !(8..=20).contains(&font.size) {
             font.size = 0;
         }
     }
     config.general.data_editor_font.family = match config.general.data_editor_font.family.as_str() {
-        "default" | "mono" | "sans" | "serif" => config.general.data_editor_font.family,
+        "default" | "mono" | "sans" | "serif" | "custom" => config.general.data_editor_font.family,
         _ => "default".into(),
     };
+    config.general.data_editor_font.custom_family =
+        normalize_local_font_family(&config.general.data_editor_font.custom_family);
     if config.general.data_editor_font.size != 0
         && !(8..=32).contains(&config.general.data_editor_font.size)
     {

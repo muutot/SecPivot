@@ -1508,6 +1508,10 @@ export const zhCN = {
     "独立设置密码输入、已显示的密码列及密码遮蔽文字的本机字体。默认字号跟随界面基础字号，代码和附件字体独立保留。",
   "settings.useCustomFont": "使用自定义字体",
   "settings.fontFamilyDefault": "应用默认字体",
+  "settings.fontFamilyCustom": "指定本机字体",
+  "settings.fontFamilyName": "本机字体名称",
+  "settings.fontFamilyLocalHint": "输入此设备已安装的字体名称；找不到该字体时使用系统回退字体。",
+  "settings.fontFamilyInvalid": "请输入 1–128 个字符的字体名称，不能包含控制字符。",
   "settings.fontSample": "字体示例",
   "settings.previewFont": "文本附件字体",
   "settings.previewFontDesc":

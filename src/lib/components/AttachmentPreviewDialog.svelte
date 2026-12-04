@@ -222,7 +222,7 @@
       <pre
         class="preview-text"
         class:nowrap={!s.general.dataEditorWordWrap}
-        style:font-family={dataEditorFontFamily(previewFont.family)}
+        style:font-family={dataEditorFontFamily(previewFont.family, previewFont.customFamily)}
         style:font-size={previewFont.size === 0 ? undefined : `${previewFont.size}px`}
         style:font-weight={previewFont.bold ? "700" : "400"}
         style:font-style={previewFont.italic ? "italic" : "normal"}>{preview.data}</pre>

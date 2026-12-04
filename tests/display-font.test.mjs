@@ -48,8 +48,8 @@ const { DEFAULT_APP_SETTINGS, appSettings, normalizeSettings } =
 const { applySettingsToDocument } = await import("../src/lib/services/settings-bootstrap.ts");
 const stores = [appSettings];
 after(() => stores.forEach((store) => store.destroy()));
-const standard = { enabled: true, family: "serif", size: 18, bold: true, italic: true };
-const password = { enabled: true, family: "sans", size: 20, bold: false, italic: false };
+const standard = { enabled: true, family: "serif", customFamily: "", size: 18, bold: true, italic: true };
+const password = { enabled: true, family: "sans", customFamily: "", size: 20, bold: false, italic: false };
 const fakeRoot = () => {
   const properties = new Map();
   return {
@@ -95,6 +95,7 @@ test("legacy font defaults and normalized objects remain independent", () => {
   assert.deepEqual(DEFAULT_DISPLAY_FONT, {
     enabled: false,
     family: "default",
+    customFamily: "",
     size: 0,
     bold: false,
     italic: false,
@@ -187,7 +188,7 @@ test("document font transitions remove stale overrides and preserve base-size pr
 });
 
 test("actual saved settings reload and independent resets preserve neighboring typography", async () => {
-  const attachment = { family: "mono", size: 32, bold: true, italic: true };
+  const attachment = { family: "mono", customFamily: "", size: 32, bold: true, italic: true };
   appSettings.updateGeneral("dataEditorFont", attachment);
   appSettings.updateGeneral("standardFont", { ...standard });
   appSettings.updateGeneral("passwordFont", { ...password });
@@ -241,6 +242,30 @@ test("actual settings document bootstrap applies and clears both font preference
   assert(!root.properties.has("--font-standard"));
   assert.equal(root.style.fontWeight, "");
   assert.equal(root.properties.get("--font-size-cardTitle"), "13px");
+  stop();
+});
+
+test("actual settings persistence and document bootstrap retain three independent local names", async () => {
+  const root = fakeRoot();
+  globalThis.document = { documentElement: root, body: { style: {} } };
+  const stop = appSettings.subscribe(() => applySettingsToDocument());
+  const localStandard = { ...standard, family: "custom", customFamily: "Segoe UI" };
+  const localPassword = { ...password, family: "custom", customFamily: "Consolas" };
+  const attachment = { family: "custom", customFamily: "思源宋体", size: 32, bold: false, italic: true };
+  appSettings.updateGeneral("standardFont", localStandard);
+  appSettings.updateGeneral("passwordFont", localPassword);
+  appSettings.updateGeneral("dataEditorFont", attachment);
+  await appSettings.flush(true);
+  const fresh = await freshNative(saved);
+  assert.deepEqual(get(fresh).general.standardFont, localStandard);
+  assert.deepEqual(get(fresh).general.passwordFont, localPassword);
+  assert.deepEqual(get(fresh).general.dataEditorFont, attachment);
+  assert.equal(root.properties.get("--font-standard"), '"Segoe UI", system-ui, sans-serif');
+  assert.equal(root.properties.get("--font-password"), '"Consolas", system-ui, sans-serif');
+  appSettings.updateGeneral("standardFont", { ...DEFAULT_DISPLAY_FONT });
+  assert(!root.properties.has("--font-standard"));
+  assert.equal(root.properties.get("--font-password"), '"Consolas", system-ui, sans-serif');
+  assert.deepEqual(get(appSettings).general.dataEditorFont, attachment);
   stop();
 });
 

@@ -228,7 +228,7 @@ fn recent_capacity_real_config_save_reload_prunes_paths_names_and_preserves_reme
 
 #[test]
 fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization() {
-    let default = serde_json::json!({"enabled":false,"family":"default","size":0,"bold":false,"italic":false});
+    let default = serde_json::json!({"enabled":false,"family":"default","customFamily":"","size":0,"bold":false,"italic":false});
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();
     for old in [r#"{}"#, r#"{"general":{}}"#] {
@@ -316,6 +316,7 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
     let standard = DisplayFont {
         enabled: true,
         family: "serif".into(),
+        custom_family: String::new(),
         size: 18,
         bold: true,
         italic: true,
@@ -323,6 +324,7 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
     let password = DisplayFont {
         enabled: true,
         family: "sans".into(),
+        custom_family: String::new(),
         size: 20,
         bold: false,
         italic: false,

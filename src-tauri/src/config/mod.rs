@@ -13,6 +13,8 @@ mod entry_menu_tests;
 #[cfg(test)]
 mod idle_exit_tests;
 #[cfg(test)]
+mod local_font_family_tests;
+#[cfg(test)]
 mod options_batch_43_60_tests;
 #[cfg(test)]
 mod options_batch_61_84_tests;

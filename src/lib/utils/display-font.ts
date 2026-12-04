@@ -4,6 +4,7 @@ import { dataEditorFontFamily, normalizeDataEditorFont } from "$lib/utils/data-e
 export const DEFAULT_DISPLAY_FONT: DisplayFont = {
   enabled: false,
   family: "default",
+  customFamily: "",
   size: 0,
   bold: false,
   italic: false,
@@ -31,7 +32,7 @@ export function normalizeDisplayFont(
   };
 }
 
-/** Family values are code-owned local stacks; saved values cannot load a URL. */
+/** Family values are preset stacks or a quoted local name; no font resource loads. */
 export const displayFontFamily = dataEditorFontFamily;
 
 /** Apply nonsecret presentation settings and remove every disabled override. */
@@ -50,11 +51,17 @@ export function applyDisplayFonts(
     if (value === undefined) root.style.removeProperty(key);
     else root.style.setProperty(key, value);
   };
-  set("--font-standard", standard.enabled ? displayFontFamily(standard.family) : undefined);
+  set(
+    "--font-standard",
+    standard.enabled ? displayFontFamily(standard.family, standard.customFamily) : undefined,
+  );
   root.style.fontWeight = standard.enabled ? (standard.bold ? "700" : "400") : "";
   root.style.fontStyle = standard.enabled ? (standard.italic ? "italic" : "normal") : "";
   root.dataset.passwordFont = String(password.enabled);
-  set("--font-password", password.enabled ? displayFontFamily(password.family) : undefined);
+  set(
+    "--font-password",
+    password.enabled ? displayFontFamily(password.family, password.customFamily) : undefined,
+  );
   set("--font-password-size", password.enabled ? `${password.size || size}px` : undefined);
   set("--font-password-weight", password.enabled ? (password.bold ? "700" : "400") : undefined);
   set(

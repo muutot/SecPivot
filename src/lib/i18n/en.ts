@@ -1924,6 +1924,11 @@ export const en: Record<I18nKey, string> = {
     "Use an independent local font for password fields, revealed password cells and password masks. Zero follows the UI base size; code and attachment fonts remain independent.",
   "settings.useCustomFont": "Use custom font",
   "settings.fontFamilyDefault": "Application default",
+  "settings.fontFamilyCustom": "Local font name",
+  "settings.fontFamilyName": "Local font name",
+  "settings.fontFamilyLocalHint":
+    "Enter a font family installed on this device. Missing fonts use the system fallback.",
+  "settings.fontFamilyInvalid": "Enter a font name of 1–128 characters without control characters.",
   "settings.fontSample": "Font sample",
   "settings.previewFont": "Text attachment font",
   "settings.previewFontDesc":

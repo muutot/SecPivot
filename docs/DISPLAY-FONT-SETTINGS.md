@@ -2,14 +2,16 @@
 
 The Appearance Layout page adds independent standard and password font settings.
 They map the purpose of KeePass UI.StandardFont/UI.PasswordFont, including the
-default-disabled override. They are a compact local-font implementation, not
-complete AceFont serialization or an installed-font picker.
+default-disabled override. They are a compact local-font implementation. The
+later named-family extension is documented in `LOCAL-FONT-FAMILY-SETTINGS.md`;
+complete AceFont serialization and installed-font enumeration remain separate.
 
 ## Saved settings and application
 
 `general.standardFont` and `general.passwordFont` each contain enabled, family,
-size, bold and italic. TS/Rust defaults are false/default/0/false/false. Families
-are code-owned default/mono/sans/serif stacks, with no network font or arbitrary
+customFamily, size, bold and italic. TS/Rust defaults are
+false/default/empty/0/false/false. Families use default/mono/sans/serif stacks or
+one bounded quoted local name in custom mode, with no network font or arbitrary
 stored CSS. Zero follows the UI base size; explicit sizes are8–20pixels. TS
 normalization accepts strict booleans and valid compact integer sizes, retaining
 the normalized caller fallback. Native container defaults load old configs;
@@ -66,8 +68,10 @@ Existing settings/secret-lifetime regressions and the27-stage composite gate are
 See `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md` for source hashes, original
 failures and the uncovered continuation; this was not a green single full run.
 
+The source-bound94–96 evidence above covers the original four-preset revision;
+the later named-family extension requires its own combined acceptance.
 Native font installation/glyph availability, real Windows/WebView/mobile,
-arbitrary family names, point/unit/underline/strikeout/DPI and full AceFont client
+point/unit/underline/strikeout/DPI and full AceFont client
 serialization remain outside this implementation. No broad TODO is checked from
 the presence of these settings. The main thread developed and integrated;
 all product checks were run by the designated verifier.

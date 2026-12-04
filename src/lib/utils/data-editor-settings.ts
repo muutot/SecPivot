@@ -1,7 +1,9 @@
 import type { DataEditorFont } from "$lib/types/settings";
+import { localFontFamilyCss, normalizeLocalFontFamily } from "$lib/utils/local-font-family";
 
 export const DEFAULT_DATA_EDITOR_FONT: DataEditorFont = {
   family: "default",
+  customFamily: "",
   size: 0,
   bold: false,
   italic: false,
@@ -17,11 +19,25 @@ export function normalizeDataEditorFont(
       : {};
   const family = value.family;
   const size = value.size;
+  const defaultFamily =
+    fallback.family === "default" ||
+    fallback.family === "mono" ||
+    fallback.family === "sans" ||
+    fallback.family === "serif" ||
+    fallback.family === "custom"
+      ? fallback.family
+      : "default";
+  const defaultName = normalizeLocalFontFamily(fallback.customFamily) ?? "";
   return {
     family:
-      family === "default" || family === "mono" || family === "sans" || family === "serif"
+      family === "default" ||
+      family === "mono" ||
+      family === "sans" ||
+      family === "serif" ||
+      family === "custom"
         ? family
-        : fallback.family,
+        : defaultFamily,
+    customFamily: normalizeLocalFontFamily(value.customFamily) ?? defaultName,
     size:
       typeof size === "number" &&
       Number.isInteger(size) &&
@@ -33,8 +49,11 @@ export function normalizeDataEditorFont(
   };
 }
 
-/** Only code-owned CSS values reach the preview; no stored arbitrary CSS/font URL. */
-export function dataEditorFontFamily(family: DataEditorFont["family"]): string | undefined {
+/** Preset stacks or one quoted local name; saved input cannot load a font URL. */
+export function dataEditorFontFamily(
+  family: DataEditorFont["family"],
+  customFamily = "",
+): string | undefined {
   switch (family) {
     case "mono":
       return "var(--font-mono)";
@@ -42,6 +61,8 @@ export function dataEditorFontFamily(family: DataEditorFont["family"]): string |
       return "system-ui, sans-serif";
     case "serif":
       return 'Georgia, "Times New Roman", serif';
+    case "custom":
+      return localFontFamilyCss(customFamily);
     default:
       return undefined;
   }
