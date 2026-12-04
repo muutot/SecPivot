@@ -20,6 +20,7 @@
 
   let s = $state($appSettings);
   let exitClipboardSupported = $state(false);
+  let clipboardPrivacySupported = $state(false);
   let globalIdleSupported = $state(false);
   let charPickerSupported = $state(false);
   $effect(() => {
@@ -85,6 +86,19 @@
       void invoke<boolean>("clipboard_exit_clear_supported")
         .then((supported) => {
           if (!disposed) exitClipboardSupported = supported;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  });
+  $effect(() => {
+    let disposed = false;
+    if (isTauriRuntime() && !isMobile()) {
+      void invoke<boolean>("clipboard_privacy_supported")
+        .then((supported) => {
+          if (!disposed) clipboardPrivacySupported = supported === true;
         })
         .catch(() => {});
     }
@@ -247,6 +261,24 @@
       description={t(lang, "security.clearOnLockDesc")}
       checked={security.clearOnLock}
       onchange={(checked) => change("clearOnLock", checked)}
+    />
+
+    <SettingToggleCard
+      icon="copy"
+      label={t(lang, "security.clipboardNoPersist")}
+      description={t(lang, "security.clipboardNoPersistDesc")}
+      checked={security.clipboardNoPersist}
+      disabled={!clipboardPrivacySupported}
+      onchange={(checked) => change("clipboardNoPersist", checked)}
+    />
+
+    <SettingToggleCard
+      icon="eye-off"
+      label={t(lang, "security.useClipboardViewerIgnoreFormat")}
+      description={t(lang, "security.useClipboardViewerIgnoreFormatDesc")}
+      checked={security.useClipboardViewerIgnoreFormat}
+      disabled={!clipboardPrivacySupported}
+      onchange={(checked) => change("useClipboardViewerIgnoreFormat", checked)}
     />
 
     {#if !isMobile()}
