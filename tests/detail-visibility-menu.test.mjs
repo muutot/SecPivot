@@ -44,15 +44,15 @@ const topIds = [
 ];
 const viewIds = [
   "change-language",
+  "toggle-toolbar",
+  "toggle-detail",
+  "detail-position",
   "toggle-always-on-top",
   "configure-columns",
   "entry-sorting",
-  "detail-position",
-  "toggle-detail",
-  "toggle-toolbar",
-  "toggle-hide-passwords",
-  "toggle-subgroup-entries",
   "list-grouping",
+  "toggle-subgroup-entries",
+  "toggle-hide-passwords",
   "toggle-database-order",
 ];
 const menu = (extra = {}) =>
