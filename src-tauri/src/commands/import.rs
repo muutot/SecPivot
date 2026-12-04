@@ -67,13 +67,13 @@ fn complete(
 /// it again on completion. A tab switch never redirects import to the new tab.
 #[tauri::command]
 pub(crate) async fn import_1pux_file(
+    progress: ImportProgress,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: String,
     path: String,
     file_name: Option<String>,
     target_group_uuid: Option<String>,
-    progress: Option<tauri::ipc::Channel<NativeImportPhase>>,
 ) -> Result<OnePuxImportResult, String> {
     import_for_session_with_progress(
         vaults.inner(),
@@ -82,7 +82,7 @@ pub(crate) async fn import_1pux_file(
         path,
         file_name,
         target_group_uuid,
-        ImportProgress::new(progress),
+        progress,
     )
     .await
 }

@@ -113,6 +113,7 @@ async fn import_for_session_with_progress(
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn import_bitwarden_file(
+    progress: ImportProgress,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: String,
@@ -120,7 +121,6 @@ pub(crate) async fn import_bitwarden_file(
     file_name: Option<String>,
     target_group_uuid: Option<String>,
     uri_settings: BitwardenUriSettings,
-    progress: Option<tauri::ipc::Channel<NativeImportPhase>>,
 ) -> Result<BitwardenImportResult, String> {
     import_for_session_with_progress(
         vaults.inner(),
@@ -130,7 +130,7 @@ pub(crate) async fn import_bitwarden_file(
         file_name,
         target_group_uuid,
         uri_settings,
-        ImportProgress::new(progress),
+        progress,
     )
     .await
 }

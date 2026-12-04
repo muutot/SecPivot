@@ -737,3 +737,10 @@ The newer report effect is distinct; all14 original groups/59 assertion lines
 and the original unique-effect gate remain. Sole verifier preserves first
 2!==1 RED and runs only this affected fixture. See
 docs/ENTRY-BATCH-274-286-EXPIRY-EFFECT-SELECTOR-REPAIR.md; no production/TODO change.
+
+Import-progress argument repair integrates source01745711 by cherry-pick -x.
+Only repository-owned CommandArg glue and three first-parameter forwards change;
+all phase/worker/transaction/test-default bodies retain bytes. Locked primary
+API and macro argument-order review is static, not product acceptance. Sole
+verifier owns later omitted/null/valid/invalid/cleanup/generated-wrapper
+checks outside frozen287–307. See docs/NATIVE-IMPORT-PROGRESS-ARGUMENT.md.

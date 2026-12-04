@@ -8,8 +8,10 @@ is checked from this implementation.
 ## Execution and transport
 
 `import_bitwarden_file`, `import_keepass_xml_file` and `import_1pux_file`
-accept optional `progress: Channel<NativeImportPhase>`. Existing callers may
-omit it. `commands/import_progress.rs` permits only three serialized strings:
+accept the optional IPC `progress` channel ID. Repository-owned
+`ImportProgress: CommandArg` maps omitted/null values to no observer and valid
+IDs to `Channel<NativeImportPhase>` on the invoking WebView; see
+`docs/NATIVE-IMPORT-PROGRESS-ARGUMENT.md`. Existing callers may omit it. `commands/import_progress.rs` permits only three serialized strings:
 
 - `reading`: after extension/provider-name validation, immediately before the
   bounded native file read.

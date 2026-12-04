@@ -97,13 +97,13 @@ async fn import_for_session_with_progress(
 
 #[tauri::command]
 pub(crate) async fn import_keepass_xml_file(
+    progress: ImportProgress,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
     session_id: String,
     path: String,
     file_name: Option<String>,
     target_group_uuid: Option<String>,
-    progress: Option<tauri::ipc::Channel<NativeImportPhase>>,
 ) -> Result<KeePassXmlImportResult, String> {
     import_for_session_with_progress(
         vaults.inner(),
@@ -112,7 +112,7 @@ pub(crate) async fn import_keepass_xml_file(
         path,
         file_name,
         target_group_uuid,
-        ImportProgress::new(progress),
+        progress,
     )
     .await
 }

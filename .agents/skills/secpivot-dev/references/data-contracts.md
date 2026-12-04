@@ -3742,3 +3742,11 @@ retaining serde casing and fixed request/caller ownership. The original18 groups
 remain unchanged; seven additional report groups use observed synthetic domain
 seams. Counts are source preparation until sole-verifier execution. See
 docs/NATIVE-ADVANCED-SEARCH-COMMAND-FIXTURE-REPAIR.md for source-bound limits.
+
+Native file import progress uses repository-owned ImportProgress:CommandArg
+for locked Tauri2.11.5. Its optional JavaScriptChannelId accepts missing/null
+and binds valid IDs to the invoking WebView; invalid input returns fixed
+IMPORT_PROGRESS_INVALID without reflection. It is the first native argument
+to own cleanup when later decoding refuses. Option<Channel<T>> is not a
+deserializable argument in this lock. See docs/NATIVE-IMPORT-PROGRESS-ARGUMENT.md;
+actual generated-argument acceptance remains sole-verifier next308+ batch.
