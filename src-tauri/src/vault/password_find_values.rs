@@ -160,6 +160,14 @@ impl<'path> PasswordFindValues<'path> {
         if token == "UUID" {
             return Ok(Some(Zeroizing::new(entry.id().uuid().simple().to_string().to_ascii_uppercase())));
         }
+        // Password-report contexts have no URL override's parent string. The
+        // official report constructor leaves Base null, so known BASE values
+        // are empty; they must not silently borrow the entry's URL/password.
+        if token == "BASE" || token.strip_prefix("BASE:").is_some_and(|part| {
+            ["RMVSCM", "SCM", "HOST", "PORT", "PATH", "QUERY", "USERINFO", "USERNAME", "PASSWORD"].contains(&part)
+        }) {
+            return Ok(Some(Zeroizing::new(String::new())));
+        }
         if let Some(raw) = database_component(self.database_path, token) {
             budget.step(raw.len())?;
             if raw.len() > MAX_VALUE { return Err("QUICK_FIND_LIMIT".into()); }

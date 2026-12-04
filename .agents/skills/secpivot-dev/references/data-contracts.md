@@ -3708,3 +3708,5 @@ Password-find-passive302 removes balanced {C:...} comments in report-only compil
 Password-find-passive304 expands report-only T-CONV with original-source delimiter ownership, recursive supplied parameters, raw/unknown identity and fewer-than-two removal. Shared pure case/Base64/hex/URI converter adds no command/result/schema/UI change. Malformed delimiter syntax and invalid Unicode decode refuse whole report; full official stage-order/culture differences stay explicit.
 
 Password-find-passive305 recursively compiles original-source replacement parameters, supports omitted replacement and extra-parameter compilation, and refuses complete reports on malformed/unsupported/resource failure. Pure replacement shares existing .NET group-number translation and bounded syntax; native result/schema/settings remain unchanged.
+
+Password-find-passive308 adds known BASE/BASE:* empty report values without copying the entry URL/password or adding DTO/context settings. Report constructors have no override parent string; native exact nesting/ordinary Deref evidence is queued after frozen287–307.

@@ -186,3 +186,20 @@ transform stage ordering, BASE/selected-group/plugin/clipboard/PasswordEnc and
 quality-score equivalence remain open. Sole-verifier287+ owns synthetic replacement/
 numbering/nesting/refusal/aggregate/cancel and unchanged Auto-Type/Deref vectors.
 Root reviewed source/Git only; no TODO is closed.
+
+## Parent-string BASE context (development308; outside frozen287–307)
+
+Known `{BASE}` and its nine URL component tokens now expand to empty in password
+reports. The inspected official duplicate/quality methods construct SprContext
+with entry/database/NonActive flags only; the constructor leaves its parent
+string Base null. BASE therefore refers to an absent URL-override parent string,
+not the entry URL, password, database path or selected group. Unsupported BASE
+components remain literal. Ordinary Deref continues to opt out.
+
+This adds no secret read, context DTO, setting, navigation, provider lookup or
+mutation. Empty outputs are zeroizing and pass existing recursive/shared budget
+checks. Exact BASE/empty component, field/REF/environment/transform nesting and
+ordinary Deref regression evidence will join the next sole-verifier batch; the
+already frozen287–307 product inputs remain unchanged. Complete overrides/selected
+group/plugin/clipboard/PasswordEnc/NonActive and quality estimator alignment stay
+open. Root reviewed source only and no TODO is checked.
