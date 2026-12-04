@@ -41,8 +41,13 @@ globalThis.__TAURI_INTERNALS__ = {
     throw Error("Unexpected synthetic command " + command);
   },
 };
-const { DEFAULT_DISPLAY_FONT, normalizeDisplayFont, displayFontFamily, displayFontTextDecoration, applyDisplayFonts } =
-  await import("../src/lib/utils/display-font.ts");
+const {
+  DEFAULT_DISPLAY_FONT,
+  normalizeDisplayFont,
+  displayFontFamily,
+  displayFontTextDecoration,
+  applyDisplayFonts,
+} = await import("../src/lib/utils/display-font.ts");
 const { DEFAULT_APP_SETTINGS, appSettings, normalizeSettings } =
   await import("../src/lib/services/settings.ts");
 const { applySettingsToDocument } = await import("../src/lib/services/settings-bootstrap.ts");
@@ -211,7 +216,16 @@ test("document font transitions remove stale overrides and preserve base-size pr
 });
 
 test("actual saved settings reload and independent resets preserve neighboring typography", async () => {
-  const attachment = { family: "mono", customFamily: "", size: 32, sizeUnit: "px", bold: true, italic: true, underline: false, strikeout: false };
+  const attachment = {
+    family: "mono",
+    customFamily: "",
+    size: 32,
+    sizeUnit: "px",
+    bold: true,
+    italic: true,
+    underline: false,
+    strikeout: false,
+  };
   appSettings.updateGeneral("dataEditorFont", attachment);
   appSettings.updateGeneral("standardFont", { ...standard });
   appSettings.updateGeneral("passwordFont", { ...password });
@@ -280,7 +294,9 @@ test("actual settings persistence and document bootstrap retain three independen
     size: 32,
     sizeUnit: "px",
     bold: false,
-    italic: true, underline: false, strikeout: false,
+    italic: true,
+    underline: false,
+    strikeout: false,
   };
   appSettings.updateGeneral("standardFont", localStandard);
   appSettings.updateGeneral("passwordFont", localPassword);
@@ -300,13 +316,27 @@ test("actual settings persistence and document bootstrap retain three independen
 });
 
 test("fractional point fonts survive actual persistence and document bootstrap with independent resets", async () => {
-  appSettings.updateGeneral("fontSizes", { base: 16, secondary: 10, cardTitle: 13, cardPreview: 11 });
+  appSettings.updateGeneral("fontSizes", {
+    base: 16,
+    secondary: 10,
+    cardTitle: 13,
+    cardPreview: 11,
+  });
   const root = fakeRoot();
   globalThis.document = { documentElement: root, body: { style: {} } };
   const stop = appSettings.subscribe(() => applySettingsToDocument());
   const pointStandard = { ...standard, size: 8.25, sizeUnit: "pt" };
   const pointPassword = { ...password, size: 8.123456789, sizeUnit: "pt" };
-  const pointAttachment = { family: "serif", customFamily: "", size: 24, sizeUnit: "pt", bold: false, italic: true, underline: false, strikeout: false };
+  const pointAttachment = {
+    family: "serif",
+    customFamily: "",
+    size: 24,
+    sizeUnit: "pt",
+    bold: false,
+    italic: true,
+    underline: false,
+    strikeout: false,
+  };
   appSettings.updateGeneral("standardFont", pointStandard);
   appSettings.updateGeneral("passwordFont", pointPassword);
   appSettings.updateGeneral("dataEditorFont", pointAttachment);
@@ -339,7 +369,14 @@ test("fractional point fonts survive actual persistence and document bootstrap w
 
 test("attachment decorations persist every combination and reset independently through the actual settings store", async () => {
   const before = structuredClone(get(appSettings).general);
-  const font = { ...before.dataEditorFont, family: "serif", size: 8.3, sizeUnit: "pt", bold: true, italic: true };
+  const font = {
+    ...before.dataEditorFont,
+    family: "serif",
+    size: 8.3,
+    sizeUnit: "pt",
+    bold: true,
+    italic: true,
+  };
   for (const underline of [false, true]) {
     for (const strikeout of [false, true]) {
       const next = { ...font, underline, strikeout };
@@ -363,19 +400,31 @@ test("display decorations retain strict legacy defaults and normalized independe
   for (const underline of [false, true]) {
     for (const strikeout of [false, true]) {
       const fallback = { ...standard, underline, strikeout };
-      const decoration = underline ? (strikeout ? "underline line-through" : "underline") : (strikeout ? "line-through" : "none");
+      const decoration = underline
+        ? strikeout
+          ? "underline line-through"
+          : "underline"
+        : strikeout
+          ? "line-through"
+          : "none";
       assert.equal(displayFontTextDecoration(fallback), decoration);
       assert.deepEqual(normalizeDisplayFont({}, fallback), fallback);
       for (const key of ["underline", "strikeout"]) {
         for (const value of [undefined, null, 0, 1, "true", "false", "underline", [], {}]) {
           assert.deepEqual(normalizeDisplayFont({ [key]: value }, fallback), fallback);
         }
-        assert.equal(normalizeDisplayFont({ [key]: !fallback[key] }, fallback)[key], !fallback[key]);
+        assert.equal(
+          normalizeDisplayFont({ [key]: !fallback[key] }, fallback)[key],
+          !fallback[key],
+        );
       }
       assert.notStrictEqual(normalizeDisplayFont(fallback), fallback);
     }
   }
-  assert.deepEqual(normalizeDisplayFont(null, { ...DEFAULT_DISPLAY_FONT, underline: "true", strikeout: 1 }), DEFAULT_DISPLAY_FONT);
+  assert.deepEqual(
+    normalizeDisplayFont(null, { ...DEFAULT_DISPLAY_FONT, underline: "true", strikeout: 1 }),
+    DEFAULT_DISPLAY_FONT,
+  );
 });
 
 test("display decoration projection applies independent lines follows disabled password override and retires all tokens", () => {
@@ -387,12 +436,22 @@ test("display decoration projection applies independent lines follows disabled p
       const decoration = displayFontTextDecoration(ui);
       for (const passwordUnderline of [false, true]) {
         for (const passwordStrikeout of [false, true]) {
-          const secret = { ...password, underline: passwordUnderline, strikeout: passwordStrikeout };
+          const secret = {
+            ...password,
+            underline: passwordUnderline,
+            strikeout: passwordStrikeout,
+          };
           assert.equal(applyDisplayFonts(root, ui, secret, 14), 18);
           assert.equal(root.dataset.standardFontDecorated, String(underline || strikeout));
           assert.equal(root.properties.get("--font-standard-decoration"), decoration);
-          assert.equal(root.properties.get("--font-standard-link-decoration"), strikeout ? "underline line-through" : "underline");
-          assert.equal(root.properties.get("--font-password-decoration"), displayFontTextDecoration(secret));
+          assert.equal(
+            root.properties.get("--font-standard-link-decoration"),
+            strikeout ? "underline line-through" : "underline",
+          );
+          assert.equal(
+            root.properties.get("--font-password-decoration"),
+            displayFontTextDecoration(secret),
+          );
           applyDisplayFonts(root, ui, { ...secret, enabled: false }, 14);
           assert.equal(root.dataset.passwordFont, "false");
           assert(!root.properties.has("--font-password-decoration"));
@@ -401,13 +460,20 @@ test("display decoration projection applies independent lines follows disabled p
           assert.equal(root.dataset.standardFontDecorated, "false");
           assert(!root.properties.has("--font-standard-decoration"));
           assert(!root.properties.has("--font-standard-link-decoration"));
-          assert.equal(root.properties.get("--font-password-decoration"), displayFontTextDecoration(secret));
+          assert.equal(
+            root.properties.get("--font-password-decoration"),
+            displayFontTextDecoration(secret),
+          );
         }
       }
     }
   }
   applyDisplayFonts(root, DEFAULT_DISPLAY_FONT, DEFAULT_DISPLAY_FONT, 14);
-  for (const key of ["--font-standard-decoration", "--font-standard-link-decoration", "--font-password-decoration"])
+  for (const key of [
+    "--font-standard-decoration",
+    "--font-standard-link-decoration",
+    "--font-password-decoration",
+  ])
     assert(!root.properties.has(key), key);
   assert.equal(root.dataset.standardFontDecorated, "false");
   assert.equal(root.dataset.passwordFont, "false");
@@ -424,15 +490,26 @@ test("all display style pairs survive actual settings persistence bootstrap and 
       for (const passwordUnderline of [false, true]) {
         for (const passwordStrikeout of [false, true]) {
           const ui = { ...standard, size: 8.25, sizeUnit: "pt", underline, strikeout };
-          const secret = { ...password, size: 0, underline: passwordUnderline, strikeout: passwordStrikeout };
+          const secret = {
+            ...password,
+            size: 0,
+            underline: passwordUnderline,
+            strikeout: passwordStrikeout,
+          };
           appSettings.updateGeneral("standardFont", ui);
           appSettings.updateGeneral("passwordFont", secret);
           await appSettings.flush(true);
           const fresh = await freshNative(saved);
           assert.deepEqual(get(fresh).general.standardFont, ui);
           assert.deepEqual(get(fresh).general.passwordFont, secret);
-          assert.equal(root.properties.get("--font-standard-decoration"), displayFontTextDecoration(ui));
-          assert.equal(root.properties.get("--font-password-decoration"), displayFontTextDecoration(secret));
+          assert.equal(
+            root.properties.get("--font-standard-decoration"),
+            displayFontTextDecoration(ui),
+          );
+          assert.equal(
+            root.properties.get("--font-password-decoration"),
+            displayFontTextDecoration(secret),
+          );
           assert.equal(root.properties.get("--font-password-size"), "11px");
           for (const key of ["dataEditorFont", "dataEditorWordWrap", "fontSizes"])
             assert.deepEqual(get(fresh).general[key], before[key]);
@@ -483,7 +560,10 @@ test("actual cross-window storage updates retain font fallbacks without object a
     callback({
       key: storageKey,
       newValue: JSON.stringify({
-        general: { standardFont: { size: "20", enabled: "false", underline: "false", strikeout: null }, passwordFont: null },
+        general: {
+          standardFont: { size: "20", enabled: "false", underline: "false", strikeout: null },
+          passwordFont: null,
+        },
       }),
     });
   assert.deepEqual(get(appSettings).general.standardFont, next.general.standardFont);

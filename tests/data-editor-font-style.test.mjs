@@ -8,7 +8,14 @@ const { DEFAULT_DISPLAY_FONT, normalizeDisplayFont } =
   await import("../src/lib/utils/display-font.ts");
 
 test("attachment decorations have independent strict defaults and independently normalized display flags", () => {
-  const legacy = { family: "custom", customFamily: "Segoe UI", size: 8.25, sizeUnit: "pt", bold: true, italic: true };
+  const legacy = {
+    family: "custom",
+    customFamily: "Segoe UI",
+    size: 8.25,
+    sizeUnit: "pt",
+    bold: true,
+    italic: true,
+  };
   const plain = { ...legacy, underline: false, strikeout: false };
   assert.deepEqual(normalizeDataEditorFont(legacy), plain);
   assert.equal(DEFAULT_DATA_EDITOR_FONT.underline, false);
@@ -25,10 +32,23 @@ test("attachment decorations have independent strict defaults and independently 
       const display = normalizeDisplayFont(fallback);
       assert.deepEqual(display, { ...legacy, enabled: false, underline, strikeout });
       assert.notStrictEqual(display, fallback);
-      assert.deepEqual(normalizeDisplayFont({}, { ...DEFAULT_DISPLAY_FONT, underline: !underline, strikeout: !strikeout }), { ...DEFAULT_DISPLAY_FONT, underline: !underline, strikeout: !strikeout });
+      assert.deepEqual(
+        normalizeDisplayFont(
+          {},
+          { ...DEFAULT_DISPLAY_FONT, underline: !underline, strikeout: !strikeout },
+        ),
+        { ...DEFAULT_DISPLAY_FONT, underline: !underline, strikeout: !strikeout },
+      );
       assert.notStrictEqual(normalizeDataEditorFont({}, fallback), fallback);
     }
   }
-  assert.deepEqual(normalizeDataEditorFont(null, { ...DEFAULT_DATA_EDITOR_FONT, underline: "true", strikeout: 1 }), DEFAULT_DATA_EDITOR_FONT);
-  assert.deepEqual(normalizeDisplayFont({ underline: true, strikeout: true }), { ...DEFAULT_DISPLAY_FONT, underline: true, strikeout: true });
+  assert.deepEqual(
+    normalizeDataEditorFont(null, { ...DEFAULT_DATA_EDITOR_FONT, underline: "true", strikeout: 1 }),
+    DEFAULT_DATA_EDITOR_FONT,
+  );
+  assert.deepEqual(normalizeDisplayFont({ underline: true, strikeout: true }), {
+    ...DEFAULT_DISPLAY_FONT,
+    underline: true,
+    strikeout: true,
+  });
 });

@@ -87,10 +87,16 @@ test("pixel controls retain every original bounded option and reject nonpixel va
   for (const maxPixels of [20, 32]) {
     const f = fixture(ctx, { size: 0, sizeUnit: "px", maxPixels });
     const values = [0, ...Array.from({ length: maxPixels - 7 }, (_, index) => index + 8)];
-    assert.deepEqual(f.api.read().pixelOptions.map((option) => option.value), values);
+    assert.deepEqual(
+      f.api.read().pixelOptions.map((option) => option.value),
+      values,
+    );
     assert.equal(f.api.read().pixelOptions[0].label, t("en", "settings.previewFontDefault"));
     for (const value of values) f.api.pixels(value);
-    assert.deepEqual(f.writes, values.map((value) => [value, "px"]));
+    assert.deepEqual(
+      f.writes,
+      values.map((value) => [value, "px"]),
+    );
     for (const value of [7, maxPixels + 1, 8.25, NaN, Infinity, "8"]) f.api.pixels(value);
     assert.equal(f.writes.length, values.length);
   }
@@ -118,7 +124,12 @@ test("unit selection converts the saved value once and discards unapplied point 
 });
 
 test("point drafts save only on Apply and accept arbitrary valid decimals and zero", (ctx) => {
-  for (const [text, value, maxPixels] of [["8.3", 8.3, 20], ["8.25", 8.25, 20], ["0.0", 0, 20], ["24.000", 24, 32]]) {
+  for (const [text, value, maxPixels] of [
+    ["8.3", 8.3, 20],
+    ["8.25", 8.25, 20],
+    ["0.0", 0, 20],
+    ["24.000", 24, 32],
+  ]) {
     const f = fixture(ctx, { size: 0, sizeUnit: "pt", maxPixels });
     f.api.input(input("6"));
     f.api.input(input(text));
@@ -139,7 +150,19 @@ test("invalid point drafts never publish and can recover at both font caps", (ct
   for (const maxPixels of [20, 32]) {
     const f = fixture(ctx, { size: 0, sizeUnit: "pt", maxPixels });
     assert.equal(f.api.read().invalid, false);
-    const invalid = ["", " ", "5.99", String(maxPixels * 0.75 + 0.001), "6e0", "0x8", "+8", "-0", "8\u0000", "8\n", "6." + "0".repeat(31)];
+    const invalid = [
+      "",
+      " ",
+      "5.99",
+      String(maxPixels * 0.75 + 0.001),
+      "6e0",
+      "0x8",
+      "+8",
+      "-0",
+      "8\u0000",
+      "8\n",
+      "6." + "0".repeat(31),
+    ];
     for (const text of invalid) {
       f.api.input(input(text));
       client.flush();

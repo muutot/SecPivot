@@ -63,9 +63,10 @@ export function applyDisplayFonts(
   password = normalizeDisplayFont(password);
   const fallbackSize =
     Number.isInteger(baseSize) && baseSize >= 11 && baseSize <= 20 ? baseSize : 14;
-  const size = standard.enabled && standard.size > 0
-    ? fontSizeInPixels(standard.size, standard.sizeUnit)
-    : fallbackSize;
+  const size =
+    standard.enabled && standard.size > 0
+      ? fontSizeInPixels(standard.size, standard.sizeUnit)
+      : fallbackSize;
   const set = (key: string, value: string | undefined): void => {
     if (value === undefined) root.style.removeProperty(key);
     else root.style.setProperty(key, value);
@@ -90,7 +91,7 @@ export function applyDisplayFonts(
   );
   set(
     "--font-password-size",
-    password.enabled ? fontSizeCss(password.size, password.sizeUnit) ?? `${size}px` : undefined,
+    password.enabled ? (fontSizeCss(password.size, password.sizeUnit) ?? `${size}px`) : undefined,
   );
   set("--font-password-weight", password.enabled ? (password.bold ? "700" : "400") : undefined);
   set(

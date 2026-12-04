@@ -128,7 +128,7 @@
     step={0.25}
     maxlength={32}
     autocomplete="off"
-    invalid={invalid}
+    {invalid}
     ariaLabel={ariaLabel ?? label}
     oninput={inputPoints}
   />

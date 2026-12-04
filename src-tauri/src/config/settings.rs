@@ -29,11 +29,13 @@ fn normalize_font_size(size: &mut f64, unit: &mut String, max_pixels: f64) {
     if !matches!(unit.as_str(), "px" | "pt") {
         *unit = "px".into();
     }
-    let valid = size.is_finite() && (*size == 0.0 || if unit.as_str() == "pt" {
-        *size >= 6.0 && *size <= max_pixels * 0.75
-    } else {
-        size.fract() == 0.0 && *size >= 8.0 && *size <= max_pixels
-    });
+    let valid = size.is_finite()
+        && (*size == 0.0
+            || if unit.as_str() == "pt" {
+                *size >= 6.0 && *size <= max_pixels * 0.75
+            } else {
+                size.fract() == 0.0 && *size >= 8.0 && *size <= max_pixels
+            });
     if !valid {
         *size = 0.0;
     }

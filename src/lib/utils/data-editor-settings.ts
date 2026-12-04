@@ -13,7 +13,10 @@ export const DEFAULT_DATA_EDITOR_FONT: DataEditorFont = {
   strikeout: false,
 };
 
-type FontPresentation = Pick<DataEditorFont, "family" | "customFamily" | "size" | "sizeUnit" | "bold" | "italic">;
+type FontPresentation = Pick<
+  DataEditorFont,
+  "family" | "customFamily" | "size" | "sizeUnit" | "bold" | "italic"
+>;
 
 /** Common family/size/weight fields; each font normalizes its own decoration flags. */
 export function normalizeFontPresentation(
@@ -60,9 +63,10 @@ export function normalizeDataEditorFont(
   source: unknown,
   fallback: DataEditorFont = DEFAULT_DATA_EDITOR_FONT,
 ): DataEditorFont {
-  const value = source && typeof source === "object" && !Array.isArray(source)
-    ? source as Partial<DataEditorFont>
-    : {};
+  const value =
+    source && typeof source === "object" && !Array.isArray(source)
+      ? (source as Partial<DataEditorFont>)
+      : {};
   return {
     ...normalizeFontPresentation(source, fallback),
     underline: typeof value.underline === "boolean" ? value.underline : fallback.underline === true,
@@ -71,7 +75,9 @@ export function normalizeDataEditorFont(
 }
 
 /** Only code-owned style keywords reach the text preview. */
-export function dataEditorTextDecoration(font: Pick<DataEditorFont, "underline" | "strikeout">): string {
+export function dataEditorTextDecoration(
+  font: Pick<DataEditorFont, "underline" | "strikeout">,
+): string {
   if (font.underline === true && font.strikeout === true) return "underline line-through";
   if (font.underline === true) return "underline";
   return font.strikeout === true ? "line-through" : "none";

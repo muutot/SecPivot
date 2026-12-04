@@ -1,6 +1,9 @@
 import type { FontSizeUnit } from "$lib/types/settings";
 
-export function normalizeFontSizeUnit(source: unknown, fallback: FontSizeUnit = "px"): FontSizeUnit {
+export function normalizeFontSizeUnit(
+  source: unknown,
+  fallback: FontSizeUnit = "px",
+): FontSizeUnit {
   return source === "px" || source === "pt" ? source : fallback === "pt" ? "pt" : "px";
 }
 
