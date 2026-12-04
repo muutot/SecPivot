@@ -410,12 +410,22 @@
 </div>
 
 <style>
+  .toggle-card {
+    flex-wrap: wrap;
+  }
+
+  .setting-heading {
+    flex: 1 1 180px;
+  }
+
   .shortcut-bindings {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .binding-chip {
@@ -423,7 +433,9 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 30px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 30px;
     padding: 0 10px;
     border: 1px solid var(--border-color);
     border-radius: var(--settings-control-radius, 6px);
@@ -432,6 +444,8 @@
   }
 
   .binding-chip kbd {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font:
       11px "Cascadia Code",
       Consolas,
@@ -495,6 +509,7 @@
     justify-content: center;
     width: 30px;
     height: 30px;
+    flex: 0 0 30px;
     padding: 0;
     border: 1px dashed var(--border-color);
     border-radius: var(--settings-control-radius, 6px);

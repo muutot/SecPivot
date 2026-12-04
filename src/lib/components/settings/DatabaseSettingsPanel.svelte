@@ -550,6 +550,7 @@
 
   .profile-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 8px 0;
@@ -557,7 +558,7 @@
   }
 
   .profile-name {
-    flex: 1;
+    flex: 1 1 120px;
     min-width: 0;
     overflow: hidden;
     color: var(--text-primary);
@@ -591,6 +592,11 @@
     background: transparent;
     font-size: var(--settings-control-size, var(--font-size-secondary, 11px));
     cursor: pointer;
+  }
+
+  .profile-row > .profile-action,
+  .profile-actions > .profile-action {
+    flex: 0 0 auto;
   }
 
   .profile-action:hover {
@@ -665,6 +671,7 @@
 
   .profile-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
     margin-top: 4px;
