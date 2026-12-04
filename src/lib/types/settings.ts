@@ -280,6 +280,13 @@ export type EscapeAction = "none" | "lock" | "minimize" | "minimizeToTray" | "ex
 export type ListGroupingMode = "auto" | "on" | "off";
 export type DetailPanePosition = "right" | "bottom";
 
+/** Remember main-window sorting by stable column ID, independently of column order. */
+export interface EntryListSorting {
+  column: string;
+  direction: "asc" | "desc";
+  databaseOrder: boolean;
+}
+
 /** Optional compact UI/password presentation using code-owned local stacks. */
 export interface DisplayFont {
   enabled: boolean;
@@ -412,6 +419,8 @@ export interface GeneralSettings {
   mobileColumns: boolean;
   /** Entry-table column layout (visible + px width per column id). */
   entryColumns: EntryColumnState[];
+  /** Persisted ordinary list sorting; native report ordering stays separate. */
+  entryListSorting: EntryListSorting;
   /** Named advanced-search queries. */
   savedSearches: SavedSearch[];
   /** KeePass LastUsedProfile purpose; only field code and switches persist. */

@@ -35,7 +35,7 @@ function fixture(overrides = {}) {
     layout: { detailVisible: false },
     columns: { visibleCols: [column("title", "Title"), column("username", "Username"), column("password", "Password", false), column('custom:A"/中', "Project")] },
     columnLabel: (_locale, _id, fallback) => fallback,
-    appSettings: { updateGeneral() { throw new Error("Sort must not persist settings"); } },
+    appSettings: { updateGeneral() { throw new Error("Page sorting must use the shared persistence binding"); } },
     ...overrides,
   };
   Object.assign(context, {
@@ -52,7 +52,7 @@ function fixture(overrides = {}) {
   };
 }
 
-test("complete dispatcher selects a visible field and explicit direction without changing content or settings", () => {
+test("complete dispatcher selects a visible field and explicit direction without changing content or directly writing settings", () => {
   const f = fixture({ sortDir: "desc", databaseOrder: true });
   f.run(helpers.entrySortColumnAction("username"));
   assert.deepEqual(f.order(), ["username", "asc", false]);

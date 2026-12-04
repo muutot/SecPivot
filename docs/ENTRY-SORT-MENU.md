@@ -10,8 +10,9 @@ Choosing a different column, or choosing a column from database order, starts
 ascending order. Repeating the active column preserves its direction. Direction
 actions reactivate the remembered column only while it remains visible and
 sortable. Checks reflect the current active column/direction; database order
-shows neither check. No database mutation, settings write or native command is
-performed. The existing sortedEntries projection and comparator implement the
+shows neither check. No database mutation or vault command is performed. The
+shared sorting persistence binding saves display preferences through existing
+settings IPC. The sortedEntries projection and comparator implement the
 actual ordering. Report views retain their native report order and disable this
 ordinary sorting menu; their existing column-header behavior is unchanged.
 
@@ -26,8 +27,11 @@ Page reuses the toolbar's captured session-view/epoch/raw-source/root target,
 including busy/reload/close/disposal checks. It rebuilds the live metadata menu
 at dispatch and rechecks ownership after resolution. A hidden column, a report
 transition or source retirement refuses a queued action. All state changes stay
-inside the existing sortCol/sortDir/databaseOrder variables; there is no new
-persistence contract. Component markup, CSS and shared theme tokens are unchanged.
+inside the existing sortCol/sortDir/databaseOrder variables. Their shared
+useEntrySortPersistence binding loads and saves general.entryListSorting,
+including the remembered column/direction while database order is active.
+Component markup, CSS and shared theme tokens are unchanged. See
+ENTRY-LIST-SORTING-PERSISTENCE.md for defaults, strict normalization and ownership.
 
 Four helper/menu groups and four complete Page-handler groups are prepared,
 covering metadata-only reads, malformed/budget refusal, canonical action IDs,
@@ -35,6 +39,8 @@ complete enabled ancestry, locale/check matrices, repeated/explicit sorting,
 read-only/non-mutating behavior, hidden fields and interrupted-source admission.
 Root performs static source/Git review only. The sole verifier will execute the
 assembled Columns/Sorting batch with one build and actual menu/header ordering
-and keyboard/touch/theme/narrow scenes. This menu enhancement does not claim
-full KeePass ListSorting persistence or native WebView/client parity, and does
-not close a broad TODO. Earlier detail/topmost acceptance excludes these sources.
+and keyboard/touch/theme/narrow scenes, including the later sorting-persistence
+source and prepared round-trip/reactive fixtures. The stable-column persistence
+implements the ListSorting purpose with documented default/comparator differences;
+full .NET ListSorter or native WebView/client parity is not claimed. No broad TODO
+is closed. Earlier detail/topmost acceptance excludes these sources.

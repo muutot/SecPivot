@@ -1,5 +1,6 @@
 import { writable, get } from "svelte/store";
 import { normalizeListGrouping } from "$lib/utils/list-grouping";
+import { DEFAULT_ENTRY_LIST_SORTING, normalizeEntryListSorting } from "$lib/utils/entry-list-sorting";
 import { DEFAULT_SEARCH_OPTIONS, normalizeSearchOptions } from "$lib/utils/advanced-search-options";
 import { SEARCH_FIELD_SCOPES, normalizeSearchFieldSelection } from "$lib/utils/entry-search";
 import { invoke } from "@tauri-apps/api/core";
@@ -292,6 +293,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   quickFindDerefData: false,
   showEntriesOfSubGroups: false,
   entryColumns: DEFAULT_ENTRY_COLUMNS,
+  entryListSorting: { ...DEFAULT_ENTRY_LIST_SORTING },
   savedSearches: [],
   lastUsedSearchOptions: { ...DEFAULT_SEARCH_OPTIONS },
   showGroupSeparators: true,
@@ -1338,6 +1340,7 @@ export function normalizeSettings(
         ? ((g as unknown as Record<string, unknown>).copyUrlsInsteadOfOpening as boolean)
         : (fallback.general.copyUrlsInsteadOfOpening ?? false),
     entryColumns: normalizeEntryColumns(g.entryColumns, fallback.general.entryColumns),
+    entryListSorting: normalizeEntryListSorting(g.entryListSorting, fallback.general.entryListSorting),
     recentFilesMax,
     recentFiles,
     recentFileNames: normalizeRecentFileNames(g.recentFileNames, recentFiles),
@@ -1914,6 +1917,9 @@ export const appSettings: AppSettingsStore = {
           value,
           s.general.lastUsedSearchOptions,
         );
+      }
+      if (key === "entryListSorting") {
+        general.entryListSorting = normalizeEntryListSorting(value, s.general.entryListSorting);
       }
       if (key === "recentFilesMax" || key === "recentFiles" || key === "recentFileNames") {
         general.recentFilesMax = normalizeRecentFilesMax(

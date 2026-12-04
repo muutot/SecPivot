@@ -489,6 +489,42 @@ pub enum ListGroupingMode {
     Off,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EntryListSorting {
+    pub column: String,
+    pub direction: String,
+    pub database_order: bool,
+}
+
+impl Default for EntryListSorting {
+    fn default() -> Self {
+        Self { column: "title".into(), direction: "asc".into(), database_order: false }
+    }
+}
+
+fn sortable_column_id(id: &str) -> bool {
+    id.encode_utf16().count() <= 2 * 1024 * 1024 &&
+        (id.starts_with("custom:") || matches!(id, "title" | "username" | "url" | "notes" | "tags" |
+            "created" | "modified" | "lastAccessTime" | "lastPasswordModTime" | "expires" |
+            "size" | "overrideUrl" | "uuid"))
+}
+
+fn normalize_entry_list_sorting(mut value: EntryListSorting) -> EntryListSorting {
+    if !sortable_column_id(&value.column) { value.column = "title".into(); }
+    if !matches!(value.direction.as_str(), "asc" | "desc") { value.direction = "asc".into(); }
+    value
+}
+
+fn deserialize_entry_list_sorting<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<EntryListSorting, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(normalize_entry_list_sorting(EntryListSorting {
+        column: value.get("column").and_then(serde_json::Value::as_str).unwrap_or("title").into(),
+        direction: value.get("direction").and_then(serde_json::Value::as_str).unwrap_or("asc").into(),
+        database_order: value.get("databaseOrder").and_then(serde_json::Value::as_bool).unwrap_or(false),
+    }))
+}
+
 fn deserialize_tray_bool<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<bool, D::Error> {
@@ -668,6 +704,9 @@ pub struct GeneralSettings {
     /// Missing on old configs: migrate the previous separator flag once.
     #[serde(default)]
     pub list_grouping: Option<ListGroupingMode>,
+    /// Stable-column counterpart of KeePass MainWindow.ListSorting.
+    #[serde(default, deserialize_with = "deserialize_entry_list_sorting")]
+    pub entry_list_sorting: EntryListSorting,
     /// Select an entry's parent in the tree without replacing the list view.
     pub entry_sel_group_sel: bool,
     /// Font color for the subgroup separator line (hex, empty = --text-muted).
@@ -799,6 +838,7 @@ impl Default for GeneralSettings {
             show_entries_of_sub_groups: false,
             show_group_separators: true,
             list_grouping: Some(ListGroupingMode::Auto),
+            entry_list_sorting: EntryListSorting::default(),
             entry_sel_group_sel: true,
             group_separator_color: String::new(),
             alternating_row_colors: false,
@@ -2020,6 +2060,7 @@ fn normalize_generator_profiles(
 
 /// Apply the same range/default rules as the frontend normalizer.
 pub fn normalize_config(mut config: AppConfig) -> AppConfig {
+    config.general.entry_list_sorting = normalize_entry_list_sorting(config.general.entry_list_sorting);
     config.integration.auto_type_inter_key_delay =
         config.integration.auto_type_inter_key_delay.max(-1);
     let grouping =

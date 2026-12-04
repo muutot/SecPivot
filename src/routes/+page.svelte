@@ -122,6 +122,7 @@
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
   import { resolveGroupSearchAction, type GroupSearchContext } from "$lib/utils/group-search-menu";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
+  import { useEntrySortPersistence } from "$lib/composables/useEntrySortPersistence.svelte";
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
   import { prepareEntrySortMenu, resolveEntrySortMenuAction } from "$lib/utils/entry-sort-menu";
   import {
@@ -1445,6 +1446,14 @@
   let sortCol = $state<SortCol>("title");
   let sortDir = $state<"asc" | "desc">("asc");
   let databaseOrder = $state(false);
+  useEntrySortPersistence({
+    read: () => ({ column: sortCol, direction: sortDir, databaseOrder }),
+    apply: (sorting) => {
+      sortCol = sorting.column;
+      sortDir = sorting.direction;
+      databaseOrder = sorting.databaseOrder;
+    },
+  });
   let entryDatabaseOrderDisposed = false;
   onDestroy(() => {
     entryDatabaseOrderDisposed = true;

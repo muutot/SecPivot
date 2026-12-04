@@ -1,5 +1,12 @@
 # Entry database order (263–264, development)
 
+Current sorting persistence supersedes the original local-only configuration
+scope below. general.entryListSorting now remembers databaseOrder and the prior
+column/direction through one shared Page binding, including this menu and header
+cycle. Source/mode admission, filter traversal and non-mutating vault behavior
+remain. See ENTRY-LIST-SORTING-PERSISTENCE.md for the complete contract and later
+delegated verification; the original263–264 notes describe their historical bytes.
+
 The toolbar View cascade exposes Use database order. This local display mode retains the existing filter result order: group traversal plus each group's saved current-entry collection order. Search/tag/advanced/subgroup eligibility remains the current filter's responsibility. Saved order bypasses favorite-first and column-key collation; it never sorts/mutates a vault collection, fetches a value, marks dirty, saves a database or persists a new setting. Initial title/ascending sorting is unchanged. Toggling off restores the retained previous column and direction.
 
 Column clicks now follow ascending, descending, database order for the same column, matching the statically inspected pinned KeePass MainForm_Functions.cs SortPasswordList (1683 onward). A click from database order or on another column begins that column ascending. EntryTable accepts sortCol:null to display no active sorting glyph while database order is selected; all existing row/column chrome and sizing remain.

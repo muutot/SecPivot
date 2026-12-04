@@ -340,6 +340,8 @@ see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 # SecPivot 未完成项 / 待决策项
 
+排序持久化开发已接通：general.entryListSorting 的 TS/Rust 默认、逐字段严格回退、原生 load/set/reload 和单个实际 Svelte Page 绑定保存排序菜单、表头及数据库顺序。稳定字段 ID 保留隐藏/custom 列选择，报告顺序独立；沿用本端 title/asc 初始显示，官方初始 Column=-1 差异明确记录。4组 helper/9组 reactive-store-Page/5组 native 为准备数量，尚未执行；与列配置/排序菜单/详情修复在下一最新 Main 合批统一验证。Root 仅源码/Git 整合，不以此关闭 broad TODO。见 docs/ENTRY-LIST-SORTING-PERSISTENCE.md。
+
 Auto-Type transforms100–102 adds u/upper/l/lower and base64-dec/hex-dec through the existing one-pass native compiler. Unicode casing is locale-independent; strict decoders require UTF-8. Results remain terminal escaped text with shared budgets and no extra HOTP consumption. Existing password-reference metadata and replay guards stay connected. Bounded combined native/official/actual-editor-hint checks passed with18 explicit casing differences; see `docs/AUTOTYPE-TEXT-DECODERS.md`. No broad TODO is checked.
 
 Recent-database97–99 adds general.recentFilesMax (default12,0–100), atomic retained-path/name pruning and General/Welcome clear actions. Successful open/create/save-as uses saved capacity; existing remote/transient document exclusions remain. No file, credential or session is deleted. Bounded combined persistence/actual-component/theme/narrow checks passed; see `docs/RECENT-DATABASE-SETTINGS.md`. No broad TODO is checked.
