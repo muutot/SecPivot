@@ -1,3 +1,5 @@
+分组选择器自定义图标显示已开发：条目编辑器传入本次来源的现有图标目录，当前路径与子组行按自定义图标/原内置回退显示，保留13/14px紧凑尺寸及浏览/确认行为。属于其他图标界面补齐，下一批统一实际组件验证，完整条目不打勾。见 docs/GROUP-PICKER-CUSTOM-ICONS.md。
+
 Columns/Sorting bounded acceptance is sealed in docs/COLUMNS-SORTING-VIEW-BATCH-VERIFICATION.md: 1599 composed frontend groups, native1565 plus ACL2,29 canonical stages and final affected UI PASS. Root reviewed346 ledger artifacts with no size/hash drift. Original failures remain; the one24df product build excludes the later focus repair. The next detail/toolbar/language latest-Main batch builds that final composition once. Earlier development notes remain historical, and no broad TODO is checked.
 
 View 语言入口已开发：菜单首项“切换语言”提供中文 / English，复用现有 general.language 保存链并即时生效；当前值不保存，捕获完整来源与语言代次拒绝旧菜单及同步 ABA。8组前端与2组原生为准备数量，与详情显示/工具栏折叠统一验证；正式未完成条目不变。见 docs/VIEW-LANGUAGE-SELECTION.md。

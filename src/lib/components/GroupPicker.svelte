@@ -9,10 +9,12 @@
   interface Props {
     groups: VaultGroup[];
     value: string;
+    /** Database-owned image URLs from the same source as groups. */
+    customIcons?: Readonly<Record<string, string>>;
     onchange: (uuid: string) => void;
   }
 
-  let { groups, value, onchange }: Props = $props();
+  let { groups, value, onchange, customIcons = {} }: Props = $props();
 
   let open = $state(false);
   /** The group currently being browsed (the one whose children are listed). */
@@ -98,6 +100,13 @@
     }
   }
 
+  function customIconOf(group: VaultGroup): string | undefined {
+    const id = group.customIcon;
+    if (!id || !Object.hasOwn(customIcons, id)) return undefined;
+    const image = customIcons[id];
+    return typeof image === "string" && image.length > 0 ? image : undefined;
+  }
+
   function iconOf(group: VaultGroup) {
     return keepassGroupIconName(group.icon);
   }
@@ -144,8 +153,13 @@
               {crumb.name}
             </button>
           {:else}
+            {@const image = customIconOf(current)}
             <span class="crumb-label">
-              <AppIcon name={iconOf(current)} size={13} />
+              {#if image}
+                <img class="picker-icon-img" src={image} width="13" height="13" alt="" draggable="false" />
+              {:else}
+                <AppIcon name={iconOf(current)} size={13} />
+              {/if}
               <span class="crumb-name">{crumb.name}</span>
             </span>
           {/if}
@@ -160,6 +174,7 @@
         <div class="picker-empty">{t(lang, "grouppicker.empty")}</div>
       {:else}
         {#each current.children as child (child.uuid)}
+          {@const image = customIconOf(child)}
           <button
             type="button"
             class="picker-row"
@@ -174,7 +189,11 @@
               }
             }}
           >
-            <AppIcon name={iconOf(child)} size={14} />
+            {#if image}
+              <img class="picker-icon-img" src={image} width="14" height="14" alt="" draggable="false" />
+            {:else}
+              <AppIcon name={iconOf(child)} size={14} />
+            {/if}
             <span class="row-name">{child.name}</span>
             <span class="row-count">{counts.get(child.uuid) ?? 0}</span>
             {#if child.children.length > 0}
@@ -198,6 +217,11 @@
 <style>
   .group-picker {
     position: relative;
+  }
+
+  .picker-icon-img {
+    flex-shrink: 0;
+    object-fit: contain;
   }
 
   .picker-trigger {

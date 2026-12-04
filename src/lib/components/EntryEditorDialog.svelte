@@ -98,6 +98,8 @@
   const multi = mode === "edit-multi";
   const initialEntry = (() => entry)();
   const initialGroupUuid = (() => groupUuid)();
+  /** Images stay with this editor instance's captured vault, like its group draft. */
+  const sourceCustomIcons = (() => get(vault)?.customIcons ?? {})();
 
   /** Guards against double-submit: the button disables while a save is in
    *  flight, and re-submits are ignored until the previous attempt settles. */
@@ -1300,6 +1302,7 @@
             <span>{t(lang, "toolbar.groups")}</span>
             <GroupPicker
               {groups}
+              customIcons={sourceCustomIcons}
               value={targetGroupUuid}
               onchange={(uuid) => (targetGroupUuid = uuid)}
             />
