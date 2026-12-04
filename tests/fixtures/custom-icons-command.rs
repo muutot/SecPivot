@@ -153,6 +153,9 @@ mod vault {
         pub(crate) fn busy(&self) -> bool {
             *self.persistence.busy.lock().unwrap()
         }
+        pub(crate) fn persistence_owners(&self) -> usize {
+            Arc::strong_count(&self.persistence)
+        }
         pub(crate) fn with_export_session<T>(
             &self,
             active: &mut VaultSession,
@@ -905,6 +908,7 @@ mod command {
         async fn complete_group_properties_queued_caller_abort_releases_slot_without_mutation() {
             for write in [false, true] {
                 let app = fixture_app();
+                let persistence_owners = app.vaults.persistence_owners();
                 let persistence = app.vaults.acquire_persistence_async().await.unwrap();
                 let task = tokio::spawn({
                     let app = app.clone();
@@ -920,9 +924,11 @@ mod command {
                 });
                 wait(|| app.vaults.watched.load(Ordering::Acquire)).await;
                 assert!(command::custom_icons::reserve_icon_worker().is_err());
+                wait(|| app.vaults.persistence_owners() == persistence_owners + 2).await;
                 task.abort();
                 assert!(task.await.unwrap_err().is_cancelled());
                 drop(persistence);
+                wait(|| app.vaults.persistence_owners() == persistence_owners).await;
                 assert_eq!(
                     app.session
                         .lock()
