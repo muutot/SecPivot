@@ -470,6 +470,9 @@ export type ToolbarMenuInput = {
   detailVisible: boolean;
   detailPanePosition?: DetailPanePosition;
   canChangeDetailPosition?: boolean;
+  /** Main-window preference; independent of database writability. */
+  alwaysOnTop?: boolean;
+  canSetAlwaysOnTop?: boolean;
   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
   showEntriesOfSubGroups?: boolean;
   listGrouping?: ListGroupingMode;
@@ -556,6 +559,8 @@ export function buildToolbarMenuItems({
   detailVisible,
   detailPanePosition = "right",
   canChangeDetailPosition = false,
+  alwaysOnTop = false,
+  canSetAlwaysOnTop = false,
   showEntriesOfSubGroups = false,
   listGrouping = "auto",
   databaseOrder = false,
@@ -731,6 +736,13 @@ export function buildToolbarMenuItems({
       label: t(locale, "menu.view"),
       icon: "eye",
       children: [
+        {
+          id: "toggle-always-on-top",
+          label: t(locale, "settings.alwaysOnTop"),
+          icon: alwaysOnTop ? "check" : "eye",
+          checked: alwaysOnTop,
+          disabled: !canSetAlwaysOnTop || busy,
+        },
         {
           id: "detail-position",
           label: t(locale, "general.detailPanePosition"),

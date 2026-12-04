@@ -110,6 +110,7 @@
   import { planGroupPreviousParent } from "$lib/utils/group-previous-parent";
   import { resolveGroupSearchAction, type GroupSearchContext } from "$lib/utils/group-search-menu";
   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
+  import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
   import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
@@ -5440,6 +5441,9 @@
       detailVisible: layout.detailVisible,
       detailPanePosition: settings.general.detailPanePosition,
       canChangeDetailPosition: Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
+      alwaysOnTop: settings.general.alwaysOnTop,
+      canSetAlwaysOnTop: isTauriRuntime() && !isMobile() && !busy &&
+        !$fileReloadApplying && !isFileReloadBlocked() && !isVaultClosePending(),
       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
       listGrouping: settings.general.listGrouping,
       databaseOrder: entryReportView ? false : databaseOrder,
@@ -6533,6 +6537,20 @@
     locateTarget?: EntryParentNavigationTarget | null,
     expiryTarget?: ExpiryFindTarget | null,
   ): void {
+    if (id === "toggle-always-on-top") {
+      if (!isTauriRuntime() || isMobile() || busy || $fileReloadApplying ||
+        isFileReloadBlocked() || isVaultClosePending() || isCommandSurfaceOpen()) return;
+      const next = alwaysOnTopMenuAction(buildToolbarMenuItems({
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        alwaysOnTop: settings.general.alwaysOnTop,
+        canSetAlwaysOnTop: true,
+        busy,
+      }), id);
+      if (next !== null && next !== settings.general.alwaysOnTop)
+        appSettings.updateGeneral("alwaysOnTop", next);
+      return;
+    }
     if (id.startsWith("detail-position-")) {
       if (!currentVault || busy || $fileReloadApplying || isFileReloadBlocked() ||
         isVaultClosePending() || isCommandSurfaceOpen()) return;
