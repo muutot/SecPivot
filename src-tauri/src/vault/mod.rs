@@ -104,8 +104,8 @@ mod history_event_find_tests;
 mod history_selection_tests;
 #[cfg(desktop)]
 mod hosts;
-mod rpc_owned_fields;
 mod import;
+mod rpc_owned_fields;
 #[cfg(test)]
 pub(crate) use bitwarden_uri::domain_worker_test_guard;
 pub use bitwarden_uri::BitwardenUriSettings;

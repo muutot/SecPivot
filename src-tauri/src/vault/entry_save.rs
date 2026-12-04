@@ -1,8 +1,8 @@
 //! One logical editor submission: validate, mutate a candidate, publish once.
 use super::helpers::{parse_entry_id, resolve_group_id};
 use super::serialize::{
-    decode_attachments, parse_color, resolve_entry_icon_update, sync_attachments, sync_custom_fields, write_fields,
-    AttachmentPayload,
+    decode_attachments, parse_color, resolve_entry_icon_update, sync_attachments,
+    sync_custom_fields, write_fields, AttachmentPayload,
 };
 use super::*;
 use keepass::db::{AutoType, Color, EntryMut, Value};

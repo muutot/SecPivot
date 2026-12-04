@@ -56,7 +56,10 @@ function view(items) {
   assert.deepEqual(branches[0].path, ["view"]);
   assert.equal(branches[0].item.disabled, undefined);
   const children = branches[0].item.children;
-  assert.deepEqual(children.map((item) => item.id), viewIds);
+  assert.deepEqual(
+    children.map((item) => item.id),
+    viewIds,
+  );
   assert.deepEqual(
     children.filter((item) => item.separatorBefore).map((item) => item.id),
     dividerIds,
@@ -249,7 +252,10 @@ test("complete builder AST retains ordered View groups and state expressions", (
   };
   visit(builder.body);
   for (const object of [views[0], ...children.elements]) {
-    assert.deepEqual(declarations.filter((node) => id(node) === id(object)), [object]);
+    assert.deepEqual(
+      declarations.filter((node) => id(node) === id(object)),
+      [object],
+    );
   }
   const stateExpressions = [
     ["change-language", null, "busy || !canChangeLanguage"],

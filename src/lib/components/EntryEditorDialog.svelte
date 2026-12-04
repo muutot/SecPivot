@@ -182,9 +182,7 @@
   /** Data URL of the entry's original database custom icon, if any.
    * Only single mode renders it, as the first icon option. */
   const initialCustomIconUrl =
-    !multi && initialEntry?.customIcon
-      ? sourceCustomIcons[initialEntry.customIcon]
-      : undefined;
+    !multi && initialEntry?.customIcon ? sourceCustomIcons[initialEntry.customIcon] : undefined;
   /** Whether the current draft uses a database custom icon. */
   let customIconSelected = $state(!!initialCustomIconUrl);
   let customIconUuid = $state<string | null>(multi ? null : (initialEntry?.customIcon ?? null));
@@ -1173,11 +1171,8 @@
     // Untouched omits all icon keys. A custom draft may include a template fallback;
     // a built-in draft sends its index and `null` resets to default.
     const customIconValue = iconTouched && customIconSelected ? customIconUuid : null;
-    const iconValue: number | null | undefined = !iconTouched || customIconValue
-      ? undefined
-      : iconIndex !== null
-        ? iconIndex
-        : null;
+    const iconValue: number | null | undefined =
+      !iconTouched || customIconValue ? undefined : iconIndex !== null ? iconIndex : null;
     // Expiry: the `datetime-local` input only carries minute precision, so an
     // untouched field must resend the original full-precision value instead
     // of a truncated round-trip (which would shave the seconds on every save).

@@ -5,8 +5,8 @@
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use chrono::NaiveDateTime;
 use keepass::db::{
-    AttachmentRef, Color, CustomDataItem, CustomDataValue, CustomIconId, Entry, EntryMut, EntryRef, GroupRef,
-    Icon, Meta, Value,
+    AttachmentRef, Color, CustomDataItem, CustomDataValue, CustomIconId, Entry, EntryMut, EntryRef,
+    GroupRef, Icon, Meta, Value,
 };
 use keepass::Database;
 use std::collections::{BTreeMap, HashMap};
@@ -676,7 +676,7 @@ pub(crate) fn write_fields(
     icon: EntryIconUpdate,
 ) -> Result<(), String> {
     match icon {
-        EntryIconUpdate::Keep => {},
+        EntryIconUpdate::Keep => {}
         EntryIconUpdate::Default => entry.set_icon_none(),
         EntryIconUpdate::BuiltIn(index) => entry.set_icon_builtin(index),
         EntryIconUpdate::Custom(id, fallback) => {

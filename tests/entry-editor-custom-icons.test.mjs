@@ -65,10 +65,9 @@ export const fixtureInject = (stage: string) => {
   if (stage === "title") title = "Created entry";
 };
 `;
-const compiled = compileModule(
-  ts.transpile(script + hooks, { target: ts.ScriptTarget.ESNext }),
-  { generate: "client" },
-).js.code;
+const compiled = compileModule(ts.transpile(script + hooks, { target: ts.ScriptTarget.ESNext }), {
+  generate: "client",
+}).js.code;
 const code = ts.transpile(compiled, {
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.CommonJS,
@@ -181,8 +180,7 @@ function fixture(ctx, options = {}) {
         vaultClosePending: closed,
         isVaultClosePending: () => get(closed),
       };
-    if (name === "$lib/services/settings")
-      return { appSettings, isTauriRuntime: () => false };
+    if (name === "$lib/services/settings") return { appSettings, isTauriRuntime: () => false };
     if (modules.has(name)) return modules.get(name);
     if (name.endsWith(".svelte")) return { default: () => {} };
     throw new Error(`Unexpected complete-script import ${name}`);
@@ -388,7 +386,9 @@ test("complete editor rejects stale sources and save readiness blockers", async 
     const picker = f.read().iconPicker;
     if (stage === "destroy") f.destroy();
     else if (
-      ["session", "epoch", "reload", "closed", "revision", "readonly", "path", "root"].includes(stage)
+      ["session", "epoch", "reload", "closed", "revision", "readonly", "path", "root"].includes(
+        stage,
+      )
     )
       f.changeSource(stage);
     else f.inject(stage);
@@ -425,9 +425,7 @@ test("complete editor rejects stale sources and save readiness blockers", async 
     f.openEntryIconPicker();
     f.applyEntryIconPicker(f.read().iconPicker, { kind: "custom", uuid: otherUuid });
     if (stage === "destroy") f.destroy();
-    else if (
-      ["session", "epoch", "reload", "closed", "readonly", "path", "root"].includes(stage)
-    )
+    else if (["session", "epoch", "reload", "closed", "readonly", "path", "root"].includes(stage))
       f.changeSource(stage);
     else f.inject(stage);
     f.submit();
@@ -497,7 +495,10 @@ test("complete component retains shared picker, compact grid and guarded nested 
   assert(pickerMarkup.includes("customIcons={sourceCustomIcons}"));
   assert(pickerMarkup.includes("busy={!entryIconPickerCurrent(picker)}"));
   assert(pickerMarkup.includes("onreset={() => applyEntryIconPicker(picker, null)}"));
-  assert.equal(pickers[0].node.attributes.some((attr) => attr.name === "onmanage"), false);
+  assert.equal(
+    pickers[0].node.attributes.some((attr) => attr.name === "onmanage"),
+    false,
+  );
   const buttons = nodes.filter(({ node }) => node.type === "Component" && node.name === "Button");
   const chooser = buttons.filter(({ node }) =>
     component.slice(node.start, node.end).includes("onclick={openEntryIconPicker}"),
@@ -515,9 +516,7 @@ test("complete component retains shared picker, compact grid and guarded nested 
   const panels = nodes.filter(
     ({ node }) =>
       node.type === "RegularElement" &&
-      node.attributes?.some(
-        (attr) => attr.name === "role" && attr.value?.[0]?.data === "tabpanel",
-      ),
+      node.attributes?.some((attr) => attr.name === "role" && attr.value?.[0]?.data === "tabpanel"),
   );
   assert.equal(panels.length, 7);
   for (const { node } of panels) {

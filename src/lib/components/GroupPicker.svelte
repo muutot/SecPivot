@@ -156,7 +156,14 @@
             {@const image = customIconOf(current)}
             <span class="crumb-label">
               {#if image}
-                <img class="picker-icon-img" src={image} width="13" height="13" alt="" draggable="false" />
+                <img
+                  class="picker-icon-img"
+                  src={image}
+                  width="13"
+                  height="13"
+                  alt=""
+                  draggable="false"
+                />
               {:else}
                 <AppIcon name={iconOf(current)} size={13} />
               {/if}
@@ -190,7 +197,14 @@
             }}
           >
             {#if image}
-              <img class="picker-icon-img" src={image} width="14" height="14" alt="" draggable="false" />
+              <img
+                class="picker-icon-img"
+                src={image}
+                width="14"
+                height="14"
+                alt=""
+                draggable="false"
+              />
             {:else}
               <AppIcon name={iconOf(child)} size={14} />
             {/if}

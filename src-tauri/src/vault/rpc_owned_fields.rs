@@ -1,11 +1,13 @@
 //! Conservative cleanup of omitted RPC-created fields without claiming user data.
-use super::{LinkedFieldSet, LinkedFieldTarget, FIELD_KPRPC_CONFIG, FIELD_RPC_OWNED_FIELDS, RESERVED_FIELDS};
+use super::{
+    LinkedFieldSet, LinkedFieldTarget, FIELD_KPRPC_CONFIG, FIELD_RPC_OWNED_FIELDS, RESERVED_FIELDS,
+};
 use crate::crypto::primitives::sha256_bytes;
 use keepass::db::{EntryMut, EntryRef, Value};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
 #[cfg(desktop)]
 use std::collections::BTreeMap;
+use std::collections::HashSet;
 use zeroize::{Zeroize, Zeroizing};
 
 const MAX_MANIFEST_BYTES: usize = 262_144;
@@ -55,21 +57,32 @@ fn cleanup_eligible(name: &str) -> bool {
         && key != FIELD_KPRPC_CONFIG
         && !key.starts_with("SecPivot.")
         && !super::otp_fields::is_otp_secret_field(key)
-        && !matches!(key, "HmacOtp-Counter" | "TimeOtp-Length" | "TimeOtp-Period" | "TimeOtp-Algorithm")
+        && !matches!(
+            key,
+            "HmacOtp-Counter" | "TimeOtp-Length" | "TimeOtp-Period" | "TimeOtp-Algorithm"
+        )
 }
 
 fn linked_field_used(links: Option<&LinkedFieldSet>, name: &str) -> bool {
-    links.is_some_and(|links| links.links.iter().any(|link| {
-        link.name == name || match &link.target {
-            LinkedFieldTarget::Field { name: target } => target == name,
-            LinkedFieldTarget::BitwardenFullName { fields } => fields.iter().any(|field| field == name),
-        }
-    }))
+    links.is_some_and(|links| {
+        links.links.iter().any(|link| {
+            link.name == name
+                || match &link.target {
+                    LinkedFieldTarget::Field { name: target } => target == name,
+                    LinkedFieldTarget::BitwardenFullName { fields } => {
+                        fields.iter().any(|field| field == name)
+                    }
+                }
+        })
+    })
 }
 
 fn read_manifest(entry: Option<&EntryRef<'_>>) -> Result<Manifest, ()> {
     let Some(value) = entry.and_then(|entry| entry.fields.get(FIELD_RPC_OWNED_FIELDS)) else {
-        return Ok(Manifest { version: 1, fields: Vec::new() });
+        return Ok(Manifest {
+            version: 1,
+            fields: Vec::new(),
+        });
     };
     // Unknown/foreign/unprotected metadata never grants ownership or gets replaced.
     if !value.is_protected() || value.get().len() > MAX_MANIFEST_BYTES {
@@ -80,7 +93,11 @@ fn read_manifest(entry: Option<&EntryRef<'_>>) -> Result<Manifest, ()> {
         return Err(());
     }
     let mut names = HashSet::new();
-    if manifest.fields.iter().any(|field| !cleanup_eligible(&field.name) || !names.insert(&field.name)) {
+    if manifest
+        .fields
+        .iter()
+        .any(|field| !cleanup_eligible(&field.name) || !names.insert(&field.name))
+    {
         return Err(());
     }
     drop(names);
@@ -107,9 +124,16 @@ pub(super) fn prepare(
     links: Option<&LinkedFieldSet>,
 ) -> Result<RpcFieldPlan, String> {
     let Ok(previous) = read_manifest(entry) else {
-        return Ok(RpcFieldPlan { remove: Vec::new(), fields, manifest: ManifestWrite::Keep });
+        return Ok(RpcFieldPlan {
+            remove: Vec::new(),
+            fields,
+            manifest: ManifestWrite::Keep,
+        });
     };
-    let incoming: BTreeMap<_, _> = fields.iter().map(|(name, value)| (name.as_str(), value)).collect();
+    let incoming: BTreeMap<_, _> = fields
+        .iter()
+        .map(|(name, value)| (name.as_str(), value))
+        .collect();
     let mut remove = Vec::new();
     if let Some(entry) = entry {
         for owned in &previous.fields {
@@ -127,19 +151,36 @@ pub(super) fn prepare(
             continue;
         }
         let created = entry.is_none_or(|entry| !entry.fields.contains_key(name));
-        let retained = entry.is_some_and(|entry| previous.fields.iter().any(|old| old.name == name && matches_owned(entry, old)));
+        let retained = entry.is_some_and(|entry| {
+            previous
+                .fields
+                .iter()
+                .any(|old| old.name == name && matches_owned(entry, old))
+        });
         // An explicit replacement keeps existing RPC write semantics, but never
         // adopts a pre-existing user field or a field modified outside RPC.
         if created || retained {
-            owned.push(OwnedField { name: name.to_owned(), hash: sha256_bytes(value.as_bytes()), protected: false });
+            owned.push(OwnedField {
+                name: name.to_owned(),
+                hash: sha256_bytes(value.as_bytes()),
+                protected: false,
+            });
         }
     }
     let manifest = encode_manifest(owned)?;
-    Ok(RpcFieldPlan { remove, fields, manifest })
+    Ok(RpcFieldPlan {
+        remove,
+        fields,
+        manifest,
+    })
 }
 
 #[cfg(desktop)]
-pub(super) fn apply(entry: &mut EntryMut<'_>, plan: RpcFieldPlan, links: &mut Option<LinkedFieldSet>) {
+pub(super) fn apply(
+    entry: &mut EntryMut<'_>,
+    plan: RpcFieldPlan,
+    links: &mut Option<LinkedFieldSet>,
+) {
     for name in plan.remove {
         entry.fields.remove(&name);
     }
@@ -155,9 +196,14 @@ pub(super) fn apply(entry: &mut EntryMut<'_>, plan: RpcFieldPlan, links: &mut Op
 fn apply_manifest(entry: &mut EntryMut<'_>, manifest: ManifestWrite) {
     match manifest {
         #[cfg(desktop)]
-        ManifestWrite::Keep => {},
-        ManifestWrite::Clear => { entry.fields.remove(FIELD_RPC_OWNED_FIELDS); },
-        ManifestWrite::Set(mut encoded) => entry.set(FIELD_RPC_OWNED_FIELDS, Value::protected(std::mem::take(&mut *encoded))),
+        ManifestWrite::Keep => {}
+        ManifestWrite::Clear => {
+            entry.fields.remove(FIELD_RPC_OWNED_FIELDS);
+        }
+        ManifestWrite::Set(mut encoded) => entry.set(
+            FIELD_RPC_OWNED_FIELDS,
+            Value::protected(std::mem::take(&mut *encoded)),
+        ),
     }
 }
 
@@ -165,19 +211,34 @@ fn encode_manifest(fields: Vec<OwnedField>) -> Result<ManifestWrite, String> {
     if fields.is_empty() || fields.len() > MAX_OWNED_FIELDS {
         return Ok(ManifestWrite::Clear);
     }
-    let encoded = Zeroizing::new(serde_json::to_string(&Manifest { version: 1, fields })
-        .map_err(|_| "RPC 字段归属记录无效；未修改任何内容".to_owned())?);
-    Ok(if encoded.len() > MAX_MANIFEST_BYTES { ManifestWrite::Clear } else { ManifestWrite::Set(encoded) })
+    let encoded = Zeroizing::new(
+        serde_json::to_string(&Manifest { version: 1, fields })
+            .map_err(|_| "RPC 字段归属记录无效；未修改任何内容".to_owned())?,
+    );
+    Ok(if encoded.len() > MAX_MANIFEST_BYTES {
+        ManifestWrite::Clear
+    } else {
+        ManifestWrite::Set(encoded)
+    })
 }
 
 /// Retire ownership inside the caller's existing user-edit transaction.
 /// This also prevents value/protection A-to-B-to-A from re-adopting a user field.
 pub(super) fn forget_changed(entry: &mut EntryMut<'_>) {
-    let Ok(mut manifest) = read_manifest(Some(&entry.as_ref())) else { return; };
+    let Ok(mut manifest) = read_manifest(Some(&entry.as_ref())) else {
+        return;
+    };
     let previous = manifest.fields.len();
     let links = super::linked_fields::read(&entry.as_ref()).ok().flatten();
-    manifest.fields.retain(|owned| matches_owned(&entry.as_ref(), owned) && !linked_field_used(links.as_ref(), &owned.name));
-    if manifest.fields.len() == previous { return; }
+    manifest.fields.retain(|owned| {
+        matches_owned(&entry.as_ref(), owned) && !linked_field_used(links.as_ref(), &owned.name)
+    });
+    if manifest.fields.len() == previous {
+        return;
+    }
     // A recognized record that cannot be rewritten loses all claims safely.
-    apply_manifest(entry, encode_manifest(manifest.fields).unwrap_or(ManifestWrite::Clear));
+    apply_manifest(
+        entry,
+        encode_manifest(manifest.fields).unwrap_or(ManifestWrite::Clear),
+    );
 }

@@ -379,7 +379,8 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
             parent_uuid,
             entry_id,
         } => {
-            let fields = super::rpc_owned_fields::prepare(None, write_custom_fields(login), None).map_err(RpcError::InvalidMessage)?;
+            let fields = super::rpc_owned_fields::prepare(None, write_custom_fields(login), None)
+                .map_err(RpcError::InvalidMessage)?;
             let bin_id = recycle_bin_id(db);
             let parent_id = Uuid::parse_str(parent_uuid)
                 .ok()
@@ -414,7 +415,12 @@ fn apply_rpc_write(db: &mut Database, operation: &RpcWriteOperation) -> Result<S
             let merged_urls = merge_urls(&current, &login.urls, *url_merge_mode);
             let existing = db.entry(id).ok_or(RpcError::EntryNotFound)?;
             let links = super::linked_fields::read(&existing).map_err(RpcError::InvalidMessage)?;
-            let fields = super::rpc_owned_fields::prepare(Some(&existing), write_custom_fields(login), links.as_ref()).map_err(RpcError::InvalidMessage)?;
+            let fields = super::rpc_owned_fields::prepare(
+                Some(&existing),
+                write_custom_fields(login),
+                links.as_ref(),
+            )
+            .map_err(RpcError::InvalidMessage)?;
             let managed = existing.fields.contains_key(FIELD_WEBSITE_RULES);
             if managed && merged_urls != current {
                 return Err(RpcError::InvalidMessage(
