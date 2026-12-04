@@ -1411,9 +1411,9 @@
       : entryReportView.report.kind === "similarPairs" || entryReportView.report.kind === "similarClusters"
         ? "similarity-score" : null) : null);
   const tableColumns = $derived.by((): EntryTableColumn[] => {
-    if (!reportColumn || columns.visibleCols.some((column) => column.id === reportColumn))
-      return columns.visibleCols;
-    return [...columns.visibleCols, { id: reportColumn,
+    const visible = columns.visibleCols;
+    if (!reportColumn) return visible;
+    const metric = visible.find((column) => column.id === reportColumn) ?? { id: reportColumn,
       label: reportColumn === "quality-estimate"
         ? t(settings.general.language, "passwordQualityFind.column")
         : reportColumn === "similarity-score"
@@ -1422,7 +1422,11 @@
       ...(reportColumn === "quality-estimate"
         ? { hint: t(settings.general.language, "passwordQualityFind.estimateHint") } : {}),
       width: entryReportView!.columnState.width,
-      sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score" }];
+      sortable: reportColumn !== "quality-estimate" && reportColumn !== "similarity-score" };
+    const title = visible.find((column) => column.id === "title");
+    // Report criteria lead the temporary view; saved layout keeps its own order.
+    return [metric, ...(title ? [title] : []),
+      ...visible.filter((column) => column.id !== reportColumn && column.id !== "title")];
   });
   const tableGridCols = $derived(
     tableColumns === columns.visibleCols

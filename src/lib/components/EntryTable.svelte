@@ -84,7 +84,7 @@
     zebra?: boolean;
     zebraColor?: string;
     autoResizeColumns?: boolean;
-    /** Reset transient grid overrides when the caller replaces its report owner. */
+    /** Identify a report grid: reset transient widths and keep its display order fixed. */
     columnLayoutOwner?: object | null;
     customIconUrl: (entry: VaultEntry) => string | undefined;
     entryIconName: (entry: VaultEntry) => IconName;
@@ -331,7 +331,11 @@
   const lang = $derived(s.general.language);
 
   function columnHeaderTitle(column: EntryTableColumn): string {
-    const action = t(lang, column.sortable ? "table.sortCycle" : "table.reorderOnly");
+    const action = column.sortable
+      ? t(lang, "table.sortCycle")
+      : columnLayoutOwner
+        ? columnLabel(lang, column.id, column.label)
+        : t(lang, "table.reorderOnly");
     const hint = column.hint;
     const hasHint =
       typeof hint === "string" &&
@@ -619,11 +623,19 @@
   }
 
   function startColDrag(event: PointerEvent, colId: string, fromIndex: number): void {
-    if (event.button !== 0) return;
+    // Report columns are a fixed projection, not indices in the saved layout.
+    if (event.button !== 0 || columnLayoutOwner) return;
+    const layoutOwner = columnLayoutOwner;
     const startX = event.clientX;
     const startY = event.clientY;
     let active = false;
     const onMove = (moveEvent: PointerEvent): void => {
+      if (columnLayoutOwner !== layoutOwner) {
+        detach();
+        colDrag = null;
+        colDropIndex = null;
+        return;
+      }
       if (!active && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) > 4) {
         active = true;
         colDrag = { id: colId, fromIndex };
@@ -641,14 +653,14 @@
     };
     const onUp = (): void => {
       detach();
-      if (active) {
+      if (active && columnLayoutOwner === layoutOwner) {
         oncolumnreorder(colId, colDropIndex ?? fromIndex);
         suppressColumnSort = true;
         setTimeout(() => (suppressColumnSort = false), 50);
         onsavelayout();
-        colDrag = null;
-        colDropIndex = null;
       }
+      colDrag = null;
+      colDropIndex = null;
     };
     endColumnGesture?.();
     endColumnGesture = detach;

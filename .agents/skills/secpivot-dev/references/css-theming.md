@@ -1433,3 +1433,16 @@ aria-atomic=true and no permanent aria-busy=true, allowing complete phase-text
 announcements without an always-busy live region. No spinner, steps, percent
 or false cancel action is introduced. See docs/NATIVE-IMPORT-STATUS-LAYOUT.md;
 actual assistive technology/native WebView acceptance remains delegated.
+
+## Temporary report column priority
+
+Page promotes the active Modified/Size/Estimated quality/Similarity criterion
+to the first data track, followed by an already visible Title; remaining
+ordinary columns keep relative order and widths. This is a display-only array,
+including when the criterion is already visible. Missing criteria retain
+report-owned widths. Ordinary visibility and saved ordering remain independent.
+The existing columnLayoutOwner fixes report drag order and retires ordinary
+drags crossing into a report; resize, sort exit and context-menu paths remain.
+Both component style blocks, readable width floors and horizontal scroller
+are unchanged. Actual narrow/theme/product acceptance is delegated; see
+docs/ENTRY-REPORT-METRIC-LAYOUT.md.
