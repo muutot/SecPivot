@@ -1,3 +1,5 @@
+use keepass::db::Value;
+
 // Full RPC host prepare/persist/complete paths with disposable synthetic vaults.
 fn rpc_owned_login(fields: &[(&str, &str)]) -> RpcLoginWrite {
     let mut login = rpc_login_write("Synthetic RPC", "synthetic-user", "synthetic-password", &["https://synthetic.example"]);
@@ -224,7 +226,7 @@ fn rpc_owned_fields_invalid_protection_shape_and_size_never_grant_cleanup() {
     let created = session.add_login(&rpc_owned_login(&[("Legacy field", "synthetic-retain")]), "").unwrap();
     let id = parse_entry_id(&created.uuid).unwrap();
     let valid = session.require_db().unwrap().entry(id).unwrap().get(FIELD_RPC_OWNED_FIELDS).unwrap().to_owned();
-    let hash = crate::crypto::primitives::sha256_bytes(b"synthetic-retain");
+    let hash = crate::crypto::sha256_bytes(b"synthetic-retain");
     let row = serde_json::json!({"name":"Legacy field", "hash":hash, "protected":false});
     let invalid = [
         (valid, false),
