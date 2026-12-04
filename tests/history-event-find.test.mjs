@@ -348,7 +348,6 @@ test("actual Page keeps malformed result generic and exact direct menu authoriza
   }
 });
 
-
 test("history display images admit only the current own nonempty string without reading other catalog slots", () => {
   const uuid = id(800);
   for (const kind of ["valid", "missing", "empty", "null", "number", "object", "inherited"]) {
@@ -356,18 +355,43 @@ test("history display images admit only the current own nonempty string without 
     entries[0].customIcon = uuid;
     entries[0].icon = 0;
     const image = "data:image/png;base64,synthetic-current-icon";
-    const icons = kind === "inherited"
-      ? Object.create({ [uuid]: image })
-      : { ...(kind === "missing" ? {} : {
-          [uuid]: kind === "valid" ? image : kind === "empty" ? "" :
-            kind === "null" ? null : kind === "number" ? 7 : {},
-        }) };
+    const icons =
+      kind === "inherited"
+        ? Object.create({ [uuid]: image })
+        : {
+            ...(kind === "missing"
+              ? {}
+              : {
+                  [uuid]:
+                    kind === "valid"
+                      ? image
+                      : kind === "empty"
+                        ? ""
+                        : kind === "null"
+                          ? null
+                          : kind === "number"
+                            ? 7
+                            : {},
+                }),
+          };
     Object.defineProperty(icons, "unrequested", {
-      get() { throw Error("Unrequested icon must not be read"); },
+      get() {
+        throw Error("Unrequested icon must not be read");
+      },
     });
-    for (const key of ["password", "history", "customFields", "attachments", "totp", "notes", "url"]) {
+    for (const key of [
+      "password",
+      "history",
+      "customFields",
+      "attachments",
+      "totp",
+      "notes",
+      "url",
+    ]) {
       Object.defineProperty(entries[0], key, {
-        get() { throw Error("Only current image metadata may be read"); },
+        get() {
+          throw Error("Only current image metadata may be read");
+        },
       });
     }
     const context = helpers.buildHistoryEventFindContext(root);
@@ -388,7 +412,8 @@ test("history display images admit only the current own nonempty string without 
 
 test("history display image snapshots retain order and raw fallback while a new catalog resolves independently", () => {
   const { root, result, entries } = fixture();
-  const first = id(800), second = id(801);
+  const first = id(800),
+    second = id(801);
   Object.assign(entries[0], { customIcon: first, icon: 0 });
   Object.assign(entries[1], { customIcon: second, icon: 68 });
   const context = helpers.buildHistoryEventFindContext(root);
@@ -398,9 +423,18 @@ test("history display image snapshots retain order and raw fallback while a new 
   icons[first] = "synthetic-C";
   delete icons[second];
   const replaced = helpers.historyEventDisplayRows(context, copy, icons);
-  assert.deepEqual(initial.map(row => row.iconUrl), ["synthetic-A", "synthetic-A", "synthetic-A", "synthetic-B", undefined]);
-  assert.deepEqual(replaced.map(row => row.iconUrl), ["synthetic-C", "synthetic-C", "synthetic-C", undefined, undefined]);
-  assert.deepEqual(replaced.map(row => row.event), copy.events);
+  assert.deepEqual(
+    initial.map((row) => row.iconUrl),
+    ["synthetic-A", "synthetic-A", "synthetic-A", "synthetic-B", undefined],
+  );
+  assert.deepEqual(
+    replaced.map((row) => row.iconUrl),
+    ["synthetic-C", "synthetic-C", "synthetic-C", undefined, undefined],
+  );
+  assert.deepEqual(
+    replaced.map((row) => row.event),
+    copy.events,
+  );
   assert.equal(initial[0].entry, replaced[0].entry);
   assert.equal(initial[3].entry.icon, 68);
   assert.equal(replaced[0].entry.icon, 0);
@@ -410,11 +444,14 @@ test("history display image snapshots retain order and raw fallback while a new 
 test("actual Page publishes only admitted source catalog images without changing event selection ownership", async () => {
   for (const kind of ["valid", "inherited", "invalid"]) {
     const { c, result, pending, entries } = pageFixture();
-    const uuid = id(800), image = "synthetic-page-image";
+    const uuid = id(800),
+      image = "synthetic-page-image";
     entries[0].customIcon = uuid;
     entries[0].icon = 37;
-    c.currentVault.customIcons = kind === "inherited"
-      ? Object.create({ [uuid]: image }) : { [uuid]: kind === "valid" ? image : {} };
+    c.currentVault.customIcons =
+      kind === "inherited"
+        ? Object.create({ [uuid]: image })
+        : { [uuid]: kind === "valid" ? image : {} };
     const operation = c.exports.openHistoryEvents(c.exports.captureExpiryFindTarget());
     const draft = c.historyEventsDraft;
     assert.equal(pending.length, 1, kind);

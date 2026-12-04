@@ -28,13 +28,13 @@ is added for this small layout extension.
 The sole verifier should include these scenes in the later composed history
 batch, using the actual components:
 
-| Scene | Expected observation |
-| --- | --- |
-| Version and event rows | Version previews stay 12px; event previews stay 16px for custom images and built-in fallbacks. |
-| Broken image | Both sizes fall back without a browser broken-image placeholder or row shift. |
-| Recovery and replacement | Valid B displays after failed A; delayed A errors cannot hide B, and an old A element cannot hide the new A after A/B/A. |
-| 320px and long labels | English and Chinese retain the icon column, wrapping change labels and reachable row actions. |
-| Short window and themes | At 320px by 240px, scrolling keeps footer actions reachable; dark, light and custom themes retain existing spacing and contrast. |
+| Scene                    | Expected observation                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Version and event rows   | Version previews stay 12px; event previews stay 16px for custom images and built-in fallbacks.                                   |
+| Broken image             | Both sizes fall back without a browser broken-image placeholder or row shift.                                                    |
+| Recovery and replacement | Valid B displays after failed A; delayed A errors cannot hide B, and an old A element cannot hide the new A after A/B/A.         |
+| 320px and long labels    | English and Chinese retain the icon column, wrapping change labels and reachable row actions.                                    |
+| Short window and themes  | At 320px by 240px, scrolling keeps footer actions reachable; dark, light and custom themes retain existing spacing and contrast. |
 
 The independent worktree starts at Main
 `76a389090fc22045b86fb39f6ea75f5b11d70717`. Only source/Git review and

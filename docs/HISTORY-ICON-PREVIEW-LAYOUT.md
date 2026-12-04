@@ -27,15 +27,15 @@ and removes its unused raw-image rule; event row geometry remains unchanged.
 
 The sole verifier should exercise the complete assembled history component:
 
-| Scene | Expected observation |
-| --- | --- |
-| Built-in / absent image | Indices 0, 48, 68 and undefined use the existing glyph mapping at 12px. |
-| Current / historical custom image | Switching values displays the URL resolved from the appropriate captured source map in the same slot. |
-| 320px / long labels | Both locales, long custom UUID labels and change badges retain a nonshrinking 12px slot; surrounding text and swap controls remain reachable. |
-| Short window | At 320px by 240px, preview/fallback switches preserve row height, and existing modal scrolling keeps footer actions reachable. |
-| Themes | Dark, light and custom retain current foreground/icon contrast, spacing and full labels. |
-| Broken image | A corrupt image falls back to its built-in index without a browser broken-image placeholder or row shift. |
-| Recovery / late failure | After failed URL A, valid URL B displays; delayed A errors cannot hide B. In A/B/A replacement, an error from the old A element cannot hide the new A element. |
+| Scene                             | Expected observation                                                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Built-in / absent image           | Indices 0, 48, 68 and undefined use the existing glyph mapping at 12px.                                                                                        |
+| Current / historical custom image | Switching values displays the URL resolved from the appropriate captured source map in the same slot.                                                          |
+| 320px / long labels               | Both locales, long custom UUID labels and change badges retain a nonshrinking 12px slot; surrounding text and swap controls remain reachable.                  |
+| Short window                      | At 320px by 240px, preview/fallback switches preserve row height, and existing modal scrolling keeps footer actions reachable.                                 |
+| Themes                            | Dark, light and custom retain current foreground/icon contrast, spacing and full labels.                                                                       |
+| Broken image                      | A corrupt image falls back to its built-in index without a browser broken-image placeholder or row shift.                                                      |
+| Recovery / late failure           | After failed URL A, valid URL B displays; delayed A errors cannot hide B. In A/B/A replacement, an error from the old A element cannot hide the new A element. |
 
 The original 12px preview unit started at Main
 `252c16501a8e596aa243ed74d03da2aa90f4d76f`. The event-size extension starts at

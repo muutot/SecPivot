@@ -108,7 +108,8 @@ let script = readFileSync("src/lib/components/HistoryVersionDialog.svelte", "utf
   /<script lang="ts">([^]*?)<\/script>/,
 )[1];
 assert.equal(
-  script.split("let { entry, version, sessionId, onclose, customIcons = {} }: Props = $props();").length,
+  script.split("let { entry, version, sessionId, onclose, customIcons = {} }: Props = $props();")
+    .length,
   2,
 );
 script = script
@@ -749,7 +750,10 @@ test("history custom icons take priority over every recorded builtin fallback in
 test("history icon comparison swaps the complete UUID fallback image and title without requests", (ctx) => {
   const historical = "11111111-1111-4111-8111-111111111111";
   const current = "22222222-2222-4222-8222-222222222222";
-  const icons = { [historical]: "data:image/png;base64,old", [current]: "data:image/png;base64,current" };
+  const icons = {
+    [historical]: "data:image/png;base64,old",
+    [current]: "data:image/png;base64,current",
+  };
   const f = fixture(
     ctx,
     version({ icon: 0, customIcon: historical, diff: { ...diff(), icon: true } }),
@@ -759,14 +763,18 @@ test("history icon comparison swaps the complete UUID fallback image and title w
   assert.deepEqual(f.readIcon(), {
     label: t("en", "history.iconCustomFallback", { icon: 0 }),
     title: t("en", "history.iconCustomFallback", { icon: 0 }) + " · " + historical,
-    imageUrl: icons[historical], index: 0, uuid: historical,
+    imageUrl: icons[historical],
+    index: 0,
+    uuid: historical,
   });
   f.toggle("icon");
   client.flush();
   assert.deepEqual(f.readIcon(), {
     label: t("en", "history.iconCustomFallback", { icon: 68 }),
     title: t("en", "history.iconCustomFallback", { icon: 68 }) + " · " + current,
-    imageUrl: icons[current], index: 68, uuid: current,
+    imageUrl: icons[current],
+    index: 68,
+    uuid: current,
   });
   f.toggle("icon");
   client.flush();
@@ -779,7 +787,11 @@ test("missing or inherited historical icon images retain the raw custom identity
   const uuid = "33333333-3333-4333-8333-333333333333";
   const f = fixture(ctx, version({ icon: 0, customIcon: uuid }));
   for (const catalog of [
-    {}, Object.create({ [uuid]: "inherited" }), { [uuid]: "" }, { [uuid]: null }, { [uuid]: 7 },
+    {},
+    Object.create({ [uuid]: "inherited" }),
+    { [uuid]: "" },
+    { [uuid]: null },
+    { [uuid]: 7 },
   ]) {
     f.replaceIcons(catalog);
     client.flush();

@@ -34,7 +34,7 @@
       />
     {/key}
   {:else}
-    <AppIcon name={keepassIconName(index)} size={size} />
+    <AppIcon name={keepassIconName(index)} {size} />
   {/if}
 </span>
 
