@@ -122,6 +122,10 @@ test("complete settings normalization retains caller fallback and isolates unrel
   const baseline = structuredClone(original);
   baseline.general.entryListSorting = { ...fallback };
   const control = normalizeSettings({}, baseline);
+  // A supplied general object follows the existing partial-config toolbar migration.
+  const nestedControl = normalizeSettings({ general: {} }, baseline);
+  assert.deepEqual(control.general.toolbarFullSeparators, ["saveAs"]);
+  assert.deepEqual(nestedControl.general.toolbarFullSeparators, []);
   for (const input of [{}, { general: {} }, { general: { entryListSorting: null } }]) {
     const normalized = normalizeSettings(input, baseline);
     assert.deepEqual(normalized.general.entryListSorting, fallback);
@@ -132,7 +136,7 @@ test("complete settings normalization retains caller fallback and isolates unrel
     { general: { entryListSorting: { column: "uuid", direction: "asc", databaseOrder: "true" } } },
     baseline,
   );
-  const expected = structuredClone(control);
+  const expected = structuredClone(nestedControl);
   expected.general.entryListSorting = { column: "uuid", direction: "asc", databaseOrder: true };
   assert.deepEqual(normalized, expected);
   assert.deepEqual(DEFAULT_APP_SETTINGS, original);

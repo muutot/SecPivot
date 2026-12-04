@@ -33,6 +33,7 @@ const sorting = await import("../src/lib/utils/entry-list-sorting.ts");
 const menu = await import("../src/lib/utils/entry-sort-menu.ts");
 const menuItems = await import("../src/lib/utils/menu-items.ts");
 const reorder = await import("../src/lib/utils/entry-reorder.ts");
+const { resolveEntryMetadataFindAction } = await import("../src/lib/utils/entry-metadata-find.ts");
 const { appSettings } = settings;
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -351,6 +352,7 @@ test("complete Page menu, header cycle, database-order action and report exit sh
   const context = {
     ...menu,
     ...menuItems,
+    resolveEntryMetadataFindAction,
     settings: { general: { language: "en" } },
     entryReportView: null,
     entryFilterOwner: {},

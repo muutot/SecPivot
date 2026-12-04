@@ -393,7 +393,7 @@ test("complete markup reuses shared modal controls and contains long metadata at
   assert.match(component, /invalidColumns = \$derived\(draft\.filter/);
   assert.match(
     component,
-    /shown: page\.rows\.length, matched: matches\.length, total: draft\.length/,
+    /shown:\s*page\.rows\.length,\s*matched:\s*matches\.length,\s*total:\s*draft\.length/,
   );
   assert.match(component, /\{#each page\.rows as column \(column\.id\)\}/);
   assert.match(component, /minmax\(0, 1fr\)/);
