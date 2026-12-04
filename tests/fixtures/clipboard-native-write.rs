@@ -19,8 +19,8 @@ mod windows_sys {
             pub mod DataExchange {
                 pub use crate::api::{
                     CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
-                    IsClipboardFormatAvailable, OpenClipboard,
-                    RegisterClipboardFormatW, SetClipboardData,
+                    IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW,
+                    SetClipboardData,
                 };
             }
         }
@@ -140,8 +140,22 @@ mod api {
             s.next += 1;
             let mut data = vec![0u64; bytes.len().div_ceil(8).max(1)];
             // SAFETY: Copy only the bounded synthetic bytes into live storage.
-            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.as_mut_ptr().cast(), bytes.len()); }
-            s.allocations.insert(handle, Allocation { data, len: reported_len, locks: 0, transferred: true });
+            unsafe {
+                std::ptr::copy_nonoverlapping(
+                    bytes.as_ptr(),
+                    data.as_mut_ptr().cast(),
+                    bytes.len(),
+                );
+            }
+            s.allocations.insert(
+                handle,
+                Allocation {
+                    data,
+                    len: reported_len,
+                    locks: 0,
+                    transferred: true,
+                },
+            );
             s.formats.insert(format, bytes.to_vec());
             s.format_handles.insert(format, handle);
         });
@@ -149,10 +163,16 @@ mod api {
     pub fn advertise_unreadable(name: &str) {
         let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
         let format = unsafe { RegisterClipboardFormatW(wide.as_ptr()) };
-        with(|s| { assert!(!s.open); s.formats.insert(format, vec![]); });
+        with(|s| {
+            assert!(!s.open);
+            s.formats.insert(format, vec![]);
+        });
     }
     pub fn set_sequence(sequence: u32) {
-        with(|s| { assert!(!s.open); s.sequence = sequence; });
+        with(|s| {
+            assert!(!s.open);
+            s.sequence = sequence;
+        });
     }
     pub unsafe fn CreateWindowExW(
         _: u32,
@@ -236,7 +256,9 @@ mod api {
         assert!(len <= 128, "fixture never creates resource pressure");
         with(|s| {
             s.allocation_calls += 1;
-            if s.failure == Failure::Allocate || s.failure == Failure::AllocateAt(s.allocation_calls) {
+            if s.failure == Failure::Allocate
+                || s.failure == Failure::AllocateAt(s.allocation_calls)
+            {
                 return std::ptr::null_mut();
             }
             let id = s.next;
@@ -307,7 +329,10 @@ mod api {
             // followed by EmptyClipboard. This is contract simulation, not a
             // claim that an actual native clipboard was exercised.
             s.publication_order.push(format);
-            if s.owner == 0 || s.failure == Failure::Publish || s.failure == Failure::PublishAt(s.publications) {
+            if s.owner == 0
+                || s.failure == Failure::Publish
+                || s.failure == Failure::PublishAt(s.publications)
+            {
                 return std::ptr::null_mut();
             }
             let v = s
@@ -328,15 +353,23 @@ mod api {
         let mut units = Vec::new();
         for i in 0..128 {
             let unit = *name.add(i);
-            if unit == 0 { break; }
+            if unit == 0 {
+                break;
+            }
             units.push(unit);
         }
         let name = String::from_utf16(&units).unwrap();
         with(|s| {
             assert!(!s.open, "register formats before opening the clipboard");
             s.registrations += 1;
-            if s.failure == Failure::RegisterAt(s.registrations) { return 0; }
-            if let Some((&id, _)) = s.format_names.iter().find(|(_, n)| n.as_str() == name.as_str()) {
+            if s.failure == Failure::RegisterAt(s.registrations) {
+                return 0;
+            }
+            if let Some((&id, _)) = s
+                .format_names
+                .iter()
+                .find(|(_, n)| n.as_str() == name.as_str())
+            {
                 return id;
             }
             let id = 100 + s.format_names.len() as u32;
@@ -352,10 +385,16 @@ mod api {
         })
     }
     pub unsafe fn IsClipboardFormatAvailable(format: u32) -> i32 {
-        with(|s| { assert!(s.open); i32::from(s.formats.contains_key(&format)) })
+        with(|s| {
+            assert!(s.open);
+            i32::from(s.formats.contains_key(&format))
+        })
     }
     pub unsafe fn GetClipboardSequenceNumber() -> u32 {
-        with(|s| { assert!(s.open, "sequence belongs to the same read lock"); s.sequence })
+        with(|s| {
+            assert!(s.open, "sequence belongs to the same read lock");
+            s.sequence
+        })
     }
 }
 
@@ -368,13 +407,22 @@ mod tests {
         clipboard,
     };
     fn plain() -> clipboard::ClipboardPrivacy {
-        clipboard::ClipboardPrivacy { no_persist: false, viewer_ignore: false }
+        clipboard::ClipboardPrivacy {
+            no_persist: false,
+            viewer_ignore: false,
+        }
     }
     fn copy(binary: bool) -> Result<(), String> {
         if binary {
-            clipboard::write_clipboard_bytes_with_privacy("synthetic-format", &[0, 255, 42, 0], plain())
+            clipboard::write_clipboard_bytes_with_privacy(
+                "synthetic-format",
+                &[0, 255, 42, 0],
+                plain(),
+            )
         } else {
-            clipboard::write_clipboard_text_committed_with_privacy("synthetic🔑", plain(), || Ok(()))
+            clipboard::write_clipboard_text_committed_with_privacy("synthetic🔑", plain(), || {
+                Ok(())
+            })
         }
     }
     fn failure_case(binary: bool, failure: Failure, before_open: bool, before_publish: bool) {
@@ -498,17 +546,21 @@ mod tests {
     fn committed_text_callback_runs_once_after_publication_before_unlock() {
         api::reset(Failure::None);
         let mut called = 0;
-        let value = clipboard::write_clipboard_text_committed_with_privacy("synthetic-commit", plain(), || {
-            called += 1;
-            api::inspect(|s| {
-                assert!(s.open);
-                assert!(s.owner_live);
-                assert_eq!(s.publications, 1);
-                assert_eq!(s.closes, 0);
-                assert!(s.posted.is_some());
-            });
-            Ok(47u64)
-        })
+        let value = clipboard::write_clipboard_text_committed_with_privacy(
+            "synthetic-commit",
+            plain(),
+            || {
+                called += 1;
+                api::inspect(|s| {
+                    assert!(s.open);
+                    assert!(s.owner_live);
+                    assert_eq!(s.publications, 1);
+                    assert_eq!(s.closes, 0);
+                    assert!(s.posted.is_some());
+                });
+                Ok(47u64)
+            },
+        )
         .unwrap();
         assert_eq!((value, called), (47, 1));
         api::inspect(|s| {
@@ -520,13 +572,17 @@ mod tests {
     #[test]
     fn failed_commit_clears_published_text_before_releasing_same_lock() {
         api::reset(Failure::None);
-        let result = clipboard::write_clipboard_text_committed_with_privacy("synthetic-commit", plain(), || {
-            api::inspect(|s| {
-                assert!(s.open);
-                assert_eq!(s.publications, 1);
-            });
-            Err::<(), _>("synthetic-commit-refused".into())
-        });
+        let result = clipboard::write_clipboard_text_committed_with_privacy(
+            "synthetic-commit",
+            plain(),
+            || {
+                api::inspect(|s| {
+                    assert!(s.open);
+                    assert_eq!(s.publications, 1);
+                });
+                Err::<(), _>("synthetic-commit-refused".into())
+            },
+        );
         assert_eq!(result.unwrap_err(), "synthetic-commit-refused");
         api::inspect(|s| {
             assert!(s.posted.is_none());
@@ -551,22 +607,30 @@ mod tests {
         ] {
             api::reset(failure);
             let mut called = false;
-            assert!(
-                clipboard::write_clipboard_text_committed_with_privacy("synthetic-commit", plain(), || {
+            assert!(clipboard::write_clipboard_text_committed_with_privacy(
+                "synthetic-commit",
+                plain(),
+                || {
                     called = true;
                     Ok(())
-                })
-                .is_err()
-            );
+                }
+            )
+            .is_err());
             assert!(!called, "{failure:?} must not replace scheduling ownership");
         }
     }
 
     fn private_copy(binary: bool, privacy: clipboard::ClipboardPrivacy) -> Result<(), String> {
         if binary {
-            clipboard::write_clipboard_bytes_with_privacy("synthetic-format", &[0, 255, 42, 0], privacy)
+            clipboard::write_clipboard_bytes_with_privacy(
+                "synthetic-format",
+                &[0, 255, 42, 0],
+                privacy,
+            )
         } else {
-            clipboard::write_clipboard_text_committed_with_privacy("synthetic🔑", privacy, || Ok(()))
+            clipboard::write_clipboard_text_committed_with_privacy("synthetic🔑", privacy, || {
+                Ok(())
+            })
         }
     }
 
@@ -576,25 +640,48 @@ mod tests {
             for no_persist in [false, true] {
                 for viewer_ignore in [false, true] {
                     api::reset(Failure::None);
-                    private_copy(binary, clipboard::ClipboardPrivacy { no_persist, viewer_ignore }).unwrap();
+                    private_copy(
+                        binary,
+                        clipboard::ClipboardPrivacy {
+                            no_persist,
+                            viewer_ignore,
+                        },
+                    )
+                    .unwrap();
                     api::inspect(|s| {
                         let payload = if binary { 100 } else { 13 };
                         assert_eq!(s.publication_order.last(), Some(&payload));
                         let mut expected = std::collections::BTreeMap::new();
                         if viewer_ignore {
-                            expected.insert("Clipboard Viewer Ignore", "SecPivot".encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect::<Vec<_>>());
+                            expected.insert(
+                                "Clipboard Viewer Ignore",
+                                "SecPivot"
+                                    .encode_utf16()
+                                    .chain([0])
+                                    .flat_map(u16::to_le_bytes)
+                                    .collect::<Vec<_>>(),
+                            );
                         }
                         if no_persist {
-                            expected.insert("ExcludeClipboardContentFromMonitorProcessing", vec![1, 0, 0, 0]);
+                            expected.insert(
+                                "ExcludeClipboardContentFromMonitorProcessing",
+                                vec![1, 0, 0, 0],
+                            );
                             expected.insert("CanUploadToCloudClipboard", vec![0, 0, 0, 0]);
                             expected.insert("CanIncludeInClipboardHistory", vec![0, 0, 0, 0]);
                         }
                         assert_eq!(s.formats.len(), expected.len() + 1);
                         for (name, bytes) in expected {
-                            let (&id, _) = s.format_names.iter().find(|(_, n)| n.as_str() == name).unwrap();
+                            let (&id, _) = s
+                                .format_names
+                                .iter()
+                                .find(|(_, n)| n.as_str() == name)
+                                .unwrap();
                             assert_eq!(s.formats.get(&id), Some(&bytes));
                             assert_ne!(id, payload);
-                            assert!(s.publication_order[..s.publication_order.len() - 1].contains(&id));
+                            assert!(
+                                s.publication_order[..s.publication_order.len() - 1].contains(&id)
+                            );
                         }
                         assert_eq!((s.opens, s.closes, s.empties), (1, 1, 1));
                         assert_eq!(s.owned_allocations(), 0);
@@ -609,8 +696,11 @@ mod tests {
     fn default_wrappers_request_both_privacy_formats() {
         for binary in [false, true] {
             api::reset(Failure::None);
-            if binary { clipboard::write_clipboard_bytes("synthetic-format", &[42]).unwrap(); }
-            else { clipboard::write_clipboard_text("synthetic-default").unwrap(); }
+            if binary {
+                clipboard::write_clipboard_bytes("synthetic-format", &[42]).unwrap();
+            } else {
+                clipboard::write_clipboard_text("synthetic-default").unwrap();
+            }
             api::inspect(|s| assert_eq!(s.formats.len(), 5));
         }
     }
@@ -619,9 +709,15 @@ mod tests {
     fn preparation_failure_preserves_foreign_copy_and_wipes_every_owned_buffer() {
         for binary in [false, true] {
             for position in 1..=5 {
-                for failure in [Failure::AllocateAt(position), Failure::LockAt(position), Failure::RegisterAt(position)] {
+                for failure in [
+                    Failure::AllocateAt(position),
+                    Failure::LockAt(position),
+                    Failure::RegisterAt(position),
+                ] {
                     // Text has four registered privacy formats; binary has five.
-                    if !binary && failure == Failure::RegisterAt(5) { continue; }
+                    if !binary && failure == Failure::RegisterAt(5) {
+                        continue;
+                    }
                     api::reset(failure);
                     assert!(private_copy(binary, clipboard::ClipboardPrivacy::default()).is_err());
                     api::inspect(|s| {
@@ -644,14 +740,19 @@ mod tests {
                 api::reset(Failure::PublishAt(position));
                 assert!(private_copy(binary, clipboard::ClipboardPrivacy::default()).is_err());
                 api::inspect(|s| {
-                    assert_eq!((s.opens, s.closes, s.empties, s.publications), (1, 1, 2, position));
+                    assert_eq!(
+                        (s.opens, s.closes, s.empties, s.publications),
+                        (1, 1, 2, position)
+                    );
                     assert!(s.formats.is_empty());
                     assert!(s.posted.is_none());
                     assert_eq!(s.owned_allocations(), 0);
                     assert!(s.freed_zeroed.iter().all(|v| *v));
                     assert!(!s.open && !s.owner_live);
                     let payload = if binary { 100 } else { 13 };
-                    if position < 5 { assert!(!s.publication_order.contains(&payload)); }
+                    if position < 5 {
+                        assert!(!s.publication_order.contains(&payload));
+                    }
                 });
             }
         }
@@ -661,8 +762,13 @@ mod tests {
     fn failed_private_commit_clears_every_format_without_freeing_os_owned_memory() {
         api::reset(Failure::None);
         let result = clipboard::write_clipboard_text_committed_with_privacy(
-            "synthetic-commit", clipboard::ClipboardPrivacy::default(), || {
-                api::inspect(|s| { assert!(s.open); assert_eq!(s.formats.len(), 5); });
+            "synthetic-commit",
+            clipboard::ClipboardPrivacy::default(),
+            || {
+                api::inspect(|s| {
+                    assert!(s.open);
+                    assert_eq!(s.formats.len(), 5);
+                });
                 Err::<(), _>("synthetic-private-commit-refused".into())
             },
         );
@@ -680,7 +786,10 @@ mod tests {
         api::reset(Failure::None);
         let mut called = 0;
         let value = clipboard::write_clipboard_bytes_committed_with_privacy(
-            "synthetic-format", &[0, 255, 42], clipboard::ClipboardPrivacy::default(), || {
+            "synthetic-format",
+            &[0, 255, 42],
+            clipboard::ClipboardPrivacy::default(),
+            || {
                 called += 1;
                 api::inspect(|s| {
                     assert!(s.open && s.owner_live);
@@ -689,7 +798,8 @@ mod tests {
                 });
                 Ok(71u64)
             },
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!((value, called), (71, 1));
         api::inspect(|s| assert_eq!((s.opens, s.closes, s.empties), (1, 1, 1)));
     }
@@ -698,8 +808,14 @@ mod tests {
     fn failed_binary_commit_clears_payload_and_metadata_before_unlock() {
         api::reset(Failure::None);
         let result = clipboard::write_clipboard_bytes_committed_with_privacy(
-            "synthetic-format", &[0, 255, 42], clipboard::ClipboardPrivacy::default(), || {
-                api::inspect(|s| { assert!(s.open); assert_eq!(s.formats.len(), 5); });
+            "synthetic-format",
+            &[0, 255, 42],
+            clipboard::ClipboardPrivacy::default(),
+            || {
+                api::inspect(|s| {
+                    assert!(s.open);
+                    assert_eq!(s.formats.len(), 5);
+                });
                 Err::<(), _>("synthetic-binary-commit-refused".into())
             },
         );
@@ -716,7 +832,9 @@ mod tests {
         api::reset(Failure::None);
         api::seed_format("Entries-F", b"synthetic-preferred", 19);
         api::seed_format("Entry-F", b"synthetic-fallback", 18);
-        let result = clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").unwrap().unwrap();
+        let result = clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F")
+            .unwrap()
+            .unwrap();
         assert_eq!(result.format, "Entries-F");
         assert_eq!(result.bytes.as_slice(), b"synthetic-preferred");
         assert_eq!(result.sequence, 7);
@@ -732,13 +850,25 @@ mod tests {
     fn single_entry_fallback_is_read_only_when_preferred_format_is_absent() {
         api::reset(Failure::None);
         api::seed_format("Entry-F", b"synthetic-single", 16);
-        let result = clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").unwrap().unwrap();
+        let result = clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F")
+            .unwrap()
+            .unwrap();
         assert_eq!(result.format, "Entry-F");
         assert_eq!(result.bytes.as_slice(), b"synthetic-single");
-        api::inspect(|s| { assert_eq!((s.opens, s.closes), (1, 1)); assert_eq!(s.reads, vec![100]); });
+        api::inspect(|s| {
+            assert_eq!((s.opens, s.closes), (1, 1));
+            assert_eq!(s.reads, vec![100]);
+        });
         api::reset(Failure::None);
-        assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").unwrap().is_none());
-        api::inspect(|s| { assert_eq!((s.opens, s.closes), (1, 1)); assert!(s.reads.is_empty()); });
+        assert!(
+            clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F")
+                .unwrap()
+                .is_none()
+        );
+        api::inspect(|s| {
+            assert_eq!((s.opens, s.closes), (1, 1));
+            assert!(s.reads.is_empty());
+        });
     }
 
     #[test]
@@ -746,8 +876,17 @@ mod tests {
         api::reset(Failure::None);
         api::advertise_unreadable("Entries-F");
         api::seed_format("Entry-F", b"synthetic-fallback", 18);
-        assert_eq!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").err().unwrap(), "CLIPBOARD_FORMAT_UNREADABLE");
-        api::inspect(|s| { assert_eq!(s.reads, vec![100]); assert_eq!((s.opens, s.closes), (1, 1)); assert_eq!(s.formats.len(), 2); });
+        assert_eq!(
+            clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F")
+                .err()
+                .unwrap(),
+            "CLIPBOARD_FORMAT_UNREADABLE"
+        );
+        api::inspect(|s| {
+            assert_eq!(s.reads, vec![100]);
+            assert_eq!((s.opens, s.closes), (1, 1));
+            assert_eq!(s.formats.len(), 2);
+        });
     }
 
     #[test]
@@ -771,7 +910,11 @@ mod tests {
         api::seed_format("Entries-F", b"synthetic-preferred", 19);
         api::seed_format("Entry-F", b"synthetic-fallback", 18);
         assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").is_err());
-        api::inspect(|s| { assert_eq!(s.reads, vec![100]); assert_eq!((s.opens, s.closes), (1, 1)); assert_eq!(s.lock_calls, 1); });
+        api::inspect(|s| {
+            assert_eq!(s.reads, vec![100]);
+            assert_eq!((s.opens, s.closes), (1, 1));
+            assert_eq!(s.lock_calls, 1);
+        });
     }
 
     #[test]
@@ -780,8 +923,16 @@ mod tests {
         api::seed_format("Entries-F", b"synthetic-preferred", 19);
         api::seed_format("Entry-F", b"synthetic-fallback", 18);
         api::set_sequence(0);
-        assert_eq!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").err().unwrap(), "CLIPBOARD_SEQUENCE_UNAVAILABLE");
-        api::inspect(|s| { assert_eq!(s.reads, vec![100]); assert_eq!((s.opens, s.closes, s.empties), (1, 1, 0)); });
+        assert_eq!(
+            clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F")
+                .err()
+                .unwrap(),
+            "CLIPBOARD_SEQUENCE_UNAVAILABLE"
+        );
+        api::inspect(|s| {
+            assert_eq!(s.reads, vec![100]);
+            assert_eq!((s.opens, s.closes, s.empties), (1, 1, 0));
+        });
     }
 
     #[test]
@@ -789,8 +940,10 @@ mod tests {
         for at in [1, 2] {
             api::reset(Failure::RegisterAt(at));
             assert!(clipboard::read_clipboard_bytes_preferred("Entries-F", "Entry-F").is_err());
-            api::inspect(|s| { assert_eq!(s.opens, 0); assert!(s.reads.is_empty()); });
+            api::inspect(|s| {
+                assert_eq!(s.opens, 0);
+                assert!(s.reads.is_empty());
+            });
         }
     }
-
 }
