@@ -98,3 +98,25 @@ passwords or consume HOTP. Full text/comments/selected-group/BASE/plugin/NonActi
 and quality-score parity remain open. Native synthetic environment/overlap/empty/
 refusal/cycle/cache/cancellation and ordinary Deref regressions will be exercised
 by the sole verifier with287+; Root reviewed source only and no TODO is checked.
+
+## Comments (development302)
+
+The report-only compile path removes balanced case-insensitive `{C:...}` comments
+before field, reference, date/path or environment resolution. Nested braces are
+counted iteratively with the shared budget; comment content is never compiled
+or looked up. Empty comments disappear, adjacent comments preserve surrounding
+text, and an unmatched opening retains the remaining original text and stops
+comment removal, matching the inspected official RemoveComments stage. Existing
+resolver behavior for malformed remaining tokens is unchanged; full SprEngine
+fill-order parity is not implied. Plain Quick Find/advanced Deref still keep
+comments literal through their absent passive context.
+
+Each compile, including fields/REF targets/metadata/environment recursion, owns
+its stripped buffer in Zeroizing; there is no comment collection, persistence,
+DTO or extra password read. Input/output stay64KiB, byte scanning checks the
+shared cancel/time/step budget and no recursive comment call stack is used.
+The local official nested-brace comment method is a read-only behavioral source,
+not distributed implementation. Synthetic Unicode/nested/adjacent/unclosed/
+secret-token/refusal/cancellation and ordinary Deref vectors remain pending in
+the sole verifier287+ batch. Text transforms and the other recorded NonActive
+gaps remain open; Root did no product execution and no TODO is checked.

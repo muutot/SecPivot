@@ -15,6 +15,41 @@ pub(super) fn same_environment_key(left: &str, right: &str) -> bool {
     else { left == right }
 }
 
+/// Remove balanced report comments before any field or environment is read.
+/// Brace bytes cannot occur inside a multibyte UTF-8 code point.
+pub(super) fn remove_comments(text: &str, budget: &mut Budget<'_>) -> Result<Zeroizing<String>, String> {
+    budget.step(text.len())?;
+    if text.len() > MAX_VALUE { return Err("QUICK_FIND_LIMIT".into()); }
+    let bytes = text.as_bytes();
+    let mut out = Zeroizing::new(String::new());
+    let mut cursor = 0usize;
+    let mut copied = 0;
+    while cursor.saturating_add(3) <= bytes.len() {
+        budget.step(0)?;
+        if !bytes[cursor..cursor + 3].eq_ignore_ascii_case(b"{C:") {
+            cursor += 1;
+            continue;
+        }
+        let mut end = cursor + 3;
+        let mut braces = 1usize;
+        while end < bytes.len() && braces > 0 {
+            budget.step(0)?;
+            match bytes[end] {
+                b'{' => braces += 1,
+                b'}' => braces -= 1,
+                _ => {}
+            }
+            end += 1;
+        }
+        if braces != 0 { break; }
+        out.push_str(&text[copied..cursor]);
+        copied = end;
+        cursor = end;
+    }
+    out.push_str(&text[copied..]);
+    Ok(out)
+}
+
 // Keys can themselves be password text. Keep both the key and an optional
 // native value in private zeroizing allocations for this finder only.
 struct EnvironmentValue {

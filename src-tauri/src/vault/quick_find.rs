@@ -325,6 +325,10 @@ impl Dereferencer<'_, '_, '_> {
         if depth >= 32 || text.len() > MAX_VALUE {
             return Err(LIMIT.to_owned());
         }
+        let uncommented = if self.passive_values.is_some() {
+            Some(super::password_find_values::remove_comments(text, self.budget)?)
+        } else { None };
+        let text = uncommented.as_deref().map_or(text, |value| value.as_str());
         let mut out = Zeroizing::new(String::new());
         let mut rest = text;
         while let Some(start) = rest.find('{') {

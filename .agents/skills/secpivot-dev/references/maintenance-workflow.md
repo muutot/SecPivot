@@ -693,3 +693,5 @@ Entry-filter-generation296 repairs the real274–286 input/group/profile-clear A
 Password-find-passive299 native development separates report metadata expansion from ordinary Deref mode and aligns raw UUID/group placeholders. Root does source review/Git only; sole verifier owns later combined native/official/refusal/cleanup regression acceptance. Frozen274–286 remains separate; no broad TODO closed. See docs/PASSWORD-FIND-PASSIVE-VALUES.md.
 
 Password-find-passive301 adds requested environment expansion as native report development only. Root reviews/commits/cherry-picks without product execution; sole verifier later uses synthetic named environment fixtures and preserves ordinary Deref behavior. Frozen274–286 remains separate; full NonActive parity and broad TODOs remain open. See docs/PASSWORD-FIND-PASSIVE-VALUES.md.
+
+Password-find-passive302 is a logical development commit pending sole-verifier287+ comment/ordinary-Deref/security regression acceptance. Root only reviews source and cherry-picks committed units; frozen274–286 evidence remains separate. No broad TODO is closed.
