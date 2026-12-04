@@ -29,13 +29,22 @@
   const inputId = $props.id();
   let draft = $state(untrack(() => (family === "custom" ? customFamily : "")));
   let touched = $state(false);
+  let syncedFamily = untrack(() => family);
+  let syncedCustomFamily = untrack(() => customFamily);
   const valid = $derived(isLocalFontFamilyName(draft));
   const invalid = $derived(touched && !valid);
   let disposed = false;
 
   $effect(() => {
-    draft = family === "custom" ? customFamily : "";
-    touched = false;
+    const nextFamily = family;
+    const nextCustomFamily = customFamily;
+    untrack(() => {
+      if (nextFamily === syncedFamily && nextCustomFamily === syncedCustomFamily) return;
+      syncedFamily = nextFamily;
+      syncedCustomFamily = nextCustomFamily;
+      draft = nextFamily === "custom" ? nextCustomFamily : "";
+      touched = false;
+    });
   });
 
   onDestroy(() => {
