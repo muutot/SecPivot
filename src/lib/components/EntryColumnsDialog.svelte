@@ -175,9 +175,15 @@
     const region = row.closest<HTMLElement>("[data-modal-scroll-region]");
     if (!region) return;
     const bounds = region.getBoundingClientRect();
-    const item = row.getBoundingClientRect();
-    if (item.top < bounds.top) region.scrollTop += item.top - bounds.top;
-    else if (item.bottom > bounds.bottom) region.scrollTop += item.bottom - bounds.bottom;
+    const rowBounds = row.getBoundingClientRect();
+    // A wrapped row can exceed the short-window body. Reveal its focused
+    // control with the shared 8px focus space instead of aligning the row top.
+    const target = rowBounds.bottom - rowBounds.top > region.clientHeight ? button : null;
+    const item = target ? target.getBoundingClientRect() : rowBounds;
+    const top = target ? bounds.top + region.clientTop + 8 : bounds.top;
+    const bottom = target ? bounds.top + region.clientTop + region.clientHeight - 8 : bounds.bottom;
+    if (item.top < top) region.scrollTop += item.top - top;
+    else if (item.bottom > bottom) region.scrollTop += item.bottom - bottom;
   }
 
   function applyDraft(): void {

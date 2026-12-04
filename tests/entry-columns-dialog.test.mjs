@@ -299,8 +299,17 @@ test("complete moved-focus body keeps fixed selectors and refuses late or detach
   const f = fixture([column(id)]);
   const focused = [];
   const selectors = [];
-  const region = { scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 100 }) };
-  const button = { disabled: false, focus: (options) => focused.push(options) };
+  const region = {
+    scrollTop: 0,
+    clientTop: 0,
+    clientHeight: 100,
+    getBoundingClientRect: () => ({ top: 0, bottom: 100 }),
+  };
+  const button = {
+    disabled: false,
+    focus: (options) => focused.push(options),
+    getBoundingClientRect: () => ({ top: 95, bottom: 125 }),
+  };
   const row = {
     dataset: { columnId: id },
     querySelector: (selector) => {
