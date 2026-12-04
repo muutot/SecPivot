@@ -1518,6 +1518,8 @@ export const zhCN = {
     "立即用于纯文本附件预览，仅使用本机字体；不改变附件内容或外部编辑器设置。",
   "settings.previewFontFamily": "字体族",
   "settings.previewFontSize": "字号",
+  "settings.previewFontUnderline": "下划线",
+  "settings.previewFontStrikeout": "删除线",
   "settings.fontSizeUnit": "字号单位",
   "settings.fontSizePixelUnit": "像素 (px)",
   "settings.fontSizePointUnit": "点 (pt)",

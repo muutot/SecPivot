@@ -8,7 +8,7 @@
   import { awaitCurrentView, KeyedViewGuard, sessionResourceKey } from "$lib/utils/session-state";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import DataEditorSettingsDialog from "$lib/components/DataEditorSettingsDialog.svelte";
-  import { dataEditorFontFamily } from "$lib/utils/data-editor-settings";
+  import { dataEditorFontFamily, dataEditorTextDecoration } from "$lib/utils/data-editor-settings";
   import { fontSizeCss } from "$lib/utils/font-size";
   import { formatBytes } from "$lib/utils/format";
 
@@ -225,6 +225,7 @@
         class:nowrap={!s.general.dataEditorWordWrap}
         style:font-family={dataEditorFontFamily(previewFont.family, previewFont.customFamily)}
         style:font-size={fontSizeCss(previewFont.size, previewFont.sizeUnit)}
+        style:text-decoration-line={dataEditorTextDecoration(previewFont)}
         style:font-weight={previewFont.bold ? "700" : "400"}
         style:font-style={previewFont.italic ? "italic" : "normal"}>{preview.data}</pre>
     {:else}

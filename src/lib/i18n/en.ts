@@ -1935,6 +1935,8 @@ export const en: Record<I18nKey, string> = {
     "Applies immediately to plain-text attachment previews. Uses local fonts only; attachment contents and external editor settings stay unchanged.",
   "settings.previewFontFamily": "Font family",
   "settings.previewFontSize": "Font size",
+  "settings.previewFontUnderline": "Underline",
+  "settings.previewFontStrikeout": "Strikeout",
   "settings.fontSizeUnit": "Size unit",
   "settings.fontSizePixelUnit": "Pixels (px)",
   "settings.fontSizePointUnit": "Points (pt)",

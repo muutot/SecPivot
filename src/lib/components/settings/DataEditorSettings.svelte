@@ -88,6 +88,22 @@
     />
   </div>
   <div class="setting-row">
+    <span class="settings-label">{t(lang, "settings.previewFontUnderline")}</span>
+    <Toggle
+      checked={font.underline}
+      ariaLabel={t(lang, "settings.previewFontUnderline")}
+      onchange={(value) => changeFont("underline", value)}
+    />
+  </div>
+  <div class="setting-row">
+    <span class="settings-label">{t(lang, "settings.previewFontStrikeout")}</span>
+    <Toggle
+      checked={font.strikeout}
+      ariaLabel={t(lang, "settings.previewFontStrikeout")}
+      onchange={(value) => changeFont("strikeout", value)}
+    />
+  </div>
+  <div class="setting-row">
     <Button variant="action" onclick={resetFont}>
       {t(lang, "settings.previewFontReset")}
     </Button>

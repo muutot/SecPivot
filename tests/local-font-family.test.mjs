@@ -104,6 +104,8 @@ test("independent font normalizers retain valid names and clear or reject malfor
     sizeUnit: "px",
     bold: true,
     italic: false,
+    underline: false,
+    strikeout: false,
   });
   assert.equal(normalizeDisplayFont(attachment).size, 0);
   assert.equal(normalizeDataEditorFont({}, { ...attachment, family: "unknown" }).family, "default");

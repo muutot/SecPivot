@@ -1,5 +1,5 @@
 import type { DisplayFont } from "$lib/types/settings";
-import { dataEditorFontFamily, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
+import { dataEditorFontFamily, normalizeFontPresentation } from "$lib/utils/data-editor-settings";
 import { fontSizeCss, fontSizeInPixels, isValidFontSize } from "$lib/utils/font-size";
 
 export const DEFAULT_DISPLAY_FONT: DisplayFont = {
@@ -20,13 +20,13 @@ export function normalizeDisplayFont(
     source && typeof source === "object" && !Array.isArray(source)
       ? (source as Partial<DisplayFont>)
       : {};
-  const saved = normalizeDataEditorFont(fallback, DEFAULT_DISPLAY_FONT);
+  const saved = normalizeFontPresentation(fallback, DEFAULT_DISPLAY_FONT);
   const defaultFont: DisplayFont = {
     ...saved,
     size: isValidFontSize(saved.size, saved.sizeUnit, 20) ? saved.size : 0,
     enabled: typeof fallback.enabled === "boolean" ? fallback.enabled : false,
   };
-  const font = normalizeDataEditorFont(value, defaultFont);
+  const font = normalizeFontPresentation(value, defaultFont);
   const validSize = isValidFontSize(font.size, font.sizeUnit, 20);
   return {
     ...font,

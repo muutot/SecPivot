@@ -310,6 +310,8 @@ export interface DataEditorFont {
   sizeUnit: FontSizeUnit;
   bold: boolean;
   italic: boolean;
+  underline: boolean;
+  strikeout: boolean;
 }
 
 export interface GeneralSettings {

@@ -1,3 +1,5 @@
+Attachment font style extension adds DataEditorFont.underline/strikeout, strict booleans with false container defaults in TS/Rust. Shared base normalization is normalizeFontPresentation; DisplayFont remains its own schema without decoration fields, which cannot leak through a spread. Existing save/reload/normalization and font Reset preserve standard/password/word-wrap settings. See docs/DATA-EDITOR-FONT-STYLES.md; two native and two frontend groups are prepared for the next combined batch.
+
 Font size extension adds sizeUnit:"px"|"pt" (px default) to DataEditorFont/DisplayFont and changes only Rust font size to f64; FontSizes remains integer pixels. Zero inherits UI size in either unit. Pixels retain integer8–20/32; points accept finite6–15/24 including arbitrary decimals. TS invalid size updates retain a complete normalized fallback size/unit pair; native invalid sizes become0 and unknown string units becomepx. Existing JSON integer sizes load withpx, and actual settings/native save/reload preserve fractions. See docs/FONT-SIZE-UNITS.md; new fixtures are prepared, not accepted.
 
 Bounded history-icon acceptance is sealed in docs/ENTRY-HISTORY-ICONS-BATCH-VERIFICATION.md:1695 distinct frontend groups,1598 native library harness passes plus ACL2,29 scopes,six distinct actual UI scenes/four affected visibility continuations and40 canonical PNGs. The unique86-output build retains all final production bytes; original REDs remain and only affected/unexecuted continuation closes them. Root reviewed all219 ledger artifacts without size/hash drift and integrates complete repair f13eebac46449b5d24303de2879e26829004edbd, formatter3f4ff5f731836f32f4b49aedba8aa45ec516ce60 and report353e9e911f57cb1ec50236c9627bb9ccb49ad224 with cherry-pick -x. Local-font names/size units remain later separate batches. No broad TODO is checked.
@@ -865,8 +867,8 @@ serialization is reclaimed into Zeroizing on Drop. Parser/library temporaries,
 framework query copies and whole-process erasure are not claimed. Native domain/config/controller and synthetic UI checks pass; complete AppHandle command concurrency and independent resolver oracle remain partial.
 
 Text-preview batch adds general.dataEditorWordWrap (strict bool/default
-true) and dataEditorFont {family,customFamily,size,sizeUnit,bold,italic}. TS/Rust container defaults
-agree on default/empty/0/px/false/false. Family accepts default/mono/sans/serif/custom;
+true) and dataEditorFont {family,customFamily,size,sizeUnit,bold,italic,underline,strikeout}. TS/Rust container defaults
+agree on default/empty/0/px/false/false/false/false. Family accepts default/mono/sans/serif/custom;
 size accepts0, integer8–32px or finite fractional6–24pt; sizeUnit defaults topx.
 The TS utility supports a current fallback and returns a fresh font object;
 settings writes replace the nested object. Zero size follows secondary UI font,

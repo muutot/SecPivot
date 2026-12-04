@@ -205,7 +205,7 @@ test("document font transitions remove stale overrides and preserve base-size pr
 });
 
 test("actual saved settings reload and independent resets preserve neighboring typography", async () => {
-  const attachment = { family: "mono", customFamily: "", size: 32, sizeUnit: "px", bold: true, italic: true };
+  const attachment = { family: "mono", customFamily: "", size: 32, sizeUnit: "px", bold: true, italic: true, underline: false, strikeout: false };
   appSettings.updateGeneral("dataEditorFont", attachment);
   appSettings.updateGeneral("standardFont", { ...standard });
   appSettings.updateGeneral("passwordFont", { ...password });
@@ -274,7 +274,7 @@ test("actual settings persistence and document bootstrap retain three independen
     size: 32,
     sizeUnit: "px",
     bold: false,
-    italic: true,
+    italic: true, underline: false, strikeout: false,
   };
   appSettings.updateGeneral("standardFont", localStandard);
   appSettings.updateGeneral("passwordFont", localPassword);
@@ -300,7 +300,7 @@ test("fractional point fonts survive actual persistence and document bootstrap w
   const stop = appSettings.subscribe(() => applySettingsToDocument());
   const pointStandard = { ...standard, size: 8.25, sizeUnit: "pt" };
   const pointPassword = { ...password, size: 8.123456789, sizeUnit: "pt" };
-  const pointAttachment = { family: "serif", customFamily: "", size: 24, sizeUnit: "pt", bold: false, italic: true };
+  const pointAttachment = { family: "serif", customFamily: "", size: 24, sizeUnit: "pt", bold: false, italic: true, underline: false, strikeout: false };
   appSettings.updateGeneral("standardFont", pointStandard);
   appSettings.updateGeneral("passwordFont", pointPassword);
   appSettings.updateGeneral("dataEditorFont", pointAttachment);
@@ -329,6 +329,28 @@ test("fractional point fonts survive actual persistence and document bootstrap w
   assert(!root.properties.has("--font-password-size"));
   assert.equal(root.dataset.passwordFont, "false");
   stop();
+});
+
+test("attachment decorations persist every combination and reset independently through the actual settings store", async () => {
+  const before = structuredClone(get(appSettings).general);
+  const font = { ...before.dataEditorFont, family: "serif", size: 8.3, sizeUnit: "pt", bold: true, italic: true };
+  for (const underline of [false, true]) {
+    for (const strikeout of [false, true]) {
+      const next = { ...font, underline, strikeout };
+      appSettings.updateGeneral("dataEditorFont", next);
+      await appSettings.flush(true);
+      const fresh = await freshNative(saved);
+      assert.deepEqual(get(fresh).general.dataEditorFont, next);
+      for (const key of ["standardFont", "passwordFont", "fontSizes", "dataEditorWordWrap"])
+        assert.deepEqual(get(fresh).general[key], before[key]);
+    }
+  }
+  appSettings.updateGeneral("dataEditorFont", { ...DEFAULT_APP_SETTINGS.general.dataEditorFont });
+  await appSettings.flush(true);
+  const fresh = await freshNative(saved);
+  assert.deepEqual(get(fresh).general.dataEditorFont, DEFAULT_APP_SETTINGS.general.dataEditorFont);
+  for (const key of ["standardFont", "passwordFont", "fontSizes", "dataEditorWordWrap"])
+    assert.deepEqual(get(fresh).general[key], before[key]);
 });
 
 test("actual cross-window storage updates retain font fallbacks without object aliasing", async () => {
