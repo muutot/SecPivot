@@ -78,16 +78,16 @@ Actual production table bytes are unchanged in the repair worktree.
 
 SHA-256 identities before the sole verifier's formatting continuation:
 
-| Object | SHA-256 |
-| --- | --- |
-| Frozen complete EntryTable | `cfc54b6261c68f375d771a73ebcb959af0b52d34f65ed3ceee0525617a3c9ec2` |
-| Unchanged complete Root EntryTable | `3f5a3763edfce179fb8b04ef1485bf14801b202f12c4bb2db2011903090464b1` |
+| Object                                       | SHA-256                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| Frozen complete EntryTable                   | `cfc54b6261c68f375d771a73ebcb959af0b52d34f65ed3ceee0525617a3c9ec2` |
+| Unchanged complete Root EntryTable           | `3f5a3763edfce179fb8b04ef1485bf14801b202f12c4bb2db2011903090464b1` |
 | Original/reconstructed accessibility fixture | `4ca1ea50c4d3a3386f2e840db5c8e23d9676fe4f85e96b8cb78c2fbd354c42fd` |
-| Prepared accessibility fixture | `9a35d07420cf6e10831515325ed66a715da0c40f89fb23eeb3f4e8b999f557ed` |
-| Original/reconstructed table fixture | `d22091472a3414f5c223fd98e0292fb342f2b184e17f3ed11ce8d52b71be35d8` |
-| Prepared table fixture | `403a8475da0a804acb81eee24075fb80c0a4cb18d470166b4e98081091e9f30a` |
+| Prepared accessibility fixture               | `9a35d07420cf6e10831515325ed66a715da0c40f89fb23eeb3f4e8b999f557ed` |
+| Original/reconstructed table fixture         | `d22091472a3414f5c223fd98e0292fb342f2b184e17f3ed11ce8d52b71be35d8` |
+| Prepared table fixture                       | `403a8475da0a804acb81eee24075fb80c0a4cb18d470166b4e98081091e9f30a` |
 | Complete actual accessibleGroups declaration | `0ce5a39aa7de22477228939d1f37ab8bec8e80ae38d90cef10fbfed32dc61078` |
-| Complete actual manual-grid reset effect | `be2ca2846b25b57b0f47852ea8fe342cd88e10d422fe2ad1ccb92dc887fc9538` |
+| Complete actual manual-grid reset effect     | `be2ca2846b25b57b0f47852ea8fe342cd88e10d422fe2ad1ccb92dc887fc9538` |
 
 The scope is only the two complete fixtures and this independent note. The
 original RED log/freeze/archive stay untouched. The designated verifier runs

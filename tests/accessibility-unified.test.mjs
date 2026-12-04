@@ -447,12 +447,16 @@ test("actual accessible labels and keyboard actions keep separate occurrence own
   }
   assert.equal(f.context.accessibleGroups.size, 2);
   assert.equal(f.context.accessibleGroups.has(entry.uuid), false);
-  const selected = [], menus = [];
+  const selected = [],
+    menus = [];
   f.context.onselectentry = (current, occurrenceId) => selected.push({ current, occurrenceId });
   f.context.onentrycontextmenu = (_event, current, _point, occurrenceId) =>
     menus.push({ current, occurrenceId });
   const target = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 60, height: 30 }) };
-  for (const [index, row] of [[1, first], [3, second]]) {
+  for (const [index, row] of [
+    [1, first],
+    [3, second],
+  ]) {
     const event = (key) => ({
       key,
       ctrlKey: false,
@@ -470,7 +474,10 @@ test("actual accessible labels and keyboard actions keep separate occurrence own
     assert.equal(received.length, 2);
     assert.equal(received[0].current, entry);
     assert.equal(received[1].current, entry);
-    assert.deepEqual(received.map((item) => item.occurrenceId), [first.id, second.id]);
+    assert.deepEqual(
+      received.map((item) => item.occurrenceId),
+      [first.id, second.id],
+    );
   }
   f.context.screenReaderEnabled = false;
   assert.equal(f.context.accessibleGroups.size, 0);
