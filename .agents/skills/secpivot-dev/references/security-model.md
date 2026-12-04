@@ -2760,3 +2760,5 @@ Password-find-passive301 reads only requested native environment keys, never enu
 Password-find-passive302 strips balanced comments before any value lookup using zeroizing output and iterative bounded shared-budget scanning. Comment bodies are neither resolved nor collected/logged/persisted. Cancellation/refusal drops all temporary allocations; full Spr fill-order and whole-process limits remain open.
 
 Password-find-passive304 shares only a pure UTF-8 converter with Auto-Type. Borrowed parameter slices cannot be re-split by resolved password delimiters; current-entry recursive inputs, decoder buffers and immediate wrapped output remain zeroizing/bounded. No terminal parser/native input/picker/HOTP/clipboard is invoked. Whole-report64KiB/shared budgets apply; see docs/PASSWORD-FIND-PASSIVE-VALUES.md.
+
+Password-find-passive305 bounds regex work/matches across all report entries and recursive expansions, with shared cancel checks before compilation/capture steps and zeroizing inputs/output. No native input/clipboard/OTP/parser runs. Regex internal allocations and full .NET/process-memory limits remain explicit; see docs/PASSWORD-FIND-PASSIVE-VALUES.md.

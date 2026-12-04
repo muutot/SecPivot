@@ -6,11 +6,23 @@ use zeroize::Zeroizing;
 mod regex_replace;
 mod transforms;
 
+pub(crate) use regex_replace::Budget as TextReplacementBudget;
+
 const MAX_EXPANDED_BYTES: usize = 256 * 1024;
 const MAX_PLACEHOLDERS: usize = 1024;
 
 pub(crate) fn convert_text(value: &str, mode: &str) -> Result<String, AutotypeError> {
     transforms::convert_text(value, mode)
+}
+
+pub(crate) fn replace_text(
+    value: &str,
+    pattern: &str,
+    replacement: &str,
+    budget: &mut TextReplacementBudget,
+    check: &mut impl FnMut() -> Result<(), AutotypeError>,
+) -> Result<String, AutotypeError> {
+    regex_replace::replace_text(value, pattern, replacement, budget, check)
 }
 
 /// Keep unsupported tokens for the key parser. Escaped braces never invoke

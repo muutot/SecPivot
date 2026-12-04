@@ -11,7 +11,7 @@ const MAX_MATCHES: usize = 1024;
 const MAX_WORK: usize = 16 * 1024 * 1024;
 
 #[derive(Default)]
-pub(super) struct Budget {
+pub(crate) struct Budget {
     matches: usize,
     work: usize,
 }
@@ -52,10 +52,24 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
     let input = parameter_value(&source, resolve, count)?;
     let pattern = pattern_value(&pattern, resolve, count)?;
     let replacement = replacement_value(&replacement, resolve, count)?;
+    replace_text(&input, &pattern, &replacement, budget, &mut || Ok(()))
+}
+
+pub(super) fn replace_text(
+    input: &str,
+    pattern: &str,
+    replacement: &str,
+    budget: &mut Budget,
+    check: &mut impl FnMut() -> Result<(), AutotypeError>,
+) -> Result<String, AutotypeError> {
+    check()?;
+    if input.len() > MAX_EXPANDED_BYTES || replacement.len() > MAX_EXPANDED_BYTES {
+        return Err(limit());
+    }
     if pattern.len() > MAX_PATTERN_BYTES {
         return Err(limit());
     }
-    let regex = RegexBuilder::new(&pattern)
+    let regex = RegexBuilder::new(pattern)
         .size_limit(256 * 1024)
         .dfa_size_limit(64 * 1024)
         .nest_limit(32)
@@ -78,8 +92,9 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
     }
     let mut out = Zeroizing::new(String::new());
     let mut cursor = 0;
-    let mut matches = regex.captures_iter(&input);
+    let mut matches = regex.captures_iter(input);
     loop {
+        check()?;
         // A conservative finite work admission, shared by all replacements in
         // one compilation. This is not a wall-clock deadline or heap guarantee.
         let work = input
@@ -104,7 +119,7 @@ pub(super) fn read_value<I: Iterator<Item = char>>(
         }
         let matched = captures.get(0).ok_or_else(invalid)?;
         append(&mut out, &input[cursor..matched.start()])?;
-        substitute(&mut out, &replacement, &input, &regex, &captures, &numbers)?;
+        substitute(&mut out, replacement, input, &regex, &captures, &numbers)?;
         cursor = matched.end();
     }
     append(&mut out, &input[cursor..])?;

@@ -18,22 +18,24 @@ pub(super) fn same_environment_key(left: &str, right: &str) -> bool {
 pub(super) struct Conversion<'a> {
     pub(super) end: usize,
     pub(super) parameters: Vec<&'a str>,
+    pub(super) replacement: bool,
 }
 
 /// Parse delimiters from the original source before resolving any parameter.
 /// A resolved password containing that delimiter cannot inject another mode.
 pub(super) fn conversion<'a>(text: &'a str, budget: &mut Budget<'_>) -> Result<Option<Conversion<'a>>, String> {
-    let prefix = "{T-CONV:";
-    if !text.get(..prefix.len()).is_some_and(|value| value.eq_ignore_ascii_case(prefix)) {
-        return Ok(None);
-    }
+    let (prefix, replacement) = if text.get(..8).is_some_and(|value| value.eq_ignore_ascii_case("{T-CONV:")) {
+        ("{T-CONV:", false)
+    } else if text.get(..14).is_some_and(|value| value.eq_ignore_ascii_case("{T-REPLACE-RX:")) {
+        ("{T-REPLACE-RX:", true)
+    } else { return Ok(None); };
     let separator = text[prefix.len()..].chars().next().ok_or("QUICK_FIND_UNAVAILABLE")?;
     let mut cursor = prefix.len() + separator.len_utf8();
     let mut parameters = Vec::new();
     loop {
         budget.step(0)?;
         if text[cursor..].starts_with('}') {
-            return Ok(Some(Conversion { end: cursor + 1, parameters }));
+            return Ok(Some(Conversion { end: cursor + 1, parameters, replacement }));
         }
         let end = text[cursor..].find(separator).map(|index| cursor + index)
             .ok_or("QUICK_FIND_UNAVAILABLE")?;
@@ -90,11 +92,12 @@ pub(super) struct PasswordFindValues<'path> {
     time: Option<SequenceTime>,
     paths: SequencePaths,
     environment: Vec<EnvironmentValue>,
+    pub(super) replacements: crate::platform::autotype::values::TextReplacementBudget,
 }
 
 impl<'path> PasswordFindValues<'path> {
     pub(super) fn new(database_path: &'path str) -> Self {
-        Self { database_path, time: None, paths: SequencePaths::default(), environment: Vec::new() }
+        Self { database_path, time: None, paths: SequencePaths::default(), environment: Vec::new(), replacements: Default::default() }
     }
 
     pub(super) fn environment(

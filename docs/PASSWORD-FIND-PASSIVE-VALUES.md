@@ -153,3 +153,36 @@ BASE/selected-group/plugin/clipboard/PasswordEnc and quality-score parity remain
 open. Sole-verifier287+ will cover synthetic nested/dynamic/extra/malformed/Unicode/
 secret/cancel vectors and unchanged Auto-Type/ordinary Deref regressions; Root
 reviewed source only and no TODO is checked.
+
+## Regex replacement (development305)
+
+The same source-delimiter parser additionally recognizes case-insensitive
+`{T-REPLACE-RX:<sep>text<sep>pattern<sep>replacement<sep>}`. Text, pattern and
+replacement compile in the current entry context before replacement; a missing
+third parameter means empty replacement, extras compile then are ignored, and
+fewer than two complete parameters remove the token after compiling them.
+Field values cannot inject separators/parameters. Pattern quantifier and unknown
+brace tokens retain the existing resolver behavior. Malformed syntax, unsupported
+regex or resource refusal rejects the whole report rather than publishing partial
+groups/scores or silently removing failed transformations.
+
+Only the existing pure Rust regex replacement implementation is shared, including
+.NET unnamed-before-named group-number translation and its supported dollar
+replacement forms. No Auto-Type syntax parser, escaping, picker/input or active
+OTP operation runs. A report owns one replacement budget across all entries,
+recursive fields and transformations: at most1024 matches and16MiB conservative
+work, pattern4096 bytes,64 capture groups, parser nesting32, compiled/DFA limits
+256/64KiB, existing output256KiB followed by report64KiB enforcement. The report
+checks its shared cancel/time/step budget before regex compilation and each
+capture step; OS/scheduler/regex compilation latency is not a hard deadline.
+Auto-Type retains its original per-sequence aggregate budget and terminal rules.
+
+Inputs/replacements and generated text use zeroizing owned buffers; borrowed
+parameters and capture indices introduce no owned plaintext copies. The regex
+engine has its own compiled internal allocations; this change does not claim
+whole-process erasure of them. Full .NET regex behavior (including lookaround,
+backreferences, balancing groups, culture and UTF-16 scalar differences), official
+transform stage ordering, BASE/selected-group/plugin/clipboard/PasswordEnc and
+quality-score equivalence remain open. Sole-verifier287+ owns synthetic replacement/
+numbering/nesting/refusal/aggregate/cancel and unchanged Auto-Type/Deref vectors.
+Root reviewed source/Git only; no TODO is closed.

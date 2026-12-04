@@ -339,7 +339,11 @@ impl Dereferencer<'_, '_, '_> {
             rest = &rest[start..];
             if self.passive_values.is_some() {
                 if let Some(conversion) = super::password_find_values::conversion(rest, self.budget)? {
-                    let value = self.compile_conversion(entry, &conversion.parameters, depth)?;
+                    let value = if conversion.replacement {
+                        self.compile_replacement(entry, &conversion.parameters, depth)?
+                    } else {
+                        self.compile_conversion(entry, &conversion.parameters, depth)?
+                    };
                     if out.len().saturating_add(value.len()) > MAX_VALUE {
                         return Err(LIMIT.to_owned());
                     }
@@ -413,6 +417,44 @@ impl Dereferencer<'_, '_, '_> {
         let value = crate::platform::autotype::values::convert_text(&input, &mode)
             .map_err(|_| "QUICK_FIND_UNAVAILABLE")?;
         let value = Zeroizing::new(value);
+        self.budget.step(value.len())?;
+        if value.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
+        Ok(value)
+    }
+
+    fn compile_replacement(
+        &mut self,
+        entry: &Entry,
+        parameters: &[&str],
+        depth: usize,
+    ) -> Result<Zeroizing<String>, String> {
+        if parameters.len() < 2 {
+            for parameter in parameters {
+                let _value = self.compile_entry(entry, parameter, depth + 1)?;
+            }
+            return Ok(Zeroizing::new(String::new()));
+        }
+        let input = self.compile_entry(entry, parameters[0], depth + 1)?;
+        let pattern = self.compile_entry(entry, parameters[1], depth + 1)?;
+        let replacement = if let Some(parameter) = parameters.get(2) {
+            self.compile_entry(entry, parameter, depth + 1)?
+        } else { Zeroizing::new(String::new()) };
+        for parameter in parameters.iter().skip(3) {
+            let _value = self.compile_entry(entry, parameter, depth + 1)?;
+        }
+        let values = self.passive_values.as_mut().ok_or("QUICK_FIND_UNAVAILABLE")?;
+        let budget = &mut self.budget;
+        let result = crate::platform::autotype::values::replace_text(
+            &input, &pattern, &replacement, &mut values.replacements,
+            &mut || budget.step(0).map_err(crate::platform::autotype::AutotypeError::Policy),
+        );
+        let value = match result {
+            Ok(value) => Zeroizing::new(value),
+            Err(crate::platform::autotype::AutotypeError::Policy(code)) if code == LIMIT || code == CANCELLED => {
+                return Err(code);
+            }
+            Err(_) => return Err("QUICK_FIND_UNAVAILABLE".into()),
+        };
         self.budget.step(value.len())?;
         if value.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
         Ok(value)
