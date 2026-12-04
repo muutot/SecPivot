@@ -66,10 +66,10 @@ The complete frozen page was read statically, with LF SHA-256
 `7fac82d8748ce319c244cc8634f12ef685f55e7e2ebbcf118d96dfa015473347`.
 Independent balanced text extraction retains both complete relevant effects:
 
-| Direct captured owner | Complete effect LF SHA-256 |
-| --- | --- |
-| expiryView | `064b6a622dafaf4737a77d2d5279307d76c28e4aba79581416977d2700cc64ff` |
-| entryReportView | `3ed8b2f46cca3e8e874dbf4762c95b919d92b8481ff278637908ff82b604c7a0` |
+| Direct captured owner | Complete effect LF SHA-256                                         |
+| --------------------- | ------------------------------------------------------------------ |
+| expiryView            | `064b6a622dafaf4737a77d2d5279307d76c28e4aba79581416977d2700cc64ff` |
+| entryReportView       | `3ed8b2f46cca3e8e874dbf4762c95b919d92b8481ff278637908ff82b604c7a0` |
 
 The old shared-text selector has two candidates in this static model; exact
 direct expiry-owner binding has one. This is source-shape evidence, not

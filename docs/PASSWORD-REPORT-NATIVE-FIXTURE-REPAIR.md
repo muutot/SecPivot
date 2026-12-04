@@ -48,15 +48,15 @@ and adds no production source.
 
 SHA-256 evidence (Git/source text uses LF):
 
-| Object | SHA-256 |
-| --- | --- |
+| Object                                      | SHA-256                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------ |
 | Original and reconstructed complete fixture | `d7507aad0ef15f479610c74988f5c16156250bb2b83ce0c34b1a00eeb69935ee` |
-| Prepared complete fixture | `5ff97387bcae31b5569daf702c35f77399c50021270afb7632c70c988d7b984c` |
-| Complete original input declaration | `89277fb1559dbba3db5148e70ec9f0b510455093ff2d3ea7d3f83b4eb5af27d6` |
-| Complete unchanged fixture budget function | `fcb8bd688daa3c396f9fce56201001bcdd76d6ad3809857f0dfbc2705420fe8a` |
-| Complete baseline/Root estimator | `4f32cf989b1dd910e1a8646a86a2ede62700ab1fddb2d19c014c4219e43a953c` |
-| Original emitter mapping block | `77b5ffc371a559e0435ba2cd8a5dc6337a3dfe11be844257893a968e373aa6c3` |
-| Prepared emitter mapping block | `d37101c62715bf7b555cb4f3938a47de8c99ba2adadb788d494a9e9ad1df38a3` |
+| Prepared complete fixture                   | `5ff97387bcae31b5569daf702c35f77399c50021270afb7632c70c988d7b984c` |
+| Complete original input declaration         | `89277fb1559dbba3db5148e70ec9f0b510455093ff2d3ea7d3f83b4eb5af27d6` |
+| Complete unchanged fixture budget function  | `fcb8bd688daa3c396f9fce56201001bcdd76d6ad3809857f0dfbc2705420fe8a` |
+| Complete baseline/Root estimator            | `4f32cf989b1dd910e1a8646a86a2ede62700ab1fddb2d19c014c4219e43a953c` |
+| Original emitter mapping block              | `77b5ffc371a559e0435ba2cd8a5dc6337a3dfe11be844257893a968e373aa6c3` |
+| Prepared emitter mapping block              | `d37101c62715bf7b555cb4f3938a47de8c99ba2adadb788d494a9e9ad1df38a3` |
 
 ## Retained execution evidence and handoff
 

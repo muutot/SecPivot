@@ -41,15 +41,15 @@ correct ordinary null-report result. No constant true/current bypass is used.
 The complete frozen and latest `openEntryMenu` bodies were reviewed before
 editing. Their added dependency inventory is:
 
-| Dependency | Binding and reachability |
-| --- | --- |
-| entryReportViewCurrent | Live getter invokes existing complete actual derived expression; null ordinary report evaluates false |
-| entryReportView and source/filter metadata | Existing null ordinary report, actual extracted source guard and original complete synthetic raw/view/epoch/revision context retained |
-| similarPasswordOccurrences | Explicit null ordinary context; latest function reads it even with no report |
-| entryMenuOccurrenceGeneration | Explicit zero initial generation; latest actual function owns increment/capture |
-| duplicatePasswordGroupIds | Reached only for an admitted duplicates report; ordinary null report supplies no duplicate plan |
-| similarPasswordGroupIds, displayRows and similar generation/owner guards | Reached only behind an admitted similar report plus occurrence ID/context; ordinary null occurrence supplies no similar plan |
-| expirySourceCurrent, pending/error report checks | Existing complete production guard retained in conditional captured report-plan closures |
+| Dependency                                                               | Binding and reachability                                                                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| entryReportViewCurrent                                                   | Live getter invokes existing complete actual derived expression; null ordinary report evaluates false                                 |
+| entryReportView and source/filter metadata                               | Existing null ordinary report, actual extracted source guard and original complete synthetic raw/view/epoch/revision context retained |
+| similarPasswordOccurrences                                               | Explicit null ordinary context; latest function reads it even with no report                                                          |
+| entryMenuOccurrenceGeneration                                            | Explicit zero initial generation; latest actual function owns increment/capture                                                       |
+| duplicatePasswordGroupIds                                                | Reached only for an admitted duplicates report; ordinary null report supplies no duplicate plan                                       |
+| similarPasswordGroupIds, displayRows and similar generation/owner guards | Reached only behind an admitted similar report plus occurrence ID/context; ordinary null occurrence supplies no similar plan          |
+| expirySourceCurrent, pending/error report checks                         | Existing complete production guard retained in conditional captured report-plan closures                                              |
 
 The original grouped-menu tests exercise ordinary Copy/Auto-Type admission and
 keep `entryReportView` null. They do not claim duplicate/similar report-group

@@ -784,15 +784,18 @@ fn emit_password_quality_official_comparison() {
     let rows: Vec<_> = values
         .iter()
         .enumerate()
-        .map(|(index, value)| {
-            match estimate_quality(value, &mut budget(&|| false)) {
+        .map(
+            |(index, value)| match estimate_quality(value, &mut budget(&|| false)) {
                 Ok(bits) => serde_json::json!({"id": format!("v{index:02}"), "bits": bits}),
                 Err(error) => {
-                    assert!(error == "QUICK_FIND_LIMIT", "unexpected quality oracle refusal");
+                    assert!(
+                        error == "QUICK_FIND_LIMIT",
+                        "unexpected quality oracle refusal"
+                    );
                     serde_json::json!({"id": format!("v{index:02}"), "refusal": "resource-limit"})
                 }
-            }
-        })
+            },
+        )
         .collect();
     std::fs::write(
         target,

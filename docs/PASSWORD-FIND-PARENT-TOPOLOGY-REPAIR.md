@@ -19,8 +19,8 @@ The original immutable logs under
 `B:/Program/Project/Open/SecPivot/.workbuddy/todo-verification/entry-batch-287-307-gate-20261204-v1/unexecuted-v1/`
 remain RED. Their raw SHA-256 values were independently checked:
 
-| Log | SHA-256 |
-| --- | --- |
+| Log           | SHA-256                                                            |
+| ------------- | ------------------------------------------------------------------ |
 | test-rust.log | `2050948fafde6094ef6903c819cdebb732737c9c984b19217b5284d3b73eb188` |
 | lint-rust.log | `806608b77d41e0b1c17aa41857d538ae2c4b90e304c40da5e0b06af1a99c4683` |
 
@@ -50,15 +50,15 @@ The committed Cargo configuration pins `keepass = "=0.13.22"` and patches it to
 the existing read-only `vendor/keepass-0.13.22`. Complete actual declaration and
 implementation blocks were inspected statically:
 
-| Actual source block | LF SHA-256 |
-| --- | --- |
+| Actual source block   | LF SHA-256                                                         |
+| --------------------- | ------------------------------------------------------------------ |
 | Raw Entry declaration | `3eb361c1cd35ec60e6f69709e30b88d6c6f672cc34dd0ef73bdadf4917f12b0d` |
-| Raw Entry impl | `aa6ea12ebaca02ee85384384c2a01507b91e4eb4638cbd586bb6a354d64ceed5` |
-| EntryRef impl | `f48de89895a17a83da40a49ba70b5ba9b922ff48d7f0e8490acabc2065912557` |
-| EntryRef Deref | `ded108c14906b21942164b54c7c4e77cb1bc9dc063fe1b7094f7b74ca4f429f7` |
-| Database::entry | `d08ec1f5f25ae2f197445c6612ffd12cea3a1ce9ae53e31b69c139fde087d619` |
-| Database::group | `40d3b62dc98e76a74ef974fe58b425a6a306c9040ec96138ad0e0450ec906d09` |
-| Group impl | `a19733113c33c5c2559d3522016f092c31f1b74330650dcff2edd00ff6e30883` |
+| Raw Entry impl        | `aa6ea12ebaca02ee85384384c2a01507b91e4eb4638cbd586bb6a354d64ceed5` |
+| EntryRef impl         | `f48de89895a17a83da40a49ba70b5ba9b922ff48d7f0e8490acabc2065912557` |
+| EntryRef Deref        | `ded108c14906b21942164b54c7c4e77cb1bc9dc063fe1b7094f7b74ca4f429f7` |
+| Database::entry       | `d08ec1f5f25ae2f197445c6612ffd12cea3a1ce9ae53e31b69c139fde087d619` |
+| Database::group       | `40d3b62dc98e76a74ef974fe58b425a6a306c9040ec96138ad0e0450ec906d09` |
+| Group impl            | `a19733113c33c5c2559d3522016f092c31f1b74330650dcff2edd00ff6e30883` |
 
 `Database::entry(EntryId)` returns `Option<EntryRef<'_>>`; the reference's
 `parent_id(&self) -> GroupId` returns its recorded parent. `Database::group`
