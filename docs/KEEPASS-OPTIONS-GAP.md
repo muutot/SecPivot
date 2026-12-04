@@ -137,9 +137,10 @@ see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 Standard/password fonts94-96 development overlays the older font-size-only gap.
 Both independent saved overrides apply local family and compact size through the
-actual bootstrap/password nodes. Named local families, arbitrary finite points
-within6-15pt (or integer8-20px), underline and strikeout are subsequent developed
-extensions awaiting their next composed acceptance. Default-disabled/reset
+actual bootstrap/password nodes. Named local families have bounded accepted
+evidence in `docs/LOCAL-FONT-FAMILIES-BATCH-VERIFICATION.md`. Arbitrary finite
+points within6-15pt (or integer8-20px), underline and strikeout are subsequent
+developed extensions awaiting their next composed acceptance. Default-disabled/reset
 restores original typography and density. Complete AceFont/installed-font
 enumeration/other units/DPI and native WebView remain open. Prior evidence covers
 its original source only; see `docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md`,
@@ -341,7 +342,7 @@ DeleteUnusedCustomIcons 与 `MainForm_Functions.cs` 的 ShowDbMntncResults。
 0 跟随界面或整数8–32px/有限小数6–24pt，粗体/斜体/下划线/删除线、独立字体重置。外观 Display 与预览内
 “文本显示选项”共享同一控件，即时修改显示但不写附件字节或外部编辑器。
 完整任意 AceFont、其他单位/字体安装枚举、富文本样式与内置内容编辑均未实现，
-不能据字体开关关闭完整数据编辑器 TODO。原配置重载、三主题/窄屏/嵌套Escape及长行字节证据限于原始来源；后续本机名称/字号单位/装饰组合待下一统一验收，真实WebView/附件provider保持待验。见 docs/LOCAL-FONT-FAMILY-SETTINGS.md、docs/FONT-SIZE-UNITS.md 与 docs/DATA-EDITOR-FONT-STYLES.md。
+不能据字体开关关闭完整数据编辑器 TODO。原配置重载、三主题/窄屏/嵌套Escape及长行字节证据限于原始来源；后续本机名称已有有界验收，字号单位/装饰组合待下一统一验收，真实WebView/附件provider保持待验。见 docs/LOCAL-FONT-FAMILY-SETTINGS.md、docs/FONT-SIZE-UNITS.md 与 docs/DATA-EDITOR-FONT-STYLES.md。
 
 `Defaults.FileSaveAsDirectory` 和 `UI.ShowImportStatusDialog` 生产实现通过本批配置/完整当前picker与activity/主题窄屏合成验证。
 官方本地 VS2022 源码 `UIUtil.CreateSaveFileDialog` 只对 Database context 应用目录；
