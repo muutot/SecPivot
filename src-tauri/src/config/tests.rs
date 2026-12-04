@@ -228,7 +228,7 @@ fn recent_capacity_real_config_save_reload_prunes_paths_names_and_preserves_reme
 
 #[test]
 fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization() {
-    let default = serde_json::json!({"enabled":false,"family":"default","customFamily":"","size":0.0,"sizeUnit":"px","bold":false,"italic":false});
+    let default = serde_json::json!({"enabled":false,"family":"default","customFamily":"","size":0.0,"sizeUnit":"px","bold":false,"italic":false,"underline":false,"strikeout":false});
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();
     for old in [r#"{}"#, r#"{"general":{}}"#] {
