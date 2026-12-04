@@ -228,7 +228,7 @@ fn recent_capacity_real_config_save_reload_prunes_paths_names_and_preserves_reme
 
 #[test]
 fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization() {
-    let default = serde_json::json!({"enabled":false,"family":"default","customFamily":"","size":0,"bold":false,"italic":false});
+    let default = serde_json::json!({"enabled":false,"family":"default","customFamily":"","size":0.0,"sizeUnit":"px","bold":false,"italic":false});
     let dir = TempDir::new().unwrap();
     fs::create_dir_all(dir.path().join("conf")).unwrap();
     for old in [r#"{}"#, r#"{"general":{}}"#] {
@@ -253,7 +253,7 @@ fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization()
             ("italic", serde_json::Value::Null),
             ("family", serde_json::json!([])),
             ("size", serde_json::json!("18")),
-            ("size", serde_json::json!(8.5)),
+            ("sizeUnit", serde_json::json!([])),
         ] {
             let mut font = serde_json::Map::new();
             font.insert(field.into(), invalid);
@@ -273,7 +273,7 @@ fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization()
         "Arial",
         "url(https://invalid.example/font)",
     ] {
-        for size in [0, -1, 7, 8, 9, 12, 19, 20, 21, 32] {
+        for size in [0.0, -1.0, 7.0, 8.0, 8.5, 9.0, 12.0, 19.0, 20.0, 21.0, 32.0] {
             let mut config = AppConfig::default();
             for font in [
                 &mut config.general.standard_font,
@@ -297,10 +297,10 @@ fn display_fonts_legacy_defaults_strict_types_and_compact_native_normalization()
                 );
                 assert_eq!(
                     font.size,
-                    if size == 0 || (8..=20).contains(&size) {
+                    if size == 0.0 || (size.fract() == 0.0 && (8.0..=20.0).contains(&size)) {
                         size
                     } else {
-                        0
+                        0.0
                     }
                 );
                 assert!(font.enabled && font.bold && font.italic);
@@ -317,7 +317,8 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
         enabled: true,
         family: "serif".into(),
         custom_family: String::new(),
-        size: 18,
+        size: 18.0,
+        size_unit: "px".into(),
         bold: true,
         italic: true,
     };
@@ -325,14 +326,15 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
         enabled: true,
         family: "sans".into(),
         custom_family: String::new(),
-        size: 20,
+        size: 20.0,
+        size_unit: "px".into(),
         bold: false,
         italic: false,
     };
     let mut config = store.get().unwrap();
     config.general.standard_font = standard.clone();
     config.general.password_font = password.clone();
-    config.general.data_editor_font.size = 32;
+    config.general.data_editor_font.size = 32.0;
     store.set(config).unwrap();
     let read = || {
         ConfigStore::load(dir.path().to_owned())
@@ -370,7 +372,7 @@ fn display_fonts_saved_roundtrip_disable_and_reset_remain_independent() {
     store.set(config).unwrap();
     same(read().general.standard_font, &standard);
     same(read().general.password_font, &DisplayFont::default());
-    assert_eq!(read().general.data_editor_font.size, 32);
+    assert_eq!(read().general.data_editor_font.size, 32.0);
 }
 
 #[test]

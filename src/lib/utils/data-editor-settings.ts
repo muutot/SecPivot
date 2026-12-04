@@ -1,10 +1,12 @@
 import type { DataEditorFont } from "$lib/types/settings";
 import { localFontFamilyCss, normalizeLocalFontFamily } from "$lib/utils/local-font-family";
+import { isValidFontSize, normalizeFontSizeUnit } from "$lib/utils/font-size";
 
 export const DEFAULT_DATA_EDITOR_FONT: DataEditorFont = {
   family: "default",
   customFamily: "",
   size: 0,
+  sizeUnit: "px",
   bold: false,
   italic: false,
 };
@@ -28,6 +30,10 @@ export function normalizeDataEditorFont(
       ? fallback.family
       : "default";
   const defaultName = normalizeLocalFontFamily(fallback.customFamily) ?? "";
+  const defaultUnit = normalizeFontSizeUnit(fallback.sizeUnit);
+  const defaultSize = isValidFontSize(fallback.size, defaultUnit, 32) ? fallback.size : 0;
+  const unit = normalizeFontSizeUnit(value.sizeUnit, defaultUnit);
+  const validSize = isValidFontSize(size, unit, 32);
   return {
     family:
       family === "default" ||
@@ -38,14 +44,10 @@ export function normalizeDataEditorFont(
         ? family
         : defaultFamily,
     customFamily: normalizeLocalFontFamily(value.customFamily) ?? defaultName,
-    size:
-      typeof size === "number" &&
-      Number.isInteger(size) &&
-      (size === 0 || (size >= 8 && size <= 32))
-        ? size
-        : fallback.size,
-    bold: typeof value.bold === "boolean" ? value.bold : fallback.bold,
-    italic: typeof value.italic === "boolean" ? value.italic : fallback.italic,
+    size: validSize ? size! : defaultSize,
+    sizeUnit: validSize ? unit : defaultUnit,
+    bold: typeof value.bold === "boolean" ? value.bold : fallback.bold === true,
+    italic: typeof value.italic === "boolean" ? value.italic : fallback.italic === true,
   };
 }
 

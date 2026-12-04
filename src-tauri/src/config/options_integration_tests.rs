@@ -141,7 +141,7 @@ fn grouping_legacy_migration_and_editor_font_ranges_preserve_explicit_options() 
             let config = normalize_config(serde_json::from_value(json!({"general":{"dataEditorFont":{"family":family,"size":size,"bold":true,"italic":true}}})).unwrap());
             let font = config.general.data_editor_font;
             assert_eq!(font.family, expected_family);
-            assert_eq!(font.size, expected_size);
+            assert_eq!(font.size, f64::from(expected_size));
             assert!(font.bold);
             assert!(font.italic);
         }

@@ -18,6 +18,20 @@ fn normalize_local_font_family(source: &str) -> String {
     }).to_owned()
 }
 
+fn normalize_font_size(size: &mut f64, unit: &mut String, max_pixels: f64) {
+    if !matches!(unit.as_str(), "px" | "pt") {
+        *unit = "px".into();
+    }
+    let valid = size.is_finite() && (*size == 0.0 || if unit.as_str() == "pt" {
+        *size >= 6.0 && *size <= max_pixels * 0.75
+    } else {
+        size.fract() == 0.0 && *size >= 8.0 && *size <= max_pixels
+    });
+    if !valid {
+        *size = 0.0;
+    }
+}
+
 /// Default backup file name template. `{name}` = file stem, `{timestamp}` =
 /// `YYYYMMDDHHmmssSSS`, `{ext}` = original extension.
 pub(crate) const DEFAULT_BACKUP_TEMPLATE: &str = "{name}.{timestamp}.{ext}.bak";
@@ -142,8 +156,9 @@ pub struct DisplayFont {
     pub enabled: bool,
     pub family: String,
     pub custom_family: String,
-    /// Zero follows the UI base size; explicit compact values are pixels.
-    pub size: i32,
+    /// Zero follows UI size; pixel integers or fractional points remain compact.
+    pub size: f64,
+    pub size_unit: String,
     pub bold: bool,
     pub italic: bool,
 }
@@ -154,7 +169,8 @@ impl Default for DisplayFont {
             enabled: false,
             family: "default".into(),
             custom_family: String::new(),
-            size: 0,
+            size: 0.0,
+            size_unit: "px".into(),
             bold: false,
             italic: false,
         }
@@ -166,8 +182,9 @@ impl Default for DisplayFont {
 pub struct DataEditorFont {
     pub family: String,
     pub custom_family: String,
-    /// Zero follows the shared secondary UI text size; explicit values are px.
-    pub size: i32,
+    /// Zero follows the shared secondary UI text size; units are px or pt.
+    pub size: f64,
+    pub size_unit: String,
     pub bold: bool,
     pub italic: bool,
 }
@@ -177,7 +194,8 @@ impl Default for DataEditorFont {
         Self {
             family: "default".into(),
             custom_family: String::new(),
-            size: 0,
+            size: 0.0,
+            size_unit: "px".into(),
             bold: false,
             italic: false,
         }
@@ -2168,9 +2186,7 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
             font.family = "default".into();
         }
         font.custom_family = normalize_local_font_family(&font.custom_family);
-        if font.size != 0 && !(8..=20).contains(&font.size) {
-            font.size = 0;
-        }
+        normalize_font_size(&mut font.size, &mut font.size_unit, 20.0);
     }
     config.general.data_editor_font.family = match config.general.data_editor_font.family.as_str() {
         "default" | "mono" | "sans" | "serif" | "custom" => config.general.data_editor_font.family,
@@ -2178,11 +2194,11 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
     };
     config.general.data_editor_font.custom_family =
         normalize_local_font_family(&config.general.data_editor_font.custom_family);
-    if config.general.data_editor_font.size != 0
-        && !(8..=32).contains(&config.general.data_editor_font.size)
-    {
-        config.general.data_editor_font.size = 0;
-    }
+    normalize_font_size(
+        &mut config.general.data_editor_font.size,
+        &mut config.general.data_editor_font.size_unit,
+        32.0,
+    );
     config.general.font_sizes.secondary = clamp_i32(config.general.font_sizes.secondary, 9, 16, 11);
     config.general.font_sizes.card_title =
         clamp_i32(config.general.font_sizes.card_title, 11, 18, 13);

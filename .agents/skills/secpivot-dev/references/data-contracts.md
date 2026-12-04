@@ -1,3 +1,5 @@
+Font size extension adds sizeUnit:"px"|"pt" (px default) to DataEditorFont/DisplayFont and changes only Rust font size to f64; FontSizes remains integer pixels. Zero inherits UI size in either unit. Pixels retain integer8–20/32; points accept finite6–15/24 including arbitrary decimals. TS invalid size updates retain a complete normalized fallback size/unit pair; native invalid sizes become0 and unknown string units becomepx. Existing JSON integer sizes load withpx, and actual settings/native save/reload preserve fractions. See docs/FONT-SIZE-UNITS.md; new fixtures are prepared, not accepted.
+
 Bounded history-icon acceptance is sealed in docs/ENTRY-HISTORY-ICONS-BATCH-VERIFICATION.md:1695 distinct frontend groups,1598 native library harness passes plus ACL2,29 scopes,six distinct actual UI scenes/four affected visibility continuations and40 canonical PNGs. The unique86-output build retains all final production bytes; original REDs remain and only affected/unexecuted continuation closes them. Root reviewed all219 ledger artifacts without size/hash drift and integrates complete repair f13eebac46449b5d24303de2879e26829004edbd, formatter3f4ff5f731836f32f4b49aedba8aa45ec516ce60 and report353e9e911f57cb1ec50236c9627bb9ccb49ad224 with cherry-pick -x. Local-font names/size units remain later separate batches. No broad TODO is checked.
 
 Bounded template/multi custom-icon acceptance covers real null-entry two-target editing, captured UUID/customIcon patch only, per-target raw fallback37/5 and one held create wire. Four original batch and five template/fallback native groups, native1595/ACL2 and composed frontend1685 pass; inbound EntryInput remains Deserialize-only. See docs/ENTRY-TEMPLATE-BATCH-ICON-VERIFICATION.md. Root reviewed311 ledger artifacts; later history projection/preview and named fonts are excluded.
@@ -642,9 +644,9 @@ remain open. One full attempt and uncovered continuation retain initial failures
 see docs/DISPLAY-FONT-SETTINGS-VERIFICATION.md. No broad TODO is checked.
 
 Display fonts94-96 implementation: general.standardFont and
-passwordFont use DisplayFont{enabled,family,customFamily,size,bold,italic}, with independent
-false/default/empty/0/false/false defaults in TS/Rust. Strict booleans, preset or
-bounded quoted local families and zero/8-20px normalization use the existing settings save/load path.
+passwordFont use DisplayFont{enabled,family,customFamily,size,sizeUnit,bold,italic}, with independent
+false/default/empty/0/px/false/false defaults in TS/Rust. Strict booleans, preset or
+bounded quoted local families and zero/integer8-20px/fractional6-15pt normalization use the existing settings save/load path.
 settings-bootstrap applies standard base-size precedence and independent
 password tokens without extra IPC or vault/credential schema fields. Native
 old-config/load and actual bootstrap/normalizer checks are pending. See
@@ -863,9 +865,9 @@ serialization is reclaimed into Zeroizing on Drop. Parser/library temporaries,
 framework query copies and whole-process erasure are not claimed. Native domain/config/controller and synthetic UI checks pass; complete AppHandle command concurrency and independent resolver oracle remain partial.
 
 Text-preview batch adds general.dataEditorWordWrap (strict bool/default
-true) and dataEditorFont {family,customFamily,size,bold,italic}. TS/Rust container defaults
-agree on default/empty/0/false/false. Family accepts default/mono/sans/serif/custom;
-size accepts0 or integer8–32px, with invalid values normalized to the default.
+true) and dataEditorFont {family,customFamily,size,sizeUnit,bold,italic}. TS/Rust container defaults
+agree on default/empty/0/px/false/false. Family accepts default/mono/sans/serif/custom;
+size accepts0, integer8–32px or finite fractional6–24pt; sizeUnit defaults topx.
 The TS utility supports a current fallback and returns a fresh font object;
 settings writes replace the nested object. Zero size follows secondary UI font,
 default family keeps the existing preview font and an explicit family maps only

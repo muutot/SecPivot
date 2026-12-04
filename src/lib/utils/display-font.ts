@@ -1,11 +1,13 @@
 import type { DisplayFont } from "$lib/types/settings";
 import { dataEditorFontFamily, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
+import { fontSizeCss, fontSizeInPixels, isValidFontSize } from "$lib/utils/font-size";
 
 export const DEFAULT_DISPLAY_FONT: DisplayFont = {
   enabled: false,
   family: "default",
   customFamily: "",
   size: 0,
+  sizeUnit: "px",
   bold: false,
   italic: false,
 };
@@ -21,13 +23,15 @@ export function normalizeDisplayFont(
   const saved = normalizeDataEditorFont(fallback, DEFAULT_DISPLAY_FONT);
   const defaultFont: DisplayFont = {
     ...saved,
-    size: saved.size <= 20 ? saved.size : 0,
+    size: isValidFontSize(saved.size, saved.sizeUnit, 20) ? saved.size : 0,
     enabled: typeof fallback.enabled === "boolean" ? fallback.enabled : false,
   };
   const font = normalizeDataEditorFont(value, defaultFont);
+  const validSize = isValidFontSize(font.size, font.sizeUnit, 20);
   return {
     ...font,
-    size: font.size <= 20 ? font.size : defaultFont.size,
+    size: validSize ? font.size : defaultFont.size,
+    sizeUnit: validSize ? font.sizeUnit : defaultFont.sizeUnit,
     enabled: typeof value.enabled === "boolean" ? value.enabled : defaultFont.enabled,
   };
 }
@@ -46,7 +50,9 @@ export function applyDisplayFonts(
   password = normalizeDisplayFont(password);
   const fallbackSize =
     Number.isInteger(baseSize) && baseSize >= 11 && baseSize <= 20 ? baseSize : 14;
-  const size = standard.enabled && standard.size > 0 ? standard.size : fallbackSize;
+  const size = standard.enabled && standard.size > 0
+    ? fontSizeInPixels(standard.size, standard.sizeUnit)
+    : fallbackSize;
   const set = (key: string, value: string | undefined): void => {
     if (value === undefined) root.style.removeProperty(key);
     else root.style.setProperty(key, value);
@@ -62,7 +68,10 @@ export function applyDisplayFonts(
     "--font-password",
     password.enabled ? displayFontFamily(password.family, password.customFamily) : undefined,
   );
-  set("--font-password-size", password.enabled ? `${password.size || size}px` : undefined);
+  set(
+    "--font-password-size",
+    password.enabled ? fontSizeCss(password.size, password.sizeUnit) ?? `${size}px` : undefined,
+  );
   set("--font-password-weight", password.enabled ? (password.bold ? "700" : "400") : undefined);
   set(
     "--font-password-style",

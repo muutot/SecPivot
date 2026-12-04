@@ -9,6 +9,7 @@
   import ModalShell from "$lib/components/ModalShell.svelte";
   import DataEditorSettingsDialog from "$lib/components/DataEditorSettingsDialog.svelte";
   import { dataEditorFontFamily } from "$lib/utils/data-editor-settings";
+  import { fontSizeCss } from "$lib/utils/font-size";
   import { formatBytes } from "$lib/utils/format";
 
   import Button from "$lib/components/templates/action/Button.svelte";
@@ -223,7 +224,7 @@
         class="preview-text"
         class:nowrap={!s.general.dataEditorWordWrap}
         style:font-family={dataEditorFontFamily(previewFont.family, previewFont.customFamily)}
-        style:font-size={previewFont.size === 0 ? undefined : `${previewFont.size}px`}
+        style:font-size={fontSizeCss(previewFont.size, previewFont.sizeUnit)}
         style:font-weight={previewFont.bold ? "700" : "400"}
         style:font-style={previewFont.italic ? "italic" : "normal"}>{preview.data}</pre>
     {:else}

@@ -287,14 +287,17 @@ export interface EntryListSorting {
   databaseOrder: boolean;
 }
 
+export type FontSizeUnit = "px" | "pt";
+
 /** Optional compact UI/password presentation using local fonts. */
 export interface DisplayFont {
   enabled: boolean;
   family: "default" | "mono" | "sans" | "serif" | "custom";
   /** A bounded local family name, used only when family is custom. */
   customFamily: string;
-  /** Zero follows the existing UI base size; explicit values are compact px. */
+  /** Zero follows the existing UI base size; units preserve compact CSS size. */
   size: number;
+  sizeUnit: FontSizeUnit;
   bold: boolean;
   italic: boolean;
 }
@@ -304,6 +307,7 @@ export interface DataEditorFont {
   family: "default" | "mono" | "sans" | "serif" | "custom";
   customFamily: string;
   size: number;
+  sizeUnit: FontSizeUnit;
   bold: boolean;
   italic: boolean;
 }

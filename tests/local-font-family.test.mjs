@@ -63,7 +63,7 @@ test("independent font normalizers retain valid names and clear or reject malfor
   assert.equal(normalizeDisplayFont({ family: "mono" }, fallback).customFamily, "Consolas");
   assert.deepEqual(normalizeDisplayFont(null, { ...fallback, customFamily: "bad\nname" }), { ...fallback, customFamily: "" });
   const attachment = normalizeDataEditorFont({ family: "custom", customFamily: "Arial", size: 32, bold: true, italic: false });
-  assert.deepEqual(attachment, { family: "custom", customFamily: "Arial", size: 32, bold: true, italic: false });
+  assert.deepEqual(attachment, { family: "custom", customFamily: "Arial", size: 32, sizeUnit: "px", bold: true, italic: false });
   assert.equal(normalizeDisplayFont(attachment).size, 0);
   assert.equal(normalizeDataEditorFont({}, { ...attachment, family: "unknown" }).family, "default");
 });
