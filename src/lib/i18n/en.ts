@@ -588,6 +588,8 @@ export const en: Record<I18nKey, string> = {
   "editor.expiresClearHint": "Clearing and saving removes expiry for all selected entries",
   "editor.iconSection": "Icon",
   "editor.customIcon": "Custom icon (site icon)",
+  "editor.chooseDatabaseIcon": "Choose database icon",
+  "editor.databaseIconHint": "Choose an existing icon. It is applied when you save this entry.",
   "editor.builtinIcon": "Built-in icon {index}",
   "editor.multiIconTarget": "Multiple values → {index}",
   "editor.iconApplyHint":

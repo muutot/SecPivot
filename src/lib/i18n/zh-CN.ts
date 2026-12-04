@@ -546,6 +546,8 @@ export const zhCN = {
   "editor.expiresClearHint": "清空并保存将移除所有选中条目的过期时间",
   "editor.iconSection": "图标",
   "editor.customIcon": "自定义图标(网页图标)",
+  "editor.chooseDatabaseIcon": "选择库内图标",
+  "editor.databaseIconHint": "选择已有图标，保存条目时应用。",
   "editor.builtinIcon": "内置图标 {index}",
   "editor.multiIconTarget": "多个值 → {index}",
   "editor.iconApplyHint": "点击图标将应用到所有选中条目;未点击则保持不变",

@@ -12,6 +12,7 @@
     EntryAutoTypeConfig,
     WebsiteRulesChange,
     LinkedFieldsChange,
+    EntryIconSelection,
   } from "$lib/types/vault";
   import { entryWindowPasswordHidden } from "$lib/utils/password-hiding";
   import { appSettings, isTauriRuntime } from "$lib/services/settings";
@@ -38,6 +39,7 @@
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import WebsiteRulesPanel from "$lib/components/WebsiteRulesPanel.svelte";
   import AutoTypeSequenceDialog from "$lib/components/AutoTypeSequenceDialog.svelte";
+  import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
   import { buildVaultTreeIndex } from "$lib/utils/tree";
   import {
     isAutoTypeSequenceLiteral,
@@ -100,6 +102,7 @@
   const initialGroupUuid = (() => groupUuid)();
   /** Images stay with this editor instance's captured vault, like its group draft. */
   const sourceCustomIcons = (() => get(vault)?.customIcons ?? {})();
+  const sourceIconRootUuid = (() => get(vault)?.root.uuid)();
 
   /** Guards against double-submit: the button disables while a save is in
    *  flight, and re-submits are ignored until the previous attempt settles. */
@@ -172,20 +175,32 @@
         : defaultExpireLocal,
   );
   let iconIndex = $state<number | null>(multi ? null : (initialEntry?.icon ?? null));
-  /** Whether the user clicked an icon in single mode; untouched means the
+  /** Whether the single-entry icon draft changed; untouched means the
    * backend keeps the entry's current icon (custom favicons survive
    * content-only edits). */
   let iconTouched = $state(false);
-  /** Data URL of the entry's database custom icon (web favicon), if any.
+  /** Data URL of the entry's original database custom icon, if any.
    * Only single mode renders it, as the first icon option. */
-  const customIconUrl =
+  const initialCustomIconUrl =
     !multi && initialEntry?.customIcon
-      ? (get(vault)?.customIcons ?? {})[initialEntry.customIcon]
+      ? sourceCustomIcons[initialEntry.customIcon]
       : undefined;
-  /** Whether the custom favicon option is the active selection. */
-  let customIconSelected = $state(!!customIconUrl);
-  /** Header icon follows the entry being edited (and live picks). In create
-   * and batch mode no entry icon exists, so the generic key glyph is shown. */
+  /** Whether the current draft uses a database custom icon. */
+  let customIconSelected = $state(!!initialCustomIconUrl);
+  let customIconUuid = $state<string | null>(multi ? null : (initialEntry?.customIcon ?? null));
+  const customIconUrl = $derived(
+    customIconSelected && customIconUuid ? sourceCustomIcons[customIconUuid] : undefined,
+  );
+  interface EditorIconPicker {
+    selection: EntryIconSelection;
+    useDefault: boolean;
+    revision: number | undefined;
+    groupUuid: string;
+    templateOperation: number;
+  }
+  let iconPicker = $state.raw<EditorIconPicker | null>(null);
+  /** The header's glyph follows the built-in draft or original fallback;
+   * a selected custom image takes precedence in the header snippet. */
   const headerIconName = $derived(keepassIconName(iconIndex ?? initialEntry?.icon ?? -1));
   let colorHex = $state(multi ? "" : (initialEntry?.color ?? ""));
   let targetGroupUuid = $state(initialEntry?.groupUuid ?? initialGroupUuid);
@@ -693,17 +708,109 @@
   }
 
   function pickIcon(index: number): void {
+    if (!multi && (!entryIconSourceCurrent() || iconPicker)) return;
     markTouched("icon");
     iconTouched = true;
-    if (customIconUrl && iconIndex === null) customIconSelected = false;
-    iconIndex = iconIndex === index ? null : index;
+    const reset = !customIconSelected && iconIndex === index;
+    customIconSelected = false;
+    customIconUuid = null;
+    iconIndex = reset ? null : index;
   }
 
   function pickCustomIcon(): void {
+    if (!entryIconSourceCurrent() || iconPicker || !initialCustomIconUrl) return;
     markTouched("icon");
     iconTouched = true;
     iconIndex = null;
+    customIconUuid = initialEntry?.customIcon ?? null;
     customIconSelected = true;
+  }
+
+  function entryIconSourceCurrent(): boolean {
+    const state = get(vault);
+    return (
+      !multi &&
+      templateAlive &&
+      editorCurrent &&
+      !saving &&
+      !templateLoading &&
+      !sequenceDraft &&
+      passwordReady &&
+      totpReady &&
+      protectedFieldsReady &&
+      !get(fileReloadApplying) &&
+      !isVaultClosePending() &&
+      vault.getActiveSessionId() === editorSessionId &&
+      (editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined) ===
+        editorSequenceEpoch &&
+      state?.path === editorPath &&
+      !state?.readOnly &&
+      !!sourceIconRootUuid &&
+      state?.root.uuid === sourceIconRootUuid
+    );
+  }
+
+  function entryIconPickerCurrent(picker: EditorIconPicker): boolean {
+    return (
+      iconPicker === picker &&
+      entryIconSourceCurrent() &&
+      get(vault)?.revision === picker.revision &&
+      targetGroupUuid === picker.groupUuid &&
+      templateOperation === picker.templateOperation
+    );
+  }
+
+  function openEntryIconPicker(): void {
+    if (iconPicker || !entryIconSourceCurrent()) return;
+    const index = iconIndex ?? initialEntry?.icon ?? 48;
+    iconPicker = {
+      selection:
+        customIconSelected && customIconUuid && sourceCustomIcons[customIconUuid]
+          ? { kind: "custom", uuid: customIconUuid }
+          : {
+              kind: "builtIn",
+              index: Number.isInteger(index) && index >= 0 && index <= 68 ? index : 48,
+            },
+      useDefault: iconIndex === null && !customIconSelected,
+      revision: get(vault)?.revision,
+      groupUuid: targetGroupUuid,
+      templateOperation,
+    };
+  }
+
+  function closeEntryIconPicker(picker: EditorIconPicker): void {
+    if (!saving && iconPicker === picker) iconPicker = null;
+  }
+
+  function applyEntryIconPicker(
+    picker: EditorIconPicker,
+    selection: EntryIconSelection | null,
+  ): void {
+    if (!entryIconPickerCurrent(picker)) return;
+    let customUuid: string | null = null;
+    if (selection?.kind === "custom") {
+      if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(selection.uuid))
+        return;
+      const matches = Object.keys(sourceCustomIcons).filter(
+        (uuid) => uuid.toLowerCase() === selection.uuid.toLowerCase(),
+      );
+      if (matches.length !== 1) return;
+      customUuid = matches[0];
+    } else if (
+      selection &&
+      (selection.kind !== "builtIn" ||
+        !Number.isInteger(selection.index) ||
+        selection.index < 0 ||
+        selection.index > 68)
+    ) {
+      return;
+    }
+    markTouched("icon");
+    iconTouched = true;
+    customIconUuid = customUuid;
+    customIconSelected = customUuid !== null;
+    iconIndex = selection?.kind === "builtIn" ? selection.index : null;
+    iconPicker = null;
   }
 
   function pickColor(color: string): void {
@@ -735,6 +842,7 @@
   const editorSequenceEpoch = editorSessionId ? vault.getSessionEpoch(editorSessionId) : undefined;
   const editorSequenceRevision = get(vault)?.revision;
   const unsubscribeTemplateSession = vault.subscribe((state) => {
+    if (iconPicker && !entryIconPickerCurrent(iconPicker)) iconPicker = null;
     const draft = sequenceDraft;
     if (
       draft &&
@@ -766,10 +874,17 @@
     showPassword = false;
     password = "";
     sequenceDraft = null;
+    iconPicker = null;
     templateAlive = false;
     templateOperation += 1;
     unsubscribeTemplateSession();
     websiteDraft.dispose();
+  });
+
+  $effect(() => {
+    void $fileReloadApplying;
+    void $vaultClosePending;
+    if (iconPicker && !entryIconPickerCurrent(iconPicker)) iconPicker = null;
   });
 
   function sequenceOwnerCurrent(draft: EntrySequenceDraft): boolean {
@@ -960,6 +1075,7 @@
       iconIndex = template.icon ?? null;
       iconTouched = true;
       customIconSelected = false;
+      customIconUuid = null;
       totp = resolved.totp;
       customFields = resolved.customFields;
       linksDraft.replace(resolved.linkedFields);
@@ -983,6 +1099,8 @@
     if (
       !editorCurrent ||
       sequenceDraft ||
+      iconPicker ||
+      (!multi && iconTouched && !entryIconSourceCurrent()) ||
       !linkedFieldsValid ||
       websiteConflict ||
       (!multi &&
@@ -1022,15 +1140,14 @@
       return;
     }
     if (!title.trim() && !username.trim() && !password) return;
-    // Tri-state icon: untouched = key omitted (backend keeps the current
-    // icon); a picked index sets the built-in; `null` resets to default.
-    const iconValue: number | null | undefined = !iconTouched
+    // Untouched omits both icon keys. A custom draft sends only its UUID;
+    // a built-in draft sends its index and `null` resets to default.
+    const customIconValue = iconTouched && customIconSelected ? customIconUuid : null;
+    const iconValue: number | null | undefined = !iconTouched || customIconValue
       ? undefined
       : iconIndex !== null
         ? iconIndex
-        : customIconSelected
-          ? undefined
-          : null;
+        : null;
     // Expiry: the `datetime-local` input only carries minute precision, so an
     // untouched field must resend the original full-precision value instead
     // of a truncated round-trip (which would shave the seconds on every save).
@@ -1059,6 +1176,7 @@
           totp: totp.trim() || undefined,
           expires: expiresValue,
           ...(iconValue !== undefined ? { icon: iconValue } : {}),
+          ...(customIconValue ? { customIcon: customIconValue } : {}),
           color: colorHex || undefined,
           tags: tags.trim(),
           customFields: customFields
@@ -1096,9 +1214,9 @@
   ariaLabel={mode === "create" ? t(lang, "editor.createTitle") : t(lang, "editor.editTitle")}
   size="large"
   scrollable
-  closeOnEscape={!saving && !sequenceDraft}
+  closeOnEscape={!saving && !sequenceDraft && !iconPicker}
   onclose={() => {
-    if (!saving && !sequenceDraft) onclose();
+    if (!saving && !sequenceDraft && !iconPicker) onclose();
   }}
 >
   {#snippet icon()}
@@ -1117,6 +1235,8 @@
       title={t(lang, "common.save")}
       disabled={!editorCurrent ||
         !!sequenceDraft ||
+        !!iconPicker ||
+        (!multi && iconTouched && !entryIconSourceCurrent()) ||
         !linkedFieldsValid ||
         websiteConflict ||
         websiteUnavailable ||
@@ -1132,7 +1252,7 @@
       onclick={onclose}
       aria-label={t(lang, "common.cancel")}
       title={t(lang, "common.cancel")}
-      disabled={saving || !!sequenceDraft}
+      disabled={saving || !!sequenceDraft || !!iconPicker}
     >
       <AppIcon name="x" size={15} />
     </button>
@@ -1141,7 +1261,7 @@
     <div
       class="editor-tabs"
       role="tablist"
-      inert={templateLoading || !!sequenceDraft}
+      inert={templateLoading || !!sequenceDraft || !!iconPicker}
       aria-label={t(lang, "editor.tabs")}
       onfocusin={(event) => {
         if (event.target instanceof HTMLElement)
@@ -1249,7 +1369,7 @@
     {#if !linkedFieldsValid}<Feedback inline message={t(lang, "editor.linkedInvalid")} />{/if}
 
     {#if !multi && activeTab === "websites"}
-      <div role="tabpanel">
+      <div role="tabpanel" inert={!!iconPicker}>
         <WebsiteRulesPanel
           state={website}
           {lang}
@@ -1266,7 +1386,7 @@
     {/if}
 
     {#if activeTab === "fields"}
-      <div class="form-grid" role="tabpanel" inert={templateLoading}>
+      <div class="form-grid" role="tabpanel" inert={templateLoading || !!iconPicker}>
         {#if mode === "create" && templates.length > 0}
           <label class="field template-row">
             <span>{t(lang, "editor.template")}</span>
@@ -1410,7 +1530,7 @@
     {/if}
 
     {#if activeTab === "meta"}
-      <div class="form-grid" role="tabpanel" inert={templateLoading}>
+      <div class="form-grid" role="tabpanel" inert={templateLoading || !!iconPicker}>
         <label class="field">
           <span>{t(lang, "editor.totpSeed")}</span>
           <div class="totp-input-wrap">
@@ -1455,29 +1575,38 @@
 
         <section class="field full">
           <span class="section-title">{t(lang, "editor.iconSection")}</span>
+          {#if !multi}
+            <Button
+              variant="action"
+              disabled={!!iconPicker || !entryIconSourceCurrent()}
+              onclick={openEntryIconPicker}
+            >
+              {t(lang, "editor.chooseDatabaseIcon")}
+            </Button>
+          {/if}
           <div class="icon-grid">
-            {#if !multi && customIconUrl}
+            {#if !multi && initialCustomIconUrl}
               <button
                 type="button"
                 class="icon-option"
-                class:selected={customIconSelected}
+                class:selected={customIconSelected && customIconUuid === initialEntry?.customIcon}
                 onclick={pickCustomIcon}
                 title={t(lang, "editor.customIcon")}
-                aria-pressed={customIconSelected}
+                aria-pressed={customIconSelected && customIconUuid === initialEntry?.customIcon}
               >
-                <img class="icon-option-img" src={customIconUrl} alt="" draggable="false" />
+                <img class="icon-option-img" src={initialCustomIconUrl} alt="" draggable="false" />
               </button>
             {/if}
             {#each KEEPASS_ICON_CHOICES as index}
               <button
                 type="button"
                 class="icon-option"
-                class:selected={!multi && iconIndex === index}
+                class:selected={!multi && !customIconSelected && iconIndex === index}
                 onclick={() => pickIcon(index)}
                 title={multi && iconMulti
                   ? t(lang, "editor.multiIconTarget", { index })
                   : t(lang, "editor.builtinIcon", { index })}
-                aria-pressed={iconIndex === index}
+                aria-pressed={!customIconSelected && iconIndex === index}
               >
                 <AppIcon name={keepassIconName(index)} size={16} />
               </button>
@@ -1593,7 +1722,11 @@
     {/if}
 
     {#if !multi && activeTab === "autotype"}
-      <div class="autotype-section" role="tabpanel" inert={templateLoading || !!sequenceDraft}>
+      <div
+        class="autotype-section"
+        role="tabpanel"
+        inert={templateLoading || !!sequenceDraft || !!iconPicker}
+      >
         <div class="autotype-row">
           <span class="autotype-label">{t(lang, "editor.autotypeEnabled")}</span>
           <Toggle bind:checked={autoTypeEnabled} ariaLabel={t(lang, "editor.autotypeEnabled")} />
@@ -1663,7 +1796,7 @@
     {/if}
 
     {#if !multi && activeTab === "keyvault"}
-      <div class="form-grid" role="tabpanel" inert={templateLoading}>
+      <div class="form-grid" role="tabpanel" inert={templateLoading || !!iconPicker}>
         {#if kprpcProtected}
           <section class="field full">
             <p class="section-empty">
@@ -1801,7 +1934,7 @@
     {/if}
 
     {#if !multi && activeTab === "custom"}
-      <div class="form-grid" role="tabpanel" inert={templateLoading}>
+      <div class="form-grid" role="tabpanel" inert={templateLoading || !!iconPicker}>
         <section class="field full">
           {#if visibleCustomFields.length === 0}
             <p class="section-empty">{t(lang, "editor.noCustomFields")}</p>
@@ -1891,7 +2024,7 @@
     {/if}
 
     {#if !multi && activeTab === "attachments"}
-      <div class="form-grid" role="tabpanel" inert={templateLoading}>
+      <div class="form-grid" role="tabpanel" inert={templateLoading || !!iconPicker}>
         <section class="field full">
           {#if attachments.length === 0}
             <p class="section-empty">{t(lang, "editor.noAttachments")}</p>
@@ -1928,6 +2061,24 @@
     {/if}
   {/snippet}
 </ModalShell>
+
+{#if iconPicker}
+  {@const picker = iconPicker}
+  {#key picker}
+    <EntryIconDialog
+      count={1}
+      initialSelection={picker.selection}
+      initialDefault={picker.useDefault}
+      customIcons={sourceCustomIcons}
+      busy={!entryIconPickerCurrent(picker)}
+      title={t(lang, "editor.chooseDatabaseIcon")}
+      description={t(lang, "editor.databaseIconHint")}
+      onclose={() => closeEntryIconPicker(picker)}
+      onreset={() => applyEntryIconPicker(picker, null)}
+      onconfirm={(selection) => applyEntryIconPicker(picker, selection)}
+    />
+  {/key}
+{/if}
 
 {#if sequenceDraft}
   {@const draft = sequenceDraft}
