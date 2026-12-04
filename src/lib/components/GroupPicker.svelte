@@ -75,11 +75,16 @@
   }
 
   function handleKeydown(e: KeyboardEvent): void {
-    if (!open) return;
+    if (!open || e.defaultPrevented || !pickerEl?.contains(e.target as Node)) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       close();
+      pickerEl.querySelector<HTMLButtonElement>(".picker-trigger")?.focus({ preventScroll: true });
     } else if (e.key === "Enter") {
+      e.stopPropagation();
+      // Native button activation owns browsing, breadcrumb navigation and confirmation.
+      if ((e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       if (current) commit(current.uuid);
     }
@@ -112,7 +117,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} onclick={handleClickOutside} />
+<svelte:window onclick={handleClickOutside} />
 
 <div class="group-picker" bind:this={pickerEl}>
   <button
@@ -121,6 +126,7 @@
     aria-haspopup="listbox"
     aria-expanded={open}
     onclick={toggle}
+    onkeydown={handleKeydown}
   >
     <span class="trigger-value" title={chain.map((g) => g.name).join(" / ")}>
       {chain.map((g) => g.name).join(" / ") || "—"}
@@ -134,6 +140,7 @@
       role="listbox"
       aria-label={t(lang, "grouppicker.label")}
       tabindex="-1"
+      onkeydown={handleKeydown}
     >
       <!-- Breadcrumb: click to browse upward; the last crumb is the browsed group. -->
       <div class="crumb-current">
