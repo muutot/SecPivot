@@ -51,6 +51,13 @@ names and close callbacks after Reset, kind/source changes, disable or disposal.
 An equal family/name pair during size/style updates retains the draft and dialog.
 Generic loading/empty/unsupported/failure text never reflects a native exception.
 
+The existing seven complete FontFamilySettings/parent fixture bodies retain
+their original assertions. Both generated-module adapters resolve the new
+system-font service through its actual module namespace, with the imported
+host settings service destroyed after the file. This connects the complete
+production scripts without replacing catalog behavior with a successful stub.
+Execution remains assigned to the later sole-verifier composition.
+
 Three frontend groups are prepared for whole-response validation, unsupported
 platform refusal/no writes, and explicit IPC without cache/partial success or
 settings changes. Native groups cover Unicode/duplicates/vertical aliases and

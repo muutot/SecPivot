@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire, register } from "node:module";
 import { pathToFileURL } from "node:url";
-import test from "node:test";
+import test, { after } from "node:test";
 import ts from "typescript";
 import { compile, compileModule } from "svelte/compiler";
 
 register("./helpers/lib-alias-loader.mjs", import.meta.url);
 const names = await import("../src/lib/utils/local-font-family.ts");
+const systemFonts = await import("../src/lib/services/system-font-families.ts");
+const { appSettings: hostSettings } = await import("../src/lib/services/settings.ts");
+after(() => hostSettings.destroy());
 const { t } = await import("../src/lib/i18n/index.ts");
 const require = createRequire(import.meta.url);
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
@@ -66,6 +69,7 @@ function fixture(ctx, initial) {
     if (name === "$lib/utils/local-font-family") return names;
     if (name === "$lib/i18n") return { t };
     if (name === "$lib/services/settings") return { appSettings: {} };
+    if (name === "$lib/services/system-font-families") return systemFonts;
     if (name.endsWith(".svelte")) return { default: () => {} };
     throw new Error(`Unexpected complete font script import ${name}`);
   }
@@ -242,6 +246,7 @@ function parentFixture(ctx, initial) {
     if (name === "$lib/utils/local-font-family") return names;
     if (name === "$lib/i18n") return { t };
     if (name === "$lib/services/settings") return { appSettings: {} };
+    if (name === "$lib/services/system-font-families") return systemFonts;
     if (name.endsWith(".svelte")) return { default: () => {} };
     throw new Error(`Unexpected complete parent font script import ${name}`);
   }
