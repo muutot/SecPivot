@@ -282,6 +282,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   toolbarFullOrder: [...DEFAULT_TOOLBAR_FULL_ORDER],
   toolbarSides: { ...DEFAULT_TOOLBAR_SIDES },
   toolbarFullSeparators: [...DEFAULT_TOOLBAR_FULL_SEPARATORS],
+  showToolbar: true,
   showDetailOnSelect: true,
   focusSearchOnType: true,
   quickFindExcludeExpired: false,
@@ -1294,6 +1295,10 @@ export function normalizeSettings(
         fallback.general.toolbarFullOrder,
       ),
     ),
+    showToolbar:
+      typeof (g as unknown as Record<string, unknown>).showToolbar === "boolean"
+        ? ((g as unknown as Record<string, unknown>).showToolbar as boolean)
+        : (fallback.general.showToolbar ?? true),
     showDetailOnSelect:
       typeof (g as unknown as Record<string, unknown>).showDetailOnSelect === "boolean"
         ? ((g as unknown as Record<string, unknown>).showDetailOnSelect as boolean)

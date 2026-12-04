@@ -714,6 +714,9 @@ pub struct GeneralSettings {
     /// Global separators: ids after which a vertical divider is rendered.
     #[serde(default)]
     pub toolbar_full_separators: Vec<String>,
+    /// KeePass MainWindow.ToolBar.Show; fold business actions, retaining window/navigation chrome.
+    #[serde(deserialize_with = "deserialize_toolbar_visibility")]
+    pub show_toolbar: bool,
     /// Whether clicking an entry automatically shows the detail panel.
     #[serde(default = "default_true")]
     pub show_detail_on_select: bool,
@@ -860,6 +863,7 @@ impl Default for GeneralSettings {
             toolbar_full_order: default_toolbar_full_order(),
             toolbar_sides: default_toolbar_sides(),
             toolbar_full_separators: vec!["saveAs".into()],
+            show_toolbar: true,
             show_detail_on_select: true,
             focus_search_on_type: true,
             quick_find_exclude_expired: false,
@@ -2547,3 +2551,11 @@ pub(crate) fn normalize_file_extension(ext: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------
+
+fn deserialize_toolbar_visibility<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_bool().unwrap_or(true))
+}

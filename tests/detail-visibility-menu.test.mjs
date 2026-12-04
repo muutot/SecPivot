@@ -48,6 +48,7 @@ const viewIds = [
   "entry-sorting",
   "detail-position",
   "toggle-detail",
+  "toggle-toolbar",
   "toggle-hide-passwords",
   "toggle-subgroup-entries",
   "list-grouping",
@@ -240,6 +241,7 @@ function property(object, name) {
 }
 
 function literalId(object) {
+  if (!ts.isObjectLiteralExpression(object)) return null;
   const id = object.properties.find(
     (node) => ts.isPropertyAssignment(node) && node.name.getText(ast) === "id",
   )?.initializer;
@@ -270,7 +272,18 @@ test("actual builder source declares the compatible API and one direct View deta
     .flatMap((node) => [...node.declarationList.declarations]);
   const all = named(declarations, ts.isVariableDeclaration, "all").initializer;
   assert.ok(ts.isArrayLiteralExpression(all));
-  assert.deepEqual(all.elements.map(literalId), topIds);
+  assert.deepEqual(all.elements.filter(ts.isObjectLiteralExpression).map(literalId), topIds);
+  const spreads = all.elements.filter(ts.isSpreadElement);
+  assert.equal(spreads.length, 1, "Only the folded-toolbar actions are conditional");
+  const condition = spreads[0].expression;
+  assert.ok(ts.isParenthesizedExpression(condition));
+  assert.ok(ts.isConditionalExpression(condition.expression));
+  const folded = condition.expression;
+  assert.equal(folded.condition.getText(ast), "!showToolbar");
+  assert.ok(ts.isArrayLiteralExpression(folded.whenTrue));
+  assert.deepEqual(folded.whenTrue.elements.map(literalId), ["toolbar-new-entry", "toolbar-save"]);
+  assert.ok(ts.isArrayLiteralExpression(folded.whenFalse));
+  assert.equal(folded.whenFalse.elements.length, 0);
   const views = all.elements.filter((node) => literalId(node) === "view");
   assert.equal(views.length, 1);
   const children = property(views[0], "children").initializer;

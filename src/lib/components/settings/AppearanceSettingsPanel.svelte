@@ -1279,6 +1279,13 @@
       {t(lang, "settings.toolbarHelp")}
     </p>
     <SettingToggleCard
+      icon="grid"
+      label={t(lang, "menu.showToolbar")}
+      description={t(lang, "settings.showToolbarDesc")}
+      checked={s.general.showToolbar}
+      onchange={(checked) => change("showToolbar", checked)}
+    />
+    <SettingToggleCard
       icon="eye"
       label={t(lang, "settings.detailToggle")}
       description={t(lang, "settings.detailToggleDesc")}

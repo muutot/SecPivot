@@ -125,6 +125,7 @@
   import { useEntrySortPersistence } from "$lib/composables/useEntrySortPersistence.svelte";
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
   import { detailVisibilityMenuAction } from "$lib/utils/detail-visibility-menu";
+  import { toolbarVisibilityMenuAction, collapsedToolbarMenuAction } from "$lib/utils/toolbar-visibility-menu";
   import { prepareEntrySortMenu, resolveEntrySortMenuAction } from "$lib/utils/entry-sort-menu";
   import {
     prepareEntryColumnChoices,
@@ -1874,6 +1875,21 @@
     }));
     return () => { live = false; unsubscribe(); };
   });
+  type ToolbarVisibilityTarget = { current: () => boolean };
+  let toolbarPreferenceOwner = $state.raw<object>({});
+  let observedToolbarPreference = settings.general.showToolbar ?? true;
+  $effect(() => {
+    let live = true;
+    const unsubscribe = appSettings.subscribe((value) => untrack(() => {
+      if (!live) return;
+      const next = value.general.showToolbar ?? true;
+      if (next !== observedToolbarPreference) {
+        observedToolbarPreference = next;
+        toolbarPreferenceOwner = {};
+      }
+    }));
+    return () => { live = false; unsubscribe(); };
+  });
   type EntryColumnsDraft = {
     kind: "dialog";
     target: EntryColumnsTarget;
@@ -1951,6 +1967,15 @@
     const preference = settings.general.showDetailOnSelect ?? true;
     return { current: () => source.current() && detailPreferenceOwner === owner &&
       (settings.general.showDetailOnSelect ?? true) === preference && !isCommandSurfaceOpen() };
+  }
+
+  function captureToolbarVisibilityTarget(): ToolbarVisibilityTarget | null {
+    const source = captureEntryColumnsTarget();
+    if (!source || !source.current() || isCommandSurfaceOpen()) return null;
+    const owner = toolbarPreferenceOwner;
+    const preference = settings.general.showToolbar ?? true;
+    return { current: () => source.current() && toolbarPreferenceOwner === owner &&
+      (settings.general.showToolbar ?? true) === preference && !isCommandSurfaceOpen() };
   }
 
   function openEntryColumnsDialog(target: EntryColumnsTarget): void {
@@ -5335,6 +5360,7 @@
     expiryTarget: ExpiryFindTarget | null;
     columnsTarget: EntryColumnsTarget | null;
     detailTarget: EntryDetailVisibilityTarget | null;
+    toolbarTarget: ToolbarVisibilityTarget | null;
   } | null>(null);
 
   function openEntryMenu(
@@ -5461,6 +5487,7 @@
       expiryTarget: captureExpiryFindTarget(),
       columnsTarget: captureEntryColumnsTarget(),
       detailTarget: captureEntryDetailVisibilityTarget(),
+      toolbarTarget: captureToolbarVisibilityTarget(),
       orderTarget:
         view && root
           ? {
@@ -5629,6 +5656,11 @@
       detailVisible: layout.detailVisible,
       detailPanePosition: settings.general.detailPanePosition,
       showDetailOnSelect: settings.general.showDetailOnSelect,
+      showToolbar: settings.general.showToolbar,
+      canSetToolbarVisibility: Boolean(toolbarMenu?.toolbarTarget?.current()),
+      canCreateEntry: Boolean(toolbarMenu?.toolbarTarget?.current()) && !currentVault?.readOnly,
+      canSaveEntryChanges: Boolean(toolbarMenu?.toolbarTarget?.current()) &&
+        canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
       canSetDetailVisibility: Boolean(toolbarMenu?.detailTarget?.current()),
       canChangeDetailPosition:
         Boolean(currentVault) && !busy && !$fileReloadApplying && !isVaultClosePending(),
@@ -5665,7 +5697,7 @@
         !currentVault?.readOnly &&
         !$fileReloadApplying &&
         !isVaultClosePending(),
-      toolbarItems: {
+      toolbarItems: settings.general.showToolbar ? {
         saveAs: toolbarItems.saveAs,
         toggleDetail: toolbarItems.toggleDetail,
         securityReport: toolbarItems.securityReport,
@@ -5677,7 +5709,7 @@
         clearHistory: toolbarItems.clearHistory,
         dbSettings: toolbarItems.dbSettings,
         appSettings: toolbarItems.appSettings,
-      },
+      } : undefined,
       toolbarOrder: toolbarFullOrder.length
         ? (toolbarFullOrder as unknown as string[])
         : (toolbarOrder as unknown as string[]),
@@ -6765,7 +6797,28 @@
     expiryTarget?: ExpiryFindTarget | null,
     columnsTarget?: EntryColumnsTarget | null,
     detailTarget?: EntryDetailVisibilityTarget | null,
+    toolbarTarget?: ToolbarVisibilityTarget | null,
   ): void {
+    if (id === "toggle-toolbar" || id === "toolbar-new-entry" || id === "toolbar-save") {
+      if (!toolbarTarget?.current()) return;
+      const items = buildToolbarMenuItems({
+        locale: settings.general.language, detailVisible: layout.detailVisible, busy,
+        showToolbar: settings.general.showToolbar, canSetToolbarVisibility: true,
+        canCreateEntry: !currentVault?.readOnly,
+        canSaveEntryChanges: canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
+      });
+      if (id === "toggle-toolbar") {
+        const next = toolbarVisibilityMenuAction(items, id);
+        if (next !== null && toolbarTarget.current()) appSettings.updateGeneral("showToolbar", next);
+      } else {
+        if (settings.general.showToolbar || !toolbarTarget.current()) return;
+        const action = collapsedToolbarMenuAction(items, id);
+        if (!toolbarTarget.current()) return;
+        if (action === "create") editor.openCreate();
+        else if (action === "save") void handleSave();
+      }
+      return;
+    }
     if (id === "toggle-detail") {
       if (!detailTarget?.current()) return;
       const next = detailVisibilityMenuAction(buildToolbarMenuItems({
@@ -7146,6 +7199,7 @@
           sessionCount={$databaseTabs.length}
           mobileNavOpen={layout.mobileNavOpen}
           detailVisible={layout.detailVisible}
+          showToolbar={settings.general.showToolbar}
           showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
           toolbarMenuOpen={toolbarMenu !== null}
           advancedFilterActive={advancedQuery !== null}
@@ -8086,6 +8140,7 @@
         menu?.expiryTarget,
         menu?.columnsTarget,
         menu?.detailTarget,
+        menu?.toolbarTarget,
       );
     }}
   />

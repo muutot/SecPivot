@@ -7,6 +7,8 @@ mod entry_list_sorting_tests;
 #[cfg(test)]
 mod entry_detail_visibility_tests;
 #[cfg(test)]
+mod toolbar_visibility_tests;
+#[cfg(test)]
 mod entry_list_system_lock_tests;
 #[cfg(test)]
 mod entry_menu_tests;
