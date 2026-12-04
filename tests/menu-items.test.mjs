@@ -192,15 +192,32 @@ describe("buildBlankMenuItems", () => {
 
 describe("buildToolbarMenuItems", () => {
   it("reflects saved details visibility in the View checkbox independently of transient collapse", () => {
-    const shown = buildToolbarMenuItems({ detailVisible: false, showDetailOnSelect: true, busy: false, ...zh });
-    const toggle = shown.find((item) => item.id === "view").children.find((item) => item.id === "toggle-detail");
+    const shown = buildToolbarMenuItems({
+      detailVisible: false,
+      showDetailOnSelect: true,
+      busy: false,
+      ...zh,
+    });
+    const toggle = shown
+      .find((item) => item.id === "view")
+      .children.find((item) => item.id === "toggle-detail");
     assert.equal(toggle.label, "显示详情面板");
     assert.equal(toggle.checked, true);
     assert.equal(toggle.icon, "check");
-    assert.equal(shown.some((item) => item.id === "toggle-detail"), false);
+    assert.equal(
+      shown.some((item) => item.id === "toggle-detail"),
+      false,
+    );
 
-    const hidden = buildToolbarMenuItems({ detailVisible: true, showDetailOnSelect: false, busy: false, ...zh });
-    const hiddenToggle = hidden.find((item) => item.id === "view").children.find((item) => item.id === "toggle-detail");
+    const hidden = buildToolbarMenuItems({
+      detailVisible: true,
+      showDetailOnSelect: false,
+      busy: false,
+      ...zh,
+    });
+    const hiddenToggle = hidden
+      .find((item) => item.id === "view")
+      .children.find((item) => item.id === "toggle-detail");
     assert.equal(hiddenToggle.label, "显示详情面板");
     assert.equal(hiddenToggle.checked, false);
     assert.equal(hiddenToggle.icon, "eye");
@@ -240,7 +257,10 @@ describe("buildToolbarMenuItems", () => {
   it("renders English labels for the en locale", () => {
     const items = buildToolbarMenuItems({ detailVisible: true, busy: false, locale: "en" });
     const byId = Object.fromEntries(items.map((item) => [item.id, item]));
-    assert.equal(byId.view.children.find((item) => item.id === "toggle-detail").label, "Show detail pane");
+    assert.equal(
+      byId.view.children.find((item) => item.id === "toggle-detail").label,
+      "Show detail pane",
+    );
     assert.equal(byId.lock.label, "Lock database");
     assert.equal(
       byId["import"].children.find((child) => child.id === "import-1password").label,

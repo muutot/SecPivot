@@ -24,7 +24,8 @@ export function viewLanguageMenuAction(
       leaf.children?.length ||
       typeof leaf.checked !== "boolean" ||
       leaf.checked !== (locale === language)
-    ) return null;
+    )
+      return null;
   }
   const next = id === "view-language-en" ? "en" : "zh-CN";
   return next === locale ? null : next;

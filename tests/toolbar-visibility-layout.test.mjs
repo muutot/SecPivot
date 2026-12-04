@@ -236,7 +236,11 @@ test("folded full ordering retains chrome on either side and restores missing Mo
               },
               { locale, mobile },
             );
-            essential(html, locale, windowIds.filter((id) => !mobile && toolbarItems[id]));
+            essential(
+              html,
+              locale,
+              windowIds.filter((id) => !mobile && toolbarItems[id]),
+            );
             assert.equal(classCount(html, "toolbar-divider"), 0);
           }
         }

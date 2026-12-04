@@ -3,13 +3,9 @@
 //! to `<project_dir>/conf/config.json`.
 
 #[cfg(test)]
-mod entry_list_sorting_tests;
-#[cfg(test)]
 mod entry_detail_visibility_tests;
 #[cfg(test)]
-mod toolbar_visibility_tests;
-#[cfg(test)]
-mod view_language_tests;
+mod entry_list_sorting_tests;
 #[cfg(test)]
 mod entry_list_system_lock_tests;
 #[cfg(test)]
@@ -24,6 +20,10 @@ pub mod settings;
 pub mod store;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod toolbar_visibility_tests;
+#[cfg(test)]
+mod view_language_tests;
 
 #[cfg(test)]
 mod autotype_safety_tests;

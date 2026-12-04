@@ -387,7 +387,8 @@ export const en: Record<I18nKey, string> = {
   "menu.hideDetail": "Hide detail pane",
   "menu.changeLanguage": "Change language",
   "menu.showToolbar": "Show toolbar",
-  "settings.showToolbarDesc": "Keep search and window controls visible; use More for toolbar actions.",
+  "settings.showToolbarDesc":
+    "Keep search and window controls visible; use More for toolbar actions.",
   "menu.showDetail": "Show detail pane",
   "menu.view": "View",
   "menu.databaseOrder": "Use database order",

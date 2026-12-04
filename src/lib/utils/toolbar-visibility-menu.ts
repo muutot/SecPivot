@@ -14,7 +14,8 @@ export function toolbarVisibilityMenuAction(
     leaves[0].disabled ||
     leaves[0].children?.length ||
     typeof leaves[0].checked !== "boolean"
-  ) return null;
+  )
+    return null;
   return !leaves[0].checked;
 }
 

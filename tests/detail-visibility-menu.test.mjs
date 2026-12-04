@@ -75,7 +75,10 @@ function detailLeaf(items) {
   assert.equal(matches.length, 1, "Exactly one detail action in the complete actual menu");
   assert.deepEqual(matches[0].path, ["view", "toggle-detail"]);
   assert.equal(matches[0].item.children, undefined, "Detail action is a terminal View leaf");
-  assert.deepEqual(parents[0].item.children.map((item) => item.id), viewIds);
+  assert.deepEqual(
+    parents[0].item.children.map((item) => item.id),
+    viewIds,
+  );
   return matches[0].item;
 }
 
@@ -202,10 +205,16 @@ test("legacy toolbar ordering retains pinned filtering, anchors and View ancestr
         toolbarItems: toolbarItems(false, { toggleDetail }),
         toolbarOrder: order,
       });
-      assert.deepEqual(items.map((item) => item.id), expected);
+      assert.deepEqual(
+        items.map((item) => item.id),
+        expected,
+      );
       detailLeaf(items);
       const withoutPins = menu({ toolbarOrder: order });
-      assert.deepEqual(withoutPins.map((item) => item.id), topIds);
+      assert.deepEqual(
+        withoutPins.map((item) => item.id),
+        topIds,
+      );
       detailLeaf(withoutPins);
       const allPinned = menu({
         toolbarItems: toolbarItems(true, { toggleDetail }),
@@ -260,7 +269,10 @@ test("actual builder source declares the compatible API and one direct View deta
   assert.equal(pref.initializer.kind, ts.SyntaxKind.TrueKeyword);
   const capability = named(binding.elements, ts.isBindingElement, "canSetDetailVisibility");
   assert.equal(capability.initializer.kind, ts.SyntaxKind.FalseKeyword);
-  assert.equal(binding.elements.some((node) => node.name.getText(ast) === "detailVisible"), false);
+  assert.equal(
+    binding.elements.some((node) => node.name.getText(ast) === "detailVisible"),
+    false,
+  );
   const input = named(ast.statements, ts.isTypeAliasDeclaration, "ToolbarMenuInput");
   assert.ok(ts.isTypeLiteralNode(input.type));
   for (const name of ["showDetailOnSelect", "canSetDetailVisibility", "detailVisible"]) {
@@ -309,5 +321,8 @@ test("actual builder source declares the compatible API and one direct View deta
   assert.equal(label.arguments[0].getText(ast), "locale");
   assert.equal(label.arguments[1].text, "menu.showDetail");
   assert.equal(property(leaf, "checked").initializer.getText(ast), "showDetailOnSelect");
-  assert.equal(leaf.properties.some((node) => node.name?.getText(ast) === "children"), false);
+  assert.equal(
+    leaf.properties.some((node) => node.name?.getText(ast) === "children"),
+    false,
+  );
 });

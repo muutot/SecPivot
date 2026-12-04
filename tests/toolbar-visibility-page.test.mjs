@@ -26,10 +26,23 @@ const ts = require("typescript");
 const { compileModule } = require("svelte/compiler");
 const client = await import(pathToFileURL(require.resolve("svelte/internal/client")).href);
 const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8");
-const ast = ts.createSourceFile("page.ts", page.match(/<script lang="ts">([^]*?)<\/script>/)[1], ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-const names = ["captureEntryColumnsTarget", "captureToolbarVisibilityTarget", "toggleToolbarMenu", "handleToolbarMenuAction"];
+const ast = ts.createSourceFile(
+  "page.ts",
+  page.match(/<script lang="ts">([^]*?)<\/script>/)[1],
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.TS,
+);
+const names = [
+  "captureEntryColumnsTarget",
+  "captureToolbarVisibilityTarget",
+  "toggleToolbarMenu",
+  "handleToolbarMenuAction",
+];
 const functions = names.map((name) => {
-  const declarations = ast.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
+  const declarations = ast.statements.filter(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+  );
   assert.equal(declarations.length, 1, `Unique complete actual Page function ${name}`);
   return declarations[0].getText(ast);
 });
@@ -37,17 +50,29 @@ const code = ts.transpileModule([...functions, `({${names.join(",")}})`].join("\
   compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.None },
 }).outputText;
 const ownerDeclarations = ["toolbarPreferenceOwner", "observedToolbarPreference"].map((name) => {
-  const matches = ast.statements.filter((node) => ts.isVariableStatement(node) &&
-    node.declarationList.declarations.some((decl) => ts.isIdentifier(decl.name) && decl.name.text === name));
+  const matches = ast.statements.filter(
+    (node) =>
+      ts.isVariableStatement(node) &&
+      node.declarationList.declarations.some(
+        (decl) => ts.isIdentifier(decl.name) && decl.name.text === name,
+      ),
+  );
   assert.equal(matches.length, 1, `Complete preference ownership declaration ${name}`);
   return matches[0].getText(ast);
 });
-const observers = ast.statements.filter((node) => ts.isExpressionStatement(node) &&
-  ts.isCallExpression(node.expression) && node.expression.expression.getText(ast) === "$effect" &&
-  node.getText(ast).includes("observedToolbarPreference"));
+const observers = ast.statements.filter(
+  (node) =>
+    ts.isExpressionStatement(node) &&
+    ts.isCallExpression(node.expression) &&
+    node.expression.expression.getText(ast) === "$effect" &&
+    node.getText(ast).includes("observedToolbarPreference"),
+);
 assert.equal(observers.length, 1, "One complete actual preference subscription effect");
 const observerSource = observers[0].getText(ast);
-const layoutSource = readFileSync(new URL("../src/lib/composables/usePanelLayout.svelte.ts", import.meta.url), "utf8");
+const layoutSource = readFileSync(
+  new URL("../src/lib/composables/usePanelLayout.svelte.ts", import.meta.url),
+  "utf8",
+);
 
 function compile(source, imports) {
   const js = ts.transpileModule(source, {
@@ -69,19 +94,33 @@ function compile(source, imports) {
 }
 
 async function fixture(t, initial = true, selected = true) {
-  appSettings.merge({ general: { ...store.get(appSettings).general, showToolbar: initial, disableSaveIfNotModified: false } });
+  appSettings.merge({
+    general: {
+      ...store.get(appSettings).general,
+      showToolbar: initial,
+      disableSaveIfNotModified: false,
+    },
+  });
   await appSettings.flush(true);
   writes.length = 0;
   const retained = [];
   let subscriptions = 0;
-  const observedService = { ...appSettings, subscribe(callback) {
-    subscriptions += 1; retained.push(callback); return appSettings.subscribe(callback);
-  } };
-  const imports = {
-    "svelte/internal/client": client, "svelte/store": store,
-    svelte: { untrack: client.untrack }, "$lib/services/settings": { appSettings: observedService },
+  const observedService = {
+    ...appSettings,
+    subscribe(callback) {
+      subscriptions += 1;
+      retained.push(callback);
+      return appSettings.subscribe(callback);
+    },
   };
-  const observer = compile(`
+  const imports = {
+    "svelte/internal/client": client,
+    "svelte/store": store,
+    svelte: { untrack: client.untrack },
+    "$lib/services/settings": { appSettings: observedService },
+  };
+  const observer = compile(
+    `
     import { get } from "svelte/store";
     import { untrack } from "svelte";
     import { appSettings } from "$lib/services/settings";
@@ -90,15 +129,22 @@ async function fixture(t, initial = true, selected = true) {
       ${ownerDeclarations.join("\n")}
       ${observerSource}
       return { owner: () => toolbarPreferenceOwner };
-    }`, imports);
+    }`,
+    imports,
+  );
   const { usePanelLayout } = compile(layoutSource, {
-    "svelte/internal/client": client, "svelte/store": store, "$lib/services/settings": settingsService,
+    "svelte/internal/client": client,
+    "svelte/store": store,
+    "$lib/services/settings": settingsService,
   });
-  const selection = compile(`export function selection(initial) {
+  const selection = compile(
+    `export function selection(initial) {
     let selected = $state.raw(initial); let version = $state(0);
     return { read: () => selected, version: () => version,
       select: (value) => { selected = value; version += 1; } };
-  }`, { "svelte/internal/client": client });
+  }`,
+    { "svelte/internal/client": client },
+  );
   let observed;
   let selectedState;
   let layout;
@@ -108,7 +154,8 @@ async function fixture(t, initial = true, selected = true) {
     layout = usePanelLayout({
       entryColumns: () => store.get(appSettings).general.entryColumns,
       urlColWidth: () => 97,
-      selectedEntry: () => selectedState.read(), selectionVersion: () => selectedState.version(),
+      selectedEntry: () => selectedState.read(),
+      selectionVersion: () => selectedState.version(),
     });
   });
   client.flush();
@@ -116,77 +163,149 @@ async function fixture(t, initial = true, selected = true) {
   const source = { root, readOnly: false, dirty: false };
   const view = { sessionId: "synthetic-detail-menu", generation: 1 };
   const context = {
-    ...helpers, buildToolbarMenuItems, appSettings, layout, canSaveDatabase,
-    detailPreferenceOwner: {}, captureEntryDetailVisibilityTarget: () => null, captureViewLanguageTarget: () => null,
-    created: 0, saved: 0,
-    currentVault: source, currentVaultSessionId: view.sessionId,
-    activeSource: source, activeView: view, epoch: 1,
-    entryColumnsDisposed: false, busy: false, $fileReloadApplying: false,
-    blocked: false, closing: false, modal: false,
-    entryMenuOccurrenceGeneration: 0, toolbarMenu: null, entryMenu: null, blankMenu: null,
-    entryReportView: null, databaseOrder: false,
-    captureEntryParentNavigation: () => null, captureExpiryFindTarget: () => null,
-    openContextMenu: () => {}, closeContextMenu: () => {},
+    ...helpers,
+    buildToolbarMenuItems,
+    appSettings,
+    layout,
+    canSaveDatabase,
+    detailPreferenceOwner: {},
+    captureEntryDetailVisibilityTarget: () => null,
+    captureViewLanguageTarget: () => null,
+    created: 0,
+    saved: 0,
+    currentVault: source,
+    currentVaultSessionId: view.sessionId,
+    activeSource: source,
+    activeView: view,
+    epoch: 1,
+    entryColumnsDisposed: false,
+    busy: false,
+    $fileReloadApplying: false,
+    blocked: false,
+    closing: false,
+    modal: false,
+    entryMenuOccurrenceGeneration: 0,
+    toolbarMenu: null,
+    entryMenu: null,
+    blankMenu: null,
+    entryReportView: null,
+    databaseOrder: false,
+    captureEntryParentNavigation: () => null,
+    captureExpiryFindTarget: () => null,
+    openContextMenu: () => {},
+    closeContextMenu: () => {},
   };
   Object.defineProperty(context, "settings", { get: () => store.get(appSettings) });
   Object.defineProperty(context, "toolbarPreferenceOwner", { get: () => observed.owner() });
   Object.assign(context, {
-    sessionView: { capture: () => context.activeView, isCurrent: (target) => target === context.activeView },
+    sessionView: {
+      capture: () => context.activeView,
+      isCurrent: (target) => target === context.activeView,
+    },
     vault: { get: () => context.activeSource, getSessionEpoch: () => context.epoch },
-    isFileReloadBlocked: () => context.blocked, isVaultClosePending: () => context.closing,
+    isFileReloadBlocked: () => context.blocked,
+    isVaultClosePending: () => context.closing,
     isCommandSurfaceOpen: () => context.modal,
-    editor: { openCreate: () => { context.created += 1; context.modal = true; } },
-    handleSave: async () => { context.saved += 1; },
+    editor: {
+      openCreate: () => {
+        context.created += 1;
+        context.modal = true;
+      },
+    },
+    handleSave: async () => {
+      context.saved += 1;
+    },
   });
   const api = runInNewContext(code, context);
   let disposed = false;
-  const dispose = () => { if (!disposed) { disposed = true; context.entryColumnsDisposed = true; destroy(); } };
-  t.after(() => { dispose(); appSettings.destroy(); });
-  return { context, api, source, view, layout, observed, selectedState, dispose,
+  const dispose = () => {
+    if (!disposed) {
+      disposed = true;
+      context.entryColumnsDisposed = true;
+      destroy();
+    }
+  };
+  t.after(() => {
+    dispose();
+    appSettings.destroy();
+  });
+  return {
+    context,
+    api,
+    source,
+    view,
+    layout,
+    observed,
+    selectedState,
+    dispose,
     subscriptions: () => subscriptions,
-    late: (value) => { for (const callback of retained) callback({ general: { showToolbar: value } }); },
+    late: (value) => {
+      for (const callback of retained) callback({ general: { showToolbar: value } });
+    },
     target: () => api.captureToolbarVisibilityTarget(),
-    run(target) { api.handleToolbarMenuAction("toggle-toolbar", null, null, null, null, null, target); client.flush(); },
+    run(target) {
+      api.handleToolbarMenuAction("toggle-toolbar", null, null, null, null, null, target);
+      client.flush();
+    },
   };
 }
 
 test("exact toolbar View and collapsed leaves reject forged or unavailable menu actions", () => {
   const tree = () => [{ id: "view", children: [{ id: "toggle-toolbar", checked: true }] }];
   assert.equal(helpers.toolbarVisibilityMenuAction(tree(), "toggle-toolbar"), false);
-  for (const level of [0, 1]) for (const mutation of ["missing", "duplicate", "disabled"]) {
-    const items = tree(); const list = level === 0 ? items : items[0].children;
-    if (mutation === "missing") list.length = 0;
-    if (mutation === "duplicate") list.push(structuredClone(list[0]));
-    if (mutation === "disabled") list[0].disabled = true;
-    assert.equal(helpers.toolbarVisibilityMenuAction(items, "toggle-toolbar"), null);
-  }
+  for (const level of [0, 1])
+    for (const mutation of ["missing", "duplicate", "disabled"]) {
+      const items = tree();
+      const list = level === 0 ? items : items[0].children;
+      if (mutation === "missing") list.length = 0;
+      if (mutation === "duplicate") list.push(structuredClone(list[0]));
+      if (mutation === "disabled") list[0].disabled = true;
+      assert.equal(helpers.toolbarVisibilityMenuAction(items, "toggle-toolbar"), null);
+    }
   for (const checked of [undefined, null, 0, 1, "true"]) {
-    const items = tree(); items[0].children[0].checked = checked;
+    const items = tree();
+    items[0].children[0].checked = checked;
     assert.equal(helpers.toolbarVisibilityMenuAction(items, "toggle-toolbar"), null);
   }
-  const items = tree(); items[0].children[0].children = [{ id: "forged" }];
+  const items = tree();
+  items[0].children[0].children = [{ id: "forged" }];
   assert.equal(helpers.toolbarVisibilityMenuAction(items, "toggle-toolbar"), null);
   assert.equal(helpers.toolbarVisibilityMenuAction(tree(), "toggle-detail"), null);
-  for (const [id, action] of [["toolbar-new-entry", "create"], ["toolbar-save", "save"]]) {
+  for (const [id, action] of [
+    ["toolbar-new-entry", "create"],
+    ["toolbar-save", "save"],
+  ]) {
     assert.equal(helpers.collapsedToolbarMenuAction([{ id }], id), action);
-    for (const leaves of [[], [{id, disabled: true}], [{id}, {id}], [{id, children:[{id:"forged"}]}]]) {
+    for (const leaves of [
+      [],
+      [{ id, disabled: true }],
+      [{ id }, { id }],
+      [{ id, children: [{ id: "forged" }] }],
+    ]) {
       assert.equal(helpers.collapsedToolbarMenuAction(leaves, id), null);
     }
-    assert.equal(helpers.collapsedToolbarMenuAction([{id:"view",children:[{id}]}],id),null);
+    assert.equal(
+      helpers.collapsedToolbarMenuAction([{ id: "view", children: [{ id }] }], id),
+      null,
+    );
   }
-  assert.equal(helpers.collapsedToolbarMenuAction([{id:"save"}],"save"),null);
+  assert.equal(helpers.collapsedToolbarMenuAction([{ id: "save" }], "save"), null);
 });
 
 test("complete settings normalization uses strict toolbar booleans and preserves surrounding configuration", () => {
   const original = structuredClone(settingsService.DEFAULT_APP_SETTINGS);
   assert.equal(original.general.showToolbar, true);
   for (const fallback of [false, true]) {
-    const baseline = structuredClone(original); baseline.general.showToolbar = fallback;
+    const baseline = structuredClone(original);
+    baseline.general.showToolbar = fallback;
     const control = settingsService.normalizeSettings({ general: {} }, baseline);
     for (const value of [undefined, null, 0, 1, "false", "true", [], {}, false, true]) {
       const expected = structuredClone(control);
       expected.general.showToolbar = typeof value === "boolean" ? value : fallback;
-      assert.deepEqual(settingsService.normalizeSettings({ general: { showToolbar: value } }, baseline), expected);
+      assert.deepEqual(
+        settingsService.normalizeSettings({ general: { showToolbar: value } }, baseline),
+        expected,
+      );
     }
   }
   assert.deepEqual(settingsService.DEFAULT_APP_SETTINGS, original);
@@ -194,69 +313,146 @@ test("complete settings normalization uses strict toolbar booleans and preserves
 
 test("actual Page saves the toolbar preference once and restores it without a startup write", async (t) => {
   for (const initial of [false, true]) {
-    const f = await fixture(t, initial); const target = f.target();
+    const f = await fixture(t, initial);
+    const target = f.target();
     assert.ok(target?.current());
-    f.run(target); await appSettings.flush(true); client.flush();
+    f.run(target);
+    await appSettings.flush(true);
+    client.flush();
     assert.equal(writes.length, 1);
     assert.equal(writes[0].general.showToolbar, !initial);
     assert.equal(store.get(appSettings).general.showToolbar, !initial);
     assert.equal(f.source.dirty, false);
-    f.run(target); await appSettings.flush(true); assert.equal(writes.length, 1);
+    f.run(target);
+    await appSettings.flush(true);
+    assert.equal(writes.length, 1);
     f.dispose();
     const reloaded = await fixture(t, !initial);
     assert.equal(store.get(appSettings).general.showToolbar, !initial);
-    assert.equal(writes.length, 0); reloaded.dispose();
+    assert.equal(writes.length, 0);
+    reloaded.dispose();
   }
 });
 
 test("complete capture dispatch refuses every source retirement and saved toolbar ABA", async (t) => {
   const retirements = [
-    f => { f.context.activeView = {...f.view, generation:2}; }, f => { f.context.epoch += 1; },
-    f => { f.context.activeSource = {...f.source}; }, f => { f.context.currentVault = {root:{}}; },
-    f => { f.context.busy = true; }, f => { f.context.$fileReloadApplying = true; },
-    f => { f.context.blocked = true; }, f => { f.context.closing = true; },
-    f => { f.context.modal = true; }, f => { f.dispose(); },
+    (f) => {
+      f.context.activeView = { ...f.view, generation: 2 };
+    },
+    (f) => {
+      f.context.epoch += 1;
+    },
+    (f) => {
+      f.context.activeSource = { ...f.source };
+    },
+    (f) => {
+      f.context.currentVault = { root: {} };
+    },
+    (f) => {
+      f.context.busy = true;
+    },
+    (f) => {
+      f.context.$fileReloadApplying = true;
+    },
+    (f) => {
+      f.context.blocked = true;
+    },
+    (f) => {
+      f.context.closing = true;
+    },
+    (f) => {
+      f.context.modal = true;
+    },
+    (f) => {
+      f.dispose();
+    },
   ];
   for (const retire of retirements) {
-    const f = await fixture(t); const target = f.target(); retire(f);
-    f.run(target); await appSettings.flush(true); assert.equal(writes.length, 0); f.dispose();
+    const f = await fixture(t);
+    const target = f.target();
+    retire(f);
+    f.run(target);
+    await appSettings.flush(true);
+    assert.equal(writes.length, 0);
+    f.dispose();
   }
-  const f = await fixture(t); const target = f.target(); const owner = f.observed.owner();
-  appSettings.updateGeneral("showToolbar", false); appSettings.updateGeneral("showToolbar", true);
-  client.flush(); await appSettings.flush(true); writes.length = 0;
-  assert.notEqual(f.observed.owner(),owner); assert.equal(target.current(),false);
-  f.run(target); await appSettings.flush(true); assert.equal(writes.length,0);
-  const current = f.target(); const currentOwner = f.observed.owner();
-  appSettings.updateGeneral("showDetailOnSelect",false); client.flush(); await appSettings.flush(true); writes.length=0;
-  assert.equal(f.observed.owner(),currentOwner); assert.equal(current.current(),true);
-  assert.equal(f.subscriptions(),1);
-  f.dispose(); f.late(false); client.flush(); assert.equal(f.observed.owner(),currentOwner);
-  f.run(current); await appSettings.flush(true); assert.equal(writes.length,0);
+  const f = await fixture(t);
+  const target = f.target();
+  const owner = f.observed.owner();
+  appSettings.updateGeneral("showToolbar", false);
+  appSettings.updateGeneral("showToolbar", true);
+  client.flush();
+  await appSettings.flush(true);
+  writes.length = 0;
+  assert.notEqual(f.observed.owner(), owner);
+  assert.equal(target.current(), false);
+  f.run(target);
+  await appSettings.flush(true);
+  assert.equal(writes.length, 0);
+  const current = f.target();
+  const currentOwner = f.observed.owner();
+  appSettings.updateGeneral("showDetailOnSelect", false);
+  client.flush();
+  await appSettings.flush(true);
+  writes.length = 0;
+  assert.equal(f.observed.owner(), currentOwner);
+  assert.equal(current.current(), true);
+  assert.equal(f.subscriptions(), 1);
+  f.dispose();
+  f.late(false);
+  client.flush();
+  assert.equal(f.observed.owner(), currentOwner);
+  f.run(current);
+  await appSettings.flush(true);
+  assert.equal(writes.length, 0);
 });
 
 test("complete folded Page actions preserve create and save availability with current read-only and save policy", async (t) => {
-  for (const shown of [false,true]) for (const readOnly of [false,true]) for (const dirty of [false,true]) {
-    const f = await fixture(t,shown); f.source.readOnly=readOnly; f.source.dirty=dirty;
-    appSettings.updateGeneral("disableSaveIfNotModified",true); client.flush(); await appSettings.flush(true); writes.length=0;
-    const target=f.target();
-    f.api.handleToolbarMenuAction("toolbar-save",null,null,null,null,null,target);
-    assert.equal(f.context.saved, !shown && !readOnly && dirty ? 1 : 0);
-    f.api.handleToolbarMenuAction("toolbar-new-entry",null,null,null,null,null,target);
-    assert.equal(f.context.created,!shown && !readOnly ? 1 : 0);
-    await appSettings.flush(true); assert.equal(writes.length,0); f.dispose();
-  }
-  const f = await fixture(t,false);
-  f.api.handleToolbarMenuAction("toolbar-save",null,null,null,null,null,f.target());
-  assert.equal(f.context.saved,1,"Default manual clean save remains available");
+  for (const shown of [false, true])
+    for (const readOnly of [false, true])
+      for (const dirty of [false, true]) {
+        const f = await fixture(t, shown);
+        f.source.readOnly = readOnly;
+        f.source.dirty = dirty;
+        appSettings.updateGeneral("disableSaveIfNotModified", true);
+        client.flush();
+        await appSettings.flush(true);
+        writes.length = 0;
+        const target = f.target();
+        f.api.handleToolbarMenuAction("toolbar-save", null, null, null, null, null, target);
+        assert.equal(f.context.saved, !shown && !readOnly && dirty ? 1 : 0);
+        f.api.handleToolbarMenuAction("toolbar-new-entry", null, null, null, null, null, target);
+        assert.equal(f.context.created, !shown && !readOnly ? 1 : 0);
+        await appSettings.flush(true);
+        assert.equal(writes.length, 0);
+        f.dispose();
+      }
+  const f = await fixture(t, false);
+  f.api.handleToolbarMenuAction("toolbar-save", null, null, null, null, null, f.target());
+  assert.equal(f.context.saved, 1, "Default manual clean save remains available");
 });
 
 test("actual toolbar menu captures a target that survives close and rechecks construction retirement", async (t) => {
-  const f=await fixture(t);
-  f.api.toggleToolbarMenu({stopPropagation(){},currentTarget:{getBoundingClientRect:()=>({left:10,bottom:30})}});
-  const captured=f.context.toolbarMenu; assert.ok(captured.toolbarTarget?.current());
-  f.context.toolbarMenu=null; f.run(captured.toolbarTarget); await appSettings.flush(true);
-  assert.equal(writes.length,1); f.dispose();
-  const changed=await fixture(t); const target=changed.target();
-  changed.context.buildToolbarMenuItems=input=>{const items=buildToolbarMenuItems(input); changed.context.epoch+=1; return items;};
-  changed.run(target); await appSettings.flush(true); assert.equal(writes.length,0);
+  const f = await fixture(t);
+  f.api.toggleToolbarMenu({
+    stopPropagation() {},
+    currentTarget: { getBoundingClientRect: () => ({ left: 10, bottom: 30 }) },
+  });
+  const captured = f.context.toolbarMenu;
+  assert.ok(captured.toolbarTarget?.current());
+  f.context.toolbarMenu = null;
+  f.run(captured.toolbarTarget);
+  await appSettings.flush(true);
+  assert.equal(writes.length, 1);
+  f.dispose();
+  const changed = await fixture(t);
+  const target = changed.target();
+  changed.context.buildToolbarMenuItems = (input) => {
+    const items = buildToolbarMenuItems(input);
+    changed.context.epoch += 1;
+    return items;
+  };
+  changed.run(target);
+  await appSettings.flush(true);
+  assert.equal(writes.length, 0);
 });

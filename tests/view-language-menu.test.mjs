@@ -52,7 +52,10 @@ function languageBranch(items) {
   assert.deepEqual(matches[0].path, ["view", "change-language"]);
   const branch = matches[0].item;
   assert.equal(views[0].item.children[0], branch, "Language is the first direct View child");
-  assert.deepEqual(views[0].item.children.slice(1).map((item) => item.id), originalViewIds);
+  assert.deepEqual(
+    views[0].item.children.slice(1).map((item) => item.id),
+    originalViewIds,
+  );
   assert.deepEqual(
     branch.children.map((item) => item.id),
     ["view-language-zh-CN", "view-language-en"],
@@ -190,7 +193,10 @@ test("complete builder source has one first View branch and a fixed language cat
   const catalog = unwrapped(map.expression.expression);
   assert.ok(ts.isArrayLiteralExpression(catalog));
   assert.ok(catalog.elements.every(ts.isStringLiteral));
-  assert.deepEqual(catalog.elements.map((node) => node.text), ["zh-CN", "en"]);
+  assert.deepEqual(
+    catalog.elements.map((node) => node.text),
+    ["zh-CN", "en"],
+  );
   assert.equal(map.arguments.length, 1);
   const callback = map.arguments[0];
   assert.ok(ts.isArrowFunction(callback));
@@ -204,5 +210,8 @@ test("complete builder source has one first View branch and a fixed language cat
   assert.equal(action.templateSpans.length, 1);
   assert.equal(action.templateSpans[0].expression.getText(ast), "language");
   assert.equal(action.templateSpans[0].literal.text, "");
-  assert.equal(leaf.properties.some((node) => node.name?.getText(ast) === "children"), false);
+  assert.equal(
+    leaf.properties.some((node) => node.name?.getText(ast) === "children"),
+    false,
+  );
 });

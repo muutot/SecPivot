@@ -126,7 +126,10 @@
   import { alwaysOnTopMenuAction } from "$lib/utils/window-view-menu";
   import { detailVisibilityMenuAction } from "$lib/utils/detail-visibility-menu";
   import { viewLanguageMenuAction } from "$lib/utils/view-language-menu";
-  import { toolbarVisibilityMenuAction, collapsedToolbarMenuAction } from "$lib/utils/toolbar-visibility-menu";
+  import {
+    toolbarVisibilityMenuAction,
+    collapsedToolbarMenuAction,
+  } from "$lib/utils/toolbar-visibility-menu";
   import { prepareEntrySortMenu, resolveEntrySortMenuAction } from "$lib/utils/entry-sort-menu";
   import {
     prepareEntryColumnChoices,
@@ -1866,45 +1869,60 @@
   let observedDetailPreference = settings.general.showDetailOnSelect ?? true;
   $effect(() => {
     let live = true;
-    const unsubscribe = appSettings.subscribe((value) => untrack(() => {
-      if (!live) return;
-      const next = value.general.showDetailOnSelect ?? true;
-      if (next !== observedDetailPreference) {
-        observedDetailPreference = next;
-        detailPreferenceOwner = {};
-      }
-    }));
-    return () => { live = false; unsubscribe(); };
+    const unsubscribe = appSettings.subscribe((value) =>
+      untrack(() => {
+        if (!live) return;
+        const next = value.general.showDetailOnSelect ?? true;
+        if (next !== observedDetailPreference) {
+          observedDetailPreference = next;
+          detailPreferenceOwner = {};
+        }
+      }),
+    );
+    return () => {
+      live = false;
+      unsubscribe();
+    };
   });
   type ToolbarVisibilityTarget = { current: () => boolean };
   let toolbarPreferenceOwner = $state.raw<object>({});
   let observedToolbarPreference = settings.general.showToolbar ?? true;
   $effect(() => {
     let live = true;
-    const unsubscribe = appSettings.subscribe((value) => untrack(() => {
-      if (!live) return;
-      const next = value.general.showToolbar ?? true;
-      if (next !== observedToolbarPreference) {
-        observedToolbarPreference = next;
-        toolbarPreferenceOwner = {};
-      }
-    }));
-    return () => { live = false; unsubscribe(); };
+    const unsubscribe = appSettings.subscribe((value) =>
+      untrack(() => {
+        if (!live) return;
+        const next = value.general.showToolbar ?? true;
+        if (next !== observedToolbarPreference) {
+          observedToolbarPreference = next;
+          toolbarPreferenceOwner = {};
+        }
+      }),
+    );
+    return () => {
+      live = false;
+      unsubscribe();
+    };
   });
   type ViewLanguageTarget = { current: () => boolean };
   let languagePreferenceOwner = $state.raw<object>({});
   let observedLanguagePreference = settings.general.language;
   $effect(() => {
     let live = true;
-    const unsubscribe = appSettings.subscribe((value) => untrack(() => {
-      if (!live) return;
-      const next = value.general.language;
-      if (next !== observedLanguagePreference) {
-        observedLanguagePreference = next;
-        languagePreferenceOwner = {};
-      }
-    }));
-    return () => { live = false; unsubscribe(); };
+    const unsubscribe = appSettings.subscribe((value) =>
+      untrack(() => {
+        if (!live) return;
+        const next = value.general.language;
+        if (next !== observedLanguagePreference) {
+          observedLanguagePreference = next;
+          languagePreferenceOwner = {};
+        }
+      }),
+    );
+    return () => {
+      live = false;
+      unsubscribe();
+    };
   });
   type EntryColumnsDraft = {
     kind: "dialog";
@@ -1981,8 +1999,13 @@
     if (!source || !source.current() || isCommandSurfaceOpen()) return null;
     const owner = detailPreferenceOwner;
     const preference = settings.general.showDetailOnSelect ?? true;
-    return { current: () => source.current() && detailPreferenceOwner === owner &&
-      (settings.general.showDetailOnSelect ?? true) === preference && !isCommandSurfaceOpen() };
+    return {
+      current: () =>
+        source.current() &&
+        detailPreferenceOwner === owner &&
+        (settings.general.showDetailOnSelect ?? true) === preference &&
+        !isCommandSurfaceOpen(),
+    };
   }
 
   function captureToolbarVisibilityTarget(): ToolbarVisibilityTarget | null {
@@ -1990,8 +2013,13 @@
     if (!source || !source.current() || isCommandSurfaceOpen()) return null;
     const owner = toolbarPreferenceOwner;
     const preference = settings.general.showToolbar ?? true;
-    return { current: () => source.current() && toolbarPreferenceOwner === owner &&
-      (settings.general.showToolbar ?? true) === preference && !isCommandSurfaceOpen() };
+    return {
+      current: () =>
+        source.current() &&
+        toolbarPreferenceOwner === owner &&
+        (settings.general.showToolbar ?? true) === preference &&
+        !isCommandSurfaceOpen(),
+    };
   }
 
   function captureViewLanguageTarget(): ViewLanguageTarget | null {
@@ -1999,8 +2027,13 @@
     if (!source || !source.current() || isCommandSurfaceOpen()) return null;
     const owner = languagePreferenceOwner;
     const preference = settings.general.language;
-    return { current: () => source.current() && languagePreferenceOwner === owner &&
-      settings.general.language === preference && !isCommandSurfaceOpen() };
+    return {
+      current: () =>
+        source.current() &&
+        languagePreferenceOwner === owner &&
+        settings.general.language === preference &&
+        !isCommandSurfaceOpen(),
+    };
   }
 
   function openEntryColumnsDialog(target: EntryColumnsTarget): void {
@@ -5686,7 +5719,8 @@
       showToolbar: settings.general.showToolbar,
       canSetToolbarVisibility: Boolean(toolbarMenu?.toolbarTarget?.current()),
       canCreateEntry: Boolean(toolbarMenu?.toolbarTarget?.current()) && !currentVault?.readOnly,
-      canSaveEntryChanges: Boolean(toolbarMenu?.toolbarTarget?.current()) &&
+      canSaveEntryChanges:
+        Boolean(toolbarMenu?.toolbarTarget?.current()) &&
         canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
       canSetDetailVisibility: Boolean(toolbarMenu?.detailTarget?.current()),
       canChangeLanguage: Boolean(toolbarMenu?.languageTarget?.current()),
@@ -5725,19 +5759,21 @@
         !currentVault?.readOnly &&
         !$fileReloadApplying &&
         !isVaultClosePending(),
-      toolbarItems: settings.general.showToolbar ? {
-        saveAs: toolbarItems.saveAs,
-        toggleDetail: toolbarItems.toggleDetail,
-        securityReport: toolbarItems.securityReport,
-        similarPasswords: toolbarItems.similarPasswords,
-        hibpCheck: toolbarItems.hibpCheck,
-        importMenu: toolbarItems.importMenu,
-        exportMenu: toolbarItems.exportMenu,
-        expiredEntries: toolbarItems.expiredEntries,
-        clearHistory: toolbarItems.clearHistory,
-        dbSettings: toolbarItems.dbSettings,
-        appSettings: toolbarItems.appSettings,
-      } : undefined,
+      toolbarItems: settings.general.showToolbar
+        ? {
+            saveAs: toolbarItems.saveAs,
+            toggleDetail: toolbarItems.toggleDetail,
+            securityReport: toolbarItems.securityReport,
+            similarPasswords: toolbarItems.similarPasswords,
+            hibpCheck: toolbarItems.hibpCheck,
+            importMenu: toolbarItems.importMenu,
+            exportMenu: toolbarItems.exportMenu,
+            expiredEntries: toolbarItems.expiredEntries,
+            clearHistory: toolbarItems.clearHistory,
+            dbSettings: toolbarItems.dbSettings,
+            appSettings: toolbarItems.appSettings,
+          }
+        : undefined,
       toolbarOrder: toolbarFullOrder.length
         ? (toolbarFullOrder as unknown as string[])
         : (toolbarOrder as unknown as string[]),
@@ -6830,12 +6866,16 @@
   ): void {
     if (id === "view-language-zh-CN" || id === "view-language-en") {
       if (!languageTarget?.current()) return;
-      const next = viewLanguageMenuAction(buildToolbarMenuItems({
-        locale: settings.general.language,
-        detailVisible: layout.detailVisible,
-        canChangeLanguage: true,
-        busy,
-      }), id, settings.general.language);
+      const next = viewLanguageMenuAction(
+        buildToolbarMenuItems({
+          locale: settings.general.language,
+          detailVisible: layout.detailVisible,
+          canChangeLanguage: true,
+          busy,
+        }),
+        id,
+        settings.general.language,
+      );
       if (next === null || !languageTarget.current()) return;
       appSettings.updateGeneral("language", next);
       return;
@@ -6843,14 +6883,21 @@
     if (id === "toggle-toolbar" || id === "toolbar-new-entry" || id === "toolbar-save") {
       if (!toolbarTarget?.current()) return;
       const items = buildToolbarMenuItems({
-        locale: settings.general.language, detailVisible: layout.detailVisible, busy,
-        showToolbar: settings.general.showToolbar, canSetToolbarVisibility: true,
+        locale: settings.general.language,
+        detailVisible: layout.detailVisible,
+        busy,
+        showToolbar: settings.general.showToolbar,
+        canSetToolbarVisibility: true,
         canCreateEntry: !currentVault?.readOnly,
-        canSaveEntryChanges: canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
+        canSaveEntryChanges: canSaveDatabase(
+          currentVault,
+          settings.general.disableSaveIfNotModified,
+        ),
       });
       if (id === "toggle-toolbar") {
         const next = toolbarVisibilityMenuAction(items, id);
-        if (next !== null && toolbarTarget.current()) appSettings.updateGeneral("showToolbar", next);
+        if (next !== null && toolbarTarget.current())
+          appSettings.updateGeneral("showToolbar", next);
       } else {
         if (settings.general.showToolbar || !toolbarTarget.current()) return;
         const action = collapsedToolbarMenuAction(items, id);
@@ -6862,13 +6909,16 @@
     }
     if (id === "toggle-detail") {
       if (!detailTarget?.current()) return;
-      const next = detailVisibilityMenuAction(buildToolbarMenuItems({
-        locale: settings.general.language,
-        detailVisible: layout.detailVisible,
-        showDetailOnSelect: settings.general.showDetailOnSelect,
-        canSetDetailVisibility: true,
-        busy,
-      }), id);
+      const next = detailVisibilityMenuAction(
+        buildToolbarMenuItems({
+          locale: settings.general.language,
+          detailVisible: layout.detailVisible,
+          showDetailOnSelect: settings.general.showDetailOnSelect,
+          canSetDetailVisibility: true,
+          busy,
+        }),
+        id,
+      );
       if (next === null || !detailTarget.current()) return;
       appSettings.updateGeneral("showDetailOnSelect", next);
       return;
