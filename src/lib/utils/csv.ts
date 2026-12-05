@@ -240,8 +240,7 @@ export function parseCsvRows(raw: string[][], options: CsvImportOptions = {}): I
     if (lastPass) {
       row.groupParts = row.group
         .split("\\")
-        .map((part) => part.trim())
-        .filter(Boolean);
+        .filter((part) => part !== "");
       try {
         if (row.url.toLowerCase() === "http://sn")
           mapLastPassSecureNote(row, sourceCells[cols?.[5] ?? -1] ?? "");

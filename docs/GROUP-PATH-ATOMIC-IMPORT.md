@@ -7,8 +7,10 @@ The native Page import host submits frontend-prepared CSV and other rows to
 `entry.groupUuid` is the captured destination base. Explicit LastPass source
 segments preserve padded/whitespace-only names and literal slashes, omit only
 empty strings and reuse the first exact existing child, matching the inspected
-KeePass `PwGroup.FindCreateSubTree` lookup. Generic slash paths retain existing
-trim/empty normalization. Browser/legacy hosts retain the local group resolver.
+KeePass `PwGroup.FindCreateSubTree` lookup. The LastPass CSV mapper splits
+backslashes and omits only empty segments; it does not trim the source names.
+Generic slash paths retain existing trim/empty normalization. Browser/legacy
+hosts retain the local group resolver and its existing name trimming.
 No setting or ordinary group-editing behavior changes.
 
 The service copies complete entries and segments before awaiting a native source
@@ -36,6 +38,9 @@ full snapshot rollback, revision/lifetime/read-only refusal, limits and empty
 no-op. Five frontend groups prepare the actual Page callback and real
 service/CSV/IO, copied cells, canceled/malformed offers, native errors/closed
 replies, one wire and browser fallback. Existing fixture bodies remain intact.
+The existing CSV empty/root-path group retains its inputs and protected-note
+assertion, with only the title and padded-name expectations updated for the
+source-preserving mapper. This correction awaits the same combined acceptance.
 Root performs source/Git review only; the sole verifier formats and accepts the
 next assembled composition, and independent repair handles failures. No broad
 TODO is checked.

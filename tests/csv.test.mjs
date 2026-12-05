@@ -362,7 +362,7 @@ describe("LastPass backslash group paths", () => {
     assert.equal(row.customFields, undefined);
   });
 
-  it("keeps the existing name-trimming policy and handles empty/root paths", () => {
+  it("preserves source name whitespace and handles empty/root paths", () => {
     const paths = ["", "\\\\", "  Work  \\ Child \\", "\\ Parent\\\\Child\\"];
     const rows = parseCsvRows([
       header,
@@ -370,7 +370,7 @@ describe("LastPass backslash group paths", () => {
     ]);
     assert.deepEqual(
       rows.map((row) => row.groupParts),
-      [[], [], ["Work", "Child"], ["Parent", "Child"]],
+      [[], [], ["  Work  ", " Child "], [" Parent", "Child"]],
     );
     assert.ok(rows.every((row) => row.customFields[0].protected));
   });
