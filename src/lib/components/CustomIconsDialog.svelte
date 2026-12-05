@@ -224,7 +224,7 @@
       {#each deleting as row (row.uuid)}<li>{row.name || row.uuid}</li>{/each}
     </ul>
   {:else if rename}
-    <div class="settings-row">
+    <div class="settings-row icon-field-row">
       <label class="settings-label" for="custom-icon-name">{t(lang, "customIcons.name")}</label>
       <TextField
         id="custom-icon-name"
@@ -248,7 +248,7 @@
         {t(lang, "customIcons.nameInvalid")}
       </p>{/if}
   {:else}
-    <div class="settings-row">
+    <div class="settings-row icon-field-row">
       <label class="settings-label" for="custom-icon-search">{t(lang, "customIcons.find")}</label>
       <TextField
         id="custom-icon-search"
@@ -365,6 +365,13 @@
 </ModalShell>
 
 <style>
+  .icon-field-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+  }
+  .icon-field-row > .settings-label {
+    margin: 0;
+  }
   .icon-actions {
     display: flex;
     flex-wrap: wrap;
