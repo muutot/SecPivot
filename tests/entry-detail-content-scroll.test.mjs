@@ -559,7 +559,9 @@ test("the approved keyboard seam leaves unrelated script changes visible to the 
   const restored = restoreFrozenDetailMarkup(changedNotes, parse(changedNotes, { modern: true }));
   assert.ok(restored.includes("let notesSaveVersion = 1;"));
   assert.notEqual(
-    createHash("sha256").update(restored.slice(0, restored.indexOf("<style>"))).digest("hex"),
+    createHash("sha256")
+      .update(restored.slice(0, restored.indexOf("<style>")))
+      .digest("hex"),
     "2b046e49da2a52bae47972dab0913ed7ae52d84a501ceb3364ef3d936dc88762",
   );
 });

@@ -903,7 +903,8 @@
       const control = event.target.closest(
         'button, a[href], input, select, textarea, [role="button"], [role="link"], [contenteditable="true"], [contenteditable=""]',
       );
-      if (control && control !== event.currentTarget && event.currentTarget.contains(control)) return;
+      if (control && control !== event.currentTarget && event.currentTarget.contains(control))
+        return;
     }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();

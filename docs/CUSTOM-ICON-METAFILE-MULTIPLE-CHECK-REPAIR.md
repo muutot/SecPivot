@@ -7,11 +7,11 @@ Canonical Clippy stage 29 reported three `manual_is_multiple_of` errors in
 `custom_icon_metafiles.rs`, original lines 305, 413 and 414. The repair adopts
 the diagnostic's exact predicate replacements:
 
-| Original predicate | Equivalent replacement |
-| --- | --- |
-| `size % 4 != 0` | `!size.is_multiple_of(4)` |
+| Original predicate     | Equivalent replacement           |
+| ---------------------- | -------------------------------- |
+| `size % 4 != 0`        | `!size.is_multiple_of(4)`        |
 | `(count - 1) % 3 != 0` | `!(count - 1).is_multiple_of(3)` |
-| `count % 3 != 0` | `!count.is_multiple_of(3)` |
+| `count % 3 != 0`       | `!count.is_multiple_of(3)`       |
 
 For unsigned operands and nonzero constant divisors 3 and 4, a nonzero remainder
 is exactly the negation of being a multiple. Each surrounding `size < 8`,

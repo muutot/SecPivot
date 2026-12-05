@@ -30,14 +30,14 @@ allocation limit or product behavior is changed by this repair.
 
 Only the two failed groups' geometry oracles change:
 
-| Fixture | Exact expected geometry |
-| --- | --- |
-| Small EMF, nominal 96 by 48 | Observed GDI+ canvas 97 by 49 |
-| Placeable WMF | Original 96 by 48 retained separately |
-| Large EMF, nominal 192 by 96 | Export canvas 193 by 97, derived from its inclusive bounds |
-| Large EMF import | Original exact 128 by 128 retained |
-| Large EMF preview | Original exact 128 by 64 retained |
-| Five curve/rounded EMFs and their reopened PNGs | Exact 97 by 49 |
+| Fixture                                         | Exact expected geometry                                    |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| Small EMF, nominal 96 by 48                     | Observed GDI+ canvas 97 by 49                              |
+| Placeable WMF                                   | Original 96 by 48 retained separately                      |
+| Large EMF, nominal 192 by 96                    | Export canvas 193 by 97, derived from its inclusive bounds |
+| Large EMF import                                | Original exact 128 by 128 retained                         |
+| Large EMF preview                               | Original exact 128 by 64 retained                          |
+| Five curve/rounded EMFs and their reopened PNGs | Exact 97 by 49                                             |
 
 The large-image and downstream expectations remain prepared for the sole
 verifier; they were not reached by the original two failing groups. All source
