@@ -23,17 +23,17 @@ The actual `Preparation` type uses derived `Default`. Its complete nine-field
 layout was inspected and compared as a scoped block, together with the actual
 derived `KeePassXmlCounts` layout:
 
-| Field | Preserved value after initialization |
-| --- | --- |
-| `counts` | Derived counts with groups/items/history/binaries all zero |
-| `identities` | Default empty UUID set |
-| `icons` | Default empty UUID set |
-| `binary_ids` | Default empty index map |
-| `binaries` | Default empty protected-value vector |
-| `expanded` | Zero |
-| `fields` | Zero |
-| `legacy` | False, before the unchanged metadata-derived assignment |
-| `allow_nested_history` | The existing `entry_exchange` boolean |
+| Field                  | Preserved value after initialization                       |
+| ---------------------- | ---------------------------------------------------------- |
+| `counts`               | Derived counts with groups/items/history/binaries all zero |
+| `identities`           | Default empty UUID set                                     |
+| `icons`                | Default empty UUID set                                     |
+| `binary_ids`           | Default empty index map                                    |
+| `binaries`             | Default empty protected-value vector                       |
+| `expanded`             | Zero                                                       |
+| `fields`               | Zero                                                       |
+| `legacy`               | False, before the unchanged metadata-derived assignment    |
+| `allow_nested_history` | The existing `entry_exchange` boolean                      |
 
 The same `Preparation::default()` is called once in both forms. The explicit
 field expression only reads the existing `Copy` boolean; replacing the default
