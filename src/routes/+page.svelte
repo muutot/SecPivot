@@ -217,6 +217,7 @@
     BitwardenUriSettings,
   } from "$lib/types/vault";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import { ownCustomIconUrl } from "$lib/components/CustomIconPreview.svelte";
   import type { IconName } from "$lib/components/AppIcon.svelte";
   import {
     KEEPASS_ICON_CHOICES,
@@ -916,7 +917,7 @@
 
   /** Data URL of the entry's database-stored custom icon (favicon), if any. */
   function customIconUrl(entry: VaultEntry): string | undefined {
-    return entry.customIcon ? currentVault?.customIcons?.[entry.customIcon] : undefined;
+    return ownCustomIconUrl(currentVault?.customIcons, entry.customIcon);
   }
 
   function groupIconName(index: number): IconName {

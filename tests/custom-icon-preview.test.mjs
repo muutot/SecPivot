@@ -89,6 +89,23 @@ const image = () => new SyntheticImage();
 const A = "data:image/png;base64,c3ludGhldGljLWE=";
 const B = "data:image/png;base64,c3ludGhldGljLWI=";
 
+test("actual Page table callback admits only the current own image directory", (ctx) => {
+  const f = fixture(ctx);
+  const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8").match(/<script lang="ts">([^]*?)<\/script>/)[1];
+  const ast = ts.createSourceFile("page.ts", page, ts.ScriptTarget.Latest, true);
+  const callbacks = ast.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === "customIconUrl");
+  assert.equal(callbacks.length, 1, "complete unique actual Page callback");
+  const code = ts.transpileModule(callbacks[0].getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const api = new Function("ownCustomIconUrl", `let currentVault; ${code}; return {set(value) {currentVault = value;}, read: customIconUrl};`)(f.ownUrl);
+  api.set({ customIcons: Object.assign(Object.create({ inherited: A }), { own: A, invalid: 3 }) });
+  assert.equal(api.read({ customIcon: "own" }), A);
+  for (const key of ["inherited", "invalid", "missing"]) assert.equal(api.read({ customIcon: key }), undefined);
+  api.set({ customIcons: { own: B } });
+  assert.equal(api.read({ customIcon: "own" }), B);
+  api.set(null);
+  assert.equal(api.read({ customIcon: "own" }), undefined);
+});
+
 test("ordinary custom icons accept only nonempty own directory strings", (ctx) => {
   const f = fixture(ctx);
   const directory = Object.assign(Object.create({ inherited: A }), {

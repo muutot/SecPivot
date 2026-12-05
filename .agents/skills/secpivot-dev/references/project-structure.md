@@ -1,3 +1,5 @@
+CustomIconPreview.svelte and its ownCustomIconUrl module helper supply source-aware decorative image fallback to EntryDetail/EntryTable/GroupNode/GroupTree/GroupPropertiesDialog and the actual Page table callback. Six full component/module groups are prepared; history components and mutation/keyboard handlers stay intact. See docs/CUSTOM-ICON-DISPLAY-FALLBACK.md.
+
 vault/import_group_paths.rs and commands/import_group_paths.rs add the bounded native group/entry transaction. entries.rs shares its existing complete candidate writer with optional paths; services/io and vault plus actual Page callback dispatch once. Six native/five frontend complete groups are prepared without Root product execution. See docs/GROUP-PATH-ATOMIC-IMPORT.md.
 
 CustomIconsDialog.svelte adds only two icon-field-row classes and three local layout declarations. The complete6425-byte script stays exact, and an inverse restores the full14164-byte original. Root integrates full04baae2c through cherry-pick -x; sole verifier owns later combined rendered acceptance. See docs/CUSTOM-ICONS-COMPACT-LAYOUT.md.

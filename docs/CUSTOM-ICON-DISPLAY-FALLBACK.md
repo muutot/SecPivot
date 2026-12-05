@@ -77,3 +77,5 @@ lookup seam, real valid/missing/broken image scenes in both themes, narrow/short
 windows, replacement/late events, root/bin fallbacks, and unchanged keyboard,
 selection and picker behavior. Root owns shared theme/structure documentation
 currency updates and integrates the complete source with `git cherry-pick -x`.
+
+Root integration also connects the actual Page table lookup to the same own-value helper. Complete source commits are cherry-picked into Main; parent style and keyboard bodies remain unchanged. The final latest-source build is deferred until this and the atomic group import compose.
