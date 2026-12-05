@@ -1,3 +1,5 @@
+Later native Page imports supersede the historical group-then-entry path below with one atomic candidate and exact source names; browser/legacy hosts retain that resolver. See `GROUP-PATH-ATOMIC-IMPORT.md`. Combined verification is pending.
+
 # LastPass CSV group paths
 
 Development source, 2026-12-05; later assembled verification is pending.

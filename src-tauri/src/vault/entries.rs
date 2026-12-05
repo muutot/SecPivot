@@ -445,6 +445,14 @@ impl VaultSession {
         &mut self,
         inputs: &[(&EntryInput, Option<bool>, Option<bool>)],
     ) -> Result<VaultState, String> {
+        self.add_entries_with_metadata_and_paths(inputs, None)
+    }
+
+    pub(super) fn add_entries_with_metadata_and_paths(
+        &mut self,
+        inputs: &[(&EntryInput, Option<bool>, Option<bool>)],
+        group_paths: Option<&[&[String]]>,
+    ) -> Result<VaultState, String> {
         if inputs.is_empty() {
             return self.snapshot_without_icons();
         }
@@ -463,7 +471,7 @@ impl VaultSession {
         // Validate every target group up-front so a bad group aborts the
         // whole batch before any entry is inserted (no partial import).
         let db = self.require_db()?;
-        let targets: Vec<_> = inputs
+        let mut targets: Vec<_> = inputs
             .iter()
             .map(|(input, _, _)| {
                 Ok((
@@ -473,6 +481,13 @@ impl VaultSession {
             })
             .collect::<Result<_, String>>()?;
         let mut candidate = db.clone();
+        if let Some(paths) = group_paths {
+            let bases: Vec<_> = targets.iter().map(|(group, _)| *group).collect();
+            let resolved = super::import_group_paths::resolve_group_paths(&mut candidate, &bases, paths)?;
+            for ((group, _), resolved) in targets.iter_mut().zip(resolved) {
+                *group = resolved;
+            }
+        }
         {
             for (((((input, quality_check, favorite), payload), rules), links), (group_id, icon)) in
                 inputs

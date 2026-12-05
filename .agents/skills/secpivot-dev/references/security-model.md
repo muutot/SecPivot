@@ -1,3 +1,5 @@
+Grouped native import validates bounded path/entry inputs before worker admission and repeats revision/lifetime/writable checks under the shared persistence gate. Groups never publish before entries. New payloads zeroize standard/OTP/custom/attachment text and source segments on Drop; frontend CSV/transport/whole-process limits remain. Refusals never echo values. See docs/GROUP-PATH-ATOMIC-IMPORT.md; combined verification is delegated.
+
 WMF rounded rectangles share all header/record/object/EOF gates and32-unit aggregate/joint-work accounting. Ordinary frames must precede every new draw; no unrestricted native fallback or new decoder owner is added. The entire native renderer remains unchanged. See docs/CUSTOM-ICON-WMF-ROUNDRECT.md; source review is not runtime acceptance.
 
 1PIF favorite metadata reads only the standard numeric source flag. Existing prefixed source labels cannot write managed SecPivot.Favorite, complete raw records stay protected, and malformed explicit flags produce content-free whole-source errors. No new credential lifetime or publication path is introduced. See docs/ONEPIF-FAVORITE-METADATA.md; prepared coverage awaits the sole verifier.

@@ -725,6 +725,7 @@ pub fn run() {
             commands::duplicate_entries,
             commands::save_entry,
             commands::import_entries,
+            commands::import_entries_with_group_paths,
             commands::import_1pux_file,
             commands::import_1pif_file,
             commands::import_keepass_xml_file,

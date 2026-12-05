@@ -30,6 +30,7 @@ import type {
   BitwardenUriSettings,
   CustomField,
   ImportEntryInput,
+  GroupPathImportInput,
   ImportRow,
   VaultState,
   CustomIconFile,
@@ -65,6 +66,13 @@ export type IoHost = {
   notify: (message: string, kind?: TipKind) => void;
   /** Current vault snapshot (or `null` when closed). */
   currentState: () => VaultState | null;
+  /** Native caller may publish the complete group/entry candidate once. */
+  importGroupPaths?: (
+    sessionId: string,
+    inputs: GroupPathImportInput[],
+    revision: number,
+    whenCurrent: () => boolean,
+  ) => Promise<VaultState>;
   requestBitwardenSettings?: (view: SessionViewToken) => Promise<BitwardenUriSettings | null>;
   /** Source-format choice only; no imported values enter the dialog. */
   requestLastPassCsvSettings?: (
@@ -759,6 +767,31 @@ async function applyImportEntries(
   const startState = host.currentState();
   if (!startState) return false;
   const { sessionId } = view;
+  if (host.importGroupPaths) {
+    const inputs: GroupPathImportInput[] = entries.map((entry) => ({
+      groupParts: entry.groupParts ? [...entry.groupParts] :
+        entry.group.split("/").map((part) => part.trim()).filter(Boolean),
+      entry: {
+        qualityCheck: entry.qualityCheck,
+        favorite: entry.favorite,
+        groupUuid: baseGroupUuid ?? startState.root.uuid,
+        title: entry.title,
+        username: entry.username,
+        password: entry.password,
+        url: entry.url,
+        notes: entry.notes,
+        totp: entry.totp || undefined,
+        expires: entry.expires || undefined,
+        customFields: entry.customFields,
+        attachments: [],
+      },
+    }));
+    // Capture complete cells as well as paths before the status transition.
+    const copied = structuredClone(inputs);
+    if (!(await activity.show("applying"))) return false;
+    await host.importGroupPaths(sessionId, copied, startState.revision, activity.current);
+    return activity.current();
+  }
   const groupCache = new Map<string, string>();
   const paths = entries.map((entry) => ({
     key: JSON.stringify(entry.groupParts ?? entry.group),

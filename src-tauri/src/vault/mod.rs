@@ -27,6 +27,8 @@ pub(crate) mod custom_icons;
 pub mod dto;
 mod ecma_regex;
 mod entries;
+pub(crate) mod import_group_paths;
+pub use import_group_paths::GroupPathImportInput;
 mod entry_move_group;
 mod entry_previous_parent;
 mod entry_reorder;

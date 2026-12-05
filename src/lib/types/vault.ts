@@ -626,6 +626,12 @@ export interface ImportEntryInput extends EntryInput {
   favorite?: boolean;
 }
 
+/** Import-only relative names; entry.groupUuid is the captured destination base. */
+export interface GroupPathImportInput {
+  groupParts: string[];
+  entry: ImportEntryInput;
+}
+
 /** Partial entry update applied to several entries at once (batch editing).
  * An absent field leaves every target entry untouched — passwords of
  * unchanged fields are never fetched or re-sent. */
