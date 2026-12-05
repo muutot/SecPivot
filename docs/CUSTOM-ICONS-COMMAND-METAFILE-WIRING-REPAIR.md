@@ -45,12 +45,12 @@ dependency root was compared with its exact direct-forwarding source.
 All four complete source files match both the original Git blobs and immutable
 `formatted-source-v2` bytes:
 
-| File | Bytes | SHA-256 |
-| --- | ---: | --- |
-| `custom_icon_images.rs` | 3098 | `4b1b8a2a1f7d334efb5fbe9a61656aeb83a779722b56290941d1ee729e3d66bd` |
-| `custom_icon_metafiles.rs` | 21835 | `54ed04503544818b9e39a868d6b1c69973a656d477fdce7351e88e3679805bbe` |
-| `custom_icon_metafile_native.rs` | 6269 | `9988f2be2825e4d9ab9daa7673acea84e3128d4472067cd27a30a64bf7050052` |
-| `custom_icon_metafile_tests.rs` | 20492 | `757f3b1112b19f3aeb86672d31c5ab2b1e33167544e960967ac741424b2cb007` |
+| File                             | Bytes | SHA-256                                                            |
+| -------------------------------- | ----: | ------------------------------------------------------------------ |
+| `custom_icon_images.rs`          |  3098 | `4b1b8a2a1f7d334efb5fbe9a61656aeb83a779722b56290941d1ee729e3d66bd` |
+| `custom_icon_metafiles.rs`       | 21835 | `54ed04503544818b9e39a868d6b1c69973a656d477fdce7351e88e3679805bbe` |
+| `custom_icon_metafile_native.rs` |  6269 | `9988f2be2825e4d9ab9daa7673acea84e3128d4472067cd27a30a64bf7050052` |
+| `custom_icon_metafile_tests.rs`  | 20492 | `757f3b1112b19f3aeb86672d31c5ab2b1e33167544e960967ac741424b2cb007` |
 
 Repository-wide static search found only this generator directly injecting the
 real `custom_icon_images.rs`; no second generated fixture requires the same

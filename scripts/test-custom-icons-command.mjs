@@ -189,10 +189,7 @@ try {
   ]) {
     copyFileSync(join(root, "src-tauri/src/vault", name), join(decoder, name));
   }
-  copyFileSync(
-    join(root, "tests/fixtures/custom-icons-decoder.rs"),
-    join(decoder, "lib.rs"),
-  );
+  copyFileSync(join(root, "tests/fixtures/custom-icons-decoder.rs"), join(decoder, "lib.rs"));
   const decoderManifest = `[package]\nname = "secpivot-custom-icon-decoder"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "lib.rs"\n[dependencies]\nimage = { version = "=${version("image")}", default-features = false, features = ["png", "jpeg", "gif", "bmp", "ico", "tiff", "webp"] }\n[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.59.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_GdiPlus"] }\n`;
   assert(lock.includes('name = "windows-sys"\nversion = "0.59.0"'));
   writeFileSync(join(decoder, "Cargo.toml"), decoderManifest);
