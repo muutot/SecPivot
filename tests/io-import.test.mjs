@@ -9,6 +9,7 @@ register("./helpers/lib-alias-loader.mjs", import.meta.url);
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 globalThis.window = globalThis;
 const calls = [];
+const configurationWrites = [];
 let syntheticPicker = null;
 let syntheticGroupImport = null;
 const state = {
@@ -29,6 +30,13 @@ globalThis.__TAURI_INTERNALS__ = {
     if (syntheticPicker && command === "read_text_file") {
       syntheticPicker.events.push(command);
       return syntheticPicker.text;
+    }
+    if (command === "set_config") {
+      assert.deepEqual(Object.keys(args), ["config"]);
+      assert.ok(args.config && typeof args.config === "object" && !Array.isArray(args.config));
+      const config = structuredClone(args.config);
+      configurationWrites.push({ command, config });
+      return structuredClone(config);
     }
     calls.push({ command, args });
     if (syntheticGroupImport) {
@@ -65,6 +73,8 @@ const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
 const { vault } = await import("../src/lib/services/vault.ts");
+const { appSettings } = await import("../src/lib/services/settings.ts");
+const { get } = await import("svelte/store");
 // A listed synthetic session; service publication epochs have their own tests.
 const syntheticEpoch = Symbol("synthetic-open-session");
 vault.getSessionEpoch = () => syntheticEpoch;
@@ -805,5 +815,85 @@ test("actual CSV handler refuses a late source choice after view ABA, operation 
       syntheticPicker = null;
       vault.getSessionEpoch = originalEpoch;
     }
+  }
+});
+
+test("actual CSV choice stays source-bound while real settings writes use a separate acknowledged transport", async () => {
+  const wire = JSON.parse(
+    readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"),
+  );
+  await appSettings.flush(true);
+  configurationWrites.length = 0;
+  const originalFocus = get(appSettings).general.focusSearchOnType;
+  const originalEpoch = vault.getSessionEpoch;
+  try {
+    for (const change of ["current", "switch", "operation", "epoch"]) {
+      let epoch = Symbol("synthetic-interleaved-choice-source");
+      vault.getSessionEpoch = () => epoch;
+      const f = importPageFixture(async () => wire.csv);
+      let release;
+      let current;
+      let pending;
+      f.context.ioHost.requestLastPassCsvSettings = (_view, valid) => {
+        current = valid;
+        return new Promise((resolve) => {
+          release = resolve;
+        });
+      };
+      try {
+        pending = f.run();
+        const deadline = Date.now() + 1000;
+        while (!release) {
+          assert(Date.now() < deadline, "bounded interleaved source-choice setup");
+          await new Promise((resolve) => setTimeout(resolve, 1));
+        }
+        assert.equal(current(), true);
+        assert.equal(calls.length, 0);
+        assert.equal(f.notices.length, 0);
+        const writeCount = configurationWrites.length;
+        appSettings.updateGeneral("focusSearchOnType", !get(appSettings).general.focusSearchOnType);
+        const submitted = structuredClone(get(appSettings));
+        await appSettings.flush(true);
+        assert.equal(configurationWrites.length, writeCount + 1);
+        const write = configurationWrites[writeCount];
+        assert.equal(write.command, "set_config");
+        assert.deepEqual(write.config, submitted);
+        assert.deepEqual(get(appSettings), submitted);
+        assert.equal(current(), true);
+        assert.equal(calls.length, 0);
+        assert.equal(f.notices.length, 0);
+        if (change === "switch") {
+          f.sessionView.activate("other");
+          f.sessionView.activate("csv-owner");
+        } else if (change === "operation") f.context.ioHost.operations.begin();
+        else if (change === "epoch") epoch = Symbol("interleaved-replacement");
+        assert.equal(current(), change === "current");
+        release(true);
+        await pending;
+        if (change === "current") {
+          assert.equal(calls.length, 1);
+          assert.equal(calls[0].command, "import_entries");
+          assert.equal(calls[0].args.sessionId, "csv-owner");
+          assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args.inputs)), wire.inputs);
+          assert.equal(f.notices.length, 1);
+        } else {
+          assert.equal(calls.length, 0);
+          assert.equal(f.notices.length, 0);
+        }
+      } finally {
+        f.context.ioHost.operations.begin();
+        release?.(false);
+        try {
+          await pending;
+        } finally {
+          syntheticPicker = null;
+        }
+      }
+    }
+  } finally {
+    vault.getSessionEpoch = originalEpoch;
+    appSettings.updateGeneral("focusSearchOnType", originalFocus);
+    await appSettings.flush(true);
+    assert.equal(get(appSettings).general.focusSearchOnType, originalFocus);
   }
 });
