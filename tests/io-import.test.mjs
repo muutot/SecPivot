@@ -506,3 +506,43 @@ test("LastPass fav aliases survive the real CSV mapper and native batch wire", a
   assert.equal(payload.inputs[0].url, "https://one.example");
   assert.ok(payload.inputs.every((input) => input.groupUuid === "root"));
 });
+
+test("LastPass secure notes retain protected blocks through the complete CSV-to-bulk wire", async () => {
+  calls.length = 0;
+  const fixture = JSON.parse(readFileSync(new URL("./fixtures/lastpass-secure-note-wire.json", import.meta.url), "utf8"));
+  const sessionView = new SessionViewGuard();
+  sessionView.activate("lastpass-note-owner");
+  const source = "NoteType:Server\r\nUsername:synthetic-account\r\nPassword:synthetic-note-password\r\nNotes:tail\r\nURL:literal";
+  await importEntries(
+    {
+      sessionView,
+      operations: new LatestOperationGuard(),
+      setBusy: () => {},
+      currentState: () => state,
+      notify: () => {},
+    },
+    csvToImportEntries(fixture.csv),
+    sessionView.capture(),
+    null,
+  );
+  assert.equal(calls.length, 1);
+  const { command, args } = calls[0];
+  assert.equal(command, "import_entries");
+  assert.equal(args.sessionId, "lastpass-note-owner");
+  assert.equal(args.inputs.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(args.inputs)), fixture.inputs);
+  const input = args.inputs[0];
+  assert.equal(input.groupUuid, "root");
+  assert.equal(input.password, "synthetic-note-password");
+  assert.equal(input.username, "");
+  assert.equal(input.url, "");
+  assert.equal(input.notes, "");
+  assert.equal(input.favorite, true);
+  assert.deepEqual(input.customFields, [
+    { name: "LastPass Source Note", value: source, protected: true },
+    { name: "LastPass NoteType", value: "Server", protected: true },
+    { name: "LastPass Username", value: "synthetic-account", protected: true },
+    { name: "LastPass Password", value: "synthetic-note-password", protected: true },
+    { name: "LastPass Notes", value: "tail\nURL:literal", protected: true },
+  ]);
+});

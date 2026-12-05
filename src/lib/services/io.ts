@@ -204,7 +204,10 @@ export function downloadTextFile(content: string, fileName: string, mime: string
 
 export function csvToImportEntries(text: string, language: Language = lang()): ImportEntry[] {
   try {
-    return parseCsvRows(parseCsv(text)).map((row) => ({ ...row, customFields: [] }));
+    return parseCsvRows(parseCsv(text)).map((row) => ({
+      ...row,
+      customFields: row.customFields ?? [],
+    }));
   } catch (error) {
     if (error instanceof CsvParseError) throw new Error(t(language, "error.invalidCsv"));
     if (error instanceof CsvFavoriteError) throw new Error(t(language, "error.invalidCsvFavorite"));

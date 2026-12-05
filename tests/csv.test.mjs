@@ -196,3 +196,94 @@ describe("LastPass favorite alias", () => {
     );
   });
 });
+
+describe("LastPass protected secure notes", () => {
+  const header = ["url", "username", "password", "extra", "name", "grouping", "fav"];
+  const noteRow = (source, password = "") =>
+    parseCsvRows([header, ["http://sn", "", password, source, "Synthetic note", "", "1"]])[0];
+
+  it("maps a real quoted CSV note to protected blocks and the first password alias", () => {
+    const source = "NoteType:Bank Account\r\nBank: Synthetic Bank\r\nPIN: 0123 \r\nNotes: first, note\r\nPassword: remains note\r\n";
+    const csv = 'URL,USERNAME,PASSWORD,EXTRA,NAME,GROUPING,FAV\r\nHTTP://SN,,,"' + source + '",Synthetic note,,1\r\n';
+    const row = parseCsvRows(parseCsv(csv))[0];
+    assert.equal(row.url, "");
+    assert.equal(row.notes, "");
+    assert.equal(row.password, " 0123 ");
+    assert.equal(row.title, "Synthetic note");
+    assert.equal(row.favorite, true);
+    assert.deepEqual(row.customFields, [
+      { name: "LastPass Source Note", value: source, protected: true },
+      { name: "LastPass NoteType", value: "Bank Account", protected: true },
+      { name: "LastPass Bank", value: " Synthetic Bank", protected: true },
+      { name: "LastPass PIN", value: " 0123 ", protected: true },
+      { name: "LastPass Notes", value: " first, note\nPassword: remains note\n", protected: true },
+    ]);
+  });
+
+  it("retains duplicate labels, literal suffix collisions, blank values and continuations", () => {
+    const source = "NoteType:Custom\nSource Note:original label\nField:first\ncontinued\nField (2):literal suffix\nField:\n";
+    const row = noteRow(source);
+    assert.deepEqual(row.customFields.map((field) => [field.name, field.value]), [
+      ["LastPass Source Note", source],
+      ["LastPass NoteType", "Custom"],
+      ["LastPass Source Note (2)", "original label"],
+      ["LastPass Field", "first\ncontinued"],
+      ["LastPass Field (2)", "literal suffix"],
+      ["LastPass Field (3)", "\n"],
+    ]);
+    assert.equal(new Set(row.customFields.map((field) => field.name)).size, row.customFields.length);
+    assert.ok(row.customFields.every((field) => field.protected));
+  });
+
+  it("keeps outer credentials and the exact Notes tail boundary without fuzzy password inference", () => {
+    const row = noteRow("NoteType:Server\rPassword: inner\rpassword:second\rNotes:tail\rURL:still note", "outer");
+    assert.equal(row.password, "outer");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Password").value, " inner");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass password").value, "second");
+    assert.equal(row.customFields.at(-1).value, "tail\nURL:still note");
+    const fuzzy = noteRow("NoteType:Server\nPassword hint:keep protected\nnotes:lowercase\nPIN:7");
+    assert.equal(fuzzy.password, "7");
+    assert.ok(fuzzy.customFields.some((field) => field.name === "LastPass PIN"));
+  });
+
+  it("protects unstructured and empty notes without interpreting their contents", () => {
+    for (const source of ["raw synthetic secret\r\nURL:literal", "", " NoteType:literal\nPassword:literal"]) {
+      const row = noteRow(source);
+      assert.equal(row.url, "");
+      assert.equal(row.notes, "");
+      assert.equal(row.password, "");
+      assert.deepEqual(row.customFields, [{ name: "LastPass Source Note", value: source, protected: true }]);
+    }
+    assert.equal(parseCsvRows([header, ["http://sn", "", "", "", "", "", ""]]).length, 1);
+  });
+
+  it("leaves ordinary, mixed canonical, partial and non-sentinel CSV values literal", () => {
+    const source = "NoteType:Server\nPassword:synthetic";
+    for (const raw of [
+      [["Title", "URL", "Notes"], ["Generic", "http://sn", source]],
+      [[...header, "Notes"], ["http://sn", "", "", source, "Mixed", "", "", "canonical"]],
+      [["name", "url", "extra"], ["Partial", "http://sn", source]],
+      [header, ["http://sn/", "", "", source, "Ordinary", "", ""]],
+      [header, [" http://sn", "", "", source, "Whitespace", "", ""]],
+    ]) {
+      const row = parseCsvRows(raw)[0];
+      assert.equal(row.customFields, undefined);
+      assert.notEqual(row.url, "");
+      assert.notEqual(row.notes, "");
+      assert.equal(row.password, "");
+    }
+  });
+
+  it("accepts exact note and field limits and rejects the whole import without content-bearing errors", () => {
+    const marker = "synthetic-sensitive-note-limit";
+    assert.equal(noteRow("x".repeat(1_048_576)).customFields[0].value.length, 1_048_576);
+    const boundary = "NoteType:Custom\n" + Array.from({ length: 4094 }, (_, index) => `F${index}:v`).join("\n");
+    assert.equal(noteRow(boundary).customFields.length, 4096);
+    for (const source of [marker + "x".repeat(1_048_576), boundary + `\n${marker}:v`]) {
+      assert.throws(
+        () => parseCsvRows([header, ["", "", "", "earlier", "Earlier", "", ""], ["http://sn", "", "", source, "Rejected", "", ""]]),
+        (error) => error.name === "CsvParseError" && !error.message.includes(marker),
+      );
+    }
+  });
+});

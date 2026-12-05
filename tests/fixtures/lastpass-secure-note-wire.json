@@ -1,0 +1,42 @@
+{
+  "csv": "url,username,password,extra,name,grouping,fav\r\nhttp://sn,,,\"NoteType:Server\r\nUsername:synthetic-account\r\nPassword:synthetic-note-password\r\nNotes:tail\r\nURL:literal\",Synthetic note,,1\r\n",
+  "inputs": [
+    {
+      "favorite": true,
+      "groupUuid": "root",
+      "title": "Synthetic note",
+      "username": "",
+      "password": "synthetic-note-password",
+      "url": "",
+      "notes": "",
+      "customFields": [
+        {
+          "name": "LastPass Source Note",
+          "value": "NoteType:Server\r\nUsername:synthetic-account\r\nPassword:synthetic-note-password\r\nNotes:tail\r\nURL:literal",
+          "protected": true
+        },
+        {
+          "name": "LastPass NoteType",
+          "value": "Server",
+          "protected": true
+        },
+        {
+          "name": "LastPass Username",
+          "value": "synthetic-account",
+          "protected": true
+        },
+        {
+          "name": "LastPass Password",
+          "value": "synthetic-note-password",
+          "protected": true
+        },
+        {
+          "name": "LastPass Notes",
+          "value": "tail\nURL:literal",
+          "protected": true
+        }
+      ],
+      "attachments": []
+    }
+  ]
+}

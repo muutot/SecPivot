@@ -23,6 +23,8 @@ mod breach;
 pub(crate) mod close;
 #[cfg(test)]
 mod custom_field_history_tests;
+#[cfg(test)]
+mod lastpass_note_tests;
 pub(crate) mod custom_icons;
 pub mod dto;
 mod ecma_regex;

@@ -119,6 +119,8 @@ export interface ImportCsvRow {
   notes: string;
   totp: string;
   favorite?: boolean;
+  /** LastPass secure-note values stay protected in native snapshots. */
+  customFields?: { name: string; value: string; protected: boolean }[];
 }
 
 const HEADERS = ["group", "title", "username", "password", "url", "notes", "totp", "favorite"];
@@ -138,8 +140,12 @@ const HEADER_ALIASES: Record<string, string> = {
 export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
   let start = 0;
   let cols: number[] | null = null;
+  let lastPass = false;
   if (raw.length > 0) {
     const normalized = raw[0].map((c) => c.trim().toLowerCase());
+    lastPass = ["url", "username", "password", "extra", "name", "grouping"].every(
+      (header) => normalized.includes(header),
+    ) && !["title", "notes", "group"].some((header) => normalized.includes(header));
     const indexOf = (header: string): number => {
       const exact = normalized.indexOf(header);
       if (exact >= 0) return exact;
@@ -194,9 +200,82 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
       else if (flag === "false" || flag === "0") row.favorite = false;
       else if (flag !== "") throw new CsvFavoriteError();
     }
-    if (!row.title && !row.username && !row.password && !row.url && !row.notes && !row.totp)
+    if (lastPass && row.url.toLowerCase() === "http://sn") {
+      try {
+        mapLastPassSecureNote(row);
+      } catch {
+        // Never include a note, field name or source value in import errors.
+        throw new CsvParseError();
+      }
+    }
+    if (!row.title && !row.username && !row.password && !row.url && !row.notes && !row.totp && !row.customFields?.length)
       continue;
     rows.push(row);
   }
   return rows;
+}
+
+// Official ImportUtil.MapName exact password aliases; no fuzzy inference.
+const PASSWORD_NAMES = new Set([
+  "password", "pass word", "passphrase", "pass phrase", "pass", "code",
+  "code word", "codeword", "secret", "secret word", "key", "keyword",
+  "key word", "keyphrase", "key phrase", "form_pw", "wppassword", "pin",
+  "pwd", "pw", "pword", "p", "serial", "serial#", "license key", "reg #",
+  "passwort", "kennwort",
+]);
+
+/** Called only for a recognized LastPass header and its exact secure-note URL.
+ * Keep the complete source protected, then expose bounded protected blocks.
+ * Standard Notes/UserName/URL never receive parsed secure-note text. */
+function mapLastPassSecureNote(row: ImportCsvRow): void {
+  const source = row.notes;
+  if (source.length > 1_048_576) throw new Error("LastPass note limit exceeded");
+  const fields: NonNullable<ImportCsvRow["customFields"]> = [];
+  const names = new Set<string>();
+  const next = new Map<string, number>();
+  const add = (rawName: string, value: string) => {
+    if (fields.length >= 4096) throw new Error("LastPass note field limit exceeded");
+    const base = `LastPass ${rawName}`;
+    let name = base;
+    let index = next.get(base) ?? 2;
+    while (names.has(name)) name = `${base} (${index++})`;
+    next.set(base, index);
+    names.add(name);
+    fields.push({ name, value, protected: true });
+  };
+  add("Source Note", source);
+  let password = row.password;
+  if (/^NoteType:/i.test(source)) {
+    let fieldName = "Notes";
+    let lines: string[] = [];
+    let notesFound = false;
+    const finish = () => {
+      if (!lines.length) return;
+      add(fieldName, lines.join("\n"));
+      // Preserve the first nonempty password like the official importer;
+      // all subsequent values and continuations retain independent fields.
+      if (!password && PASSWORD_NAMES.has(fieldName.toLowerCase()) && lines[0] !== "")
+        password = lines[0];
+    };
+    for (const line of source.replace(/\r\n?/g, "\n").split("\n")) {
+      const colon = line.indexOf(":");
+      const name = colon > 0 ? line.slice(0, colon).trim() : "";
+      if (name && !notesFound) {
+        finish();
+        fieldName = name;
+        lines = [line.slice(colon + 1)];
+        // Official LastPass parsing treats exact Notes as the final free-text
+        // block, so later colon-containing lines remain part of that note.
+        notesFound = name === "Notes";
+      } else {
+        lines.push(line);
+      }
+    }
+    finish();
+  }
+  // Publish the fully prepared row only after all field/resource gates pass.
+  row.password = password;
+  row.url = "";
+  row.notes = "";
+  row.customFields = fields;
 }

@@ -32,3 +32,6 @@ on the sole verifier, with one final build. Root runs no tests, compiler,
 formatter or UI. This does not prove full LastPass schema, secure-note type
 mapping, unknown fields or real-client/provider compatibility; no broad TODO
 is checked. No setting, locale, markup, CSS or clipboard behavior changes.
+
+Later protected secure-note development is documented separately in
+`docs/LASTPASS-SECURE-NOTES.md` and is outside the frozen favorite v2 scope.
