@@ -3571,7 +3571,10 @@
       !event.ctrlKey &&
       !event.altKey &&
       !event.metaKey &&
-      event.key.length === 1
+      event.key.length === 1 &&
+      !target?.closest(
+        'button, a[href], input, select, textarea, [role="button"], [role="link"], [contenteditable="true"], [contenteditable=""]',
+      )
     ) {
       event.preventDefault();
       entryFilterOwner = {};
