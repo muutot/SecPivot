@@ -11,25 +11,35 @@ const source = readFileSync(new URL("../src/routes/+page.svelte", import.meta.ur
 const script = source.match(/<script lang="ts">([\s\S]*?)<\/script>/)[1];
 const ast = ts.createSourceFile("page.ts", script, ts.ScriptTarget.Latest, true);
 const functions = ["lastPassCsvPromptCurrent", "finishLastPassCsvPrompt"].map((name) => {
-  const node = ast.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
+  const node = ast.statements.find(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+  );
   assert(node, "complete production prompt function");
   return node.getText(ast);
 });
-const host = ast.statements.filter(ts.isVariableStatement)
+const host = ast.statements
+  .filter(ts.isVariableStatement)
   .flatMap((node) => [...node.declarationList.declarations])
   .find((node) => node.name.getText(ast) === "ioHost");
 assert(host && ts.isObjectLiteralExpression(host.initializer));
-const request = host.initializer.properties.find((node) => node.name?.getText(ast) === "requestLastPassCsvSettings");
+const request = host.initializer.properties.find(
+  (node) => node.name?.getText(ast) === "requestLastPassCsvSettings",
+);
 assert(request && ts.isPropertyAssignment(request));
-const invalidator = ast.statements.filter(ts.isExpressionStatement)
+const invalidator = ast.statements
+  .filter(ts.isExpressionStatement)
   .map((node) => node.expression)
   .filter((node) => ts.isCallExpression(node) && node.expression.getText(ast) === "$effect")
   .map((node) => node.arguments[0])
   .find((node) => node.getText(ast).includes("const prompt = lastPassCsvPrompt;"));
 assert(invalidator, "complete source-lifetime invalidator");
 const javascript = ts.transpileModule(
-  functions.join("\n") + "\nglobalThis.requestChoice = " + request.initializer.getText(ast) +
-  "; globalThis.invalidateChoice = " + invalidator.getText(ast) + ";",
+  functions.join("\n") +
+    "\nglobalThis.requestChoice = " +
+    request.initializer.getText(ast) +
+    "; globalThis.invalidateChoice = " +
+    invalidator.getText(ast) +
+    ";",
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 
@@ -42,7 +52,11 @@ function fixture() {
   const context = {
     sessionView,
     vault: { getSessionEpoch: () => epoch },
-    currentVault: { revision: 1, readOnly: false, root: { uuid: "root", entries: [], children: [] } },
+    currentVault: {
+      revision: 1,
+      readOnly: false,
+      root: { uuid: "root", entries: [], children: [] },
+    },
     currentVaultEpoch: epoch,
     $fileReloadApplying: false,
     isVaultClosePending: () => close,
@@ -50,15 +64,31 @@ function fixture() {
     lastPassCsvPrompt: null,
   };
   runInNewContext(javascript, context);
-  return { context, sessionView, replaceEpoch: () => { epoch = Symbol("replacement"); },
-    setClose: (value) => { close = value; }, setModal: (value) => { modal = value; } };
+  return {
+    context,
+    sessionView,
+    replaceEpoch: () => {
+      epoch = Symbol("replacement");
+    },
+    setClose: (value) => {
+      close = value;
+    },
+    setModal: (value) => {
+      modal = value;
+    },
+  };
 }
 
 test("complete Page prompt callbacks publish only a source-owned boolean once", async () => {
   for (const chosen of [false, true]) {
     const f = fixture();
     let count = 0;
-    const result = f.context.requestChoice(f.sessionView.capture(), () => true).then((value) => { count++; return value; });
+    const result = f.context
+      .requestChoice(f.sessionView.capture(), () => true)
+      .then((value) => {
+        count++;
+        return value;
+      });
     const prompt = f.context.lastPassCsvPrompt;
     assert.deepEqual(Object.keys(prompt).sort(), ["epoch", "resolve", "view", "whenCurrent"]);
     assert.equal(f.context.lastPassCsvPromptCurrent(prompt), true);
@@ -76,9 +106,12 @@ test("complete Page prompt invalidation retires view ABA, lifetime, raw snapshot
     let callerCurrent = true;
     const pending = f.context.requestChoice(f.sessionView.capture(), () => callerCurrent);
     const prompt = f.context.lastPassCsvPrompt;
-    if (change === "switch") { f.sessionView.activate("other"); f.sessionView.activate("synthetic-owner"); }
-    else if (change === "epoch") f.replaceEpoch();
-    else if (change === "snapshot") f.context.currentVault = structuredClone(f.context.currentVault);
+    if (change === "switch") {
+      f.sessionView.activate("other");
+      f.sessionView.activate("synthetic-owner");
+    } else if (change === "epoch") f.replaceEpoch();
+    else if (change === "snapshot")
+      f.context.currentVault = structuredClone(f.context.currentVault);
     else if (change === "readonly") f.context.currentVault.readOnly = true;
     else if (change === "reload") f.context.$fileReloadApplying = true;
     else if (change === "close") f.setClose(true);
@@ -113,7 +146,10 @@ test("prompt refusal and cancellation return no choice without retaining a dialo
     else if (blocked === "reload") f.context.$fileReloadApplying = true;
     else if (blocked === "close") f.setClose(true);
     else if (blocked === "modal") f.setModal(true);
-    assert.equal(await f.context.requestChoice(f.sessionView.capture(), () => blocked !== "caller"), null);
+    assert.equal(
+      await f.context.requestChoice(f.sessionView.capture(), () => blocked !== "caller"),
+      null,
+    );
     assert.equal(f.context.lastPassCsvPrompt, null);
   }
   for (const chosen of [null, "true"]) {

@@ -67,7 +67,10 @@ export type IoHost = {
   currentState: () => VaultState | null;
   requestBitwardenSettings?: (view: SessionViewToken) => Promise<BitwardenUriSettings | null>;
   /** Source-format choice only; no imported values enter the dialog. */
-  requestLastPassCsvSettings?: (view: SessionViewToken, whenCurrent: () => boolean) => Promise<boolean | null>;
+  requestLastPassCsvSettings?: (
+    view: SessionViewToken,
+    whenCurrent: () => boolean,
+  ) => Promise<boolean | null>;
   /** Generic status only. The page admits/clears it by the opaque owner's identity. */
   setImportStatus?: (owner: ImportStatusOwner, phase: ImportStatusPhase | null) => void;
 };
@@ -213,7 +216,9 @@ export function downloadTextFile(content: string, fileName: string, mime: string
 }
 
 export function csvToImportEntries(
-  text: string, language: Language = lang(), options: CsvImportOptions = {},
+  text: string,
+  language: Language = lang(),
+  options: CsvImportOptions = {},
 ): ImportEntry[] {
   try {
     return parseCsvRows(parseCsv(text), options).map((row) => ({
@@ -235,7 +240,9 @@ export async function chooseLastPassCsvDecoding(
   whenCurrent: () => boolean,
 ): Promise<boolean | null> {
   const epoch = vault.getSessionEpoch(view.sessionId);
-  const current = () => host.sessionView.isCurrent(view) && whenCurrent() &&
+  const current = () =>
+    host.sessionView.isCurrent(view) &&
+    whenCurrent() &&
     vault.getSessionEpoch(view.sessionId) === epoch;
   if (!current()) return null;
   if (!lastPassCsvHasXmlEntities(text) || !host.requestLastPassCsvSettings) return false;
@@ -718,7 +725,12 @@ export async function importTextFile(
       activity.hide();
       // Unmount the progress shell before any interactive source dialog opens.
       await tick();
-      if (!activity.current() || !(await options.prepare(text, activity.current)) || !activity.current()) return;
+      if (
+        !activity.current() ||
+        !(await options.prepare(text, activity.current)) ||
+        !activity.current()
+      )
+        return;
     }
     if (!(await activity.show("parsing"))) return;
     const entries = await options.parse(text);

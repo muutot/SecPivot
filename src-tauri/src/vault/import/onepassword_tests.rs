@@ -556,7 +556,12 @@ fn onepassword_standard_numeric_favorite_preserves_zero_nonzero_and_source_ident
 
 #[test]
 fn onepassword_optional_favorite_and_opvault_schema_do_not_infer_managed_flags() {
-    for contents in [None, Some(serde_json::json!(null)), Some(serde_json::json!({})), Some(serde_json::json!({"faveIndex":null}))] {
+    for contents in [
+        None,
+        Some(serde_json::json!(null)),
+        Some(serde_json::json!({})),
+        Some(serde_json::json!({"faveIndex":null})),
+    ] {
         let mut source: serde_json::Value = serde_json::from_str(STANDARD).unwrap();
         if let Some(contents) = contents {
             source["openContents"] = contents;
@@ -566,11 +571,19 @@ fn onepassword_optional_favorite_and_opvault_schema_do_not_infer_managed_flags()
         assert_eq!(rows[0].favorite, None);
         assert_eq!(rows[0].password, " synthetic ");
         assert_eq!(
-            rows[0].custom_fields.iter().find(|field| field.name == "1Password Source Item").unwrap().value,
+            rows[0]
+                .custom_fields
+                .iter()
+                .find(|field| field.name == "1Password Source Item")
+                .unwrap()
+                .value,
             raw
         );
     }
-    for contents in [serde_json::json!({"faveIndex":4}), serde_json::json!("source-only-unknown-opvault-value")] {
+    for contents in [
+        serde_json::json!({"faveIndex":4}),
+        serde_json::json!("source-only-unknown-opvault-value"),
+    ] {
         let mut source: serde_json::Value = serde_json::from_str(WINDOWS).unwrap();
         source["openContents"] = contents;
         let raw = source.to_string();
@@ -578,7 +591,12 @@ fn onepassword_optional_favorite_and_opvault_schema_do_not_infer_managed_flags()
         assert_eq!(rows[0].favorite, None);
         assert_eq!(rows[0].password, "win-synthetic");
         assert_eq!(
-            rows[0].custom_fields.iter().find(|field| field.name == "1Password Source Item").unwrap().value,
+            rows[0]
+                .custom_fields
+                .iter()
+                .find(|field| field.name == "1Password Source Item")
+                .unwrap()
+                .value,
             raw
         );
     }
@@ -604,7 +622,9 @@ fn onepassword_malformed_favorite_refuses_all_rows_without_leaking_source_values
         assert!(!error.contains("synthetic"));
     }
     let duplicate = r#"{"typeName":"webforms.WebForm","title":"synthetic-favorite-secret","openContents":{"faveIndex":0,"faveIndex":1},"secureContents":{}}"#;
-    let error = parse_1pif(&format!("{STANDARD}\n{duplicate}")).err().unwrap();
+    let error = parse_1pif(&format!("{STANDARD}\n{duplicate}"))
+        .err()
+        .unwrap();
     assert!(error.contains("第 2 行"));
     assert!(!error.contains("synthetic-favorite-secret"));
 }

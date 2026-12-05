@@ -92,7 +92,11 @@ pub(super) fn render(bytes: &[u8], admitted: Admitted) -> Result<DynamicImage, S
                 MetafileHandle::Emf(raw)
             }
             Kind::Wmf { .. } | Kind::WmfRecordFrame { .. } => {
-                let offset = if matches!(kind, Kind::Wmf { .. }) { 22 } else { 0 };
+                let offset = if matches!(kind, Kind::Wmf { .. }) {
+                    22
+                } else {
+                    0
+                };
                 let body = &bytes[offset..];
                 let raw = Gdi::SetMetaFileBitsEx(body.len() as u32, body.as_ptr());
                 if raw.is_null() {
@@ -115,13 +119,11 @@ pub(super) fn render(bytes: &[u8], admitted: Admitted) -> Result<DynamicImage, S
             (MetafileHandle::Wmf(raw), Kind::Wmf { bounds, .. })
             | (MetafileHandle::Wmf(raw), Kind::WmfRecordFrame { bounds }) => {
                 let (inch, checksum) = match kind {
-                    Kind::Wmf { inch, .. } => {
-                        (inch, u16::from_le_bytes([bytes[20], bytes[21]]))
-                    }
+                    Kind::Wmf { inch, .. } => (inch, u16::from_le_bytes([bytes[20], bytes[21]])),
                     Kind::WmfRecordFrame { .. } => {
-                        let checksum = bounds.iter().fold(0x9ac6 ^ 0xcdd7 ^ 96, |value, bound| {
-                            value ^ *bound as u16
-                        });
+                        let checksum = bounds
+                            .iter()
+                            .fold(0x9ac6 ^ 0xcdd7 ^ 96, |value, bound| value ^ *bound as u16);
                         (96, checksum)
                     }
                     Kind::Emf => return Err(FAILED.into()),

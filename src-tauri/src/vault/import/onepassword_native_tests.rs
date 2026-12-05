@@ -265,8 +265,16 @@ fn native_favorite_metadata_moves_through_the_existing_plan_and_legacy_wire() {
         let input: ImportEntryInput = serde_json::from_value(wire).unwrap();
         assert_eq!(input.favorite, expected);
         assert_eq!(input.input.password, plan.inputs[0].input.password);
-        assert_eq!(input.input.custom_fields.len(), plan.inputs[0].input.custom_fields.len());
-        for (actual, expected) in input.input.custom_fields.iter().zip(&plan.inputs[0].input.custom_fields) {
+        assert_eq!(
+            input.input.custom_fields.len(),
+            plan.inputs[0].input.custom_fields.len()
+        );
+        for (actual, expected) in input
+            .input
+            .custom_fields
+            .iter()
+            .zip(&plan.inputs[0].input.custom_fields)
+        {
             assert_eq!(actual.name, expected.name);
             assert_eq!(actual.value, expected.value);
             assert_eq!(actual.protected, expected.protected);
@@ -312,13 +320,30 @@ fn native_onepif_favorites_publish_once_and_survive_protected_kdbx_reopen() {
     assert_eq!(state.root.entries.len(), 3);
     assert_eq!(std::fs::read(&path).unwrap(), before_file);
     assert_eq!(
-        state.root.entries.iter().map(|entry| entry.favorite).collect::<Vec<_>>(),
+        state
+            .root
+            .entries
+            .iter()
+            .map(|entry| entry.favorite)
+            .collect::<Vec<_>>(),
         vec![true, false, false]
     );
-    let ids: Vec<_> = state.root.entries.iter().map(|entry| entry.uuid.clone()).collect();
-    assert_eq!(ids.iter().collect::<std::collections::HashSet<_>>().len(), 3);
+    let ids: Vec<_> = state
+        .root
+        .entries
+        .iter()
+        .map(|entry| entry.uuid.clone())
+        .collect();
+    assert_eq!(
+        ids.iter().collect::<std::collections::HashSet<_>>().len(),
+        3
+    );
     let masked = serde_json::to_string(&state).unwrap();
-    for secret in ["synthetic-onepif-favorite-password", "synthetic-source-shadow", "synthetic-favorite-extension"] {
+    for secret in [
+        "synthetic-onepif-favorite-password",
+        "synthetic-source-shadow",
+        "synthetic-favorite-extension",
+    ] {
         assert!(!masked.contains(secret));
     }
     session.save().unwrap();
@@ -326,21 +351,43 @@ fn native_onepif_favorites_publish_once_and_survive_protected_kdbx_reopen() {
     session.open(&path, "synthetic-master", None).unwrap();
     let reopened = session.snapshot().unwrap();
     assert_eq!(
-        reopened.root.entries.iter().map(|entry| entry.favorite).collect::<Vec<_>>(),
+        reopened
+            .root
+            .entries
+            .iter()
+            .map(|entry| entry.favorite)
+            .collect::<Vec<_>>(),
         vec![true, false, false]
     );
     for (id, source) in ids.iter().zip(&raw_records) {
-        let entry = reopened.root.entries.iter().find(|entry| &entry.uuid == id).unwrap();
+        let entry = reopened
+            .root
+            .entries
+            .iter()
+            .find(|entry| &entry.uuid == id)
+            .unwrap();
         assert_eq!(entry.history_count, 0);
-        assert_eq!(session.get_entry_password(id).unwrap(), "synthetic-onepif-favorite-password");
         assert_eq!(
-            session.get_custom_field_value(id, "1Password SecPivot.Favorite").unwrap().as_deref(),
+            session.get_entry_password(id).unwrap(),
+            "synthetic-onepif-favorite-password"
+        );
+        assert_eq!(
+            session
+                .get_custom_field_value(id, "1Password SecPivot.Favorite")
+                .unwrap()
+                .as_deref(),
             Some("synthetic-source-shadow")
         );
         assert_eq!(
-            session.get_custom_field_value(id, "1Password Source Item").unwrap().as_deref(),
+            session
+                .get_custom_field_value(id, "1Password Source Item")
+                .unwrap()
+                .as_deref(),
             Some(source.as_str())
         );
-        assert!(entry.custom_fields.iter().all(|field| field.protected && field.value.is_empty()));
+        assert!(entry
+            .custom_fields
+            .iter()
+            .all(|field| field.protected && field.value.is_empty()));
     }
 }

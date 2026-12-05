@@ -705,9 +705,11 @@
   } | null>(null);
 
   function lastPassCsvPromptCurrent(prompt: NonNullable<typeof lastPassCsvPrompt>): boolean {
-    return sessionView.isCurrent(prompt.view) &&
+    return (
+      sessionView.isCurrent(prompt.view) &&
       vault.getSessionEpoch(prompt.view.sessionId) === prompt.epoch &&
-      prompt.whenCurrent();
+      prompt.whenCurrent()
+    );
   }
 
   function finishLastPassCsvPrompt(decode: boolean | null, prompt = lastPassCsvPrompt): void {
@@ -766,16 +768,30 @@
     },
     requestLastPassCsvSettings: (view, whenCurrent) => {
       finishLastPassCsvPrompt(null);
-      if (!currentVault || currentVault.readOnly || !sessionView.isCurrent(view) ||
-        !whenCurrent() || $fileReloadApplying || isVaultClosePending() || isAnyModalOpen())
+      if (
+        !currentVault ||
+        currentVault.readOnly ||
+        !sessionView.isCurrent(view) ||
+        !whenCurrent() ||
+        $fileReloadApplying ||
+        isVaultClosePending() ||
+        isAnyModalOpen()
+      )
         return Promise.resolve(null);
       // Keep raw snapshot identity in a closure so $state cannot proxy it.
       const source = currentVault;
-      const current = () => whenCurrent() && currentVault === source && !source.readOnly &&
-        !$fileReloadApplying && !isVaultClosePending();
+      const current = () =>
+        whenCurrent() &&
+        currentVault === source &&
+        !source.readOnly &&
+        !$fileReloadApplying &&
+        !isVaultClosePending();
       return new Promise((resolve) => {
         lastPassCsvPrompt = {
-          view, epoch: vault.getSessionEpoch(view.sessionId), whenCurrent: current, resolve,
+          view,
+          epoch: vault.getSessionEpoch(view.sessionId),
+          whenCurrent: current,
+          resolve,
         };
       });
     },
@@ -3040,7 +3056,10 @@
         decodeXmlEntities = chosen;
         return true;
       },
-      parse: (text) => csvToImportEntries(text, settings.general.language, { lastPassXmlEntities: decodeXmlEntities }),
+      parse: (text) =>
+        csvToImportEntries(text, settings.general.language, {
+          lastPassXmlEntities: decodeXmlEntities,
+        }),
       emptyMessage: t(settings.general.language, "page.noCsvEntries"),
     });
   }

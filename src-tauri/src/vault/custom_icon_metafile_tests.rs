@@ -686,7 +686,12 @@ fn ordinary_wmf_requires_recorded_mapping_origin_extent_and_a_device_independent
         assert!(inspect(&wmf(&records, 96, 48)[22..]).is_err());
     }
     for value in 0..=9 {
-        let records = [wmf_record(0x0103, &[value]), origin.clone(), extent.clone(), draw.clone()];
+        let records = [
+            wmf_record(0x0103, &[value]),
+            origin.clone(),
+            extent.clone(),
+            draw.clone(),
+        ];
         assert_eq!(inspect(&wmf(&records, 96, 48)[22..]).is_ok(), value == 8);
     }
     assert!(inspect(&wmf(&[], 96, 48)[22..]).is_err());
@@ -720,21 +725,45 @@ fn ordinary_wmf_drawing_frames_are_stable_across_complete_save_restore_ownership
     let save = wmf_record(0x001e, &[]);
     let restore = wmf_record(0x0127, &[0xffff]);
     let translated = wmf_record(0x020b, &[1, 1]);
-    let balanced = [draw.clone(), save.clone(), translated.clone(), restore.clone(), draw.clone()];
+    let balanced = [
+        draw.clone(),
+        save.clone(),
+        translated.clone(),
+        restore.clone(),
+        draw.clone(),
+    ];
     assert!(inspect(&recorded_frame_wmf(&balanced, [0, 0, 96, 48])).is_ok());
-    let changed = [draw.clone(), save.clone(), translated, draw.clone(), restore.clone()];
+    let changed = [
+        draw.clone(),
+        save.clone(),
+        translated,
+        draw.clone(),
+        restore.clone(),
+    ];
     assert!(inspect(&recorded_frame_wmf(&changed, [0, 0, 96, 48])).is_err());
     for update in [wmf_record(0x0103, &[7]), wmf_record(0x020c, &[24, 48])] {
-        assert!(inspect(&recorded_frame_wmf(&[draw.clone(), update, draw.clone()], [0, 0, 96, 48])).is_err());
+        assert!(inspect(&recorded_frame_wmf(
+            &[draw.clone(), update, draw.clone()],
+            [0, 0, 96, 48]
+        ))
+        .is_err());
     }
-    let repeated = [draw.clone(), wmf_record(0x020b, &[0, 0]), wmf_record(0x020c, &[48, 96]), draw];
+    let repeated = [
+        draw.clone(),
+        wmf_record(0x020b, &[0, 0]),
+        wmf_record(0x020c, &[48, 96]),
+        draw,
+    ];
     assert!(inspect(&recorded_frame_wmf(&repeated, [0, 0, 96, 48])).is_ok());
     assert!(inspect(&recorded_frame_wmf(&[save.clone()], [0, 0, 96, 48])).is_err());
     assert!(inspect(&recorded_frame_wmf(&[restore.clone()], [0, 0, 96, 48])).is_err());
     for depth in [64, 65] {
         let mut records = vec![save.clone(); depth];
         records.extend(vec![restore.clone(); depth]);
-        assert_eq!(inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_ok(), depth == 64);
+        assert_eq!(
+            inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_ok(),
+            depth == 64
+        );
     }
 }
 
@@ -777,12 +806,18 @@ fn ordinary_wmf_keeps_complete_header_record_object_and_joint_resource_refusals(
         let mut values = vec![count as u16];
         values.resize(1 + count * 2, 0);
         let record = wmf_record(0x0325, &values);
-        assert_eq!(inspect(&recorded_frame_wmf(&[record.clone()], [0, 0, 1, 1])).is_ok(), count == 32768);
+        assert_eq!(
+            inspect(&recorded_frame_wmf(&[record.clone()], [0, 0, 1, 1])).is_ok(),
+            count == 32768
+        );
         assert!(inspect(&recorded_frame_wmf(&[record], [0, 0, 96, 48])).is_err());
     }
     for count in [4092, 4093] {
         let records = vec![wmf_record(0x0102, &[1]); count];
-        assert_eq!(inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_ok(), count == 4092);
+        assert_eq!(
+            inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_ok(),
+            count == 4092
+        );
     }
 }
 
@@ -814,11 +849,23 @@ fn ordinary_wmf_real_memory_rendering_matches_explicit_frame_without_device_or_f
     }
     let large = red_record_frame_wmf([0, 0, 192, 96]);
     for (png, dimensions) in [
-        (super::super::images::import_png(&large).unwrap(), (128, 128)),
-        (super::super::images::preview_png(&large).unwrap(), (128, 64)),
+        (
+            super::super::images::import_png(&large).unwrap(),
+            (128, 128),
+        ),
+        (
+            super::super::images::preview_png(&large).unwrap(),
+            (128, 64),
+        ),
         (super::super::images::export_png(&large).unwrap(), (192, 96)),
     ] {
-        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), dimensions);
+        assert_eq!(
+            image::load_from_memory(&png)
+                .unwrap()
+                .to_rgba8()
+                .dimensions(),
+            dimensions
+        );
     }
 }
 
@@ -829,32 +876,58 @@ fn ordinary_wmf_icon_candidate_publication_and_encrypted_reopen_preserve_complet
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("synthetic-record-frame-icons.kdbx");
     let mut session = VaultSession::default();
-    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    session
+        .create(&path, "synthetic-master", "Aes", "Aes256", "None", None)
+        .unwrap();
     let before = session.require_db().unwrap().clone();
-    let token = session.custom_icon_catalog_origin(session.revision).unwrap();
+    let token = session
+        .custom_icon_catalog_origin(session.revision)
+        .unwrap();
     let sources = [
         red_record_frame_wmf([0, 0, 96, 48]),
         red_record_frame_wmf([-32, -16, 64, 32]),
         red_record_frame_wmf([0, 0, 192, 96]),
     ];
-    let prepared = sources.iter().map(|source| custom_icons::prepare_custom_icon(source, Some("Synthetic recorded frame")).unwrap()).collect();
-    let result = session.import_custom_icons(prepared, session.revision, token).unwrap();
+    let prepared = sources
+        .iter()
+        .map(|source| {
+            custom_icons::prepare_custom_icon(source, Some("Synthetic recorded frame")).unwrap()
+        })
+        .collect();
+    let result = session
+        .import_custom_icons(prepared, session.revision, token)
+        .unwrap();
     assert_eq!(result.uuids.len(), 3);
-    assert_eq!(result.uuids.iter().collect::<std::collections::HashSet<_>>().len(), 3);
+    assert_eq!(
+        result
+            .uuids
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len(),
+        3
+    );
     let db = session.require_db().unwrap();
     assert_eq!(db.config, before.config);
     assert_eq!(db.meta, before.meta);
     assert_eq!(db.num_entries(), before.num_entries());
     assert_eq!(db.num_groups(), before.num_groups());
-    let expected: std::collections::HashMap<_, _> = db.iter_all_custom_icons().map(|icon| {
-        assert_eq!(icon.entries(true).count(), 0);
-        assert_eq!(icon.groups().count(), 0);
-        assert!(icon.last_modification_time.is_none());
-        assert!(icon.data.starts_with(b"\x89PNG\r\n\x1a\n"));
-        let decoded = image::load_from_memory(&icon.data).unwrap().to_rgba8();
-        assert_eq!(decoded.get_pixel(decoded.width() / 2, decoded.height() / 2).0, [255, 0, 0, 255]);
-        (icon.id(), icon.data.clone())
-    }).collect();
+    let expected: std::collections::HashMap<_, _> = db
+        .iter_all_custom_icons()
+        .map(|icon| {
+            assert_eq!(icon.entries(true).count(), 0);
+            assert_eq!(icon.groups().count(), 0);
+            assert!(icon.last_modification_time.is_none());
+            assert!(icon.data.starts_with(b"\x89PNG\r\n\x1a\n"));
+            let decoded = image::load_from_memory(&icon.data).unwrap().to_rgba8();
+            assert_eq!(
+                decoded
+                    .get_pixel(decoded.width() / 2, decoded.height() / 2)
+                    .0,
+                [255, 0, 0, 255]
+            );
+            (icon.id(), icon.data.clone())
+        })
+        .collect();
     session.save().unwrap();
     session.close();
     session.open(&path, "synthetic-master", None).unwrap();
@@ -882,7 +955,8 @@ fn red_round_rect_recorded_wmf(bounds: [i16; 4]) -> Vec<u8> {
             wmf_record(
                 0x061c,
                 &[
-                    24, 16,
+                    24,
+                    16,
                     bounds[3].wrapping_sub(8) as u16,
                     bounds[2].wrapping_sub(8) as u16,
                     bounds[1].wrapping_add(8) as u16,
@@ -921,7 +995,14 @@ fn wmf_rounded_rectangles_admit_exact_signed_parameters_in_both_frame_contracts(
         assert_eq!(admitted.primitive_work, 32);
     }
     let valid = [16, 24, 40, 88, 8, 8];
-    for corners in [[0, 24], [16, 0], [0xffff, 24], [16, 0xffff], [4097, 24], [16, 4097]] {
+    for corners in [
+        [0, 24],
+        [16, 0],
+        [0xffff, 24],
+        [16, 0xffff],
+        [4097, 24],
+        [16, 4097],
+    ] {
         let mut values = valid;
         values[..2].copy_from_slice(&corners);
         let ordinary = recorded_frame_wmf(&[wmf_record(0x061c, &values)], [0, 0, 96, 48]);
@@ -949,15 +1030,26 @@ fn wmf_rounded_rectangles_keep_weighted_aggregate_and_joint_canvas_limits() {
         let records = vec![draw.clone(); count];
         let ordinary = recorded_frame_wmf(&records, [0, 0, 1, 1]);
         assert_eq!(inspect(&ordinary).is_ok(), count == 1024);
-        assert_eq!(inspect(&explicit_placeable_recorded_wmf(&ordinary, [0, 0, 1, 1])).is_ok(), count == 1024);
+        assert_eq!(
+            inspect(&explicit_placeable_recorded_wmf(&ordinary, [0, 0, 1, 1])).is_ok(),
+            count == 1024
+        );
     }
     for height in [2048, 2049] {
         let bounds = [0, 0, 1024, height];
         let ordinary = recorded_frame_wmf(&[draw.clone()], bounds);
         assert_eq!(inspect(&ordinary).is_ok(), height == 2048);
-        assert_eq!(inspect(&explicit_placeable_recorded_wmf(&ordinary, bounds)).is_ok(), height == 2048);
+        assert_eq!(
+            inspect(&explicit_placeable_recorded_wmf(&ordinary, bounds)).is_ok(),
+            height == 2048
+        );
     }
-    assert_eq!(inspect(&recorded_frame_wmf(&[draw], [0, 0, 1, 1])).unwrap().primitive_work, 32);
+    assert_eq!(
+        inspect(&recorded_frame_wmf(&[draw], [0, 0, 1, 1]))
+            .unwrap()
+            .primitive_work,
+        32
+    );
 }
 
 #[test]
@@ -970,7 +1062,11 @@ fn ordinary_wmf_round_rect_drawing_requires_its_current_frame_before_every_primi
         wmf_record(0x020c, &[48, 96]),
     ];
     assert!(inspect(&wmf(&late_frame, 96, 48)[22..]).is_err());
-    for changed in [wmf_record(0x020b, &[1, 1]), wmf_record(0x020c, &[24, 48]), wmf_record(0x0103, &[7])] {
+    for changed in [
+        wmf_record(0x020b, &[1, 1]),
+        wmf_record(0x020c, &[24, 48]),
+        wmf_record(0x0103, &[7]),
+    ] {
         let records = [draw.clone(), changed, draw.clone()];
         assert!(inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_err());
     }
@@ -983,7 +1079,11 @@ fn ordinary_wmf_round_rect_drawing_requires_its_current_frame_before_every_primi
     ];
     assert!(inspect(&recorded_frame_wmf(&balanced, [0, 0, 96, 48])).is_ok());
     for kind in [0x0817, 0x081a, 0x0830, 0x0626] {
-        assert!(inspect(&recorded_frame_wmf(&[wmf_record(kind, &[0; 8])], [0, 0, 96, 48])).is_err());
+        assert!(inspect(&recorded_frame_wmf(
+            &[wmf_record(kind, &[0; 8])],
+            [0, 0, 96, 48]
+        ))
+        .is_err());
     }
 }
 
@@ -1010,11 +1110,23 @@ fn wmf_round_rect_memory_pixels_and_png_paths_match_explicit_placeable_controls(
     }
     let large = red_round_rect_recorded_wmf([0, 0, 192, 96]);
     for (png, expected) in [
-        (super::super::images::import_png(&large).unwrap(), (128, 128)),
-        (super::super::images::preview_png(&large).unwrap(), (128, 64)),
+        (
+            super::super::images::import_png(&large).unwrap(),
+            (128, 128),
+        ),
+        (
+            super::super::images::preview_png(&large).unwrap(),
+            (128, 64),
+        ),
         (super::super::images::export_png(&large).unwrap(), (192, 96)),
     ] {
-        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), expected);
+        assert_eq!(
+            image::load_from_memory(&png)
+                .unwrap()
+                .to_rgba8()
+                .dimensions(),
+            expected
+        );
     }
 }
 
@@ -1026,7 +1138,9 @@ fn wmf_round_rect_icons_publish_once_with_complete_png_values_after_kdbx_reopen(
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("synthetic-rounded-wmf-icons.kdbx");
     let mut session = VaultSession::default();
-    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    session
+        .create(&path, "synthetic-master", "Aes", "Aes256", "None", None)
+        .unwrap();
     let before = session.require_db().unwrap().clone();
     let before_file = std::fs::read(&path).unwrap();
     let revision = session.revision;
@@ -1037,17 +1151,34 @@ fn wmf_round_rect_icons_publish_once_with_complete_png_values_after_kdbx_reopen(
         explicit_placeable_recorded_wmf(&ordinary, [0, 0, 96, 48]),
         red_round_rect_recorded_wmf([0, 0, 192, 96]),
     ];
-    let prepared = sources.iter().map(|source| custom_icons::prepare_custom_icon(source, Some("Synthetic rounded WMF")).unwrap()).collect();
-    let result = session.import_custom_icons(prepared, revision, token).unwrap();
+    let prepared = sources
+        .iter()
+        .map(|source| {
+            custom_icons::prepare_custom_icon(source, Some("Synthetic rounded WMF")).unwrap()
+        })
+        .collect();
+    let result = session
+        .import_custom_icons(prepared, revision, token)
+        .unwrap();
     assert_eq!(session.revision, revision + 1);
     assert_eq!(result.uuids.len(), 3);
-    assert_eq!(result.uuids.iter().collect::<std::collections::HashSet<_>>().len(), 3);
+    assert_eq!(
+        result
+            .uuids
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len(),
+        3
+    );
     let db = session.require_db().unwrap();
     assert_eq!(db.config, before.config);
     assert_eq!(db.meta, before.meta);
     assert_eq!(db.num_entries(), before.num_entries());
     assert_eq!(db.num_groups(), before.num_groups());
-    let expected: std::collections::HashMap<_, _> = db.iter_all_custom_icons().map(|icon| (icon.id(), icon.data.clone())).collect();
+    let expected: std::collections::HashMap<_, _> = db
+        .iter_all_custom_icons()
+        .map(|icon| (icon.id(), icon.data.clone()))
+        .collect();
     assert_eq!(std::fs::read(&path).unwrap(), before_file);
     session.save().unwrap();
     session.close();
@@ -1058,7 +1189,10 @@ fn wmf_round_rect_icons_publish_once_with_complete_png_values_after_kdbx_reopen(
         assert_eq!(Some(&icon.data), expected.get(&icon.id()));
         assert!(icon.data.starts_with(b"\x89PNG\r\n\x1a\n"));
         let pixels = image::load_from_memory(&icon.data).unwrap().to_rgba8();
-        assert_eq!(pixels.get_pixel(pixels.width() / 2, pixels.height() / 2).0, [255, 0, 0, 255]);
+        assert_eq!(
+            pixels.get_pixel(pixels.width() / 2, pixels.height() / 2).0,
+            [255, 0, 0, 255]
+        );
     }
 }
 

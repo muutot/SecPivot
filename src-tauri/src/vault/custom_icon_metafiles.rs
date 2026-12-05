@@ -511,11 +511,7 @@ mod admission {
                 {
                     return Err(INVALID);
                 }
-                return finish(
-                    format,
-                    &objects,
-                    pixels,
-                );
+                return finish(format, &objects, pixels);
             }
             match kind {
                 0x0103 | 0x0102 | 0x0104 | 0x0106 => {

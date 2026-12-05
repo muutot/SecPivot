@@ -141,16 +141,21 @@ export interface CsvImportOptions {
 
 function isLastPassHeader(header: readonly string[]): boolean {
   const normalized = header.map((cell) => cell.trim().toLowerCase());
-  return ["url", "username", "password", "extra", "name", "grouping"].every(
-    (name) => normalized.includes(name),
-  ) && !["title", "notes", "group"].some((name) => normalized.includes(name));
+  return (
+    ["url", "username", "password", "extra", "name", "grouping"].every((name) =>
+      normalized.includes(name),
+    ) && !["title", "notes", "group"].some((name) => normalized.includes(name))
+  );
 }
 
 /** Only recognized source CSV can offer the explicit legacy Chrome choice. */
 export function lastPassCsvHasXmlEntities(text: string): boolean {
   const rows = parseCsv(text);
-  return rows.length > 1 && isLastPassHeader(rows[0]) &&
-    rows.some((row) => row.some((cell) => /&(?:lt|gt|amp);/.test(cell)));
+  return (
+    rows.length > 1 &&
+    isLastPassHeader(rows[0]) &&
+    rows.some((row) => row.some((cell) => /&(?:lt|gt|amp);/.test(cell)))
+  );
 }
 
 function decodeLastPassXmlEntities(value: string): string {
@@ -201,7 +206,8 @@ export function parseCsvRows(raw: string[][], options: CsvImportOptions = {}): I
   for (let i = start; i < raw.length; i++) {
     const sourceCells = raw[i];
     const cells = decodeEntities ? sourceCells.map(decodeLastPassXmlEntities) : sourceCells;
-    const sourceChanged = decodeEntities && (headerChanged || cells.some((cell, index) => cell !== sourceCells[index]));
+    const sourceChanged =
+      decodeEntities && (headerChanged || cells.some((cell, index) => cell !== sourceCells[index]));
     if (cells.every((c) => c.trim() === "")) continue;
     const pick = (index: number): string =>
       (cols ? cells[cols[index]] : (cells[index + 1] ?? cells[index])) ?? "";
@@ -232,19 +238,37 @@ export function parseCsvRows(raw: string[][], options: CsvImportOptions = {}): I
       else if (flag !== "") throw new CsvFavoriteError();
     }
     if (lastPass) {
-      row.groupParts = row.group.split("\\").map((part) => part.trim()).filter(Boolean);
+      row.groupParts = row.group
+        .split("\\")
+        .map((part) => part.trim())
+        .filter(Boolean);
       try {
         if (row.url.toLowerCase() === "http://sn")
           mapLastPassSecureNote(row, sourceCells[cols?.[5] ?? -1] ?? "");
         sourceUnits += mapLastPassSourceColumns(
-          row, sourceHeader, sourceCells, cols ?? [], 8_388_608 - sourceUnits, displayHeader, cells, sourceChanged,
+          row,
+          sourceHeader,
+          sourceCells,
+          cols ?? [],
+          8_388_608 - sourceUnits,
+          displayHeader,
+          cells,
+          sourceChanged,
         );
       } catch {
         // Never include a note, field name or source value in import errors.
         throw new CsvParseError();
       }
     }
-    if (!row.title && !row.username && !row.password && !row.url && !row.notes && !row.totp && !row.customFields?.length)
+    if (
+      !row.title &&
+      !row.username &&
+      !row.password &&
+      !row.url &&
+      !row.notes &&
+      !row.totp &&
+      !row.customFields?.length
+    )
       continue;
     rows.push(row);
   }
@@ -304,11 +328,34 @@ function mapLastPassSourceColumns(
 
 // Official ImportUtil.MapName exact password aliases; no fuzzy inference.
 const PASSWORD_NAMES = new Set([
-  "password", "pass word", "passphrase", "pass phrase", "pass", "code",
-  "code word", "codeword", "secret", "secret word", "key", "keyword",
-  "key word", "keyphrase", "key phrase", "form_pw", "wppassword", "pin",
-  "pwd", "pw", "pword", "p", "serial", "serial#", "license key", "reg #",
-  "passwort", "kennwort",
+  "password",
+  "pass word",
+  "passphrase",
+  "pass phrase",
+  "pass",
+  "code",
+  "code word",
+  "codeword",
+  "secret",
+  "secret word",
+  "key",
+  "keyword",
+  "key word",
+  "keyphrase",
+  "key phrase",
+  "form_pw",
+  "wppassword",
+  "pin",
+  "pwd",
+  "pw",
+  "pword",
+  "p",
+  "serial",
+  "serial#",
+  "license key",
+  "reg #",
+  "passwort",
+  "kennwort",
 ]);
 
 /** Called only for a recognized LastPass header and its exact secure-note URL.

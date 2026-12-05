@@ -2111,7 +2111,8 @@ export const zhCN = {
   "io.lastpassCsvCharacters": "字符处理方式",
   "io.lastpassCsvPreserve": "保留字面内容",
   "io.lastpassCsvDecode": "解码旧版 Chrome 导出",
-  "io.lastpassCsvDecodeHint": "仅对旧版 LastPass Chrome 扩展的导出选择解码。只转换 &lt;、&gt; 和 &amp;，其他实体保持字面内容。",
+  "io.lastpassCsvDecodeHint":
+    "仅对旧版 LastPass Chrome 扩展的导出选择解码。只转换 &lt;、&gt; 和 &amp;，其他实体保持字面内容。",
   "io.lastpassCsvConfirmImport": "导入",
   "io.bitwardenSettingsTitle": "Bitwarden 网址匹配",
   "io.bitwardenSettingsHint":

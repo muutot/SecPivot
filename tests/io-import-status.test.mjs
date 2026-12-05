@@ -426,7 +426,6 @@ test("actual page status setter and effect reject stale epoch/view/operation and
   }
 });
 
-
 test("interactive text source preparation suspends status then resumes the same owner only when accepted", async () => {
   for (const accepted of [true, false]) {
     const f = fixture();
@@ -438,9 +437,14 @@ test("interactive text source preparation suspends status then resumes the same 
         assert.equal(text, "synthetic-text");
         assert.equal(f.context.importStatus, null);
         assert.equal(current(), true);
-        return await new Promise((resolve) => { release = resolve; });
+        return await new Promise((resolve) => {
+          release = resolve;
+        });
       },
-      parse: () => { parses++; return [row]; },
+      parse: () => {
+        parses++;
+        return [row];
+      },
       emptyMessage: "synthetic empty",
     });
     await until(() => typeof release === "function");
@@ -452,7 +456,10 @@ test("interactive text source preparation suspends status then resumes the same 
     await pending;
     assert.equal(parses, accepted ? 1 : 0);
     assert.equal(mutations().length, accepted ? 1 : 0);
-    assert.deepEqual(phases(f), accepted ? ["reading", "parsing", "groups", "applying"] : ["reading"]);
+    assert.deepEqual(
+      phases(f),
+      accepted ? ["reading", "parsing", "groups", "applying"] : ["reading"],
+    );
     assert.equal(new Set(f.events.map((event) => event.owner.id)).size, 1);
     assert.equal(f.context.importStatus, null);
     assert.deepEqual(f.busy, [true, false]);
@@ -470,15 +477,25 @@ test("a retired source preparation cannot parse, publish or clear a newer activi
       filters: [{ name: "synthetic CSV", extensions: ["csv"] }],
       prepare: (_text, valid) => {
         current = valid;
-        return new Promise((resolve) => { release = resolve; });
+        return new Promise((resolve) => {
+          release = resolve;
+        });
       },
-      parse: () => { parses++; return [row]; },
+      parse: () => {
+        parses++;
+        return [row];
+      },
       emptyMessage: "synthetic empty",
     });
     await until(() => typeof release === "function");
     f.invalidate(change);
     assert.equal(current(), false);
-    const newOwner = { id: Symbol("new-import"), view: f.sessionView.capture(), epoch: vault.getSessionEpoch("owner"), operation: f.operations.begin() };
+    const newOwner = {
+      id: Symbol("new-import"),
+      view: f.sessionView.capture(),
+      epoch: vault.getSessionEpoch("owner"),
+      operation: f.operations.begin(),
+    };
     f.host.setImportStatus(newOwner, "processing");
     release(true);
     await pending;

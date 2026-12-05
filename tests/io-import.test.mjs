@@ -33,7 +33,10 @@ globalThis.__TAURI_INTERNALS__ = {
     calls.push({ command, args });
     if (syntheticGroupImport) {
       if (command === "add_group") {
-        const find = (group, uuid) => group.uuid === uuid ? group : group.children.map((child) => find(child, uuid)).find(Boolean);
+        const find = (group, uuid) =>
+          group.uuid === uuid
+            ? group
+            : group.children.map((child) => find(child, uuid)).find(Boolean);
         const parent = find(syntheticGroupImport.state.root, args.input.parentUuid);
         assert.ok(parent);
         parent.children.push({
@@ -51,8 +54,13 @@ globalThis.__TAURI_INTERNALS__ = {
     return state;
   },
 };
-const { importRowsToEntries, importEntries, importTextFile, csvToImportEntries, chooseLastPassCsvDecoding } =
-  await import("../src/lib/services/io.ts");
+const {
+  importRowsToEntries,
+  importEntries,
+  importTextFile,
+  csvToImportEntries,
+  chooseLastPassCsvDecoding,
+} = await import("../src/lib/services/io.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
@@ -533,10 +541,13 @@ test("LastPass fav aliases survive the real CSV mapper and native batch wire", a
 
 test("LastPass secure notes retain protected blocks through the complete CSV-to-bulk wire", async () => {
   calls.length = 0;
-  const fixture = JSON.parse(readFileSync(new URL("./fixtures/lastpass-secure-note-wire.json", import.meta.url), "utf8"));
+  const fixture = JSON.parse(
+    readFileSync(new URL("./fixtures/lastpass-secure-note-wire.json", import.meta.url), "utf8"),
+  );
   const sessionView = new SessionViewGuard();
   sessionView.activate("lastpass-note-owner");
-  const source = "NoteType:Server\r\nUsername:synthetic-account\r\nPassword:synthetic-note-password\r\nNotes:tail\r\nURL:literal";
+  const source =
+    "NoteType:Server\r\nUsername:synthetic-account\r\nPassword:synthetic-note-password\r\nNotes:tail\r\nURL:literal";
   await importEntries(
     {
       sessionView,
@@ -575,16 +586,26 @@ test("LastPass group segments use the real group and batch wires without same-te
   calls.length = 0;
   const sessionView = new SessionViewGuard();
   sessionView.activate("lastpass-group-owner");
-  const entries = csvToImportEntries("url,username,password,extra,name,grouping,fav\nhttps://one.example,,,,Source one,Parent/Child,1\nhttps://two.example,,,,Source two,Parent/Child,0\n,,,,Source root,,\n");
+  const entries = csvToImportEntries(
+    "url,username,password,extra,name,grouping,fav\nhttps://one.example,,,,Source one,Parent/Child,1\nhttps://two.example,,,,Source two,Parent/Child,0\n,,,,Source root,,\n",
+  );
   entries.push(...csvToImportEntries("Group,Title\nParent/Child,Generic\n"));
   syntheticGroupImport = {
     state: {
       ...structuredClone(state),
       root: {
         ...structuredClone(state.root),
-        children: [{ uuid: "chosen", parentUuid: "root", name: "Chosen", children: [
-          { uuid: "parent", parentUuid: "chosen", name: "Parent", children: [], entries: [] },
-        ], entries: [] }],
+        children: [
+          {
+            uuid: "chosen",
+            parentUuid: "root",
+            name: "Chosen",
+            children: [
+              { uuid: "parent", parentUuid: "chosen", name: "Parent", children: [], entries: [] },
+            ],
+            entries: [],
+          },
+        ],
       },
     },
     next: 1,
@@ -595,24 +616,42 @@ test("LastPass group segments use the real group and batch wires without same-te
     },
   };
   try {
-    await importEntries({
-      sessionView,
-      operations: new LatestOperationGuard(),
-      setBusy: () => {},
-      currentState: () => syntheticGroupImport.state,
-      notify: () => {},
-    }, entries, sessionView.capture(), "chosen");
+    await importEntries(
+      {
+        sessionView,
+        operations: new LatestOperationGuard(),
+        setBusy: () => {},
+        currentState: () => syntheticGroupImport.state,
+        notify: () => {},
+      },
+      entries,
+      sessionView.capture(),
+      "chosen",
+    );
     const creates = calls.filter((call) => call.command === "add_group");
-    assert.deepEqual(creates.map((call) => [call.args.sessionId, call.args.input.parentUuid, call.args.input.name]), [
-      ["lastpass-group-owner", "chosen", "Parent/Child"],
-      ["lastpass-group-owner", "parent", "Child"],
-    ]);
+    assert.deepEqual(
+      creates.map((call) => [
+        call.args.sessionId,
+        call.args.input.parentUuid,
+        call.args.input.name,
+      ]),
+      [
+        ["lastpass-group-owner", "chosen", "Parent/Child"],
+        ["lastpass-group-owner", "parent", "Child"],
+      ],
+    );
     const batches = calls.filter((call) => call.command === "import_entries");
     assert.equal(batches.length, 1);
     assert.equal(batches[0].args.sessionId, "lastpass-group-owner");
-    assert.deepEqual(batches[0].args.inputs.map((input) => input.groupUuid), ["created-1", "created-1", "chosen", "created-2"]);
+    assert.deepEqual(
+      batches[0].args.inputs.map((input) => input.groupUuid),
+      ["created-1", "created-1", "chosen", "created-2"],
+    );
     assert.ok(batches[0].args.inputs.every((input) => !("groupParts" in input)));
-    assert.deepEqual(batches[0].args.inputs.map((input) => input.title), ["Source one", "Source two", "Source root", "Generic"]);
+    assert.deepEqual(
+      batches[0].args.inputs.map((input) => input.title),
+      ["Source one", "Source two", "Source root", "Generic"],
+    );
   } finally {
     syntheticGroupImport = null;
   }
@@ -629,14 +668,24 @@ test("LastPass group imports refuse a late group completion before the entry bat
     afterCreate: () => sessionView.activate("different-owner"),
   };
   try {
-    await importEntries({
-      sessionView,
-      operations: new LatestOperationGuard(),
-      setBusy: () => {},
-      currentState: () => syntheticGroupImport.state,
-      notify: (message) => notices.push(message),
-    }, csvToImportEntries("url,username,password,extra,name,grouping\nhttps://synthetic.example,,,,Synthetic,Parent\\Child\n"), sessionView.capture(), null);
-    assert.deepEqual(calls.map((call) => call.command), ["add_group"]);
+    await importEntries(
+      {
+        sessionView,
+        operations: new LatestOperationGuard(),
+        setBusy: () => {},
+        currentState: () => syntheticGroupImport.state,
+        notify: (message) => notices.push(message),
+      },
+      csvToImportEntries(
+        "url,username,password,extra,name,grouping\nhttps://synthetic.example,,,,Synthetic,Parent\\Child\n",
+      ),
+      sessionView.capture(),
+      null,
+    );
+    assert.deepEqual(
+      calls.map((call) => call.command),
+      ["add_group"],
+    );
     assert.equal(calls[0].args.sessionId, "lastpass-stale-group-owner");
     assert.equal(calls[0].args.input.name, "Parent");
     assert.equal(notices.length, 0);
@@ -647,25 +696,33 @@ test("LastPass group imports refuse a late group completion before the entry bat
 
 test("LastPass unselected columns survive the real CSV and native bulk wire", async () => {
   calls.length = 0;
-  const fixture = JSON.parse(readFileSync(new URL("./fixtures/lastpass-source-columns-wire.json", import.meta.url), "utf8"));
+  const fixture = JSON.parse(
+    readFileSync(new URL("./fixtures/lastpass-source-columns-wire.json", import.meta.url), "utf8"),
+  );
   const sessionView = new SessionViewGuard();
   sessionView.activate("lastpass-source-owner");
-  await importEntries({
-    sessionView,
-    operations: new LatestOperationGuard(),
-    setBusy: () => {},
-    currentState: () => state,
-    notify: () => {},
-  }, csvToImportEntries(fixture.csv), sessionView.capture(), null);
+  await importEntries(
+    {
+      sessionView,
+      operations: new LatestOperationGuard(),
+      setBusy: () => {},
+      currentState: () => state,
+      notify: () => {},
+    },
+    csvToImportEntries(fixture.csv),
+    sessionView.capture(),
+    null,
+  );
   assert.equal(calls.length, 1);
   assert.equal(calls[0].command, "import_entries");
   assert.equal(calls[0].args.sessionId, "lastpass-source-owner");
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args.inputs)), fixture.inputs);
 });
 
-
 test("actual CSV handler applies the explicit LastPass choice through the shared complete native wire", async () => {
-  const wire = JSON.parse(readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"));
+  const wire = JSON.parse(
+    readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"),
+  );
   const f = importPageFixture(async () => wire.csv);
   const requests = [];
   f.context.ioHost.requestLastPassCsvSettings = async (view, current) => {
@@ -687,7 +744,9 @@ test("actual CSV handler applies the explicit LastPass choice through the shared
 });
 
 test("actual CSV handler keeps literal values on preserve and submits nothing on cancel or invalid choices", async () => {
-  const wire = JSON.parse(readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"));
+  const wire = JSON.parse(
+    readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"),
+  );
   for (const chosen of [false, null, "true"]) {
     const f = importPageFixture(async () => wire.csv);
     f.context.ioHost.requestLastPassCsvSettings = async () => chosen;
@@ -708,7 +767,9 @@ test("actual CSV handler keeps literal values on preserve and submits nothing on
 });
 
 test("actual CSV handler refuses a late source choice after view ABA, operation supersession or native lifetime replacement", async () => {
-  const wire = JSON.parse(readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"));
+  const wire = JSON.parse(
+    readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"),
+  );
   const originalEpoch = vault.getSessionEpoch;
   for (const change of ["switch", "operation", "epoch"]) {
     let epoch = Symbol("synthetic-choice-source");
@@ -718,7 +779,9 @@ test("actual CSV handler refuses a late source choice after view ABA, operation 
     let current;
     f.context.ioHost.requestLastPassCsvSettings = (_view, valid) => {
       current = valid;
-      return new Promise((resolve) => { release = resolve; });
+      return new Promise((resolve) => {
+        release = resolve;
+      });
     };
     try {
       const pending = f.run();

@@ -109,13 +109,18 @@ test("explicit paths snapshot their segments before async creates and empty arra
   });
   assert.deepEqual(names, ["First", "Second / Literal"]);
   assert.equal(result, "base:First:Second / Literal");
-  assert.equal(await resolveImportGroupPath({
-    path: "ignored / nonempty",
-    parts: [],
-    sessionId: "origin",
-    lang: "en",
-    resolver,
-    createGroup: () => { throw new Error("must not create"); },
-    findCreatedUuid: () => null,
-  }), "base");
+  assert.equal(
+    await resolveImportGroupPath({
+      path: "ignored / nonempty",
+      parts: [],
+      sessionId: "origin",
+      lang: "en",
+      resolver,
+      createGroup: () => {
+        throw new Error("must not create");
+      },
+      findCreatedUuid: () => null,
+    }),
+    "base",
+  );
 });
