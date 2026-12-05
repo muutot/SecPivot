@@ -643,3 +643,21 @@ test("LastPass group imports refuse a late group completion before the entry bat
     syntheticGroupImport = null;
   }
 });
+
+test("LastPass unselected columns survive the real CSV and native bulk wire", async () => {
+  calls.length = 0;
+  const fixture = JSON.parse(readFileSync(new URL("./fixtures/lastpass-source-columns-wire.json", import.meta.url), "utf8"));
+  const sessionView = new SessionViewGuard();
+  sessionView.activate("lastpass-source-owner");
+  await importEntries({
+    sessionView,
+    operations: new LatestOperationGuard(),
+    setBusy: () => {},
+    currentState: () => state,
+    notify: () => {},
+  }, csvToImportEntries(fixture.csv), sessionView.capture(), null);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].command, "import_entries");
+  assert.equal(calls[0].args.sessionId, "lastpass-source-owner");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args.inputs)), fixture.inputs);
+});

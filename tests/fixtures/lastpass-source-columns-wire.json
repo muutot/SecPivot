@@ -1,0 +1,37 @@
+{
+  "csv": "url,username,password,extra,name,grouping,fav,Extra Secret,Extra Secret,\r\nhttps://synthetic.example,user,synthetic-primary-password,note,Source columns,,1,synthetic-first-secret,,synthetic-unlabeled-secret\r\n",
+  "inputs": [
+    {
+      "favorite": true,
+      "groupUuid": "root",
+      "title": "Source columns",
+      "username": "user",
+      "password": "synthetic-primary-password",
+      "url": "https://synthetic.example",
+      "notes": "note",
+      "customFields": [
+        {
+          "name": "LastPass Source Row",
+          "value": "{\"columns\":[\"url\",\"username\",\"password\",\"extra\",\"name\",\"grouping\",\"fav\",\"Extra Secret\",\"Extra Secret\",\"\"],\"cells\":[\"https://synthetic.example\",\"user\",\"synthetic-primary-password\",\"note\",\"Source columns\",\"\",\"1\",\"synthetic-first-secret\",\"\",\"synthetic-unlabeled-secret\"]}",
+          "protected": true
+        },
+        {
+          "name": "LastPass Extra Secret",
+          "value": "synthetic-first-secret",
+          "protected": true
+        },
+        {
+          "name": "LastPass Extra Secret (2)",
+          "value": "",
+          "protected": true
+        },
+        {
+          "name": "LastPass Column 10",
+          "value": "synthetic-unlabeled-secret",
+          "protected": true
+        }
+      ],
+      "attachments": []
+    }
+  ]
+}

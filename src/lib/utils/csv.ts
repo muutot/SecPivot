@@ -121,7 +121,7 @@ export interface ImportCsvRow {
   notes: string;
   totp: string;
   favorite?: boolean;
-  /** LastPass secure-note values stay protected in native snapshots. */
+  /** LastPass source values stay protected in native snapshots. */
   customFields?: { name: string; value: string; protected: boolean }[];
 }
 
@@ -143,6 +143,7 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
   let start = 0;
   let cols: number[] | null = null;
   let lastPass = false;
+  let sourceUnits = 0;
   if (raw.length > 0) {
     const normalized = raw[0].map((c) => c.trim().toLowerCase());
     lastPass = ["url", "username", "password", "extra", "name", "grouping"].every(
@@ -202,10 +203,11 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
       else if (flag === "false" || flag === "0") row.favorite = false;
       else if (flag !== "") throw new CsvFavoriteError();
     }
-    if (lastPass) row.groupParts = row.group.split("\\").map((part) => part.trim()).filter(Boolean);
-    if (lastPass && row.url.toLowerCase() === "http://sn") {
+    if (lastPass) {
+      row.groupParts = row.group.split("\\").map((part) => part.trim()).filter(Boolean);
       try {
-        mapLastPassSecureNote(row);
+        if (row.url.toLowerCase() === "http://sn") mapLastPassSecureNote(row);
+        sourceUnits += mapLastPassSourceColumns(row, raw[0], cells, cols ?? [], 8_388_608 - sourceUnits);
       } catch {
         // Never include a note, field name or source value in import errors.
         throw new CsvParseError();
@@ -216,6 +218,54 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
     rows.push(row);
   }
   return rows;
+}
+
+/** Preserve columns the fixed mapper cannot represent, including duplicates.
+ * The protected row archive retains original header/cell positions and lengths. */
+function mapLastPassSourceColumns(
+  row: ImportCsvRow,
+  header: string[],
+  cells: string[],
+  selectedColumns: readonly number[],
+  remainingUnits: number,
+): number {
+  if (header.length > 4096 || cells.length > 4096)
+    throw new Error("LastPass source column limit exceeded");
+  const selected = new Set(selectedColumns);
+  const extra: number[] = [];
+  for (let index = 0; index < Math.max(header.length, cells.length); index++) {
+    if (!selected.has(index)) extra.push(index);
+  }
+  if (!extra.length) return 0;
+  const fields = [...(row.customFields ?? [])];
+  if (fields.length + extra.length + 1 > 4096)
+    throw new Error("LastPass source column limit exceeded");
+  const rawUnits = [...header, ...cells].reduce((sum, value) => sum + value.length, 0);
+  if (rawUnits > 1_048_576 || rawUnits > remainingUnits)
+    throw new Error("LastPass source row limit exceeded");
+  const names = new Set(fields.map((field) => field.name));
+  const next = new Map<string, number>();
+  let units = 0;
+  const add = (label: string, value: string) => {
+    const base = `LastPass ${label}`;
+    let name = base;
+    let index = next.get(base) ?? 2;
+    while (names.has(name)) name = `${base} (${index++})`;
+    next.set(base, index);
+    names.add(name);
+    units += name.length + value.length;
+    if (units > remainingUnits) throw new Error("LastPass source archive limit exceeded");
+    fields.push({ name, value, protected: true });
+  };
+  add("Source Row", JSON.stringify({ columns: header, cells }));
+  for (const index of extra) {
+    const label = (header[index] ?? "").trim();
+    // Oversized or unnamed labels remain exact in the archive and get a
+    // compact positional display name instead of a huge field name.
+    add(label && label.length <= 256 ? label : `Column ${index + 1}`, cells[index] ?? "");
+  }
+  row.customFields = fields;
+  return units;
 }
 
 // Official ImportUtil.MapName exact password aliases; no fuzzy inference.

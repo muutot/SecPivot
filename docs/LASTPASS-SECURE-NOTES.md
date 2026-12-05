@@ -65,5 +65,7 @@ this with later features in one frozen composition.
 
 Backslash group-path development follows in `LASTPASS-GROUP-PATHS.md` and
 remains outside the same frozen v2 scope. Exact source group whitespace, old
-Chrome XML entity behavior, source unknown columns, full official field mapping
-and real export/client/provider behavior remain open. No broad TODO is checked, and no setting or visual surface changes.
+Chrome XML entity behavior, full official field mapping and real export/client/provider
+behavior remain open. Unselected source columns are preserved by later development
+in `LASTPASS-SOURCE-COLUMNS.md`, also outside the frozen v2 scope. No broad TODO
+is checked, and no setting or visual surface changes.

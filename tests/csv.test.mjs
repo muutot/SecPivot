@@ -332,3 +332,66 @@ describe("LastPass backslash group paths", () => {
     assert.deepEqual(row.groupParts, ["Parent", "Child"]);
   });
 });
+
+describe("LastPass unselected source columns", () => {
+  const header = ["url", "username", "password", "extra", "name", "grouping"];
+
+  it("retains duplicate known columns and the ignored favorite alias without replacing canonical values", () => {
+    const columns = [...header, "password", "fav", "Favorite", "constructor"];
+    const cells = ["https://synthetic.example", "user", "primary", "note", "Synthetic", "", "secondary", "0", "true", "unknown"];
+    const row = parseCsvRows([columns, cells])[0];
+    assert.equal(row.password, "primary");
+    assert.equal(row.favorite, true);
+    assert.deepEqual(row.customFields, [
+      { name: "LastPass Source Row", value: JSON.stringify({ columns, cells }), protected: true },
+      { name: "LastPass password", value: "secondary", protected: true },
+      { name: "LastPass fav", value: "0", protected: true },
+      { name: "LastPass constructor", value: "unknown", protected: true },
+    ]);
+  });
+
+  it("keeps missing cells distinct from empty cells and allocates compact collision-safe names", () => {
+    const long = "L".repeat(257);
+    const source = "NoteType:Custom\nSource Row:inner\nNotes:private";
+    const columns = [...header, "Source Row", "", long, "Missing"];
+    const cells = ["http://sn", "", "", source, "Synthetic", "", "outer", "", "long-label-value"];
+    const row = parseCsvRows([columns, cells])[0];
+    assert.equal(row.notes, "");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Source Row").value, "inner");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Source Row (2)").value, JSON.stringify({ columns, cells }));
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Source Row (3)").value, "outer");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Column 8").value, "");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Column 9").value, "long-label-value");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Missing").value, "");
+    assert.ok(row.customFields.every((field) => field.protected));
+    const trailing = parseCsvRows([header, ["", "", "", "", "Only extra", "", "unlabeled"]])[0];
+    assert.equal(trailing.customFields.at(-1).name, "LastPass Column 7");
+    assert.equal(trailing.customFields.at(-1).value, "unlabeled");
+  });
+
+  it("keeps the existing unique-column and ordinary CSV output contracts", () => {
+    assert.equal(parseCsvRows([header, ["", "", "", "note", "Known", ""]])[0].customFields, undefined);
+    assert.equal(parseCsvRows([["Title", "Unknown"], ["Generic", "literal"]])[0].customFields, undefined);
+    assert.equal(parseCsvRows([["name", "extra", "Unknown"], ["Partial", "note", "literal"]])[0].customFields, undefined);
+    const unknownOnly = parseCsvRows([[...header, "Hidden"], ["", "", "", "", "", "", "synthetic-only-secret"]]);
+    assert.equal(unknownOnly.length, 1);
+    assert.equal(unknownOnly[0].customFields.at(-1).value, "synthetic-only-secret");
+  });
+
+  it("bounds column counts, row size and aggregate archive expansion with content-free whole-import errors", () => {
+    const columns = [...header, ...Array.from({ length: 4090 }, (_, index) => `F${index}`)];
+    assert.equal(parseCsvRows([columns, columns.map((_, index) => index === 4 ? "Boundary" : "")])[0].customFields.length, 4091);
+    const marker = "synthetic-sensitive-source-column";
+    const largeCells = ["", "", "", "", "Synthetic", "", "x".repeat(600_000)];
+    assert.equal(parseCsvRows([[...header, "Hidden"], ...Array.from({ length: 6 }, () => [...largeCells])]).length, 6);
+    for (const raw of [
+      [[...columns, marker], Array(4097).fill("")],
+      [[...header, marker], ["", "", "", "", "Synthetic", "", "x".repeat(1_048_576)]],
+      [[...header, marker], ...Array.from({ length: 7 }, () => [...largeCells])],
+    ]) {
+      // Give the oversized row content so the normal blank-record gate cannot skip it.
+      raw[1][4] = "Synthetic";
+      assert.throws(() => parseCsvRows(raw), (error) => error.name === "CsvParseError" && !error.message.includes(marker));
+    }
+  });
+});
