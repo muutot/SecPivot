@@ -57,8 +57,11 @@ fn preflight(text: &str) -> Result<(), String> {
         if line.is_empty() {
             continue;
         }
-        if line.strip_prefix("***").and_then(|s| s.strip_suffix("***"))
-            .is_some_and(|id| Uuid::parse_str(id).is_ok()) {
+        if line
+            .strip_prefix("***")
+            .and_then(|s| s.strip_suffix("***"))
+            .is_some_and(|id| Uuid::parse_str(id).is_ok())
+        {
             continue;
         }
         records += 1;
@@ -104,11 +107,28 @@ fn validate_rows(rows: &[ImportRow]) -> Result<(), String> {
         if !row.group.is_empty() || row.custom_fields.len() > 4096 {
             return Err(LIMIT.into());
         }
-        fields = fields.checked_add(row.custom_fields.len()).filter(|n| *n <= 65_536).ok_or(LIMIT)?;
-        for value in [row.title.as_str(), row.username.as_str(), row.password.as_str(), row.url.as_str(), row.notes.as_str(), row.totp.as_deref().unwrap_or("")]
-            .into_iter()
-            .chain(row.custom_fields.iter().flat_map(|field| [field.name.as_str(), field.value.as_str()])) {
-            bytes = bytes.checked_add(value.len()).filter(|n| *n <= 64 * 1024 * 1024).ok_or(LIMIT)?;
+        fields = fields
+            .checked_add(row.custom_fields.len())
+            .filter(|n| *n <= 65_536)
+            .ok_or(LIMIT)?;
+        for value in [
+            row.title.as_str(),
+            row.username.as_str(),
+            row.password.as_str(),
+            row.url.as_str(),
+            row.notes.as_str(),
+            row.totp.as_deref().unwrap_or(""),
+        ]
+        .into_iter()
+        .chain(
+            row.custom_fields
+                .iter()
+                .flat_map(|field| [field.name.as_str(), field.value.as_str()]),
+        ) {
+            bytes = bytes
+                .checked_add(value.len())
+                .filter(|n| *n <= 64 * 1024 * 1024)
+                .ok_or(LIMIT)?;
         }
     }
     Ok(())
@@ -123,34 +143,40 @@ pub fn prepare_1pif_import(bytes: &[u8]) -> Result<OnePifImport, String> {
     let rows = parse_1pif(text)?;
     validate_rows(&rows)?;
     let counts = OnePifCounts { items: rows.len() };
-    let inputs = rows.into_iter().map(|mut row| {
-        let custom_fields = std::mem::take(&mut row.custom_fields).into_iter().map(|mut field| CustomField {
-            name: std::mem::take(&mut field.name),
-            value: std::mem::take(&mut field.value),
-            protected: field.protected,
-        }).collect();
-        ImportEntryInput {
-            input: EntryInput {
-                group_uuid: String::new(),
-                title: std::mem::take(&mut row.title),
-                username: std::mem::take(&mut row.username),
-                password: std::mem::take(&mut row.password),
-                url: std::mem::take(&mut row.url),
-                notes: std::mem::take(&mut row.notes),
-                totp: row.totp.take().filter(|value| !value.is_empty()),
-                expires: None,
-                icon: None,
-                custom_icon: None,
-                custom_icon_fallback: None,
-                color: None,
-                tags: None,
-                custom_fields,
-                attachments: Vec::new(),
-            },
-            quality_check: row.quality_check,
-            favorite: row.favorite,
-        }
-    }).collect();
+    let inputs = rows
+        .into_iter()
+        .map(|mut row| {
+            let custom_fields = std::mem::take(&mut row.custom_fields)
+                .into_iter()
+                .map(|mut field| CustomField {
+                    name: std::mem::take(&mut field.name),
+                    value: std::mem::take(&mut field.value),
+                    protected: field.protected,
+                })
+                .collect();
+            ImportEntryInput {
+                input: EntryInput {
+                    group_uuid: String::new(),
+                    title: std::mem::take(&mut row.title),
+                    username: std::mem::take(&mut row.username),
+                    password: std::mem::take(&mut row.password),
+                    url: std::mem::take(&mut row.url),
+                    notes: std::mem::take(&mut row.notes),
+                    totp: row.totp.take().filter(|value| !value.is_empty()),
+                    expires: None,
+                    icon: None,
+                    custom_icon: None,
+                    custom_icon_fallback: None,
+                    color: None,
+                    tags: None,
+                    custom_fields,
+                    attachments: Vec::new(),
+                },
+                quality_check: row.quality_check,
+                favorite: row.favorite,
+            }
+        })
+        .collect();
     Ok(OnePifImport { inputs, counts })
 }
 

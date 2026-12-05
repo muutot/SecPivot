@@ -1,9 +1,7 @@
 //! Native 1PIF selection carries a path/display name, never plaintext through IPC.
 use super::import_progress::{ImportProgress, NativeImportPhase};
 use super::with_vault_session;
-use crate::vault::{
-    self, OnePifCounts, OnePifImport, VaultSession, VaultSessions, VaultState,
-};
+use crate::vault::{self, OnePifCounts, OnePifImport, VaultSession, VaultSessions, VaultState};
 use serde::Serialize;
 use std::{
     path::Path,

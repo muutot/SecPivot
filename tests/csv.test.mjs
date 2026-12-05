@@ -170,14 +170,18 @@ describe("CSV favorite migration", () => {
   });
 });
 
-
 describe("LastPass favorite alias", () => {
   it("preserves the documented fav column with quoted notes, raw credentials and missing flags", () => {
-    const rows = parseCsvRows(parseCsv(
-      'url,username,password,extra,name,grouping,fav\r\nhttps://one.example,user, secret ,"first, note\r\nnext",One,Work,1\r\nhttps://two.example,user,p,n,Two,Work,0\r\n,,p,n,Three,,\r\n',
-    ));
+    const rows = parseCsvRows(
+      parseCsv(
+        'url,username,password,extra,name,grouping,fav\r\nhttps://one.example,user, secret ,"first, note\r\nnext",One,Work,1\r\nhttps://two.example,user,p,n,Two,Work,0\r\n,,p,n,Three,,\r\n',
+      ),
+    );
     assert.equal(rows.length, 3);
-    assert.deepEqual(rows.map((row) => row.favorite), [true, false, undefined]);
+    assert.deepEqual(
+      rows.map((row) => row.favorite),
+      [true, false, undefined],
+    );
     assert.equal(rows[0].password, " secret ");
     assert.equal(rows[0].notes, "first, note\r\nnext");
     assert.equal(rows[0].title, "One");
@@ -186,13 +190,23 @@ describe("LastPass favorite alias", () => {
 
   it("keeps canonical favorite priority and refuses invalid explicit fav before returning any rows", () => {
     assert.deepEqual(
-      parseCsvRows(parseCsv("name,FAV,favorite,extra\nOne,0,true,n\nTwo,1,false,n\n")).map((row) => row.favorite),
+      parseCsvRows(parseCsv("name,FAV,favorite,extra\nOne,0,true,n\nTwo,1,false,n\n")).map(
+        (row) => row.favorite,
+      ),
       [true, false],
     );
     const marker = "synthetic-lastpass-flag";
     assert.throws(
-      () => parseCsvRows(parseCsv(`url,username,password,extra,name,grouping,fav\n,u,p,n,Valid,g,1\n,u,p,n,Invalid,g,${marker}\n`)),
-      (error) => error instanceof Error && error.name === "CsvFavoriteError" && !error.message.includes(marker),
+      () =>
+        parseCsvRows(
+          parseCsv(
+            `url,username,password,extra,name,grouping,fav\n,u,p,n,Valid,g,1\n,u,p,n,Invalid,g,${marker}\n`,
+          ),
+        ),
+      (error) =>
+        error instanceof Error &&
+        error.name === "CsvFavoriteError" &&
+        !error.message.includes(marker),
     );
   });
 });

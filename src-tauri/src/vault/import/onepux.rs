@@ -409,9 +409,16 @@ pub fn prepare_1pux_import(bytes: &[u8]) -> Result<OnePuxImport, String> {
                     return Err(INVALID.into());
                 }
                 reserve(&mut counts.items, 1, 8192)?;
-                let source_path = format!("accounts[{account_index}].vaults[{vault_index}].items[{item_index}]");
-                let (item, archived) =
-                    prepare_item(source, &source_path, &archive, &mut used, &mut budget, &mut counts)?;
+                let source_path =
+                    format!("accounts[{account_index}].vaults[{vault_index}].items[{item_index}]");
+                let (item, archived) = prepare_item(
+                    source,
+                    &source_path,
+                    &archive,
+                    &mut used,
+                    &mut budget,
+                    &mut counts,
+                )?;
                 if archived {
                     if archived_group.is_none() {
                         archived_group = Some(budget.group("归档")?);

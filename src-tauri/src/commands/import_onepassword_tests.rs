@@ -42,7 +42,11 @@ fn native_1pif_completion_can_update_parked_origin_but_never_reopened_or_closed_
     let active = Mutex::new(VaultSession::default());
     let path = dir.path().join("a.kdbx");
     let a = open(&vaults, &active, &path);
-    let lifetime = active.lock().unwrap().native_import_lifetime("root").unwrap();
+    let lifetime = active
+        .lock()
+        .unwrap()
+        .native_import_lifetime("root")
+        .unwrap();
     let b = open(&vaults, &active, &dir.path().join("b.kdbx"));
     let before = active.lock().unwrap().require_db().unwrap().clone();
     complete(

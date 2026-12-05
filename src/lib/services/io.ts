@@ -289,7 +289,18 @@ export async function pickCustomIconFiles(): Promise<CustomIconFile[] | null> {
     filters: [
       {
         name: t(lang(), "customIcons.imageFiles"),
-        extensions: ["png", "jpg", "jpeg", "gif", "bmp", "ico", "tif", "tiff", "webp", ...(metafiles ? ["emf", "wmf"] : [])],
+        extensions: [
+          "png",
+          "jpg",
+          "jpeg",
+          "gif",
+          "bmp",
+          "ico",
+          "tif",
+          "tiff",
+          "webp",
+          ...(metafiles ? ["emf", "wmf"] : []),
+        ],
       },
       { name: t(lang(), "customIcons.allFiles"), extensions: ["*"] },
     ],
@@ -566,7 +577,11 @@ export async function importOnePif(
       ),
     );
     if (!activity.current()) return;
-    host.notify(counts.items === 0 ? t(lang(), "page.no1pEntries") : t(lang(), "io.imported", { n: counts.items }));
+    host.notify(
+      counts.items === 0
+        ? t(lang(), "page.no1pEntries")
+        : t(lang(), "io.imported", { n: counts.items }),
+    );
   } catch {
     if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
   } finally {

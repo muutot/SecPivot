@@ -43,9 +43,20 @@ impl SourceWebsite {
     fn record(value: Value, key: &str, source: String) -> Result<Self, ()> {
         let metadata = SecretJson(value);
         let record = metadata.0.as_object().ok_or(())?;
-        let url = Zeroizing::new(record.get(key).and_then(Value::as_str).ok_or(())?.to_owned());
+        let url = Zeroizing::new(
+            record
+                .get(key)
+                .and_then(Value::as_str)
+                .ok_or(())?
+                .to_owned(),
+        );
         let label = Zeroizing::new(optional_string(record, "label")?.to_owned());
-        Ok(Self { url, label, source, metadata })
+        Ok(Self {
+            url,
+            label,
+            source,
+            metadata,
+        })
     }
 
     fn primary(value: &str, source: &str) -> Self {
@@ -103,33 +114,47 @@ pub fn parse_1pif(text: &str) -> Result<Vec<ImportRow>, String> {
 
 fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
     let mut names = FieldNames::new("1Password");
-    let (title, mut contents, primary, mut urls, contents_source) = if let Some(overview) = record.overview {
-        let records = overview.urls.unwrap_or_default();
-        if records.len() + usize::from(overview.url.is_some()) > MAX_WEBSITES {
-            return Err(());
-        }
-        let mut urls: Vec<SourceWebsite> = records
-            .into_iter()
-            .enumerate()
-            .map(|(index, value)| SourceWebsite::record(value, "u", format!("overview.URLs[{index}]")))
-            .collect::<Result<_, _>>()?;
-        if let Some(value) = &overview.url {
-            urls.push(SourceWebsite::primary(value, "overview.url"));
-        }
-        (overview.title, record.details.ok_or(())?, overview.url, urls, "details.URLs")
-    } else {
-        if record.type_name.as_deref().is_none_or(str::is_empty) {
-            return Err(());
-        }
-        let urls = record.location.as_ref().map(|value| SourceWebsite::primary(value, "location")).into_iter().collect();
-        (
-            record.title.ok_or(())?,
-            record.secure_contents.ok_or(())?,
-            record.location,
-            urls,
-            "secureContents.URLs",
-        )
-    };
+    let (title, mut contents, primary, mut urls, contents_source) =
+        if let Some(overview) = record.overview {
+            let records = overview.urls.unwrap_or_default();
+            if records.len() + usize::from(overview.url.is_some()) > MAX_WEBSITES {
+                return Err(());
+            }
+            let mut urls: Vec<SourceWebsite> = records
+                .into_iter()
+                .enumerate()
+                .map(|(index, value)| {
+                    SourceWebsite::record(value, "u", format!("overview.URLs[{index}]"))
+                })
+                .collect::<Result<_, _>>()?;
+            if let Some(value) = &overview.url {
+                urls.push(SourceWebsite::primary(value, "overview.url"));
+            }
+            (
+                overview.title,
+                record.details.ok_or(())?,
+                overview.url,
+                urls,
+                "details.URLs",
+            )
+        } else {
+            if record.type_name.as_deref().is_none_or(str::is_empty) {
+                return Err(());
+            }
+            let urls = record
+                .location
+                .as_ref()
+                .map(|value| SourceWebsite::primary(value, "location"))
+                .into_iter()
+                .collect();
+            (
+                record.title.ok_or(())?,
+                record.secure_contents.ok_or(())?,
+                record.location,
+                urls,
+                "secureContents.URLs",
+            )
+        };
     if ["attachments", "documentAttributes"].iter().any(|key| {
         contents
             .get(*key)
@@ -155,19 +180,32 @@ fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
         (contents_source, take_array(&mut contents, "URLs")?),
         ("URLs", take_array(&mut extra, "URLs")?),
     ] {
-        if urls.len().checked_add(values.len()).is_none_or(|count| count > MAX_WEBSITES) {
+        if urls
+            .len()
+            .checked_add(values.len())
+            .is_none_or(|count| count > MAX_WEBSITES)
+        {
             return Err(());
         }
         for (index, value) in values.into_iter().enumerate() {
-            urls.push(SourceWebsite::record(value, "url", format!("{source}[{index}]"))?);
+            urls.push(SourceWebsite::record(
+                value,
+                "url",
+                format!("{source}[{index}]"),
+            )?);
         }
     }
     if urls.len() > MAX_WEBSITES {
         return Err(());
     }
-    row.url = primary.filter(|value| !value.is_empty()).unwrap_or_else(|| {
-        urls.iter().find(|value| !value.url.is_empty()).map(|value| value.url.to_string()).unwrap_or_default()
-    });
+    row.url = primary
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| {
+            urls.iter()
+                .find(|value| !value.url.is_empty())
+                .map(|value| value.url.to_string())
+                .unwrap_or_default()
+        });
     for field in take_array(&mut contents, "fields")? {
         add_field(&mut row, &mut names, &field, false, "")?;
     }
@@ -200,7 +238,13 @@ fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
             ("Source", website.source.as_str()),
             ("Metadata", metadata.as_str()),
         ] {
-            add_custom(&mut row, &mut names, &format!("Website {} {suffix}", index + 1), value.to_owned(), true);
+            add_custom(
+                &mut row,
+                &mut names,
+                &format!("Website {} {suffix}", index + 1),
+                value.to_owned(),
+                true,
+            );
         }
     }
     // Keep the complete validated record, including unknown top-level and
@@ -208,7 +252,13 @@ fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
     // normalizing numbers, escapes, key order or internal whitespace. This
     // field uses the same collision owner as mapped source fields and is
     // always protected, even when the record contains no mapped password.
-    add_custom(&mut row, &mut names, "Source Item", source_record.to_owned(), true);
+    add_custom(
+        &mut row,
+        &mut names,
+        "Source Item",
+        source_record.to_owned(),
+        true,
+    );
     Ok(row)
 }
 

@@ -385,7 +385,6 @@ test("successful backend lock clears renderer state before slow temp cleanup", a
   assert.deepEqual(observed, [true, 0, true]);
 });
 
-
 test("native 1PIF import respects close and replacement epochs without overwriting newer state", async () => {
   for (const replace of ["close", "reload"]) {
     const origin = await fixture();

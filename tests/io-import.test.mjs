@@ -496,7 +496,6 @@ test("invalid CSV favorites fail before rows with localized content-free feedbac
   }
 });
 
-
 test("LastPass fav aliases survive the real CSV mapper and native batch wire", async () => {
   calls.length = 0;
   const sessionView = new SessionViewGuard();
@@ -518,8 +517,14 @@ test("LastPass fav aliases survive the real CSV mapper and native batch wire", a
   );
   const payload = calls.find((call) => call.command === "import_entries").args;
   assert.equal(payload.sessionId, "lastpass-owner");
-  assert.deepEqual(payload.inputs.map((input) => input.favorite), [true, false, undefined]);
-  assert.deepEqual(payload.inputs.map((input) => input.title), ["One", "Two", "Three"]);
+  assert.deepEqual(
+    payload.inputs.map((input) => input.favorite),
+    [true, false, undefined],
+  );
+  assert.deepEqual(
+    payload.inputs.map((input) => input.title),
+    ["One", "Two", "Three"],
+  );
   assert.equal(payload.inputs[0].password, " secret ");
   assert.equal(payload.inputs[0].url, "https://one.example");
   assert.ok(payload.inputs.every((input) => input.groupUuid === "root"));

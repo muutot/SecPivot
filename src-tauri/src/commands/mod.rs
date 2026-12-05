@@ -44,8 +44,8 @@ pub(crate) mod groups;
 pub(crate) mod history_properties;
 pub(crate) mod import;
 pub(crate) mod import_bitwarden;
-pub(crate) mod import_progress;
 pub(crate) mod import_onepassword;
+pub(crate) mod import_progress;
 pub(crate) mod import_xml;
 pub(crate) mod maintenance;
 #[cfg(desktop)]
@@ -96,8 +96,8 @@ pub(crate) use self::groups::*;
 pub(crate) use self::history_properties::*;
 pub(crate) use self::import::*;
 pub(crate) use self::import_bitwarden::*;
-pub(crate) use self::import_xml::*;
 pub(crate) use self::import_onepassword::*;
+pub(crate) use self::import_xml::*;
 pub(crate) use self::maintenance::*;
 #[cfg(desktop)]
 pub(crate) use self::qrcode::*;

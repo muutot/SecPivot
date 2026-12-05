@@ -98,7 +98,10 @@ mod admission {
                 (object, None)
             } else {
                 let owner = index as usize;
-                (self.slots.get(owner).copied().flatten().ok_or(INVALID)?, Some(owner))
+                (
+                    self.slots.get(owner).copied().flatten().ok_or(INVALID)?,
+                    Some(owner),
+                )
             };
             match object {
                 Object::Pen => self.selected.pen = owner,
@@ -110,7 +113,10 @@ mod admission {
         fn delete(&mut self, index: usize) -> Result<(), &'static str> {
             if self.selected.pen == Some(index)
                 || self.selected.brush == Some(index)
-                || self.saved.iter().any(|state| state.pen == Some(index) || state.brush == Some(index))
+                || self
+                    .saved
+                    .iter()
+                    .any(|state| state.pen == Some(index) || state.brush == Some(index))
             {
                 return Err(INVALID);
             }
@@ -168,19 +174,26 @@ mod admission {
     }
 
     fn exact(bytes: &[u8], size: usize) -> Result<(), &'static str> {
-        if bytes.len() != size { return Err(INVALID); }
+        if bytes.len() != size {
+            return Err(INVALID);
+        }
         Ok(())
     }
 
     fn coordinate(value: i32) -> Result<(), &'static str> {
-        if !(-MAX_COORDINATE..=MAX_COORDINATE).contains(&value) { return Err(INVALID); }
+        if !(-MAX_COORDINATE..=MAX_COORDINATE).contains(&value) {
+            return Err(INVALID);
+        }
         Ok(())
     }
 
     fn dimensions(width: i64, height: i64) -> Result<(), &'static str> {
-        if !(1..=4096).contains(&width) || !(1..=4096).contains(&height)
+        if !(1..=4096).contains(&width)
+            || !(1..=4096).contains(&height)
             || width * height > 4 * 1024 * 1024
-        { return Err(INVALID); }
+        {
+            return Err(INVALID);
+        }
         Ok(())
     }
 
@@ -189,25 +202,34 @@ mod admission {
         if pixels <= 0 || pixels as u64 * primitive_work as u64 > 64 * 1024 * 1024 {
             return Err(INVALID);
         }
-        Ok(Admitted { kind, primitive_work })
+        Ok(Admitted {
+            kind,
+            primitive_work,
+        })
     }
 
     fn pair(bytes: &[u8], offset: usize, extent: bool, viewport: bool) -> Result<(), &'static str> {
         for offset in [offset, offset + 4] {
             let value = i32_at(bytes, offset)?;
             coordinate(value)?;
-            if extent && (value == 0 || (viewport && value.unsigned_abs() > 4096)) { return Err(INVALID); }
+            if extent && (value == 0 || (viewport && value.unsigned_abs() > 4096)) {
+                return Err(INVALID);
+            }
         }
         Ok(())
     }
 
     fn rectangle(bytes: &[u8], offset: usize) -> Result<(), &'static str> {
-        for offset in (offset..offset + 16).step_by(4) { coordinate(i32_at(bytes, offset)?)?; }
+        for offset in (offset..offset + 16).step_by(4) {
+            coordinate(i32_at(bytes, offset)?)?;
+        }
         Ok(())
     }
 
     fn color(value: u32) -> Result<(), &'static str> {
-        if value > 0x00ff_ffff { return Err(INVALID); }
+        if value > 0x00ff_ffff {
+            return Err(INVALID);
+        }
         Ok(())
     }
 
@@ -220,18 +242,29 @@ mod admission {
 
     fn emf(bytes: &[u8]) -> Result<Admitted, &'static str> {
         let header_size = u32_at(bytes, 4)? as usize;
-        if !matches!(header_size, 88 | 108) || bytes.len() < header_size
-            || u32_at(bytes, 0)? != 1 || u32_at(bytes, 40)? != 0x464d_4520
-            || u32_at(bytes, 44)? != 0x0001_0000 || u32_at(bytes, 48)? as usize != bytes.len()
-            || u16_at(bytes, 58)? != 0 || u32_at(bytes, 60)? != 0
-            || u32_at(bytes, 64)? != 0 || u32_at(bytes, 68)? != 0
-        { return Err(INVALID); }
-        if header_size == 108 && (u32_at(bytes, 88)? != 0 || u32_at(bytes, 92)? != 0 || u32_at(bytes, 96)? != 0) {
+        if !matches!(header_size, 88 | 108)
+            || bytes.len() < header_size
+            || u32_at(bytes, 0)? != 1
+            || u32_at(bytes, 40)? != 0x464d_4520
+            || u32_at(bytes, 44)? != 0x0001_0000
+            || u32_at(bytes, 48)? as usize != bytes.len()
+            || u16_at(bytes, 58)? != 0
+            || u32_at(bytes, 60)? != 0
+            || u32_at(bytes, 64)? != 0
+            || u32_at(bytes, 68)? != 0
+        {
+            return Err(INVALID);
+        }
+        if header_size == 108
+            && (u32_at(bytes, 88)? != 0 || u32_at(bytes, 92)? != 0 || u32_at(bytes, 96)? != 0)
+        {
             return Err(INVALID);
         }
         if header_size == 108 {
             for offset in [100, 104] {
-                if !(0..=MAX_COORDINATE).contains(&i32_at(bytes, offset)?) { return Err(INVALID); }
+                if !(0..=MAX_COORDINATE).contains(&i32_at(bytes, offset)?) {
+                    return Err(INVALID);
+                }
             }
         }
         rectangle(bytes, 8)?;
@@ -247,85 +280,152 @@ mod admission {
         dimensions(nominal_width, nominal_height)?;
         let pixels = (width * height).max(nominal_width * nominal_height);
         for offset in [72, 76, 80, 84] {
-            if !(1..=MAX_COORDINATE).contains(&i32_at(bytes, offset)?) { return Err(INVALID); }
+            if !(1..=MAX_COORDINATE).contains(&i32_at(bytes, offset)?) {
+                return Err(INVALID);
+            }
         }
         let handles = u16_at(bytes, 56)? as usize;
-        if handles == 0 { return Err(INVALID); }
+        if handles == 0 {
+            return Err(INVALID);
+        }
         let mut objects = Objects::new(handles)?;
         let declared_records = u32_at(bytes, 52)? as usize;
-        if !(2..=MAX_RECORDS).contains(&declared_records) { return Err(INVALID); }
+        if !(2..=MAX_RECORDS).contains(&declared_records) {
+            return Err(INVALID);
+        }
         let mut offset = header_size;
         let mut records = 1;
         while offset < bytes.len() {
             records += 1;
-            if records > declared_records { return Err(INVALID); }
+            if records > declared_records {
+                return Err(INVALID);
+            }
             let tail = &bytes[offset..];
             let size = u32_at(tail, 4)? as usize;
-            if size < 8 || size % 4 != 0 { return Err(INVALID); }
+            if size < 8 || size % 4 != 0 {
+                return Err(INVALID);
+            }
             let record = tail.get(..size).ok_or(INVALID)?;
             let kind = u32_at(record, 0)?;
             if kind == 14 {
                 exact(record, 20)?;
-                if u32_at(record, 8)? != 0 || u32_at(record, 12)? != 0 || u32_at(record, 16)? != 20
-                    || offset + size != bytes.len() || records != declared_records || !objects.saved.is_empty()
-                { return Err(INVALID); }
+                if u32_at(record, 8)? != 0
+                    || u32_at(record, 12)? != 0
+                    || u32_at(record, 16)? != 20
+                    || offset + size != bytes.len()
+                    || records != declared_records
+                    || !objects.saved.is_empty()
+                {
+                    return Err(INVALID);
+                }
                 return finish(Kind::Emf, &objects, pixels);
             }
             match kind {
-                9..=12 => { exact(record, 16)?; pair(record, 8, kind == 9 || kind == 11, kind == 11)?; }
+                9..=12 => {
+                    exact(record, 16)?;
+                    pair(record, 8, kind == 9 || kind == 11, kind == 11)?;
+                }
                 17..=20 | 25 => {
                     exact(record, 12)?;
                     let value = u32_at(record, 8)?;
                     if (kind == 17 && !(1..=8).contains(&value))
                         || (matches!(kind, 18 | 19) && !matches!(value, 1 | 2))
-                        || (kind == 20 && value != 13) { return Err(INVALID); }
-                    if kind == 25 { color(value)?; }
+                        || (kind == 20 && value != 13)
+                    {
+                        return Err(INVALID);
+                    }
+                    if kind == 25 {
+                        color(value)?;
+                    }
                 }
-                27 | 54 => { exact(record, 16)?; pair(record, 8, false, false)?; objects.points(2)?; }
-                33 => { exact(record, 8)?; objects.save()?; }
-                34 => { exact(record, 12)?; if i32_at(record, 8)? != -1 { return Err(INVALID); } objects.restore()?; }
-                37 => { exact(record, 12)?; objects.select(u32_at(record, 8)?, 0x8000_0000)?; }
+                27 | 54 => {
+                    exact(record, 16)?;
+                    pair(record, 8, false, false)?;
+                    objects.points(2)?;
+                }
+                33 => {
+                    exact(record, 8)?;
+                    objects.save()?;
+                }
+                34 => {
+                    exact(record, 12)?;
+                    if i32_at(record, 8)? != -1 {
+                        return Err(INVALID);
+                    }
+                    objects.restore()?;
+                }
+                37 => {
+                    exact(record, 12)?;
+                    objects.select(u32_at(record, 8)?, 0x8000_0000)?;
+                }
                 38 => {
                     exact(record, 28)?;
-                    if u32_at(record, 12)? > 6 || !(0..=4096).contains(&i32_at(record, 16)?) || i32_at(record, 20)? != 0 {
+                    if u32_at(record, 12)? > 6
+                        || !(0..=4096).contains(&i32_at(record, 16)?)
+                        || i32_at(record, 20)? != 0
+                    {
                         return Err(INVALID);
                     }
                     color(u32_at(record, 24)?)?;
                     let index = u32_at(record, 8)? as usize;
-                    if index == 0 { return Err(INVALID); }
+                    if index == 0 {
+                        return Err(INVALID);
+                    }
                     objects.create(index, Object::Pen)?;
                 }
                 39 => {
-                    exact(record, 24)?; brush(u32_at(record, 12)?, u32_at(record, 20)?)?; color(u32_at(record, 16)?)?;
+                    exact(record, 24)?;
+                    brush(u32_at(record, 12)?, u32_at(record, 20)?)?;
+                    color(u32_at(record, 16)?)?;
                     let index = u32_at(record, 8)? as usize;
-                    if index == 0 { return Err(INVALID); }
+                    if index == 0 {
+                        return Err(INVALID);
+                    }
                     objects.create(index, Object::Brush)?;
                 }
-                40 => { exact(record, 12)?; objects.delete(u32_at(record, 8)? as usize)?; }
-                42 | 43 => { exact(record, 24)?; rectangle(record, 8)?; objects.points(4)?; }
+                40 => {
+                    exact(record, 12)?;
+                    objects.delete(u32_at(record, 8)? as usize)?;
+                }
+                42 | 43 => {
+                    exact(record, 24)?;
+                    rectangle(record, 8)?;
+                    objects.points(4)?;
+                }
                 44 => {
                     exact(record, 32)?;
                     rectangle(record, 8)?;
                     for at in [24, 28] {
                         let value = i32_at(record, at)?;
                         coordinate(value)?;
-                        if value <= 0 { return Err(INVALID); }
+                        if value <= 0 {
+                            return Err(INVALID);
+                        }
                     }
                     objects.points(32)?;
                 }
                 2 | 3 | 4 | 5 | 85 | 86 | 87 | 88 => {
                     rectangle(record, 8)?;
                     let count = u32_at(record, 24)? as usize;
-                    if matches!(kind, 3 | 86) && count < 3 { return Err(INVALID); }
+                    if matches!(kind, 3 | 86) && count < 3 {
+                        return Err(INVALID);
+                    }
                     if matches!(kind, 2 | 85) && (count < 4 || (count - 1) % 3 != 0)
                         || matches!(kind, 5 | 88) && (count < 3 || count % 3 != 0)
-                    { return Err(INVALID); }
-                    if matches!(kind, 2 | 5 | 85 | 88) { objects.curves(count)?; }
-                    else { objects.points(count)?; }
+                    {
+                        return Err(INVALID);
+                    }
+                    if matches!(kind, 2 | 5 | 85 | 88) {
+                        objects.curves(count)?;
+                    } else {
+                        objects.points(count)?;
+                    }
                     let point_size = if kind >= 85 { 4 } else { 8 };
                     exact(record, 28 + count * point_size)?;
                     if point_size == 8 {
-                        for point in (28..record.len()).step_by(8) { pair(record, point, false, false)?; }
+                        for point in (28..record.len()).step_by(8) {
+                            pair(record, point, false, false)?;
+                        }
                     }
                 }
                 _ => return Err(INVALID),
@@ -336,24 +436,44 @@ mod admission {
     }
 
     fn wmf(bytes: &[u8]) -> Result<Admitted, &'static str> {
-        if bytes.len() < 46 || u32_at(bytes, 0)? != 0x9ac6_cdd7 || u16_at(bytes, 4)? != 0
-            || u32_at(bytes, 16)? != 0 { return Err(INVALID); }
+        if bytes.len() < 46
+            || u32_at(bytes, 0)? != 0x9ac6_cdd7
+            || u16_at(bytes, 4)? != 0
+            || u32_at(bytes, 16)? != 0
+        {
+            return Err(INVALID);
+        }
         let mut checksum = 0;
-        for offset in (0..20).step_by(2) { checksum ^= u16_at(bytes, offset)?; }
-        if checksum != u16_at(bytes, 20)? { return Err(INVALID); }
-        let bounds = [i16_at(bytes, 6)?, i16_at(bytes, 8)?, i16_at(bytes, 10)?, i16_at(bytes, 12)?];
+        for offset in (0..20).step_by(2) {
+            checksum ^= u16_at(bytes, offset)?;
+        }
+        if checksum != u16_at(bytes, 20)? {
+            return Err(INVALID);
+        }
+        let bounds = [
+            i16_at(bytes, 6)?,
+            i16_at(bytes, 8)?,
+            i16_at(bytes, 10)?,
+            i16_at(bytes, 12)?,
+        ];
         let inch = u16_at(bytes, 14)?;
-        if !(1..=32767).contains(&inch) { return Err(INVALID); }
+        if !(1..=32767).contains(&inch) {
+            return Err(INVALID);
+        }
         let width = i64::from(bounds[2]) - i64::from(bounds[0]);
         let height = i64::from(bounds[3]) - i64::from(bounds[1]);
         let nominal_width = (width * 96 + i64::from(inch) - 1) / i64::from(inch);
         let nominal_height = (height * 96 + i64::from(inch) - 1) / i64::from(inch);
         dimensions(nominal_width, nominal_height)?;
         let standard = &bytes[22..];
-        if !matches!(u16_at(standard, 0)?, 1 | 2) || u16_at(standard, 2)? != 9
+        if !matches!(u16_at(standard, 0)?, 1 | 2)
+            || u16_at(standard, 2)? != 9
             || !matches!(u16_at(standard, 4)?, 0x100 | 0x300)
-            || u32_at(standard, 6)? as u64 * 2 != standard.len() as u64 || u16_at(standard, 16)? != 0
-        { return Err(INVALID); }
+            || u32_at(standard, 6)? as u64 * 2 != standard.len() as u64
+            || u16_at(standard, 16)? != 0
+        {
+            return Err(INVALID);
+        }
         let mut objects = Objects::new(u16_at(standard, 10)? as usize)?;
         let declared_max = u32_at(standard, 12)? as usize;
         let mut max_record = 0;
@@ -361,54 +481,112 @@ mod admission {
         let mut records = 0;
         while offset < standard.len() {
             records += 1;
-            if records > MAX_RECORDS { return Err(INVALID); }
+            if records > MAX_RECORDS {
+                return Err(INVALID);
+            }
             let tail = &standard[offset..];
             let words = u32_at(tail, 0)? as usize;
-            if words < 3 { return Err(INVALID); }
+            if words < 3 {
+                return Err(INVALID);
+            }
             let size = words.checked_mul(2).ok_or(INVALID)?;
             let record = tail.get(..size).ok_or(INVALID)?;
             max_record = max_record.max(words);
             let kind = u16_at(record, 4)?;
             if kind == 0 {
                 exact(record, 6)?;
-                if offset + size != standard.len() || declared_max != max_record || !objects.saved.is_empty() { return Err(INVALID); }
-                return finish(Kind::Wmf { bounds, inch }, &objects, nominal_width * nominal_height);
+                if offset + size != standard.len()
+                    || declared_max != max_record
+                    || !objects.saved.is_empty()
+                {
+                    return Err(INVALID);
+                }
+                return finish(
+                    Kind::Wmf { bounds, inch },
+                    &objects,
+                    nominal_width * nominal_height,
+                );
             }
             match kind {
                 0x0103 | 0x0102 | 0x0104 | 0x0106 => {
-                    exact(record, 8)?; let value = u16_at(record, 6)?;
+                    exact(record, 8)?;
+                    let value = u16_at(record, 6)?;
                     if (kind == 0x0103 && !(1..=8).contains(&value))
                         || (matches!(kind, 0x0102 | 0x0106) && !matches!(value, 1 | 2))
-                        || (kind == 0x0104 && value != 13) { return Err(INVALID); }
+                        || (kind == 0x0104 && value != 13)
+                    {
+                        return Err(INVALID);
+                    }
                 }
-                0x0201 => { exact(record, 10)?; color(u32_at(record, 6)?)?; }
+                0x0201 => {
+                    exact(record, 10)?;
+                    color(u32_at(record, 6)?)?;
+                }
                 0x020b | 0x020c | 0x020d | 0x020e | 0x0213 | 0x0214 => {
                     exact(record, 10)?;
                     if matches!(kind, 0x020c | 0x020e) {
                         for at in [6, 8] {
                             let value = i16_at(record, at)?;
-                            if value == 0 || (kind == 0x020e && i32::from(value).unsigned_abs() > 4096) { return Err(INVALID); }
+                            if value == 0
+                                || (kind == 0x020e && i32::from(value).unsigned_abs() > 4096)
+                            {
+                                return Err(INVALID);
+                            }
                         }
                     }
-                    if matches!(kind, 0x0213 | 0x0214) { objects.points(2)?; }
+                    if matches!(kind, 0x0213 | 0x0214) {
+                        objects.points(2)?;
+                    }
                 }
-                0x001e => { exact(record, 6)?; objects.save()?; }
-                0x0127 => { exact(record, 8)?; if i16_at(record, 6)? != -1 { return Err(INVALID); } objects.restore()?; }
-                0x012d => { exact(record, 8)?; objects.select(u32::from(u16_at(record, 6)?), 0x8000)?; }
-                0x01f0 => { exact(record, 8)?; objects.delete(u16_at(record, 6)? as usize)?; }
+                0x001e => {
+                    exact(record, 6)?;
+                    objects.save()?;
+                }
+                0x0127 => {
+                    exact(record, 8)?;
+                    if i16_at(record, 6)? != -1 {
+                        return Err(INVALID);
+                    }
+                    objects.restore()?;
+                }
+                0x012d => {
+                    exact(record, 8)?;
+                    objects.select(u32::from(u16_at(record, 6)?), 0x8000)?;
+                }
+                0x01f0 => {
+                    exact(record, 8)?;
+                    objects.delete(u16_at(record, 6)? as usize)?;
+                }
                 0x02fa => {
                     exact(record, 16)?;
-                    if u16_at(record, 6)? > 6 || !(0..=4096).contains(&i16_at(record, 8)?) || i16_at(record, 10)? != 0 { return Err(INVALID); }
-                    color(u32_at(record, 12)?)?; objects.create_next(Object::Pen)?;
+                    if u16_at(record, 6)? > 6
+                        || !(0..=4096).contains(&i16_at(record, 8)?)
+                        || i16_at(record, 10)? != 0
+                    {
+                        return Err(INVALID);
+                    }
+                    color(u32_at(record, 12)?)?;
+                    objects.create_next(Object::Pen)?;
                 }
                 0x02fc => {
-                    exact(record, 14)?; brush(u32::from(u16_at(record, 6)?), u32::from(u16_at(record, 12)?))?;
-                    color(u32_at(record, 8)?)?; objects.create_next(Object::Brush)?;
+                    exact(record, 14)?;
+                    brush(
+                        u32::from(u16_at(record, 6)?),
+                        u32::from(u16_at(record, 12)?),
+                    )?;
+                    color(u32_at(record, 8)?)?;
+                    objects.create_next(Object::Brush)?;
                 }
-                0x0418 | 0x041b => { exact(record, 14)?; objects.points(4)?; }
+                0x0418 | 0x041b => {
+                    exact(record, 14)?;
+                    objects.points(4)?;
+                }
                 0x0324 | 0x0325 => {
-                    let count = u16_at(record, 6)? as usize; objects.points(count)?;
-                    if kind == 0x0324 && count < 3 { return Err(INVALID); }
+                    let count = u16_at(record, 6)? as usize;
+                    objects.points(count)?;
+                    if kind == 0x0324 && count < 3 {
+                        return Err(INVALID);
+                    }
                     exact(record, 8 + count * 4)?;
                 }
                 _ => return Err(INVALID),
@@ -419,8 +597,14 @@ mod admission {
     }
 
     pub(super) fn inspect(bytes: &[u8]) -> Result<Admitted, &'static str> {
-        if bytes.len() > super::super::images::MAX_INPUT_BYTES { return Err(INVALID); }
-        if bytes.starts_with(&1u32.to_le_bytes()) { emf(bytes) } else { wmf(bytes) }
+        if bytes.len() > super::super::images::MAX_INPUT_BYTES {
+            return Err(INVALID);
+        }
+        if bytes.starts_with(&1u32.to_le_bytes()) {
+            emf(bytes)
+        } else {
+            wmf(bytes)
+        }
     }
 }
 

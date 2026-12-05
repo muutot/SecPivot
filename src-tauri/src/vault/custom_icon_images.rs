@@ -26,7 +26,9 @@ fn decode(bytes: &[u8]) -> Result<DynamicImage, String> {
                 | ImageFormat::WebP
         )
     ) {
-        return Err("仅支持 PNG、JPEG、GIF、BMP、ICO、TIFF、WebP 及 Windows 有界 EMF/WMF 图标图片".into());
+        return Err(
+            "仅支持 PNG、JPEG、GIF、BMP、ICO、TIFF、WebP 及 Windows 有界 EMF/WMF 图标图片".into(),
+        );
     }
     let mut limits = Limits::default();
     limits.max_image_width = Some(4096);
