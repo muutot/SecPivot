@@ -64,7 +64,8 @@ Svelte owner callbacks plus their input bindings. Only edit/commit/cancel calls
 are counted; no production value or clipboard action is executed. No runner,
 dependency or CSS-mirroring test is added.
 
-Builtin string/UTF-8 byte comparisons prove that removing the one 379-byte
+At the original repair commit `c1d308bd48d6000f8bfffa1183ad9bc0f64b98be`,
+builtin string/UTF-8 byte comparisons prove that removing the one 379-byte
 guard restores all 67,993 component bytes to both the Git base and immutable
 `formatted-source-v2` snapshot. Removing the guard and the existing exact
 history prop line restores the unchanged frozen pre-style hash. Inverting only
@@ -81,3 +82,25 @@ formatting and actual Element/SVG Enter/Space ownership, focus, outer editing
 and inline input behavior while preserving all original RED receipts. The
 latest combined final product is built once. Prepared groups and byte
 preservation are not runtime acceptance; no broad TODO is checked.
+
+The sole verifier's complete formatter commit
+`757c5dfe7eaff155378974ccd4ac7bbd5ac15582` splits the guard's final `if` and
+`return;` onto two lines. Its actual complete guard is 387 bytes. Static review
+finds that the original helper still describes the single-line form, which
+would reject that final function before the affected tests could execute.
+This follow-up starts from the complete formatter commit and changes only the
+helper's exact guard literal to its two final lines, with eight-space return
+indentation. It accepts the one exact formatted complete function, not both
+spellings or arbitrary whitespace normalization. Complete-function equality,
+global uniqueness, bounded slicing and unknown/misplaced/duplicate rejection
+remain unchanged. No production or test-body file changes in this follow-up.
+
+Builtin byte review proves the complete 68,380-byte production component is
+unchanged from that formatter commit. Removing its one 387-byte formatted
+guard restores all 67,993 bytes to the original Git base and immutable
+`formatted-source-v2`; the frozen pre-style hash remains unchanged after the
+existing exact history-prop seam. The entire scroll and keyboard runtime files
+retain the formatter commit's bytes, including all eight old and nine added
+test bodies. Inverting the helper's one literal replacement reproduces its
+entire parent blob. This is static seam compatibility evidence; the sole
+verifier still owns affected test and actual keyboard execution.
