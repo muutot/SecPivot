@@ -312,9 +312,10 @@ fn aggregate_records_points_and_declared_poly_sizes_have_exact_admission_boundar
 #[cfg(windows)]
 #[test]
 fn real_memory_gdi_vectors_normalize_red_pixels_and_retain_import_preview_export_geometry() {
-    for source in [red_emf(96, 48), red_wmf()] {
+    // Inclusive EMF bounds retain the observed GDI+ canvas; WMF has its own geometry.
+    for (source, expected) in [(red_emf(96, 48), (97, 49)), (red_wmf(), (96, 48))] {
         let decoded = super::decode(&source).unwrap().to_rgba8();
-        assert_eq!(decoded.dimensions(), (96, 48));
+        assert_eq!(decoded.dimensions(), expected);
         assert_eq!(decoded.get_pixel(48, 24).0, [255, 0, 0, 255]);
         for png in [
             super::super::images::import_png(&source).unwrap(),
@@ -341,7 +342,7 @@ fn real_memory_gdi_vectors_normalize_red_pixels_and_retain_import_preview_export
         image::load_from_memory(&super::super::images::export_png(&large).unwrap()).unwrap();
     assert_eq!((imported.width(), imported.height()), (128, 128));
     assert_eq!((preview.width(), preview.height()), (128, 64));
-    assert_eq!((exported.width(), exported.height()), (192, 96));
+    assert_eq!((exported.width(), exported.height()), (193, 97));
 }
 
 #[cfg(windows)]
@@ -558,7 +559,7 @@ fn real_curved_memory_rendering_survives_icon_import_and_encrypted_reopen() {
     sources.push(red_round_rect_emf());
     for (index, source) in sources.iter().enumerate() {
         let decoded = super::decode(source).unwrap().to_rgba8();
-        assert_eq!(decoded.dimensions(), (96, 48));
+        assert_eq!(decoded.dimensions(), (97, 49));
         if index < 4 {
             assert!(
                 (40..=56).any(|x| (8..=20).any(|y| {
@@ -603,7 +604,7 @@ fn real_curved_memory_rendering_survives_icon_import_and_encrypted_reopen() {
                 .unwrap()
                 .to_rgba8()
                 .dimensions(),
-            (96, 48)
+            (97, 49)
         );
     }
 }
