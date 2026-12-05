@@ -872,3 +872,202 @@ fn ordinary_wmf_non_windows_refuses_before_native_rasterization() {
     assert!(super::decode(&source).unwrap_err().contains("Windows"));
     assert!(super::super::images::import_png(&source).is_err());
 }
+
+fn red_round_rect_recorded_wmf(bounds: [i16; 4]) -> Vec<u8> {
+    recorded_frame_wmf(
+        &[
+            wmf_record(0x02fc, &[0, 0xff, 0, 0]),
+            wmf_record(0x012d, &[0]),
+            wmf_record(0x012d, &[0x8008]),
+            wmf_record(
+                0x061c,
+                &[
+                    24, 16,
+                    bounds[3].wrapping_sub(8) as u16,
+                    bounds[2].wrapping_sub(8) as u16,
+                    bounds[1].wrapping_add(8) as u16,
+                    bounds[0].wrapping_add(8) as u16,
+                ],
+            ),
+            wmf_record(0x012d, &[0x8000]),
+            wmf_record(0x01f0, &[0]),
+        ],
+        bounds,
+    )
+}
+
+fn explicit_placeable_recorded_wmf(source: &[u8], bounds: [i16; 4]) -> Vec<u8> {
+    let mut header = vec![0; 22];
+    put32(&mut header, 0, 0x9ac6_cdd7);
+    for (index, value) in bounds.iter().enumerate() {
+        put16(&mut header, 6 + index * 2, *value as u16);
+    }
+    put16(&mut header, 14, 96);
+    checksum(&mut header);
+    header.extend_from_slice(source);
+    header
+}
+
+#[test]
+fn wmf_rounded_rectangles_admit_exact_signed_parameters_in_both_frame_contracts() {
+    for bounds in [[0, 0, 96, 48], [-32, -16, 64, 32]] {
+        let ordinary = red_round_rect_recorded_wmf(bounds);
+        let admitted = inspect(&ordinary).unwrap();
+        assert_eq!(admitted.kind, Kind::WmfRecordFrame { bounds });
+        assert_eq!(admitted.primitive_work, 32);
+        let placeable = explicit_placeable_recorded_wmf(&ordinary, bounds);
+        let admitted = inspect(&placeable).unwrap();
+        assert_eq!(admitted.kind, Kind::Wmf { bounds, inch: 96 });
+        assert_eq!(admitted.primitive_work, 32);
+    }
+    let valid = [16, 24, 40, 88, 8, 8];
+    for corners in [[0, 24], [16, 0], [0xffff, 24], [16, 0xffff], [4097, 24], [16, 4097]] {
+        let mut values = valid;
+        values[..2].copy_from_slice(&corners);
+        let ordinary = recorded_frame_wmf(&[wmf_record(0x061c, &values)], [0, 0, 96, 48]);
+        assert!(inspect(&ordinary).is_err());
+        assert!(inspect(&explicit_placeable_recorded_wmf(&ordinary, [0, 0, 96, 48])).is_err());
+    }
+    for values in [
+        vec![16, 24, 40, 88, 8],
+        vec![16, 24, 40, 88, 8, 8, 0],
+        vec![16, 24, 8, 88, 8, 8],
+        vec![16, 24, 40, 8, 8, 8],
+        vec![16, 24, 40, 4105, 8, 8],
+        vec![16, 24, 4105, 88, 8, 8],
+    ] {
+        let ordinary = recorded_frame_wmf(&[wmf_record(0x061c, &values)], [0, 0, 96, 48]);
+        assert!(inspect(&ordinary).is_err());
+        assert!(inspect(&explicit_placeable_recorded_wmf(&ordinary, [0, 0, 96, 48])).is_err());
+    }
+}
+
+#[test]
+fn wmf_rounded_rectangles_keep_weighted_aggregate_and_joint_canvas_limits() {
+    let draw = wmf_record(0x061c, &[1, 1, 1, 1, 0, 0]);
+    for count in [1024, 1025] {
+        let records = vec![draw.clone(); count];
+        let ordinary = recorded_frame_wmf(&records, [0, 0, 1, 1]);
+        assert_eq!(inspect(&ordinary).is_ok(), count == 1024);
+        assert_eq!(inspect(&explicit_placeable_recorded_wmf(&ordinary, [0, 0, 1, 1])).is_ok(), count == 1024);
+    }
+    for height in [2048, 2049] {
+        let bounds = [0, 0, 1024, height];
+        let ordinary = recorded_frame_wmf(&[draw.clone()], bounds);
+        assert_eq!(inspect(&ordinary).is_ok(), height == 2048);
+        assert_eq!(inspect(&explicit_placeable_recorded_wmf(&ordinary, bounds)).is_ok(), height == 2048);
+    }
+    assert_eq!(inspect(&recorded_frame_wmf(&[draw], [0, 0, 1, 1])).unwrap().primitive_work, 32);
+}
+
+#[test]
+fn ordinary_wmf_round_rect_drawing_requires_its_current_frame_before_every_primitive() {
+    let draw = wmf_record(0x061c, &[16, 24, 40, 88, 8, 8]);
+    let late_frame = [
+        draw.clone(),
+        wmf_record(0x0103, &[8]),
+        wmf_record(0x020b, &[0, 0]),
+        wmf_record(0x020c, &[48, 96]),
+    ];
+    assert!(inspect(&wmf(&late_frame, 96, 48)[22..]).is_err());
+    for changed in [wmf_record(0x020b, &[1, 1]), wmf_record(0x020c, &[24, 48]), wmf_record(0x0103, &[7])] {
+        let records = [draw.clone(), changed, draw.clone()];
+        assert!(inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_err());
+    }
+    let balanced = [
+        draw.clone(),
+        wmf_record(0x001e, &[]),
+        wmf_record(0x020b, &[1, 1]),
+        wmf_record(0x0127, &[0xffff]),
+        draw,
+    ];
+    assert!(inspect(&recorded_frame_wmf(&balanced, [0, 0, 96, 48])).is_ok());
+    for kind in [0x0817, 0x081a, 0x0830, 0x0626] {
+        assert!(inspect(&recorded_frame_wmf(&[wmf_record(kind, &[0; 8])], [0, 0, 96, 48])).is_err());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn wmf_round_rect_memory_pixels_and_png_paths_match_explicit_placeable_controls() {
+    for bounds in [[0, 0, 96, 48], [-32, -16, 64, 32]] {
+        let ordinary = red_round_rect_recorded_wmf(bounds);
+        let explicit = explicit_placeable_recorded_wmf(&ordinary, bounds);
+        let decoded = super::decode(&ordinary).unwrap().to_rgba8();
+        assert_eq!(decoded.dimensions(), (96, 48));
+        assert_eq!(decoded.get_pixel(48, 24).0, [255, 0, 0, 255]);
+        assert_eq!(decoded.get_pixel(8, 8).0[3], 0);
+        assert_eq!(super::decode(&explicit).unwrap().to_rgba8(), decoded);
+        for source in [&ordinary, &explicit] {
+            for png in [
+                super::super::images::import_png(source).unwrap(),
+                super::super::images::preview_png(source).unwrap(),
+                super::super::images::export_png(source).unwrap(),
+            ] {
+                assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8(), decoded);
+            }
+        }
+    }
+    let large = red_round_rect_recorded_wmf([0, 0, 192, 96]);
+    for (png, expected) in [
+        (super::super::images::import_png(&large).unwrap(), (128, 128)),
+        (super::super::images::preview_png(&large).unwrap(), (128, 64)),
+        (super::super::images::export_png(&large).unwrap(), (192, 96)),
+    ] {
+        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), expected);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn wmf_round_rect_icons_publish_once_with_complete_png_values_after_kdbx_reopen() {
+    use crate::vault::{custom_icons, VaultSession};
+    let _domain_guard = crate::vault::domain_worker_test_guard();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("synthetic-rounded-wmf-icons.kdbx");
+    let mut session = VaultSession::default();
+    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    let before = session.require_db().unwrap().clone();
+    let before_file = std::fs::read(&path).unwrap();
+    let revision = session.revision;
+    let token = session.custom_icon_catalog_origin(revision).unwrap();
+    let ordinary = red_round_rect_recorded_wmf([0, 0, 96, 48]);
+    let sources = [
+        ordinary.clone(),
+        explicit_placeable_recorded_wmf(&ordinary, [0, 0, 96, 48]),
+        red_round_rect_recorded_wmf([0, 0, 192, 96]),
+    ];
+    let prepared = sources.iter().map(|source| custom_icons::prepare_custom_icon(source, Some("Synthetic rounded WMF")).unwrap()).collect();
+    let result = session.import_custom_icons(prepared, revision, token).unwrap();
+    assert_eq!(session.revision, revision + 1);
+    assert_eq!(result.uuids.len(), 3);
+    assert_eq!(result.uuids.iter().collect::<std::collections::HashSet<_>>().len(), 3);
+    let db = session.require_db().unwrap();
+    assert_eq!(db.config, before.config);
+    assert_eq!(db.meta, before.meta);
+    assert_eq!(db.num_entries(), before.num_entries());
+    assert_eq!(db.num_groups(), before.num_groups());
+    let expected: std::collections::HashMap<_, _> = db.iter_all_custom_icons().map(|icon| (icon.id(), icon.data.clone())).collect();
+    assert_eq!(std::fs::read(&path).unwrap(), before_file);
+    session.save().unwrap();
+    session.close();
+    session.open(&path, "synthetic-master", None).unwrap();
+    let reopened = session.require_db().unwrap();
+    assert_eq!(reopened.num_custom_icons(), 3);
+    for icon in reopened.iter_all_custom_icons() {
+        assert_eq!(Some(&icon.data), expected.get(&icon.id()));
+        assert!(icon.data.starts_with(b"\x89PNG\r\n\x1a\n"));
+        let pixels = image::load_from_memory(&icon.data).unwrap().to_rgba8();
+        assert_eq!(pixels.get_pixel(pixels.width() / 2, pixels.height() / 2).0, [255, 0, 0, 255]);
+    }
+}
+
+#[cfg(not(windows))]
+#[test]
+fn wmf_round_rect_non_windows_keeps_native_decode_refusal() {
+    let source = red_round_rect_recorded_wmf([0, 0, 96, 48]);
+    assert!(super::recognizes(&source));
+    assert!(inspect(&source).is_ok());
+    assert!(super::decode(&source).unwrap_err().contains("Windows"));
+    assert!(super::super::images::import_png(&source).is_err());
+}

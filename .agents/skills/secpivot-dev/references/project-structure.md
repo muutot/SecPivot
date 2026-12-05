@@ -1,3 +1,5 @@
+vault/custom_icon_metafiles.rs admits0x061c in the common WMF scanner and ordinary drawing-frame observer. Six platform-specific complete groups append to custom_icon_metafile_tests.rs with every original body retained. No new module/command/UI path. See docs/CUSTOM-ICON-WMF-ROUNDRECT.md; Root source/Git only, sole-verifier later combined acceptance.
+
 vault/import/onepassword.rs adds private source_favorite for standard numeric openContents.faveIndex; the existing ImportRow/native plan/entry publisher carry the optional flag unchanged. Three parser and two native complete groups append without editing old bodies. No command/type/UI ownership changes. See docs/ONEPIF-FAVORITE-METADATA.md; later combined acceptance is pending.
 
 The EntryDetail frozen-fixture helper now matches only the exact final formatter guard spelling, including its separate indented return. Complete-function/global-unique/bounded seam admission and all unknown-change refusals remain; production, scroll and keyboard-runtime bodies stay unchanged by the seam repair. See docs/ENTRY-DETAIL-NESTED-KEYBOARD-OWNERSHIP.md; actual acceptance remains delegated.

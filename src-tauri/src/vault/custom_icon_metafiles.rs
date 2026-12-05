@@ -591,6 +591,20 @@ mod admission {
                     exact(record, 14)?;
                     objects.points(4)?;
                 }
+                0x061c => {
+                    exact(record, 18)?;
+                    // WMF stores height, width, bottom, right, top, left.
+                    for at in [6, 8] {
+                        if !(1..=4096).contains(&i16_at(record, at)?) {
+                            return Err(INVALID);
+                        }
+                    }
+                    dimensions(
+                        i64::from(i16_at(record, 12)?) - i64::from(i16_at(record, 16)?),
+                        i64::from(i16_at(record, 10)?) - i64::from(i16_at(record, 14)?),
+                    )?;
+                    objects.points(32)?;
+                }
                 0x0324 | 0x0325 => {
                     let count = u16_at(record, 6)? as usize;
                     objects.points(count)?;
@@ -692,7 +706,7 @@ mod admission {
                     }
                     mapping = saved.pop().ok_or(INVALID)?;
                 }
-                0x0213 | 0x0214 | 0x0418 | 0x041b | 0x0324 | 0x0325 => {
+                0x0213 | 0x0214 | 0x0418 | 0x041b | 0x0324 | 0x0325 | 0x061c => {
                     let bounds = mapping.bounds()?;
                     if frame.is_some_and(|previous| previous != bounds) {
                         return Err(INVALID);

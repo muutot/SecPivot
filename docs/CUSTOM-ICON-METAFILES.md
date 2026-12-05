@@ -75,3 +75,7 @@ Primary format/API references: Microsoft [MS-EMF] and [MS-WMF] specifications,
 GDI+ Metafile constructors, PixelFormat32bppARGB and GdiplusStartupInput; API
 signatures are matched to the locked windows-sys 0.59 source. The new GdiPlus
 feature uses the existing dependency and lock, without a new crate version.
+
+Later common WMF rounded-rectangle admission and current-frame observation are
+prepared separately in docs/CUSTOM-ICON-WMF-ROUNDRECT.md. The existing native
+renderer and all prior test bodies stay intact; combined acceptance is pending.
