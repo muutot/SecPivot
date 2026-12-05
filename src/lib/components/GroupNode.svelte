@@ -4,6 +4,7 @@
   import type { GroupReorder, GroupSort, VaultGroup } from "$lib/types/vault";
   import { countEntries, orderedChildren } from "$lib/utils/tree";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import CustomIconPreview, { ownCustomIconUrl } from "$lib/components/CustomIconPreview.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
   import { createLongPressTracker } from "$lib/utils/long-press";
   import {
@@ -899,16 +900,14 @@
           {/if}
         {/if}
         {#if showIcon}
-          {#if group.customIcon && customIcons[group.customIcon]}
-            <img
-              class="group-icon-img"
-              src={customIcons[group.customIcon]}
-              alt=""
-              draggable="false"
+          <span class="group-icon-img">
+            <CustomIconPreview
+              imageUrl={ownCustomIconUrl(customIcons, group.customIcon)}
+              fallback={isBin ? "trash" : iconName}
+              size={16}
+              imageRadius={2}
             />
-          {:else}
-            <AppIcon name={isBin ? "trash" : iconName} size={16} />
-          {/if}
+          </span>
         {/if}
         <span class="group-name">{group.name}</span>
         {#if count > 0}

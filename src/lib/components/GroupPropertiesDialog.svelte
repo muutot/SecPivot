@@ -18,6 +18,7 @@
   import { t } from "$lib/i18n";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import CustomIconPreview, { ownCustomIconUrl } from "$lib/components/CustomIconPreview.svelte";
   import TextField from "$lib/components/templates/form/TextField.svelte";
   import RadioGroup from "$lib/components/templates/form/RadioGroup.svelte";
   import Button from "$lib/components/templates/action/Button.svelte";
@@ -92,7 +93,7 @@
   const fieldId = $props.id();
   const lang = $derived($appSettings.general.language);
   const iconUrl = $derived(
-    input.icon.kind === "custom" ? customIcons?.[input.icon.uuid] : undefined,
+    input.icon.kind === "custom" ? ownCustomIconUrl(customIcons, input.icon.uuid) : undefined,
   );
   let dataSelection = $state.raw<string[]>([]);
   let dataFocus = $state<string | null>(null);
@@ -300,14 +301,11 @@
             disabled={readOnly || busy || !!iconPicker}
             onclick={openIconPicker}
           >
-            {#if iconUrl}
-              <img src={iconUrl} alt="" width="16" height="16" draggable="false" />
-            {:else}
-              <AppIcon
-                name={keepassGroupIconName(input.icon.kind === "builtIn" ? input.icon.index : 48)}
-                size={16}
-              />
-            {/if}
+            <CustomIconPreview
+              imageUrl={iconUrl}
+              fallback={keepassGroupIconName(input.icon.kind === "builtIn" ? input.icon.index : 48)}
+              size={16}
+            />
             {t(lang, readOnly ? "groupmeta.icon" : "groupnode.changeIcon")}
           </Button>
           <p class="settings-note">

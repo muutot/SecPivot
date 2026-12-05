@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { VaultEntry } from "$lib/types/vault";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import CustomIconPreview from "$lib/components/CustomIconPreview.svelte";
   import type { IconName } from "$lib/components/AppIcon.svelte";
   import EntryTotpBadge from "$lib/components/EntryTotpBadge.svelte";
   import {
@@ -1142,18 +1143,16 @@
               <span class="entry-row-color-bar" aria-hidden="true"></span>
             {/if}
             <span class="entry-row-icon-cell">
-              <span class="entry-row-icon"
-                >{#if customIconUrl(row.entry)}
-                  <img
-                    class="entry-row-img"
-                    src={customIconUrl(row.entry)}
-                    alt=""
-                    draggable="false"
+              <span class="entry-row-icon">
+                <span class="entry-row-img">
+                  <CustomIconPreview
+                    imageUrl={customIconUrl(row.entry)}
+                    fallback={entryIconName(row.entry)}
+                    size={16}
+                    imageRadius={2}
                   />
-                {:else}
-                  <AppIcon name={entryIconName(row.entry)} size={16} />
-                {/if}</span
-              >
+                </span>
+              </span>
             </span>
             <span class="mobile-entry-summary">
               <span class="entry-row-main">

@@ -12,6 +12,7 @@
   import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
   import { t } from "$lib/i18n";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import CustomIconPreview, { ownCustomIconUrl } from "$lib/components/CustomIconPreview.svelte";
   import GroupNode from "$lib/components/GroupNode.svelte";
   import ContextMenu, { type ContextMenuItem } from "$lib/components/ContextMenu.svelte";
   import { keepassGroupIconName } from "$lib/utils/keepass-icons";
@@ -769,16 +770,13 @@
       }}
       ondrop={(e) => groupDrag.drop(root.uuid, "inside", e)}
     >
-      {#if root.customIcon && customIcons[root.customIcon]}
-        <img src={customIcons[root.customIcon]} alt="" width="13" height="13" draggable="false" />
-      {:else}
-        <AppIcon
-          name={root.icon !== undefined || root.customIcon
-            ? keepassGroupIconName(root.icon)
-            : "grid"}
-          size={13}
-        />
-      {/if}
+      <CustomIconPreview
+        imageUrl={ownCustomIconUrl(customIcons, root.customIcon)}
+        fallback={root.icon !== undefined || root.customIcon
+          ? keepassGroupIconName(root.icon)
+          : "grid"}
+        size={13}
+      />
       <span class="all-name">{t(lang, "group.allEntries")}</span>
       <span class="all-count">{total}</span>
     </button>

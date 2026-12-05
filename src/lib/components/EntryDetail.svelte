@@ -24,6 +24,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { pickSaveFile } from "$lib/services/io";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import CustomIconPreview, { ownCustomIconUrl } from "$lib/components/CustomIconPreview.svelte";
   import { keepassIconName } from "$lib/utils/keepass-icons";
   import TotpWidget from "$lib/components/TotpWidget.svelte";
   import HistoryVersionDialog from "$lib/components/HistoryVersionDialog.svelte";
@@ -68,7 +69,7 @@
 
   /** Data URL of the database-stored custom icon (favicon), if any. */
   const customIconUrl = $derived(
-    entry.customIcon ? $vault?.customIcons?.[entry.customIcon] : undefined,
+    ownCustomIconUrl($vault?.customIcons, entry.customIcon),
   );
 
   let revealPassword = $state(false);
@@ -920,12 +921,11 @@
         class="entry-icon"
         class:colored={Boolean(entry.color)}
         style:--entry-color={entry.color}
-        >{#if customIconUrl}
-          <img class="entry-icon-img" src={customIconUrl} alt="" draggable="false" />
-        {:else}
-          <AppIcon name={iconName} size={20} />
-        {/if}</span
       >
+        <span class="entry-icon-img">
+          <CustomIconPreview imageUrl={customIconUrl} fallback={iconName} size={20} imageRadius={3} />
+        </span>
+      </span>
       <div class="detail-titles">
         <h3 class="detail-title">{entry.title || t(lang, "common.untitled")}</h3>
         <p class="detail-path">{groupPath}</p>
