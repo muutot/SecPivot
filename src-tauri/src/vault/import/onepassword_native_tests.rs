@@ -245,3 +245,102 @@ fn native_publication_rejects_stale_readonly_missing_target_and_snapshot_failure
         .is_err());
     assert_eq!(session.require_db().unwrap(), &reopened);
 }
+
+#[test]
+fn native_favorite_metadata_moves_through_the_existing_plan_and_legacy_wire() {
+    for index in [None, Some(0), Some(5)] {
+        let mut source: serde_json::Value = serde_json::from_str(STANDARD).unwrap();
+        if let Some(index) = index {
+            source["openContents"] = serde_json::json!({"faveIndex":index});
+        }
+        let raw = source.to_string();
+        let rows = parse_1pif(&raw).unwrap();
+        let plan = prepare_1pif_import(raw.as_bytes()).unwrap();
+        let expected = index.map(|index| index != 0);
+        assert_eq!(plan.counts().items, 1);
+        assert_eq!(rows[0].favorite, expected);
+        assert_eq!(plan.inputs[0].favorite, expected);
+        let mut wire = serde_json::to_value(&rows[0]).unwrap();
+        wire["groupUuid"] = ROOT_GROUP_UUID.into();
+        let input: ImportEntryInput = serde_json::from_value(wire).unwrap();
+        assert_eq!(input.favorite, expected);
+        assert_eq!(input.input.password, plan.inputs[0].input.password);
+        assert_eq!(input.input.custom_fields.len(), plan.inputs[0].input.custom_fields.len());
+        for (actual, expected) in input.input.custom_fields.iter().zip(&plan.inputs[0].input.custom_fields) {
+            assert_eq!(actual.name, expected.name);
+            assert_eq!(actual.value, expected.value);
+            assert_eq!(actual.protected, expected.protected);
+        }
+    }
+}
+
+#[test]
+fn native_onepif_favorites_publish_once_and_survive_protected_kdbx_reopen() {
+    let _domain_guard = crate::vault::domain_worker_test_guard();
+    let (_dir, mut session, path) = session();
+    let raw_records: Vec<String> = [Some(7), Some(0), None]
+        .into_iter()
+        .enumerate()
+        .map(|(index, rank)| {
+            let mut source = serde_json::json!({
+                "typeName":"webforms.WebForm", "title":format!("Synthetic favorite {index}"),
+                "secureContents":{"password":"synthetic-onepif-favorite-password", "fields":[
+                    {"name":"SecPivot.Favorite", "value":"synthetic-source-shadow", "type":"P"}
+                ]},
+                "sourceExtension":{"preserved":"synthetic-favorite-extension"}
+            });
+            if let Some(rank) = rank {
+                source["openContents"] = serde_json::json!({"faveIndex":rank});
+            }
+            source.to_string()
+        })
+        .collect();
+    let raw = raw_records.join("\n");
+    let before_file = std::fs::read(&path).unwrap();
+    let revision = session.revision;
+    let lifetime = session.native_import_lifetime(ROOT_GROUP_UUID).unwrap();
+    let state = session
+        .import_1pif_for_lifetime(
+            prepare_1pif_import(raw.as_bytes()).unwrap(),
+            ROOT_GROUP_UUID,
+            lifetime,
+        )
+        .unwrap();
+    assert_eq!(state.revision, revision + 1);
+    assert!(state.dirty);
+    assert!(state.root.children.is_empty());
+    assert_eq!(state.root.entries.len(), 3);
+    assert_eq!(std::fs::read(&path).unwrap(), before_file);
+    assert_eq!(
+        state.root.entries.iter().map(|entry| entry.favorite).collect::<Vec<_>>(),
+        vec![true, false, false]
+    );
+    let ids: Vec<_> = state.root.entries.iter().map(|entry| entry.uuid.clone()).collect();
+    assert_eq!(ids.iter().collect::<std::collections::HashSet<_>>().len(), 3);
+    let masked = serde_json::to_string(&state).unwrap();
+    for secret in ["synthetic-onepif-favorite-password", "synthetic-source-shadow", "synthetic-favorite-extension"] {
+        assert!(!masked.contains(secret));
+    }
+    session.save().unwrap();
+    session.close();
+    session.open(&path, "synthetic-master", None).unwrap();
+    let reopened = session.snapshot().unwrap();
+    assert_eq!(
+        reopened.root.entries.iter().map(|entry| entry.favorite).collect::<Vec<_>>(),
+        vec![true, false, false]
+    );
+    for (id, source) in ids.iter().zip(&raw_records) {
+        let entry = reopened.root.entries.iter().find(|entry| &entry.uuid == id).unwrap();
+        assert_eq!(entry.history_count, 0);
+        assert_eq!(session.get_entry_password(id).unwrap(), "synthetic-onepif-favorite-password");
+        assert_eq!(
+            session.get_custom_field_value(id, "1Password SecPivot.Favorite").unwrap().as_deref(),
+            Some("synthetic-source-shadow")
+        );
+        assert_eq!(
+            session.get_custom_field_value(id, "1Password Source Item").unwrap().as_deref(),
+            Some(source.as_str())
+        );
+        assert!(entry.custom_fields.iter().all(|field| field.protected && field.value.is_empty()));
+    }
+}

@@ -114,6 +114,13 @@ pub fn parse_1pif(text: &str) -> Result<Vec<ImportRow>, String> {
 
 fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
     let mut names = FieldNames::new("1Password");
+    // The standard export records its favorite flag as a numeric faveIndex.
+    // OpVault overview records have a separate schema; do not infer a flag.
+    let favorite = if record.overview.is_some() {
+        None
+    } else {
+        source_favorite(&record.extra)?
+    };
     let (title, mut contents, primary, mut urls, contents_source) =
         if let Some(overview) = record.overview {
             let records = overview.urls.unwrap_or_default();
@@ -165,7 +172,7 @@ fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
     }
     let mut row = ImportRow {
         quality_check: None,
-        favorite: None,
+        favorite,
         group: String::new(),
         title,
         username: String::new(),
@@ -260,6 +267,19 @@ fn parse_record(record: Record, source_record: &str) -> Result<ImportRow, ()> {
         true,
     );
     Ok(row)
+}
+
+fn source_favorite(extra: &Map<String, Value>) -> Result<Option<bool>, ()> {
+    let contents = match extra.get("openContents") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::Object(contents)) => contents,
+        _ => return Err(()),
+    };
+    match contents.get("faveIndex") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Number(index)) => Ok(Some(index.as_f64().ok_or(())? != 0.0)),
+        _ => Err(()),
+    }
 }
 
 fn nonempty(value: &Value) -> bool {
