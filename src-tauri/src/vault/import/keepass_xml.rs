@@ -706,8 +706,10 @@ fn prepare_keepass_xml_import_inner(
         &text,
         bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]),
     )?;
-    let mut prep = Preparation::default();
-    prep.allow_nested_history = entry_exchange;
+    let mut prep = Preparation {
+        allow_nested_history: entry_exchange,
+        ..Preparation::default()
+    };
     if entry_exchange {
         exchange::restore_nested_history_names(&mut xml, "Document")?;
     }
