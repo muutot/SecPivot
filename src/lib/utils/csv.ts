@@ -122,11 +122,12 @@ export interface ImportCsvRow {
 }
 
 const HEADERS = ["group", "title", "username", "password", "url", "notes", "totp", "favorite"];
-/** LastPass CSV export uses different column names for three fields. */
+/** LastPass CSV uses source aliases for title, notes, group and favorite. */
 const HEADER_ALIASES: Record<string, string> = {
   name: "title",
   extra: "notes",
   grouping: "group",
+  fav: "favorite",
 };
 
 /**
