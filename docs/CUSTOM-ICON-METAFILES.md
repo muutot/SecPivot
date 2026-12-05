@@ -1,6 +1,8 @@
 # Bounded Windows custom-icon metafiles (development, unverified)
 
-Windows imports now admit a classic EMF/placeable WMF vector subset by content.
+Windows imports admit a classic EMF/placeable WMF vector subset by content.
+Later ordinary WMF with an explicit stable recorded logical frame is developed
+in CUSTOM-ICON-ORDINARY-WMF.md; that later composition remains unverified.
 The existing import, preview and original-size PNG export functions route these
 inputs through private GDI+ raster storage, then retain their existing PNG
 normalization and geometry policies. The seven raster codecs remain unchanged.
@@ -20,7 +22,9 @@ Before any Windows drawing call, the parser validates the entire input (8 MiB),
 header, declared file/record sizes, EOF and object lifecycle. EMF accepts only
 88/108-byte headers without descriptions, palettes, pixel-format data or OpenGL.
 Placeable WMF requires a valid checksum, explicit positive bounds/inch and a
-consistent 18-byte standard header; an ordinary unframed WMF is refused.
+consistent 18-byte standard header. Ordinary WMF without an explicit admissible
+recorded frame is refused; the later recorded-frame path shares this complete
+standard-header and record admission.
 
 Supported records are mapping/background/fill/COPYPEN state, point/line,
 rectangle/ellipse, EMF rounded rectangles/cubic Bézier curves, polygon/polyline

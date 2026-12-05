@@ -2,7 +2,9 @@
 //! Text, escapes, comments/EMF+, profiles and embedded images are not admitted.
 
 pub(super) fn recognizes(bytes: &[u8]) -> bool {
-    bytes.starts_with(&1u32.to_le_bytes()) || bytes.starts_with(&0x9ac6_cdd7u32.to_le_bytes())
+    bytes.starts_with(&1u32.to_le_bytes())
+        || bytes.starts_with(&0x9ac6_cdd7u32.to_le_bytes())
+        || matches!(bytes.get(..6), Some([1 | 2, 0, 9, 0, 0, 1 | 3]))
 }
 
 pub(super) fn decode(bytes: &[u8]) -> Result<image::DynamicImage, String> {
@@ -34,6 +36,7 @@ mod admission {
     pub(super) enum Kind {
         Emf,
         Wmf { bounds: [i16; 4], inch: u16 },
+        WmfRecordFrame { bounds: [i16; 4] },
     }
 
     #[derive(Debug)]
@@ -465,7 +468,14 @@ mod admission {
         let nominal_width = (width * 96 + i64::from(inch) - 1) / i64::from(inch);
         let nominal_height = (height * 96 + i64::from(inch) - 1) / i64::from(inch);
         dimensions(nominal_width, nominal_height)?;
-        let standard = &bytes[22..];
+        wmf_records(
+            &bytes[22..],
+            Kind::Wmf { bounds, inch },
+            nominal_width * nominal_height,
+        )
+    }
+
+    fn wmf_records(standard: &[u8], format: Kind, pixels: i64) -> Result<Admitted, &'static str> {
         if !matches!(u16_at(standard, 0)?, 1 | 2)
             || u16_at(standard, 2)? != 9
             || !matches!(u16_at(standard, 4)?, 0x100 | 0x300)
@@ -502,9 +512,9 @@ mod admission {
                     return Err(INVALID);
                 }
                 return finish(
-                    Kind::Wmf { bounds, inch },
+                    format,
                     &objects,
-                    nominal_width * nominal_height,
+                    pixels,
                 );
             }
             match kind {
@@ -596,14 +606,116 @@ mod admission {
         Err(INVALID)
     }
 
+    #[derive(Clone, Copy, Default)]
+    struct WmfMapping {
+        mode: Option<u16>,
+        origin: Option<[i16; 2]>,
+        extent: Option<[i16; 2]>,
+    }
+
+    impl WmfMapping {
+        fn bounds(self) -> Result<[i16; 4], &'static str> {
+            // Ordinary WMF has no intrinsic physical frame. Admit only an
+            // explicitly recorded, stable logical frame, without device/HDC
+            // dependent viewport mapping. One logical unit becomes one pixel.
+            if self.mode != Some(8) {
+                return Err(INVALID);
+            }
+            let [x, y] = self.origin.ok_or(INVALID)?;
+            let [width, height] = self.extent.ok_or(INVALID)?;
+            dimensions(i64::from(width), i64::from(height))?;
+            let right = x.checked_add(width).ok_or(INVALID)?;
+            let bottom = y.checked_add(height).ok_or(INVALID)?;
+            Ok([x, y, right, bottom])
+        }
+    }
+
+    fn ordinary_wmf(bytes: &[u8]) -> Result<Admitted, &'static str> {
+        let mut mapping = WmfMapping::default();
+        let mut saved = Vec::new();
+        let mut frame = None;
+        let mut offset = 18;
+        let mut records = 0;
+        while offset < bytes.len() {
+            records += 1;
+            if records > MAX_RECORDS {
+                return Err(INVALID);
+            }
+            let tail = &bytes[offset..];
+            let words = u32_at(tail, 0)? as usize;
+            if words < 3 {
+                return Err(INVALID);
+            }
+            let size = words.checked_mul(2).ok_or(INVALID)?;
+            let record = tail.get(..size).ok_or(INVALID)?;
+            match u16_at(record, 4)? {
+                0 => {
+                    exact(record, 6)?;
+                    if offset + size != bytes.len() || !saved.is_empty() {
+                        return Err(INVALID);
+                    }
+                    let bounds = match frame {
+                        Some(bounds) => bounds,
+                        None => mapping.bounds()?,
+                    };
+                    let pixels = (i64::from(bounds[2]) - i64::from(bounds[0]))
+                        * (i64::from(bounds[3]) - i64::from(bounds[1]));
+                    // The entire original standard header, record allowlist,
+                    // object lifetime and joint budget still gate publication.
+                    return wmf_records(bytes, Kind::WmfRecordFrame { bounds }, pixels);
+                }
+                0x0103 => {
+                    exact(record, 8)?;
+                    mapping.mode = Some(u16_at(record, 6)?);
+                }
+                0x020b | 0x020c => {
+                    exact(record, 10)?;
+                    let pair = [i16_at(record, 8)?, i16_at(record, 6)?];
+                    if u16_at(record, 4)? == 0x020b {
+                        mapping.origin = Some(pair);
+                    } else {
+                        mapping.extent = Some(pair);
+                    }
+                }
+                0x020d | 0x020e => return Err(INVALID),
+                0x001e => {
+                    exact(record, 6)?;
+                    if saved.len() >= 64 {
+                        return Err(INVALID);
+                    }
+                    saved.push(mapping);
+                }
+                0x0127 => {
+                    exact(record, 8)?;
+                    if i16_at(record, 6)? != -1 {
+                        return Err(INVALID);
+                    }
+                    mapping = saved.pop().ok_or(INVALID)?;
+                }
+                0x0213 | 0x0214 | 0x0418 | 0x041b | 0x0324 | 0x0325 => {
+                    let bounds = mapping.bounds()?;
+                    if frame.is_some_and(|previous| previous != bounds) {
+                        return Err(INVALID);
+                    }
+                    frame = Some(bounds);
+                }
+                _ => {}
+            }
+            offset += size;
+        }
+        Err(INVALID)
+    }
+
     pub(super) fn inspect(bytes: &[u8]) -> Result<Admitted, &'static str> {
         if bytes.len() > super::super::images::MAX_INPUT_BYTES {
             return Err(INVALID);
         }
         if bytes.starts_with(&1u32.to_le_bytes()) {
             emf(bytes)
-        } else {
+        } else if bytes.starts_with(&0x9ac6_cdd7u32.to_le_bytes()) {
             wmf(bytes)
+        } else {
+            ordinary_wmf(bytes)
         }
     }
 }

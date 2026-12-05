@@ -608,3 +608,267 @@ fn real_curved_memory_rendering_survives_icon_import_and_encrypted_reopen() {
         );
     }
 }
+
+fn recorded_frame_wmf(records: &[Vec<u8>], bounds: [i16; 4]) -> Vec<u8> {
+    let mut framed = vec![
+        wmf_record(0x0103, &[8]),
+        wmf_record(0x020b, &[bounds[1] as u16, bounds[0] as u16]),
+        wmf_record(
+            0x020c,
+            &[
+                bounds[3].wrapping_sub(bounds[1]) as u16,
+                bounds[2].wrapping_sub(bounds[0]) as u16,
+            ],
+        ),
+    ];
+    framed.extend_from_slice(records);
+    wmf(&framed, 96, 48)[22..].to_vec()
+}
+
+fn red_record_frame_wmf(bounds: [i16; 4]) -> Vec<u8> {
+    recorded_frame_wmf(
+        &[
+            wmf_record(0x02fc, &[0, 0xff, 0, 0]),
+            wmf_record(0x012d, &[0]),
+            wmf_record(0x012d, &[0x8008]),
+            wmf_record(
+                0x041b,
+                &[
+                    bounds[3].wrapping_sub(8) as u16,
+                    bounds[2].wrapping_sub(8) as u16,
+                    bounds[1].wrapping_add(8) as u16,
+                    bounds[0].wrapping_add(8) as u16,
+                ],
+            ),
+            wmf_record(0x012d, &[0x8000]),
+            wmf_record(0x01f0, &[0]),
+        ],
+        bounds,
+    )
+}
+
+#[test]
+fn ordinary_wmf_content_header_versions_and_explicit_negative_origin_preserve_frame_identity() {
+    for bounds in [[0, 0, 96, 48], [-32, -16, 64, 32]] {
+        for file_type in [1, 2] {
+            for version in [0x100, 0x300] {
+                let mut source = red_record_frame_wmf(bounds);
+                put16(&mut source, 0, file_type);
+                put16(&mut source, 4, version);
+                assert!(super::recognizes(&source));
+                let admitted = inspect(&source).unwrap();
+                assert_eq!(admitted.kind, Kind::WmfRecordFrame { bounds });
+                assert_eq!(admitted.primitive_work, 4);
+            }
+        }
+    }
+    // Raster and other binary formats do not become ordinary WMF candidates.
+    for source in [
+        &b"\x89PNG\r\n\x1a\n"[..],
+        &b"\0\0\x01\0"[..],
+        &b"\xff\xd8\xff"[..],
+        &b"GIF89a"[..],
+    ] {
+        assert!(!super::recognizes(source));
+    }
+}
+
+#[test]
+fn ordinary_wmf_requires_recorded_mapping_origin_extent_and_a_device_independent_frame() {
+    let mode = wmf_record(0x0103, &[8]);
+    let origin = wmf_record(0x020b, &[0, 0]);
+    let extent = wmf_record(0x020c, &[48, 96]);
+    let draw = wmf_record(0x041b, &[40, 88, 8, 8]);
+    for missing in 0..3 {
+        let mut records = vec![mode.clone(), origin.clone(), extent.clone()];
+        records.remove(missing);
+        records.push(draw.clone());
+        assert!(inspect(&wmf(&records, 96, 48)[22..]).is_err());
+    }
+    for value in 0..=9 {
+        let records = [wmf_record(0x0103, &[value]), origin.clone(), extent.clone(), draw.clone()];
+        assert_eq!(inspect(&wmf(&records, 96, 48)[22..]).is_ok(), value == 8);
+    }
+    assert!(inspect(&wmf(&[], 96, 48)[22..]).is_err());
+    assert!(inspect(&wmf(&[draw, mode, origin, extent], 96, 48)[22..]).is_err());
+    for record in [wmf_record(0x020d, &[0, 0]), wmf_record(0x020e, &[48, 96])] {
+        assert!(inspect(&recorded_frame_wmf(&[record], [0, 0, 96, 48])).is_err());
+    }
+    for bounds in [
+        [0, 0, 0, 48],
+        [0, 0, 96, 0],
+        [1, 0, 0, 48],
+        [0, 1, 96, 0],
+        [0, 0, 4097, 1],
+        [0, 0, 1, 4097],
+        [0, 0, 2049, 2049],
+    ] {
+        assert!(inspect(&recorded_frame_wmf(&[], bounds)).is_err());
+    }
+    assert!(inspect(&recorded_frame_wmf(&[], [0, 0, 4096, 1024])).is_ok());
+    let overflowing = [
+        wmf_record(0x0103, &[8]),
+        wmf_record(0x020b, &[0, 32760]),
+        wmf_record(0x020c, &[48, 96]),
+    ];
+    assert!(inspect(&wmf(&overflowing, 96, 48)[22..]).is_err());
+}
+
+#[test]
+fn ordinary_wmf_drawing_frames_are_stable_across_complete_save_restore_ownership() {
+    let draw = wmf_record(0x041b, &[40, 88, 8, 8]);
+    let save = wmf_record(0x001e, &[]);
+    let restore = wmf_record(0x0127, &[0xffff]);
+    let translated = wmf_record(0x020b, &[1, 1]);
+    let balanced = [draw.clone(), save.clone(), translated.clone(), restore.clone(), draw.clone()];
+    assert!(inspect(&recorded_frame_wmf(&balanced, [0, 0, 96, 48])).is_ok());
+    let changed = [draw.clone(), save.clone(), translated, draw.clone(), restore.clone()];
+    assert!(inspect(&recorded_frame_wmf(&changed, [0, 0, 96, 48])).is_err());
+    for update in [wmf_record(0x0103, &[7]), wmf_record(0x020c, &[24, 48])] {
+        assert!(inspect(&recorded_frame_wmf(&[draw.clone(), update, draw.clone()], [0, 0, 96, 48])).is_err());
+    }
+    let repeated = [draw.clone(), wmf_record(0x020b, &[0, 0]), wmf_record(0x020c, &[48, 96]), draw];
+    assert!(inspect(&recorded_frame_wmf(&repeated, [0, 0, 96, 48])).is_ok());
+    assert!(inspect(&recorded_frame_wmf(&[save.clone()], [0, 0, 96, 48])).is_err());
+    assert!(inspect(&recorded_frame_wmf(&[restore.clone()], [0, 0, 96, 48])).is_err());
+    for depth in [64, 65] {
+        let mut records = vec![save.clone(); depth];
+        records.extend(vec![restore.clone(); depth]);
+        assert_eq!(inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_ok(), depth == 64);
+    }
+}
+
+#[test]
+fn ordinary_wmf_keeps_complete_header_record_object_and_joint_resource_refusals() {
+    let source = red_record_frame_wmf([0, 0, 96, 48]);
+    for (offset, value) in [(0, 0), (2, 8), (4, 0), (10, 257), (16, 1)] {
+        let mut broken = source.clone();
+        put16(&mut broken, offset, value);
+        assert!(inspect(&broken).is_err());
+    }
+    for (offset, value) in [(6, 0), (12, 0), (18, u32::MAX)] {
+        let mut broken = source.clone();
+        put32(&mut broken, offset, value);
+        assert!(inspect(&broken).is_err());
+    }
+    for length in [0, 5, 17, 23, source.len() - 1, source.len() - 6] {
+        assert!(inspect(&source[..length]).is_err());
+    }
+    let mut extra = source;
+    extra.extend_from_slice(&[0; 2]);
+    assert!(inspect(&extra).is_err());
+    for record in [
+        wmf_record(0x0626, &[]),
+        wmf_record(0x0b41, &[]),
+        wmf_record(0x0521, &[]),
+        wmf_record(0x02fb, &[]),
+        wmf_record(0x012d, &[0]),
+        wmf_record(0x02fc, &[3, 0, 0, 0]),
+    ] {
+        assert!(inspect(&recorded_frame_wmf(&[record], [0, 0, 96, 48])).is_err());
+    }
+    let selected_delete = [
+        wmf_record(0x02fc, &[0, 0xff, 0, 0]),
+        wmf_record(0x012d, &[0]),
+        wmf_record(0x01f0, &[0]),
+    ];
+    assert!(inspect(&recorded_frame_wmf(&selected_delete, [0, 0, 96, 48])).is_err());
+    for count in [32768, 32769] {
+        let mut values = vec![count as u16];
+        values.resize(1 + count * 2, 0);
+        let record = wmf_record(0x0325, &values);
+        assert_eq!(inspect(&recorded_frame_wmf(&[record.clone()], [0, 0, 1, 1])).is_ok(), count == 32768);
+        assert!(inspect(&recorded_frame_wmf(&[record], [0, 0, 96, 48])).is_err());
+    }
+    for count in [4092, 4093] {
+        let records = vec![wmf_record(0x0102, &[1]); count];
+        assert_eq!(inspect(&recorded_frame_wmf(&records, [0, 0, 96, 48])).is_ok(), count == 4092);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn ordinary_wmf_real_memory_rendering_matches_explicit_frame_without_device_or_file_access() {
+    for bounds in [[0, 0, 96, 48], [-32, -16, 64, 32]] {
+        let source = red_record_frame_wmf(bounds);
+        let decoded = super::decode(&source).unwrap().to_rgba8();
+        assert_eq!(decoded.dimensions(), (96, 48));
+        assert_eq!(decoded.get_pixel(48, 24).0, [255, 0, 0, 255]);
+        let mut explicit = vec![0; 22];
+        put32(&mut explicit, 0, 0x9ac6_cdd7);
+        for (index, value) in bounds.iter().enumerate() {
+            put16(&mut explicit, 6 + index * 2, *value as u16);
+        }
+        put16(&mut explicit, 14, 96);
+        checksum(&mut explicit);
+        explicit.extend_from_slice(&source);
+        assert_eq!(super::decode(&explicit).unwrap().to_rgba8(), decoded);
+        for png in [
+            super::super::images::import_png(&source).unwrap(),
+            super::super::images::preview_png(&source).unwrap(),
+            super::super::images::export_png(&source).unwrap(),
+        ] {
+            assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+            assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8(), decoded);
+        }
+    }
+    let large = red_record_frame_wmf([0, 0, 192, 96]);
+    for (png, dimensions) in [
+        (super::super::images::import_png(&large).unwrap(), (128, 128)),
+        (super::super::images::preview_png(&large).unwrap(), (128, 64)),
+        (super::super::images::export_png(&large).unwrap(), (192, 96)),
+    ] {
+        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), dimensions);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn ordinary_wmf_icon_candidate_publication_and_encrypted_reopen_preserve_complete_png_values() {
+    use crate::vault::{custom_icons, VaultSession};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("synthetic-record-frame-icons.kdbx");
+    let mut session = VaultSession::default();
+    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    let before = session.require_db().unwrap().clone();
+    let token = session.custom_icon_catalog_origin(session.revision).unwrap();
+    let sources = [
+        red_record_frame_wmf([0, 0, 96, 48]),
+        red_record_frame_wmf([-32, -16, 64, 32]),
+        red_record_frame_wmf([0, 0, 192, 96]),
+    ];
+    let prepared = sources.iter().map(|source| custom_icons::prepare_custom_icon(source, Some("Synthetic recorded frame")).unwrap()).collect();
+    let result = session.import_custom_icons(prepared, session.revision, token).unwrap();
+    assert_eq!(result.uuids.len(), 3);
+    assert_eq!(result.uuids.iter().collect::<std::collections::HashSet<_>>().len(), 3);
+    let db = session.require_db().unwrap();
+    assert_eq!(db.config, before.config);
+    assert_eq!(db.meta, before.meta);
+    assert_eq!(db.num_entries(), before.num_entries());
+    assert_eq!(db.num_groups(), before.num_groups());
+    let expected: std::collections::HashMap<_, _> = db.iter_all_custom_icons().map(|icon| {
+        assert_eq!(icon.entries(true).count(), 0);
+        assert_eq!(icon.groups().count(), 0);
+        assert!(icon.last_modification_time.is_none());
+        assert!(icon.data.starts_with(b"\x89PNG\r\n\x1a\n"));
+        let decoded = image::load_from_memory(&icon.data).unwrap().to_rgba8();
+        assert_eq!(decoded.get_pixel(decoded.width() / 2, decoded.height() / 2).0, [255, 0, 0, 255]);
+        (icon.id(), icon.data.clone())
+    }).collect();
+    session.save().unwrap();
+    session.close();
+    session.open(&path, "synthetic-master", None).unwrap();
+    assert_eq!(session.require_db().unwrap().num_custom_icons(), 3);
+    for icon in session.require_db().unwrap().iter_all_custom_icons() {
+        assert_eq!(Some(&icon.data), expected.get(&icon.id()));
+    }
+}
+
+#[cfg(not(windows))]
+#[test]
+fn ordinary_wmf_non_windows_refuses_before_native_rasterization() {
+    let source = red_record_frame_wmf([0, 0, 96, 48]);
+    assert!(super::recognizes(&source));
+    assert!(super::decode(&source).unwrap_err().contains("Windows"));
+    assert!(super::super::images::import_png(&source).is_err());
+}
