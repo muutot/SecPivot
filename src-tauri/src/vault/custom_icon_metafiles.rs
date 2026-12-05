@@ -302,7 +302,7 @@ mod admission {
             }
             let tail = &bytes[offset..];
             let size = u32_at(tail, 4)? as usize;
-            if size < 8 || size % 4 != 0 {
+            if size < 8 || !size.is_multiple_of(4) {
                 return Err(INVALID);
             }
             let record = tail.get(..size).ok_or(INVALID)?;
@@ -410,8 +410,8 @@ mod admission {
                     if matches!(kind, 3 | 86) && count < 3 {
                         return Err(INVALID);
                     }
-                    if matches!(kind, 2 | 85) && (count < 4 || (count - 1) % 3 != 0)
-                        || matches!(kind, 5 | 88) && (count < 3 || count % 3 != 0)
+                    if matches!(kind, 2 | 85) && (count < 4 || !(count - 1).is_multiple_of(3))
+                        || matches!(kind, 5 | 88) && (count < 3 || !count.is_multiple_of(3))
                     {
                         return Err(INVALID);
                     }
