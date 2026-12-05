@@ -60,3 +60,8 @@ prepares source, fixtures, shared documentation and Git integration without
 executing tests, formatter, compilers, builds or UI. The sole verifier accepts
 this with the other LastPass features in one later frozen composition; failures
 go to an independent repair agent.
+
+Later explicit legacy decoding in `LASTPASS-XML-ENTITIES.md` also archives a
+changed row/header with no unselected columns. The archive retains pre-conversion
+source, while selected compatibility display fields use the chosen decoding.
+Literal-mode output and this unit's original frozen boundaries remain unchanged.

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseCsv, parseCsvRows, buildCsv } from "../src/lib/utils/csv.ts";
+import { parseCsv, parseCsvRows, buildCsv, lastPassCsvHasXmlEntities } from "../src/lib/utils/csv.ts";
 
 describe("parseCsvRows", () => {
   it("maps LastPass export headers via aliases", () => {
@@ -393,5 +393,74 @@ describe("LastPass unselected source columns", () => {
       raw[1][4] = "Synthetic";
       assert.throws(() => parseCsvRows(raw), (error) => error.name === "CsvParseError" && !error.message.includes(marker));
     }
+  });
+});
+
+
+describe("explicit LastPass legacy Chrome entity decoding", () => {
+  const header = ["url", "username", "password", "extra", "name", "grouping"];
+
+  it("preserves literal spellings by default and uses exact ordered replacements only when chosen", () => {
+    const cells = ["https://synthetic.example/?x=&lt;&amp;y=&gt;", "user&lt;name&gt;", "synthetic&amp;lt;password&gt;", "&quot; &#60; &LT; &amp;amp;", "A&lt;B&gt;", "Parent&amp;Child\\Leaf"];
+    const raw = [header, cells];
+    const before = structuredClone(raw);
+    assert.equal(parseCsvRows(raw)[0].password, cells[2]);
+    assert.equal(parseCsvRows(raw, { lastPassXmlEntities: false })[0].customFields, undefined);
+    const row = parseCsvRows(raw, { lastPassXmlEntities: true })[0];
+    assert.equal(row.password, "synthetic&lt;password>");
+    assert.equal(row.username, "user<name>");
+    assert.equal(row.title, "A<B>");
+    assert.equal(row.notes, "&quot; &#60; &LT; &amp;");
+    assert.equal(row.url, "https://synthetic.example/?x=<&y=>");
+    assert.deepEqual(row.groupParts, ["Parent&Child", "Leaf"]);
+    assert.deepEqual(row.customFields, [{ name: "LastPass Source Row", value: JSON.stringify({ columns: header, cells }), protected: true }]);
+    assert.deepEqual(raw, before);
+  });
+
+  it("keeps raw secure-note archives while decoding bounded protected blocks and password aliases", () => {
+    const source = "NoteType:Custom\r\nPassword:synthetic&amp;lt;secret&gt;\r\nSource Row:&amp;\r\nNotes:&lt;literal&gt;\r\nTail:&amp;";
+    const cells = ["http://sn", "", "", source, "Secure&lt;note&gt;", ""];
+    const row = parseCsvRows([header, cells], { lastPassXmlEntities: true })[0];
+    assert.equal(row.password, "synthetic&lt;secret>");
+    assert.equal(row.notes, "");
+    assert.equal(row.url, "");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Source Note").value, source);
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Source Row").value, "&");
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Source Row (2)").value, JSON.stringify({ columns: header, cells }));
+    assert.equal(row.customFields.find((field) => field.name === "LastPass Notes").value, "<literal>\nTail:&");
+    assert.ok(row.customFields.every((field) => field.protected));
+  });
+
+  it("decodes extra display labels and values without losing original duplicate source columns", () => {
+    const columns = [...header, "Secret&lt;label&gt;", "Secret<label>"];
+    const cells = ["", "", "", "", "Extra", "", "first&amp;", "second&gt;"];
+    const row = parseCsvRows([columns, cells], { lastPassXmlEntities: true })[0];
+    assert.deepEqual(row.customFields, [
+      { name: "LastPass Source Row", value: JSON.stringify({ columns, cells }), protected: true },
+      { name: "LastPass Secret<label>", value: "first&", protected: true },
+      { name: "LastPass Secret<label> (2)", value: "second>", protected: true },
+    ]);
+  });
+
+  it("isolates detection and conversion from ordinary, partial and mixed CSV", () => {
+    const asCsv = (columns, cells) => columns.join(",") + "\r\n" + cells.join(",") + "\r\n";
+    assert.equal(lastPassCsvHasXmlEntities(asCsv(header, ["", "", "x&amp;y", "", "LastPass", ""])), true);
+    assert.equal(lastPassCsvHasXmlEntities(asCsv(header, ["", "", "x&#38;y", "", "LastPass", ""])), false);
+    for (const columns of [["Title", "Password"], ["name", "password", "extra"], [...header, "Title"]]) {
+      const cells = columns.map(() => "literal&amp;");
+      assert.equal(lastPassCsvHasXmlEntities(asCsv(columns, cells)), false);
+      assert.deepEqual(parseCsvRows([columns, cells], { lastPassXmlEntities: true }), parseCsvRows([columns, cells]));
+    }
+    assert.equal(lastPassCsvHasXmlEntities(header.join(",")), false);
+    assert.throws(() => lastPassCsvHasXmlEntities(header.join(",") + '\n"truncated'), (error) => error.name === "CsvParseError");
+    assert.equal(parseCsvRows([header, ["", "", "x&amp;y", "", "LastPass", ""]], { lastPassXmlEntities: "true" })[0].password, "x&amp;y");
+  });
+
+  it("applies source archive limits even when all columns are mapped and decoding shrinks the output", () => {
+    const marker = "synthetic-sensitive-entity-source";
+    const cells = ["", "", "&amp;".repeat(209_716), "", marker, ""];
+    assert.throws(() => parseCsvRows([header, cells], { lastPassXmlEntities: true }), (error) => error.name === "CsvParseError" && !error.message.includes(marker));
+    const unchanged = parseCsvRows([header, ["", "", "ordinary", "", "Same", ""]], { lastPassXmlEntities: true })[0];
+    assert.equal(unchanged.customFields, undefined);
   });
 });

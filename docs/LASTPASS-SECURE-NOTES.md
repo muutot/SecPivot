@@ -64,8 +64,10 @@ tests, formatting, compilers, builds or product UI. The sole verifier accepts
 this with later features in one frozen composition.
 
 Backslash group-path development follows in `LASTPASS-GROUP-PATHS.md` and
-remains outside the same frozen v2 scope. Exact source group whitespace, old
-Chrome XML entity behavior, full official field mapping and real export/client/provider
-behavior remain open. Unselected source columns are preserved by later development
-in `LASTPASS-SOURCE-COLUMNS.md`, also outside the frozen v2 scope. No broad TODO
+remains outside the same frozen v2 scope. Exact source group whitespace, full
+official field mapping and real export/client/provider behavior remain open.
+Explicit old Chrome entity decoding follows in `LASTPASS-XML-ENTITIES.md`, also
+outside the frozen v2 scope; its literal default retains the note contract here.
+Unselected source columns are preserved by later development in
+`LASTPASS-SOURCE-COLUMNS.md`, also outside the frozen v2 scope. No broad TODO
 is checked, and no setting or visual surface changes.

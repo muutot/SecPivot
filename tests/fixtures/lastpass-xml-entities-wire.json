@@ -1,0 +1,25 @@
+{
+  "csv": "url,username,password,extra,name,grouping,fav\r\nhttps://synthetic.example/?x=&lt;&amp;y=&gt;,synthetic&lt;user&gt;,synthetic&amp;lt;password&gt;,note&lt;value&gt;,Legacy&lt;Chrome&gt;,,1\r\n",
+  "options": {
+    "lastPassXmlEntities": true
+  },
+  "inputs": [
+    {
+      "favorite": true,
+      "groupUuid": "root",
+      "title": "Legacy<Chrome>",
+      "username": "synthetic<user>",
+      "password": "synthetic&lt;password>",
+      "url": "https://synthetic.example/?x=<&y=>",
+      "notes": "note<value>",
+      "customFields": [
+        {
+          "name": "LastPass Source Row",
+          "value": "{\"columns\":[\"url\",\"username\",\"password\",\"extra\",\"name\",\"grouping\",\"fav\"],\"cells\":[\"https://synthetic.example/?x=&lt;&amp;y=&gt;\",\"synthetic&lt;user&gt;\",\"synthetic&amp;lt;password&gt;\",\"note&lt;value&gt;\",\"Legacy&lt;Chrome&gt;\",\"\",\"1\"]}",
+          "protected": true
+        }
+      ],
+      "attachments": []
+    }
+  ]
+}

@@ -6,9 +6,9 @@ v2 candidate.
 
 The recognized six-column LastPass dialect now splits `grouping` on backslash
 into optional `ImportCsvRow.groupParts`. Forward slashes remain literal text
-inside a group name. The original `group` string remains available in the
-prepared row. Canonical, mixed canonical/source and partial alias headers retain
-their existing slash-delimited path contract; detection matches the protected
+inside a group name. In literal mode the original `group` string remains
+available in the prepared row. Canonical, mixed canonical/source and partial
+alias headers retain their existing slash-delimited path contract; detection matches the protected
 secure-note gate described in `LASTPASS-SECURE-NOTES.md`.
 
 `io.ImportEntry` carries optional source segments. `applyImportEntries` captures
@@ -53,3 +53,7 @@ captured paths and a late group response that stops before bulk entry creation.
 Original fixture bodies/oracles remain. Root prepares these without running
 tests, formatting, compiler, build or UI; the sole verifier accepts them with
 later features in one frozen composition. No broad TODO is checked.
+
+Later optional legacy decoding in `LASTPASS-XML-ENTITIES.md` applies the explicit
+choice before group segmentation and protects the original complete source row.
+The default literal delimiter and existing normalization policies stay unchanged.

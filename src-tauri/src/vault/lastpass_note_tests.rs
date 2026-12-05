@@ -100,3 +100,40 @@ fn lastpass_unselected_source_columns_shared_wire_survives_protected_kdbx_roundt
     let reopened = session.open(&path, "synthetic-master", None).unwrap();
     check(&session, &reopened);
 }
+
+
+#[test]
+fn lastpass_explicit_entity_choice_retains_raw_protected_source_and_decoded_kdbx_values() {
+    let _domain_guard = super::domain_worker_test_guard();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("synthetic-lastpass-legacy-entities.kdbx");
+    let mut session = VaultSession::default();
+    session.create(&path, "synthetic-master", "Aes", "Aes256", "None", None).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/lastpass-xml-entities-wire.json"
+    )).unwrap();
+    let inputs: Vec<ImportEntryInput> = serde_json::from_value(fixture["inputs"].clone()).unwrap();
+    let state = session.import_entries(&inputs).unwrap();
+    let id = state.root.entries[0].uuid.clone();
+    let check = |session: &VaultSession, snapshot: &super::VaultState| {
+        let entry = &snapshot.root.entries[0];
+        assert_eq!(entry.title, inputs[0].input.title);
+        assert_eq!(entry.username, inputs[0].input.username);
+        assert_eq!(entry.url, inputs[0].input.url);
+        assert_eq!(entry.notes, inputs[0].input.notes);
+        assert!(entry.favorite);
+        let serialized = serde_json::to_string(snapshot).unwrap();
+        assert!(!serialized.contains("synthetic&amp;lt;password&gt;"));
+        assert!(!serialized.contains("synthetic&lt;password>"));
+        assert_eq!(session.get_entry_password(&id).unwrap(), inputs[0].input.password);
+        let native = session.require_db().unwrap().entry(super::helpers::parse_entry_id(&id).unwrap()).unwrap();
+        let source = &inputs[0].input.custom_fields[0];
+        assert_eq!(native.fields[&source.name].get(), source.value.as_str());
+        assert!(native.fields[&source.name].is_protected());
+    };
+    check(&session, &state);
+    session.save().unwrap();
+    session.close();
+    let reopened = session.open(&path, "synthetic-master", None).unwrap();
+    check(&session, &reopened);
+}

@@ -2,7 +2,9 @@
 
 Development source, 2026-12-05; assembled product and visual verification is
 pending. This source unit is separate from the frozen import/icons/layout v2
-and queued three-feature LastPass preservation candidates.
+and the original queued three-feature LastPass preservation candidate. Root
+integration joins the later complete four-feature composition documented in
+`LASTPASS-XML-ENTITIES.md`.
 
 LastPassCsvSettingsDialog uses the shared small scrollable ModalShell, Select,
 AppIcon and Button. Its only properties are

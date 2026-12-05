@@ -11,6 +11,8 @@ import {
   buildCsv,
   parseCsv,
   parseCsvRows,
+  lastPassCsvHasXmlEntities,
+  type CsvImportOptions,
   CsvParseError,
   CsvFavoriteError,
   type CsvRow,
@@ -64,6 +66,8 @@ export type IoHost = {
   /** Current vault snapshot (or `null` when closed). */
   currentState: () => VaultState | null;
   requestBitwardenSettings?: (view: SessionViewToken) => Promise<BitwardenUriSettings | null>;
+  /** Source-format choice only; no imported values enter the dialog. */
+  requestLastPassCsvSettings?: (view: SessionViewToken, whenCurrent: () => boolean) => Promise<boolean | null>;
   /** Generic status only. The page admits/clears it by the opaque owner's identity. */
   setImportStatus?: (owner: ImportStatusOwner, phase: ImportStatusPhase | null) => void;
 };
@@ -80,6 +84,7 @@ type ImportActivity = {
   current: () => boolean;
   nativeProgress?: (phase: NativeImportStatusPhase) => void;
   show: (phase: ImportStatusPhase) => Promise<boolean>;
+  hide: () => void;
   finish: () => void;
 };
 
@@ -115,6 +120,9 @@ function beginImport(host: IoHost, view: SessionViewToken): ImportActivity {
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
       return current();
+    },
+    hide: () => {
+      host.setImportStatus?.(owner, null);
     },
     finish: () => {
       finished = true;
@@ -204,9 +212,11 @@ export function downloadTextFile(content: string, fileName: string, mime: string
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-export function csvToImportEntries(text: string, language: Language = lang()): ImportEntry[] {
+export function csvToImportEntries(
+  text: string, language: Language = lang(), options: CsvImportOptions = {},
+): ImportEntry[] {
   try {
-    return parseCsvRows(parseCsv(text)).map((row) => ({
+    return parseCsvRows(parseCsv(text), options).map((row) => ({
       ...row,
       customFields: row.customFields ?? [],
     }));
@@ -215,6 +225,22 @@ export function csvToImportEntries(text: string, language: Language = lang()): I
     if (error instanceof CsvFavoriteError) throw new Error(t(language, "error.invalidCsvFavorite"));
     throw error;
   }
+}
+
+/** Choose legacy spelling conversion without exposing source text to UI. */
+export async function chooseLastPassCsvDecoding(
+  host: IoHost,
+  view: SessionViewToken,
+  text: string,
+  whenCurrent: () => boolean,
+): Promise<boolean | null> {
+  const epoch = vault.getSessionEpoch(view.sessionId);
+  const current = () => host.sessionView.isCurrent(view) && whenCurrent() &&
+    vault.getSessionEpoch(view.sessionId) === epoch;
+  if (!current()) return null;
+  if (!lastPassCsvHasXmlEntities(text) || !host.requestLastPassCsvSettings) return false;
+  const chosen = await host.requestLastPassCsvSettings(view, current);
+  return current() && typeof chosen === "boolean" ? chosen : null;
 }
 
 export function xmlToImportEntries(text: string, lang: Language): ImportEntry[] {
@@ -672,6 +698,8 @@ export async function importTextFile(
   options: {
     filters: { name: string; extensions: string[] }[];
     parse: (text: string) => ImportEntry[] | Promise<ImportEntry[]>;
+    /** Optional source choice precedes parsing; status is suspended during it. */
+    prepare?: (text: string, whenCurrent: () => boolean) => Promise<boolean>;
     emptyMessage: string;
   },
 ): Promise<void> {
@@ -685,7 +713,14 @@ export async function importTextFile(
       () => activity.show("reading"),
       activity.current,
     );
-    if (text === null || !(await activity.show("parsing"))) return;
+    if (text === null || !activity.current()) return;
+    if (options.prepare) {
+      activity.hide();
+      // Unmount the progress shell before any interactive source dialog opens.
+      await tick();
+      if (!activity.current() || !(await options.prepare(text, activity.current)) || !activity.current()) return;
+    }
+    if (!(await activity.show("parsing"))) return;
     const entries = await options.parse(text);
     if (!activity.current()) return;
     if (entries.length === 0) {

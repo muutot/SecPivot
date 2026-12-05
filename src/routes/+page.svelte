@@ -179,6 +179,7 @@
   } from "$lib/services/group-flows";
   import {
     csvToImportEntries,
+    chooseLastPassCsvDecoding,
     downloadTextFile,
     importTextFile as runImportTextFile,
     importOnePux as runImportOnePux,
@@ -233,6 +234,7 @@
   import type { KdfPromptOwner } from "$lib/services/kdf-open-prompt";
   import FileReloadMonitor from "$lib/components/FileReloadMonitor.svelte";
   import BitwardenImportSettingsDialog from "$lib/components/BitwardenImportSettingsDialog.svelte";
+  import LastPassCsvSettingsDialog from "$lib/components/LastPassCsvSettingsDialog.svelte";
   import XmlExportDialog from "$lib/components/XmlExportDialog.svelte";
   import KdbxExportDialog from "$lib/components/KdbxExportDialog.svelte";
   import type { XmlExportScope } from "$lib/types/vault";
@@ -695,6 +697,31 @@
       finishBitwardenPrompt(null);
     }
   });
+  let lastPassCsvPrompt = $state<{
+    view: SessionViewToken;
+    epoch: unknown;
+    whenCurrent: () => boolean;
+    resolve: (decode: boolean | null) => void;
+  } | null>(null);
+
+  function lastPassCsvPromptCurrent(prompt: NonNullable<typeof lastPassCsvPrompt>): boolean {
+    return sessionView.isCurrent(prompt.view) &&
+      vault.getSessionEpoch(prompt.view.sessionId) === prompt.epoch &&
+      prompt.whenCurrent();
+  }
+
+  function finishLastPassCsvPrompt(decode: boolean | null, prompt = lastPassCsvPrompt): void {
+    if (!prompt || prompt !== lastPassCsvPrompt) return;
+    const chosen = typeof decode === "boolean" && lastPassCsvPromptCurrent(prompt) ? decode : null;
+    lastPassCsvPrompt = null;
+    prompt.resolve(chosen);
+  }
+
+  $effect(() => {
+    const prompt = lastPassCsvPrompt;
+    void currentVaultEpoch;
+    if (prompt && !lastPassCsvPromptCurrent(prompt)) finishLastPassCsvPrompt(null, prompt);
+  });
   let reportOpen = $state(false);
   let remoteConflict = $state<string | null>(null);
   let similarOpen = $state(false);
@@ -736,6 +763,21 @@
       )
         return;
       importStatus = { owner, phase };
+    },
+    requestLastPassCsvSettings: (view, whenCurrent) => {
+      finishLastPassCsvPrompt(null);
+      if (!currentVault || currentVault.readOnly || !sessionView.isCurrent(view) ||
+        !whenCurrent() || $fileReloadApplying || isVaultClosePending() || isAnyModalOpen())
+        return Promise.resolve(null);
+      // Keep raw snapshot identity in a closure so $state cannot proxy it.
+      const source = currentVault;
+      const current = () => whenCurrent() && currentVault === source && !source.readOnly &&
+        !$fileReloadApplying && !isVaultClosePending();
+      return new Promise((resolve) => {
+        lastPassCsvPrompt = {
+          view, epoch: vault.getSessionEpoch(view.sessionId), whenCurrent: current, resolve,
+        };
+      });
     },
     requestBitwardenSettings: (view) => {
       finishBitwardenPrompt(null);
@@ -920,6 +962,7 @@
       xmlExportDraft = null;
       kdbxExportDraft = null;
       finishBitwardenPrompt(null);
+      finishLastPassCsvPrompt(null);
       const view = sessionView.capture();
       if (view) void notifyExpiredEntries(view);
       // A long operation that started in the previous tab intentionally skips
@@ -1036,6 +1079,7 @@
       xmlExportDraft = null;
       kdbxExportDraft = null;
       finishBitwardenPrompt(null);
+      finishLastPassCsvPrompt(null);
     };
   });
 
@@ -2987,9 +3031,16 @@
     const view = sessionView.capture();
     if (!view) return;
     const baseGroupUuid = selectedGroup;
+    let decodeXmlEntities = false;
     await runImportTextFile(ioHost, view, baseGroupUuid, {
       filters: [{ name: t(settings.general.language, "page.filterCsv"), extensions: ["csv"] }],
-      parse: (text) => csvToImportEntries(text, settings.general.language),
+      prepare: async (text, whenCurrent) => {
+        const chosen = await chooseLastPassCsvDecoding(ioHost, view, text, whenCurrent);
+        if (chosen === null || !whenCurrent()) return false;
+        decodeXmlEntities = chosen;
+        return true;
+      },
+      parse: (text) => csvToImportEntries(text, settings.general.language, { lastPassXmlEntities: decodeXmlEntities }),
       emptyMessage: t(settings.general.language, "page.noCsvEntries"),
     });
   }
@@ -3373,7 +3424,8 @@
       hibpOpen ||
       faviconDialog !== null ||
       maintenancePrompt !== null ||
-      importStatus !== null,
+      importStatus !== null ||
+      lastPassCsvPrompt !== null,
     );
   }
 
@@ -7214,6 +7266,12 @@
 
 {#if !isTcatoOverlay}<KdfOpenPrompt onready={handleOpenReady} /><FileReloadMonitor />{/if}
 {#if !isTcatoOverlay}
+  {#each lastPassCsvPrompt ? [lastPassCsvPrompt] : [] as prompt (prompt)}
+    <LastPassCsvSettingsDialog
+      onconfirm={(decode) => finishLastPassCsvPrompt(decode, prompt)}
+      onclose={() => finishLastPassCsvPrompt(null, prompt)}
+    />
+  {/each}
   {#each bitwardenPrompt ? [bitwardenPrompt] : [] as prompt (prompt)}
     <BitwardenImportSettingsDialog
       onconfirm={(settings) => finishBitwardenPrompt(settings, prompt)}

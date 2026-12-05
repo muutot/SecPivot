@@ -51,7 +51,7 @@ globalThis.__TAURI_INTERNALS__ = {
     return state;
   },
 };
-const { importRowsToEntries, importEntries, importTextFile, csvToImportEntries } =
+const { importRowsToEntries, importEntries, importTextFile, csvToImportEntries, chooseLastPassCsvDecoding } =
   await import("../src/lib/services/io.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
@@ -242,6 +242,7 @@ function importPageFixture(pick, handlerName = "handleImportCsv", overrides = {}
     Error,
     t,
     csvToImportEntries,
+    chooseLastPassCsvDecoding,
     runImportTextFile: importTextFile,
     flash: (message) => notices.push(message),
     ...overrides,
@@ -660,4 +661,86 @@ test("LastPass unselected columns survive the real CSV and native bulk wire", as
   assert.equal(calls[0].command, "import_entries");
   assert.equal(calls[0].args.sessionId, "lastpass-source-owner");
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args.inputs)), fixture.inputs);
+});
+
+
+test("actual CSV handler applies the explicit LastPass choice through the shared complete native wire", async () => {
+  const wire = JSON.parse(readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"));
+  const f = importPageFixture(async () => wire.csv);
+  const requests = [];
+  f.context.ioHost.requestLastPassCsvSettings = async (view, current) => {
+    requests.push({ view, current });
+    assert.equal(current(), true);
+    return true;
+  };
+  try {
+    await f.run();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].view.sessionId, "csv-owner");
+    assert.deepEqual(Object.keys(requests[0]), ["view", "current"]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].command, "import_entries");
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args.inputs)), wire.inputs);
+  } finally {
+    syntheticPicker = null;
+  }
+});
+
+test("actual CSV handler keeps literal values on preserve and submits nothing on cancel or invalid choices", async () => {
+  const wire = JSON.parse(readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"));
+  for (const chosen of [false, null, "true"]) {
+    const f = importPageFixture(async () => wire.csv);
+    f.context.ioHost.requestLastPassCsvSettings = async () => chosen;
+    try {
+      await f.run();
+      if (chosen === false) {
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].args.inputs[0].password, "synthetic&amp;lt;password&gt;");
+        assert.deepEqual(calls[0].args.inputs[0].customFields, []);
+      } else {
+        assert.equal(calls.length, 0);
+        assert.equal(f.notices.length, 0);
+      }
+    } finally {
+      syntheticPicker = null;
+    }
+  }
+});
+
+test("actual CSV handler refuses a late source choice after view ABA, operation supersession or native lifetime replacement", async () => {
+  const wire = JSON.parse(readFileSync(new URL("./fixtures/lastpass-xml-entities-wire.json", import.meta.url), "utf8"));
+  const originalEpoch = vault.getSessionEpoch;
+  for (const change of ["switch", "operation", "epoch"]) {
+    let epoch = Symbol("synthetic-choice-source");
+    vault.getSessionEpoch = () => epoch;
+    const f = importPageFixture(async () => wire.csv);
+    let release;
+    let current;
+    f.context.ioHost.requestLastPassCsvSettings = (_view, valid) => {
+      current = valid;
+      return new Promise((resolve) => { release = resolve; });
+    };
+    try {
+      const pending = f.run();
+      const deadline = Date.now() + 1000;
+      while (!release) {
+        assert(Date.now() < deadline, "bounded source-choice setup");
+        await new Promise((resolve) => setTimeout(resolve, 1));
+      }
+      assert.equal(typeof release, "function");
+      if (change === "switch") {
+        f.sessionView.activate("other");
+        f.sessionView.activate("csv-owner");
+      } else if (change === "operation") f.context.ioHost.operations.begin();
+      else epoch = Symbol("replacement");
+      assert.equal(current(), false);
+      release(true);
+      await pending;
+      assert.equal(calls.length, 0);
+      assert.equal(f.notices.length, 0);
+    } finally {
+      syntheticPicker = null;
+      vault.getSessionEpoch = originalEpoch;
+    }
+  }
 });

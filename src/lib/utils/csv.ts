@@ -134,21 +134,43 @@ const HEADER_ALIASES: Record<string, string> = {
   fav: "favorite",
 };
 
+export interface CsvImportOptions {
+  /** Explicit source choice; preserve literal spellings by default. */
+  lastPassXmlEntities?: boolean;
+}
+
+function isLastPassHeader(header: readonly string[]): boolean {
+  const normalized = header.map((cell) => cell.trim().toLowerCase());
+  return ["url", "username", "password", "extra", "name", "grouping"].every(
+    (name) => normalized.includes(name),
+  ) && !["title", "notes", "group"].some((name) => normalized.includes(name));
+}
+
+/** Only recognized source CSV can offer the explicit legacy Chrome choice. */
+export function lastPassCsvHasXmlEntities(text: string): boolean {
+  const rows = parseCsv(text);
+  return rows.length > 1 && isLastPassHeader(rows[0]) &&
+    rows.some((row) => row.some((cell) => /&(?:lt|gt|amp);/.test(cell)));
+}
+
+function decodeLastPassXmlEntities(value: string): string {
+  // Official replacement order performs one pass: &amp;lt; remains &lt;.
+  return value.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+}
+
 /**
  * Map raw parsed cells to rows. A leading row matching the known header names
  * (or KeePass-style columns) is treated as a header; otherwise cells are read
  * positionally as group, title, username, password, url, notes.
  */
-export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
+export function parseCsvRows(raw: string[][], options: CsvImportOptions = {}): ImportCsvRow[] {
   let start = 0;
   let cols: number[] | null = null;
   let lastPass = false;
   let sourceUnits = 0;
   if (raw.length > 0) {
     const normalized = raw[0].map((c) => c.trim().toLowerCase());
-    lastPass = ["url", "username", "password", "extra", "name", "grouping"].every(
-      (header) => normalized.includes(header),
-    ) && !["title", "notes", "group"].some((header) => normalized.includes(header));
+    lastPass = isLastPassHeader(raw[0]);
     const indexOf = (header: string): number => {
       const exact = normalized.indexOf(header);
       if (exact >= 0) return exact;
@@ -171,9 +193,15 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
       start = 1;
     }
   }
+  const decodeEntities = lastPass && options.lastPassXmlEntities === true;
+  const sourceHeader = raw[0] ?? [];
+  const displayHeader = decodeEntities ? sourceHeader.map(decodeLastPassXmlEntities) : sourceHeader;
+  const headerChanged = displayHeader.some((cell, index) => cell !== sourceHeader[index]);
   const rows: ImportCsvRow[] = [];
   for (let i = start; i < raw.length; i++) {
-    const cells = raw[i];
+    const sourceCells = raw[i];
+    const cells = decodeEntities ? sourceCells.map(decodeLastPassXmlEntities) : sourceCells;
+    const sourceChanged = decodeEntities && (headerChanged || cells.some((cell, index) => cell !== sourceCells[index]));
     if (cells.every((c) => c.trim() === "")) continue;
     const pick = (index: number): string =>
       (cols ? cells[cols[index]] : (cells[index + 1] ?? cells[index])) ?? "";
@@ -206,8 +234,11 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
     if (lastPass) {
       row.groupParts = row.group.split("\\").map((part) => part.trim()).filter(Boolean);
       try {
-        if (row.url.toLowerCase() === "http://sn") mapLastPassSecureNote(row);
-        sourceUnits += mapLastPassSourceColumns(row, raw[0], cells, cols ?? [], 8_388_608 - sourceUnits);
+        if (row.url.toLowerCase() === "http://sn")
+          mapLastPassSecureNote(row, sourceCells[cols?.[5] ?? -1] ?? "");
+        sourceUnits += mapLastPassSourceColumns(
+          row, sourceHeader, sourceCells, cols ?? [], 8_388_608 - sourceUnits, displayHeader, cells, sourceChanged,
+        );
       } catch {
         // Never include a note, field name or source value in import errors.
         throw new CsvParseError();
@@ -228,6 +259,9 @@ function mapLastPassSourceColumns(
   cells: string[],
   selectedColumns: readonly number[],
   remainingUnits: number,
+  displayHeader: readonly string[] = header,
+  displayCells: readonly string[] = cells,
+  forceArchive = false,
 ): number {
   if (header.length > 4096 || cells.length > 4096)
     throw new Error("LastPass source column limit exceeded");
@@ -236,7 +270,7 @@ function mapLastPassSourceColumns(
   for (let index = 0; index < Math.max(header.length, cells.length); index++) {
     if (!selected.has(index)) extra.push(index);
   }
-  if (!extra.length) return 0;
+  if (!extra.length && !forceArchive) return 0;
   const fields = [...(row.customFields ?? [])];
   if (fields.length + extra.length + 1 > 4096)
     throw new Error("LastPass source column limit exceeded");
@@ -259,10 +293,10 @@ function mapLastPassSourceColumns(
   };
   add("Source Row", JSON.stringify({ columns: header, cells }));
   for (const index of extra) {
-    const label = (header[index] ?? "").trim();
+    const label = (displayHeader[index] ?? "").trim();
     // Oversized or unnamed labels remain exact in the archive and get a
     // compact positional display name instead of a huge field name.
-    add(label && label.length <= 256 ? label : `Column ${index + 1}`, cells[index] ?? "");
+    add(label && label.length <= 256 ? label : `Column ${index + 1}`, displayCells[index] ?? "");
   }
   row.customFields = fields;
   return units;
@@ -280,9 +314,10 @@ const PASSWORD_NAMES = new Set([
 /** Called only for a recognized LastPass header and its exact secure-note URL.
  * Keep the complete source protected, then expose bounded protected blocks.
  * Standard Notes/UserName/URL never receive parsed secure-note text. */
-function mapLastPassSecureNote(row: ImportCsvRow): void {
+function mapLastPassSecureNote(row: ImportCsvRow, originalSource: string = row.notes): void {
   const source = row.notes;
-  if (source.length > 1_048_576) throw new Error("LastPass note limit exceeded");
+  if (source.length > 1_048_576 || originalSource.length > 1_048_576)
+    throw new Error("LastPass note limit exceeded");
   const fields: NonNullable<ImportCsvRow["customFields"]> = [];
   const names = new Set<string>();
   const next = new Map<string, number>();
@@ -296,7 +331,7 @@ function mapLastPassSecureNote(row: ImportCsvRow): void {
     names.add(name);
     fields.push({ name, value, protected: true });
   };
-  add("Source Note", source);
+  add("Source Note", originalSource);
   let password = row.password;
   if (/^NoteType:/i.test(source)) {
     let fieldName = "Notes";
