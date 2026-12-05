@@ -6,11 +6,18 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 import { parse } from "svelte/compiler";
 import ts from "typescript";
+import {
+  approvedFieldKeyboardGuard,
+  approvedFieldKeyboardHandler,
+  originalFieldKeyboardHandler,
+  restoreApprovedFieldKeyboardGuard,
+} from "./fixtures/entry-detail-field-keyboard.mjs";
 
-const component = readFileSync(
+const rawDetailComponent = readFileSync(
   new URL("../src/lib/components/EntryDetail.svelte", import.meta.url),
   "utf8",
 ).replace(/\r\n/g, "\n");
+const component = restoreApprovedFieldKeyboardGuard(rawDetailComponent, { requireGuard: true });
 const tree = parse(component, { modern: true });
 const script = component.match(/<script lang="ts">([^]*?)<\/script>/);
 assert.ok(script, "Complete production detail script");
@@ -186,7 +193,7 @@ function notesFixture() {
   return { api, context, state, writes, timers, cleared, notices, opened };
 }
 
-const currentDetailComponent = component;
+const currentDetailComponent = rawDetailComponent;
 const historyIconProp = "customIcons={$vault?.customIcons}";
 const historyIconPropLine = `        ${historyIconProp}\n`;
 const historyDialogMarkup = [
@@ -200,6 +207,10 @@ const historyDialogMarkup = [
 ].join("\n");
 
 function restoreFrozenDetailMarkup(componentText, componentTree) {
+  const normalized = restoreApprovedFieldKeyboardGuard(componentText);
+  if (normalized !== componentText) {
+    return restoreFrozenDetailMarkup(normalized, parse(normalized, { modern: true }));
+  }
   const styleStart = componentText.indexOf("<style>");
   assert.ok(styleStart > 0, "Complete current detail before its stylesheet");
   const dialogs = findNodes(
@@ -481,4 +492,74 @@ test("complete note link bodies preserve click isolation and explicit keyboard a
   ]);
   assert.equal(f.state.notesEditing, false);
   assert.equal(f.writes.length, 0);
+});
+
+test("the approved complete keyboard guard restores only its bounded original function bytes", () => {
+  assert.equal(
+    restoreApprovedFieldKeyboardGuard(rawDetailComponent, { requireGuard: true }),
+    component,
+  );
+  assert.equal(component.split(approvedFieldKeyboardGuard).length, 1);
+  assert.equal(component.split(originalFieldKeyboardHandler).length, 2);
+  assert.equal(restoreApprovedFieldKeyboardGuard(component), component);
+  assert.throws(() => restoreApprovedFieldKeyboardGuard(component, { requireGuard: true }));
+  const styleStart = rawDetailComponent.indexOf("<style>");
+  assert.equal(rawDetailComponent.slice(styleStart), component.slice(component.indexOf("<style>")));
+});
+
+test("the keyboard frozen seam rejects unknown, similar, misplaced and duplicate handlers", () => {
+  for (const replacement of [
+    approvedFieldKeyboardHandler.replace("a[href]", "a"),
+    approvedFieldKeyboardHandler.replace('event.key === "Enter"', 'event.key === "Escape"'),
+    approvedFieldKeyboardHandler.replace(
+      "void startEdit(target);",
+      "void startEdit({ kind: 'url' });",
+    ),
+    approvedFieldKeyboardHandler.replace(
+      "    if (event.key",
+      "    event.stopPropagation();\n    if (event.key",
+    ),
+    originalFieldKeyboardHandler.replace(
+      "    if (event.key",
+      "    // Similar but unapproved guard\n    if (event.key",
+    ),
+    approvedFieldKeyboardHandler.replace(
+      approvedFieldKeyboardGuard,
+      approvedFieldKeyboardGuard + approvedFieldKeyboardGuard,
+    ),
+    `${approvedFieldKeyboardHandler}\n  ${approvedFieldKeyboardHandler}`,
+    originalFieldKeyboardHandler.replace(
+      "      void startEdit(target);",
+      approvedFieldKeyboardGuard,
+    ),
+  ]) {
+    const candidate = rawDetailComponent.replace(approvedFieldKeyboardHandler, replacement);
+    assert.notEqual(candidate, rawDetailComponent);
+    assert.throws(() => restoreApprovedFieldKeyboardGuard(candidate));
+  }
+  const misplaced = component.replace(
+    "  function onEditKeydown(event: KeyboardEvent): void {\n",
+    "  function onEditKeydown(event: KeyboardEvent): void {\n" + approvedFieldKeyboardGuard,
+  );
+  assert.notEqual(misplaced, component);
+  assert.throws(() => restoreApprovedFieldKeyboardGuard(misplaced));
+  const duplicateOutside = rawDetailComponent.replace(
+    "</script>",
+    approvedFieldKeyboardGuard + "</script>",
+  );
+  assert.throws(() => restoreApprovedFieldKeyboardGuard(duplicateOutside));
+});
+
+test("the approved keyboard seam leaves unrelated script changes visible to the frozen oracle", () => {
+  const changedNotes = rawDetailComponent.replace(
+    "let notesSaveVersion = 0;",
+    "let notesSaveVersion = 1;",
+  );
+  assert.notEqual(changedNotes, rawDetailComponent);
+  const restored = restoreFrozenDetailMarkup(changedNotes, parse(changedNotes, { modern: true }));
+  assert.ok(restored.includes("let notesSaveVersion = 1;"));
+  assert.notEqual(
+    createHash("sha256").update(restored.slice(0, restored.indexOf("<style>"))).digest("hex"),
+    "2b046e49da2a52bae47972dab0913ed7ae52d84a501ceb3364ef3d936dc88762",
+  );
 });

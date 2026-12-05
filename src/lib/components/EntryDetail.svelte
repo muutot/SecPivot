@@ -899,6 +899,12 @@
 
   /** Keyboard entry for the field-value right-click targets (role="button"). */
   function onFieldKeydown(event: KeyboardEvent, target: EditTarget): void {
+    if (event.target instanceof Element && event.currentTarget instanceof Element) {
+      const control = event.target.closest(
+        'button, a[href], input, select, textarea, [role="button"], [role="link"], [contenteditable="true"], [contenteditable=""]',
+      );
+      if (control && control !== event.currentTarget && event.currentTarget.contains(control)) return;
+    }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       void startEdit(target);
