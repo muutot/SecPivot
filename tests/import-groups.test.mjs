@@ -63,3 +63,59 @@ test("existing path segments are reused without duplicate creates", async () => 
   assert.equal(resolved, "child");
   assert.equal(creates, 0);
 });
+
+test("explicit source segments preserve literal slashes and reuse exact existing children", async () => {
+  const created = [];
+  const resolver = {
+    state: {},
+    baseUuid: "chosen",
+    groups: new Map([["chosen", new Map([["Parent / API", "parent"]])]]),
+  };
+  const result = await resolveImportGroupPath({
+    path: "ignored / legacy / path",
+    parts: [" Parent / API ", "", " Child / Name "],
+    sessionId: "owner",
+    lang: "en",
+    resolver,
+    createGroup: async (sessionId, parentUuid, name) => {
+      created.push({ sessionId, parentUuid, name });
+      return {};
+    },
+    findCreatedUuid: () => "child",
+  });
+  assert.equal(result, "child");
+  assert.deepEqual(created, [{ sessionId: "owner", parentUuid: "parent", name: "Child / Name" }]);
+  assert.equal(resolver.groups.get("parent").get("Child / Name"), "child");
+});
+
+test("explicit paths snapshot their segments before async creates and empty arrays select the base", async () => {
+  const source = ["First", "Second / Literal"];
+  const names = [];
+  const resolver = { state: {}, baseUuid: "base", groups: new Map() };
+  const result = await resolveImportGroupPath({
+    path: "ignored",
+    parts: source,
+    sessionId: "origin",
+    lang: "en",
+    resolver,
+    createGroup: async (sessionId, parentUuid, name) => {
+      assert.equal(sessionId, "origin");
+      names.push(name);
+      source[1] = "changed";
+      await Promise.resolve();
+      return { uuid: parentUuid + ":" + name };
+    },
+    findCreatedUuid: (state) => state.uuid,
+  });
+  assert.deepEqual(names, ["First", "Second / Literal"]);
+  assert.equal(result, "base:First:Second / Literal");
+  assert.equal(await resolveImportGroupPath({
+    path: "ignored / nonempty",
+    parts: [],
+    sessionId: "origin",
+    lang: "en",
+    resolver,
+    createGroup: () => { throw new Error("must not create"); },
+    findCreatedUuid: () => null,
+  }), "base");
+});

@@ -63,6 +63,7 @@ and the native publisher are retained. Root prepares but does not run these
 tests, formatting, compilers, builds or product UI. The sole verifier accepts
 this with later features in one frozen composition.
 
-LastPass backslash group trees, old Chrome XML entity behavior, source unknown
-columns, full official field mapping and real export/client/provider behavior
-remain open. No broad TODO is checked, and no setting or visual surface changes.
+Backslash group-path development follows in `LASTPASS-GROUP-PATHS.md` and
+remains outside the same frozen v2 scope. Exact source group whitespace, old
+Chrome XML entity behavior, source unknown columns, full official field mapping
+and real export/client/provider behavior remain open. No broad TODO is checked, and no setting or visual surface changes.

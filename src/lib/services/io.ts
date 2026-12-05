@@ -131,6 +131,8 @@ export type ImportEntry = {
   qualityCheck?: boolean;
   favorite?: boolean;
   group: string;
+  /** Source-specific segments override the legacy slash-delimited path. */
+  groupParts?: string[];
   title: string;
   username: string;
   password: string;
@@ -696,16 +698,23 @@ async function applyImportEntries(
   if (!startState) return false;
   const { sessionId } = view;
   const groupCache = new Map<string, string>();
+  const paths = entries.map((entry) => ({
+    key: JSON.stringify(entry.groupParts ?? entry.group),
+    path: entry.group,
+    parts: entry.groupParts ? [...entry.groupParts] : undefined,
+  }));
   const resolver: ImportGroupResolver<VaultState> = {
     state: startState,
     baseUuid: baseGroupUuid ?? startState.root.uuid,
     groups: buildGroupPathIndex(startState.root),
   };
-  for (const entry of entries) {
+  for (const path of paths) {
     if (!activity.current()) return false;
-    if (!groupCache.has(entry.group)) {
+    const { key } = path;
+    if (!groupCache.has(key)) {
       const groupUuid = await resolveImportGroupPath({
-        path: entry.group,
+        path: path.path,
+        parts: path.parts,
         sessionId,
         lang: lang(),
         resolver,
@@ -719,13 +728,13 @@ async function applyImportEntries(
         },
       });
       if (!activity.current()) return false;
-      groupCache.set(entry.group, groupUuid);
+      groupCache.set(key, groupUuid);
     }
   }
-  const inputs: ImportEntryInput[] = entries.map((entry) => ({
+  const inputs: ImportEntryInput[] = entries.map((entry, index) => ({
     qualityCheck: entry.qualityCheck,
     favorite: entry.favorite,
-    groupUuid: groupCache.get(entry.group)!,
+    groupUuid: groupCache.get(paths[index].key)!,
     title: entry.title,
     username: entry.username,
     password: entry.password,

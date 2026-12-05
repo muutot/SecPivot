@@ -7,19 +7,19 @@ export interface ImportGroupResolver<TState> {
   groups: Map<string, Map<string, string>>;
 }
 
-/** Resolve or create a slash-delimited import group path. Every create call
+/** Resolve or create explicit segments or a legacy slash-delimited path. Every create call
  * receives the operation's captured session id, including later iterations
  * after earlier async creates have settled. */
 export async function resolveImportGroupPath<TState>(options: {
   path: string;
+  parts?: readonly string[];
   sessionId: string;
   lang: Language;
   resolver: ImportGroupResolver<TState>;
   createGroup: (sessionId: string, parentUuid: string, name: string) => Promise<TState>;
   findCreatedUuid: (state: TState, parentUuid: string, name: string) => string | null;
 }): Promise<string> {
-  const parts = options.path
-    .split("/")
+  const parts = (options.parts ? [...options.parts] : options.path.split("/"))
     .map((part) => part.trim())
     .filter(Boolean);
   let parentUuid = options.resolver.baseUuid;

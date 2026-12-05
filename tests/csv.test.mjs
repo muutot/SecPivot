@@ -287,3 +287,34 @@ describe("LastPass protected secure notes", () => {
     }
   });
 });
+
+describe("LastPass backslash group paths", () => {
+  const header = ["url", "username", "password", "extra", "name", "grouping", "fav"];
+
+  it("splits source backslashes while preserving forward slashes inside a name", () => {
+    const group = "Work\\API / Services\\\\Production";
+    const row = parseCsvRows([header, ["https://synthetic.example", "", "", "", "Synthetic", group, ""]])[0];
+    assert.equal(row.group, group);
+    assert.deepEqual(row.groupParts, ["Work", "API / Services", "Production"]);
+    assert.equal(row.customFields, undefined);
+  });
+
+  it("keeps the existing name-trimming policy and handles empty/root paths", () => {
+    const paths = ["", "\\\\", "  Work  \\ Child \\", "\\ Parent\\\\Child\\"];
+    const rows = parseCsvRows([header, ...paths.map((group, index) => ["http://sn", "", "", "", `Note ${index}`, group, ""])]);
+    assert.deepEqual(rows.map((row) => row.groupParts), [[], [], ["Work", "Child"], ["Parent", "Child"]]);
+    assert.ok(rows.every((row) => row.customFields[0].protected));
+  });
+
+  it("leaves canonical, mixed and partial header dialects on their existing path contract", () => {
+    for (const raw of [
+      [["Group", "Title"], ["Parent\\Child", "Canonical"]],
+      [[...header, "Group"], ["", "", "", "", "Mixed", "Ignored\\Path", "", "Canonical / Child"]],
+      [["name", "grouping"], ["Partial", "Parent\\Child"]],
+    ]) {
+      assert.equal(parseCsvRows(raw)[0].groupParts, undefined);
+    }
+    const row = parseCsvRows([["FAV", "GROUPING", "NAME", "EXTRA", "PASSWORD", "USERNAME", "URL"], ["1", "Parent\\Child", "Reordered", "", "", "", ""]])[0];
+    assert.deepEqual(row.groupParts, ["Parent", "Child"]);
+  });
+});

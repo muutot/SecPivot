@@ -10,6 +10,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: 
 globalThis.window = globalThis;
 const calls = [];
 let syntheticPicker = null;
+let syntheticGroupImport = null;
 const state = {
   revision: 1,
   path: "synthetic.kdbx",
@@ -30,6 +31,23 @@ globalThis.__TAURI_INTERNALS__ = {
       return syntheticPicker.text;
     }
     calls.push({ command, args });
+    if (syntheticGroupImport) {
+      if (command === "add_group") {
+        const find = (group, uuid) => group.uuid === uuid ? group : group.children.map((child) => find(child, uuid)).find(Boolean);
+        const parent = find(syntheticGroupImport.state.root, args.input.parentUuid);
+        assert.ok(parent);
+        parent.children.push({
+          uuid: `created-${syntheticGroupImport.next++}`,
+          parentUuid: parent.uuid,
+          name: args.input.name,
+          children: [],
+          entries: [],
+        });
+        syntheticGroupImport.state.revision++;
+        await syntheticGroupImport.afterCreate?.();
+      }
+      return structuredClone(syntheticGroupImport.state);
+    }
     return state;
   },
 };
@@ -545,4 +563,78 @@ test("LastPass secure notes retain protected blocks through the complete CSV-to-
     { name: "LastPass Password", value: "synthetic-note-password", protected: true },
     { name: "LastPass Notes", value: "tail\nURL:literal", protected: true },
   ]);
+});
+
+test("LastPass group segments use the real group and batch wires without same-text generic cache collisions", async () => {
+  calls.length = 0;
+  const sessionView = new SessionViewGuard();
+  sessionView.activate("lastpass-group-owner");
+  const entries = csvToImportEntries("url,username,password,extra,name,grouping,fav\nhttps://one.example,,,,Source one,Parent/Child,1\nhttps://two.example,,,,Source two,Parent/Child,0\n,,,,Source root,,\n");
+  entries.push(...csvToImportEntries("Group,Title\nParent/Child,Generic\n"));
+  syntheticGroupImport = {
+    state: {
+      ...structuredClone(state),
+      root: {
+        ...structuredClone(state.root),
+        children: [{ uuid: "chosen", parentUuid: "root", name: "Chosen", children: [
+          { uuid: "parent", parentUuid: "chosen", name: "Parent", children: [], entries: [] },
+        ], entries: [] }],
+      },
+    },
+    next: 1,
+    afterCreate: () => {
+      // An asynchronous caller must not change already captured group routing.
+      entries[0].group = "changed";
+      entries[0].groupParts[0] = "changed";
+    },
+  };
+  try {
+    await importEntries({
+      sessionView,
+      operations: new LatestOperationGuard(),
+      setBusy: () => {},
+      currentState: () => syntheticGroupImport.state,
+      notify: () => {},
+    }, entries, sessionView.capture(), "chosen");
+    const creates = calls.filter((call) => call.command === "add_group");
+    assert.deepEqual(creates.map((call) => [call.args.sessionId, call.args.input.parentUuid, call.args.input.name]), [
+      ["lastpass-group-owner", "chosen", "Parent/Child"],
+      ["lastpass-group-owner", "parent", "Child"],
+    ]);
+    const batches = calls.filter((call) => call.command === "import_entries");
+    assert.equal(batches.length, 1);
+    assert.equal(batches[0].args.sessionId, "lastpass-group-owner");
+    assert.deepEqual(batches[0].args.inputs.map((input) => input.groupUuid), ["created-1", "created-1", "chosen", "created-2"]);
+    assert.ok(batches[0].args.inputs.every((input) => !("groupParts" in input)));
+    assert.deepEqual(batches[0].args.inputs.map((input) => input.title), ["Source one", "Source two", "Source root", "Generic"]);
+  } finally {
+    syntheticGroupImport = null;
+  }
+});
+
+test("LastPass group imports refuse a late group completion before the entry batch", async () => {
+  calls.length = 0;
+  const sessionView = new SessionViewGuard();
+  sessionView.activate("lastpass-stale-group-owner");
+  const notices = [];
+  syntheticGroupImport = {
+    state: structuredClone(state),
+    next: 1,
+    afterCreate: () => sessionView.activate("different-owner"),
+  };
+  try {
+    await importEntries({
+      sessionView,
+      operations: new LatestOperationGuard(),
+      setBusy: () => {},
+      currentState: () => syntheticGroupImport.state,
+      notify: (message) => notices.push(message),
+    }, csvToImportEntries("url,username,password,extra,name,grouping\nhttps://synthetic.example,,,,Synthetic,Parent\\Child\n"), sessionView.capture(), null);
+    assert.deepEqual(calls.map((call) => call.command), ["add_group"]);
+    assert.equal(calls[0].args.sessionId, "lastpass-stale-group-owner");
+    assert.equal(calls[0].args.input.name, "Parent");
+    assert.equal(notices.length, 0);
+  } finally {
+    syntheticGroupImport = null;
+  }
 });

@@ -112,6 +112,8 @@ export function parseCsv(text: string): string[][] {
 
 export interface ImportCsvRow {
   group: string;
+  /** Explicit LastPass path segments; forward slashes remain literal names. */
+  groupParts?: string[];
   title: string;
   username: string;
   password: string;
@@ -200,6 +202,7 @@ export function parseCsvRows(raw: string[][]): ImportCsvRow[] {
       else if (flag === "false" || flag === "0") row.favorite = false;
       else if (flag !== "") throw new CsvFavoriteError();
     }
+    if (lastPass) row.groupParts = row.group.split("\\").map((part) => part.trim()).filter(Boolean);
     if (lastPass && row.url.toLowerCase() === "http://sn") {
       try {
         mapLastPassSecureNote(row);
