@@ -13,12 +13,12 @@ This repair does not alter that log or treat preparation as passing Clippy.
 
 Only four fixture expressions change:
 
-| Original single-record slice | Borrowed slice |
-| --- | --- |
-| `&[save.clone()]` | `std::slice::from_ref(&save)` |
-| `&[restore.clone()]` | `std::slice::from_ref(&restore)` |
-| `&[record.clone()]` | `std::slice::from_ref(&record)` |
-| `&[draw.clone()]` | `std::slice::from_ref(&draw)` |
+| Original single-record slice | Borrowed slice                   |
+| ---------------------------- | -------------------------------- |
+| `&[save.clone()]`            | `std::slice::from_ref(&save)`    |
+| `&[restore.clone()]`         | `std::slice::from_ref(&restore)` |
+| `&[record.clone()]`          | `std::slice::from_ref(&record)`  |
+| `&[draw.clone()]`            | `std::slice::from_ref(&draw)`    |
 
 The existing `recorded_frame_wmf` accepts an immutable `&[Vec<u8>]`, clones
 those records into its local frame through `extend_from_slice`, and returns

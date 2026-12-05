@@ -483,7 +483,8 @@ impl VaultSession {
         let mut candidate = db.clone();
         if let Some(paths) = group_paths {
             let bases: Vec<_> = targets.iter().map(|(group, _)| *group).collect();
-            let resolved = super::import_group_paths::resolve_group_paths(&mut candidate, &bases, paths)?;
+            let resolved =
+                super::import_group_paths::resolve_group_paths(&mut candidate, &bases, paths)?;
             for ((group, _), resolved) in targets.iter_mut().zip(resolved) {
                 *group = resolved;
             }

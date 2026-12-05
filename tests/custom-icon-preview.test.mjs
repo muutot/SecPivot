@@ -27,10 +27,9 @@ assert.equal(
 );
 
 function commonjs(text, generate, filename) {
-  return ts.transpileModule(
-    compile(text, { generate, discloseVersion: false, filename }).js.code,
-    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
-  ).outputText;
+  return ts.transpileModule(compile(text, { generate, discloseVersion: false, filename }).js.code, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText;
 }
 
 // Both complete production scripts and the actual reactive $props declaration
@@ -66,8 +65,7 @@ function fixture(ctx, initial = {}) {
   const dispose = client.effect_root(() => {
     new Function("exports", "require", propsCode)(exports, (name) => {
       if (name === "svelte/internal/client") return client;
-      if (name === "$lib/components/AppIcon.svelte")
-        return { __esModule: true, default: () => {} };
+      if (name === "$lib/components/AppIcon.svelte") return { __esModule: true, default: () => {} };
       throw new Error(`Unexpected complete preview import ${name}`);
     });
     api = exports.default(null, incoming);
@@ -91,15 +89,25 @@ const B = "data:image/png;base64,c3ludGhldGljLWI=";
 
 test("actual Page table callback admits only the current own image directory", (ctx) => {
   const f = fixture(ctx);
-  const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8").match(/<script lang="ts">([^]*?)<\/script>/)[1];
+  const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8").match(
+    /<script lang="ts">([^]*?)<\/script>/,
+  )[1];
   const ast = ts.createSourceFile("page.ts", page, ts.ScriptTarget.Latest, true);
-  const callbacks = ast.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === "customIconUrl");
+  const callbacks = ast.statements.filter(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === "customIconUrl",
+  );
   assert.equal(callbacks.length, 1, "complete unique actual Page callback");
-  const code = ts.transpileModule(callbacks[0].getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const api = new Function("ownCustomIconUrl", `let currentVault; ${code}; return {set(value) {currentVault = value;}, read: customIconUrl};`)(f.ownUrl);
+  const code = ts.transpileModule(callbacks[0].getText(ast), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const api = new Function(
+    "ownCustomIconUrl",
+    `let currentVault; ${code}; return {set(value) {currentVault = value;}, read: customIconUrl};`,
+  )(f.ownUrl);
   api.set({ customIcons: Object.assign(Object.create({ inherited: A }), { own: A, invalid: 3 }) });
   assert.equal(api.read({ customIcon: "own" }), A);
-  for (const key of ["inherited", "invalid", "missing"]) assert.equal(api.read({ customIcon: key }), undefined);
+  for (const key of ["inherited", "invalid", "missing"])
+    assert.equal(api.read({ customIcon: key }), undefined);
   api.set({ customIcons: { own: B } });
   assert.equal(api.read({ customIcon: "own" }), B);
   api.set(null);
@@ -118,10 +126,8 @@ test("ordinary custom icons accept only nonempty own directory strings", (ctx) =
   assert.equal(f.ownUrl(directory, "own"), B);
   for (const key of ["inherited", "empty", "number", "object", "absent", "missing"])
     assert.equal(f.ownUrl(directory, key), undefined);
-  for (const value of [null, undefined, {}])
-    assert.equal(f.ownUrl(value, "own"), undefined);
-  for (const key of [null, undefined, ""])
-    assert.equal(f.ownUrl(directory, key), undefined);
+  for (const value of [null, undefined, {}]) assert.equal(f.ownUrl(value, "own"), undefined);
+  for (const key of [null, undefined, ""]) assert.equal(f.ownUrl(directory, key), undefined);
   const ownSpecial = Object.create(null);
   ownSpecial.__proto__ = A;
   ownSpecial.toString = B;
@@ -227,7 +233,7 @@ serverImports["$lib/components/CustomIconPreview.svelte"] = Preview;
 const ThemeHost = serverComponent(
   '<script>import CustomIconPreview from "$lib/components/CustomIconPreview.svelte";' +
     "let { theme, imageUrl, fallback, size, imageRadius } = $props();</script>" +
-    '<div class={theme}><CustomIconPreview {imageUrl} {fallback} {size} {imageRadius} /></div>',
+    "<div class={theme}><CustomIconPreview {imageUrl} {fallback} {size} {imageRadius} /></div>",
   "CustomIconPreview.theme.svelte",
   serverImports,
 );
@@ -240,7 +246,11 @@ function openingTag(markup, name) {
 
 test("complete preview markup retains compact image and glyph sizes in both theme wrappers", () => {
   for (const theme of ["theme-light", "theme-dark"]) {
-    for (const [size, imageRadius] of [[13, 0], [16, 2], [20, 3]]) {
+    for (const [size, imageRadius] of [
+      [13, 0],
+      [16, 2],
+      [20, 3],
+    ]) {
       const props = { theme, imageUrl: A, fallback: "folder", size, imageRadius };
       const html = render(ThemeHost.default, { props }).body;
       assert.ok(html.includes(`class="${theme}"`));

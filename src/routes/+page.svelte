@@ -754,8 +754,12 @@
     },
     notify: flash,
     currentState: () => currentVault,
-    importGroupPaths: isTauriRuntime() ? (ownerId, inputs, revision, whenCurrent) =>
-      vault.callInSession(ownerId, () => vault.addEntriesWithGroupPaths(inputs, revision, whenCurrent)) : undefined,
+    importGroupPaths: isTauriRuntime()
+      ? (ownerId, inputs, revision, whenCurrent) =>
+          vault.callInSession(ownerId, () =>
+            vault.addEntriesWithGroupPaths(inputs, revision, whenCurrent),
+          )
+      : undefined,
     setImportStatus: (owner, phase) => {
       if (phase === null) {
         if (importStatus?.owner.id === owner.id) importStatus = null;

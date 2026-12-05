@@ -238,9 +238,7 @@ export function parseCsvRows(raw: string[][], options: CsvImportOptions = {}): I
       else if (flag !== "") throw new CsvFavoriteError();
     }
     if (lastPass) {
-      row.groupParts = row.group
-        .split("\\")
-        .filter((part) => part !== "");
+      row.groupParts = row.group.split("\\").filter((part) => part !== "");
       try {
         if (row.url.toLowerCase() === "http://sn")
           mapLastPassSecureNote(row, sourceCells[cols?.[5] ?? -1] ?? "");

@@ -68,9 +68,7 @@
   const dateLocale = $derived(lang === "en" ? "en-US" : "zh-CN");
 
   /** Data URL of the database-stored custom icon (favicon), if any. */
-  const customIconUrl = $derived(
-    ownCustomIconUrl($vault?.customIcons, entry.customIcon),
-  );
+  const customIconUrl = $derived(ownCustomIconUrl($vault?.customIcons, entry.customIcon));
 
   let revealPassword = $state(false);
   let fetchedPassword = $state("");
@@ -923,7 +921,12 @@
         style:--entry-color={entry.color}
       >
         <span class="entry-icon-img">
-          <CustomIconPreview imageUrl={customIconUrl} fallback={iconName} size={20} imageRadius={3} />
+          <CustomIconPreview
+            imageUrl={customIconUrl}
+            fallback={iconName}
+            size={20}
+            imageRadius={3}
+          />
         </span>
       </span>
       <div class="detail-titles">

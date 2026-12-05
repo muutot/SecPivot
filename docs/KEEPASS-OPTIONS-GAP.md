@@ -584,20 +584,20 @@ MemoryStorage 回归覆盖保存重开、仅密钥文件和失败路径。
 实际生产提交函数的合成边界回归与 ConfigStore 旧配置/范围/重载测试覆盖此项；
 共享设置卡浅色/深色/320px 渲染为外观证据，真实 WebView/provider 仍待验。
 
-| KeePass 项                                | SecPivot 状态                                                                                                  | 证据                                          |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Lock workspace after inactivity (seconds)  | ⚠️ `security.autoLockMinutes`：桌面原生应用计时/活动租约与关闭事务已接入；默认5分钟、真实平台/Android后台锁待验 | `idle_lock/application.rs`、`security.ts` |
-| Lock after **global user inactivity**      | ⚠️ `security.lockAfterGlobalSeconds`：Windows原生输入时间戳与完整工作区票据已接入；真实系统/WebView待验 | `idle_lock.rs`、`platform`、`global-idle-lock.ts` |
-| Clipboard auto-clear time                 | ✅ `security.clipboardClearSeconds`                                                                            | security.ts copyText                          |
-| By default, new entries expire in N days  | ✅ **`security.defaultExpireDays`**（本轮 510416c 新增）                                                       | EntryEditorDialog create mode 预填            |
-| Lock when minimizing to tray              | ✅ `security.lockOnMinimizeToTray`（本批实现）：隐藏到托盘时复用 `tray-lock` 事件锁定；需先启用 minimizeToTray | src-tauri/src/lib.rs handle_close_requested   |
-| Lock when minimizing to taskbar            | ⚠️ `security.lockOnWindowMinimize`：Windows最小化边沿及原生关闭事务；与失焦/托盘偏好独立，平台时序待验 | `system_lock.rs`、`SecuritySettingsPanel` |
-| Lock on workstation lock / user switch     | ⚠️ `security.lockOnSessionSwitch`：原生WTS事件/工作区来源票据已接入；真实WTS/WebView待验 | `system_lock.rs`、`system-lock.ts` |
-| Lock on suspend / remote-control change    | ⚠️ `security.lockOnSuspend` / `lockOnRemoteControlChange`：原生事件/票据/关闭事务已接入；不保证挂起前完成，真实时序待验 | `system_lock.rs`、`system-lock.ts` |
-| Exit instead of lock / Always exit         | ⚠️ `security.exitInsteadOfLockingAfterTime` / `alwaysExitInsteadOfLocking`：关闭成功后守卫退出，取消保留；真实退出待验 | `idle_lock/worker.rs`、`exit.rs`、`vault_close.rs` |
-| Secure desktop for master key             | ❌ 未实现（Windows 安全桌面，成本高）                                                                          | —                                             |
-| Master key tries                          | ⚠️ `security.masterKeyTries`（默认 3）：每次打开提示预算；真实 WebView/provider 待验                           | MasterKeyAttempts / VaultWelcome / LockScreen |
-| Warn on weak key transformation           | ⚠️ `security.keyTransformWeakWarning`：改成本/主密钥及打开弱库升级提示；真实 WebView/provider 待验             | SecuritySettingsPanel / KdfUpgradePrompt      |
+| KeePass 项                                | SecPivot 状态                                                                                                           | 证据                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Lock workspace after inactivity (seconds) | ⚠️ `security.autoLockMinutes`：桌面原生应用计时/活动租约与关闭事务已接入；默认5分钟、真实平台/Android后台锁待验         | `idle_lock/application.rs`、`security.ts`          |
+| Lock after **global user inactivity**     | ⚠️ `security.lockAfterGlobalSeconds`：Windows原生输入时间戳与完整工作区票据已接入；真实系统/WebView待验                 | `idle_lock.rs`、`platform`、`global-idle-lock.ts`  |
+| Clipboard auto-clear time                 | ✅ `security.clipboardClearSeconds`                                                                                     | security.ts copyText                               |
+| By default, new entries expire in N days  | ✅ **`security.defaultExpireDays`**（本轮 510416c 新增）                                                                | EntryEditorDialog create mode 预填                 |
+| Lock when minimizing to tray              | ✅ `security.lockOnMinimizeToTray`（本批实现）：隐藏到托盘时复用 `tray-lock` 事件锁定；需先启用 minimizeToTray          | src-tauri/src/lib.rs handle_close_requested        |
+| Lock when minimizing to taskbar           | ⚠️ `security.lockOnWindowMinimize`：Windows最小化边沿及原生关闭事务；与失焦/托盘偏好独立，平台时序待验                  | `system_lock.rs`、`SecuritySettingsPanel`          |
+| Lock on workstation lock / user switch    | ⚠️ `security.lockOnSessionSwitch`：原生WTS事件/工作区来源票据已接入；真实WTS/WebView待验                                | `system_lock.rs`、`system-lock.ts`                 |
+| Lock on suspend / remote-control change   | ⚠️ `security.lockOnSuspend` / `lockOnRemoteControlChange`：原生事件/票据/关闭事务已接入；不保证挂起前完成，真实时序待验 | `system_lock.rs`、`system-lock.ts`                 |
+| Exit instead of lock / Always exit        | ⚠️ `security.exitInsteadOfLockingAfterTime` / `alwaysExitInsteadOfLocking`：关闭成功后守卫退出，取消保留；真实退出待验  | `idle_lock/worker.rs`、`exit.rs`、`vault_close.rs` |
+| Secure desktop for master key             | ❌ 未实现（Windows 安全桌面，成本高）                                                                                   | —                                                  |
+| Master key tries                          | ⚠️ `security.masterKeyTries`（默认 3）：每次打开提示预算；真实 WebView/provider 待验                                    | MasterKeyAttempts / VaultWelcome / LockScreen      |
+| Warn on weak key transformation           | ⚠️ `security.keyTransformWeakWarning`：改成本/主密钥及打开弱库升级提示；真实 WebView/provider 待验                      | SecuritySettingsPanel / KdfUpgradePrompt           |
 
 ### Policy（策略）
 

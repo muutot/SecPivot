@@ -31,7 +31,10 @@ pub(crate) async fn import_entries_with_group_paths(
         .clone()
         .try_acquire_owned()
         .map_err(|_| "导入正在进行，请稍后重试")?;
-    let persistence = app.state::<VaultSessions>().acquire_persistence_async().await?;
+    let persistence = app
+        .state::<VaultSessions>()
+        .acquire_persistence_async()
+        .await?;
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
         let _persistence = persistence;

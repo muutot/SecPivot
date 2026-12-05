@@ -42,12 +42,12 @@ restores each entire original component by undoing only the preview display
 block, new import and, for EntryDetail/GroupPropertiesDialog, the directory
 lookup seam. The resulting originals are:
 
-| Component | Bytes | SHA-256 |
-| --- | ---: | --- |
-| EntryDetail | 68380 | a995f06fb728195efc689495945fcaec35de7a9520705de61181c68414fde9e3 |
-| EntryTable | 60347 | cfc54b6261c68f375d771a73ebcb959af0b52d34f65ed3ceee0525617a3c9ec2 |
-| GroupNode | 35803 | ea652ed1bab0abfd4398a8675fd8ef1ea541dca09d244047cf1f6595a4e35086 |
-| GroupTree | 29901 | 1bd2d4d9c60777a643bc36ae00330a5dbe470ea0e21a07de96b1d429de157d7e |
+| Component             | Bytes | SHA-256                                                          |
+| --------------------- | ----: | ---------------------------------------------------------------- |
+| EntryDetail           | 68380 | a995f06fb728195efc689495945fcaec35de7a9520705de61181c68414fde9e3 |
+| EntryTable            | 60347 | cfc54b6261c68f375d771a73ebcb959af0b52d34f65ed3ceee0525617a3c9ec2 |
+| GroupNode             | 35803 | ea652ed1bab0abfd4398a8675fd8ef1ea541dca09d244047cf1f6595a4e35086 |
+| GroupTree             | 29901 | 1bd2d4d9c60777a643bc36ae00330a5dbe470ea0e21a07de96b1d429de157d7e |
 | GroupPropertiesDialog | 27742 | e75751b8023293e69f967badb3b9aa5f1ba72f4f80043ad90b94906b85aec557 |
 
 EntryDetail's script has a real change: one preview/helper import and the

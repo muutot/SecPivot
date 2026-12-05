@@ -2465,21 +2465,31 @@ export const vault: VaultStore = {
     const source = sessionStates.get(sessionId);
     const copied = structuredClone(inputs);
     const admitted = () =>
-      source !== undefined && source.revision === revision && !source.readOnly &&
-      currentSessionEpoch(sessionId) === epoch && activeSessionId === sessionId &&
-      sessionStates.get(sessionId) === source && whenCurrent();
+      source !== undefined &&
+      source.revision === revision &&
+      !source.readOnly &&
+      currentSessionEpoch(sessionId) === epoch &&
+      activeSessionId === sessionId &&
+      sessionStates.get(sessionId) === source &&
+      whenCurrent();
     if (!Number.isSafeInteger(revision) || revision < 0 || copied.length > 8192 || !admitted())
       throw new Error("IMPORT_CANCELLED");
     const offer = await invokeSession<{ token: string; revision: number }>(
-      "entry_quick_edit_offer", { expectedRevision: revision }, sessionId,
+      "entry_quick_edit_offer",
+      { expectedRevision: revision },
+      sessionId,
     );
-    if (!admitted() || offer.revision !== revision ||
+    if (
+      !admitted() ||
+      offer.revision !== revision ||
       typeof offer.token !== "string" ||
-      !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(offer.token))
+      !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(offer.token)
+    )
       throw new Error("IMPORT_CANCELLED");
     const result = await invokeSession<VaultState>(
       "import_entries_with_group_paths",
-      { inputs: copied, expectedRevision: revision, token: offer.token }, sessionId,
+      { inputs: copied, expectedRevision: revision, token: offer.token },
+      sessionId,
     );
     if (!admitted()) throw new Error("IMPORT_CANCELLED");
     return commitSessionStateAtEpoch(sessionId, epoch, result);

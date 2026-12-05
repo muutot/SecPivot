@@ -33,7 +33,10 @@ impl Drop for GroupPathImportInput {
 }
 
 pub(crate) fn validate_group_import_inputs(inputs: &[GroupPathImportInput]) -> Result<(), String> {
-    let paths: Vec<&[String]> = inputs.iter().map(|row| row.group_parts.as_slice()).collect();
+    let paths: Vec<&[String]> = inputs
+        .iter()
+        .map(|row| row.group_parts.as_slice())
+        .collect();
     validate_group_paths(&paths)?;
     let mut bytes = 0usize;
     let mut fields = 0usize;
@@ -43,12 +46,37 @@ pub(crate) fn validate_group_import_inputs(inputs: &[GroupPathImportInput]) -> R
             return Err("导入字段数量超限；未导入任何内容".into());
         }
         fields += input.custom_fields.len() + input.attachments.len();
-        let values = [&input.group_uuid, &input.title, &input.username, &input.password, &input.url, &input.notes];
-        let optional = [input.totp.as_deref(), input.expires.as_deref(), input.custom_icon.as_deref(), input.color.as_deref(), input.tags.as_deref()];
-        for value in values.into_iter().map(String::as_str)
+        let values = [
+            &input.group_uuid,
+            &input.title,
+            &input.username,
+            &input.password,
+            &input.url,
+            &input.notes,
+        ];
+        let optional = [
+            input.totp.as_deref(),
+            input.expires.as_deref(),
+            input.custom_icon.as_deref(),
+            input.color.as_deref(),
+            input.tags.as_deref(),
+        ];
+        for value in values
+            .into_iter()
+            .map(String::as_str)
             .chain(optional.into_iter().flatten())
-            .chain(input.custom_fields.iter().flat_map(|field| [field.name.as_str(), field.value.as_str()]))
-            .chain(input.attachments.iter().flat_map(|attachment| [Some(attachment.name.as_str()), attachment.data.as_deref()].into_iter().flatten())) {
+            .chain(
+                input
+                    .custom_fields
+                    .iter()
+                    .flat_map(|field| [field.name.as_str(), field.value.as_str()]),
+            )
+            .chain(input.attachments.iter().flat_map(|attachment| {
+                [Some(attachment.name.as_str()), attachment.data.as_deref()]
+                    .into_iter()
+                    .flatten()
+            }))
+        {
             if value.len() > 8 * 1024 * 1024 {
                 return Err("导入字段内容超限；未导入任何内容".into());
             }
@@ -149,10 +177,19 @@ impl VaultSession {
     ) -> Result<VaultState, String> {
         self.check_entry_quick_edit_origin(revision, token)?;
         validate_group_import_inputs(inputs)?;
-        let paths: Vec<&[String]> = inputs.iter().map(|row| row.group_parts.as_slice()).collect();
+        let paths: Vec<&[String]> = inputs
+            .iter()
+            .map(|row| row.group_parts.as_slice())
+            .collect();
         let entries: Vec<_> = inputs
             .iter()
-            .map(|row| (&row.entry.input, row.entry.quality_check, row.entry.favorite))
+            .map(|row| {
+                (
+                    &row.entry.input,
+                    row.entry.quality_check,
+                    row.entry.favorite,
+                )
+            })
             .collect();
         self.add_entries_with_metadata_and_paths(&entries, Some(&paths))
     }

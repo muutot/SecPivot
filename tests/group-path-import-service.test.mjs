@@ -8,12 +8,18 @@ import ts from "typescript";
 register("./helpers/lib-alias-loader.mjs", import.meta.url);
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 globalThis.window = globalThis;
-const sessions = new Map(), calls = [], pending = [];
-let active, sequence = 0;
+const sessions = new Map(),
+  calls = [],
+  pending = [];
+let active,
+  sequence = 0;
 const token = "12345678-1234-4234-8234-123456789abc";
 const snapshot = (id, revision = 1) => ({
-  path: `C:/synthetic/${id}.kdbx`, fileName: `${id}.kdbx`, revision,
-  dirty: revision > 1, readOnly: false,
+  path: `C:/synthetic/${id}.kdbx`,
+  fileName: `${id}.kdbx`,
+  revision,
+  dirty: revision > 1,
+  readOnly: false,
   root: { uuid: "root", name: "", children: [], entries: [] },
 });
 globalThis.__TAURI_INTERNALS__ = {
@@ -26,45 +32,93 @@ globalThis.__TAURI_INTERNALS__ = {
         sessions.set(active, state);
         return Promise.resolve({ sessionId: active, state });
       }
-      case "close_all_vaults": sessions.clear(); active = undefined; return Promise.resolve();
-      case "list_sessions": return Promise.resolve([...sessions.keys()].sort((a, b) => Number(b === active) - Number(a === active)).map((id) => ({ sessionId: id, path: sessions.get(id).path, fileName: sessions.get(id).fileName, dirty: false })));
-      case "get_vault_state": return Promise.resolve(sessions.get(args.sessionId) ?? null);
-      case "set_active_session": active = args.sessionId; return Promise.resolve(sessions.get(active));
-      case "clear_saved_credential": return Promise.resolve();
+      case "close_all_vaults":
+        sessions.clear();
+        active = undefined;
+        return Promise.resolve();
+      case "list_sessions":
+        return Promise.resolve(
+          [...sessions.keys()]
+            .sort((a, b) => Number(b === active) - Number(a === active))
+            .map((id) => ({
+              sessionId: id,
+              path: sessions.get(id).path,
+              fileName: sessions.get(id).fileName,
+              dirty: false,
+            })),
+        );
+      case "get_vault_state":
+        return Promise.resolve(sessions.get(args.sessionId) ?? null);
+      case "set_active_session":
+        active = args.sessionId;
+        return Promise.resolve(sessions.get(active));
+      case "clear_saved_credential":
+        return Promise.resolve();
       case "entry_quick_edit_offer":
-      case "import_entries_with_group_paths": return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
-      default: return Promise.reject(new Error(`Unexpected synthetic command: ${command}`));
+      case "import_entries_with_group_paths":
+        return new Promise((resolve, reject) => pending.push({ command, args, resolve, reject }));
+      default:
+        return Promise.reject(new Error(`Unexpected synthetic command: ${command}`));
     }
   },
 };
 const { vault } = await import("../src/lib/services/vault.ts");
 const io = await import("../src/lib/services/io.ts");
-const { SessionViewGuard, LatestOperationGuard } = await import("../src/lib/utils/session-state.ts");
-const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8").match(/<script lang="ts">([\s\S]*?)<\/script>/)[1];
+const { SessionViewGuard, LatestOperationGuard } =
+  await import("../src/lib/utils/session-state.ts");
+const page = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8").match(
+  /<script lang="ts">([\s\S]*?)<\/script>/,
+)[1];
 const ast = ts.createSourceFile("page.ts", page, ts.ScriptTarget.Latest, true);
-const declaration = ast.statements.filter(ts.isVariableStatement).flatMap((node) => [...node.declarationList.declarations]).find((node) => node.name.getText(ast) === "ioHost");
+const declaration = ast.statements
+  .filter(ts.isVariableStatement)
+  .flatMap((node) => [...node.declarationList.declarations])
+  .find((node) => node.name.getText(ast) === "ioHost");
 assert(declaration && ts.isObjectLiteralExpression(declaration.initializer));
-const property = declaration.initializer.properties.find((node) => node.name?.getText(ast) === "importGroupPaths");
+const property = declaration.initializer.properties.find(
+  (node) => node.name?.getText(ast) === "importGroupPaths",
+);
 assert(property && ts.isPropertyAssignment(property), "complete actual Page group-import callback");
-const js = ts.transpileModule(`const callback = ${property.initializer.getText(ast)}; globalThis.callback = callback;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const js = ts.transpileModule(
+  `const callback = ${property.initializer.getText(ast)}; globalThis.callback = callback;`,
+  { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+).outputText;
 const context = { isTauriRuntime: () => true, vault };
 runInNewContext(js, context);
 
 async function fixture() {
   await vault.closeAll();
   await vault.open("C:/synthetic/open.kdbx", "synthetic-master");
-  calls.length = 0; pending.length = 0;
+  calls.length = 0;
+  pending.length = 0;
   return vault.getActiveSessionId();
 }
 async function waiting(command) {
   for (let n = 0; n < 100; n++) {
     const item = pending.find((item) => item.command === command && !item.used);
-    if (item) { item.used = true; return item; }
+    if (item) {
+      item.used = true;
+      return item;
+    }
     await new Promise((resolve) => setImmediate(resolve));
   }
   assert.fail(`Missing bounded synthetic ${command}`);
 }
-const row = () => ({ groupParts: [" Padded ", "Child/Name"], entry: { groupUuid: "root", title: "Synthetic", username: " user ", password: " synthetic-secret ", url: "", notes: "", favorite: true, qualityCheck: false, customFields: [{ name: "Source", value: "synthetic-archive", protected: true }], attachments: [] } });
+const row = () => ({
+  groupParts: [" Padded ", "Child/Name"],
+  entry: {
+    groupUuid: "root",
+    title: "Synthetic",
+    username: " user ",
+    password: " synthetic-secret ",
+    url: "",
+    notes: "",
+    favorite: true,
+    qualityCheck: false,
+    customFields: [{ name: "Source", value: "synthetic-archive", protected: true }],
+    attachments: [],
+  },
+});
 
 test("actual Page callback and real service copy the complete group/entry wire before awaiting", async () => {
   const id = await fixture();
@@ -88,7 +142,10 @@ test("actual Page callback and real service copy the complete group/entry wire b
   await operation;
   assert.equal(vault.get().revision, 2);
   assert.equal(vault.get().root.children[0].name, " Padded ");
-  assert.deepEqual(calls.map((call) => call.command), ["entry_quick_edit_offer", "import_entries_with_group_paths"]);
+  assert.deepEqual(
+    calls.map((call) => call.command),
+    ["entry_quick_edit_offer", "import_entries_with_group_paths"],
+  );
 });
 
 test("canceled ownership and malformed offers never dispatch a group or entry mutation", async () => {
@@ -99,9 +156,15 @@ test("canceled ownership and malformed offers never dispatch a group or entry mu
     const rejected = assert.rejects(operation, /IMPORT_CANCELLED/);
     const offer = await waiting("entry_quick_edit_offer");
     if (mode === "cancel") current = false;
-    offer.resolve({ revision: mode === "revision" ? 2 : 1, token: mode === "token" ? "bad" : token });
+    offer.resolve({
+      revision: mode === "revision" ? 2 : 1,
+      token: mode === "token" ? "bad" : token,
+    });
     await rejected;
-    assert.deepEqual(calls.map((call) => call.command), ["entry_quick_edit_offer"]);
+    assert.deepEqual(
+      calls.map((call) => call.command),
+      ["entry_quick_edit_offer"],
+    );
     assert.equal(vault.get().revision, 1);
     assert.equal(vault.get().root.children.length, 0);
   }
@@ -130,20 +193,51 @@ test("failed native batch and late closed-source completion never publish a part
 
 test("real CSV parser, IO and Page callback submit exact LastPass paths in one mutation", async () => {
   const id = await fixture();
-  const sessionView = new SessionViewGuard(); sessionView.activate(id);
+  const sessionView = new SessionViewGuard();
+  sessionView.activate(id);
   const notices = [];
-  const rows = io.csvToImportEntries("url,username,password,extra,name,grouping\nhttps://example.test,user,synthetic,,One, Padded \\Child/Name\nhttps://other.test,user,synthetic,,Two, Padded \\Child/Name\n");
-  const operation = io.importEntries({ sessionView, operations: new LatestOperationGuard(), setBusy: () => {}, currentState: () => vault.get(), notify: (message) => notices.push(message), importGroupPaths: context.callback }, rows, sessionView.capture(), null);
+  const rows = io.csvToImportEntries(
+    "url,username,password,extra,name,grouping\nhttps://example.test,user,synthetic,,One, Padded \\Child/Name\nhttps://other.test,user,synthetic,,Two, Padded \\Child/Name\n",
+  );
+  const operation = io.importEntries(
+    {
+      sessionView,
+      operations: new LatestOperationGuard(),
+      setBusy: () => {},
+      currentState: () => vault.get(),
+      notify: (message) => notices.push(message),
+      importGroupPaths: context.callback,
+    },
+    rows,
+    sessionView.capture(),
+    null,
+  );
   (await waiting("entry_quick_edit_offer")).resolve({ token, revision: 1 });
   const batch = await waiting("import_entries_with_group_paths");
-  assert.deepEqual(batch.args.inputs.map((row) => row.groupParts), [[" Padded ", "Child/Name"], [" Padded ", "Child/Name"]]);
-  assert.deepEqual(batch.args.inputs.map((row) => row.entry.title), ["One", "Two"]);
+  assert.deepEqual(
+    batch.args.inputs.map((row) => row.groupParts),
+    [
+      [" Padded ", "Child/Name"],
+      [" Padded ", "Child/Name"],
+    ],
+  );
+  assert.deepEqual(
+    batch.args.inputs.map((row) => row.entry.title),
+    ["One", "Two"],
+  );
   assert.ok(batch.args.inputs.every((row) => row.entry.groupUuid === "root"));
   batch.resolve(snapshot(id, 2));
   await operation;
   assert.equal(notices.length, 1);
-  assert.equal(calls.filter((call) => call.command === "import_entries_with_group_paths").length, 1);
-  assert.equal(calls.filter((call) => call.command === "add_group" || call.command === "import_entries").length, 0);
+  assert.equal(
+    calls.filter((call) => call.command === "import_entries_with_group_paths").length,
+    1,
+  );
+  assert.equal(
+    calls.filter((call) => call.command === "add_group" || call.command === "import_entries")
+      .length,
+    0,
+  );
 });
 
 test("browser Page keeps the existing local group resolver without a native callback", () => {

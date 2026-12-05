@@ -769,8 +769,12 @@ async function applyImportEntries(
   const { sessionId } = view;
   if (host.importGroupPaths) {
     const inputs: GroupPathImportInput[] = entries.map((entry) => ({
-      groupParts: entry.groupParts ? [...entry.groupParts] :
-        entry.group.split("/").map((part) => part.trim()).filter(Boolean),
+      groupParts: entry.groupParts
+        ? [...entry.groupParts]
+        : entry.group
+            .split("/")
+            .map((part) => part.trim())
+            .filter(Boolean),
       entry: {
         qualityCheck: entry.qualityCheck,
         favorite: entry.favorite,

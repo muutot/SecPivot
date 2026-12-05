@@ -755,8 +755,16 @@ fn ordinary_wmf_drawing_frames_are_stable_across_complete_save_restore_ownership
         draw,
     ];
     assert!(inspect(&recorded_frame_wmf(&repeated, [0, 0, 96, 48])).is_ok());
-    assert!(inspect(&recorded_frame_wmf(std::slice::from_ref(&save), [0, 0, 96, 48])).is_err());
-    assert!(inspect(&recorded_frame_wmf(std::slice::from_ref(&restore), [0, 0, 96, 48])).is_err());
+    assert!(inspect(&recorded_frame_wmf(
+        std::slice::from_ref(&save),
+        [0, 0, 96, 48]
+    ))
+    .is_err());
+    assert!(inspect(&recorded_frame_wmf(
+        std::slice::from_ref(&restore),
+        [0, 0, 96, 48]
+    ))
+    .is_err());
     for depth in [64, 65] {
         let mut records = vec![save.clone(); depth];
         records.extend(vec![restore.clone(); depth]);
@@ -807,7 +815,11 @@ fn ordinary_wmf_keeps_complete_header_record_object_and_joint_resource_refusals(
         values.resize(1 + count * 2, 0);
         let record = wmf_record(0x0325, &values);
         assert_eq!(
-            inspect(&recorded_frame_wmf(std::slice::from_ref(&record), [0, 0, 1, 1])).is_ok(),
+            inspect(&recorded_frame_wmf(
+                std::slice::from_ref(&record),
+                [0, 0, 1, 1]
+            ))
+            .is_ok(),
             count == 32768
         );
         assert!(inspect(&recorded_frame_wmf(&[record], [0, 0, 96, 48])).is_err());
