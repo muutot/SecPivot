@@ -2106,6 +2106,13 @@ export const zhCN = {
   "editor.websiteEnable": "使用逐网址匹配规则",
   "editor.websiteBitwardenHint":
     "这些规则保留 Bitwarden 语义：域名匹配采用私有后缀和导入时填写的等价域；主机匹配规范化默认端口。原始网址文字保持不变；文字前缀区分大小写，JavaScript 正则忽略大小写，空或无效的网址/正则行不匹配，忽略仅跳过本行。已有阻止列表仍生效。",
+  "io.lastpassCsvSettingsTitle": "LastPass CSV 字符",
+  "io.lastpassCsvSettingsHint": "此 LastPass CSV 包含 XML 实体写法。",
+  "io.lastpassCsvCharacters": "字符处理方式",
+  "io.lastpassCsvPreserve": "保留字面内容",
+  "io.lastpassCsvDecode": "解码旧版 Chrome 导出",
+  "io.lastpassCsvDecodeHint": "仅对旧版 LastPass Chrome 扩展的导出选择解码。只转换 &lt;、&gt; 和 &amp;，其他实体保持字面内容。",
+  "io.lastpassCsvConfirmImport": "导入",
   "io.bitwardenSettingsTitle": "Bitwarden 网址匹配",
   "io.bitwardenSettingsHint":
     "Bitwarden JSON 导出不包含账户的默认匹配策略及等价域设置。请确认来源账户实际生效的设置。",

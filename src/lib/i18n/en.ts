@@ -2251,6 +2251,14 @@ export const en: Record<I18nKey, string> = {
   "editor.websiteEnable": "Use per-website matching rules",
   "editor.websiteBitwardenHint":
     "These rules retain Bitwarden matching: Domain uses private suffixes and the equivalent-domain groups supplied at import; Host normalizes default ports. Original URI text is preserved. Prefix is case-sensitive; JavaScript regex ignores case. Empty or invalid URI/regex rows do not match. Ignore skips this row. Existing block lists still apply.",
+  "io.lastpassCsvSettingsTitle": "LastPass CSV characters",
+  "io.lastpassCsvSettingsHint": "This LastPass CSV contains XML entity spellings.",
+  "io.lastpassCsvCharacters": "Character handling",
+  "io.lastpassCsvPreserve": "Keep literal text",
+  "io.lastpassCsvDecode": "Decode old Chrome export",
+  "io.lastpassCsvDecodeHint":
+    "Use decoding only for exports from older LastPass Chrome extensions. It converts &lt;, &gt; and &amp; only; all other entities stay literal.",
+  "io.lastpassCsvConfirmImport": "Import",
   "io.bitwardenSettingsTitle": "Bitwarden website matching",
   "io.bitwardenSettingsHint":
     "Bitwarden JSON exports omit your account's default matching strategy and equivalent-domain settings. Confirm the effective settings from your source account.",
