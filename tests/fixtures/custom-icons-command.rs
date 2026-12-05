@@ -551,6 +551,9 @@ mod vault {
         use super::*;
         pub(crate) mod images { // PRODUCTION_ICON_IMAGES
         }
+        pub(crate) mod metafiles {
+            pub(crate) use secpivot_custom_icon_decoder::{decode, recognizes};
+        }
         pub(crate) const MAX_ICON_INPUT_BYTES: usize = images::MAX_INPUT_BYTES;
         pub(crate) struct PreparedCustomIcon {
             pub(crate) name: Option<String>,

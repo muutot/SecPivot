@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -178,9 +179,26 @@ const version = (name) => {
 const temporaryRoot = realpathSync(tmpdir()),
   workspace = mkdtempSync(join(temporaryRoot, "secpivot-custom-icons-command-"));
 try {
+  const decoder = join(workspace, "decoder");
+  mkdirSync(decoder);
+  for (const name of [
+    "custom_icon_images.rs",
+    "custom_icon_metafiles.rs",
+    "custom_icon_metafile_native.rs",
+    "custom_icon_metafile_tests.rs",
+  ]) {
+    copyFileSync(join(root, "src-tauri/src/vault", name), join(decoder, name));
+  }
+  copyFileSync(
+    join(root, "tests/fixtures/custom-icons-decoder.rs"),
+    join(decoder, "lib.rs"),
+  );
+  const decoderManifest = `[package]\nname = "secpivot-custom-icon-decoder"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "lib.rs"\n[dependencies]\nimage = { version = "=${version("image")}", default-features = false, features = ["png", "jpeg", "gif", "bmp", "ico", "tiff", "webp"] }\n[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.59.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_GdiPlus"] }\n`;
+  assert(lock.includes('name = "windows-sys"\nversion = "0.59.0"'));
+  writeFileSync(join(decoder, "Cargo.toml"), decoderManifest);
   writeFileSync(join(workspace, "fixture.rs"), fixture);
   copyFileSync(join(root, "src-tauri/Cargo.lock"), join(workspace, "Cargo.lock"));
-  const manifest = `[package]\nname = "secpivot-custom-icons-command-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[dependencies]\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"
+  const manifest = `[package]\nname = "secpivot-custom-icons-command-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[dependencies]\nsecpivot-custom-icon-decoder = { path = "decoder" }\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\ntokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "sync", "time", "macros"] }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"
 chrono = "=${version("chrono")}"\nbase64 = "=0.22.1"\nzeroize = "=${version("zeroize")}"\nimage = { version = "=${version("image")}", default-features = false, features = ["png", "jpeg", "gif", "bmp", "ico", "tiff", "webp"] }\ntempfile = "=${version("tempfile")}"\n[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`;
   assert(lock.includes('name = "windows-sys"\nversion = "0.61.2"'));
   writeFileSync(join(workspace, "Cargo.toml"), manifest);
