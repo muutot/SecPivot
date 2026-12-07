@@ -13,7 +13,8 @@ projections. Both still reject an input exceeding 65536 UTF-8 bytes or containin
 Unicode control characters, even when SCM would return an empty/short result.
 Unknown selectors return no resolution before value validation. HOST, PORT,
 PATH, QUERY, USERINFO, USERNAME and PASSWORD now admit absolute HTTP(S)/FTP
-under the existing authority, whitespace/control/backslash and byte limits.
+and explicit file URIs under the existing whitespace/control/backslash and byte
+limits. File empty-host/DOS/localhost rules are in the later file component note.
 
 The selected entry's raw URL remains inside native one-pass compilation. The
 result is terminal literal text through ordinary planning and deferred HOTP
@@ -42,8 +43,8 @@ acceptance and real native input remain explicit boundaries.
 
 Root develops in an isolated codex/autotype-url-lexical worktree based on Main
 fcffb6e88490b9e8c4fb276c15842dc807d16dc0. The current atomic-import/icon G3
-composition stays frozen while its sole verifier finishes actual UI and one
-final product build. This complete source commit is queued for the next
+composition completed its actual UI and unique final product build without any
+later URL bytes. This complete source commit is queued for the next
 assembled batch; no per-feature build/check/formatter/compiler/UI is run by
 Root. Complete commits integrate with cherry-pick -x, and independent repair
 agents own any executed failures. The broad date/URL TODO remains partial.

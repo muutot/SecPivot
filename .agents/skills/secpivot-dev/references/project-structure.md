@@ -816,8 +816,9 @@ unchanged. No new native attachment command is added. Configuration, runtime con
 
 platform/autotype/metadata.rs owns native date-time snapshots/14 projections
 and9 URL component projections. SCM/RMVSCM now branch through bounded literal
-first-colon/exact-two-slash operations before the seven-part HTTP(S)/FTP
-URI gate. vault/autotype_values.rs requests them during the existing one-pass
+first-colon/exact-two-slash operations before the seven-part HTTP(S)/FTP/file
+URI gate. File empty-host/DOS-source/port-1/localhost projections are local to
+metadata.rs; no path read or launch occurs. vault/autotype_values.rs requests them during the existing one-pass
 native compilation; no command/type/settings or visual surface is added.
 metadata_tests.rs gains three prepared lexical oracle/path/boundary groups and
 vault/autotype_values_tests.rs gains two prepared actual terminal/finalization/
@@ -825,7 +826,8 @@ HOTP/source-preservation groups. The later FTP unit changes only three obsolete
 negative FTP literals; all remaining prior test bytes stay exact. Acceptance
 belongs to the later assembled sole-verifier gate. See
 docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. FTP adds two prepared complete projection/entry groups;
-see docs/AUTOTYPE-FTP-URL-COMPONENTS.md. The original metadata_tests.rs supplies
+see docs/AUTOTYPE-FTP-URL-COMPONENTS.md. Three additional file-URI groups are
+prepared for that same later gate; see docs/AUTOTYPE-FILE-URL-COMPONENTS.md. The original metadata_tests.rs supplies
 five projection/boundary groups,
 values_tests.rs three terminal/limit groups and vault/autotype_values_tests.rs
 eleven entry-aware KDBX/OTP/transaction/capture groups. All19 original native groups

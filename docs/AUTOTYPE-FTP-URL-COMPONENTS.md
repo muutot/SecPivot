@@ -10,8 +10,9 @@ SCM/RMVSCM retain the earlier bounded literal operations and original case/text.
 This changes only native sequence projection. It does not connect to an FTP
 server, open a URL, read a provider, add a launcher scheme or expose credentials
 to the renderer. Requested credentials remain terminal native sequence text.
-File/mailto/other parsed schemes and full System.Uri canonicalization remain
-unimplemented compatibility boundaries; they are not closed by this unit.
+Explicit file URI components are developed in the subsequent file unit; raw
+file paths, mailto/other schemes and full System.Uri canonicalization remain
+compatibility boundaries. See docs/AUTOTYPE-FILE-URL-COMPONENTS.md.
 
 The existing independent official fixture's ftp row supplies all nine expected
 components, including port21 and empty userinfo/query. One new metadata group
@@ -32,7 +33,7 @@ These are source-preservation checks and prepared cases, not executed passes.
 
 This is the second complete development unit in isolated
 codex/autotype-url-lexical, after literal-projection source
-03484791d9a25ded7f0cd3b21df56a660c18306b. Both wait outside the frozen current
+03484791d9a25ded7f0cd3b21df56a660c18306b. Both remain outside the completed frozen
 G3 import/icon build and join a later assembled sole-verifier batch, including
 native/command/regression/official/format checks and one final build. Root
 performs source/Git review only; independent repair owns executed failures.

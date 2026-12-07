@@ -51,7 +51,7 @@ impl SequenceTime {
 }
 
 /// Scheme/removal are bounded literal projections; parsed URI components require
-/// absolute HTTP(S)/FTP. Neither path launches a URL or resolves nested syntax.
+/// absolute HTTP(S)/FTP/file. Neither path opens a URL/file or resolves nested syntax.
 pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, AutotypeError> {
     let Some(part) = name.strip_prefix("URL:") else {
         return Ok(None);
@@ -91,20 +91,46 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
+    let file_path = value
+        .split_once(':')
+        .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))
+        .map(|(_, path)| path);
+    let file_dos_path = file_path.is_some_and(|path| {
+        let path = path.trim_start_matches('/').as_bytes();
+        path.len() >= 3
+            && path[0].is_ascii_alphabetic()
+            && matches!(path[1], b':' | b'|')
+            && path[2] == b'/'
+    });
+    if file_path.is_some_and(|path| !path.starts_with("//")) && !file_dos_path {
+        return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+    }
     let authority = value
         .split_once(':')
         .and_then(|(_, rest)| rest.strip_prefix("//"))
         .and_then(|rest| rest.split(['/', '?', '#']).next())
         .filter(|authority| !authority.is_empty());
-    if authority.is_none() {
+    if authority.is_none() && file_path.is_none() {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
     let url =
         url::Url::parse(value).map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
-    if !matches!(url.scheme(), "http" | "https" | "ftp") || url.host().is_none() {
+    let is_file = url.scheme() == "file";
+    if !matches!(url.scheme(), "http" | "https" | "ftp" | "file")
+        || (!is_file && url.host().is_none())
+    {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
     let result = match part {
+        // WHATWG collapses localhost in file URLs; System.Uri retains the host
+        // and treats a host-prefixed drive as a UNC path, not a DOS path.
+        "HOST" if is_file && authority.is_some_and(|host| host.eq_ignore_ascii_case("localhost")) => {
+            "localhost".to_owned()
+        }
+        "PORT" if is_file => "-1".to_owned(),
+        "PATH" if is_file && file_dos_path => {
+            url.path().strip_prefix('/').unwrap_or(url.path()).to_owned()
+        }
         "HOST" => url.host_str().unwrap_or_default().to_owned(),
         "PORT" => url
             .port_or_known_default()

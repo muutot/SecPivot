@@ -324,3 +324,57 @@ fn sequence_metadata_ftp_components_match_the_complete_official_literal_row() {
     )
     .is_err());
 }
+
+#[test]
+fn sequence_metadata_file_url_parts_cover_dos_root_localhost_and_unc_sources() {
+    let rows = [
+        ("file:///C:/Synthetic/a.txt", "file", "/C:/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
+        ("FILE:///c:/Synthetic/a%20b.txt", "FILE", "/c:/Synthetic/a%20b.txt", "", "c:/Synthetic/a%20b.txt"),
+        ("file://C:/Synthetic/a.txt", "file", "C:/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
+        ("file:/C:/Synthetic/a.txt", "file", "/C:/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
+        ("file:C:/Synthetic/a.txt", "file", "C:/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
+        ("file:///C|/Synthetic/a.txt", "file", "/C|/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
+        ("file:///opt/synthetic/a.txt", "file", "/opt/synthetic/a.txt", "", "/opt/synthetic/a.txt"),
+        ("file://SERVER/share/a.txt", "file", "SERVER/share/a.txt", "server", "/share/a.txt"),
+        ("file://LOCALHOST/C:/Synthetic/a.txt", "file", "LOCALHOST/C:/Synthetic/a.txt", "localhost", "/C:/Synthetic/a.txt"),
+        ("file://server/C:/Synthetic/a.txt", "file", "server/C:/Synthetic/a.txt", "server", "/C:/Synthetic/a.txt"),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, path) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", "-1"),
+            ("URL:PATH", path),
+            ("URL:QUERY", ""),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "{value} {name}");
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 90);
+}
+
+#[test]
+fn sequence_metadata_file_url_admission_refuses_relative_credentials_and_control_sources() {
+    for invalid in [
+        "file:relative/path",
+        "file:/opt/synthetic/a.txt",
+        "file:C:relative",
+        "file:///C:/Synthetic/a b.txt",
+        "file:///C:/Synthetic/a\n.txt",
+        r"file:///C:\Synthetic\a.txt",
+        "file://synthetic-user:synthetic-pass@server/share/a.txt",
+        "file://server:99/share/a.txt",
+        "mailto:synthetic@example.com",
+    ] {
+        assert!(url_component(invalid, "URL:HOST").is_err(), "{invalid}");
+    }
+    let large = "file:///C:/".to_owned() + &"x".repeat(65536);
+    assert!(url_component(&large, "URL:PATH").is_err());
+    assert_eq!(url_component("file:relative\n", "URL:UNKNOWN").unwrap(), None);
+}
