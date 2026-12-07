@@ -1,3 +1,11 @@
+WebSocket ws/wss projections are a complete later development unit after the
+eleven-group implicit/explicit file and mailto composition. Root preserves all
+prior fixture bytes and prepares three complete groups without product execution.
+The sole verifier accepts14 combined groups after G4, including actual official
+ports/path/query/terminal/HOTP/replay checks; independent repair owns real failures.
+Full logical commits integrate with cherry-pick -x and no broad TODO is checked.
+See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
+
 Single-authority mailto components are later development after implicit DOS/UNC
 and explicit-file normalization, outside frozen G4. Root owns development and
 complete source/Git review only, preserving all old tests through four exact

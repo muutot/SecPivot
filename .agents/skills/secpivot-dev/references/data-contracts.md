@@ -948,7 +948,7 @@ colon gives an empty scheme, absence preserves the full removal value, and
 removal skips exactly two forward slashes. Case/spaces/Unicode/backslashes
 remain literal; inputs over64KiB UTF-8 or containing control characters reject.
 These two projections admit cmd/file/mailto/relative text without execution.
-The remaining seven parts admit absolute HTTP(S)/FTP, single mailto authority
+The remaining seven parts admit absolute HTTP(S)/WS(S)/FTP, single mailto authority
 and explicit file URIs
 within the existing control and UTF-8 limits. Explicit file URIs later
 normalize backward separators and internal literal spaces while preserving URI
@@ -1001,6 +1001,14 @@ no mail/DNS/network/launch or renderer credential transfer occurs. Two metadata/
 one actual entry groups are prepared for the next eleven-group composition,
 outside G4; four obsolete negative-only rows have complete inverse preservation.
 See docs/AUTOTYPE-MAILTO-URL-COMPONENTS.md. Official/native execution remains pending.
+
+Later ws/wss admission reuses the existing pinned special-URL parser and default
+ports80/443, with explicit nondefault ports, encoded credentials/path/query and
+terminal source/output/HOTP ownership unchanged. No network connection or IPC/UI/
+configuration surface is added. Two metadata/one actual entry groups append to
+byte-identical prior fixtures. Together with implicit/explicit file and mailto,
+the next composition has14 prepared groups; G4 stays separate. Actual official/
+native acceptance is pending. See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
 
 
 Saved/associated/group Auto-Type sequence preparation now resolves requested

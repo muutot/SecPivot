@@ -1628,3 +1628,46 @@ fn entry_values_mailto_components_remain_terminal_read_only_and_keep_full_source
     }
     session.close();
 }
+
+#[test]
+fn entry_values_websocket_components_remain_terminal_read_only_and_keep_full_source_and_hotp() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    let value = "wss://u%40name:p%3Ass@EXAMPLE.COM:443/{PASSWORD}{HMACOTP}{ENTER}?body=%7BENTER%7D";
+    session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, value);
+    let before = session.require_db().unwrap().clone();
+    let metadata = (session.dirty, session.revision, session.modified_at.clone());
+    let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+    let prepared = session.compile_entry_autotype(
+        &id.to_string(),
+        "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}",
+    ).unwrap();
+    let expected = "wss|u%40name:p%3Ass@EXAMPLE.COM:443/{PASSWORD}{HMACOTP}{ENTER}?body=%7BENTER%7D|example.com|443|/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D|?body=%7BENTER%7D|u%40name:p%3Ass|u%40name|p%3Ass";
+    assert!(!prepared.1.password_reference_used);
+    assert_eq!(text(&prepared), expected);
+    assert!(parse_sequence(&prepared.0, &prepared.1).unwrap().iter().all(|token| matches!(token, AutotypeToken::Text(_))));
+    let (finalized, state) = session.finalize_autotype_sequence(&id.to_string(), prepared).unwrap();
+    assert!(state.is_none());
+    assert_eq!(text(&finalized), expected);
+    assert_eq!(counter(&session, id), "0");
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
+    assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+    session.save_failures = 0;
+    for invalid in ["ws:///a", "wss://example.com:65536/a", "ws://example.com/a b", "wss://example.com/a\n"] {
+        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, invalid);
+        let before = session.require_db().unwrap().clone();
+        let metadata = (session.dirty, session.revision, session.modified_at.clone());
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        for sequence in ["{HMACOTP}{URL:HOST}", "{URL:PATH}{HMACOTP}"] {
+            assert!(session.compile_entry_autotype(&id.to_string(), sequence).is_err());
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
+            assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+        }
+    }
+    session.close();
+}

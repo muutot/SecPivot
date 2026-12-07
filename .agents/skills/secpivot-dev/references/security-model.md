@@ -744,7 +744,7 @@ Native date placeholders use one captured instant/local offset, with no
 credential/environment-variable/clipboard reads. SCM/RMVSCM project the selected
 entry's raw URL text with first-colon/exact-two-slash rules, allowing literal
 cmd/file/mailto/relative values at most64KiB UTF-8 with no control characters.
-Other URL parts admit absolute HTTP(S)/FTP, single mailto authority and file URIs
+Other URL parts admit absolute HTTP(S)/WS(S)/FTP, single mailto authority and file URIs
 under the same
 size/control limits. Later explicit file normalization admits internal spaces
 and backward separators only as native string projection, retaining percent/
@@ -790,6 +790,14 @@ no mail/DNS/network/launch or renderer credential transfer occurs. Two metadata/
 one actual entry groups are prepared for the next eleven-group composition,
 outside G4; four obsolete negative-only rows have complete inverse preservation.
 See docs/AUTOTYPE-MAILTO-URL-COMPONENTS.md. Official/native execution remains pending.
+
+Later ws/wss admission reuses the existing pinned special-URL parser and default
+ports80/443, with explicit nondefault ports, encoded credentials/path/query and
+terminal source/output/HOTP ownership unchanged. No network connection or IPC/UI/
+configuration surface is added. Two metadata/one actual entry groups append to
+byte-identical prior fixtures. Together with implicit/explicit file and mailto,
+the next composition has14 prepared groups; G4 stays separate. Actual official/
+native acceptance is pending. See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
 
 
 vault/autotype_values.rs and platform/autotype/values.rs compile requested

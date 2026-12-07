@@ -827,7 +827,7 @@ unchanged. No new native attachment command is added. Configuration, runtime con
 
 platform/autotype/metadata.rs owns native date-time snapshots/14 projections
 and9 URL component projections. SCM/RMVSCM now branch through bounded literal
-first-colon/exact-two-slash operations before the seven-part HTTP(S)/FTP/file/mailto
+first-colon/exact-two-slash operations before the HTTP(S)/WS(S)/FTP/file/mailto
 URI gate. File empty-host/DOS-source/port-1/localhost projections are local to
 metadata.rs; no path read or launch occurs. vault/autotype_values.rs requests them during the existing one-pass
 native compilation; no command/type/settings or visual surface is added.
@@ -878,6 +878,14 @@ no mail/DNS/network/launch or renderer credential transfer occurs. Two metadata/
 one actual entry groups are prepared for the next eleven-group composition,
 outside G4; four obsolete negative-only rows have complete inverse preservation.
 See docs/AUTOTYPE-MAILTO-URL-COMPONENTS.md. Official/native execution remains pending.
+
+Later ws/wss admission reuses the existing pinned special-URL parser and default
+ports80/443, with explicit nondefault ports, encoded credentials/path/query and
+terminal source/output/HOTP ownership unchanged. No network connection or IPC/UI/
+configuration surface is added. Two metadata/one actual entry groups append to
+byte-identical prior fixtures. Together with implicit/explicit file and mailto,
+the next composition has14 prepared groups; G4 stays separate. Actual official/
+native acceptance is pending. See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
 
 vault/autotype_values.rs owns entry-aware standard/custom/REF/UUID/group/TOTP
 compilation and deferred HOTP finalization. platform/autotype/values.rs owns

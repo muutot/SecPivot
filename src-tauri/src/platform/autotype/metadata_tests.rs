@@ -758,3 +758,62 @@ fn sequence_metadata_mailto_subset_keeps_complete_refusal_and_utf8_bounds() {
         assert_eq!(url_component(&value, "URL:UNKNOWN").unwrap(), None);
     }
 }
+
+#[test]
+fn sequence_metadata_websocket_components_preserve_http_style_ports_and_terminal_uri_parts() {
+    let rows = [
+        ("ws://example.com", "ws", "example.com", "example.com", "80", "/", "", "", "", ""),
+        ("wss://example.com/a", "wss", "example.com/a", "example.com", "443", "/a", "", "", "", ""),
+        ("WS://EXAMPLE.COM:80/a/../b?q=1#fragment", "WS", "EXAMPLE.COM:80/a/../b?q=1#fragment", "example.com", "80", "/b", "?q=1", "", "", ""),
+        ("WSS://EXAMPLE.COM:443/path?", "WSS", "EXAMPLE.COM:443/path?", "example.com", "443", "/path", "?", "", "", ""),
+        ("ws://synthetic-user:synthetic-pass@example.com:8080/a", "ws", "synthetic-user:synthetic-pass@example.com:8080/a", "example.com", "8080", "/a", "", "synthetic-user:synthetic-pass", "synthetic-user", "synthetic-pass"),
+        ("wss://u%40name:p%3Ass@example.com:8443/a%20b?q=%7BENTER%7D", "wss", "u%40name:p%3Ass@example.com:8443/a%20b?q=%7BENTER%7D", "example.com", "8443", "/a%20b", "?q=%7BENTER%7D", "u%40name:p%3Ass", "u%40name", "p%3Ass"),
+        ("wss://example.com:80/a", "wss", "example.com:80/a", "example.com", "80", "/a", "", "", "", ""),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, port, path, query, userinfo, username, password) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", port),
+            ("URL:PATH", path),
+            ("URL:QUERY", query),
+            ("URL:USERINFO", userinfo),
+            ("URL:USERNAME", username),
+            ("URL:PASSWORD", password),
+        ] {
+            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic websocket component {name}");
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 63);
+}
+
+#[test]
+fn sequence_metadata_websocket_admission_keeps_authority_control_and_utf8_bounds() {
+    for invalid in [
+        "ws:example.com/a",
+        "ws:///a",
+        "wss://",
+        "ws://example.com:65536/a",
+        "wss://example.com:-1/a",
+        "ws://example.com/a b",
+        r"wss://example.com\a",
+        " wss://example.com/a",
+        "wss://example.com/a ",
+    ] {
+        for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
+            assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
+        }
+    }
+    for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
+        assert!(url_component(&format!("wss://example.com/a{control}"), "URL:PATH").is_err());
+    }
+    let prefix = "wss://example.com/";
+    let exact = prefix.to_owned() + &"x".repeat(65536 - prefix.len());
+    assert_eq!(exact.len(), 65536);
+    assert_eq!(url_component(&exact, "URL:PATH").unwrap().unwrap(), "/".to_owned() + &"x".repeat(65536 - prefix.len()));
+    assert!(url_component(&(exact + "x"), "URL:PATH").is_err());
+    assert_eq!(url_component("ws://bad\n", "URL:UNKNOWN").unwrap(), None);
+}

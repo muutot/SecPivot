@@ -51,7 +51,7 @@ impl SequenceTime {
 }
 
 /// Scheme/removal are bounded literal projections; parsed URI components require
-/// absolute HTTP(S)/FTP/file, single mailto authority or rooted DOS/UNC paths.
+/// absolute HTTP(S)/WS(S)/FTP/file, single mailto authority or rooted DOS/UNC paths.
 pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, AutotypeError> {
     let Some(part) = name.strip_prefix("URL:") else {
         return Ok(None);
@@ -175,7 +175,7 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     let mut url =
         url::Url::parse(value).map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
     let is_file = url.scheme() == "file";
-    if !matches!(url.scheme(), "http" | "https" | "ftp" | "file")
+    if !matches!(url.scheme(), "http" | "https" | "ws" | "wss" | "ftp" | "file")
         || (!is_file && url.host().is_none())
     {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));

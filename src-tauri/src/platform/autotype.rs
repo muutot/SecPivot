@@ -7,7 +7,7 @@
 //! - Entry-aware native preparation additionally resolves `{S:Field}`, `{UUID}`,
 //!   `{GROUP}`, `{GROUP_PATH}`, `{GROUP_NOTES}`, `{TIMEOTP}` and `{HMACOTP}`.
 //!   Date components (`DT_`/`DT_UTC_`), literal URL:SCM/URL:RMVSCM and
-//!   parsed HTTP(S)/FTP/file/mailto and rooted DOS/UNC components are terminal too.
+//!   parsed HTTP(S)/WS(S)/FTP/file/mailto and DOS/UNC components are terminal too.
 //!   DB_PATH/DIR/NAME/BASENAME/EXT, legacy
 //!   DOCDIR, APPDIR, ENV_DIRSEP and Windows ENV_PROGRAMFILES_X86 use lexical
 //!   native paths; no general environment/clipboard/run commands.
