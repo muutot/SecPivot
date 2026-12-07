@@ -625,8 +625,11 @@ also separates stacked details; no parallel palette or font stack. Three themes
 and320px/desktop actual settings/picker renders pass; real native menu/WebView remains unverified.
 
 AutoTypeSettingsPanel's input controls and filter editor reuse SettingToggleCard,
-setting-card/setting-row/settings-label/settings-note, TextField, Button and
-Feedback. No new CSS, color values or theme token aliases are introduced.
+setting-card/settings-label/settings-note, TextField, Button and Feedback.
+The abort-filter-footer and abort-filter-actions scoped wrappers add only flex
+wrapping, shrinkable notes and right-aligned complete actions; 6/12px gaps and
+8px spacing reuse existing compact metrics. Shared chrome/color/font/theme
+variables remain unchanged. See docs/AUTOTYPE-SETTINGS-COMPACT-LAYOUT.md.
 Light/dark/custom/320px runtime appearance remains a separate verification gate.
 
 The two opening/startup window preference controls reuse the existing
@@ -710,8 +713,11 @@ placement, hidden-main behavior or focus handoff.
 AutoTypeSettingsPanel composes existing SettingToggleCard, settings-scroll/note
 and auto-save-note primitives. SettingsDialog reuses its single-line scrolling
 secondary tabs for Auto-Type. The picker empty state uses existing empty-note.
-No CSS declarations, palette, font, metric or theme variable are introduced.
-Actual Chinese light/English dark/custom settings previews at1280px and320px
+The earlier shared-control scope added no CSS; later abort-filter footer/action
+wrappers own only wrapping layout. Its complete script and Button bindings stay
+unchanged. Standalone mode omits the duplicate description; embedded mode keeps
+it. New geometry/keyboard/theme acceptance is pending with the next batch.
+Earlier Chinese light/English dark/custom settings previews at1280px and320px
 retain contained card widths and the canonical Cascadia font stack. Empty picker
 text wraps in its278px dialog at320px; keyboard toggles and Esc dismissal work.
 These isolated synthetic previews do not prove native WebView execution.

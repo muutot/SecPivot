@@ -1086,6 +1086,11 @@ inject real keys. Actual Windows/WebView focus behavior remains unverified.
 
 `settings/AutoTypeSettingsPanel.svelte` is the Integrations > Auto-Type panel;
 settings types/services/native config own its seven matching preferences.
+The later compact footer owns only local abort-filter-footer/actions layout:
+notes/actions wrap independently and embedded mode retains the full description.
+The entire script/controls/settings order is retained; no new IPC/schema/helper
+is added. Actual themes/narrow/font/focus verification is queued with the four
+URL units. See docs/AUTOTYPE-SETTINGS-COMPACT-LAYOUT.md.
 `vault/autotype_matching.rs` owns shared candidate traversal, exact/wildcard/
 bounded-regex filters, dash/host/Windows ordinal matching and picker envelope.
 `vault/security.rs` owns option-aware candidate/sequence methods and actual

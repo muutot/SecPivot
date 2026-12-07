@@ -1,3 +1,14 @@
+The next development composition integrates four complete implicit-DOS/UNC,
+explicit-file, mailto and WebSocket commits plus compact Auto-Type settings
+layout through cherry-pick -x. Root preserves G4 repair production and its two
+whole regression bodies while matching all future Rust tokens to their complete
+source commits. Layout retains the3780-byte script and both complete Buttons;
+its whole inverse restores the6569-byte original component. Root performs source/
+Git review only. All14 prepared feature groups and actual layout/format checks
+await the sole verifier after frozen G4; frontend changes receive one unified
+new build. Independent repair owns actual failures; no broad TODO is checked.
+See docs/AUTOTYPE-SETTINGS-COMPACT-LAYOUT.md.
+
 WebSocket ws/wss projections are a complete later development unit after the
 eleven-group implicit/explicit file and mailto composition. Root preserves all
 prior fixture bytes and prepares three complete groups without product execution.

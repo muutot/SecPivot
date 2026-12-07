@@ -564,7 +564,12 @@ use; raw-comment/native-mask tests and synthetic theme/narrow/keyboard inspectio
 
 AutoTypeSettingsPanel includes matching preferences plus three AutoTypeSafety
 toggles and an independent abort-window list draft. All use existing settings
-cards/TextField/Button/Feedback; there is no new CSS or semantic token.
+cards/TextField/Button/Feedback. The abort-window syntax note and two complete
+actions use local wrapping footer/action groups with shrinkable notes and shared
+compact gaps; scoped CSS adds layout only, without semantic token aliases.
+Standalone mode omits the repeated description while embedded mode retains it.
+The whole script/controls/settings order remain unchanged; see
+docs/AUTOTYPE-SETTINGS-COMPACT-LAYOUT.md. New rendered acceptance is pending.
 Apply performs native validate_autotype_abort_windows then strict flush; Cancel
 only discards the draft. Generation guards ignore results after external settings
 replacement or panel destruction. List validation errors show static categories
