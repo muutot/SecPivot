@@ -11,6 +11,7 @@ globalThis.window = globalThis;
 const sessions = new Map(),
   calls = [],
   pending = [];
+const configurationWrites = [];
 let active,
   sequence = 0;
 const token = "12345678-1234-4234-8234-123456789abc";
@@ -24,6 +25,13 @@ const snapshot = (id, revision = 1) => ({
 });
 globalThis.__TAURI_INTERNALS__ = {
   invoke(command, args = {}) {
+    if (command === "set_config") {
+      assert.deepEqual(Object.keys(args), ["config"]);
+      assert.ok(args.config && typeof args.config === "object" && !Array.isArray(args.config));
+      const config = structuredClone(args.config);
+      configurationWrites.push({ command, config });
+      return Promise.resolve(structuredClone(config));
+    }
     calls.push({ command, args });
     switch (command) {
       case "open_vault": {
