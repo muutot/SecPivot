@@ -124,13 +124,17 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     let result = match part {
         // WHATWG collapses localhost in file URLs; System.Uri retains the host
         // and treats a host-prefixed drive as a UNC path, not a DOS path.
-        "HOST" if is_file && authority.is_some_and(|host| host.eq_ignore_ascii_case("localhost")) => {
+        "HOST"
+            if is_file && authority.is_some_and(|host| host.eq_ignore_ascii_case("localhost")) =>
+        {
             "localhost".to_owned()
         }
         "PORT" if is_file => "-1".to_owned(),
-        "PATH" if is_file && file_dos_path => {
-            url.path().strip_prefix('/').unwrap_or(url.path()).to_owned()
-        }
+        "PATH" if is_file && file_dos_path => url
+            .path()
+            .strip_prefix('/')
+            .unwrap_or(url.path())
+            .to_owned(),
         "HOST" => url.host_str().unwrap_or_default().to_owned(),
         "PORT" => url
             .port_or_known_default()

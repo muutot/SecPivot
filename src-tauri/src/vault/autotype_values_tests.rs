@@ -1421,6 +1421,9 @@ fn entry_values_file_url_parts_remain_terminal_native_and_preserve_hotp_and_full
         (session.dirty, session.revision, session.modified_at.clone()),
         metadata
     );
-    assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+    assert_eq!(
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+        cache
+    );
     session.close();
 }
