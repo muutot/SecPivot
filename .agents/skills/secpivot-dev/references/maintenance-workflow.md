@@ -1,3 +1,14 @@
+G4 formatter b25b2479 and strict file/FTP repair fb18a556 integrate as complete
+cherry-pick -x commits. Root independently restores all three original source
+files exactly through scoped inverses, retaining every old metadata assertion
+and only correcting the official-proven FTP PATH/QUERY expected string. Two
+complete groups append. The sole verifier retains1689PASS/1RED/four ignored,
+continues only the affected41 registrations/replay/commands/format/lint and
+independent unexecuted scopes, and reuses unchanged G3 frontend/build bytes.
+Later four URL units14 prepared groups and settings layout stay outside G4.
+Root runs no product checks; no broad TODO is checked. See
+docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
+
 Final import/custom-icon acceptance is sealed in
 docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
 have composed passing evidence:1830 distinct frontend groups, actual full

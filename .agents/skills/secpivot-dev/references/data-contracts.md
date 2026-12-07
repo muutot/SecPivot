@@ -953,8 +953,10 @@ with the existing whitespace/control/backslash and UTF-8 limits. Network URLs
 require a nonempty authority. File allows an empty host and original DOS-rooted
 forms; relative/non-DOS single-slash file sources refuse. File PORT is -1, PATH
 removes the parser-leading slash only for original DOS-rooted input, and original
-localhost hosts are preserved. The pinned parser owns all other components;
-known HTTP(S)/FTP ports and explicit empty query ? remain.
+localhost hosts are preserved. DOS PATH normalizes its drive bar to colon;
+a discarded non-DOS authority must pass pinned host validation before HOST
+restoration. FTP question-mark/query text becomes encoded PATH with empty QUERY;
+HTTP(S) query prefixes and known HTTP(S)/FTP ports retain their existing rules.
 Parser output stays encoded and all components remain terminal text.
 Invalid parsed component URLs reject the sequence instead of official invalid-URI
 empty substitution. Plain {URL} and other native command-launch behavior retain
@@ -969,6 +971,18 @@ Official literal projections cover140 date and63 ordinary HTTP(S) components;
 empty-query and capture/terminal-value boundaries pass native checks. Official
 IPv6 long-zero and Unicode IDNA outputs differ from this parser's compressed
 IPv6 and punycode. Full .NET Uri/SprEngine semantics remain partial.
+
+The complete G4 repair fb18a556 corrects only three executed trigger sources:
+DOS PATH maps an ASCII drive bar to colon; a discarded non-DOS file authority
+supplies HOST only after pinned Host::parse validation; FTP question-mark/query
+text becomes encoded PATH and QUERY is empty. Literal SCM/RMVSCM, UNC PATH,
+localhost, credentials, fragments and bounds retain their existing owners.
+Two complete groups append; the sole old FTP PATH/QUERY expectation changes,
+with complete original-file inverse preservation. Original1689PASS/1RED/four
+ignored and four official/native differences remain retained; final affected
+sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
+WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
+
 
 Saved/associated/group Auto-Type sequence preparation now resolves requested
 standard fields only, plus case-insensitive {S:Field}, {UUID} (uppercase32hex),

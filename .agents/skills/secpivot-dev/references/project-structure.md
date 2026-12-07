@@ -846,6 +846,18 @@ pass the fixed19–24 composite gate; official literal/date/ordinary URL subsets
 and stated parser differences are recorded in autotype-values-official.json
 and autotype-values-provenance.json.
 
+The complete G4 repair fb18a556 corrects only three executed trigger sources:
+DOS PATH maps an ASCII drive bar to colon; a discarded non-DOS file authority
+supplies HOST only after pinned Host::parse validation; FTP question-mark/query
+text becomes encoded PATH and QUERY is empty. Literal SCM/RMVSCM, UNC PATH,
+localhost, credentials, fragments and bounds retain their existing owners.
+Two complete groups append; the sole old FTP PATH/QUERY expectation changes,
+with complete original-file inverse preservation. Original1689PASS/1RED/four
+ignored and four official/native differences remain retained; final affected
+sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
+WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
+
+
 vault/autotype_values.rs owns entry-aware standard/custom/REF/UUID/group/TOTP
 compilation and deferred HOTP finalization. platform/autotype/values.rs owns
 bounded one-pass escaped substitution. security.rs retains pure tuple-based

@@ -759,6 +759,18 @@ sequence/value ownership claim. Official literal/date/ordinary URL
 projections and native capture/terminal/boundary checks passed19–24 validation;
 IPv6/IDNA and full .NET Uri compatibility remain explicitly partial.
 
+The complete G4 repair fb18a556 corrects only three executed trigger sources:
+DOS PATH maps an ASCII drive bar to colon; a discarded non-DOS file authority
+supplies HOST only after pinned Host::parse validation; FTP question-mark/query
+text becomes encoded PATH and QUERY is empty. Literal SCM/RMVSCM, UNC PATH,
+localhost, credentials, fragments and bounds retain their existing owners.
+Two complete groups append; the sole old FTP PATH/QUERY expectation changes,
+with complete original-file inverse preservation. Original1689PASS/1RED/four
+ignored and four official/native differences remain retained; final affected
+sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
+WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
+
+
 vault/autotype_values.rs and platform/autotype/values.rs compile requested
 entry/custom/REF/group values in one native pass. Replacement braces are escaped
 and never recursively evaluated; comments are removed before any credential
