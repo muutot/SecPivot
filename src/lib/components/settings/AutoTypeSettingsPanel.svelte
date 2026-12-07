@@ -166,20 +166,51 @@
       disabled={busy || isMobile()}
       oninput={() => (error = "")}
     />
-    <div class="setting-row">
+    <div class="abort-filter-footer">
       <p class="settings-note">{t(lang, "autoType.abortSyntax")}</p>
-      <Button variant="action" disabled={busy || draft === savedFilters} onclick={cancelDraft}
-        >{t(lang, "common.cancel")}</Button
-      >
-      <Button
-        variant="action"
-        {busy}
-        disabled={busy || isMobile() || !isTauriRuntime() || (!error && draft === savedFilters)}
-        onclick={() => void applyFilters()}>{t(lang, "common.apply")}</Button
-      >
+      <div class="abort-filter-actions">
+        <Button variant="action" disabled={busy || draft === savedFilters} onclick={cancelDraft}
+          >{t(lang, "common.cancel")}</Button
+        >
+        <Button
+          variant="action"
+          {busy}
+          disabled={busy || isMobile() || !isTauriRuntime() || (!error && draft === savedFilters)}
+          onclick={() => void applyFilters()}>{t(lang, "common.apply")}</Button
+        >
+      </div>
     </div>
     {#if error}<Feedback inline message={error} />{/if}
   </section>
-  <p class="settings-note">{t(lang, "autoType.desc")}</p>
+  {#if !showHeader}
+    <p class="settings-note">{t(lang, "autoType.desc")}</p>
+  {/if}
   <p class="auto-save-note">{t(lang, "settings.autoSaveNote")}</p>
 </div>
+
+<style>
+  .abort-filter-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-width: 0;
+    margin-top: 8px;
+  }
+
+  .abort-filter-footer > .settings-note {
+    flex: 1 1 200px;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .abort-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    margin-left: auto;
+  }
+</style>
