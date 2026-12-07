@@ -1,3 +1,13 @@
+G4 URL acceptance is sealed in docs/AUTOTYPE-URL-VERIFICATION-20261207.md.
+Root independently audits all114 new artifacts, exact G3 root references and
+1556 frozen Git blobs before complete report cherry-pick -x. Native1692
+composed passes/four ignored and399 comparisons retain original failures and
+explicit compatibility refusals; no successful scope or build is repeated.
+The next assembled Main includes four URL units14 prepared groups and compact
+Auto-Type settings layout. The sole verifier owns their unified official/native/
+frontend/actual-layout/format acceptance and one new build. Independent repair
+owns actual failures; Root develops/reviews/integrates and no broad TODO is closed.
+
 The next development composition integrates four complete implicit-DOS/UNC,
 explicit-file, mailto and WebSocket commits plus compact Auto-Type settings
 layout through cherry-pick -x. Root preserves G4 repair production and its two
