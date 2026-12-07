@@ -948,8 +948,13 @@ colon gives an empty scheme, absence preserves the full removal value, and
 removal skips exactly two forward slashes. Case/spaces/Unicode/backslashes
 remain literal; inputs over64KiB UTF-8 or containing control characters reject.
 These two projections admit cmd/file/mailto/relative text without execution.
-The remaining seven parts now admit absolute HTTP(S)/FTP plus explicit file URIs
-with the existing whitespace/control/backslash and UTF-8 limits. Network URLs
+The remaining seven parts admit absolute HTTP(S)/FTP plus explicit file URIs
+with the existing whitespace/control/backslash and UTF-8 limits. Later rooted
+implicit DOS/UNC paths normalize separators and escape raw percent/query/fragment
+characters, allow internal spaces and retain literal SCM/RMVSCM. Invalid roots,
+device hosts, host-only UNC and boundary whitespace refuse; no file is opened.
+Three metadata/two actual entry groups are prepared for the next composition,
+not frozen G4. See docs/AUTOTYPE-IMPLICIT-FILE-PATHS.md. Network URLs
 require a nonempty authority. File allows an empty host and original DOS-rooted
 forms; relative/non-DOS single-slash file sources refuse. File PORT is -1, PATH
 removes the parser-leading slash only for original DOS-rooted input, and original

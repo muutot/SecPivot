@@ -544,3 +544,92 @@ fn sequence_metadata_ftp_path_questions_preserve_encoding_and_file_host_fallback
         }
     }
 }
+
+#[test]
+fn sequence_metadata_implicit_file_paths_keep_literal_scheme_and_project_native_components() {
+    let rows = [
+        (r"C:\Synthetic\a.txt", "C", r"\Synthetic\a.txt", "", "C:/Synthetic/a.txt"),
+        ("c:/Synthetic/a.txt", "c", "/Synthetic/a.txt", "", "c:/Synthetic/a.txt"),
+        (r"C:\", "C", r"\", "", "C:/"),
+        ("C|/Synthetic/a.txt", "", "C|/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
+        (r"C:\Synthetic Path\a b.txt", "C", r"\Synthetic Path\a b.txt", "", "C:/Synthetic%20Path/a%20b.txt"),
+        (r"C:\Synthetic\a%20b.txt", "C", r"\Synthetic\a%20b.txt", "", "C:/Synthetic/a%2520b.txt"),
+        ("C:/Synthetic/a?x=1#fragment", "C", "/Synthetic/a?x=1#fragment", "", "C:/Synthetic/a%3Fx=1%23fragment"),
+        (r"C:\Synthetic\a\..\b.txt", "C", r"\Synthetic\a\..\b.txt", "", "C:/Synthetic/b.txt"),
+        (r"\\SERVER\share\a.txt", "", r"\\SERVER\share\a.txt", "server", "/share/a.txt"),
+        ("//SERVER/share/a.txt", "", "//SERVER/share/a.txt", "server", "/share/a.txt"),
+        (r"\\LOCALHOST\share\a.txt", "", r"\\LOCALHOST\share\a.txt", "localhost", "/share/a.txt"),
+        (r"\\server\share\a?x=1#fragment%20.txt", "", r"\\server\share\a?x=1#fragment%20.txt", "server", "/share/a%3Fx=1%23fragment%2520.txt"),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, path) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", "-1"),
+            ("URL:PATH", path),
+            ("URL:QUERY", ""),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic path component {name}");
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 108);
+}
+
+#[test]
+fn sequence_metadata_implicit_file_paths_refuse_invalid_roots_devices_controls_and_oversized_sources() {
+    for invalid in [
+        "C:relative/path",
+        "C|relative/path",
+        r"\Synthetic\a.txt",
+        r"\\server",
+        r"\\.\pipe\synthetic",
+        r"\\?\C:\Synthetic\a.txt",
+        r"\\synthetic-user:synthetic-pass@server\share\a.txt",
+        r"\\server:99\share\a.txt",
+        " C:/Synthetic/a.txt",
+        "C:/Synthetic/a.txt ",
+        "https://example.com/a b",
+        r"https://example.com\a",
+        "file:///C:/Synthetic/a b.txt",
+        r"file:///C:\Synthetic\a.txt",
+    ] {
+        for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
+            assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
+        }
+    }
+    for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
+        for value in [format!("C:/Synthetic/{control}"), format!(r"\\server\share\{control}")] {
+            assert!(url_component(&value, "URL:PATH").is_err());
+        }
+    }
+    let exact = r"C:\".to_owned() + &"x".repeat(65533);
+    assert_eq!(exact.len(), 65536);
+    assert_eq!(url_component(&exact, "URL:PATH").unwrap().unwrap(), "C:/".to_owned() + &"x".repeat(65533));
+    let exact_unicode = "C:/".to_owned() + &"界".repeat(21844) + "x";
+    assert_eq!(exact_unicode.len(), 65536);
+    assert!(url_component(&exact_unicode, "URL:PATH").unwrap().is_some());
+    for value in [exact + "x", exact_unicode + "x"] {
+        assert!(url_component(&value, "URL:PATH").is_err());
+        assert_eq!(url_component(&value, "URL:UNKNOWN").unwrap(), None);
+    }
+}
+
+#[test]
+fn sequence_metadata_implicit_reserved_characters_are_distinct_from_explicit_file_uri_components() {
+    for (source, path, query) in [
+        (r"C:\Synthetic\a%20b.txt?x=1#f", "C:/Synthetic/a%2520b.txt%3Fx=1%23f", ""),
+        ("file:///C:/Synthetic/a%20b.txt?x=1#f", "C:/Synthetic/a%20b.txt", "?x=1"),
+    ] {
+        assert_eq!(url_component(source, "URL:PATH").unwrap().as_deref(), Some(path));
+        assert_eq!(url_component(source, "URL:QUERY").unwrap().as_deref(), Some(query));
+    }
+    assert_eq!(url_component(r"\\server\share\C:\a.txt", "URL:SCM").unwrap().as_deref(), Some(r"\\server\share\C"));
+    assert_eq!(url_component(r"\\server\share\C:\a.txt", "URL:RMVSCM").unwrap().as_deref(), Some(r"\a.txt"));
+    assert_eq!(url_component("C:/bad\n", "URL:UNKNOWN").unwrap(), None);
+}

@@ -51,7 +51,7 @@ impl SequenceTime {
 }
 
 /// Scheme/removal are bounded literal projections; parsed URI components require
-/// absolute HTTP(S)/FTP/file. Neither path opens a URL/file or resolves nested syntax.
+/// absolute HTTP(S)/FTP/file or rooted DOS/UNC paths. No file is opened.
 pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, AutotypeError> {
     let Some(part) = name.strip_prefix("URL:") else {
         return Ok(None);
@@ -84,13 +84,56 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         };
         return Ok(Some(result.to_owned()));
     }
-    if value.len() > 64 * 1024
-        || value
-            .chars()
-            .any(|ch| ch.is_whitespace() || ch.is_control() || ch == '\\')
-    {
+    if value.len() > 64 * 1024 || value.chars().any(char::is_control) {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
+    let bytes = value.as_bytes();
+    let implicit_dos = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && matches!(bytes[1], b':' | b'|')
+        && matches!(bytes[2], b'/' | b'\\');
+    let implicit_unc = bytes.len() >= 2
+        && matches!(bytes[0], b'/' | b'\\')
+        && matches!(bytes[1], b'/' | b'\\');
+    let implicit_source = if implicit_dos || implicit_unc {
+        // An implicit file path has no URI query/fragment or percent escapes.
+        // Normalize separators and escape reserved source characters before the
+        // URI parser, without touching the filesystem or changing literal SCM.
+        if value.chars().last().is_some_and(char::is_whitespace) {
+            return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+        }
+        let mut path = value.replace('\\', "/");
+        if implicit_dos {
+            path.replace_range(1..2, ":");
+        } else {
+            path = path.trim_start_matches('/').to_owned();
+            let Some((host, _)) = path.split_once('/') else {
+                return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+            };
+            if host.is_empty() || matches!(host, "." | "?") {
+                return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+            }
+        }
+        let path = path
+            .replace('%', "%25")
+            .replace('?', "%3F")
+            .replace('#', "%23")
+            .replace(' ', "%20");
+        Some(if implicit_dos {
+            format!("file:///{path}")
+        } else {
+            format!("file://{path}")
+        })
+    } else {
+        if value
+            .chars()
+            .any(|ch| ch.is_whitespace() || ch == '\\')
+        {
+            return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+        }
+        None
+    };
+    let value = implicit_source.as_deref().unwrap_or(value);
     let file_path = value
         .split_once(':')
         .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))

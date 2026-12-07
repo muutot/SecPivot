@@ -754,6 +754,12 @@ syntax in cmd text. Full source/cache/metadata and HOTP preservation groups are
 prepared, not yet executed; see docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. FTP adds two prepared complete projection/entry groups;
 see docs/AUTOTYPE-FTP-URL-COMPONENTS.md. Three additional file-URI groups are
 prepared for that same later gate; see docs/AUTOTYPE-FILE-URL-COMPONENTS.md.
+Later rooted implicit DOS/UNC projection is string-only: backward separators
+and literal percent/query/fragment characters normalize before URI parsing.
+Internal spaces are allowed; controls/64KiB/boundary whitespace, invalid roots
+and device/host-only UNC refuse. Native terminal/output/HOTP ownership is
+unchanged. Five complete prepared groups await the next sole-verifier batch;
+see docs/AUTOTYPE-IMPLICIT-FILE-PATHS.md. Frozen G4 does not include them.
 Parsed URL library buffers/whole-process erasure remain outside the zeroizing
 sequence/value ownership claim. Official literal/date/ordinary URL
 projections and native capture/terminal/boundary checks passed19–24 validation;

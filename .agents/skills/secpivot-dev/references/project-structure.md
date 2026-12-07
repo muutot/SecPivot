@@ -857,6 +857,12 @@ ignored and four official/native differences remain retained; final affected
 sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
 WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
 
+Later metadata.rs implicit DOS/UNC admission remains inside the complete native
+URL projection function. Three metadata/two entry groups are prepared, with all
+old metadata bytes and one obsolete negative-path string explicitly preserved
+or inverted. No command/UI/config ownership changes. Sole-verifier acceptance
+is later than frozen G4; see docs/AUTOTYPE-IMPLICIT-FILE-PATHS.md.
+
 vault/autotype_values.rs owns entry-aware standard/custom/REF/UUID/group/TOTP
 compilation and deferred HOTP finalization. platform/autotype/values.rs owns
 bounded one-pass escaped substitution. security.rs retains pure tuple-based
