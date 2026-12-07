@@ -1003,7 +1003,7 @@ fn entry_values_date_and_url_components_are_terminal_and_share_a_capture() {
     assert_eq!(parts[4], "?q=%7BENTER%7D");
     for invalid in [
         "https:///a",
-        "ftp://example.com/",
+        "mailto:synthetic@example.com",
         "https://example.com/a b",
     ] {
         session
@@ -1314,7 +1314,7 @@ fn entry_values_lexical_url_refusal_keeps_hotp_and_parsed_url_policy_unchanged()
         r"C:\Synthetic Path\file.txt",
         "relative/file.txt",
         "",
-        "ftp://synthetic-host/file",
+        "mailto:synthetic@example.com",
     ] {
         session
             .require_db_mut()
@@ -1330,5 +1330,55 @@ fn entry_values_lexical_url_refusal_keeps_hotp_and_parsed_url_policy_unchanged()
             .is_ok());
     }
     assert_eq!(counter(&session, id), "0");
+    session.close();
+}
+
+#[test]
+fn entry_values_ftp_parts_compile_read_only_and_keep_default_port_and_credentials_native() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    for (value, expected) in [
+        (
+            "ftp://example.com/a",
+            "ftp|example.com/a|example.com|21|/a||||",
+        ),
+        (
+            "FTP://synthetic-user:synthetic-pass@example.com:2121/a?q=1",
+            "FTP|synthetic-user:synthetic-pass@example.com:2121/a?q=1|example.com|2121|/a|?q=1|synthetic-user:synthetic-pass|synthetic-user|synthetic-pass",
+        ),
+    ] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_unprotected(FIELD_URL, value);
+        let before = session.require_db().unwrap().clone();
+        let metadata = (session.dirty, session.revision, session.modified_at.clone());
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        let prepared = session
+            .compile_entry_autotype(
+                &id.to_string(),
+                "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}",
+            )
+            .unwrap();
+        assert!(!prepared.1.password_reference_used);
+        assert_eq!(text(&prepared), expected);
+        let (finalized, state) = session
+            .finalize_autotype_sequence(&id.to_string(), prepared)
+            .unwrap();
+        assert!(state.is_none());
+        assert_eq!(text(&finalized), expected);
+        assert_eq!(counter(&session, id), "0");
+        assert_eq!(session.require_db().unwrap(), &before);
+        assert_eq!(
+            (session.dirty, session.revision, session.modified_at.clone()),
+            metadata
+        );
+        assert_eq!(
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+            cache
+        );
+    }
     session.close();
 }

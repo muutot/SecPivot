@@ -12,8 +12,8 @@ This admits cmd://, mailto:, file paths and relative text for these two selected
 projections. Both still reject an input exceeding 65536 UTF-8 bytes or containing
 Unicode control characters, even when SCM would return an empty/short result.
 Unknown selectors return no resolution before value validation. HOST, PORT,
-PATH, QUERY, USERINFO, USERNAME and PASSWORD retain their existing absolute
-HTTP(S), authority, whitespace/control/backslash and byte-limit admission.
+PATH, QUERY, USERINFO, USERNAME and PASSWORD now admit absolute HTTP(S)/FTP
+under the existing authority, whitespace/control/backslash and byte limits.
 
 The selected entry's raw URL remains inside native one-pass compilation. The
 result is terminal literal text through ordinary planning and deferred HOTP
@@ -27,7 +27,10 @@ explicit command/path/colon/slash/Unicode cases and UTF-8/control/unknown-token
 boundaries. Two complete native entry groups prepare actual compilation and
 finalization, text-only tokens, literal macro/modifier preservation, full
 Database/cache/metadata equality, unconsumed HOTP and unchanged parsed-URL
-refusals. All previous metadata and entry test bodies remain exact bytes.
+refusals. At the original lexical commit all previous metadata and entry test
+bodies remained exact bytes. The later FTP unit replaces three obsolete
+negative FTP values with unsupported mailto text; its whole-file inverse is
+recorded in docs/AUTOTYPE-FTP-URL-COMPONENTS.md.
 These are prepared groups and source review, not executed PASS evidence.
 
 The official read-only source is KeePass/Util/Spr/SprEngine.cs FillUriSpecial

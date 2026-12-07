@@ -733,13 +733,14 @@ Native date placeholders use one captured instant/local offset, with no
 credential/environment-variable/clipboard reads. SCM/RMVSCM project the selected
 entry's raw URL text with first-colon/exact-two-slash rules, allowing literal
 cmd/file/mailto/relative values at most64KiB UTF-8 with no control characters.
-Other URL parts retain absolute HTTP(S), authority and whitespace/backslash
-validation. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
+Other URL parts admit absolute HTTP(S)/FTP with the same authority and
+whitespace/backslash validation. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
 credentials and stay inside native escaped sequence/token ownership. They never
 enter renderer candidates/state/config or diagnostics. No URL request, launch,
 decode or nested placeholder execution is performed, including apparent OTP/key
 syntax in cmd text. Full source/cache/metadata and HOTP preservation groups are
-prepared, not yet executed; see docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md.
+prepared, not yet executed; see docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. FTP adds two prepared complete projection/entry groups;
+see docs/AUTOTYPE-FTP-URL-COMPONENTS.md.
 Parsed URL library buffers/whole-process erasure remain outside the zeroizing
 sequence/value ownership claim. Official literal/date/ordinary URL
 projections and native capture/terminal/boundary checks passed19–24 validation;

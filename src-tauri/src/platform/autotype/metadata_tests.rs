@@ -121,7 +121,7 @@ fn sequence_metadata_invalid_urls_refuse_known_components_only() {
     for value in [
         "",
         "example.com/a",
-        "ftp://example.com/a",
+        "mailto:synthetic@example.com",
         "https:///a",
         "https://",
         "https://example.com/a b",
@@ -271,4 +271,56 @@ fn sequence_metadata_lexical_url_parts_bound_utf8_and_refuse_controls_before_pro
         assert_eq!(url_component(&value, "URL:UNKNOWN").unwrap(), None);
         assert_eq!(url_component(&value, "OTHER:SCM").unwrap(), None);
     }
+}
+
+#[test]
+fn sequence_metadata_ftp_components_match_the_complete_official_literal_row() {
+    let data = oracle();
+    let row = data["urls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == "ftp")
+        .unwrap();
+    let mut checks = 0;
+    for (name, expected) in row["components"].as_object().unwrap() {
+        assert_eq!(
+            url_component(row["value"].as_str().unwrap(), name)
+                .unwrap()
+                .as_deref(),
+            expected.as_str(),
+            "{name}"
+        );
+        checks += 1;
+    }
+    assert_eq!(checks, 9);
+    for (value, port) in [
+        ("ftp://example.com/a", "21"),
+        ("FTP://EXAMPLE.COM:21/a", "21"),
+        ("ftp://example.com:2121/a", "2121"),
+    ] {
+        assert_eq!(
+            url_component(value, "URL:PORT").unwrap().as_deref(),
+            Some(port)
+        );
+        assert_eq!(
+            url_component(value, "URL:HOST").unwrap().as_deref(),
+            Some("example.com")
+        );
+    }
+    for invalid in [
+        "ftp://",
+        "ftp:///a",
+        "ftp://example.com/a b",
+        "ftp://example.com/a\n",
+        r"ftp://example.com\a",
+        "ftps://example.com/a",
+    ] {
+        assert!(url_component(invalid, "URL:HOST").is_err());
+    }
+    assert!(url_component(
+        &("ftp://host/".to_owned() + &"x".repeat(65536)),
+        "URL:HOST"
+    )
+    .is_err());
 }

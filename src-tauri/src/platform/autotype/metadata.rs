@@ -51,7 +51,7 @@ impl SequenceTime {
 }
 
 /// Scheme/removal are bounded literal projections; parsed URI components require
-/// absolute HTTP(S). Neither path launches a URL or resolves nested syntax.
+/// absolute HTTP(S)/FTP. Neither path launches a URL or resolves nested syntax.
 pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, AutotypeError> {
     let Some(part) = name.strip_prefix("URL:") else {
         return Ok(None);
@@ -101,7 +101,7 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     }
     let url =
         url::Url::parse(value).map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
-    if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
+    if !matches!(url.scheme(), "http" | "https" | "ftp") || url.host().is_none() {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
     let result = match part {

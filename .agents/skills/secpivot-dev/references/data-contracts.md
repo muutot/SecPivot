@@ -937,16 +937,17 @@ colon gives an empty scheme, absence preserves the full removal value, and
 removal skips exactly two forward slashes. Case/spaces/Unicode/backslashes
 remain literal; inputs over64KiB UTF-8 or containing control characters reject.
 These two projections admit cmd/file/mailto/relative text without execution.
-The remaining seven parts still require absolute HTTP(S), nonempty authority
+The remaining seven parts now admit absolute HTTP(S)/FTP with nonempty authority
 and no whitespace/control/backslashes, using the pinned URL parser; port includes
-HTTP(S) defaults and query retains its leading ?, including an explicit empty ?.
+known HTTP(S)/FTP defaults and query retains its leading ?, including an explicit empty ?.
 Parser output stays encoded and all components remain terminal text.
 Invalid parsed component URLs reject the sequence instead of official invalid-URI
 empty substitution. Plain {URL} and other native command-launch behavior retain
 their existing ownership. These stricter component bounds and terminal source
 policy are explicit product behavior, not complete .NET Uri/SprEngine parity.
 Five additional native groups are prepared for the later assembled gate; see
-docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. They are not executed PASS evidence.
+docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. FTP adds two prepared complete projection/entry groups;
+see docs/AUTOTYPE-FTP-URL-COMPONENTS.md. They are not executed PASS evidence.
 Values flow through the same native literal escaping and expansion bounds.
 Official literal projections cover140 date and63 ordinary HTTP(S) components;
 empty-query and capture/terminal-value boundaries pass native checks. Official
