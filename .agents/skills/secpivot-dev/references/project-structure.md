@@ -857,7 +857,6 @@ ignored and four official/native differences remain retained; final affected
 sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
 WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
 
-
 vault/autotype_values.rs owns entry-aware standard/custom/REF/UUID/group/TOTP
 compilation and deferred HOTP finalization. platform/autotype/values.rs owns
 bounded one-pass escaped substitution. security.rs retains pure tuple-based

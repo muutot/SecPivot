@@ -453,7 +453,8 @@ fn sequence_metadata_file_url_admission_refuses_relative_credentials_and_control
 }
 
 #[test]
-fn sequence_metadata_ftp_path_questions_preserve_encoding_and_file_host_fallback_refuses_non_hosts() {
+fn sequence_metadata_ftp_path_questions_preserve_encoding_and_file_host_fallback_refuses_non_hosts()
+{
     for (value, expected) in [
         (
             "FTP://synthetic-user:synthetic-pass@example.com:2121/a?q=1",

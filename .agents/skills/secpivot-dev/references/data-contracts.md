@@ -983,7 +983,6 @@ ignored and four official/native differences remain retained; final affected
 sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
 WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
 
-
 Saved/associated/group Auto-Type sequence preparation now resolves requested
 standard fields only, plus case-insensitive {S:Field}, {UUID} (uppercase32hex),
 {GROUP}, {GROUP_PATH}/{GROUPPATH} and {GROUP_NOTES}. Group paths use official

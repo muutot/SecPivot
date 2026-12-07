@@ -13,12 +13,12 @@ The comparison covered 55 inputs and 327 component projections: 293 exact
 matches, 30 already recorded compatibility boundaries and four additional
 differences from these three inputs:
 
-| Input | Component | Executed official result | Original native result |
-| --- | --- | --- | --- |
-| `file:///C\|/Synthetic/a.txt` | PATH | `C:/Synthetic/a.txt` | `C\|/Synthetic/a.txt` |
-| `file://server/C:/Synthetic/a.txt` | HOST | `server` | empty |
-| `FTP://synthetic-user:synthetic-pass@example.com:2121/a?q=1` | PATH | `/a%3Fq=1` | `/a` |
-| Same FTP input | QUERY | empty | `?q=1` |
+| Input                                                        | Component | Executed official result | Original native result |
+| ------------------------------------------------------------ | --------- | ------------------------ | ---------------------- |
+| `file:///C\|/Synthetic/a.txt`                                | PATH      | `C:/Synthetic/a.txt`     | `C\|/Synthetic/a.txt`  |
+| `file://server/C:/Synthetic/a.txt`                           | HOST      | `server`                 | empty                  |
+| `FTP://synthetic-user:synthetic-pass@example.com:2121/a?q=1` | PATH      | `/a%3Fq=1`               | `/a`                   |
+| Same FTP input                                               | QUERY     | empty                    | `?q=1`                 |
 
 All credentials in this document and the prepared fixtures are synthetic.
 The unchanged 30 boundaries are outside this repair's compatibility claim.
@@ -83,11 +83,11 @@ All three recovered files match both the complete base Git blobs at
 `b25b2479a854400a276fdffaf0557f6ef0a744b1` and the frozen
 `formatted-source-v2` original files byte for byte.
 
-| File | Original bytes | Prepared bytes | Original SHA-256 | Prepared SHA-256 |
-| --- | ---: | ---: | --- | --- |
-| `src-tauri/src/platform/autotype/metadata.rs` | 5818 | 6877 | `e79fae0feb0dc241df81a354bf1ac35148544f2a193b8ad31c70f3d6a4c9558e` | `6a28fdc706eb088765c0d99c4cf59aa49c9d85fff9f28e3b92089759bd001330` |
-| `src-tauri/src/platform/autotype/metadata_tests.rs` | 13552 | 16217 | `26070e600ee5bf48a95643f199ba3cf421fba38dc7ccbd62e41e77d87703e89c` | `9c18b51a2ba822c8d48d62e813ece4ccc1901bf69d0f4087b7d6eb344705e398` |
-| `src-tauri/src/vault/autotype_values_tests.rs` | 48964 | 50998 | `be20d54073b92808eb6d34eeb96465937b57262f29a70a500c4b9c3ddf61379d` | `9dbfb16206327c1f9dc95b1781a3eba641d64c4921f54333b622560d7f83cba9` |
+| File                                                | Original bytes | Prepared bytes | Original SHA-256                                                   | Prepared SHA-256                                                   |
+| --------------------------------------------------- | -------------: | -------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `src-tauri/src/platform/autotype/metadata.rs`       |           5818 |           6877 | `e79fae0feb0dc241df81a354bf1ac35148544f2a193b8ad31c70f3d6a4c9558e` | `6a28fdc706eb088765c0d99c4cf59aa49c9d85fff9f28e3b92089759bd001330` |
+| `src-tauri/src/platform/autotype/metadata_tests.rs` |          13552 |          16217 | `26070e600ee5bf48a95643f199ba3cf421fba38dc7ccbd62e41e77d87703e89c` | `9c18b51a2ba822c8d48d62e813ece4ccc1901bf69d0f4087b7d6eb344705e398` |
+| `src-tauri/src/vault/autotype_values_tests.rs`      |          48964 |          50998 | `be20d54073b92808eb6d34eeb96465937b57262f29a70a500c4b9c3ddf61379d` | `9dbfb16206327c1f9dc95b1781a3eba641d64c4921f54333b622560d7f83cba9` |
 
 The official JSON fixture, Cargo manifest/lock and complete parent compiler
 `src-tauri/src/platform/autotype.rs` remain byte-identical. The fixture is
@@ -101,12 +101,12 @@ the compiler is 50,539 bytes with SHA-256
 The sole verifier retains the immutable evidence under
 `.workbuddy/todo-verification/autotype-url-verification-gate-20261207-v1`:
 
-| Artifact | SHA-256 |
-| --- | --- |
+| Artifact                                           | SHA-256                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------ |
 | `canonical-28-complete-rust-v2.log` (176007 bytes) | `e9359b95b9cf8d723752ed3dfad78a1f9f0e01e0ce0feae524e03ee86ab733eb` |
 | `url-oracle-raw-comparison-v1.json` (306866 bytes) | `739817659c88b61be00d00c4a58e6a086af02f03c8c01941e2ce6c42c556bf74` |
-| `official-url-result-v1.json` | `e1a08a571ffc9d32e9810610f33499133b1300cc86afd7b50eeaacda00717d90` |
-| `native-url-result-v1.json` | `ccc8a88b5f84d685920b27861c9e073d4108fc7285c0817de86504a3bfef350e` |
+| `official-url-result-v1.json`                      | `e1a08a571ffc9d32e9810610f33499133b1300cc86afd7b50eeaacda00717d90` |
+| `native-url-result-v1.json`                        | `ccc8a88b5f84d685920b27861c9e073d4108fc7285c0817de86504a3bfef350e` |
 
 The repair agent performed only source/Git and builtin string/byte/hash
 review. It did not execute a parser, formatter, compiler, test, build, browser,

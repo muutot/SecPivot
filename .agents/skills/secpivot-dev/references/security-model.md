@@ -770,7 +770,6 @@ ignored and four official/native differences remain retained; final affected
 sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
 WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
 
-
 vault/autotype_values.rs and platform/autotype/values.rs compile requested
 entry/custom/REF/group values in one native pass. Replacement braces are escaped
 and never recursively evaluated; comments are removed before any credential

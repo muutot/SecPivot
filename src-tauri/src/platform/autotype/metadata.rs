@@ -147,7 +147,11 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         }
         "PORT" if is_file => "-1".to_owned(),
         "PATH" if is_file && file_dos_path => {
-            let mut path = url.path().strip_prefix('/').unwrap_or(url.path()).to_owned();
+            let mut path = url
+                .path()
+                .strip_prefix('/')
+                .unwrap_or(url.path())
+                .to_owned();
             if path.len() >= 2
                 && path.as_bytes()[0].is_ascii_alphabetic()
                 && path.as_bytes()[1] == b'|'
