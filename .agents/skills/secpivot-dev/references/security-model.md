@@ -809,7 +809,6 @@ byte-identical prior fixtures. Together with implicit/explicit file and mailto,
 the next composition has14 prepared groups; G4 stays separate. Actual official/
 native acceptance is pending. See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
 
-
 vault/autotype_values.rs and platform/autotype/values.rs compile requested
 entry/custom/REF/group values in one native pass. Replacement braces are escaped
 and never recursively evaluated; comments are removed before any credential

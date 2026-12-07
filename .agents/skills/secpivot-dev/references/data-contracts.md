@@ -1020,7 +1020,6 @@ byte-identical prior fixtures. Together with implicit/explicit file and mailto,
 the next composition has14 prepared groups; G4 stays separate. Actual official/
 native acceptance is pending. See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
 
-
 Saved/associated/group Auto-Type sequence preparation now resolves requested
 standard fields only, plus case-insensitive {S:Field}, {UUID} (uppercase32hex),
 {GROUP}, {GROUP_PATH}/{GROUPPATH} and {GROUP_NOTES}. Group paths use official

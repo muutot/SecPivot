@@ -98,9 +98,8 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         && bytes[0].is_ascii_alphabetic()
         && matches!(bytes[1], b':' | b'|')
         && matches!(bytes[2], b'/' | b'\\');
-    let implicit_unc = bytes.len() >= 2
-        && matches!(bytes[0], b'/' | b'\\')
-        && matches!(bytes[1], b'/' | b'\\');
+    let implicit_unc =
+        bytes.len() >= 2 && matches!(bytes[0], b'/' | b'\\') && matches!(bytes[1], b'/' | b'\\');
     let parsed_source = if implicit_dos || implicit_unc {
         // An implicit file path has no URI query/fragment or percent escapes.
         // Normalize separators and escape reserved source characters before the
@@ -141,10 +140,7 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         // separators and literal spaces normalize before the existing parser.
         Some(value.replace('\\', "/").replace(' ', "%20"))
     } else {
-        if value
-            .chars()
-            .any(|ch| ch.is_whitespace() || ch == '\\')
-        {
+        if value.chars().any(|ch| ch.is_whitespace() || ch == '\\') {
             return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
         }
         None
@@ -175,8 +171,10 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     let mut url =
         url::Url::parse(value).map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
     let is_file = url.scheme() == "file";
-    if !matches!(url.scheme(), "http" | "https" | "ws" | "wss" | "ftp" | "file")
-        || (!is_file && url.host().is_none())
+    if !matches!(
+        url.scheme(),
+        "http" | "https" | "ws" | "wss" | "ftp" | "file"
+    ) || (!is_file && url.host().is_none())
     {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
@@ -248,7 +246,10 @@ fn mailto_component(value: &str, part: &str) -> Result<String, AutotypeError> {
     if value.chars().any(|ch| ch.is_whitespace() || ch == '\\') {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
-    let address = value.split_once(':').map(|(_, rest)| rest).unwrap_or_default();
+    let address = value
+        .split_once(':')
+        .map(|(_, rest)| rest)
+        .unwrap_or_default();
     let authority = address.split(['?', '#']).next().unwrap_or_default();
     if authority.is_empty()
         || authority.chars().any(|ch| matches!(ch, '/' | ',' | ';'))
@@ -270,7 +271,10 @@ fn mailto_component(value: &str, part: &str) -> Result<String, AutotypeError> {
         "HOST" => uri.host_str().unwrap_or_default().to_owned(),
         "PORT" => port.to_string(),
         "PATH" => String::new(),
-        "QUERY" => uri.query().map(|query| format!("?{query}")).unwrap_or_default(),
+        "QUERY" => uri
+            .query()
+            .map(|query| format!("?{query}"))
+            .unwrap_or_default(),
         "USERINFO" => match uri.password() {
             Some(password) => format!("{}:{password}", uri.username()),
             None => uri.username().to_owned(),

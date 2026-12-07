@@ -1498,7 +1498,12 @@ fn entry_values_implicit_file_components_remain_terminal_native_read_only_and_so
             r"|\\SERVER\share\{PASSWORD}{HMACOTP}{ENTER}.txt|server|-1|/share/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D.txt||||",
         ),
     ] {
-        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, value);
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_protected(FIELD_URL, value);
         let before = session.require_db().unwrap().clone();
         let metadata = (session.dirty, session.revision, session.modified_at.clone());
         let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
@@ -1509,14 +1514,24 @@ fn entry_values_implicit_file_components_remain_terminal_native_read_only_and_so
         assert!(!prepared.1.password_reference_used);
         assert_eq!(text(&prepared), expected);
         let tokens = parse_sequence(&prepared.0, &prepared.1).unwrap();
-        assert!(tokens.iter().all(|token| matches!(token, AutotypeToken::Text(_))));
-        let (finalized, state) = session.finalize_autotype_sequence(&id.to_string(), prepared).unwrap();
+        assert!(tokens
+            .iter()
+            .all(|token| matches!(token, AutotypeToken::Text(_))));
+        let (finalized, state) = session
+            .finalize_autotype_sequence(&id.to_string(), prepared)
+            .unwrap();
         assert!(state.is_none());
         assert_eq!(text(&finalized), expected);
         assert_eq!(counter(&session, id), "0");
         assert_eq!(session.require_db().unwrap(), &before);
-        assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-        assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+        assert_eq!(
+            (session.dirty, session.revision, session.modified_at.clone()),
+            metadata
+        );
+        assert_eq!(
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+            cache
+        );
     }
     session.close();
 }
@@ -1533,16 +1548,29 @@ fn entry_values_implicit_file_refusals_keep_hotp_deferred_and_the_entire_session
         "C:/Synthetic/a.txt ".to_owned(),
         "C:/".to_owned() + &"x".repeat(65534),
     ] {
-        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, &value);
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_protected(FIELD_URL, &value);
         let before = session.require_db().unwrap().clone();
         let metadata = (session.dirty, session.revision, session.modified_at.clone());
         let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
         for sequence in ["{HMACOTP}{URL:PATH}", "{URL:HOST}{HMACOTP}"] {
-            assert!(session.compile_entry_autotype(&id.to_string(), sequence).is_err());
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), sequence)
+                .is_err());
             assert_eq!(counter(&session, id), "0");
             assert_eq!(session.require_db().unwrap(), &before);
-            assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-            assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
         }
     }
     session.close();
@@ -1564,7 +1592,12 @@ fn entry_values_explicit_file_normalization_is_terminal_read_only_and_keeps_perc
             r"FILE|\\SERVER\share\a b.txt|server|-1|/share/a%20b.txt||||",
         ),
     ] {
-        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, value);
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_protected(FIELD_URL, value);
         let before = session.require_db().unwrap().clone();
         let metadata = (session.dirty, session.revision, session.modified_at.clone());
         let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
@@ -1574,14 +1607,25 @@ fn entry_values_explicit_file_normalization_is_terminal_read_only_and_keeps_perc
         ).unwrap();
         assert!(!prepared.1.password_reference_used);
         assert_eq!(text(&prepared), expected);
-        assert!(parse_sequence(&prepared.0, &prepared.1).unwrap().iter().all(|token| matches!(token, AutotypeToken::Text(_))));
-        let (finalized, state) = session.finalize_autotype_sequence(&id.to_string(), prepared).unwrap();
+        assert!(parse_sequence(&prepared.0, &prepared.1)
+            .unwrap()
+            .iter()
+            .all(|token| matches!(token, AutotypeToken::Text(_))));
+        let (finalized, state) = session
+            .finalize_autotype_sequence(&id.to_string(), prepared)
+            .unwrap();
         assert!(state.is_none());
         assert_eq!(text(&finalized), expected);
         assert_eq!(counter(&session, id), "0");
         assert_eq!(session.require_db().unwrap(), &before);
-        assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-        assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+        assert_eq!(
+            (session.dirty, session.revision, session.modified_at.clone()),
+            metadata
+        );
+        assert_eq!(
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+            cache
+        );
     }
     session.close();
 }
@@ -1593,7 +1637,12 @@ fn entry_values_mailto_components_remain_terminal_read_only_and_keep_full_source
     session.save_failures = 3;
     assert!(session.is_read_only());
     let value = "MAILTO:u%40name:p%3Ass@EXAMPLE.COM:80?body=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D";
-    session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, value);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_protected(FIELD_URL, value);
     let before = session.require_db().unwrap().clone();
     let metadata = (session.dirty, session.revision, session.modified_at.clone());
     let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
@@ -1604,26 +1653,55 @@ fn entry_values_mailto_components_remain_terminal_read_only_and_keep_full_source
     let expected = "MAILTO|u%40name:p%3Ass@EXAMPLE.COM:80?body=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D|example.com|80||?body=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D|u%40name:p%3Ass|u%40name|p%3Ass";
     assert!(!prepared.1.password_reference_used);
     assert_eq!(text(&prepared), expected);
-    assert!(parse_sequence(&prepared.0, &prepared.1).unwrap().iter().all(|token| matches!(token, AutotypeToken::Text(_))));
-    let (finalized, state) = session.finalize_autotype_sequence(&id.to_string(), prepared).unwrap();
+    assert!(parse_sequence(&prepared.0, &prepared.1)
+        .unwrap()
+        .iter()
+        .all(|token| matches!(token, AutotypeToken::Text(_))));
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
     assert!(state.is_none());
     assert_eq!(text(&finalized), expected);
     assert_eq!(counter(&session, id), "0");
     assert_eq!(session.require_db().unwrap(), &before);
-    assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-    assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+    assert_eq!(
+        (session.dirty, session.revision, session.modified_at.clone()),
+        metadata
+    );
+    assert_eq!(
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+        cache
+    );
     session.save_failures = 0;
-    for invalid in ["mailto:synthetic@example.com/path", "mailto:synthetic@@example.com", "mailto:synthetic@example.com:65536", "mailto:synthetic@example.com\n"] {
-        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, invalid);
+    for invalid in [
+        "mailto:synthetic@example.com/path",
+        "mailto:synthetic@@example.com",
+        "mailto:synthetic@example.com:65536",
+        "mailto:synthetic@example.com\n",
+    ] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_protected(FIELD_URL, invalid);
         let before = session.require_db().unwrap().clone();
         let metadata = (session.dirty, session.revision, session.modified_at.clone());
         let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
         for sequence in ["{HMACOTP}{URL:HOST}", "{URL:QUERY}{HMACOTP}"] {
-            assert!(session.compile_entry_autotype(&id.to_string(), sequence).is_err());
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), sequence)
+                .is_err());
             assert_eq!(counter(&session, id), "0");
             assert_eq!(session.require_db().unwrap(), &before);
-            assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-            assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
         }
     }
     session.close();
@@ -1636,7 +1714,12 @@ fn entry_values_websocket_components_remain_terminal_read_only_and_keep_full_sou
     session.save_failures = 3;
     assert!(session.is_read_only());
     let value = "wss://u%40name:p%3Ass@EXAMPLE.COM:443/{PASSWORD}{HMACOTP}{ENTER}?body=%7BENTER%7D";
-    session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, value);
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_protected(FIELD_URL, value);
     let before = session.require_db().unwrap().clone();
     let metadata = (session.dirty, session.revision, session.modified_at.clone());
     let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
@@ -1647,26 +1730,55 @@ fn entry_values_websocket_components_remain_terminal_read_only_and_keep_full_sou
     let expected = "wss|u%40name:p%3Ass@EXAMPLE.COM:443/{PASSWORD}{HMACOTP}{ENTER}?body=%7BENTER%7D|example.com|443|/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D|?body=%7BENTER%7D|u%40name:p%3Ass|u%40name|p%3Ass";
     assert!(!prepared.1.password_reference_used);
     assert_eq!(text(&prepared), expected);
-    assert!(parse_sequence(&prepared.0, &prepared.1).unwrap().iter().all(|token| matches!(token, AutotypeToken::Text(_))));
-    let (finalized, state) = session.finalize_autotype_sequence(&id.to_string(), prepared).unwrap();
+    assert!(parse_sequence(&prepared.0, &prepared.1)
+        .unwrap()
+        .iter()
+        .all(|token| matches!(token, AutotypeToken::Text(_))));
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
     assert!(state.is_none());
     assert_eq!(text(&finalized), expected);
     assert_eq!(counter(&session, id), "0");
     assert_eq!(session.require_db().unwrap(), &before);
-    assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-    assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+    assert_eq!(
+        (session.dirty, session.revision, session.modified_at.clone()),
+        metadata
+    );
+    assert_eq!(
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+        cache
+    );
     session.save_failures = 0;
-    for invalid in ["ws:///a", "wss://example.com:65536/a", "ws://example.com/a b", "wss://example.com/a\n"] {
-        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, invalid);
+    for invalid in [
+        "ws:///a",
+        "wss://example.com:65536/a",
+        "ws://example.com/a b",
+        "wss://example.com/a\n",
+    ] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_protected(FIELD_URL, invalid);
         let before = session.require_db().unwrap().clone();
         let metadata = (session.dirty, session.revision, session.modified_at.clone());
         let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
         for sequence in ["{HMACOTP}{URL:HOST}", "{URL:PATH}{HMACOTP}"] {
-            assert!(session.compile_entry_autotype(&id.to_string(), sequence).is_err());
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), sequence)
+                .is_err());
             assert_eq!(counter(&session, id), "0");
             assert_eq!(session.require_db().unwrap(), &before);
-            assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
-            assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
         }
     }
     session.close();

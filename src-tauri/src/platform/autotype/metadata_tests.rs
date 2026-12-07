@@ -548,18 +548,84 @@ fn sequence_metadata_ftp_path_questions_preserve_encoding_and_file_host_fallback
 #[test]
 fn sequence_metadata_implicit_file_paths_keep_literal_scheme_and_project_native_components() {
     let rows = [
-        (r"C:\Synthetic\a.txt", "C", r"\Synthetic\a.txt", "", "C:/Synthetic/a.txt"),
-        ("c:/Synthetic/a.txt", "c", "/Synthetic/a.txt", "", "c:/Synthetic/a.txt"),
+        (
+            r"C:\Synthetic\a.txt",
+            "C",
+            r"\Synthetic\a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+        ),
+        (
+            "c:/Synthetic/a.txt",
+            "c",
+            "/Synthetic/a.txt",
+            "",
+            "c:/Synthetic/a.txt",
+        ),
         (r"C:\", "C", r"\", "", "C:/"),
-        ("C|/Synthetic/a.txt", "", "C|/Synthetic/a.txt", "", "C:/Synthetic/a.txt"),
-        (r"C:\Synthetic Path\a b.txt", "C", r"\Synthetic Path\a b.txt", "", "C:/Synthetic%20Path/a%20b.txt"),
-        (r"C:\Synthetic\a%20b.txt", "C", r"\Synthetic\a%20b.txt", "", "C:/Synthetic/a%2520b.txt"),
-        ("C:/Synthetic/a?x=1#fragment", "C", "/Synthetic/a?x=1#fragment", "", "C:/Synthetic/a%3Fx=1%23fragment"),
-        (r"C:\Synthetic\a\..\b.txt", "C", r"\Synthetic\a\..\b.txt", "", "C:/Synthetic/b.txt"),
-        (r"\\SERVER\share\a.txt", "", r"\\SERVER\share\a.txt", "server", "/share/a.txt"),
-        ("//SERVER/share/a.txt", "", "//SERVER/share/a.txt", "server", "/share/a.txt"),
-        (r"\\LOCALHOST\share\a.txt", "", r"\\LOCALHOST\share\a.txt", "localhost", "/share/a.txt"),
-        (r"\\server\share\a?x=1#fragment%20.txt", "", r"\\server\share\a?x=1#fragment%20.txt", "server", "/share/a%3Fx=1%23fragment%2520.txt"),
+        (
+            "C|/Synthetic/a.txt",
+            "",
+            "C|/Synthetic/a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+        ),
+        (
+            r"C:\Synthetic Path\a b.txt",
+            "C",
+            r"\Synthetic Path\a b.txt",
+            "",
+            "C:/Synthetic%20Path/a%20b.txt",
+        ),
+        (
+            r"C:\Synthetic\a%20b.txt",
+            "C",
+            r"\Synthetic\a%20b.txt",
+            "",
+            "C:/Synthetic/a%2520b.txt",
+        ),
+        (
+            "C:/Synthetic/a?x=1#fragment",
+            "C",
+            "/Synthetic/a?x=1#fragment",
+            "",
+            "C:/Synthetic/a%3Fx=1%23fragment",
+        ),
+        (
+            r"C:\Synthetic\a\..\b.txt",
+            "C",
+            r"\Synthetic\a\..\b.txt",
+            "",
+            "C:/Synthetic/b.txt",
+        ),
+        (
+            r"\\SERVER\share\a.txt",
+            "",
+            r"\\SERVER\share\a.txt",
+            "server",
+            "/share/a.txt",
+        ),
+        (
+            "//SERVER/share/a.txt",
+            "",
+            "//SERVER/share/a.txt",
+            "server",
+            "/share/a.txt",
+        ),
+        (
+            r"\\LOCALHOST\share\a.txt",
+            "",
+            r"\\LOCALHOST\share\a.txt",
+            "localhost",
+            "/share/a.txt",
+        ),
+        (
+            r"\\server\share\a?x=1#fragment%20.txt",
+            "",
+            r"\\server\share\a?x=1#fragment%20.txt",
+            "server",
+            "/share/a%3Fx=1%23fragment%2520.txt",
+        ),
     ];
     let mut checks = 0;
     for (value, scheme, remainder, host, path) in rows {
@@ -574,7 +640,11 @@ fn sequence_metadata_implicit_file_paths_keep_literal_scheme_and_project_native_
             ("URL:USERNAME", ""),
             ("URL:PASSWORD", ""),
         ] {
-            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic path component {name}");
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic path component {name}"
+            );
             checks += 1;
         }
     }
@@ -582,7 +652,8 @@ fn sequence_metadata_implicit_file_paths_keep_literal_scheme_and_project_native_
 }
 
 #[test]
-fn sequence_metadata_implicit_file_paths_refuse_invalid_roots_devices_controls_and_oversized_sources() {
+fn sequence_metadata_implicit_file_paths_refuse_invalid_roots_devices_controls_and_oversized_sources(
+) {
     for invalid in [
         "C:relative/path",
         "C|relative/path",
@@ -599,18 +670,34 @@ fn sequence_metadata_implicit_file_paths_refuse_invalid_roots_devices_controls_a
         "file:///C:/Synthetic/a.txt ",
         "file:C|relative",
     ] {
-        for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
-            assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
+        for name in [
+            "URL:HOST",
+            "URL:PORT",
+            "URL:PATH",
+            "URL:QUERY",
+            "URL:USERINFO",
+            "URL:USERNAME",
+            "URL:PASSWORD",
+        ] {
+            assert!(
+                matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID")
+            );
         }
     }
     for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
-        for value in [format!("C:/Synthetic/{control}"), format!(r"\\server\share\{control}")] {
+        for value in [
+            format!("C:/Synthetic/{control}"),
+            format!(r"\\server\share\{control}"),
+        ] {
             assert!(url_component(&value, "URL:PATH").is_err());
         }
     }
     let exact = r"C:\".to_owned() + &"x".repeat(65533);
     assert_eq!(exact.len(), 65536);
-    assert_eq!(url_component(&exact, "URL:PATH").unwrap().unwrap(), "C:/".to_owned() + &"x".repeat(65533));
+    assert_eq!(
+        url_component(&exact, "URL:PATH").unwrap().unwrap(),
+        "C:/".to_owned() + &"x".repeat(65533)
+    );
     let exact_unicode = "C:/".to_owned() + &"界".repeat(21844) + "x";
     assert_eq!(exact_unicode.len(), 65536);
     assert!(url_component(&exact_unicode, "URL:PATH").unwrap().is_some());
@@ -623,29 +710,116 @@ fn sequence_metadata_implicit_file_paths_refuse_invalid_roots_devices_controls_a
 #[test]
 fn sequence_metadata_implicit_reserved_characters_are_distinct_from_explicit_file_uri_components() {
     for (source, path, query) in [
-        (r"C:\Synthetic\a%20b.txt?x=1#f", "C:/Synthetic/a%2520b.txt%3Fx=1%23f", ""),
-        ("file:///C:/Synthetic/a%20b.txt?x=1#f", "C:/Synthetic/a%20b.txt", "?x=1"),
+        (
+            r"C:\Synthetic\a%20b.txt?x=1#f",
+            "C:/Synthetic/a%2520b.txt%3Fx=1%23f",
+            "",
+        ),
+        (
+            "file:///C:/Synthetic/a%20b.txt?x=1#f",
+            "C:/Synthetic/a%20b.txt",
+            "?x=1",
+        ),
     ] {
-        assert_eq!(url_component(source, "URL:PATH").unwrap().as_deref(), Some(path));
-        assert_eq!(url_component(source, "URL:QUERY").unwrap().as_deref(), Some(query));
+        assert_eq!(
+            url_component(source, "URL:PATH").unwrap().as_deref(),
+            Some(path)
+        );
+        assert_eq!(
+            url_component(source, "URL:QUERY").unwrap().as_deref(),
+            Some(query)
+        );
     }
-    assert_eq!(url_component(r"\\server\share\C:\a.txt", "URL:SCM").unwrap().as_deref(), Some(r"\\server\share\C"));
-    assert_eq!(url_component(r"\\server\share\C:\a.txt", "URL:RMVSCM").unwrap().as_deref(), Some(r"\a.txt"));
+    assert_eq!(
+        url_component(r"\\server\share\C:\a.txt", "URL:SCM")
+            .unwrap()
+            .as_deref(),
+        Some(r"\\server\share\C")
+    );
+    assert_eq!(
+        url_component(r"\\server\share\C:\a.txt", "URL:RMVSCM")
+            .unwrap()
+            .as_deref(),
+        Some(r"\a.txt")
+    );
     assert_eq!(url_component("C:/bad\n", "URL:UNKNOWN").unwrap(), None);
 }
 
 #[test]
 fn sequence_metadata_explicit_file_spaces_and_separators_keep_uri_component_semantics() {
     let rows = [
-        (r"file:///C:\Synthetic\a.txt", "file", r"/C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
-        (r"FILE:\\SERVER\share\a b.txt", "FILE", r"\\SERVER\share\a b.txt", "server", "/share/a%20b.txt", ""),
-        ("file:///C:/Synthetic Path/a b.txt", "file", "/C:/Synthetic Path/a b.txt", "", "C:/Synthetic%20Path/a%20b.txt", ""),
-        (r"file:C:\Synthetic\a.txt", "file", r"C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
-        (r"file:\C:\Synthetic\a.txt", "file", r"\C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
-        (r"file:\\C:\Synthetic\a.txt", "file", r"\\C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
-        (r"file:\\\C:\Synthetic\a.txt", "file", r"\\\C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
-        (r"file://LOCALHOST\share\a b.txt", "file", r"LOCALHOST\share\a b.txt", "localhost", "/share/a%20b.txt", ""),
-        ("file:///C:/Synthetic/a%20b.txt?x=1#fragment", "file", "/C:/Synthetic/a%20b.txt?x=1#fragment", "", "C:/Synthetic/a%20b.txt", "?x=1"),
+        (
+            r"file:///C:\Synthetic\a.txt",
+            "file",
+            r"/C:\Synthetic\a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+            "",
+        ),
+        (
+            r"FILE:\\SERVER\share\a b.txt",
+            "FILE",
+            r"\\SERVER\share\a b.txt",
+            "server",
+            "/share/a%20b.txt",
+            "",
+        ),
+        (
+            "file:///C:/Synthetic Path/a b.txt",
+            "file",
+            "/C:/Synthetic Path/a b.txt",
+            "",
+            "C:/Synthetic%20Path/a%20b.txt",
+            "",
+        ),
+        (
+            r"file:C:\Synthetic\a.txt",
+            "file",
+            r"C:\Synthetic\a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+            "",
+        ),
+        (
+            r"file:\C:\Synthetic\a.txt",
+            "file",
+            r"\C:\Synthetic\a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+            "",
+        ),
+        (
+            r"file:\\C:\Synthetic\a.txt",
+            "file",
+            r"\\C:\Synthetic\a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+            "",
+        ),
+        (
+            r"file:\\\C:\Synthetic\a.txt",
+            "file",
+            r"\\\C:\Synthetic\a.txt",
+            "",
+            "C:/Synthetic/a.txt",
+            "",
+        ),
+        (
+            r"file://LOCALHOST\share\a b.txt",
+            "file",
+            r"LOCALHOST\share\a b.txt",
+            "localhost",
+            "/share/a%20b.txt",
+            "",
+        ),
+        (
+            "file:///C:/Synthetic/a%20b.txt?x=1#fragment",
+            "file",
+            "/C:/Synthetic/a%20b.txt?x=1#fragment",
+            "",
+            "C:/Synthetic/a%20b.txt",
+            "?x=1",
+        ),
     ];
     let mut checks = 0;
     for (value, scheme, remainder, host, path, query) in rows {
@@ -660,7 +834,11 @@ fn sequence_metadata_explicit_file_spaces_and_separators_keep_uri_component_sema
             ("URL:USERNAME", ""),
             ("URL:PASSWORD", ""),
         ] {
-            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic file component {name}");
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic file component {name}"
+            );
             checks += 1;
         }
     }
@@ -668,10 +846,14 @@ fn sequence_metadata_explicit_file_spaces_and_separators_keep_uri_component_sema
 }
 
 #[test]
-fn sequence_metadata_explicit_file_normalization_preserves_control_size_boundary_and_network_refusals() {
+fn sequence_metadata_explicit_file_normalization_preserves_control_size_boundary_and_network_refusals(
+) {
     let exact = "file:///C:/".to_owned() + &" ".repeat(65524) + "x";
     assert_eq!(exact.len(), 65536);
-    assert_eq!(url_component(&exact, "URL:PATH").unwrap().unwrap(), "C:/".to_owned() + &"%20".repeat(65524) + "x");
+    assert_eq!(
+        url_component(&exact, "URL:PATH").unwrap().unwrap(),
+        "C:/".to_owned() + &"%20".repeat(65524) + "x"
+    );
     assert!(url_component(&(exact + "x"), "URL:PATH").is_err());
     for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
         assert!(url_component(&format!("file:///C:/Synthetic/{control}"), "URL:HOST").is_err());
@@ -687,18 +869,81 @@ fn sequence_metadata_explicit_file_normalization_preserves_control_size_boundary
     ] {
         assert!(url_component(invalid, "URL:HOST").is_err());
     }
-    assert_eq!(url_component("file:///C:/bad\n", "URL:UNKNOWN").unwrap(), None);
+    assert_eq!(
+        url_component("file:///C:/bad\n", "URL:UNKNOWN").unwrap(),
+        None
+    );
 }
 
 #[test]
 fn sequence_metadata_single_mailto_authority_preserves_literal_source_and_registered_port() {
     let rows = [
-        ("mailto:synthetic@example.com", "mailto", "synthetic@example.com", "example.com", "25", "", "synthetic", "synthetic", ""),
-        ("MAILTO:synthetic@EXAMPLE.COM:25?subject=hello#fragment", "MAILTO", "synthetic@EXAMPLE.COM:25?subject=hello#fragment", "example.com", "25", "?subject=hello", "synthetic", "synthetic", ""),
-        ("mailto:synthetic-user:synthetic-pass@example.com:80", "mailto", "synthetic-user:synthetic-pass@example.com:80", "example.com", "80", "", "synthetic-user:synthetic-pass", "synthetic-user", "synthetic-pass"),
-        ("mailto:u%40name:p%3Ass@example.com:2525?body=%7BENTER%7D", "mailto", "u%40name:p%3Ass@example.com:2525?body=%7BENTER%7D", "example.com", "2525", "?body=%7BENTER%7D", "u%40name:p%3Ass", "u%40name", "p%3Ass"),
-        ("mailto:synthetic@example.com?", "mailto", "synthetic@example.com?", "example.com", "25", "?", "synthetic", "synthetic", ""),
-        ("mailto:example.com", "mailto", "example.com", "example.com", "25", "", "", "", ""),
+        (
+            "mailto:synthetic@example.com",
+            "mailto",
+            "synthetic@example.com",
+            "example.com",
+            "25",
+            "",
+            "synthetic",
+            "synthetic",
+            "",
+        ),
+        (
+            "MAILTO:synthetic@EXAMPLE.COM:25?subject=hello#fragment",
+            "MAILTO",
+            "synthetic@EXAMPLE.COM:25?subject=hello#fragment",
+            "example.com",
+            "25",
+            "?subject=hello",
+            "synthetic",
+            "synthetic",
+            "",
+        ),
+        (
+            "mailto:synthetic-user:synthetic-pass@example.com:80",
+            "mailto",
+            "synthetic-user:synthetic-pass@example.com:80",
+            "example.com",
+            "80",
+            "",
+            "synthetic-user:synthetic-pass",
+            "synthetic-user",
+            "synthetic-pass",
+        ),
+        (
+            "mailto:u%40name:p%3Ass@example.com:2525?body=%7BENTER%7D",
+            "mailto",
+            "u%40name:p%3Ass@example.com:2525?body=%7BENTER%7D",
+            "example.com",
+            "2525",
+            "?body=%7BENTER%7D",
+            "u%40name:p%3Ass",
+            "u%40name",
+            "p%3Ass",
+        ),
+        (
+            "mailto:synthetic@example.com?",
+            "mailto",
+            "synthetic@example.com?",
+            "example.com",
+            "25",
+            "?",
+            "synthetic",
+            "synthetic",
+            "",
+        ),
+        (
+            "mailto:example.com",
+            "mailto",
+            "example.com",
+            "example.com",
+            "25",
+            "",
+            "",
+            "",
+            "",
+        ),
     ];
     let mut checks = 0;
     for (value, scheme, remainder, host, port, query, userinfo, username, password) in rows {
@@ -713,7 +958,11 @@ fn sequence_metadata_single_mailto_authority_preserves_literal_source_and_regist
             ("URL:USERNAME", username),
             ("URL:PASSWORD", password),
         ] {
-            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic mailto component {name}");
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic mailto component {name}"
+            );
             checks += 1;
         }
     }
@@ -736,23 +985,42 @@ fn sequence_metadata_mailto_subset_keeps_complete_refusal_and_utf8_bounds() {
         "mailto:synthetic@example.com ",
         r"mailto:synthetic@example.com\path",
     ] {
-        for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
-            assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
+        for name in [
+            "URL:HOST",
+            "URL:PORT",
+            "URL:PATH",
+            "URL:QUERY",
+            "URL:USERINFO",
+            "URL:USERNAME",
+            "URL:PASSWORD",
+        ] {
+            assert!(
+                matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID")
+            );
         }
         assert!(url_component(invalid, "URL:SCM").is_ok());
         assert!(url_component(invalid, "URL:RMVSCM").is_ok());
     }
     for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
-        assert!(url_component(&format!("mailto:synthetic@example.com?body={control}"), "URL:QUERY").is_err());
+        assert!(url_component(
+            &format!("mailto:synthetic@example.com?body={control}"),
+            "URL:QUERY"
+        )
+        .is_err());
     }
     let prefix = "mailto:synthetic@example.com?body=";
     let exact = prefix.to_owned() + &"x".repeat(65536 - prefix.len());
     assert_eq!(exact.len(), 65536);
-    assert_eq!(url_component(&exact, "URL:QUERY").unwrap().unwrap(), "?body=".to_owned() + &"x".repeat(65536 - prefix.len()));
+    assert_eq!(
+        url_component(&exact, "URL:QUERY").unwrap().unwrap(),
+        "?body=".to_owned() + &"x".repeat(65536 - prefix.len())
+    );
     let mut exact_unicode = prefix.to_owned() + &"界".repeat((65536 - prefix.len()) / 3);
     exact_unicode.push_str(&"x".repeat(65536 - exact_unicode.len()));
     assert_eq!(exact_unicode.len(), 65536);
-    assert!(url_component(&exact_unicode, "URL:QUERY").unwrap().is_some());
+    assert!(url_component(&exact_unicode, "URL:QUERY")
+        .unwrap()
+        .is_some());
     for value in [exact + "x", exact_unicode + "x"] {
         assert!(url_component(&value, "URL:HOST").is_err());
         assert_eq!(url_component(&value, "URL:UNKNOWN").unwrap(), None);
@@ -762,13 +1030,90 @@ fn sequence_metadata_mailto_subset_keeps_complete_refusal_and_utf8_bounds() {
 #[test]
 fn sequence_metadata_websocket_components_preserve_http_style_ports_and_terminal_uri_parts() {
     let rows = [
-        ("ws://example.com", "ws", "example.com", "example.com", "80", "/", "", "", "", ""),
-        ("wss://example.com/a", "wss", "example.com/a", "example.com", "443", "/a", "", "", "", ""),
-        ("WS://EXAMPLE.COM:80/a/../b?q=1#fragment", "WS", "EXAMPLE.COM:80/a/../b?q=1#fragment", "example.com", "80", "/b", "?q=1", "", "", ""),
-        ("WSS://EXAMPLE.COM:443/path?", "WSS", "EXAMPLE.COM:443/path?", "example.com", "443", "/path", "?", "", "", ""),
-        ("ws://synthetic-user:synthetic-pass@example.com:8080/a", "ws", "synthetic-user:synthetic-pass@example.com:8080/a", "example.com", "8080", "/a", "", "synthetic-user:synthetic-pass", "synthetic-user", "synthetic-pass"),
-        ("wss://u%40name:p%3Ass@example.com:8443/a%20b?q=%7BENTER%7D", "wss", "u%40name:p%3Ass@example.com:8443/a%20b?q=%7BENTER%7D", "example.com", "8443", "/a%20b", "?q=%7BENTER%7D", "u%40name:p%3Ass", "u%40name", "p%3Ass"),
-        ("wss://example.com:80/a", "wss", "example.com:80/a", "example.com", "80", "/a", "", "", "", ""),
+        (
+            "ws://example.com",
+            "ws",
+            "example.com",
+            "example.com",
+            "80",
+            "/",
+            "",
+            "",
+            "",
+            "",
+        ),
+        (
+            "wss://example.com/a",
+            "wss",
+            "example.com/a",
+            "example.com",
+            "443",
+            "/a",
+            "",
+            "",
+            "",
+            "",
+        ),
+        (
+            "WS://EXAMPLE.COM:80/a/../b?q=1#fragment",
+            "WS",
+            "EXAMPLE.COM:80/a/../b?q=1#fragment",
+            "example.com",
+            "80",
+            "/b",
+            "?q=1",
+            "",
+            "",
+            "",
+        ),
+        (
+            "WSS://EXAMPLE.COM:443/path?",
+            "WSS",
+            "EXAMPLE.COM:443/path?",
+            "example.com",
+            "443",
+            "/path",
+            "?",
+            "",
+            "",
+            "",
+        ),
+        (
+            "ws://synthetic-user:synthetic-pass@example.com:8080/a",
+            "ws",
+            "synthetic-user:synthetic-pass@example.com:8080/a",
+            "example.com",
+            "8080",
+            "/a",
+            "",
+            "synthetic-user:synthetic-pass",
+            "synthetic-user",
+            "synthetic-pass",
+        ),
+        (
+            "wss://u%40name:p%3Ass@example.com:8443/a%20b?q=%7BENTER%7D",
+            "wss",
+            "u%40name:p%3Ass@example.com:8443/a%20b?q=%7BENTER%7D",
+            "example.com",
+            "8443",
+            "/a%20b",
+            "?q=%7BENTER%7D",
+            "u%40name:p%3Ass",
+            "u%40name",
+            "p%3Ass",
+        ),
+        (
+            "wss://example.com:80/a",
+            "wss",
+            "example.com:80/a",
+            "example.com",
+            "80",
+            "/a",
+            "",
+            "",
+            "",
+            "",
+        ),
     ];
     let mut checks = 0;
     for (value, scheme, remainder, host, port, path, query, userinfo, username, password) in rows {
@@ -783,7 +1128,11 @@ fn sequence_metadata_websocket_components_preserve_http_style_ports_and_terminal
             ("URL:USERNAME", username),
             ("URL:PASSWORD", password),
         ] {
-            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic websocket component {name}");
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic websocket component {name}"
+            );
             checks += 1;
         }
     }
@@ -803,8 +1152,18 @@ fn sequence_metadata_websocket_admission_keeps_authority_control_and_utf8_bounds
         " wss://example.com/a",
         "wss://example.com/a ",
     ] {
-        for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
-            assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
+        for name in [
+            "URL:HOST",
+            "URL:PORT",
+            "URL:PATH",
+            "URL:QUERY",
+            "URL:USERINFO",
+            "URL:USERNAME",
+            "URL:PASSWORD",
+        ] {
+            assert!(
+                matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID")
+            );
         }
     }
     for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
@@ -813,7 +1172,10 @@ fn sequence_metadata_websocket_admission_keeps_authority_control_and_utf8_bounds
     let prefix = "wss://example.com/";
     let exact = prefix.to_owned() + &"x".repeat(65536 - prefix.len());
     assert_eq!(exact.len(), 65536);
-    assert_eq!(url_component(&exact, "URL:PATH").unwrap().unwrap(), "/".to_owned() + &"x".repeat(65536 - prefix.len()));
+    assert_eq!(
+        url_component(&exact, "URL:PATH").unwrap().unwrap(),
+        "/".to_owned() + &"x".repeat(65536 - prefix.len())
+    );
     assert!(url_component(&(exact + "x"), "URL:PATH").is_err());
     assert_eq!(url_component("ws://bad\n", "URL:UNKNOWN").unwrap(), None);
 }
