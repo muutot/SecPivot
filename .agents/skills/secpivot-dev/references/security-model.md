@@ -730,13 +730,18 @@ removes the nested display-options dialog. These changes do not expand native
 secret reads or claim whole-process buffer erasure. Config/control/runtime/text integrity synthetic checks pass; full rich-text/content editing and native WebView/provider behavior are separate.
 
 Native date placeholders use one captured instant/local offset, with no
-credential/environment-variable/clipboard reads. URL components resolve only
-the selected entry's literal HTTP(S) URL through bounded validation; USERINFO/
-USERNAME/PASSWORD may contain URL credentials and stay inside native escaped
-sequence/token ownership. They never enter renderer candidates/state/config or
-diagnostics. No URL request, launch, decode or nested placeholder execution is
-performed. Parsed URL library buffers/whole-process erasure remain outside the
-zeroizing sequence/value ownership claim. Official literal/date/ordinary URL
+credential/environment-variable/clipboard reads. SCM/RMVSCM project the selected
+entry's raw URL text with first-colon/exact-two-slash rules, allowing literal
+cmd/file/mailto/relative values at most64KiB UTF-8 with no control characters.
+Other URL parts retain absolute HTTP(S), authority and whitespace/backslash
+validation. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
+credentials and stay inside native escaped sequence/token ownership. They never
+enter renderer candidates/state/config or diagnostics. No URL request, launch,
+decode or nested placeholder execution is performed, including apparent OTP/key
+syntax in cmd text. Full source/cache/metadata and HOTP preservation groups are
+prepared, not yet executed; see docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md.
+Parsed URL library buffers/whole-process erasure remain outside the zeroizing
+sequence/value ownership claim. Official literal/date/ordinary URL
 projections and native capture/terminal/boundary checks passed19–24 validation;
 IPv6/IDNA and full .NET Uri compatibility remain explicitly partial.
 

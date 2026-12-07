@@ -50,8 +50,8 @@ impl SequenceTime {
     }
 }
 
-/// This native implementation supports absolute HTTP(S) entry URLs for URI
-/// components. It does not launch a URL or resolve nested sequence syntax.
+/// Scheme/removal are bounded literal projections; parsed URI components require
+/// absolute HTTP(S). Neither path launches a URL or resolves nested syntax.
 pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, AutotypeError> {
     let Some(part) = name.strip_prefix("URL:") else {
         return Ok(None);
@@ -69,6 +69,20 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
             | "PASSWORD"
     ) {
         return Ok(None);
+    }
+    if matches!(part, "SCM" | "RMVSCM") {
+        if value.len() > 64 * 1024 || value.chars().any(char::is_control) {
+            return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+        }
+        // KeePass UrlUtil uses the first colon without URI parsing. Remove only
+        // two leading slashes; a single slash remains an absolute path marker.
+        let result = match value.split_once(':') {
+            Some((scheme, _)) if part == "SCM" => scheme,
+            Some((_, rest)) => rest.strip_prefix("//").unwrap_or(rest),
+            None if part == "SCM" => "",
+            None => value,
+        };
+        return Ok(Some(result.to_owned()));
     }
     if value.len() > 64 * 1024
         || value
@@ -91,16 +105,6 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
     let result = match part {
-        "RMVSCM" => value
-            .split_once("://")
-            .map(|(_, rest)| rest)
-            .ok_or_else(|| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?
-            .to_owned(),
-        "SCM" => value
-            .split_once(':')
-            .map(|(scheme, _)| scheme)
-            .unwrap_or_default()
-            .to_owned(),
         "HOST" => url.host_str().unwrap_or_default().to_owned(),
         "PORT" => url
             .port_or_known_default()

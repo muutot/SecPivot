@@ -815,11 +815,18 @@ escaped pre content. Its existing memory-read/external-temp/import workflow is
 unchanged. No new native attachment command is added. Configuration, runtime controls, text integrity and theme/width synthetic checks pass.
 
 platform/autotype/metadata.rs owns native date-time snapshots/14 projections
-and9 URL component projections. vault/autotype_values.rs requests them during
-the existing one-pass native compilation; no command/type/settings or visual
-surface is added. metadata_tests.rs supplies five projection/boundary groups,
+and9 URL component projections. SCM/RMVSCM now branch through bounded literal
+first-colon/exact-two-slash operations before the unchanged seven-part HTTP(S)
+URI gate. vault/autotype_values.rs requests them during the existing one-pass
+native compilation; no command/type/settings or visual surface is added.
+metadata_tests.rs gains three prepared lexical oracle/path/boundary groups and
+vault/autotype_values_tests.rs gains two prepared actual terminal/finalization/
+HOTP/source-preservation groups. Prior bodies remain byte-identical; acceptance
+belongs to the later assembled sole-verifier gate. See
+docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. The original metadata_tests.rs supplies
+five projection/boundary groups,
 values_tests.rs three terminal/limit groups and vault/autotype_values_tests.rs
-eleven entry-aware KDBX/OTP/transaction/capture groups. All19 new native groups
+eleven entry-aware KDBX/OTP/transaction/capture groups. All19 original native groups
 pass the fixed19–24 composite gate; official literal/date/ordinary URL subsets
 and stated parser differences are recorded in autotype-values-official.json
 and autotype-values-provenance.json.

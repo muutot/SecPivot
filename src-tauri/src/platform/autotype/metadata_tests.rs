@@ -136,3 +136,139 @@ fn sequence_metadata_invalid_urls_refuse_known_components_only() {
     assert!(url_component(&"x".repeat(65537), "URL:HOST").is_err());
     assert_eq!(url_component("invalid", "URL:UNKNOWN").unwrap(), None);
 }
+
+#[test]
+fn sequence_metadata_lexical_url_parts_match_every_official_literal_row() {
+    let data = oracle();
+    let rows = data["urls"].as_array().unwrap();
+    assert_eq!(rows.len(), 15);
+    let mut checks = 0;
+    for row in rows {
+        for name in ["URL:SCM", "URL:RMVSCM"] {
+            assert_eq!(
+                url_component(row["value"].as_str().unwrap(), name)
+                    .unwrap()
+                    .as_deref(),
+                row["components"][name].as_str(),
+                "{} {name}",
+                row["id"]
+            );
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 30);
+}
+
+#[test]
+fn sequence_metadata_lexical_url_parts_preserve_cmd_paths_colons_slashes_and_unicode() {
+    for (value, scheme, remainder) in [
+        (
+            "cmd://tool {PASSWORD} {HMACOTP} {ENTER}",
+            "cmd",
+            "tool {PASSWORD} {HMACOTP} {ENTER}",
+        ),
+        (
+            r#"CMD://"C:\Synthetic Path\tool.exe" --arg="%20""#,
+            "CMD",
+            r#""C:\Synthetic Path\tool.exe" --arg="%20""#,
+        ),
+        ("mailto:synthetic@example.com", "mailto", "synthetic@example.com"),
+        (
+            "file:///C:/Synthetic Path/file.txt",
+            "file",
+            "/C:/Synthetic Path/file.txt",
+        ),
+        (r"C:\Synthetic Path\file.txt", "C", r"\Synthetic Path\file.txt"),
+        (
+            r"\\synthetic-host\share\file.txt",
+            "",
+            r"\\synthetic-host\share\file.txt",
+        ),
+        (
+            "relative/file.txt?x=1#fragment",
+            "",
+            "relative/file.txt?x=1#fragment",
+        ),
+        ("//relative/file.txt", "", "//relative/file.txt"),
+        ("", "", ""),
+        (":", "", ""),
+        ("://host", "", "host"),
+        ("scheme:", "scheme", ""),
+        ("scheme:one:two", "scheme", "one:two"),
+        ("scheme:/absolute", "scheme", "/absolute"),
+        ("scheme://authority", "scheme", "authority"),
+        ("scheme:///absolute", "scheme", "/absolute"),
+        ("scheme:////two", "scheme", "//two"),
+        ("scheme://", "scheme", ""),
+        ("scheme:/", "scheme", "/"),
+        ("  CuStOm:// value  ", "  CuStOm", " value  "),
+        ("协议://食狮/中文?值=中", "协议", "食狮/中文?值=中"),
+        (
+            "cmd://\u{2003}wide space\u{00a0}",
+            "cmd",
+            "\u{2003}wide space\u{00a0}",
+        ),
+        (
+            "cmd://line\u{2028}separator\u{2029}",
+            "cmd",
+            "line\u{2028}separator\u{2029}",
+        ),
+        (
+            "https://u%40name:p%3Ass@host/a%20b?x=%7BENTER%7D",
+            "https",
+            "u%40name:p%3Ass@host/a%20b?x=%7BENTER%7D",
+        ),
+    ] {
+        assert_eq!(
+            url_component(value, "URL:SCM").unwrap().as_deref(),
+            Some(scheme)
+        );
+        assert_eq!(
+            url_component(value, "URL:RMVSCM").unwrap().as_deref(),
+            Some(remainder)
+        );
+    }
+}
+
+#[test]
+fn sequence_metadata_lexical_url_parts_bound_utf8_and_refuse_controls_before_projection() {
+    let exact_unicode = "界".repeat(21845) + "x";
+    let exact_scheme = "cmd:".to_owned() + &"x".repeat(65532);
+    for value in [&exact_unicode, &exact_scheme] {
+        assert_eq!(value.len(), 65536);
+        for name in ["URL:SCM", "URL:RMVSCM"] {
+            assert!(url_component(value, name).unwrap().is_some());
+            assert!(matches!(
+                url_component(&(value.to_owned() + "x"), name),
+                Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"
+            ));
+        }
+    }
+    assert_eq!(
+        url_component(&exact_unicode, "URL:RMVSCM").unwrap().as_deref(),
+        Some(exact_unicode.as_str())
+    );
+    assert_eq!(
+        url_component(&exact_scheme, "URL:SCM").unwrap().as_deref(),
+        Some("cmd")
+    );
+    for control in [
+        '\0', '\t', '\n', '\r', '\u{001b}', '\u{007f}', '\u{0085}', '\u{009f}',
+    ] {
+        for value in [
+            format!("cmd://synthetic{control}"),
+            format!("{control}:synthetic"),
+        ] {
+            for name in ["URL:SCM", "URL:RMVSCM"] {
+                assert!(matches!(
+                    url_component(&value, name),
+                    Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"
+                ));
+            }
+        }
+    }
+    for value in ["invalid\n".to_owned(), "x".repeat(65537)] {
+        assert_eq!(url_component(&value, "URL:UNKNOWN").unwrap(), None);
+        assert_eq!(url_component(&value, "OTHER:SCM").unwrap(), None);
+    }
+}

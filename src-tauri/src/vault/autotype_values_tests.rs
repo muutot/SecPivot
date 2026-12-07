@@ -1234,3 +1234,101 @@ fn transformation_guide_all_eight_modes_resolve_standard_custom_names_once_as_te
         .is_ok());
     assert_eq!(counter(&session, id), "0");
 }
+
+#[test]
+fn entry_values_lexical_cmd_url_parts_are_terminal_without_hotp_or_source_mutation() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    let value = r#"CMD://"C:\Synthetic Path\tool.exe" {PASSWORD} {HMACOTP} {ENTER} {REF:P@I:invalid} ^%+(x)~"#;
+    session
+        .require_db_mut()
+        .unwrap()
+        .entry_mut(id)
+        .unwrap()
+        .set_unprotected(FIELD_URL, value);
+    let before = session.require_db().unwrap().clone();
+    let metadata = (session.dirty, session.revision, session.modified_at.clone());
+    let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+    let expected = format!("CMD|{}|CMD", &value[6..]);
+    let prepared = session
+        .compile_entry_autotype(
+            &id.to_string(),
+            "{url:scm}|{URL:RMVSCM}|{C:{URL:HOST}{HMACOTP}}{URL:SCM}",
+        )
+        .unwrap();
+    assert!(!prepared.1.password_reference_used);
+    assert_eq!(text(&prepared), expected);
+    let tokens = parse_sequence(&prepared.0, &prepared.1).unwrap();
+    assert!(tokens
+        .iter()
+        .all(|token| matches!(token, AutotypeToken::Text(_))));
+    let (finalized, state) = session
+        .finalize_autotype_sequence(&id.to_string(), prepared)
+        .unwrap();
+    assert!(state.is_none());
+    assert_eq!(text(&finalized), expected);
+    assert_eq!(counter(&session, id), "0");
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!(
+        (session.dirty, session.revision, session.modified_at.clone()),
+        metadata
+    );
+    assert_eq!(
+        serde_json::to_value(&session.cached_snapshot).unwrap(),
+        cache
+    );
+    session.close();
+}
+
+#[test]
+fn entry_values_lexical_url_refusal_keeps_hotp_and_parsed_url_policy_unchanged() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    for invalid in ["cmd://synthetic\n".to_owned(), "界".repeat(21846)] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_unprotected(FIELD_URL, &invalid);
+        let before = session.require_db().unwrap().clone();
+        let metadata = (session.dirty, session.revision, session.modified_at.clone());
+        for sequence in [
+            "{HMACOTP}{URL:SCM}",
+            "{URL:RMVSCM}{HMACOTP}",
+            "{URL:UNKNOWN}",
+        ] {
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), sequence)
+                .is_err());
+        }
+        assert_eq!(counter(&session, id), "0");
+        assert_eq!(session.require_db().unwrap(), &before);
+        assert_eq!(
+            (session.dirty, session.revision, session.modified_at.clone()),
+            metadata
+        );
+    }
+    for value in [
+        "cmd://synthetic tool",
+        r"C:\Synthetic Path\file.txt",
+        "relative/file.txt",
+        "",
+        "ftp://synthetic-host/file",
+    ] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_unprotected(FIELD_URL, value);
+        assert!(session
+            .compile_entry_autotype(&id.to_string(), "{URL:HOST}")
+            .is_err());
+        assert!(session
+            .compile_entry_autotype(&id.to_string(), "{URL:SCM}|{URL:RMVSCM}")
+            .is_ok());
+    }
+    assert_eq!(counter(&session, id), "0");
+    session.close();
+}

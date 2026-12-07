@@ -6,8 +6,9 @@
 //! - `{REF:<Field>@<SearchIn>:<Text>}` — field references to other entries
 //! - Entry-aware native preparation additionally resolves `{S:Field}`, `{UUID}`,
 //!   `{GROUP}`, `{GROUP_PATH}`, `{GROUP_NOTES}`, `{TIMEOTP}` and `{HMACOTP}`.
-//!   Date components (`DT_`/`DT_UTC_`) and HTTP(S) `URL:` components are
-//!   native terminal projections too. DB_PATH/DIR/NAME/BASENAME/EXT, legacy
+//!   Date components (`DT_`/`DT_UTC_`), literal URL:SCM/URL:RMVSCM and
+//!   parsed HTTP(S) `URL:` components are native terminal projections too.
+//!   DB_PATH/DIR/NAME/BASENAME/EXT, legacy
 //!   DOCDIR, APPDIR, ENV_DIRSEP and Windows ENV_PROGRAMFILES_X86 use lexical
 //!   native paths; no general environment/clipboard/run commands.
 //!   `{T-CONV:/Text/base64/}`, `hex`, `uri` and strict UTF-8 `uri-dec`

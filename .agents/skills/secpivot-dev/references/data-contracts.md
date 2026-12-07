@@ -931,16 +931,22 @@ The verified23–24 subset adds {DT_YEAR/MONTH/DAY/HOUR/MINUTE/SECOND/SIMPLE}
 and their DT_UTC_ variants. One UTC instant and its local offset are captured
 on the first date token and shared by all14 components; SIMPLE is yyyyMMddHHmmss.
 No value is loaded from entry/config/renderer fields. platform/autotype/metadata.rs
-also supplies URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD
-for absolute HTTP(S) entry URLs only. Scheme/removal retain original text;
-host/path/userinfo use the pinned URL parser, port includes HTTP(S) defaults,
-query retains its leading question mark whenever an explicit query exists,
-including an empty query represented by a lone ?. Components remain encoded
-where supplied by the parser; they are not decoded or recursively compiled.
-Invalid/whitespace/control/backslash/empty-authority/over64KiB/non-HTTP(S) component URLs reject the sequence,
-instead of official invalid-URI empty substitution. Plain {URL} retains literal
-text and other native command-launch behavior is unchanged. These stricter
-component bounds are explicit product behavior, not complete .NET Uri parity.
+also supplies URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD.
+SCM/RMVSCM now use the raw first colon before URI validation: absent/leading
+colon gives an empty scheme, absence preserves the full removal value, and
+removal skips exactly two forward slashes. Case/spaces/Unicode/backslashes
+remain literal; inputs over64KiB UTF-8 or containing control characters reject.
+These two projections admit cmd/file/mailto/relative text without execution.
+The remaining seven parts still require absolute HTTP(S), nonempty authority
+and no whitespace/control/backslashes, using the pinned URL parser; port includes
+HTTP(S) defaults and query retains its leading ?, including an explicit empty ?.
+Parser output stays encoded and all components remain terminal text.
+Invalid parsed component URLs reject the sequence instead of official invalid-URI
+empty substitution. Plain {URL} and other native command-launch behavior retain
+their existing ownership. These stricter component bounds and terminal source
+policy are explicit product behavior, not complete .NET Uri/SprEngine parity.
+Five additional native groups are prepared for the later assembled gate; see
+docs/AUTOTYPE-LEXICAL-URL-PROJECTIONS.md. They are not executed PASS evidence.
 Values flow through the same native literal escaping and expansion bounds.
 Official literal projections cover140 date and63 ordinary HTTP(S) components;
 empty-query and capture/terminal-value boundaries pass native checks. Official
