@@ -1,3 +1,14 @@
+Final import/custom-icon acceptance is sealed in
+docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
+have composed passing evidence:1830 distinct frontend groups, actual full
+Rust1680PASS/four ignored plus ACL2,110 canonical browser PNGs and one
+final86-output frontend build. Original REDs and affected continuations remain.
+Root independently audited all628 ledger artifacts,65 dependency manifests,
+227 unchanged closure inputs and the complete source/archive/output hashes
+before complete report24cfa015 integration through cherry-pick -x.
+Later literal/FTP/file URL units are outside that freeze and require the sole
+verifier next composed acceptance. No broad TODO is checked.
+
 The two inline search/rename fields in CustomIconsDialog locally override the shared equal-column settings-row grid with a content-width label and flexible input. This is a scoped inline-row pattern; shared settings-row defaults and TextField metrics are unchanged. See docs/CUSTOM-ICONS-COMPACT-LAYOUT.md; prepared source evidence is not actual-layout acceptance.
 
 Windows installed-font selection is accepted within its frozen29-stage composition:1742 frontend,1611 native library+ACL2,real read-only GDI enumeration,6 actual UI scenes/43 functional scopes/48 canonical PNGs/55 geometry checks and one86-output final-product build. The unique full verify is GREEN; the original external keyboard-runner RED is retained and only five remaining UI scenes continue. Root independently reviewed all178 ledger artifacts and report/matrix/reuse/log hashes with zero drift, then integrates complete report b3dee8e39c95a97248e411580999a9661ef3fbf0 with cherry-pick -x. See docs/SYSTEM-FONT-FAMILY-BATCH-VERIFICATION.md. Later clipboard privacy remains outside that freeze; no broad TODO is checked.

@@ -1,3 +1,14 @@
+Final import/custom-icon acceptance is sealed in
+docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
+have composed passing evidence:1830 distinct frontend groups, actual full
+Rust1680PASS/four ignored plus ACL2,110 canonical browser PNGs and one
+final86-output frontend build. Original REDs and affected continuations remain.
+Root independently audited all628 ledger artifacts,65 dependency manifests,
+227 unchanged closure inputs and the complete source/archive/output hashes
+before complete report24cfa015 integration through cherry-pick -x.
+Later literal/FTP/file URL units are outside that freeze and require the sole
+verifier next composed acceptance. No broad TODO is checked.
+
 CustomIconPreview.svelte and its ownCustomIconUrl module helper supply source-aware decorative image fallback to EntryDetail/EntryTable/GroupNode/GroupTree/GroupPropertiesDialog and the actual Page table callback. Six full component/module groups are prepared; history components and mutation/keyboard handlers stay intact. See docs/CUSTOM-ICON-DISPLAY-FALLBACK.md.
 
 vault/import_group_paths.rs and commands/import_group_paths.rs add the bounded native group/entry transaction. entries.rs shares its existing complete candidate writer with optional paths; services/io and vault plus actual Page callback dispatch once. utils/csv.ts supplies exact LastPass backslash segments, omitting only empty strings; generic and legacy resolver trimming remains. Six native/five frontend complete groups and the existing CSV padded-name expectation are prepared without Root product execution. See docs/GROUP-PATH-ATOMIC-IMPORT.md.

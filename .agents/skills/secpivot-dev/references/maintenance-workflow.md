@@ -1,3 +1,14 @@
+Final import/custom-icon acceptance is sealed in
+docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
+have composed passing evidence:1830 distinct frontend groups, actual full
+Rust1680PASS/four ignored plus ACL2,110 canonical browser PNGs and one
+final86-output frontend build. Original REDs and affected continuations remain.
+Root independently audited all628 ledger artifacts,65 dependency manifests,
+227 unchanged closure inputs and the complete source/archive/output hashes
+before complete report24cfa015 integration through cherry-pick -x.
+Later literal/FTP/file URL units are outside that freeze and require the sole
+verifier next composed acceptance. No broad TODO is checked.
+
 Printable-search capture must yield to the event target's interactive native/role/editable ancestry after explicit shortcut matching. Preserve the actual failing phase/event trace and verify trusted default activation separately from full-handler fixtures; prepared source evidence does not close the original failure. See docs/PAGE-PRINTABLE-KEY-OWNERSHIP.md.
 
 EntryDetail final formatter757c5dfe and strict seam repairc1888022 integrate as complete cherry-picks. Only the exact formatted complete guard is admitted; its 387-byte removal restores the entire original component, while the original eight and nine added fixture bodies retain bytes. Root independently reviews whole-file inverses without product execution; sole-verifier affected keyboard/check/format continuation and unique final build remain pending. See docs/ENTRY-DETAIL-NESTED-KEYBOARD-OWNERSHIP.md.

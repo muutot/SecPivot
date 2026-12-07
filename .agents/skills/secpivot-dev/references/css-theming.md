@@ -1,3 +1,14 @@
+Final import/custom-icon acceptance is sealed in
+docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
+have composed passing evidence:1830 distinct frontend groups, actual full
+Rust1680PASS/four ignored plus ACL2,110 canonical browser PNGs and one
+final86-output frontend build. Original REDs and affected continuations remain.
+Root independently audited all628 ledger artifacts,65 dependency manifests,
+227 unchanged closure inputs and the complete source/archive/output hashes
+before complete report24cfa015 integration through cherry-pick -x.
+Later literal/FTP/file URL units are outside that freeze and require the sole
+verifier next composed acceptance. No broad TODO is checked.
+
 CustomIconPreview reuses existing 13/16/20px glyph/image sizes and caller-provided 0/2/3px image radii. Five ordinary display parents keep their complete original style bytes; keyed current-URL/current-element errors fall back to the original builtin expression without palette or spacing changes. See docs/CUSTOM-ICON-DISPLAY-FALLBACK.md; later combined actual UI acceptance is pending.
 
 CustomIconsDialog uses a local icon-field-row override only for search/rename: max-content label plus minmax(0,1fr) input, center alignment and zero label margin. The shared10px gap/30px TextField, semantic-variable sequence and complete script remain. See docs/CUSTOM-ICONS-COMPACT-LAYOUT.md; later actual narrow/font/theme acceptance remains delegated.

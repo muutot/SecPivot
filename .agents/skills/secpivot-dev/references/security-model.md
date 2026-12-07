@@ -1,3 +1,14 @@
+Final import/custom-icon acceptance is sealed in
+docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
+have composed passing evidence:1830 distinct frontend groups, actual full
+Rust1680PASS/four ignored plus ACL2,110 canonical browser PNGs and one
+final86-output frontend build. Original REDs and affected continuations remain.
+Root independently audited all628 ledger artifacts,65 dependency manifests,
+227 unchanged closure inputs and the complete source/archive/output hashes
+before complete report24cfa015 integration through cherry-pick -x.
+Later literal/FTP/file URL units are outside that freeze and require the sole
+verifier next composed acceptance. No broad TODO is checked.
+
 Grouped native import validates bounded path/entry inputs before worker admission and repeats revision/lifetime/writable checks under the shared persistence gate. Groups never publish before entries. New payloads zeroize standard/OTP/custom/attachment text and source segments on Drop; frontend CSV/transport/whole-process limits remain. Refusals never echo values. See docs/GROUP-PATH-ATOMIC-IMPORT.md; combined verification is delegated.
 
 WMF rounded rectangles share all header/record/object/EOF gates and32-unit aggregate/joint-work accounting. Ordinary frames must precede every new draw; no unrestricted native fallback or new decoder owner is added. The entire native renderer remains unchanged. See docs/CUSTOM-ICON-WMF-ROUNDRECT.md; source review is not runtime acceptance.

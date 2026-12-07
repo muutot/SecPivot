@@ -1,3 +1,14 @@
+Final import/custom-icon acceptance is sealed in
+docs/ATOMIC-IMPORT-ICONS-VERIFICATION-20261207.md. All29 canonical stages
+have composed passing evidence:1830 distinct frontend groups, actual full
+Rust1680PASS/four ignored plus ACL2,110 canonical browser PNGs and one
+final86-output frontend build. Original REDs and affected continuations remain.
+Root independently audited all628 ledger artifacts,65 dependency manifests,
+227 unchanged closure inputs and the complete source/archive/output hashes
+before complete report24cfa015 integration through cherry-pick -x.
+Later literal/FTP/file URL units are outside that freeze and require the sole
+verifier next composed acceptance. No broad TODO is checked.
+
 Native Page imports now use optional IoHost.importGroupPaths and GroupPathImportInput{groupParts,entry} with main-only import_entries_with_group_paths({sessionId,inputs,expectedRevision,token})->VaultState. Explicit source paths preserve exact names; the LastPass CSV mapper splits backslashes and omits only empty segments without trimming source names. Generic paths retain normalization. One shared candidate publishes groups/entries together with bounded admission and full snapshot rollback; legacy/browser host fallback retains its resolver and name trimming. See docs/GROUP-PATH-ATOMIC-IMPORT.md; later combined acceptance is pending.
 
 Common WMF admission adds the complete18-byte META_ROUNDRECT with signed parameter order, positive bounded corner/rectangle dimensions and32 work units. Ordinary frame observation treats it as a drawing primitive before native decode. Renderer/IPC/import-preview-export contracts remain unchanged. See docs/CUSTOM-ICON-WMF-ROUNDRECT.md; later combined acceptance is pending.
