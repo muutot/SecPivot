@@ -13,7 +13,9 @@ are compressed. Device hosts . and ? are rejected. Drive-relative paths, lone
 root slashes, UNC hosts without a path delimiter and leading/trailing whitespace
 are outside this admission. Internal spaces are admitted for implicit paths.
 Control characters and input over65536 UTF-8 bytes still reject before parsing.
-Explicit URI whitespace/backslash admission remains unchanged.
+That unit leaves explicit URI whitespace/backslash admission unchanged; the
+later explicit-file extension is recorded in
+docs/AUTOTYPE-FILE-URI-NORMALIZATION.md.
 
 Only the parsed-component branch normalizes backward separators, drive bars and
 leading UNC slashes. Implicit source percent signs, query/fragment delimiters

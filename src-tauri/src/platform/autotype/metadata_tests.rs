@@ -435,9 +435,9 @@ fn sequence_metadata_file_url_admission_refuses_relative_credentials_and_control
         "file:relative/path",
         "file:/opt/synthetic/a.txt",
         "file:C:relative",
-        "file:///C:/Synthetic/a b.txt",
+        "file:///C:/Synthetic/a.txt ",
         "file:///C:/Synthetic/a\n.txt",
-        r"file:///C:\Synthetic\a.txt",
+        "file:C|relative",
         "file://synthetic-user:synthetic-pass@server/share/a.txt",
         "file://server:99/share/a.txt",
         "mailto:synthetic@example.com",
@@ -596,8 +596,8 @@ fn sequence_metadata_implicit_file_paths_refuse_invalid_roots_devices_controls_a
         "C:/Synthetic/a.txt ",
         "https://example.com/a b",
         r"https://example.com\a",
-        "file:///C:/Synthetic/a b.txt",
-        r"file:///C:\Synthetic\a.txt",
+        "file:///C:/Synthetic/a.txt ",
+        "file:C|relative",
     ] {
         for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
             assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
@@ -632,4 +632,60 @@ fn sequence_metadata_implicit_reserved_characters_are_distinct_from_explicit_fil
     assert_eq!(url_component(r"\\server\share\C:\a.txt", "URL:SCM").unwrap().as_deref(), Some(r"\\server\share\C"));
     assert_eq!(url_component(r"\\server\share\C:\a.txt", "URL:RMVSCM").unwrap().as_deref(), Some(r"\a.txt"));
     assert_eq!(url_component("C:/bad\n", "URL:UNKNOWN").unwrap(), None);
+}
+
+#[test]
+fn sequence_metadata_explicit_file_spaces_and_separators_keep_uri_component_semantics() {
+    let rows = [
+        (r"file:///C:\Synthetic\a.txt", "file", r"/C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
+        (r"FILE:\\SERVER\share\a b.txt", "FILE", r"\\SERVER\share\a b.txt", "server", "/share/a%20b.txt", ""),
+        ("file:///C:/Synthetic Path/a b.txt", "file", "/C:/Synthetic Path/a b.txt", "", "C:/Synthetic%20Path/a%20b.txt", ""),
+        (r"file:C:\Synthetic\a.txt", "file", r"C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
+        (r"file:\C:\Synthetic\a.txt", "file", r"\C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
+        (r"file:\\C:\Synthetic\a.txt", "file", r"\\C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
+        (r"file:\\\C:\Synthetic\a.txt", "file", r"\\\C:\Synthetic\a.txt", "", "C:/Synthetic/a.txt", ""),
+        (r"file://LOCALHOST\share\a b.txt", "file", r"LOCALHOST\share\a b.txt", "localhost", "/share/a%20b.txt", ""),
+        ("file:///C:/Synthetic/a%20b.txt?x=1#fragment", "file", "/C:/Synthetic/a%20b.txt?x=1#fragment", "", "C:/Synthetic/a%20b.txt", "?x=1"),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, path, query) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", "-1"),
+            ("URL:PATH", path),
+            ("URL:QUERY", query),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic file component {name}");
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 81);
+}
+
+#[test]
+fn sequence_metadata_explicit_file_normalization_preserves_control_size_boundary_and_network_refusals() {
+    let exact = "file:///C:/".to_owned() + &" ".repeat(65524) + "x";
+    assert_eq!(exact.len(), 65536);
+    assert_eq!(url_component(&exact, "URL:PATH").unwrap().unwrap(), "C:/".to_owned() + &"%20".repeat(65524) + "x");
+    assert!(url_component(&(exact + "x"), "URL:PATH").is_err());
+    for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
+        assert!(url_component(&format!("file:///C:/Synthetic/{control}"), "URL:HOST").is_err());
+    }
+    for invalid in [
+        " file:///C:/Synthetic/a.txt",
+        "file:///C:/Synthetic/a.txt ",
+        "file:C|relative",
+        "file:C:relative",
+        r"https://example.com\a",
+        "https://example.com/a b",
+        "ftp://example.com/a b",
+    ] {
+        assert!(url_component(invalid, "URL:HOST").is_err());
+    }
+    assert_eq!(url_component("file:///C:/bad\n", "URL:UNKNOWN").unwrap(), None);
 }

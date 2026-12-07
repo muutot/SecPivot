@@ -745,7 +745,12 @@ credential/environment-variable/clipboard reads. SCM/RMVSCM project the selected
 entry's raw URL text with first-colon/exact-two-slash rules, allowing literal
 cmd/file/mailto/relative values at most64KiB UTF-8 with no control characters.
 Other URL parts admit absolute HTTP(S)/FTP and explicit file URIs under the same
-size/control/whitespace/backslash limits. Only file may have an empty host; its
+size/control limits. Later explicit file normalization admits internal spaces
+and backward separators only as native string projection, retaining percent/
+query/fragment semantics and refusing boundary whitespace. Network whitespace/
+backslash policy stays intact. Three complete prepared groups await the next
+composition; see docs/AUTOTYPE-FILE-URI-NORMALIZATION.md.
+Only file may have an empty host; its
 DOS/path/localhost projection never reads a file/share/provider. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
 credentials and stay inside native escaped sequence/token ownership. They never
 enter renderer candidates/state/config or diagnostics. No URL request, launch,

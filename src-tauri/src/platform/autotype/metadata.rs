@@ -95,7 +95,7 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     let implicit_unc = bytes.len() >= 2
         && matches!(bytes[0], b'/' | b'\\')
         && matches!(bytes[1], b'/' | b'\\');
-    let implicit_source = if implicit_dos || implicit_unc {
+    let parsed_source = if implicit_dos || implicit_unc {
         // An implicit file path has no URI query/fragment or percent escapes.
         // Normalize separators and escape reserved source characters before the
         // URI parser, without touching the filesystem or changing literal SCM.
@@ -124,6 +124,16 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         } else {
             format!("file://{path}")
         })
+    } else if value
+        .split_once(':')
+        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))
+    {
+        if value.chars().last().is_some_and(char::is_whitespace) {
+            return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+        }
+        // Explicit file URIs keep URI percent/query/fragment semantics. Only
+        // separators and literal spaces normalize before the existing parser.
+        Some(value.replace('\\', "/").replace(' ', "%20"))
     } else {
         if value
             .chars()
@@ -133,7 +143,7 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         }
         None
     };
-    let value = implicit_source.as_deref().unwrap_or(value);
+    let value = parsed_source.as_deref().unwrap_or(value);
     let file_path = value
         .split_once(':')
         .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))

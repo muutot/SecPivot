@@ -949,7 +949,11 @@ removal skips exactly two forward slashes. Case/spaces/Unicode/backslashes
 remain literal; inputs over64KiB UTF-8 or containing control characters reject.
 These two projections admit cmd/file/mailto/relative text without execution.
 The remaining seven parts admit absolute HTTP(S)/FTP plus explicit file URIs
-with the existing whitespace/control/backslash and UTF-8 limits. Later rooted
+within the existing control and UTF-8 limits. Explicit file URIs later
+normalize backward separators and internal literal spaces while preserving URI
+percent/query/fragment semantics; boundary whitespace still refuses and network
+URI whitespace/backslash refusal remains. Three complete prepared groups await
+the next composition; see docs/AUTOTYPE-FILE-URI-NORMALIZATION.md. Later rooted
 implicit DOS/UNC paths normalize separators and escape raw percent/query/fragment
 characters, allow internal spaces and retain literal SCM/RMVSCM. Invalid roots,
 device hosts, host-only UNC and boundary whitespace refuse; no file is opened.

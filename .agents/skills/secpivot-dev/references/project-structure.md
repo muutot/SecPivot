@@ -863,6 +863,13 @@ old metadata bytes and one obsolete negative-path string explicitly preserved
 or inverted. No command/UI/config ownership changes. Sole-verifier acceptance
 is later than frozen G4; see docs/AUTOTYPE-IMPLICIT-FILE-PATHS.md.
 
+Later metadata.rs explicit-file normalization adds only its bounded branch:
+URI percent/query/fragment semantics remain distinct from implicit paths. Two
+metadata/one actual entry groups append; four obsolete negative literals change
+to current boundary/drive-relative refusals, with complete inverse preservation.
+No IPC/UI/schema changes; sole-verifier later acceptance remains outside G4.
+See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md.
+
 vault/autotype_values.rs owns entry-aware standard/custom/REF/UUID/group/TOTP
 compilation and deferred HOTP finalization. platform/autotype/values.rs owns
 bounded one-pass escaped substitution. security.rs retains pure tuple-based
