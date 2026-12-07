@@ -476,6 +476,14 @@ mod tauri {
         }
     }
     impl Manager for WebviewWindow {}
+    pub enum RunEvent<'a> {
+        ExitRequested {
+            api: &'a ExitRequestApi,
+            code: Option<i32>,
+        },
+        Exit,
+        Resumed,
+    }
     pub struct State<'a, T>(pub &'a T);
     impl<T> Deref for State<'_, T> {
         type Target = T;
@@ -932,6 +940,13 @@ mod commands {
             app.0
                 .cleared
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if app
+                .state::<super::CloseControl>()
+                .exit_clear_failure
+                .load(std::sync::atomic::Ordering::SeqCst)
+            {
+                return Err(());
+            }
             Ok(())
         }
     }
@@ -988,6 +1003,15 @@ mod commands {
             app.state::<super::CloseControl>()
                 .ordinary
                 .fetch_add(1, Ordering::SeqCst);
+            if let Some(error) = app
+                .state::<super::CloseControl>()
+                .exit_failure
+                .lock()
+                .unwrap()
+                .clone()
+            {
+                return Err(error);
+            }
             Ok(())
         }
         pub async fn close_workspace_after_copy(
@@ -1009,6 +1033,8 @@ mod commands {
         pub cleaned: std::sync::atomic::AtomicUsize,
         pub ordinary: std::sync::atomic::AtomicUsize,
         pub change: std::sync::atomic::AtomicU8,
+        pub exit_failure: std::sync::Mutex<Option<String>>,
+        pub exit_clear_failure: std::sync::atomic::AtomicBool,
     }
     pub mod vault {
         use crate::config::ConfigStore;
@@ -1301,6 +1327,9 @@ mod tests {
 
 mod idle_lock {
     // PRODUCTION_IDLE_LOCK
+    pub(crate) fn fixture_is_stopped(app: &crate::tauri::AppHandle) -> bool {
+        *app.state::<IdleLockState>().control.stopped.lock().unwrap()
+    }
     pub(crate) fn fixture_started(app: &crate::tauri::AppHandle, value: bool) {
         app.state::<IdleLockState>()
             .control
@@ -1341,6 +1370,9 @@ mod idle_lock {
     }
 }
 mod exit { // PRODUCTION_EXIT
+    pub(crate) fn fixture_is_idle(app: &crate::tauri::AppHandle) -> bool {
+        app.state::<ExitGate>().0.load(std::sync::atomic::Ordering::Acquire) == 0
+    }
 }
 
 mod tauri_plugin_dialog {
@@ -1895,5 +1927,179 @@ mod idle_exit_tests {
                 .load(Ordering::SeqCst),
             0
         );
+    }
+}
+
+// The shared OS clipboard is never used. A blanket native clear in the real
+// callback is an immediate failure, including after approved cleanup failed.
+mod platform {
+    pub mod clipboard {
+        pub fn clear_clipboard() -> Result<(), String> {
+            panic!("final run event attempted an unconditional clipboard clear")
+        }
+    }
+}
+
+fn dispatch_run_event<'a>(handle: &'a tauri::AppHandle, event: tauri::RunEvent<'a>) {
+    struct FixtureApp<'a> {
+        handle: &'a tauri::AppHandle,
+        event: tauri::RunEvent<'a>,
+    }
+    impl<'a> FixtureApp<'a> {
+        fn run(self, callback: impl FnOnce(&'a tauri::AppHandle, tauri::RunEvent<'a>)) {
+            callback(self.handle, self.event);
+        }
+    }
+    let app = FixtureApp { handle, event };
+    // PRODUCTION_RUN_EVENT
+}
+
+#[cfg(test)]
+mod idle_exit_tests_run_event {
+    use super::*;
+
+    fn empty(app: &tauri::AppHandle) {
+        app.state::<vault::VaultSessions>()
+            .origins
+            .lock()
+            .unwrap()
+            .clear();
+    }
+
+    #[test]
+    fn final_run_event_stops_idle_work_without_clipboard_io_or_exit_approval() {
+        for open in [false, true] {
+            for empty_workspace in [false, true] {
+                let app = new_app();
+                app.state::<Mutex<vault::VaultSession>>()
+                    .lock()
+                    .unwrap()
+                    .open
+                    .store(open, Ordering::SeqCst);
+                app.state::<config::ConfigStore>()
+                    .fail
+                    .store(true, Ordering::SeqCst);
+                if empty_workspace {
+                    empty(&app);
+                }
+                dispatch_run_event(&app, tauri::RunEvent::Resumed);
+                assert!(!idle_lock::fixture_is_stopped(&app));
+                dispatch_run_event(&app, tauri::RunEvent::Exit);
+                dispatch_run_event(&app, tauri::RunEvent::Exit);
+                assert!(idle_lock::fixture_is_stopped(&app));
+                assert_eq!(app.0.cleared.load(Ordering::SeqCst), 0);
+                assert_eq!(app.0.exits.load(Ordering::SeqCst), 0);
+                assert_eq!(
+                    app.state::<commands::CloseControl>()
+                        .ordinary
+                        .load(Ordering::SeqCst),
+                    0
+                );
+            }
+        }
+    }
+
+    #[cfg(feature = "fixture-desktop")]
+    #[tokio::test]
+    async fn complete_run_callback_cleans_only_at_approved_manual_and_lock_exit() {
+        for (lock_exit, clear_failure) in [(false, false), (false, true), (true, false), (true, true)] {
+            let app = new_app();
+            empty(&app);
+            app.state::<commands::CloseControl>()
+                .exit_clear_failure
+                .store(clear_failure, Ordering::SeqCst);
+            if lock_exit {
+                app.state::<config::ConfigStore>()
+                    .always_exit
+                    .store(true, Ordering::SeqCst);
+                assert!(exit::request_after_lock(&app, false));
+            } else {
+                let api = tauri::ExitRequestApi(AtomicBool::new(false));
+                dispatch_run_event(
+                    &app,
+                    tauri::RunEvent::ExitRequested {
+                        api: &api,
+                        code: Some(0),
+                    },
+                );
+                assert!(api.0.load(Ordering::SeqCst));
+                tokio::time::timeout(std::time::Duration::from_secs(2), async {
+                    while app.0.exits.load(Ordering::SeqCst) == 0 {
+                        tokio::task::yield_now().await;
+                    }
+                })
+                .await
+                .unwrap();
+                assert_eq!(app.0.cleared.load(Ordering::SeqCst), 0);
+            }
+            assert!(!idle_lock::fixture_is_stopped(&app));
+            let api = tauri::ExitRequestApi(AtomicBool::new(false));
+            dispatch_run_event(
+                &app,
+                tauri::RunEvent::ExitRequested {
+                    api: &api,
+                    code: Some(0),
+                },
+            );
+            assert!(!api.0.load(Ordering::SeqCst));
+            assert_eq!(app.0.cleared.load(Ordering::SeqCst), 1);
+            assert_eq!(app.0.exits.load(Ordering::SeqCst), 1);
+            assert!(!idle_lock::fixture_is_stopped(&app));
+            dispatch_run_event(&app, tauri::RunEvent::Exit);
+            assert!(idle_lock::fixture_is_stopped(&app));
+            assert_eq!(app.0.cleared.load(Ordering::SeqCst), 1);
+        }
+    }
+
+    #[cfg(feature = "fixture-desktop")]
+    #[tokio::test]
+    async fn complete_run_callback_preserves_cancelled_busy_changed_and_failed_close_retry() {
+        for error in [
+            vault::close::CANCELLED,
+            vault::close::BUSY,
+            vault::close::CHANGED,
+            "synthetic-save-failed",
+        ] {
+            let app = new_app();
+            *app.state::<commands::CloseControl>()
+                .exit_failure
+                .lock()
+                .unwrap() = Some(error.into());
+            for attempts in 1..=2 {
+                let api = tauri::ExitRequestApi(AtomicBool::new(false));
+                dispatch_run_event(
+                    &app,
+                    tauri::RunEvent::ExitRequested {
+                        api: &api,
+                        code: Some(0),
+                    },
+                );
+                assert!(api.0.load(Ordering::SeqCst));
+                tokio::time::timeout(std::time::Duration::from_secs(2), async {
+                    while !exit::fixture_is_idle(&app) {
+                        tokio::task::yield_now().await;
+                    }
+                })
+                .await
+                .unwrap();
+                assert_eq!(
+                    app.state::<commands::CloseControl>()
+                        .ordinary
+                        .load(Ordering::SeqCst),
+                    attempts
+                );
+                assert_eq!(app.0.cleared.load(Ordering::SeqCst), 0);
+                assert_eq!(app.0.exits.load(Ordering::SeqCst), 0);
+                assert!(!idle_lock::fixture_is_stopped(&app));
+                assert_eq!(
+                    app.state::<vault::VaultSessions>()
+                        .origins
+                        .lock()
+                        .unwrap()
+                        .len(),
+                    1
+                );
+            }
+        }
     }
 }

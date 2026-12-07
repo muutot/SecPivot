@@ -896,13 +896,10 @@ pub fn run() {
         if let tauri::RunEvent::ExitRequested { api, code, .. } = &event {
             exit::handle_request(_app_handle, api, *code);
         }
-        // The scheduled clipboard wipe runs as a renderer timer plus a backend
-        // safety-net thread (`clipboard_schedule_wipe`); both die with the
-        // process, so quitting via the tray must clear any copied password
-        // now, or it would stay on the system clipboard forever.
+        // Approved desktop exits apply clipboard policy and ownership in
+        // exit::handle_request. Final teardown only stops the idle worker.
         if let tauri::RunEvent::Exit = event {
             idle_lock::stop(_app_handle);
-            let _ = crate::platform::clipboard::clear_clipboard();
         }
     });
 }

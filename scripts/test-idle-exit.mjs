@@ -49,6 +49,14 @@ const systemLock = adapt(
     .replace("mod worker;", `mod worker {\n${systemWorker}\n}`),
 );
 const command = adapt(readFileSync(join(root, "src-tauri/src/commands/entry_list.rs"), "utf8"));
+// Include the complete final app.run call. Only the already established
+// platform/import seams adapt; the real event callback is not reconstructed.
+const library = readFileSync(join(root, "src-tauri/src/lib.rs"), "utf8").replaceAll("\r\n", "\n");
+const runPrefix = "    app.run(|_app_handle, event| {\n";
+const runSuffix = "    });\n}\n";
+assert.equal(library.split(runPrefix).length, 2);
+assert(library.endsWith(runSuffix));
+const runEvent = adapt(library.slice(library.indexOf(runPrefix), -"}\n".length));
 // These two complete adapter bodies contain no string-literal braces. Preserve
 // their signatures and admission closures; only platform/API roots adapt.
 function functionSource(path, name) {
@@ -74,6 +82,7 @@ let fixture = readFileSync(join(root, "tests/fixtures/idle-exit.rs"), "utf8").re
 for (const [marker, body] of [
   ["// PRODUCTION_SYSTEM_LOCK", systemLock],
   ["// PRODUCTION_ENTRY_LIST_COMMAND", command],
+  ["// PRODUCTION_RUN_EVENT", runEvent],
   [
     "// PRODUCTION_CLOSE_SYSTEM_NATIVE",
     functionSource("src-tauri/src/commands/vault_close.rs", "close_workspace_for_system_native"),
