@@ -948,7 +948,8 @@ colon gives an empty scheme, absence preserves the full removal value, and
 removal skips exactly two forward slashes. Case/spaces/Unicode/backslashes
 remain literal; inputs over64KiB UTF-8 or containing control characters reject.
 These two projections admit cmd/file/mailto/relative text without execution.
-The remaining seven parts admit absolute HTTP(S)/FTP plus explicit file URIs
+The remaining seven parts admit absolute HTTP(S)/FTP, single mailto authority
+and explicit file URIs
 within the existing control and UTF-8 limits. Explicit file URIs later
 normalize backward separators and internal literal spaces while preserving URI
 percent/query/fragment semantics; boundary whitespace still refuses and network
@@ -991,6 +992,16 @@ with complete original-file inverse preservation. Original1689PASS/1RED/four
 ignored and four official/native differences remain retained; final affected
 sole-verifier acceptance is pending. Future implicit/normalized file/mailto/
 WebSocket development is outside G4. See docs/AUTOTYPE-FILE-FTP-PROJECTION-REPAIR.md.
+
+Later metadata.rs mailto_component admits a nonempty single authority without
+slashes/path/list syntax. Encoded credentials/query remain terminal, PATH is
+empty, explicit source ports survive (including80) and the default is25. Pinned
+host/port validation and existing whitespace/control/64KiB/output bounds apply;
+no mail/DNS/network/launch or renderer credential transfer occurs. Two metadata/
+one actual entry groups are prepared for the next eleven-group composition,
+outside G4; four obsolete negative-only rows have complete inverse preservation.
+See docs/AUTOTYPE-MAILTO-URL-COMPONENTS.md. Official/native execution remains pending.
+
 
 Saved/associated/group Auto-Type sequence preparation now resolves requested
 standard fields only, plus case-insensitive {S:Field}, {UUID} (uppercase32hex),

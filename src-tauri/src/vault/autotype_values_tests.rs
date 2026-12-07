@@ -1003,7 +1003,7 @@ fn entry_values_date_and_url_components_are_terminal_and_share_a_capture() {
     assert_eq!(parts[4], "?q=%7BENTER%7D");
     for invalid in [
         "https:///a",
-        "mailto:synthetic@example.com",
+        "gopher://synthetic.example/path",
         "https://example.com/a b",
     ] {
         session
@@ -1314,7 +1314,7 @@ fn entry_values_lexical_url_refusal_keeps_hotp_and_parsed_url_policy_unchanged()
         r"C:Synthetic Path\file.txt",
         "relative/file.txt",
         "",
-        "mailto:synthetic@example.com",
+        "gopher://synthetic.example/path",
     ] {
         session
             .require_db_mut()
@@ -1582,6 +1582,49 @@ fn entry_values_explicit_file_normalization_is_terminal_read_only_and_keeps_perc
         assert_eq!(session.require_db().unwrap(), &before);
         assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
         assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+    }
+    session.close();
+}
+
+#[test]
+fn entry_values_mailto_components_remain_terminal_read_only_and_keep_full_source_and_hotp() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    let value = "MAILTO:u%40name:p%3Ass@EXAMPLE.COM:80?body=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D";
+    session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, value);
+    let before = session.require_db().unwrap().clone();
+    let metadata = (session.dirty, session.revision, session.modified_at.clone());
+    let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+    let prepared = session.compile_entry_autotype(
+        &id.to_string(),
+        "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}",
+    ).unwrap();
+    let expected = "MAILTO|u%40name:p%3Ass@EXAMPLE.COM:80?body=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D|example.com|80||?body=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D|u%40name:p%3Ass|u%40name|p%3Ass";
+    assert!(!prepared.1.password_reference_used);
+    assert_eq!(text(&prepared), expected);
+    assert!(parse_sequence(&prepared.0, &prepared.1).unwrap().iter().all(|token| matches!(token, AutotypeToken::Text(_))));
+    let (finalized, state) = session.finalize_autotype_sequence(&id.to_string(), prepared).unwrap();
+    assert!(state.is_none());
+    assert_eq!(text(&finalized), expected);
+    assert_eq!(counter(&session, id), "0");
+    assert_eq!(session.require_db().unwrap(), &before);
+    assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
+    assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+    session.save_failures = 0;
+    for invalid in ["mailto:synthetic@example.com/path", "mailto:synthetic@@example.com", "mailto:synthetic@example.com:65536", "mailto:synthetic@example.com\n"] {
+        session.require_db_mut().unwrap().entry_mut(id).unwrap().set_protected(FIELD_URL, invalid);
+        let before = session.require_db().unwrap().clone();
+        let metadata = (session.dirty, session.revision, session.modified_at.clone());
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        for sequence in ["{HMACOTP}{URL:HOST}", "{URL:QUERY}{HMACOTP}"] {
+            assert!(session.compile_entry_autotype(&id.to_string(), sequence).is_err());
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!((session.dirty, session.revision, session.modified_at.clone()), metadata);
+            assert_eq!(serde_json::to_value(&session.cached_snapshot).unwrap(), cache);
+        }
     }
     session.close();
 }

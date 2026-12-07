@@ -51,7 +51,7 @@ impl SequenceTime {
 }
 
 /// Scheme/removal are bounded literal projections; parsed URI components require
-/// absolute HTTP(S)/FTP/file or rooted DOS/UNC paths. No file is opened.
+/// absolute HTTP(S)/FTP/file, single mailto authority or rooted DOS/UNC paths.
 pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, AutotypeError> {
     let Some(part) = name.strip_prefix("URL:") else {
         return Ok(None);
@@ -86,6 +86,12 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     }
     if value.len() > 64 * 1024 || value.chars().any(char::is_control) {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+    }
+    if value
+        .split_once(':')
+        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("mailto"))
+    {
+        return mailto_component(value, part).map(Some);
     }
     let bytes = value.as_bytes();
     let implicit_dos = bytes.len() >= 3
@@ -234,6 +240,45 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         _ => unreachable!("checked URL component"),
     };
     Ok(Some(result))
+}
+
+/// Mail-to-style authority without slashes; only the standard single-address
+/// form with empty PATH is admitted. This does not send mail or resolve a host.
+fn mailto_component(value: &str, part: &str) -> Result<String, AutotypeError> {
+    if value.chars().any(|ch| ch.is_whitespace() || ch == '\\') {
+        return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+    }
+    let address = value.split_once(':').map(|(_, rest)| rest).unwrap_or_default();
+    let authority = address.split(['?', '#']).next().unwrap_or_default();
+    if authority.is_empty()
+        || authority.chars().any(|ch| matches!(ch, '/' | ',' | ';'))
+        || authority.chars().filter(|ch| *ch == '@').count() > 1
+    {
+        return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+    }
+    // Reuse the pinned absolute authority parser for host/credential validation.
+    // PATH is absent for this mail-to subset and its registered default is 25;
+    // an explicit port 80 must survive the HTTP parser's default-port removal.
+    let uri = url::Url::parse(&format!("http://{address}"))
+        .map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
+    let host_port = authority.rsplit('@').next().unwrap_or_default();
+    let port = host_port
+        .rsplit_once(':')
+        .and_then(|(_, port)| port.parse::<u16>().ok())
+        .unwrap_or(25);
+    Ok(match part {
+        "HOST" => uri.host_str().unwrap_or_default().to_owned(),
+        "PORT" => port.to_string(),
+        "PATH" => String::new(),
+        "QUERY" => uri.query().map(|query| format!("?{query}")).unwrap_or_default(),
+        "USERINFO" => match uri.password() {
+            Some(password) => format!("{}:{password}", uri.username()),
+            None => uri.username().to_owned(),
+        },
+        "USERNAME" => uri.username().to_owned(),
+        "PASSWORD" => uri.password().unwrap_or_default().to_owned(),
+        _ => unreachable!("validated nonliteral URL component"),
+    })
 }
 
 #[cfg(test)]

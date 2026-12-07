@@ -1,3 +1,11 @@
+Single-authority mailto components are later development after implicit DOS/UNC
+and explicit-file normalization, outside frozen G4. Root owns development and
+complete source/Git review only, preserving all old tests through four exact
+negative-only inverses and preparing three full groups. The sole verifier accepts
+the subsequent eleven-group composition once, with independent repair for real
+failures. Full logical commits integrate through cherry-pick -x; no broad TODO
+is checked. See docs/AUTOTYPE-MAILTO-URL-COMPONENTS.md.
+
 G4 formatter b25b2479 and strict file/FTP repair fb18a556 integrate as complete
 cherry-pick -x commits. Root independently restores all three original source
 files exactly through scoped inverses, retaining every old metadata assertion

@@ -121,7 +121,7 @@ fn sequence_metadata_invalid_urls_refuse_known_components_only() {
     for value in [
         "",
         "example.com/a",
-        "mailto:synthetic@example.com",
+        "gopher://synthetic.example/path",
         "https:///a",
         "https://",
         "https://example.com/a b",
@@ -440,7 +440,7 @@ fn sequence_metadata_file_url_admission_refuses_relative_credentials_and_control
         "file:C|relative",
         "file://synthetic-user:synthetic-pass@server/share/a.txt",
         "file://server:99/share/a.txt",
-        "mailto:synthetic@example.com",
+        "gopher://synthetic.example/path",
     ] {
         assert!(url_component(invalid, "URL:HOST").is_err(), "{invalid}");
     }
@@ -688,4 +688,73 @@ fn sequence_metadata_explicit_file_normalization_preserves_control_size_boundary
         assert!(url_component(invalid, "URL:HOST").is_err());
     }
     assert_eq!(url_component("file:///C:/bad\n", "URL:UNKNOWN").unwrap(), None);
+}
+
+#[test]
+fn sequence_metadata_single_mailto_authority_preserves_literal_source_and_registered_port() {
+    let rows = [
+        ("mailto:synthetic@example.com", "mailto", "synthetic@example.com", "example.com", "25", "", "synthetic", "synthetic", ""),
+        ("MAILTO:synthetic@EXAMPLE.COM:25?subject=hello#fragment", "MAILTO", "synthetic@EXAMPLE.COM:25?subject=hello#fragment", "example.com", "25", "?subject=hello", "synthetic", "synthetic", ""),
+        ("mailto:synthetic-user:synthetic-pass@example.com:80", "mailto", "synthetic-user:synthetic-pass@example.com:80", "example.com", "80", "", "synthetic-user:synthetic-pass", "synthetic-user", "synthetic-pass"),
+        ("mailto:u%40name:p%3Ass@example.com:2525?body=%7BENTER%7D", "mailto", "u%40name:p%3Ass@example.com:2525?body=%7BENTER%7D", "example.com", "2525", "?body=%7BENTER%7D", "u%40name:p%3Ass", "u%40name", "p%3Ass"),
+        ("mailto:synthetic@example.com?", "mailto", "synthetic@example.com?", "example.com", "25", "?", "synthetic", "synthetic", ""),
+        ("mailto:example.com", "mailto", "example.com", "example.com", "25", "", "", "", ""),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, port, query, userinfo, username, password) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", port),
+            ("URL:PATH", ""),
+            ("URL:QUERY", query),
+            ("URL:USERINFO", userinfo),
+            ("URL:USERNAME", username),
+            ("URL:PASSWORD", password),
+        ] {
+            assert_eq!(url_component(value, name).unwrap().as_deref(), Some(expected), "synthetic mailto component {name}");
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 54);
+}
+
+#[test]
+fn sequence_metadata_mailto_subset_keeps_complete_refusal_and_utf8_bounds() {
+    for invalid in [
+        "mailto:",
+        "mailto:?subject=hello",
+        "mailto://synthetic@example.com",
+        "mailto:synthetic@example.com/path",
+        "mailto:synthetic@example.com,other@example.org",
+        "mailto:synthetic@example.com;other@example.org",
+        "mailto:synthetic@@example.com",
+        "mailto:synthetic@example.com:65536",
+        "mailto:synthetic@example.com:-1",
+        " mailto:synthetic@example.com",
+        "mailto:synthetic@example.com ",
+        r"mailto:synthetic@example.com\path",
+    ] {
+        for name in ["URL:HOST", "URL:PORT", "URL:PATH", "URL:QUERY", "URL:USERINFO", "URL:USERNAME", "URL:PASSWORD"] {
+            assert!(matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"));
+        }
+        assert!(url_component(invalid, "URL:SCM").is_ok());
+        assert!(url_component(invalid, "URL:RMVSCM").is_ok());
+    }
+    for control in ['\0', '\t', '\n', '\r', '\u{007f}', '\u{0085}'] {
+        assert!(url_component(&format!("mailto:synthetic@example.com?body={control}"), "URL:QUERY").is_err());
+    }
+    let prefix = "mailto:synthetic@example.com?body=";
+    let exact = prefix.to_owned() + &"x".repeat(65536 - prefix.len());
+    assert_eq!(exact.len(), 65536);
+    assert_eq!(url_component(&exact, "URL:QUERY").unwrap().unwrap(), "?body=".to_owned() + &"x".repeat(65536 - prefix.len()));
+    let mut exact_unicode = prefix.to_owned() + &"界".repeat((65536 - prefix.len()) / 3);
+    exact_unicode.push_str(&"x".repeat(65536 - exact_unicode.len()));
+    assert_eq!(exact_unicode.len(), 65536);
+    assert!(url_component(&exact_unicode, "URL:QUERY").unwrap().is_some());
+    for value in [exact + "x", exact_unicode + "x"] {
+        assert!(url_component(&value, "URL:HOST").is_err());
+        assert_eq!(url_component(&value, "URL:UNKNOWN").unwrap(), None);
+    }
 }
