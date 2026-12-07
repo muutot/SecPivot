@@ -113,13 +113,29 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     if authority.is_none() && file_path.is_none() {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
-    let url =
+    let mut url =
         url::Url::parse(value).map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
     let is_file = url.scheme() == "file";
     if !matches!(url.scheme(), "http" | "https" | "ftp" | "file")
         || (!is_file && url.host().is_none())
     {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+    }
+    // The file parser can discard an authority before a drive path. Restore
+    // only a host admitted independently by the same pinned host parser.
+    let file_host = authority
+        .filter(|_| is_file && !file_dos_path && url.host().is_none())
+        .map(url::Host::parse)
+        .transpose()
+        .map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
+    // System.Uri treats FTP's question mark as escaped path text. Mutate only
+    // the parsed path/query; credentials, authority and fragment stay separate.
+    if url.scheme() == "ftp" {
+        if let Some(query) = url.query() {
+            let path = format!("{}?{query}", url.path());
+            url.set_path(&path);
+            url.set_query(None);
+        }
     }
     let result = match part {
         // WHATWG collapses localhost in file URLs; System.Uri retains the host
@@ -130,12 +146,19 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
             "localhost".to_owned()
         }
         "PORT" if is_file => "-1".to_owned(),
-        "PATH" if is_file && file_dos_path => url
-            .path()
-            .strip_prefix('/')
-            .unwrap_or(url.path())
-            .to_owned(),
-        "HOST" => url.host_str().unwrap_or_default().to_owned(),
+        "PATH" if is_file && file_dos_path => {
+            let mut path = url.path().strip_prefix('/').unwrap_or(url.path()).to_owned();
+            if path.len() >= 2
+                && path.as_bytes()[0].is_ascii_alphabetic()
+                && path.as_bytes()[1] == b'|'
+            {
+                path.replace_range(1..2, ":");
+            }
+            path
+        }
+        "HOST" => file_host
+            .map(|host| host.to_string())
+            .unwrap_or_else(|| url.host_str().unwrap_or_default().to_owned()),
         "PORT" => url
             .port_or_known_default()
             .map(|port| port.to_string())

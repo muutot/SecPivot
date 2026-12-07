@@ -1344,7 +1344,7 @@ fn entry_values_ftp_parts_compile_read_only_and_keep_default_port_and_credential
         ),
         (
             "FTP://synthetic-user:synthetic-pass@example.com:2121/a?q=1",
-            "FTP|synthetic-user:synthetic-pass@example.com:2121/a?q=1|example.com|2121|/a|?q=1|synthetic-user:synthetic-pass|synthetic-user|synthetic-pass",
+            "FTP|synthetic-user:synthetic-pass@example.com:2121/a?q=1|example.com|2121|/a%3Fq=1||synthetic-user:synthetic-pass|synthetic-user|synthetic-pass",
         ),
     ] {
         session
@@ -1425,5 +1425,59 @@ fn entry_values_file_url_parts_remain_terminal_native_and_preserve_hotp_and_full
         serde_json::to_value(&session.cached_snapshot).unwrap(),
         cache
     );
+    session.close();
+}
+
+#[test]
+fn entry_values_file_drive_bar_and_authority_drive_preserve_the_complete_native_session() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    for (value, expected) in [
+        (
+            "file:///C|/Synthetic/a.txt",
+            "file|/C|/Synthetic/a.txt||-1|C:/Synthetic/a.txt||||",
+        ),
+        (
+            "file://server/C:/Synthetic/a.txt",
+            "file|server/C:/Synthetic/a.txt|server|-1|/C:/Synthetic/a.txt||||",
+        ),
+    ] {
+        session
+            .require_db_mut()
+            .unwrap()
+            .entry_mut(id)
+            .unwrap()
+            .set_unprotected(FIELD_URL, value);
+        let before = session.require_db().unwrap().clone();
+        let metadata = (session.dirty, session.revision, session.modified_at.clone());
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        let prepared = session
+            .compile_entry_autotype(
+                &id.to_string(),
+                "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}",
+            )
+            .unwrap();
+        assert!(!prepared.1.password_reference_used);
+        assert_eq!(text(&prepared), expected);
+        let tokens = parse_sequence(&prepared.0, &prepared.1).unwrap();
+        assert!(tokens
+            .iter()
+            .all(|token| matches!(token, AutotypeToken::Text(_))));
+        let (finalized, state) = session
+            .finalize_autotype_sequence(&id.to_string(), prepared)
+            .unwrap();
+        assert!(state.is_none());
+        assert_eq!(text(&finalized), expected);
+        assert_eq!(counter(&session, id), "0");
+        assert_eq!(session.require_db().unwrap(), &before);
+        assert_eq!(
+            (session.dirty, session.revision, session.modified_at.clone()),
+            metadata
+        );
+        assert_eq!(
+            serde_json::to_value(&session.cached_snapshot).unwrap(),
+            cache
+        );
+    }
     session.close();
 }

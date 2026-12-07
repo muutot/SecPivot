@@ -451,3 +451,95 @@ fn sequence_metadata_file_url_admission_refuses_relative_credentials_and_control
         None
     );
 }
+
+#[test]
+fn sequence_metadata_ftp_path_questions_preserve_encoding_and_file_host_fallback_refuses_non_hosts() {
+    for (value, expected) in [
+        (
+            "FTP://synthetic-user:synthetic-pass@example.com:2121/a?q=1",
+            [
+                "FTP",
+                "synthetic-user:synthetic-pass@example.com:2121/a?q=1",
+                "example.com",
+                "2121",
+                "/a%3Fq=1",
+                "",
+                "synthetic-user:synthetic-pass",
+                "synthetic-user",
+                "synthetic-pass",
+            ],
+        ),
+        (
+            "FTP://synthetic-user:synthetic-pass@example.com:2121/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+            [
+                "FTP",
+                "synthetic-user:synthetic-pass@example.com:2121/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+                "example.com",
+                "2121",
+                "/a%3Fb%2fc%3Fx=%2f%3Fnext",
+                "",
+                "synthetic-user:synthetic-pass",
+                "synthetic-user",
+                "synthetic-pass",
+            ],
+        ),
+        (
+            "ftp://example.com/a?",
+            [
+                "ftp",
+                "example.com/a?",
+                "example.com",
+                "21",
+                "/a%3F",
+                "",
+                "",
+                "",
+                "",
+            ],
+        ),
+    ] {
+        for (name, wanted) in [
+            "URL:SCM",
+            "URL:RMVSCM",
+            "URL:HOST",
+            "URL:PORT",
+            "URL:PATH",
+            "URL:QUERY",
+            "URL:USERINFO",
+            "URL:USERNAME",
+            "URL:PASSWORD",
+        ]
+        .into_iter()
+        .zip(expected)
+        {
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(wanted),
+                "{name}"
+            );
+        }
+    }
+    for invalid in [
+        "file://synthetic-user:synthetic-pass@server/C:/Synthetic/a.txt",
+        "file://server:99/C:/Synthetic/a.txt",
+        "file://server%40example/C:/Synthetic/a.txt",
+        "file://%2Fserver/C:/Synthetic/a.txt",
+        "file://[bad]/C:/Synthetic/a.txt",
+        "file://server|bad/C:/Synthetic/a.txt",
+    ] {
+        for name in [
+            "URL:HOST",
+            "URL:PORT",
+            "URL:PATH",
+            "URL:QUERY",
+            "URL:USERINFO",
+            "URL:USERNAME",
+            "URL:PASSWORD",
+        ] {
+            assert!(matches!(
+                url_component(invalid, name),
+                Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"
+            ));
+        }
+    }
+}
