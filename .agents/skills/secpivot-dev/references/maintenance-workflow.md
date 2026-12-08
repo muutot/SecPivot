@@ -367,6 +367,13 @@ Read this before any repository change. It is the operating contract for every e
 
 ## Workspace discipline
 
+Inactive dirty worktrees are preserved as complete archive commits before
+cleanup. Recovery patches include formerly untracked files, record base/hash
+identity and must reconstruct the snapshot tree with a temporary-index check.
+Unfinished drafts stay outside production source and keep their TODO; sealed
+verification snapshots retain their original evidence. Recovery records live
+under docs/drafts/.
+
 - Work in `B:\Program\Project\SecPivot` unless told otherwise. The sibling projects (`clipboard`, `MuuPass`) are read-only references for style and conventions; never edit them during SecPivot work.
 - Treat `clipboard` as the style source of truth for the approved visual language. `MuuPass` is the reference for KeePass domain behavior (TOTP, KDF choices, auto-type). Borrow patterns, do not copy implementation wholesale.
 - Preserve unrelated user changes. Inspect `git status --short --branch` before starting and re-inspect before committing.
