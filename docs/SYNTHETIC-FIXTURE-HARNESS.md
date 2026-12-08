@@ -25,12 +25,21 @@ them, so a change can break a fixture while both primary gates stay green.
 | test:native-advanced-search  | 30 passed (after the repair below) |
 | test:custom-icons-command    | **fails to compile**               |
 
-## Open
+## Repaired
 
-`test:custom-icons-command` fails with `visibility pub(super) is not followed
-by an item` at its generated `fixture.rs:492`. The same failure reproduces on
-`origin/main`, so it predates the current work and needs its own repair: the
-`adapted()` rewrite and the injected `custom_icons.rs` no longer agree.
+`test:custom-icons-command` failed with `visibility pub(super) is not followed
+by an item` at its generated `fixture.rs:492`, and the same failure reproduced
+on `origin/main`. Two slice anchors were brittle:
+
+- `sortEnd` cut at `"struct SortName"`, so once `SortName` gained a
+  `pub(super)` modifier (needed by tag maintenance) the extracted slice ended
+  with a dangling `pub(super)`. It now cuts at the start of the declaration line.
+- `dupEnd` ran to the next `#[cfg(test)]`, which swallowed neighbouring module
+  declarations such as `mod database_journal;`. It now ends at the struct's own
+  closing brace.
+
+All fourteen targets now compile and pass; keep new anchors structural rather
+than dependent on a modifier or on unrelated following text.
 
 ## Rule
 

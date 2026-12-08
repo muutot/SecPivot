@@ -91,13 +91,17 @@ const batchCommands = [
 });
 const sorting = read("src-tauri/src/vault/group_sorting.rs"),
   sortStart = sorting.indexOf("#[derive("),
-  sortEnd = sorting.indexOf("struct SortName");
+  // Anchor on the whole declaration line so a visibility change on SortName
+  // cannot leave a dangling modifier behind in the extracted slice.
+  sortEnd = sorting.lastIndexOf("\n", sorting.indexOf("struct SortName")) + 1;
 assert(sortStart >= 0 && sortEnd > sortStart);
 const sortType = sorting.slice(sortStart, sortEnd);
 const vaultMod = read("src-tauri/src/vault/mod.rs"),
   dupAt = vaultMod.indexOf("pub struct GroupDuplicationResult {"),
   dupStart = vaultMod.lastIndexOf("#[derive(", dupAt),
-  dupEnd = vaultMod.indexOf("\n#[cfg(test)]", dupAt);
+  // End at the struct's own closing brace so neighbouring module declarations
+  // such as `mod database_journal;` never leak into the fixture.
+  dupEnd = vaultMod.indexOf("\n}\n", dupAt) + 2;
 assert(dupStart >= 0 && dupEnd > dupAt);
 const dupType = vaultMod.slice(dupStart, dupEnd);
 const expansion = read("src-tauri/src/vault/group_expansion.rs"),
