@@ -40,9 +40,9 @@ Builtin UTF-8/string/byte/hash review removed only the moved child and restored
 the original duplicate wrapper at its exact old location. The complete
 recovered fixture matches its base Git blob byte for byte.
 
-| File | Original bytes | Prepared bytes | Original SHA-256 | Prepared SHA-256 |
-| ---- | -------------: | -------------: | ---------------- | ---------------- |
-| `tests/fixtures/idle-exit.rs` | 77235 | 77225 | `a766449fcb31792e0543f6dab197e45a8258e6f9664565dc6d91a27f88e1b823` | `6265ec61b8b9e9d4d7e2c229e760f5dc818a98860c5189ce44844a36293175bf` |
+| File                          | Original bytes | Prepared bytes | Original SHA-256                                                   | Prepared SHA-256                                                   |
+| ----------------------------- | -------------: | -------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `tests/fixtures/idle-exit.rs` |          77235 |          77225 | `a766449fcb31792e0543f6dab197e45a8258e6f9664565dc6d91a27f88e1b823` | `6265ec61b8b9e9d4d7e2c229e760f5dc818a98860c5189ce44844a36293175bf` |
 
 Eighteen supporting files were separately compared with complete base Git
 blobs. The runner, `lib.rs`, `exit.rs`, all idle/system lock modules, complete

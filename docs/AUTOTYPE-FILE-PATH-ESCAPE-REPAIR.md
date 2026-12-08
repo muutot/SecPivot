@@ -34,12 +34,12 @@ synthetic PATH inputs and seven further nine-component controls using Windows
 PowerShell 5.1.29712.1000, CLR 4.0.30319.42000 and System.dll 4.8.10004.0.
 These are official-only executed evidence, not native repair acceptance:
 
-| Artifact under the current convergence gate | SHA-256 |
-| ------------------------------------------- | ------- |
-| `file-escape-supplement-vectors-v1.json` | `a4a0f758fa9c5bd30d87d6153b3ee7da8f8ae08f00581bd0fc5ea999013bd4a0` |
-| `official-file-escape-supplement-v1.json` | `026a7d5cd5d252bcb347963283b50af13c4632cc8703490ddf85484c9df2675d` |
-| `file-escape-controls-vectors-v1.json` | `074d352b8bf6390b15f86a4470b0c6ce979ccc0555610be6b0865dd6d7e567bf` |
-| `official-file-escape-controls-v1.json` | `8a2a594ca23f12c306f3fc93aff0aba27000dd5ca4ba9f2421ad4d040b820857` |
+| Artifact under the current convergence gate | SHA-256                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| `file-escape-supplement-vectors-v1.json`    | `a4a0f758fa9c5bd30d87d6153b3ee7da8f8ae08f00581bd0fc5ea999013bd4a0` |
+| `official-file-escape-supplement-v1.json`   | `026a7d5cd5d252bcb347963283b50af13c4632cc8703490ddf85484c9df2675d` |
+| `file-escape-controls-vectors-v1.json`      | `074d352b8bf6390b15f86a4470b0c6ce979ccc0555610be6b0865dd6d7e567bf` |
+| `official-file-escape-controls-v1.json`     | `8a2a594ca23f12c306f3fc93aff0aba27000dd5ca4ba9f2421ad4d040b820857` |
 
 The explicit-file outputs support single-layer separators, encoded dot
 segments, query text joining PATH before compression, case-insensitive file
@@ -110,11 +110,11 @@ All three recovered files match their complete original Git blobs byte for
 byte, with the original hashes below. No selective test-body restoration or
 product execution was used.
 
-| File | Original bytes | Prepared bytes | Original SHA-256 | Prepared SHA-256 |
-| ---- | -------------: | -------------: | ---------------- | ---------------- |
-| `src-tauri/src/platform/autotype/metadata.rs` | 11458 | 12795 | `64c1bfea293eb2ab819c2f931d79364513f53d6fc4755eceb3edfdb3faaba9d8` | `cd2dad647aa918a4f41acf2827cf0bac9d922770bdedb3ecfb84178559f934a8` |
-| `src-tauri/src/platform/autotype/metadata_tests.rs` | 37401 | 40415 | `268bb524f362ae329b511011c1a6c5ebb3382df4d7104248d320b44b8bde0599` | `aec6e3a7cb211fff2581e3b29d04b3066f0e4c4ca6fd04816cd962685388567d` |
-| `src-tauri/src/vault/autotype_values_tests.rs` | 66378 | 69661 | `1d1ba3f1f537c6ecaecd2fb26d9f6210a059182455d450943d6cfad3de9ae328` | `a3b514633d9db60cd66002e3d211ce06b166c46749585ee83aa15d482803a470` |
+| File                                                | Original bytes | Prepared bytes | Original SHA-256                                                   | Prepared SHA-256                                                   |
+| --------------------------------------------------- | -------------: | -------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `src-tauri/src/platform/autotype/metadata.rs`       |          11458 |          12795 | `64c1bfea293eb2ab819c2f931d79364513f53d6fc4755eceb3edfdb3faaba9d8` | `cd2dad647aa918a4f41acf2827cf0bac9d922770bdedb3ecfb84178559f934a8` |
+| `src-tauri/src/platform/autotype/metadata_tests.rs` |          37401 |          40415 | `268bb524f362ae329b511011c1a6c5ebb3382df4d7104248d320b44b8bde0599` | `aec6e3a7cb211fff2581e3b29d04b3066f0e4c4ca6fd04816cd962685388567d` |
+| `src-tauri/src/vault/autotype_values_tests.rs`      |          66378 |          69661 | `1d1ba3f1f537c6ecaecd2fb26d9f6210a059182455d450943d6cfad3de9ae328` | `a3b514633d9db60cd66002e3d211ce06b166c46749585ee83aa15d482803a470` |
 
 ## Integration and acceptance ownership
 
