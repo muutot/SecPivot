@@ -26,10 +26,11 @@ fn tag_repair_changes_only_refused_lists_preserves_nontag_history_and_actual_sav
     }
     let mut expected = session.require_db().unwrap().clone();
     expected.root_mut().tags = vec!["root.tag".into()];
-    expected.group_mut(child).unwrap().tags = vec!["x.y".into(), "duplicate".into()];
+    // Official NormalizeTags: deduplicated and naturally sorted.
+    expected.group_mut(child).unwrap().tags = vec!["duplicate".into(), "x.y".into()];
     {
         let mut entry = expected.entry_mut(id).unwrap();
-        entry.tags = vec!["one.two".into(), "Case".into(), "Case".into()];
+        entry.tags = vec!["Case".into(), "one.two".into()];
         entry
             .history
             .as_mut()
@@ -41,9 +42,10 @@ fn tag_repair_changes_only_refused_lists_preserves_nontag_history_and_actual_sav
             .unwrap();
     }
     expected.entry_mut(empty).unwrap().tags.clear();
+    expected.entry_mut(valid).unwrap().tags = vec!["x".into()];
     let revision = session.revision;
     let result = maintenance(&mut session, DatabaseMaintenanceKind::RepairTags);
-    assert_eq!((result.deleted, result.changed), (0, 5));
+    assert_eq!((result.deleted, result.changed), (0, 6));
     assert_eq!(session.revision, revision + 1);
     assert!(
         crate::vault::equal_without_journal(session.require_db().unwrap(), &expected),
@@ -61,8 +63,9 @@ fn tag_repair_changes_only_refused_lists_preserves_nontag_history_and_actual_sav
         .unwrap();
     let db = session.require_db().unwrap();
     assert_eq!(db.root().tags, ["root.tag"]);
-    assert_eq!(db.group(child).unwrap().tags, ["x.y", "duplicate"]);
-    assert_eq!(db.entry(id).unwrap().tags, ["one.two", "Case", "Case"]);
+    // Saved and reopened tags follow the official natural order without duplicates.
+    assert_eq!(db.group(child).unwrap().tags, ["duplicate", "x.y"]);
+    assert_eq!(db.entry(id).unwrap().tags, ["Case", "one.two"]);
     assert_eq!(
         db.entry(id)
             .unwrap()
@@ -81,7 +84,8 @@ fn tag_repair_changes_only_refused_lists_preserves_nontag_history_and_actual_sav
             .get(),
         &vec![0, 1, 255]
     );
-    assert_eq!(db.entry(valid).unwrap().tags, ["", "x", ""]);
+    // Official NormalizeTags drops empty items.
+    assert_eq!(db.entry(valid).unwrap().tags, ["x"]);
     assert!(db.entry(empty).unwrap().tags.is_empty());
 }
 
@@ -94,7 +98,7 @@ fn tag_repair_noop_and_refusal_preserve_revision_dirty_history_and_storage_bytes
         .unwrap()
         .entry_mut(id)
         .unwrap()
-        .tags = vec!["".into(), "valid".into(), "".into()];
+        .tags = vec!["valid".into(), "z".into()];
     let before = session.require_db().unwrap().clone();
     let state = (session.revision, session.dirty);
     let path = session.path.clone().unwrap();

@@ -17,7 +17,7 @@ pub enum GroupSort {
     Recursive,
 }
 
-struct SortName {
+pub(super) struct SortName {
     #[cfg(target_os = "windows")]
     wide: Vec<u16>,
     #[cfg(not(target_os = "windows"))]
@@ -25,7 +25,7 @@ struct SortName {
 }
 
 impl SortName {
-    fn new(name: &str) -> Self {
+    pub(super) fn new(name: &str) -> Self {
         Self {
             #[cfg(target_os = "windows")]
             wide: name.encode_utf16().chain(std::iter::once(0)).collect(),
@@ -34,7 +34,7 @@ impl SortName {
         }
     }
 
-    fn compare(&self, other: &Self) -> Ordering {
+    pub(super) fn compare(&self, other: &Self) -> Ordering {
         #[cfg(target_os = "windows")]
         {
             // Owned, NUL-terminated UTF-16 keys are validated before sorting.

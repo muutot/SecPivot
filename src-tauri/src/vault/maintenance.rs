@@ -44,6 +44,38 @@ mod tag_budget_tests {
     }
 
     #[test]
+    fn tag_repair_follows_official_normalize_tags_deduplicate_and_natural_order() {
+        let (mut db, id) = database();
+        db.entry_mut(id).unwrap().tags = vec![
+            "tag10".into(),
+            "tag2".into(),
+            "Tag1".into(),
+            " tag2 ".into(),
+            "".into(),
+            "b,a".into(),
+        ];
+        let mut budget = MaintenanceBudget::new(&db).unwrap();
+        let plan = tags::plan(&db, &mut budget).unwrap();
+        assert_eq!(plan.changed, 2);
+        let mut candidate = db.clone();
+        tags::apply(&mut candidate, &plan, &mut budget).unwrap();
+        // Official order: natural comparison (tag2 before tag10), case-insensitive
+        // on this platform, separators replaced, duplicates and empties removed.
+        let repaired = &candidate.entry(id).unwrap().tags;
+        assert_eq!(repaired.len(), 4);
+        assert_eq!(repaired.iter().filter(|tag| *tag == "tag2").count(), 1);
+        assert!(!repaired.iter().any(|tag| tag.is_empty()));
+        assert!(repaired.contains(&"b.a".into()));
+        let position = |name: &str| repaired.iter().position(|tag| tag == name).unwrap();
+        assert!(position("tag2") < position("tag10"));
+        // A list already in official order is left untouched (no repair planned).
+        db.entry_mut(id).unwrap().tags = vec!["a".into(), "b".into()];
+        let mut budget = MaintenanceBudget::new(&db).unwrap();
+        let plan = tags::plan(&db, &mut budget).unwrap();
+        assert_eq!(plan.changed, 1, "only the root's invalid tag remains");
+    }
+
+    #[test]
     fn tag_repair_partial_application_is_confined_to_private_candidate_on_failure() {
         let (source, id) = database();
         let before = source.clone();

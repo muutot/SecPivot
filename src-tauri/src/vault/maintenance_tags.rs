@@ -1,7 +1,10 @@
 //! Explicit repair of only tag arrays that the shared serializer would refuse.
 use super::MaintenanceBudget;
+use crate::vault::group_sorting::SortName;
 use keepass::db::{EntryId, GroupId};
 use keepass::Database;
+use std::cmp::Ordering;
+use std::collections::HashSet;
 
 pub(super) struct RepairPlan {
     groups: Vec<GroupId>,
@@ -11,6 +14,20 @@ pub(super) struct RepairPlan {
 
 fn invalid_tag(tag: &str) -> bool {
     tag.trim() != tag || tag.contains([',', ';', '\t'])
+}
+
+/// Official `StrUtil.NormalizeTags` order: trimmed, separator-free, unique and
+/// naturally sorted (the same comparator KeePass uses on this platform).
+fn normalized(tags: &[String]) -> bool {
+    if tags.iter().any(|tag| invalid_tag(tag) || tag.is_empty()) {
+        return false;
+    }
+    let mut unique = HashSet::new();
+    if tags.iter().any(|tag| !unique.insert(tag.as_str())) {
+        return false;
+    }
+    tags.windows(2)
+        .all(|pair| SortName::new(&pair[0]).compare(&SortName::new(&pair[1])) != Ordering::Greater)
 }
 
 fn needs_repair(tags: &[String], budget: &mut MaintenanceBudget) -> Result<bool, String> {
@@ -24,9 +41,9 @@ fn needs_repair(tags: &[String], budget: &mut MaintenanceBudget) -> Result<bool,
             return Err("标签维护处理量超限；未修改任何内容".to_owned());
         }
         budget.charge(tag.len())?;
-        invalid |= invalid_tag(tag);
+        invalid |= invalid_tag(tag) || tag.is_empty();
     }
-    Ok(invalid)
+    Ok(invalid || !normalized(tags))
 }
 
 pub(super) fn plan(db: &Database, budget: &mut MaintenanceBudget) -> Result<RepairPlan, String> {
@@ -83,9 +100,19 @@ fn repair(tags: &mut Vec<String>, budget: &mut MaintenanceBudget) -> Result<usiz
                 .collect();
         }
     }
-    if tags.len() == 1 && tags[0].is_empty() {
-        tags.clear();
-    }
+    // Official NormalizeTags: drop empties, deduplicate, natural sort.
+    tags.retain(|tag| !tag.is_empty());
+    let mut seen = HashSet::new();
+    tags.retain(|tag| seen.insert(tag.clone()));
+    let mut keyed: Vec<(SortName, String)> = tags
+        .drain(..)
+        .map(|tag| {
+            let key = SortName::new(&tag);
+            (key, tag)
+        })
+        .collect();
+    keyed.sort_by(|a, b| a.0.compare(&b.0).then_with(|| a.1.cmp(&b.1)));
+    tags.extend(keyed.into_iter().map(|(_, tag)| tag));
     Ok(1)
 }
 
