@@ -1585,7 +1585,7 @@ fn entry_values_explicit_file_normalization_is_terminal_read_only_and_keeps_perc
     for (value, expected) in [
         (
             r"file:///C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f",
-            r"file|/C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f||-1|C:/Synthetic%20Path/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D%20.txt|?x=1|||",
+            r"file|/C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f||-1|C:/Synthetic%20Path/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D%20.txt%3Fx=1||||",
         ),
         (
             r"FILE:\\SERVER\share\a b.txt",
@@ -1779,6 +1779,80 @@ fn entry_values_websocket_components_remain_terminal_read_only_and_keep_full_sou
                 serde_json::to_value(&session.cached_snapshot).unwrap(),
                 cache
             );
+        }
+    }
+    session.close();
+}
+
+#[test]
+fn entry_values_file_query_paths_remain_terminal_read_only_and_source_preserving() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    for (value, expected) in [
+        (
+            "file:///C:/Synthetic/a%20b.txt?x=1#fragment",
+            "file|/C:/Synthetic/a%20b.txt?x=1#fragment||-1|C:/Synthetic/a%20b.txt%3Fx=1||||",
+        ),
+        (
+            "file:///C:/Synthetic/a%20b.txt?x=1#f",
+            "file|/C:/Synthetic/a%20b.txt?x=1#f||-1|C:/Synthetic/a%20b.txt%3Fx=1||||",
+        ),
+        (
+            r"file:///C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f",
+            r"file|/C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f||-1|C:/Synthetic%20Path/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D%20.txt%3Fx=1||||",
+        ),
+        (
+            "file://SERVER/share/a%20b.txt?next={PASSWORD}{HMACOTP}{ENTER}#fragment?ignored",
+            "file|SERVER/share/a%20b.txt?next={PASSWORD}{HMACOTP}{ENTER}#fragment?ignored|server|-1|/share/a%20b.txt%3Fnext=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D||||",
+        ),
+    ] {
+        for protected in [false, true] {
+            {
+                let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+                if protected {
+                    entry.set_protected(FIELD_URL, value);
+                } else {
+                    entry.set_unprotected(FIELD_URL, value);
+                }
+            }
+            let before = session.require_db().unwrap().clone();
+            let metadata = (session.dirty, session.revision, session.modified_at.clone());
+            let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+            let prepared = session
+                .compile_entry_autotype(
+                    &id.to_string(),
+                    "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}",
+                )
+                .unwrap();
+            assert!(!prepared.1.password_reference_used);
+            assert_eq!(text(&prepared), expected);
+            assert!(parse_sequence(&prepared.0, &prepared.1)
+                .unwrap()
+                .iter()
+                .all(|token| matches!(token, AutotypeToken::Text(_))));
+            let (finalized, state) = session
+                .finalize_autotype_sequence(&id.to_string(), prepared)
+                .unwrap();
+            assert!(state.is_none());
+            assert!(!finalized.1.password_reference_used);
+            assert_eq!(text(&finalized), expected);
+            assert!(parse_sequence(&finalized.0, &finalized.1)
+                .unwrap()
+                .iter()
+                .all(|token| matches!(token, AutotypeToken::Text(_))));
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
+            assert!(session.is_read_only());
         }
     }
     session.close();

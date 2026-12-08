@@ -136,8 +136,8 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         if value.chars().last().is_some_and(char::is_whitespace) {
             return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
         }
-        // Explicit file URIs keep URI percent/query/fragment semantics. Only
-        // separators and literal spaces normalize before the existing parser.
+        // Explicit file URIs retain percent escapes and fragment separation.
+        // Normalize separators/spaces here; parsed query text joins PATH below.
         Some(value.replace('\\', "/").replace(' ', "%20"))
     } else {
         if value.chars().any(|ch| ch.is_whitespace() || ch == '\\') {
@@ -185,9 +185,9 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         .map(url::Host::parse)
         .transpose()
         .map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
-    // System.Uri treats FTP's question mark as escaped path text. Mutate only
-    // the parsed path/query; credentials, authority and fragment stay separate.
-    if url.scheme() == "ftp" {
+    // System.Uri treats file/FTP question marks as escaped path text. Mutate
+    // only path/query; credentials, authority and fragment stay separate.
+    if is_file || url.scheme() == "ftp" {
         if let Some(query) = url.query() {
             let path = format!("{}?{query}", url.path());
             url.set_path(&path);

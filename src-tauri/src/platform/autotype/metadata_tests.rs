@@ -717,8 +717,8 @@ fn sequence_metadata_implicit_reserved_characters_are_distinct_from_explicit_fil
         ),
         (
             "file:///C:/Synthetic/a%20b.txt?x=1#f",
-            "C:/Synthetic/a%20b.txt",
-            "?x=1",
+            "C:/Synthetic/a%20b.txt%3Fx=1",
+            "",
         ),
     ] {
         assert_eq!(
@@ -817,8 +817,8 @@ fn sequence_metadata_explicit_file_spaces_and_separators_keep_uri_component_sema
             "file",
             "/C:/Synthetic/a%20b.txt?x=1#fragment",
             "",
-            "C:/Synthetic/a%20b.txt",
-            "?x=1",
+            "C:/Synthetic/a%20b.txt%3Fx=1",
+            "",
         ),
     ];
     let mut checks = 0;
@@ -1178,4 +1178,95 @@ fn sequence_metadata_websocket_admission_keeps_authority_control_and_utf8_bounds
     );
     assert!(url_component(&(exact + "x"), "URL:PATH").is_err());
     assert_eq!(url_component("ws://bad\n", "URL:UNKNOWN").unwrap(), None);
+}
+
+#[test]
+fn sequence_metadata_file_queries_join_escaped_paths_without_absorbing_fragments() {
+    let rows = [
+        (
+            "file:///C:/Synthetic/a%20b.txt?x=1#fragment",
+            "file",
+            "/C:/Synthetic/a%20b.txt?x=1#fragment",
+            "",
+            "C:/Synthetic/a%20b.txt%3Fx=1",
+        ),
+        (
+            "file:///C:/Synthetic/a%20b.txt?x=1#f",
+            "file",
+            "/C:/Synthetic/a%20b.txt?x=1#f",
+            "",
+            "C:/Synthetic/a%20b.txt%3Fx=1",
+        ),
+        (
+            r"file:///C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f",
+            "file",
+            r"/C:\Synthetic Path\{PASSWORD}{HMACOTP}{ENTER}%20.txt?x=1#f",
+            "",
+            "C:/Synthetic%20Path/%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D%20.txt%3Fx=1",
+        ),
+        (
+            "file:///C:/Synthetic/a%20b.txt?#fragment?ignored",
+            "file",
+            "/C:/Synthetic/a%20b.txt?#fragment?ignored",
+            "",
+            "C:/Synthetic/a%20b.txt%3F",
+        ),
+        (
+            "file:///C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+            "file",
+            "/C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+            "",
+            "C:/Synthetic/a%3Fb%2fc%3Fx=%2f%3Fnext",
+        ),
+        (
+            "FILE://SERVER/share/a%20b.txt?x=1#f",
+            "FILE",
+            "SERVER/share/a%20b.txt?x=1#f",
+            "server",
+            "/share/a%20b.txt%3Fx=1",
+        ),
+        (
+            "file://LOCALHOST/C:/Synthetic/a%20b.txt?x=1#f",
+            "file",
+            "LOCALHOST/C:/Synthetic/a%20b.txt?x=1#f",
+            "localhost",
+            "/C:/Synthetic/a%20b.txt%3Fx=1",
+        ),
+        (
+            "file:///C:/Synthetic/a%20b.txt#fragment?x=1",
+            "file",
+            "/C:/Synthetic/a%20b.txt#fragment?x=1",
+            "",
+            "C:/Synthetic/a%20b.txt",
+        ),
+        (
+            "file://SERVER/share/a%20b.txt?next={PASSWORD}{HMACOTP}{ENTER}#fragment?ignored",
+            "file",
+            "SERVER/share/a%20b.txt?next={PASSWORD}{HMACOTP}{ENTER}#fragment?ignored",
+            "server",
+            "/share/a%20b.txt%3Fnext=%7BPASSWORD%7D%7BHMACOTP%7D%7BENTER%7D",
+        ),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, path) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", "-1"),
+            ("URL:PATH", path),
+            ("URL:QUERY", ""),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic file query component {name}"
+            );
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 81);
 }
