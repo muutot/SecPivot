@@ -1,4 +1,9 @@
-# Explicit file path escape repair (prepared, unverified)
+# Explicit file path escape repair (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original failures and preparation history; use
+that report for executed results and the two remaining PATH differences.
 
 ## Retained executed failure
 

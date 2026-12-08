@@ -1,4 +1,9 @@
-# Idle exit RunEvent fixture module repair (prepared, unverified)
+# Idle exit RunEvent fixture module repair (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original compiler failure and preparation history;
+the final report records the affected Windows and alternate-platform passes.
 
 ## Retained compiler failure
 

@@ -1,4 +1,9 @@
-# File URI query projection repair (prepared, unverified)
+# File URI query projection repair (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original failures and preparation history; use
+that report for executed results and remaining compatibility/platform boundaries.
 
 ## Retained executed failure
 

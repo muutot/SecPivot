@@ -1,4 +1,9 @@
-# Auto-Type settings compact layout (development, unverified)
+# Auto-Type settings compact layout (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original preparation history; use that report for
+executed layout results and remaining native WebView/platform boundaries.
 
 The abort-window editor previously placed its complete syntax note and both
 actions in one non-wrapping shared `setting-row`. The note did not receive the

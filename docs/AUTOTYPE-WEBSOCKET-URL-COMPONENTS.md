@@ -1,4 +1,9 @@
-# Native WebSocket URL projections (development, unverified)
+# Native WebSocket URL projections (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original preparation history; use that report for
+executed results and remaining compatibility/platform boundaries.
 
 Requested URL components now admit absolute ws: and wss: URIs with a nonempty
 explicit authority. The existing pinned special-URL parser owns HOST, encoded

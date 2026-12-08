@@ -1,4 +1,9 @@
-# Explicit file URI normalization (development, unverified)
+# Explicit file URI normalization (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original preparation history; use that report for
+executed results and remaining compatibility/platform boundaries.
 
 Requested parsed URL components now admit explicit file URI backward separators
 and internal literal spaces. The original source still supplies SCM/RMVSCM.

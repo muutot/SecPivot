@@ -1,4 +1,9 @@
-# Native mailto URL projections (development, unverified)
+# Native mailto URL projections (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original preparation history; use that report for
+executed results and remaining compatibility/platform boundaries.
 
 Requested parsed URL components now admit the mail-to-style single authority
 without leading slashes or a path. The seven components are projected entirely

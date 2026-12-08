@@ -1,4 +1,9 @@
-# Native implicit DOS and UNC URL projections (development, unverified)
+# Native implicit DOS and UNC URL projections (development record)
+
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original preparation history; use that report for
+executed results and remaining compatibility/platform boundaries.
 
 Requested URL components now recognize rooted drive paths and UNC paths without
 an explicit file: prefix. The entire operation is a bounded string projection.

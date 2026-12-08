@@ -1,39 +1,23 @@
-G4 URL acceptance is sealed in docs/AUTOTYPE-URL-VERIFICATION-20261207.md.
-Root independently audits all114 new artifacts, exact G3 root references and
-1556 frozen Git blobs before complete report cherry-pick -x. Native1692
-composed passes/four ignored and399 comparisons retain original failures and
-explicit compatibility refusals; no successful scope or build is repeated.
-The next assembled Main includes four URL units14 prepared groups and compact
-Auto-Type settings layout. The sole verifier owns their unified official/native/
-frontend/actual-layout/format acceptance and one new build. Independent repair
-owns actual failures; Root develops/reviews/integrates and no broad TODO is closed.
+The current batch is accepted within the stated boundaries in
+[docs/BATCH-CONVERGENCE-VERIFICATION-20261208.md](../../../../docs/BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The assembled implicit-DOS/UNC, explicit-file, mailto and WebSocket units,
+compact Auto-Type settings and final-exit clipboard ownership repair are
+integrated through complete cherry-pick -x commits. The sole verifier retains
+the original G5 differences, file-escape RED and duplicate-platform fixture
+failure, then continues affected scopes while reusing source-matched successes.
+Final file/control characterization has 154 exact comparisons and two remaining
+differences: WS escaped PATH and file encoded DOS-root PATH. Both stay explicit
+TODO children alongside full .NET Uri/SprEngine and actual platform boundaries.
+Actual layout has 38 passing scopes and 34 PNGs. The final frontend build has
+two attempts and one success after the cross-volume dependency-path failure.
+Root performs source/Git/archive review; product verification remains with the
+sole verifier. The broader TODO development remains paused. Unfinished database
+change-journal source is preserved as recoverable patches with its TODO open.
 
-The next development composition integrates four complete implicit-DOS/UNC,
-explicit-file, mailto and WebSocket commits plus compact Auto-Type settings
-layout through cherry-pick -x. Root preserves G4 repair production and its two
-whole regression bodies while matching all future Rust tokens to their complete
-source commits. Layout retains the3780-byte script and both complete Buttons;
-its whole inverse restores the6569-byte original component. Root performs source/
-Git review only. All14 prepared feature groups and actual layout/format checks
-await the sole verifier after frozen G4; frontend changes receive one unified
-new build. Independent repair owns actual failures; no broad TODO is checked.
-See docs/AUTOTYPE-SETTINGS-COMPACT-LAYOUT.md.
-
-WebSocket ws/wss projections are a complete later development unit after the
-eleven-group implicit/explicit file and mailto composition. Root preserves all
-prior fixture bytes and prepares three complete groups without product execution.
-The sole verifier accepts14 combined groups after G4, including actual official
-ports/path/query/terminal/HOTP/replay checks; independent repair owns real failures.
-Full logical commits integrate with cherry-pick -x and no broad TODO is checked.
-See docs/AUTOTYPE-WEBSOCKET-URL-COMPONENTS.md.
-
-Single-authority mailto components are later development after implicit DOS/UNC
-and explicit-file normalization, outside frozen G4. Root owns development and
-complete source/Git review only, preserving all old tests through four exact
-negative-only inverses and preparing three full groups. The sole verifier accepts
-the subsequent eleven-group composition once, with independent repair for real
-failures. Full logical commits integrate through cherry-pick -x; no broad TODO
-is checked. See docs/AUTOTYPE-MAILTO-URL-COMPONENTS.md.
+Earlier G4 URL acceptance remains sealed in
+docs/AUTOTYPE-URL-VERIFICATION-20261207.md, including its original failures and
+explicit compatibility refusals. Focused development documents retain their
+original preparation history; the current batch report records final acceptance.
 
 G4 formatter b25b2479 and strict file/FTP repair fb18a556 integrate as complete
 cherry-pick -x commits. Root independently restores all three original source
@@ -651,6 +635,11 @@ On this workstation frontend builds use a byte-identical B: archive alongside
 locked dependencies; cross-volume C: node_modules junctions produce invalid
 Rolldown output paths. Keep failed build evidence and verify archive/source
 bytes rather than changing dependencies or production paths to bypass the gate.
+The current batch retains build-v1 INVALID_OPTION for SvelteKit's error.svelte
+entry path and build-v2 PASS from the same frozen Git tree and locked B: dependency
+roots. Moving execution to that same-drive snapshot is a second build attempt;
+report both attempts and the single success. See the current batch acceptance
+report for the source identity and both receipts.
 
 - Audit evidence paths become immutable once their hashes are recorded. Use
   separate red/green artifact names and archive or remove temporary emitters

@@ -1,5 +1,10 @@
 # Final exit clipboard ownership repair
 
+Final combined acceptance is recorded in
+[BATCH-CONVERGENCE-VERIFICATION-20261208.md](BATCH-CONVERGENCE-VERIFICATION-20261208.md).
+The sections below retain the original preparation history; use that report for
+executed callback/ownership results and remaining live OS clipboard boundaries.
+
 Development repair based on complete Root source
 `f949e8420d6b45aa8dd408beb028125554acbb5f`, 2026-12-07. This is a separate
 later unit outside the sealed G4 URL acceptance and the next G5 URL/layout
