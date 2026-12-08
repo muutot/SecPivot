@@ -1208,6 +1208,13 @@ mod commands {
     }
 }
 mod platform {
+    // The shared OS clipboard is never used. A blanket native clear in the real
+    // callback is an immediate failure, including after approved cleanup failed.
+    pub mod clipboard {
+        pub fn clear_clipboard() -> Result<(), String> {
+            panic!("final run event attempted an unconditional clipboard clear")
+        }
+    }
     pub mod autotype {
         pub fn cancel_replay() {}
         pub fn window_state_auto_blocked() -> bool {
@@ -1927,16 +1934,6 @@ mod idle_exit_tests {
                 .load(Ordering::SeqCst),
             0
         );
-    }
-}
-
-// The shared OS clipboard is never used. A blanket native clear in the real
-// callback is an immediate failure, including after approved cleanup failed.
-mod platform {
-    pub mod clipboard {
-        pub fn clear_clipboard() -> Result<(), String> {
-            panic!("final run event attempted an unconditional clipboard clear")
-        }
     }
 }
 
