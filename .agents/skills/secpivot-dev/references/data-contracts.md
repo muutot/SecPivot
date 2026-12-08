@@ -992,7 +992,7 @@ and fragment separation; boundary whitespace and network URI whitespace/
 backslash refusal remain. See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md and
 docs/AUTOTYPE-FILE-QUERY-REPAIR.md and
 docs/AUTOTYPE-FILE-PATH-ESCAPE-REPAIR.md for the original mismatches and
-continuations. WS escaped-path and encoded-DOS-root compatibility remain partial. Later rooted
+continuations. WS escaped-path and encoded-DOS-root compatibility remain partial: the sealed G4 comparison (docs/AUTOTYPE-URL-VERIFICATION-20261207.md) ran 399 official-vs-native comparisons with 327 exact matches, 30 retained historical differences and 42 strict-invalid refusals, so these two dialects are the only outstanding URL projection gaps and each needs a new executed System.Uri basis rather than a guess. Later rooted
 implicit DOS/UNC paths normalize separators and escape raw percent/query/fragment
 characters, allow internal spaces and retain literal SCM/RMVSCM. Invalid roots,
 device hosts, host-only UNC and boundary whitespace refuse; no file is opened.

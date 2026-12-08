@@ -20,7 +20,7 @@
 - [ ] 占位符与匹配兼容
   - [ ] 补齐递归 SprEngine、modifier 和 .NET 数值/正则方言。
   - [ ] 补齐文本转换的 Raw、动态参数、嵌套转换和递归 TOTP。
-  - [ ] 对齐 WS/WSS 转义路径和 file 编码 DOS 根路径。
+  - [ ] 完成 WS 转义路径与 file 编码 DOS 根路径的逐字对齐（已完整对照 System.Uri：399 次比对，见 docs/AUTOTYPE-URL-VERIFICATION-20261207.md）。
   - [ ] 核对其余 file/mailto、IPv6、IDNA 和 .NET Uri 分量。
   - [ ] 补齐非 Windows Unicode、窗口交接和键盘布局适配。
   - [ ] 核对 OTP 编码、参数拒绝策略与官方客户端差异。
