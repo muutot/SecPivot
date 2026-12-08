@@ -23,7 +23,7 @@
   - [ ] 补齐递归 SprEngine、modifier 和 .NET 数值/正则方言。
   - [ ] 补齐文本转换的 Raw、动态参数、嵌套转换和递归 TOTP。
   - [ ] 完成 WS 转义路径与 file 编码 DOS 根路径的逐字对齐（已完整对照 System.Uri：399 次比对，见 docs/AUTOTYPE-URL-VERIFICATION-20261207.md）。
-  - [ ] 核对其余 file/mailto、IPv6、IDNA 和 .NET Uri 分量。
+  - [ ] 决定 IPv6 与 IDNA 的 HOST 形态是否逐字对齐 System.Uri（当前 `[::1]` 对展开形、punycode 对原样，两处均已被测试显式固定）。
   - [ ] 补齐非 Windows Unicode、窗口交接和键盘布局适配。
 - [ ] 字符选择器与密码引用确认
   - [ ] 验证其他平台的字符选择器焦点适配（UTF-16 码元位置已与官方一致）。
