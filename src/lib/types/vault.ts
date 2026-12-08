@@ -923,6 +923,8 @@ export interface HistoryVersion extends HistorySelection {
   expires: string | null;
   /** Whether this snapshot carried a TOTP seed. */
   hasTotp: boolean;
+  /** The snapshot has a non-empty password; the value never reaches the renderer. */
+  hasPassword: boolean;
   /** Managed policy presence only; policy values remain native. */
   hasWebsiteRules?: boolean;
   /** Raw built-in index, including the independent fallback below a custom UUID. */

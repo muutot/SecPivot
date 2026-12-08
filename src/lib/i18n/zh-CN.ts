@@ -1908,6 +1908,7 @@ export const zhCN = {
   "history.enabled": "开启",
   "history.disabled": "关闭",
   "history.protected": "（受保护）",
+  "history.emptyPassword": "（无密码）",
   "history.iconBuiltin": "图标#{icon}",
   "history.iconCustom": "自定义图标",
   "history.iconCustomFallback": "自定义图标（回退#{icon}）",

@@ -715,6 +715,9 @@ pub struct HistoryVersion {
     /// Whether the snapshot carried a TOTP seed. The seed itself never leaves
     /// the backend, mirroring `VaultEntry.has_totp`.
     pub has_totp: bool,
+    /// The snapshot has a non-empty password; the value itself never leaves
+    /// the backend, mirroring `VaultEntry.has_password`.
+    pub has_password: bool,
     /// Managed policy presence for this version; rules stay out of the snapshot.
     pub has_website_rules: bool,
     /// Raw built-in icon; also retained beneath an independent custom UUID.

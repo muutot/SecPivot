@@ -779,8 +779,12 @@
           <span class="field-label">{t(lang, "tcato.password")}</span>
           <div class="read-value" class:changed={passwordDiff}>
             {#if passwordDiff}<span class="diff-badge">{t(lang, "history.changed")}</span>{/if}
-            <AppIcon name="lock" size={12} />
-            <span class="read-text mono password-font">••••••••</span>
+            {#if version.hasPassword}
+              <AppIcon name="lock" size={12} />
+              <span class="read-text mono password-font">••••••••</span>
+            {:else}
+              <span class="read-text muted" data-testid="history-password-empty">{t(lang, "history.emptyPassword")}</span>
+            {/if}
           </div>
         </div>
 

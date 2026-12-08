@@ -239,8 +239,15 @@ fn full_entry_content_changed(before: &EntryRef<'_>, current: &EntryRef<'_>) -> 
 /// history view (snapshot vs current) and the vault-wide change timeline
 /// (consecutive snapshots).
 pub(crate) fn history_diff(historical: &EntryRef<'_>, current: &EntryRef<'_>) -> HistoryDiff {
-    let field_of =
-        |entry: &EntryRef<'_>, field: &str| entry.get(field).unwrap_or_default().to_owned();
+    // Standard fields compare value and protection flag together, like custom
+    // fields below. A missing field still equals an empty one by value.
+    let field_of = |entry: &EntryRef<'_>, field: &str| {
+        entry
+            .fields
+            .get(field)
+            .map(|value| (value.get().to_owned(), value.is_protected()))
+            .unwrap_or_default()
+    };
     let icon_ids = |entry: &EntryRef<'_>| match entry.icon() {
         Some(Icon::BuiltIn(id)) => (Some(*id as u32), None::<String>),
         Some(Icon::Custom(id)) => (None, Some(id.uuid().to_string())),
@@ -978,6 +985,10 @@ impl VaultSession {
                     _ => None,
                 },
                 has_totp: entry_has_otp(&historical),
+                has_password: !historical
+                    .get(FIELD_PASSWORD)
+                    .unwrap_or_default()
+                    .is_empty(),
                 has_website_rules: historical.fields.contains_key(FIELD_WEBSITE_RULES),
                 linked_fields: super::linked_fields::read(&historical).ok().flatten(),
                 icon: historical.icon_builtin().map(|id| id as u32),

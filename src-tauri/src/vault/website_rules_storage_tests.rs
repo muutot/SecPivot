@@ -926,3 +926,76 @@ fn renderer_xml_wire_preserves_fields_and_policy_through_native_reopen() {
         }
     }
 }
+
+#[test]
+fn history_diff_reports_protection_changes_on_standard_fields_but_keeps_missing_equal_to_empty() {
+    use crate::vault::{FIELD_NOTES, FIELD_PASSWORD, FIELD_TITLE};
+    use keepass::db::History;
+    use keepass::Database;
+    let mut db = Database::new();
+    let id = db.root_mut().add_entry().id();
+    let mut snapshot = (*db.entry(id).unwrap()).clone();
+    snapshot.history = None;
+    snapshot.set_unprotected(FIELD_TITLE, "Same title");
+    snapshot.set_protected(FIELD_NOTES, "");
+    {
+        let mut entry = db.entry_mut(id).unwrap();
+        entry.set_unprotected(FIELD_TITLE, "Same title");
+        entry.set_unprotected(FIELD_NOTES, "");
+        entry.history = Some(History::from_entries(vec![snapshot]));
+    }
+    let current = db.entry(id).unwrap();
+    let diff = super::super::entries::history_diff(&current.historical(0).unwrap(), &current);
+    assert!(!diff.title, "same value and protection on both sides");
+    assert!(diff.notes, "protection changed from protected to plain");
+    assert!(
+        !diff.password,
+        "a missing password equals an empty one by value"
+    );
+    drop(current);
+    let mut protected = (*db.entry(id).unwrap()).clone();
+    protected.history = None;
+    protected.set_protected(FIELD_PASSWORD, "");
+    db.entry_mut(id).unwrap().history = Some(History::from_entries(vec![protected]));
+    let current = db.entry(id).unwrap();
+    let diff = super::super::entries::history_diff(&current.historical(0).unwrap(), &current);
+    assert!(
+        diff.password,
+        "a protected empty password differs from a missing one"
+    );
+    let diff = super::super::entries::history_diff(&current, &current);
+    assert!(!diff.notes && !diff.password && !diff.title);
+}
+
+#[test]
+fn history_versions_report_whether_a_snapshot_had_a_password_without_its_value() {
+    use crate::vault::FIELD_PASSWORD;
+    use keepass::db::History;
+    let (_dir, mut session, id) = crate::vault::autotype_matching_tests::fixture();
+    {
+        let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+        let mut empty = entry.clone();
+        empty.history = None;
+        empty.fields.remove(FIELD_PASSWORD);
+        let mut filled = entry.clone();
+        filled.history = None;
+        filled.set_protected(FIELD_PASSWORD, "historical-secret");
+        entry.history = Some(History::from_entries(vec![empty, filled]));
+    }
+    session.mark_dirty();
+    let versions = session.get_entry_history(&id.uuid().to_string()).unwrap();
+    assert_eq!(versions.len(), 2);
+    let mut has: Vec<bool> = versions
+        .iter()
+        .map(|version| version.has_password)
+        .collect();
+    has.sort();
+    assert_eq!(
+        has,
+        [false, true],
+        "one snapshot had a password, the other none"
+    );
+    let wire = serde_json::to_string(&versions).unwrap();
+    assert!(!wire.contains("historical-secret"));
+    assert!(!wire.contains("synthetic-secret"));
+}

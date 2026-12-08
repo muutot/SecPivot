@@ -1626,6 +1626,7 @@ export const en: Record<I18nKey, string> = {
   "history.enabled": "On",
   "history.disabled": "Off",
   "history.protected": "(protected)",
+  "history.emptyPassword": "(no password)",
   "history.iconBuiltin": "Icon #{icon}",
   "history.iconCustom": "Custom icon",
   "history.iconCustomFallback": "Custom icon (fallback #{icon})",
