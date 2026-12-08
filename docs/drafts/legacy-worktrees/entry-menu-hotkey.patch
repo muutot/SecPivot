@@ -1,0 +1,1264 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index 7954127081ed2d323a8ab750543f772ea872ed81..f88328610b6fd7e1ea2ede2af4060cf80f3aab41 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,10 @@
+ # Project-wide UI Style and Theming
+ 
++DatabaseSaveDirectoryCard and ImportStatusDialog reuse existing setting-card,
++form/action/feedback primitives, settings-row and ModalShell. No new palette,
++metrics or font stacks. Inspect their drafts/live stages at desktop/320px in
++three themes during batch verification; appearance is currently unverified.
++
+ Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
+ setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
+ primitives. Both global rows and app actions inherit the shared wrapping and
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index a2a8b9c8a75bf4967b239c7e86a182ae2f80f27e..c1c3b1bfc7bc00533d1ed32e4a37197d28e2c364 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,5 +1,14 @@
+ # Data Contracts
+ 
++`database.fileSaveAsDirectory` defaults empty. TS/Rust accept absolute drive/UNC/
++Unix local paths without trimming spaces; reject ASCII controls, relative/URI
++forms, invalid Windows characters and lengths over4096 UTF-16 units. Invalid
++typed config fields default safely; serde/default preserves old configs.
++Only desktop database creation/Save As consumes it. `general.showImportStatusDialog`
++defaults false with strict bool normalization. No vault IPC changes.
++IoHost.setImportStatus receives an opaque Symbol id, captured view/operation/
++native epoch and generic phase or null, never percent or file data. Pending verification.
++
+ Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
+ empty/disabled by default, with typed TS normalization and native serde reload.
+ They map to KeePass HotKeyGlobalAutoTypePassword and HotKeySelectedAutoType.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 7ed3cb0818316857e421712191e4cae84ef3cd69..1340f1e91369673dd90c4fd918dae20f240e731c 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,14 @@
+ # Project Structure and Runtime Surfaces
+ 
++DatabaseSaveDirectoryCard owns directory draft/apply and desktop folder picking;
++database-save-path.ts supplies local absolute hints to VaultWelcome creation
++and page handleSaveAs. Generic pickSaveFile remains independent.
++DatabaseSettingsPanel exposes ShowImportStatusDialog; io.ts owns ImportActivity
++and importTextFile across selection/read/parse/group resolution/bulk insertion.
++Native status begins after selection/Bitwarden source approval. The page admits
++ImportStatusOwner by id/view/operation/native epoch and renders ImportStatusDialog
++with ModalShell. All these changes remain pending batch verification.
++
+ vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
+ PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
+ manual/saved, password-only, selected-window and matcher dispatch and consumes
+diff --git a/.agents/skills/secpivot-dev/references/security-model.md b/.agents/skills/secpivot-dev/references/security-model.md
+index 79e86761d531374d8c45c531fc3a0ad1a7a9c9ca..3cbc4d0f5eda2eb3445f3bd829337ba7eb38364b 100644
+--- a/.agents/skills/secpivot-dev/references/security-model.md
++++ b/.agents/skills/secpivot-dev/references/security-model.md
+@@ -1,5 +1,13 @@
+ # Security Model
+ 
++Import status contains an opaque identity and generic phase only, never source
++text, fields, passwords, paths or raw exceptions. io.ts binds each activity to
++view/latest operation/native epoch and rechecks stages/group mutations. Native
++status begins after picker/source approval; old updates/finally cannot clear a
++new activity. Page switch/epoch replacement clears the status. UI admission is
++not native atomicity/cancellation evidence. Save-folder preference is a local
++picker hint and never probes/creates a directory. Pending unified verification.
++
+ Auto-Type dispatch binds native mode and request kind to a one-use session
+ UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong
+ ids and wrong consumers cannot take a newer request. Matching selection reloads
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 6cb7df78eda8e3c9e934d1f2fd703d008674ef29..5fca2d7ffec530f843f3bb64d7d62d269ea7fc83 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,13 @@
+ # Settings Shell and Panel Patterns
+ 
++DatabaseSaveDirectoryCard composes setting-card/heading, TextField, Button and
++Feedback without new CSS. Choose Folder and Clear change a draft; Apply flushes
++typed settings with requireSuccess=true. Unmount/external replacement invalidates
++picker callbacks; mobile/browser disable folder controls. DatabaseSettingsPanel
++reuses SettingToggleCard for ShowImportStatusDialog. ImportStatusDialog uses small
++ModalShell and a live generic phase, with no unsupported cancellation. Theme/
++narrow evidence remains pending unified verification.
++
+ KeyboardSettingsPanel adds two global binding cards for password-only matching
+ and main-window selected entry, both initially unbound, plus app Ctrl+V and an
+ unbound password-only action. Record/remove/cancel use existing binding chips,
+diff --git a/TODO.md b/TODO.md
+index 0128ac36aba180cfd67cabfcf8f4a5af9e531c6a..83a2169318d4057a3154f05250980c23d895ea4a 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -6,6 +6,9 @@
+ 
+ ## 一、明确待实现
+ 
++- [ ] 数据库默认保存目录（`Defaults.FileSaveAsDirectory`）：空值默认、TS/Rust 同步规范化与显式应用/目录选择已接入；只作为桌面新建/另存为的 picker 提示，不用于明文导出、附件或 Android SAF。绝对 drive/UNC/Unix 路径保留空格，拒绝 URI/控制字符/越界形状；尚待合批配置重载、合成 picker 与实际主题/窄屏验证。
++- [ ] 导入期间状态（`UI.ShowImportStatusDialog`）：默认关闭，已接入数据库设置与原生 Bitwarden/XML/1PUX、CSV/1PIF/浏览器 XML 的活动生命周期；选择器/来源设置确认不被遮挡。只展示通用实际阶段、不传原文/路径/百分比，view/operation/native epoch 与不透明 id 拒绝旧任务更新/清理；未自动保存，失败反馈脱离原始异常。尚待合批生命周期/原生 DTO 与实际主题/窄屏验证，真实 WebView/provider 另行待验。
++
+ - [~] Auto-Type 快捷键与保存序列：仅密码全局、主窗口选中条目全局与 Ctrl+V/可配置密码应用快捷键已接入；两个新全局默认空/关闭。普通手动使用条目/分组保存序列，缺省保留不提交增强；全局选中按捕获窗口关联/保存序列，启用继承前置。模式/目标/一次性 UUIDv4/120秒匹配与10秒选中有效期归原生，旧请求不能消费新请求；密码模式仅解析密码，终值命令字面量不执行。Windows 全局/TCATO 捕获拒绝本进程和读取期间前台变化。整批前端788项（初次786项通过，两个新夹具修复后相关52项通过）、原生1218项与ACL2项、依赖40/1363/25/14/4项及官方库180组对照通过；类型/合同/构建、Clippy与最终格式检查已覆盖。中文浅色/英文深色快捷键页、桌面/320px录制解绑与自定义空候选选择框/Esc预览通过；原失败日志保留，验证为复用字节一致的分阶段整批检查；真实全局热键、WebView/焦点/按键、其他 OS/Android 与跨客户端待验。全局条目菜单见下方独立项，真实原生交互仍待验。
+ 
+ - [~] 复制后退后台（`MainWindow.DropToBackAfterClipboardCopy`，官方默认关）：默认关闭的 TS/Rust 配置、重载、Windows 能力门禁与外观窗口设置已接入。条目字段、整条目文本和验证码复制成功后消费一次非秘密票据；敏感复制先完成保存/放弃与锁定，取消/保存失败不退后台，锁定后最小化仍按原设置执行。剪贴板代次/超时/清空、原生寿命/修订及 A→B→A 守卫拒绝旧动作；关闭事务在捕获与最终清理前同锁检查来源。原生窗口遍历仍有 512 步/循环检测及最终前台/目标校验，不强制焦点或最小化。专项回归及浅色/深色/自定义/320px 设置页面检查已覆盖；真实 Windows/WebView/共享剪贴板与其他平台尚未验证
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index 7d23cdb35a34e37b580e254c72c413615dfc6481..a79c7eb99dab139a456486277d283655cb52e2d2 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -144,7 +144,7 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
+ | StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                           |
+ | ForceSystemFontUnix                                                | true    | ➖                                                                  |
+ | BannerStyle                                                        | Dark    | ➖                                                                  |
+-| ShowImportStatusDialog                                             | false   | ❌                                                                  |
++| ShowImportStatusDialog                                             | false   | ⚠️ `general.showImportStatusDialog`：导入实际阶段状态已接入；统一验证待做，非导入后结果偏好 |
+ | ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                       |
+ | ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                          |
+ | ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                          |
+@@ -261,7 +261,7 @@ MinimumLength ❌ · MinimumQuality ❌（Policy 类）· RememberWhileOpen ✅
+ | NewEntryExpiresInDays                                                      | -1              | ✅ `security.defaultExpireDays`（默认 0，语义同 -1=继承/不设）                                                            |
+ | OptionsTabIndex                                                            | 0               | ➖                                                                                                                        |
+ | TanCharacters / TanExpiresOnUse                                            | —               | ➖ TAN 不适用                                                                                                             |
+-| FileSaveAsDirectory                                                        | ""              | ❌ 另存为默认目录                                                                                                         |
++| FileSaveAsDirectory                                                        | ""              | ⚠️ `database.fileSaveAsDirectory`：桌面数据库新建/另存为目录提示；空值系统默认，导出/附件/SAF独立；统一验证待做 |
+ | RememberKeySources                                                         | true            | ⚠️ `rememberPassword` 部分                                                                                                |
+ | KeySources (AceKeyAssoc[])                                                 | —               | ➖ 密钥源关联                                                                                                             |
+ | CustomColors                                                               | ""              | ➖                                                                                                                        |
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index c82e416a9f2688b27345bfc6e0f1499a88f5f51c..a7a539c63ad509dd1fe88be9abb3f7df1db97499 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,14 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++`Defaults.FileSaveAsDirectory` 和 `UI.ShowImportStatusDialog` 生产实现待统一验证。
++官方本地 VS2022 源码 `UIUtil.CreateSaveFileDialog` 只对 Database context 应用目录；
++本端只接桌面数据库新建/Save As，不修改明文导出、附件或 Android SAF。
++官方 `ImportUtil` 在导入期间选择 OnDemandStatusDialog，默认 false；本端同样
++控制期间状态，不控制结果 toast。原生整段读取/解析/发布只显示 processing；
++文本入口显示 reading/parsing/groups/applying，不虚构内部进度。
++状态仅含不透明身份和通用阶段，来源设置确认结束后才显示；关闭/切库/epoch
++变化清理，旧 finally 不能清新窗口。合成行为、配置与实际主题/窄屏待合批验证。
++
+ HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+ 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index 9b86be38991ed3c050a138fc79ed477f8b9a524a..86c7977e4f92253aa4f5bdcb720e3448f564fecc 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -405,6 +405,9 @@ pub struct GeneralSettings {
+     #[serde(default = "default_true")]
+     pub remember_last_database: bool,
+     pub auto_reload_changed_files: bool,
++    /// KeePass UI.ShowImportStatusDialog; status during import, not a result preference.
++    #[serde(deserialize_with = "deserialize_import_status_preference")]
++    pub show_import_status_dialog: bool,
+     pub recent_files: Vec<String>,
+     /// Display names for recent entries whose path has no readable file name
+     /// (Android `content://` document URIs). Keyed by the recent-file path.
+@@ -524,6 +527,7 @@ impl Default for GeneralSettings {
+             drop_to_back_after_clipboard_copy: false,
+             remember_last_database: true,
+             auto_reload_changed_files: false,
++            show_import_status_dialog: false,
+             recent_files: Vec::new(),
+             recent_file_names: std::collections::HashMap::new(),
+             window_width: 1100,
+@@ -731,6 +735,9 @@ pub struct DatabaseDefaults {
+     /// File extension used as the default in "另存为" and as the fallback
+     /// extension when a backup target has none. Stored without the leading dot.
+     pub file_extension: String,
++    /// KeePass Defaults.FileSaveAsDirectory; database picker hint only.
++    #[serde(deserialize_with = "deserialize_database_save_directory")]
++    pub file_save_as_directory: String,
+ }
+ 
+ impl Default for DatabaseDefaults {
+@@ -744,6 +751,7 @@ impl Default for DatabaseDefaults {
+             generator: PasswordGeneratorSettings::default(),
+             generator_profiles: Vec::new(),
+             file_extension: "kdbx".into(),
++            file_save_as_directory: String::new(),
+         }
+     }
+ }
+@@ -1669,6 +1677,8 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
+     config.database.generator_profiles =
+         normalize_generator_profiles(config.database.generator_profiles);
+     config.database.file_extension = normalize_file_extension(&config.database.file_extension);
++    config.database.file_save_as_directory =
++        normalize_database_save_directory(&config.database.file_save_as_directory);
+ 
+     // Mirror the frontend clamp (0..=30 days) so a hand-edited config.json
+     // cannot apply an absurd SRP session lifetime until the next save.
+@@ -1858,6 +1868,48 @@ fn normalize_remote_profile_path(path: &str) -> Option<String> {
+ 
+ /// Sanitize a user-supplied file extension: drop the leading dot, keep only
+ /// alphanumeric characters, fall back to `kdbx` when nothing remains.
++fn deserialize_import_status_preference<'de, D>(deserializer: D) -> Result<bool, D::Error>
++where
++    D: serde::Deserializer<'de>,
++{
++    let value = serde_json::Value::deserialize(deserializer)?;
++    Ok(value.as_bool().unwrap_or(false))
++}
++
++fn deserialize_database_save_directory<'de, D>(deserializer: D) -> Result<String, D::Error>
++where
++    D: serde::Deserializer<'de>,
++{
++    let value = serde_json::Value::deserialize(deserializer)?;
++    Ok(normalize_database_save_directory(value.as_str().unwrap_or("")))
++}
++
++/// Portable absolute local paths; keep legitimate spaces and never probe the filesystem.
++pub(crate) fn normalize_database_save_directory(value: &str) -> String {
++    if value.encode_utf16().count() > 4096
++        || value.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
++    {
++        return String::new();
++    }
++    let bytes = value.as_bytes();
++    let invalid_windows = |part: &str| part.chars().any(|c| "<>:\"|?*".contains(c));
++    let valid = if bytes.len() >= 3
++        && bytes[0].is_ascii_alphabetic()
++        && bytes[1] == b':'
++        && matches!(bytes[2], b'\\' | b'/')
++    {
++        !invalid_windows(&value[2..])
++    } else if let Some(path) = value.strip_prefix("\\\\").or_else(|| value.strip_prefix("//")) {
++        let mut parts = path.splitn(3, ['\\', '/']);
++        parts.next().is_some_and(|part| !part.is_empty())
++            && parts.next().is_some_and(|part| !part.is_empty())
++            && !invalid_windows(value)
++    } else {
++        value.starts_with('/')
++    };
++    if valid { value.to_owned() } else { String::new() }
++}
++
+ pub(crate) fn normalize_file_extension(ext: &str) -> String {
+     let cleaned: String = ext
+         .trim()
+diff --git a/src/lib/components/ImportStatusDialog.svelte b/src/lib/components/ImportStatusDialog.svelte
+new file mode 100644
+index 0000000000000000000000000000000000000000..999ce25640322e777d824ba6bbfbae7c1ee65ec3
+--- /dev/null
++++ b/src/lib/components/ImportStatusDialog.svelte
+@@ -0,0 +1,18 @@
++<script lang="ts">
++  import { appSettings } from "$lib/services/settings";
++  import type { ImportStatusPhase } from "$lib/services/io";
++  import ModalShell from "$lib/components/ModalShell.svelte";
++  import AppIcon from "$lib/components/AppIcon.svelte";
++  import { t } from "$lib/i18n";
++
++  let { phase }: { phase: ImportStatusPhase } = $props();
++  const lang = $derived($appSettings.general.language);
++</script>
++
++<ModalShell size="small" title={t(lang, "io.importStatusTitle")}
++  description={t(lang, "io.importStatusDescription")}>
++  {#snippet icon()}<AppIcon name="file" size={19} />{/snippet}
++  <p class="settings-note" role="status" aria-live="polite" aria-busy="true">
++    {t(lang, `io.importPhase.${phase}`)}
++  </p>
++</ModalShell>
+diff --git a/src/lib/components/VaultWelcome.svelte b/src/lib/components/VaultWelcome.svelte
+index 113f1ea183eb689587a877e09eb00e64edfa7731..557a177a373d2e4dad25890a27dc830647c8ae53 100644
+--- a/src/lib/components/VaultWelcome.svelte
++++ b/src/lib/components/VaultWelcome.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
+   import { onDestroy } from "svelte";
+   import { get } from "svelte/store";
+   import { open, save } from "@tauri-apps/plugin-dialog";
+@@ -436,7 +437,7 @@
+       return;
+     }
+     const selected = await save({
+-      defaultPath: "new-vault.kdbx",
++      defaultPath: databaseSaveDefaultPath(get(appSettings).database.fileSaveAsDirectory, "new-vault.kdbx"),
+       filters: [
+         { name: t(lang, "welcome.filterKdbx"), extensions: ["kdbx"] },
+         { name: t(lang, "welcome.filterAll"), extensions: ["*"] },
+@@ -475,7 +476,7 @@
+             pendingPersistable = picked.persisted !== false;
+           } else {
+             const selected = await save({
+-              defaultPath: "new-vault.kdbx",
++              defaultPath: databaseSaveDefaultPath(get(appSettings).database.fileSaveAsDirectory, "new-vault.kdbx"),
+               filters: [
+                 { name: t(lang, "welcome.filterKdbx"), extensions: ["kdbx"] },
+                 { name: t(lang, "welcome.filterAll"), extensions: ["*"] },
+diff --git a/src/lib/components/settings/DatabaseSaveDirectoryCard.svelte b/src/lib/components/settings/DatabaseSaveDirectoryCard.svelte
+new file mode 100644
+index 0000000000000000000000000000000000000000..078c7ba5b5c498111c322a1701f20ccb09d45f80
+--- /dev/null
++++ b/src/lib/components/settings/DatabaseSaveDirectoryCard.svelte
+@@ -0,0 +1,101 @@
++<script lang="ts">
++  import { onDestroy, untrack } from "svelte";
++  import { open } from "@tauri-apps/plugin-dialog";
++  import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
++  import { normalizeDatabaseSaveDirectory } from "$lib/utils/database-save-path";
++  import AppIcon from "$lib/components/AppIcon.svelte";
++  import TextField from "$lib/components/templates/form/TextField.svelte";
++  import Button from "$lib/components/templates/action/Button.svelte";
++  import Feedback from "$lib/components/templates/form/Feedback.svelte";
++  import { t } from "$lib/i18n";
++
++  const current = $derived($appSettings.database.fileSaveAsDirectory);
++  const lang = $derived($appSettings.general.language);
++  const supported = isTauriRuntime() && !isMobile();
++  let saved = $state(untrack(() => current));
++  let draft = $state(saved);
++  let busy = $state(false);
++  let error = $state("");
++  let generation = 0;
++  $effect(() => {
++    if (current !== saved) {
++      saved = current;
++      draft = current;
++      error = "";
++      busy = false;
++      generation++;
++    }
++  });
++  onDestroy(() => { generation++; });
++
++  async function choose(): Promise<void> {
++    if (!supported || busy) return;
++    const run = ++generation;
++    busy = true;
++    error = "";
++    try {
++      const selected = await open({
++        directory: true,
++        multiple: false,
++        defaultPath: normalizeDatabaseSaveDirectory(draft) || undefined,
++      });
++      if (run !== generation || typeof selected !== "string") return;
++      draft = selected;
++    } catch {
++      if (run === generation) error = t(lang, "database.saveDirectoryFailed");
++    } finally {
++      if (run === generation) busy = false;
++    }
++  }
++
++  async function apply(): Promise<void> {
++    if (!supported || busy) return;
++    const value = normalizeDatabaseSaveDirectory(draft);
++    if (draft !== "" && value === "") {
++      error = t(lang, "database.saveDirectoryInvalid");
++      return;
++    }
++    const run = ++generation;
++    busy = true;
++    error = "";
++    saved = value;
++    appSettings.updateDatabase("fileSaveAsDirectory", value);
++    try {
++      await appSettings.flush(true);
++    } catch {
++      if (run === generation) error = t(lang, "database.saveDirectoryFailed");
++    } finally {
++      if (run === generation) busy = false;
++    }
++  }
++</script>
++
++<section class="setting-card">
++  <div class="setting-heading">
++    <span class="setting-icon"><AppIcon name="folder" size={17} /></span>
++    <div>
++      <strong>{t(lang, "database.saveDirectory")}</strong>
++      <p>{t(lang, "database.saveDirectoryDesc")}</p>
++    </div>
++  </div>
++  <TextField
++    id="database-save-directory"
++    ariaLabel={t(lang, "database.saveDirectory")}
++    size="control"
++    mono
++    maxlength={4096}
++    bind:value={draft}
++    disabled={!supported || busy}
++    placeholder={t(lang, "database.saveDirectoryDefault")}
++    oninput={() => (error = "")}
++  />
++  <div class="settings-row">
++    <Button variant="action" disabled={!supported || busy} onclick={() => void choose()}
++      >{t(lang, "database.saveDirectoryBrowse")}</Button>
++    <Button variant="action" disabled={!supported || busy || draft === ""}
++      onclick={() => { draft = ""; error = ""; }}>{t(lang, "common.clear")}</Button>
++    <Button variant="action" {busy} disabled={!supported || busy || (!error && draft === current)}
++      onclick={() => void apply()}>{t(lang, "common.apply")}</Button>
++  </div>
++  {#if error}<Feedback inline message={error} />{/if}
++</section>
+diff --git a/src/lib/components/settings/DatabaseSettingsPanel.svelte b/src/lib/components/settings/DatabaseSettingsPanel.svelte
+index 8a0485bc1187c8eac867a065337f6eec0c50b4f5..6e1409615ed32eadff45577ed8db6d8a7305347c 100644
+--- a/src/lib/components/settings/DatabaseSettingsPanel.svelte
++++ b/src/lib/components/settings/DatabaseSettingsPanel.svelte
+@@ -6,6 +6,7 @@
+   import Select from "$lib/components/Select.svelte";
+   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
+   import LocalBackupSettingsCard from "$lib/components/settings/LocalBackupSettingsCard.svelte";
++  import DatabaseSaveDirectoryCard from "$lib/components/settings/DatabaseSaveDirectoryCard.svelte";
+   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
+   import EntryDuplicationOptions from "$lib/components/EntryDuplicationOptions.svelte";
+ 
+@@ -112,6 +113,14 @@
+ {/if}
+ 
+ <div class="settings-scroll">
++  <DatabaseSaveDirectoryCard />
++  <SettingToggleCard
++    icon="file"
++    label={t(lang, "database.showImportStatus")}
++    description={t(lang, "database.showImportStatusDesc")}
++    checked={s.general.showImportStatusDialog}
++    onchange={(checked) => appSettings.updateGeneral({ showImportStatusDialog: checked })}
++  />
+   <LocalBackupSettingsCard />
+   <section class="setting-card">
+     <div class="setting-heading">
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index a1f48376adc1a0df41e5e45063ff7e76bf4b6f0d..d4d25e471f44bb6dd7fded937135313f4319a654 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -5,6 +5,23 @@ import type { I18nKey } from "./zh-CN";
+  *  without the other fails `npm run check`. */
+ 
+ export const en: Record<I18nKey, string> = {
++  "database.saveDirectory": "Default database save folder",
++  "database.saveDirectoryDesc": "Used for desktop database creation and Save As. Clear and apply to restore the system default; mobile uses its document picker.",
++  "database.saveDirectoryDefault": "System default folder",
++  "database.saveDirectoryBrowse": "Choose folder",
++  "database.saveDirectoryInvalid": "Enter an absolute local folder, or clear it to use the system default.",
++  "database.saveDirectoryFailed": "Could not apply or choose the folder. Please try again.",
++  "database.showImportStatus": "Show import status",
++  "database.showImportStatusDesc": "Show a status window while reading, parsing and importing. Off by default.",
++  "io.importStatusTitle": "Importing",
++  "io.importStatusDescription": "Please wait for the import to finish.",
++  "io.importPhase.reading": "Reading the file…",
++  "io.importPhase.parsing": "Parsing import data…",
++  "io.importPhase.groups": "Preparing groups…",
++  "io.importPhase.applying": "Adding entries…",
++  "io.importPhase.processing": "Reading and importing the file…",
++  "io.importFailedGeneric": "Import failed. Check the file format and database state, then try again.",
++  "io.readFailedGeneric": "Could not read the import file. Please try again.",
+   "pick.empty":
+     "No entries match the target window. Close this dialog and adjust the window associations or matching options.",
+   "autoType.title": "Auto-Type",
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index 59dcf44b2991342e9e645166e9f5a63b3873f073..d8fb1cf9f68179107e7d1ad90b9d86dc4108afcb 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -3,6 +3,23 @@
+  *  (`en.ts`) must define the exact same key set (type-checked). */
+ 
+ export const zhCN = {
++  "database.saveDirectory": "数据库默认保存目录",
++  "database.saveDirectoryDesc": "用于桌面数据库新建和另存为。清空并应用可恢复系统默认；移动端使用文档选择器。",
++  "database.saveDirectoryDefault": "系统默认目录",
++  "database.saveDirectoryBrowse": "选择目录",
++  "database.saveDirectoryInvalid": "请输入绝对本地目录，或清空以使用系统默认。",
++  "database.saveDirectoryFailed": "无法应用或选择目录，请重试。",
++  "database.showImportStatus": "显示导入状态",
++  "database.showImportStatusDesc": "在读取、解析和导入期间显示状态窗口；默认关闭。",
++  "io.importStatusTitle": "正在导入",
++  "io.importStatusDescription": "请等待导入完成。",
++  "io.importPhase.reading": "正在读取文件…",
++  "io.importPhase.parsing": "正在解析导入内容…",
++  "io.importPhase.groups": "正在准备分组…",
++  "io.importPhase.applying": "正在添加条目…",
++  "io.importPhase.processing": "正在读取并导入文件…",
++  "io.importFailedGeneric": "导入失败，请检查文件格式与数据库状态后重试。",
++  "io.readFailedGeneric": "无法读取导入文件，请重试。",
+   "pick.empty": "没有匹配目标窗口的条目。请关闭此窗口，调整窗口关联或匹配选项后重试。",
+   "autoType.title": "自动填充",
+   "autoType.desc":
+diff --git a/src/lib/services/io.ts b/src/lib/services/io.ts
+index 2086e2c8b38c508d3ae79a63611133769ea16f62..4f5dd742539b3c71acccd8565e939805b596763a 100644
+--- a/src/lib/services/io.ts
++++ b/src/lib/services/io.ts
+@@ -39,6 +39,7 @@ import { createDocument, openDocument } from "$lib/services/saf";
+ import { t } from "$lib/i18n";
+ import type { TipKind } from "$lib/services/tips";
+ import { vault } from "$lib/services/vault";
++import { tick } from "svelte";
+ 
+ /** Current UI locale for toasts (read lazily: the language can change at
+  *  runtime via settings). */
+@@ -59,8 +60,56 @@ export type IoHost = {
+   /** Current vault snapshot (or `null` when closed). */
+   currentState: () => VaultState | null;
+   requestBitwardenSettings?: (view: SessionViewToken) => Promise<BitwardenUriSettings | null>;
++  /** Generic status only. The page admits/clears it by the opaque owner's identity. */
++  setImportStatus?: (owner: ImportStatusOwner, phase: ImportStatusPhase | null) => void;
+ };
+ 
++export type ImportStatusPhase = "reading" | "parsing" | "groups" | "applying" | "processing";
++export type ImportStatusOwner = {
++  id: symbol;
++  view: SessionViewToken;
++  operation: number;
++  epoch: unknown;
++};
++
++type ImportActivity = {
++  current: () => boolean;
++  show: (phase: ImportStatusPhase) => Promise<boolean>;
++  finish: () => void;
++};
++
++function beginImport(host: IoHost, view: SessionViewToken): ImportActivity {
++  const owner: ImportStatusOwner = {
++    id: Symbol("import"),
++    view,
++    operation: host.operations.begin(),
++    epoch: vault.getSessionEpoch(view.sessionId),
++  };
++  const enabled = get(appSettings).general.showImportStatusDialog;
++  const current = () => host.sessionView.isCurrent(view) &&
++    host.operations.isCurrent(owner.operation) &&
++    vault.getSessionEpoch(view.sessionId) === owner.epoch;
++  host.setBusy(true);
++  return {
++    current,
++    show: async (phase) => {
++      if (!current()) return false;
++      if (enabled && host.setImportStatus) {
++        host.setImportStatus(owner, phase);
++        await tick();
++        // Yield before synchronous parsing; never claim native fine-grained progress.
++        await new Promise<void>((resolve) => setTimeout(resolve, 0));
++      }
++      return current();
++    },
++    finish: () => {
++      host.setImportStatus?.(owner, null);
++      if (host.sessionView.isCurrent(view) && host.operations.isCurrent(owner.operation))
++        host.setBusy(false);
++    },
++  };
++}
++
+ /** Normalized import row shared by the CSV, KeePass-XML, Bitwarden and
+  *  1Password importers. */
+ export type ImportEntry = {
+@@ -201,20 +250,25 @@ export async function pickSaveFile(
+   return await save(options);
+ }
+ 
+-function readPickedFile(accept: string): Promise<string | null> {
++function readPickedFile(accept: string, onReading?: () => Promise<boolean>): Promise<string | null> {
+   return new Promise((resolve) => {
+     const input = document.createElement("input");
+     input.type = "file";
+     input.accept = accept;
+-    input.onchange = () => {
++    input.oncancel = () => resolve(null);
++    input.onchange = async () => {
+       const file = input.files?.[0];
+       if (!file) {
+         resolve(null);
+         return;
+       }
++      try {
++        if (onReading && !(await onReading())) { resolve(null); return; }
++      } catch { resolve(null); return; }
+       const reader = new FileReader();
+       reader.onload = () => resolve(String(reader.result ?? ""));
+       reader.onerror = () => resolve(null);
++      reader.onabort = () => resolve(null);
+       reader.readAsText(file);
+     };
+     input.click();
+@@ -227,6 +281,8 @@ export async function pickImportFile(
+   host: IoHost,
+   view: SessionViewToken,
+   filters: { name: string; extensions: string[] }[],
++  onReading?: () => Promise<boolean>,
++  isCurrent?: () => boolean,
+ ): Promise<string | null> {
+   try {
+     const result = await awaitCurrentView(host.sessionView, view, async () => {
+@@ -255,6 +311,7 @@ export async function pickImportFile(
+           ];
+           const picked = await openDocument(mimeTypes);
+           if (!picked?.uri || !host.sessionView.isCurrent(view)) return null;
++          if (onReading && !(await onReading())) return null;
+           return await invoke<string>("read_text_file", {
+             path: picked.uri,
+             fileName: picked.name ?? null,
+@@ -262,6 +319,7 @@ export async function pickImportFile(
+         }
+         const selected = await open({ multiple: false, filters });
+         if (!host.sessionView.isCurrent(view)) return null;
++        if (!selected || (onReading && !(await onReading()))) return null;
+         return selected ? await invoke<string>("read_text_file", { path: String(selected) }) : null;
+       }
+       // Mirror the native dialog's filters in the hidden input's accept list.
+@@ -270,12 +328,12 @@ export async function pickImportFile(
+         .map((ext) => (ext === "*" ? "" : `.${ext.replace(/^\./, "")}`))
+         .filter(Boolean)
+         .join(",");
+-      return await readPickedFile(accept);
++      return await readPickedFile(accept, onReading);
+     });
+-    return result.current ? result.value : null;
+-  } catch (e) {
+-    if (host.sessionView.isCurrent(view))
+-      host.notify(t(lang(), "io.readFailed", { e: String(e) }), "error");
++    return result.current && (isCurrent?.() ?? true) ? result.value : null;
++  } catch {
++    if (host.sessionView.isCurrent(view) && (isCurrent?.() ?? true))
++      host.notify(t(lang(), "io.readFailedGeneric"), "error");
+     return null;
+   }
+ }
+@@ -287,22 +345,19 @@ export async function importBitwarden(
+   baseGroupUuid: string | null,
+ ): Promise<void> {
+   if (!host.sessionView.isCurrent(view)) return;
+-  const epoch = vault.getSessionEpoch(view.sessionId);
+-  const operation = host.operations.begin();
+-  host.setBusy(true);
++  if (!isTauriRuntime()) {
++    host.notify(t(lang(), "browser.unsupported", { feature: t(lang(), "browser.featBitwardenImport") }), "error");
++    return;
++  }
++  const activity = beginImport(host, view);
+   try {
+-    if (!isTauriRuntime())
+-      throw new Error(
+-        t(lang(), "browser.unsupported", { feature: t(lang(), "browser.featBitwardenImport") }),
+-      );
+     const picked = isAndroid()
+       ? await openDocument(["application/json", "text/plain", "application/octet-stream"])
+       : await open({
+           multiple: false,
+           filters: [{ name: t(lang(), "page.filterJson"), extensions: ["json"] }],
+         });
+-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation) || !picked)
+-      return;
++    if (!activity.current() || !picked) return;
+     const selection =
+       typeof picked === "string"
+         ? { uri: picked, name: null }
+@@ -310,26 +365,16 @@ export async function importBitwarden(
+           ? null
+           : picked;
+     if (!selection?.uri) return;
+-    if (vault.getSessionEpoch(view.sessionId) !== epoch) return;
++    if (!activity.current()) return;
+     if (!host.requestBitwardenSettings) throw new Error(t(lang(), "io.bitwardenSettingsInvalid"));
+     const chosen = await host.requestBitwardenSettings(view);
+-    if (
+-      !chosen ||
+-      !host.sessionView.isCurrent(view) ||
+-      !host.operations.isCurrent(operation) ||
+-      vault.getSessionEpoch(view.sessionId) !== epoch
+-    )
+-      return;
++    if (!chosen || !activity.current()) return;
+     const uriSettings = copyBitwardenUriSettings(chosen);
++    if (!(await activity.show("processing"))) return;
+     const counts = await vault.callInSession(view.sessionId, () =>
+       vault.importBitwarden(selection.uri, selection.name ?? null, baseGroupUuid, uriSettings),
+     );
+-    if (
+-      !host.sessionView.isCurrent(view) ||
+-      !host.operations.isCurrent(operation) ||
+-      vault.getSessionEpoch(view.sessionId) !== epoch
+-    )
+-      return;
++    if (!activity.current()) return;
+     host.notify(
+       counts.unresolvedMemberships
+         ? t(lang(), "io.bitwardenImported", {
+@@ -338,19 +383,10 @@ export async function importBitwarden(
+           })
+         : t(lang(), "io.imported", { n: counts.items }),
+     );
+-  } catch (e) {
+-    if (
+-      host.sessionView.isCurrent(view) &&
+-      host.operations.isCurrent(operation) &&
+-      vault.getSessionEpoch(view.sessionId) === epoch
+-    )
+-      host.notify(
+-        t(lang(), "io.importFailed", { e: e instanceof Error ? e.message : String(e) }),
+-        "error",
+-      );
++  } catch {
++    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
+   } finally {
+-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
+-      host.setBusy(false);
++    activity.finish();
+   }
+ }
+ 
+@@ -361,19 +397,19 @@ export async function importKeePassXml(
+   baseGroupUuid: string | null,
+ ): Promise<void> {
+   if (!host.sessionView.isCurrent(view)) return;
+-  const operation = host.operations.begin();
+-  host.setBusy(true);
++  if (!isTauriRuntime()) {
++    host.notify(t(lang(), "browser.unsupported", { feature: t(lang(), "page.filterXml") }), "error");
++    return;
++  }
++  const activity = beginImport(host, view);
+   try {
+-    if (!isTauriRuntime())
+-      throw new Error(t(lang(), "browser.unsupported", { feature: t(lang(), "page.filterXml") }));
+     const picked = isAndroid()
+       ? await openDocument(["application/xml", "text/xml", "application/octet-stream"])
+       : await open({
+           multiple: false,
+           filters: [{ name: t(lang(), "page.filterXml"), extensions: ["xml"] }],
+         });
+-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation) || !picked)
+-      return;
++    if (!activity.current() || !picked) return;
+     const selection =
+       typeof picked === "string"
+         ? { uri: picked, name: null }
+@@ -381,20 +417,16 @@ export async function importKeePassXml(
+           ? null
+           : picked;
+     if (!selection?.uri) return;
++    if (!(await activity.show("processing"))) return;
+     const counts = await vault.callInSession(view.sessionId, () =>
+       vault.importKeePassXml(selection.uri, selection.name ?? null, baseGroupUuid),
+     );
+-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation)) return;
++    if (!activity.current()) return;
+     host.notify(t(lang(), "io.imported", { n: counts.items }));
+-  } catch (e) {
+-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
+-      host.notify(
+-        t(lang(), "io.importFailed", { e: e instanceof Error ? e.message : String(e) }),
+-        "error",
+-      );
++  } catch {
++    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
+   } finally {
+-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
+-      host.setBusy(false);
++    activity.finish();
+   }
+ }
+ 
+@@ -405,21 +437,19 @@ export async function importOnePux(
+   baseGroupUuid: string | null,
+ ): Promise<void> {
+   if (!host.sessionView.isCurrent(view)) return;
+-  const operation = host.operations.begin();
+-  host.setBusy(true);
++  if (!isTauriRuntime()) {
++    host.notify(t(lang(), "browser.unsupported", { feature: t(lang(), "browser.feat1pImport") }), "error");
++    return;
++  }
++  const activity = beginImport(host, view);
+   try {
+-    if (!isTauriRuntime())
+-      throw new Error(
+-        t(lang(), "browser.unsupported", { feature: t(lang(), "browser.feat1pImport") }),
+-      );
+     const picked = isAndroid()
+       ? await openDocument(["application/zip", "application/octet-stream"])
+       : await open({
+           multiple: false,
+           filters: [{ name: t(lang(), "page.filter1pux"), extensions: ["1pux"] }],
+         });
+-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation) || !picked)
+-      return;
++    if (!activity.current() || !picked) return;
+     const selection =
+       typeof picked === "string"
+         ? { uri: picked, name: null }
+@@ -427,24 +457,20 @@ export async function importOnePux(
+           ? null
+           : picked;
+     if (!selection?.uri) return;
++    if (!(await activity.show("processing"))) return;
+     const counts = await vault.callInSession(view.sessionId, () =>
+       vault.importOnePux(selection.uri, selection.name ?? null, baseGroupUuid),
+     );
+-    if (!host.sessionView.isCurrent(view) || !host.operations.isCurrent(operation)) return;
++    if (!activity.current()) return;
+     host.notify(
+       counts.unreferencedFiles
+         ? t(lang(), "io.onepuxImported", { n: counts.items, files: counts.unreferencedFiles })
+         : t(lang(), "io.imported", { n: counts.items }),
+     );
+-  } catch (e) {
+-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
+-      host.notify(
+-        t(lang(), "io.importFailed", { e: e instanceof Error ? e.message : String(e) }),
+-        "error",
+-      );
++  } catch {
++    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
+   } finally {
+-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
+-      host.setBusy(false);
++    activity.finish();
+   }
+ }
+ 
+@@ -459,12 +485,60 @@ export async function importEntries(
+   baseGroupUuid: string | null,
+ ): Promise<void> {
+   if (!host.sessionView.isCurrent(view)) return;
+-  const startState = host.currentState();
+-  if (!startState) return;
+-  const { sessionId } = view;
+-  const operation = host.operations.begin();
+-  host.setBusy(true);
++  const activity = beginImport(host, view);
+   try {
++    if (await applyImportEntries(host, entries, view, baseGroupUuid, activity))
++      host.notify(t(lang(), "io.imported", { n: entries.length }));
++  } catch {
++    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
++  } finally {
++    activity.finish();
++  }
++}
++
++/** One activity spans the picker, read, parser and bulk import; the picker itself
++ * is never covered by a status modal. Parser data remains in this local flow. */
++export async function importTextFile(
++  host: IoHost,
++  view: SessionViewToken,
++  baseGroupUuid: string | null,
++  options: {
++    filters: { name: string; extensions: string[] }[];
++    parse: (text: string) => ImportEntry[] | Promise<ImportEntry[]>;
++    emptyMessage: string;
++  },
++): Promise<void> {
++  if (!host.sessionView.isCurrent(view)) return;
++  const activity = beginImport(host, view);
++  try {
++    const text = await pickImportFile(host, view, options.filters, () => activity.show("reading"), activity.current);
++    if (text === null || !(await activity.show("parsing"))) return;
++    const entries = await options.parse(text);
++    if (!activity.current()) return;
++    if (entries.length === 0) {
++      host.notify(options.emptyMessage);
++      return;
++    }
++    if (await applyImportEntries(host, entries, view, baseGroupUuid, activity))
++      host.notify(t(lang(), "io.imported", { n: entries.length }));
++  } catch {
++    if (activity.current()) host.notify(t(lang(), "io.importFailedGeneric"), "error");
++  } finally {
++    activity.finish();
++  }
++}
++
++async function applyImportEntries(
++  host: IoHost,
++  entries: ImportEntry[],
++  view: SessionViewToken,
++  baseGroupUuid: string | null,
++  activity: ImportActivity,
++): Promise<boolean> {
++    if (!(await activity.show("groups"))) return false;
++    const startState = host.currentState();
++    if (!startState) return false;
++    const { sessionId } = view;
+     const groupCache = new Map<string, string>();
+     const resolver: ImportGroupResolver<VaultState> = {
+       state: startState,
+@@ -472,19 +546,23 @@ export async function importEntries(
+       groups: buildGroupPathIndex(startState.root),
+     };
+     for (const entry of entries) {
++      if (!activity.current()) return false;
+       if (!groupCache.has(entry.group)) {
+         const groupUuid = await resolveImportGroupPath({
+           path: entry.group,
+           sessionId,
+           lang: lang(),
+           resolver,
+-          createGroup: (ownerId, parentUuid, name) =>
+-            vault.callInSession(ownerId, () => vault.addGroup({ parentUuid, name })),
++          createGroup: (ownerId, parentUuid, name) => {
++            if (!activity.current()) throw new Error("Import view changed");
++            return vault.callInSession(ownerId, () => vault.addGroup({ parentUuid, name }));
++          },
+           findCreatedUuid: (state, parentUuid, name) => {
+             const parent = findGroupIn(state.root, parentUuid);
+             return parent?.children.find((group) => group.name === name)?.uuid ?? null;
+           },
+         });
++        if (!activity.current()) return false;
+         groupCache.set(entry.group, groupUuid);
+       }
+     }
+@@ -502,14 +580,7 @@ export async function importEntries(
+       customFields: entry.customFields,
+       attachments: [],
+     }));
++    if (!(await activity.show("applying"))) return false;
+     await vault.callInSession(sessionId, () => vault.addEntries(inputs));
+-    if (!host.sessionView.isCurrent(view)) return;
+-    host.notify(t(lang(), "io.imported", { n: entries.length }));
+-  } catch (e) {
+-    if (!host.sessionView.isCurrent(view)) return;
+-    host.notify(t(lang(), "io.importFailed", { e: String(e) }), "error");
+-  } finally {
+-    if (host.sessionView.isCurrent(view) && host.operations.isCurrent(operation))
+-      host.setBusy(false);
+-  }
++    return activity.current();
+ }
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index e78856ad2483794f5ca18fecdda06db4a2255479..cfc5b9961248345c9d849586fa666f348ada1dc7 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -26,6 +26,7 @@ import { DARK_THEME_COLORS, LIGHT_THEME_COLORS, type ThemeColors } from "$lib/ty
+ import { KEYBOARD_ACTIONS } from "$lib/services/keyboard";
+ import { LatestPersistQueue } from "$lib/utils/latest-persist-queue";
+ import { normalizeMasterKeyTries } from "$lib/utils/master-key-attempts";
++import { normalizeDatabaseSaveDirectory } from "$lib/utils/database-save-path";
+ import { showTip } from "$lib/services/tips";
+ import { t } from "$lib/i18n";
+ 
+@@ -229,6 +230,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+   dropToBackAfterClipboardCopy: false,
+   rememberLastDatabase: true,
+   autoReloadChangedFiles: false,
++  showImportStatusDialog: false,
+   recentFiles: [],
+   recentFileNames: {},
+   windowWidth: 1100,
+@@ -281,6 +283,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
+ };
+ 
+ export const DEFAULT_DATABASE_SETTINGS: DatabaseDefaults = {
++  fileSaveAsDirectory: "",
+   duplication: { extendTitle: true, createFieldReferences: false, copyHistory: true },
+   recycleBinCollapse: false,
+   kdf: "Argon2id",
+@@ -901,6 +904,8 @@ export function normalizeSettings(
+   const general: GeneralSettings = {
+     ...fallback.general,
+     ...(typeof g === "object" ? g : {}),
++    showImportStatusDialog:
++      typeof g.showImportStatusDialog === "boolean" ? g.showImportStatusDialog : false,
+     theme:
+       g.theme === "light" ||
+       g.theme === "liquid-dark" ||
+@@ -1183,6 +1188,9 @@ export function normalizeSettings(
+     },
+     generatorProfiles: normalizeGeneratorProfiles(d.generatorProfiles),
+     fileExtension: normalizeFileExtension(d.fileExtension ?? fallback.database.fileExtension),
++    fileSaveAsDirectory: normalizeDatabaseSaveDirectory(
++      d.fileSaveAsDirectory === undefined ? fallback.database.fileSaveAsDirectory : d.fileSaveAsDirectory,
++    ),
+     recycleBinCollapse:
+       typeof d.recycleBinCollapse === "boolean"
+         ? d.recycleBinCollapse
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index 5139c448e9b34d9a7f5118756782d614cfdf9b2a..993a69d28e195d58c86a2cd440619acfb38ca5d4 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -55,6 +55,8 @@ export interface DatabaseDefaults {
+   generatorProfiles: PasswordGeneratorSettings[];
+   /** Default file extension (no leading dot) for "另存为" and as the backup fallback. */
+   fileExtension: string;
++  /** KeePass Defaults.FileSaveAsDirectory; desktop database picker hints only. */
++  fileSaveAsDirectory: string;
+ }
+ 
+ export interface LocalBackupSettings {
+@@ -274,6 +276,8 @@ export interface GeneralSettings {
+   rememberLastDatabase: boolean;
+   /** Automatically reload external changes, merging unsaved edits in memory. */
+   autoReloadChangedFiles: boolean;
++  /** KeePass UI.ShowImportStatusDialog; indeterminate status during import. */
++  showImportStatusDialog: boolean;
+   recentFiles: string[];
+   /** Readable display names for recent-file paths without a usable file name (Android content URIs). */
+   recentFileNames: Record<string, string>;
+diff --git a/src/lib/utils/database-save-path.ts b/src/lib/utils/database-save-path.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c85685c476fa92aa3c42a502d85028eabaa511c
+--- /dev/null
++++ b/src/lib/utils/database-save-path.ts
+@@ -0,0 +1,25 @@
++/** Database picker hints only; this never creates or probes a directory. */
++export function normalizeDatabaseSaveDirectory(value: unknown): string {
++  if (typeof value !== "string" || value.length > 4096 || /[\x00-\x1f\x7f]/.test(value))
++    return "";
++  if (/^[A-Za-z]:[\\/]/.test(value))
++    return /[<>:"|?*]/.test(value.slice(2)) ? "" : value;
++  if (value.startsWith("\\\\") || value.startsWith("//")) {
++    return /^(?:\\\\|\/\/)[^\\/]+[\\/][^\\/]+(?:[\\/]|$)/.test(value) &&
++      !/[<>:"|?*]/.test(value)
++      ? value
++      : "";
++  }
++  return value.startsWith("/") ? value : "";
++}
++
++export function databaseSaveDefaultPath(directory: unknown, suggestedName: string): string {
++  const candidate = suggestedName.split(/[\\/]/).pop()?.replace(/[\x00-\x1f\x7f<>:"|?*]/g, "_");
++  const name = candidate && candidate !== "." && candidate !== ".." ? candidate : "new-vault.kdbx";
++  const location = normalizeDatabaseSaveDirectory(directory);
++  if (!location) return name;
++  const windows = /^[A-Za-z]:/.test(location) || location.startsWith("\\\\");
++  const separator = windows ? "\\" : "/";
++  const base = windows ? location.replace(/[\\/]+$/, "") : location.replace(/\/+$/, "");
++  return base + separator + name;
++}
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index f6d51cfd315c73ec823c74f8ffb55fc3e7349bd0..0a6167bcc2c6a3f56cce3b7f4e5236a96dde816f 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -10,6 +10,7 @@
+   import { isFileReloadBlocked } from "$lib/services/file-reload";
+   import { appSettings, isAndroid, isMobile, isTauriRuntime } from "$lib/services/settings";
+   import { createDocument } from "$lib/services/saf";
++  import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
+   import type { EntryColumnState, Language, EntryDuplicationSettings } from "$lib/types/settings";
+   import ColumnConfigMenu, {
+     type ColumnMenuSection,
+@@ -47,20 +48,21 @@
+   import {
+     csvToImportEntries,
+     downloadTextFile,
+-    importEntries as runImportEntries,
++    importTextFile as runImportTextFile,
+     importOnePux as runImportOnePux,
+     importKeePassXml as runImportKeePassXml,
+     importBitwarden as runImportBitwarden,
+     importRowsToEntries,
+-    pickImportFile,
+     toCsvExportRows,
+     toXmlExportRows,
+     xmlToImportEntries,
+     type IoHost,
+-    type ImportEntry,
++    type ImportStatusOwner,
++    type ImportStatusPhase,
+     pickSaveFile,
+   } from "$lib/services/io";
+   import { showTip, type TipKind } from "$lib/services/tips";
++  import ImportStatusDialog from "$lib/components/ImportStatusDialog.svelte";
+   import type {
+     EntryInput,
+     EntryPatch,
+@@ -254,6 +256,16 @@
+     },
+     notify: flash,
+     currentState: () => currentVault,
++    setImportStatus: (owner, phase) => {
++      if (phase === null) {
++        if (importStatus?.owner.id === owner.id) importStatus = null;
++        return;
++      }
++      if (!sessionView.isCurrent(owner.view) ||
++        !busyOperations.isCurrent(owner.operation) ||
++        vault.getSessionEpoch(owner.view.sessionId) !== owner.epoch) return;
++      importStatus = { owner, phase };
++    },
+     requestBitwardenSettings: (view) => {
+       finishBitwardenPrompt(null);
+       if (!sessionView.isCurrent(view)) return Promise.resolve(null);
+@@ -263,6 +275,18 @@
+     },
+   };
+ 
++  let importStatus = $state<{ owner: ImportStatusOwner; phase: ImportStatusPhase } | null>(null);
++  $effect(() => {
++    // A native reload can replace a session lifetime without switching its tab.
++    void currentVault;
++    const status = importStatus;
++    if (status && (currentVaultSessionId !== status.owner.view.sessionId ||
++      !sessionView.isCurrent(status.owner.view) ||
++      !busyOperations.isCurrent(status.owner.operation) ||
++      vault.getSessionEpoch(status.owner.view.sessionId) !== status.owner.epoch))
++      importStatus = null;
++  });
++
+   /** Component hooks for the extracted favicon download flow. */
+   const faviconHost: FaviconFlowHost = {
+     sessionView,
+@@ -417,6 +441,7 @@
+       // its `finally` write after switching. Reset shared activity flags here
+       // so the newly visible tab cannot inherit a disabled toolbar/dialog.
+       busyOperations.invalidate();
++      importStatus = null;
+       groupCreateOperations.invalidate();
+       groupIconOperations.invalidate();
+       tcatoOperations.invalidate();
+@@ -945,7 +970,7 @@
+             : null;
+         }
+         const selected = await save({
+-          defaultPath: baseName,
++          defaultPath: databaseSaveDefaultPath(get(appSettings).database.fileSaveAsDirectory, baseName),
+           filters: [
+             { name: t(settings.general.language, "welcome.filterKdbx"), extensions: [ext] },
+           ],
+@@ -1274,36 +1299,19 @@
+   }
+ 
+   async function handleImportCsv(): Promise<void> {
+-    if (!currentVault) return;
++    if (!currentVault || busy) return;
+     const view = sessionView.capture();
+     if (!view) return;
+     const baseGroupUuid = selectedGroup;
+-    const text = await pickImportFile(ioHost, view, [
+-      { name: t(settings.general.language, "page.filterCsv"), extensions: ["csv"] },
+-    ]);
+-    if (text === null || !sessionView.isCurrent(view)) return;
+-    let entries: ImportEntry[];
+-    try {
+-      entries = csvToImportEntries(text, settings.general.language);
+-    } catch (e) {
+-      if (sessionView.isCurrent(view))
+-        flash(
+-          t(settings.general.language, "io.importFailed", {
+-            e: e instanceof Error ? e.message : String(e),
+-          }),
+-          "error",
+-        );
+-      return;
+-    }
+-    if (entries.length === 0) {
+-      flash(t(settings.general.language, "page.noCsvEntries"));
+-      return;
+-    }
+-    await runImportEntries(ioHost, entries, view, baseGroupUuid);
++    await runImportTextFile(ioHost, view, baseGroupUuid, {
++      filters: [{ name: t(settings.general.language, "page.filterCsv"), extensions: ["csv"] }],
++      parse: (text) => csvToImportEntries(text, settings.general.language),
++      emptyMessage: t(settings.general.language, "page.noCsvEntries"),
++    });
+   }
+ 
+   async function handleImportXml(): Promise<void> {
+-    if (!currentVault) return;
++    if (!currentVault || busy) return;
+     const view = sessionView.capture();
+     if (!view) return;
+     const baseGroupUuid = selectedGroup;
+@@ -1312,28 +1320,11 @@
+       return;
+     }
+     // Browser demo imports remain a partial flat preview; native XML uses the complete tree.
+-    const text = await pickImportFile(ioHost, view, [
+-      { name: t(settings.general.language, "page.filterXml"), extensions: ["xml"] },
+-    ]);
+-    if (text === null || !sessionView.isCurrent(view)) return;
+-    let entries: ImportEntry[];
+-    try {
+-      entries = xmlToImportEntries(text, settings.general.language);
+-    } catch (e) {
+-      if (sessionView.isCurrent(view))
+-        flash(
+-          t(settings.general.language, "io.importFailed", {
+-            e: e instanceof Error ? e.message : String(e),
+-          }),
+-          "error",
+-        );
+-      return;
+-    }
+-    if (entries.length === 0) {
+-      flash(t(settings.general.language, "page.noXmlEntries"));
+-      return;
+-    }
+-    await runImportEntries(ioHost, entries, view, baseGroupUuid);
++    await runImportTextFile(ioHost, view, baseGroupUuid, {
++      filters: [{ name: t(settings.general.language, "page.filterXml"), extensions: ["xml"] }],
++      parse: (text) => xmlToImportEntries(text, settings.general.language),
++      emptyMessage: t(settings.general.language, "page.noXmlEntries"),
++    });
+   }
+ 
+   async function handleImportBitwarden(): Promise<void> {
+@@ -1345,38 +1336,21 @@
+   }
+ 
+   async function handleImportOnePassword(): Promise<void> {
+-    if (!currentVault) return;
++    if (!currentVault || busy) return;
+     const view = sessionView.capture();
+     if (!view) return;
+     const baseGroupUuid = selectedGroup;
+-    const text = await pickImportFile(ioHost, view, [
+-      { name: t(settings.general.language, "page.filter1pif"), extensions: ["1pif"] },
+-    ]);
+-    if (text === null) return;
+-    let rows: ImportRow[];
+-    try {
+-      if (!isTauriRuntime())
+-        throw new Error(
+-          t(settings.general.language, "browser.unsupported", {
+-            feature: t(settings.general.language, "browser.feat1pImport"),
+-          }),
+-        );
+-      const parsed = await awaitCurrentView(sessionView, view, () =>
+-        invoke<ImportRow[]>("parse_1pif", { text }),
+-      );
+-      if (!parsed.current) return;
+-      rows = parsed.value;
+-    } catch (e) {
+-      if (sessionView.isCurrent(view))
+-        flash(t(settings.general.language, "page.onePasswordFailed", { e: String(e) }), "error");
+-      return;
+-    }
+-    const entries: ImportEntry[] = importRowsToEntries(rows);
+-    if (entries.length === 0) {
+-      flash(t(settings.general.language, "page.no1pEntries"));
++    if (!isTauriRuntime()) {
++      flash(t(settings.general.language, "browser.unsupported", {
++        feature: t(settings.general.language, "browser.feat1pImport"),
++      }), "error");
+       return;
+     }
+-    await runImportEntries(ioHost, entries, view, baseGroupUuid);
++    await runImportTextFile(ioHost, view, baseGroupUuid, {
++      filters: [{ name: t(settings.general.language, "page.filter1pif"), extensions: ["1pif"] }],
++      parse: async (text) => importRowsToEntries(await invoke<ImportRow[]>("parse_1pif", { text })),
++      emptyMessage: t(settings.general.language, "page.no1pEntries"),
++    });
+   }
+ 
+   async function handleImportOnePux(): Promise<void> {
+@@ -1486,7 +1460,8 @@
+       largeOpen ||
+       timelineOpen ||
+       hibpOpen ||
+-      faviconDialog !== null,
++      faviconDialog !== null ||
++      importStatus !== null,
+     );
+   }
+ 
+@@ -2928,6 +2903,10 @@
+   />
+ {/if}
+ 
++{#if importStatus}
++  <ImportStatusDialog phase={importStatus.phase} />
++{/if}
++
+ {#if faviconDialog}
+   <FaviconProgressDialog
+     dialog={faviconDialog}

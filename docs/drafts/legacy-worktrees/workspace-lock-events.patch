@@ -1,0 +1,880 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index 7954127081ed2d323a8ab750543f772ea872ed81..ec4b79dfae85c5ae9d51e4ef23d98862a97b55ce 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,11 @@
+ # Project-wide UI Style and Theming
+ 
++Minimize-after-copy and exit-clear settings reuse SettingToggleCard, existing
++icons and the current Appearance Window/Security Clipboard containers. Native
++capability checks disable unsupported controls and mobile hides the exit card.
++No CSS, theme variable, font or palette is added. Rendered light/dark/custom
++and320px verification remains pending for this implemented batch.
++
+ Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
+ setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
+ primitives. Both global rows and app actions inherit the shared wrapping and
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index a2a8b9c8a75bf4967b239c7e86a182ae2f80f27e..c00af0e6b1347f3bf6a1b1bc6a6c144ba9669855 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,5 +1,47 @@
+ # Data Contracts
+ 
++general.minimizeAfterClipboardCopy=false and security.clipboardClearOnExit=true
++mirror KeePass MainWindow.MinimizeAfterClipboardCopy/AceSecurity.ClipboardClearOnExit.
++TS/Rust defaults and strict boolean normalization preserve older config; native
++container serde defaults supply missing values. Appearance > Window reuses
++copy_window_action_supported and its shared toggle; Security > Clipboard adds
++a desktop-only toggle gated by clipboard_exit_clear_supported. Both native
++adapters currently support Windows, without claiming other-platform execution.
++
++CopyWindowPermit captures DropToBack/Minimize from saved native preferences;
++Minimize takes priority. record_copy/take/finish retain existing clipboard
++generation, deadline, active origin lifetime/revision and close transaction
++checks. current_action checks the captured action again at final dispatch;
++flag changes cannot turn an old ticket into a different window operation.
++Renderer copyValue captures the choice and checks view/epoch/revision/settings
++before admission; sensitive locking still precedes the window action. Native
++entry-menu copies use the same precedence and preserve their source/generation
++and captured action across save prompts. Native/renderer locking and
++minimizeAfterLocking remain independent. ConfigStore's new narrow getters copy
++only two window flags or the exit flag, without cloning remote credentials.
++
++Clipboard Publication adds one (generation, WipeTask) owned record containing
++only a zeroizing SHA-256 fingerprint, format and optional native sequence.
++Native text, renderer text scheduling and binary exchange record it even with
++zero timed delay. Replacement, explicit clear/cancel and successful conditional
++or timed clear release it. Native text retains its committed sequence; renderer
++text/binary paths remain hash-based and do not prove ownership of externally
++re-copied identical bytes. No copied plaintext or exchange payload is retained.
++
++The existing native ExitGate calls clear_our_copy_on_exit only after approval
++and a final empty-workspace check under the active mutex. Enabled Windows
++cleanup verifies current generation/content (and native sequence when present)
++under the existing clipboard lock; foreign content is preserved. Config error
++uses the enabled default; clipboard I/O failure is best effort and does not
++cancel an approved exit. Cancelled/failed close never calls exit cleanup.
++The one owned fingerprint is serialized with reservations/timed clearing via
++PUBLICATION, without retaining the scheduler lock during clipboard I/O.
++No user/shared clipboard was operated during development. This batch awaits
++integration, source-based synthetic behavior/native/UI checks and real OS
++verification. Pending renderer/plugin writes during final process teardown,
++foreign identical copies, cross-window/native ordering and platform clipboard
++interoperability remain separate evidence boundaries.
++
+ Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
+ empty/disabled by default, with typed TS normalization and native serde reload.
+ They map to KeePass HotKeyGlobalAutoTypePassword and HotKeySelectedAutoType.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 7ed3cb0818316857e421712191e4cae84ef3cd69..36057d6ec55848ce0314a1f2855c379570732a96 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,15 @@
+ # Project Structure and Runtime Surfaces
+ 
++commands/clipboard.rs owns the session-only fingerprint record for approved
++exit cleanup in addition to the existing wipe scheduler/native publication.
++exit.rs invokes its cleanup only after ExitGate approval and the final empty
++workspace check. commands/window_copy.rs adds captured DropToBack/Minimize
++precedence; entry_menu.rs and services/security.ts consume the choice without
++new secret DTOs. ConfigStore owns narrow window/exit preference getters.
++Appearance > Window and Security > Clipboard reuse existing shared toggle and
++native capability patterns. The code awaits sequential integration and batch
++verification, with actual OS clipboard and final plugin-write order still pending.
++
+ vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
+ PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
+ manual/saved, password-only, selected-window and matcher dispatch and consumes
+diff --git a/.agents/skills/secpivot-dev/references/security-model.md b/.agents/skills/secpivot-dev/references/security-model.md
+index 79e86761d531374d8c45c531fc3a0ad1a7a9c9ca..5586ed51aaa49863ae6d944bc77b7242f70eca8c 100644
+--- a/.agents/skills/secpivot-dev/references/security-model.md
++++ b/.agents/skills/secpivot-dev/references/security-model.md
+@@ -1,5 +1,24 @@
+ # Security Model
+ 
++ClipboardClearOnExit defaults on and is independent of clearOnLock and the
++timed clipboard delay. Only an approved native exit with an empty workspace
++attempts Windows clear of the currently owned generation/content. Native text
++also checks its committed sequence. Cancelled/failed close never clears here;
++clipboard errors preserve exit behavior. The additional owned record contains
++a zeroizing fingerprint/format/optional sequence only, never copied plaintext
++or binary payload, and zero delay still supports this exit policy. It is kept
++only in session memory and released on replacement/clear/cancel/successful wipe.
++Renderer text and binary ownership remain content-hash based; external identical
++copies and pending renderer/plugin writes at final teardown are not claimed
++as fully isolated. Development used no actual shared clipboard or user vault.
++
++MinimizeAfterClipboardCopy defaults off, is Windows-only, and takes priority
++over DropToBackAfterClipboardCopy. Captured action, clipboard generation,
++timeout and session lifetime/revision plus frontend view/epoch checks prevent
++stale action reuse. Sensitive copy completes native save/close first; cancellation
++or failure leaves the window action unapplied. Native menu copies share these
++rules. Both features await unified synthetic/native/UI and OS verification.
++
+ Auto-Type dispatch binds native mode and request kind to a one-use session
+ UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong
+ ids and wrong consumers cannot take a newer request. Matching selection reloads
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 6cb7df78eda8e3c9e934d1f2fd703d008674ef29..29e9b34a3cf123c00808b175ecabafb285a5d081 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,14 @@
+ # Settings Shell and Panel Patterns
+ 
++Appearance > Window adds minimizeAfterClipboardCopy=false beneath the existing
++dropToBackAfterClipboardCopy card, sharing the Windows capability gate and
++SettingToggleCard. Its localized text explains save/lock ordering and minimize
++precedence. Security > Clipboard adds clipboardClearOnExit=true independently
++of clearOnLock/timed clearing, via a desktop-only SettingToggleCard and the
++read-only clipboard_exit_clear_supported command. Native getter reads saved
++preferences; old serde/TS config is compatible. Behavior, reload and actual
++light/dark/custom/narrow rendering checks remain pending.
++
+ KeyboardSettingsPanel adds two global binding cards for password-only matching
+ and main-window selected entry, both initially unbound, plus app Ctrl+V and an
+ unbound password-only action. Record/remove/cancel use existing binding chips,
+diff --git a/TODO.md b/TODO.md
+index 0128ac36aba180cfd67cabfcf8f4a5af9e531c6a..fa06c23f65b4c9ecebe17ee9d540a5928e315498 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -6,6 +6,8 @@
+ 
+ ## 一、明确待实现
+ 
++- [~] 复制后最小化/退出清理（`MainWindow.MinimizeAfterClipboardCopy` / `AceSecurity.ClipboardClearOnExit`）：默认关/默认开的 TS/Rust 配置、严格布尔、外观窗口/安全剪贴板共享开关及 Windows 能力门禁已开发。最小化优先于退后台，普通字段/密码/OTP及原生全库菜单复制共用来源/修订/代次/超时与捕获动作校验；敏感复制先保存/关闭，取消或失败不执行。退出通过保存/关闭确认且最终工作区为空后才清理仍匹配的本端内容，定时关闭也保留一个零化指纹，不留明文；更换内容保留，原生文本还验提交时 OS 序号。等待前批整合与统一行为/配置/原生/UI验证；共享剪贴板、外部相同内容复制、最终 renderer/plugin 写入顺序与其他平台仍待验
++
+ - [~] Auto-Type 快捷键与保存序列：仅密码全局、主窗口选中条目全局与 Ctrl+V/可配置密码应用快捷键已接入；两个新全局默认空/关闭。普通手动使用条目/分组保存序列，缺省保留不提交增强；全局选中按捕获窗口关联/保存序列，启用继承前置。模式/目标/一次性 UUIDv4/120秒匹配与10秒选中有效期归原生，旧请求不能消费新请求；密码模式仅解析密码，终值命令字面量不执行。Windows 全局/TCATO 捕获拒绝本进程和读取期间前台变化。整批前端788项（初次786项通过，两个新夹具修复后相关52项通过）、原生1218项与ACL2项、依赖40/1363/25/14/4项及官方库180组对照通过；类型/合同/构建、Clippy与最终格式检查已覆盖。中文浅色/英文深色快捷键页、桌面/320px录制解绑与自定义空候选选择框/Esc预览通过；原失败日志保留，验证为复用字节一致的分阶段整批检查；真实全局热键、WebView/焦点/按键、其他 OS/Android 与跨客户端待验。全局条目菜单见下方独立项，真实原生交互仍待验。
+ 
+ - [~] 复制后退后台（`MainWindow.DropToBackAfterClipboardCopy`，官方默认关）：默认关闭的 TS/Rust 配置、重载、Windows 能力门禁与外观窗口设置已接入。条目字段、整条目文本和验证码复制成功后消费一次非秘密票据；敏感复制先完成保存/放弃与锁定，取消/保存失败不退后台，锁定后最小化仍按原设置执行。剪贴板代次/超时/清空、原生寿命/修订及 A→B→A 守卫拒绝旧动作；关闭事务在捕获与最终清理前同锁检查来源。原生窗口遍历仍有 512 步/循环检测及最终前台/目标校验，不强制焦点或最小化。专项回归及浅色/深色/自定义/320px 设置页面检查已覆盖；真实 Windows/WebView/共享剪贴板与其他平台尚未验证
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index 7d23cdb35a34e37b580e254c72c413615dfc6481..3dfd00d0085f2bd1436182f97c3dd05d905a0155 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -101,7 +101,7 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
+ | MinimizeToTray                           | false   | ✅ `security.minimizeToTray`                                                                                                   |
+ | ShowFullPathInTitle                      | false   | ⚠️ `general.showFullPathInTitle`：配置/开关及原生 setTitle 已接入；平台运行待验                                                |
+ | DropToBackAfterClipboardCopy             | false   | ⚠️ 默认关闭配置、Windows 能力门禁、条目/OTP 复制与保存锁定组合已接入；专项与设置页面检查通过，真实 Windows/WebView 待验        |
+-| MinimizeAfterClipboardCopy               | false   | ❌                                                                                                                             |
++| MinimizeAfterClipboardCopy               | false   | ⚠️ `general.minimizeAfterClipboardCopy`：Windows来源票据/保存锁定组合与原生菜单复制已开发，优先于退后台；统一验证待做            |
+ | MinimizeAfterAutoType                    | false   | ❌（当前无条件最小化）                                                                                                         |
+ | MinimizeAfterLocking                     | true    | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                         |
+ | MinimizeAfterOpeningDatabase             | false   | ❌                                                                                                                             |
+@@ -190,7 +190,7 @@ Family · Size · GraphicsUnit · Style · OverrideUIDefault —— SecPivot 仅
+ | MasterKeyOnSecureDesktop               | false | ➖ 安全桌面不适用                                                                                                 |
+ | MasterKeyExpiryRec / Force             | ""    | ⚠️ 规则草稿校验/设置/打开提醒与强制更换已接入；真实 WebView/provider/官方客户端待验                               |
+ | KeyTransformWeakWarning                | true  | ⚠️ `security.keyTransformWeakWarning`：改 KDF/主密钥及打开库升级提醒已接入；真实 WebView/provider 待验            |
+-| ClipboardClearOnExit                   | true  | ✅ `clearOnLock` 近似（退出/锁定）                                                                                |
++| ClipboardClearOnExit                   | true  | ⚠️ 独立 `security.clipboardClearOnExit` 默认开；批准退出后Windows按本端当前指纹清理，零定时亦可；统一验证待做                    |
+ | ClipboardClearAfterSeconds             | 12    | ✅ `clipboardClearSeconds`（默认 20）⚠️ 默认值不同                                                                |
+ | ClipboardNoPersist                     | true  | ➖ 剪贴板持久化，平台细节                                                                                         |
+ | UseClipboardViewerIgnoreFormat         | true  | ➖                                                                                                                |
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index c82e416a9f2688b27345bfc6e0f1499a88f5f51c..982209060fd8065f1a5a0db93695379c603e1570 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,17 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++复制/退出两项已开发，待统一整合验证：`MainWindow.MinimizeAfterClipboardCopy`
++映射为 `general.minimizeAfterClipboardCopy` 默认 false，Windows 下优先于
++退后台。普通字段/密码/验证码与原生全库菜单复制沿用来源寿命/修订、剪贴板
++代次、超时、前端视图/epoch 与捕获动作校验；先完成保存和锁定，取消/失败
++不执行窗口动作。`AceSecurity.ClipboardClearOnExit` 映射为独立
++`security.clipboardClearOnExit` 默认 true，区别于 clearOnLock；原生 ExitGate
++批准且最终全工作区为空后才清理匹配的本端文本/条目，定时关闭也留一个
++零化指纹。原生文本还验证提交时 OS 序号；renderer文本/条目交换仍按内容
++哈希，外部相同内容再次复制与最终 plugin/renderer 写入顺序不据此关闭。
++新控件复用共享设置卡和 Windows 能力门禁，不访问用户共享剪贴板验收。
++类型/行为/配置重载/合成原生及主题窄屏检查尚待；实际 OS 与其他平台待验。
++
+ HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+ 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+diff --git a/src-tauri/src/commands/clipboard.rs b/src-tauri/src/commands/clipboard.rs
+index f9d88f1d3a5d6951071647d33935a34d40cceaae..aa322e9254345c414e064da5a11e2607b847e035 100644
+--- a/src-tauri/src/commands/clipboard.rs
++++ b/src-tauri/src/commands/clipboard.rs
+@@ -51,6 +51,7 @@ pub(crate) fn clipboard_clear() -> Result<bool, String> {
+         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+     wipe_scheduler().cancel()?;
+     publication.native = None;
++    publication.owned = None;
+     #[cfg(desktop)]
+     super::window_copy::actions().clear();
+     if !cfg!(target_os = "windows") {
+@@ -63,7 +64,7 @@ pub(crate) fn clipboard_clear() -> Result<bool, String> {
+ /// platforms to use the renderer's clipboard API rather than claiming a clear.
+ #[tauri::command]
+ pub(crate) fn clipboard_clear_if_matches(fingerprint: [u8; 32]) -> Result<Option<bool>, String> {
+-    let publication = PUBLICATION
++    let mut publication = PUBLICATION
+         .lock()
+         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+     // A renderer timer predating a native menu copy cannot wipe it, even when
+@@ -82,17 +83,20 @@ pub(crate) fn clipboard_clear_if_matches(fingerprint: [u8; 32]) -> Result<Option
+     });
+     if matches!(result, Ok(true)) {
+         wipe_scheduler().cancel()?;
++        publication.owned = None;
+     }
+     #[cfg(desktop)]
+     super::window_copy::conditional_cleared(generation);
+     result.map(Some)
+ }
+ 
++#[derive(Clone, Copy)]
+ enum ClipboardFormat {
+     Text,
+     Entries,
+ }
+ 
++#[derive(Clone)]
+ struct WipeTask {
+     format: ClipboardFormat,
+     fingerprint: WipeFingerprint,
+@@ -110,6 +114,9 @@ struct NativePublication {
+ }
+ struct Publication {
+     native: Option<NativePublication>,
++    // One zeroizing fingerprint survives a disabled timer for approved-exit
++    // clearing. It never contains the text or binary entry payload.
++    owned: Option<(u64, WipeTask)>,
+ }
+ impl Publication {
+     fn native_is_current(&self) -> bool {
+@@ -120,7 +127,7 @@ impl Publication {
+         })
+     }
+ }
+-static PUBLICATION: Mutex<Publication> = Mutex::new(Publication { native: None });
++static PUBLICATION: Mutex<Publication> = Mutex::new(Publication { native: None, owned: None });
+ 
+ fn clipboard_sequence() -> u32 {
+     #[cfg(target_os = "windows")]
+@@ -181,14 +188,23 @@ fn ensure_wipe_worker() -> Result<(), String> {
+ }
+ 
+ fn perform_wipe(scheduler: &LatestDeadline<WipeTask>, generation: u64, task: WipeTask) {
++    let Ok(mut publication) = PUBLICATION.lock() else { return; };
+     if !scheduler.is_current(generation) {
+         return;
+     }
+     #[cfg(desktop)]
+     super::window_copy::clear_generation(generation);
++    let cleared = clear_task(scheduler, generation, &task).unwrap_or(false);
++    if cleared && publication.owned.as_ref().is_some_and(|(current, _)| *current == generation) {
++        publication.owned = None;
++        publication.native = None;
++    }
++}
++
++fn clear_task(scheduler: &LatestDeadline<WipeTask>, generation: u64, task: &WipeTask) -> Result<bool, String> {
+     match task.format {
+         ClipboardFormat::Text => {
+-            let _ = clipboard::clear_clipboard_text_if(|current| {
++            clipboard::clear_clipboard_text_if(|current| {
+                 task.sequence
+                     .is_none_or(|sequence| sequence == clipboard_sequence())
+                     && should_wipe(
+@@ -196,19 +212,46 @@ fn perform_wipe(scheduler: &LatestDeadline<WipeTask>, generation: u64, task: Wip
+                         &task.fingerprint,
+                         current.map(str::as_bytes),
+                     )
+-            });
++            })
+         }
+         ClipboardFormat::Entries => {
+-            let _ = clipboard::clear_clipboard_bytes_if(
++            clipboard::clear_clipboard_bytes_if(
+                 crate::vault::exchange::CLIP_FORMAT_ENTRIES,
+-                |current| should_wipe(scheduler.is_current(generation), &task.fingerprint, current),
+-            );
++                |current| task.sequence.is_none_or(|sequence| sequence == clipboard_sequence()) && should_wipe(scheduler.is_current(generation), &task.fingerprint, current),
++            )
+         }
+     }
+ }
+ 
++/// Called only after the native exit gate has approved an empty workspace.
++/// Foreign/changed content is preserved and unsupported platforms do no I/O.
++#[cfg(desktop)]
++pub(crate) fn clear_our_copy_on_exit(app: &tauri::AppHandle) -> Result<bool, String> {
++    use tauri::Manager;
++    if !cfg!(target_os = "windows") || !app.state::<crate::config::ConfigStore>().clipboard_exit_enabled().unwrap_or(true) { return Ok(false); }
++    let mut publication = PUBLICATION.lock().map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE".to_owned())?;
++    let Some((generation, task)) = publication.owned.take() else { return Ok(false); };
++    let scheduler = wipe_scheduler();
++    if !scheduler.is_current(generation) { return Ok(false); }
++    let result = clear_task(scheduler, generation, &task);
++    if matches!(result, Ok(true)) {
++        scheduler.cancel()?;
++        publication.native = None;
++        super::window_copy::actions().clear();
++    } else if result.is_err() {
++        // Preserve the in-memory fingerprint while an existing timer may retry.
++        publication.owned = Some((generation, task));
++    }
++    result
++}
++
++#[cfg(desktop)]
++#[tauri::command]
++pub(crate) fn clipboard_exit_clear_supported() -> bool { cfg!(target_os = "windows") }
++
+ /// A scheduled task must never retain the copied plaintext or entry payload.
+ /// The short-lived source buffer is zeroized before the task is started.
++#[derive(Clone)]
+ struct WipeFingerprint(Zeroizing<[u8; 32]>);
+ 
+ impl WipeFingerprint {
+@@ -265,6 +308,7 @@ pub(crate) fn copy_native_text(text: &str, seconds: u64) -> Result<u64, String>
+         })
+     })?;
+     let generation = native.generation;
++    publication.owned = Some((generation, WipeTask { format: ClipboardFormat::Text, fingerprint: WipeFingerprint::from_bytes(text.as_bytes()), sequence: Some(native.sequence) }));
+     publication.native = Some(native);
+     Ok(generation)
+ }
+@@ -276,6 +320,7 @@ pub(crate) fn clipboard_cancel_scheduled_wipe() -> Result<(), String> {
+         .lock()
+         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+     publication.native = None;
++    publication.owned = None;
+     #[cfg(desktop)]
+     super::window_copy::actions().clear();
+     wipe_scheduler().cancel()
+@@ -292,7 +337,7 @@ pub(crate) fn clipboard_schedule_wipe(
+     window_origin: Option<CopyWindowOrigin>,
+ ) -> Result<Option<String>, String> {
+     let text = Zeroizing::new(text);
+-    let publication = PUBLICATION
++    let mut publication = PUBLICATION
+         .lock()
+         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+     if publication.native_is_current() {
+@@ -300,17 +345,14 @@ pub(crate) fn clipboard_schedule_wipe(
+     }
+     let scheduler = wipe_scheduler();
+     let generation = scheduler.reserve()?;
+-    let fingerprint = WipeFingerprint::from_bytes(text.as_bytes());
++    let task = WipeTask { format: ClipboardFormat::Text, fingerprint: WipeFingerprint::from_bytes(text.as_bytes()), sequence: None };
++    publication.owned = Some((generation, task.clone()));
+     drop(text);
+     if seconds > 0 && cfg!(target_os = "windows") {
+         ensure_wipe_worker()?;
+         scheduler.schedule_reserved(
+             generation,
+-            WipeTask {
+-                format: ClipboardFormat::Text,
+-                fingerprint,
+-                sequence: None,
+-            },
++            task,
+             Duration::from_secs(seconds),
+         )?;
+     }
+@@ -331,7 +373,7 @@ pub(crate) fn clipboard_schedule_wipe(
+ /// short-lived read is zeroized before retaining only a fingerprint.
+ #[tauri::command]
+ pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), String> {
+-    let publication = PUBLICATION
++    let mut publication = PUBLICATION
+         .lock()
+         .map_err(|_| "CLIPBOARD_PUBLICATION_UNAVAILABLE")?;
+     if publication.native_is_current() {
+@@ -341,7 +383,8 @@ pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), Strin
+     super::window_copy::actions().clear();
+     let scheduler = wipe_scheduler();
+     let generation = scheduler.reserve()?;
+-    if seconds == 0 || !cfg!(target_os = "windows") {
++    publication.owned = None;
++    if !cfg!(target_os = "windows") {
+         return Ok(());
+     }
+     let Some(ours) = clipboard::read_clipboard_bytes(crate::vault::exchange::CLIP_FORMAT_ENTRIES)?
+@@ -349,17 +392,15 @@ pub(crate) fn clipboard_schedule_exchange_wipe(seconds: u64) -> Result<(), Strin
+         return Ok(());
+     };
+     let ours = Zeroizing::new(ours);
+-    let fingerprint = WipeFingerprint::from_bytes(ours.as_slice());
++    let task = WipeTask { format: ClipboardFormat::Entries, fingerprint: WipeFingerprint::from_bytes(ours.as_slice()), sequence: None };
++    publication.owned = Some((generation, task.clone()));
+     drop(ours);
++    if seconds == 0 { return Ok(()); }
+     ensure_wipe_worker()?;
+     scheduler
+         .schedule_reserved(
+             generation,
+-            WipeTask {
+-                format: ClipboardFormat::Entries,
+-                fingerprint,
+-                sequence: None,
+-            },
++            task,
+             Duration::from_secs(seconds),
+         )
+         .map(|_installed| ())
+diff --git a/src-tauri/src/commands/vault_close.rs b/src-tauri/src/commands/vault_close.rs
+index 2b5998a1c99299d4a426393af41bb067b3757b4e..0d0fb691efab26abf2fb4fa29c3181e4068002c1 100644
+--- a/src-tauri/src/commands/vault_close.rs
++++ b/src-tauri/src/commands/vault_close.rs
+@@ -117,7 +117,7 @@ pub(crate) async fn close_workspace_after_copy(
+     }
+     crate::platform::autotype::cancel_replay();
+     let config = app.state::<ConfigStore>().get()?;
+-    if !cfg!(target_os = "windows") || !config.general.drop_to_back_after_clipboard_copy {
++    if !cfg!(target_os = "windows") || !(config.general.drop_to_back_after_clipboard_copy || config.general.minimize_after_clipboard_copy) {
+         return close_workspace(app, keep_rpc).await;
+     }
+     let vaults = app.state::<VaultSessions>();
+diff --git a/src-tauri/src/commands/window_copy.rs b/src-tauri/src/commands/window_copy.rs
+index d0600af2d5ec3730e6724d0c9ebe20b439398b33..4f2b2de68ec67914c623a271638432a00935609f 100644
+--- a/src-tauri/src/commands/window_copy.rs
++++ b/src-tauri/src/commands/window_copy.rs
+@@ -12,6 +12,16 @@ use std::sync::{
+ use std::time::{Duration, Instant};
+ use tauri::Manager;
+ 
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub(crate) enum CopyWindowAction { DropToBack, Minimize }
++
++pub(crate) fn current_action(app: &tauri::AppHandle) -> Option<CopyWindowAction> {
++    let (drop_to_back, minimize) = app.state::<ConfigStore>().copy_window_preferences().ok()?;
++    if minimize { Some(CopyWindowAction::Minimize) }
++    else if drop_to_back { Some(CopyWindowAction::DropToBack) }
++    else { None }
++}
++
+ pub(crate) struct Ticket {
+     token: String,
+     session_id: String,
+@@ -45,6 +55,7 @@ impl Ticket {
+ }
+ 
+ pub(crate) struct CopyWindowPermit {
++    action: CopyWindowAction,
+     generation: u64,
+     deadline: Option<Instant>,
+     valid: Arc<AtomicBool>,
+@@ -62,8 +73,11 @@ impl CopyWindowPermit {
+     /// window request. The guard never performs clipboard I/O.
+     pub(crate) fn drop_window(self, window: &tauri::WebviewWindow) {
+         let _ = super::clipboard::with_current_wipe_generation(self.generation, || {
+-            crate::platform::focus::drop_main_to_back_if(window, || self.is_valid())
+-                .unwrap_or(false)
++            if !self.is_valid() || current_action(window.app_handle()) != Some(self.action) { return false; }
++            match self.action {
++                CopyWindowAction::DropToBack => crate::platform::focus::drop_main_to_back_if(window, || self.is_valid()).unwrap_or(false),
++                CopyWindowAction::Minimize => window.label() == "main" && self.is_valid() && window.minimize().is_ok(),
++            }
+         });
+     }
+ }
+@@ -121,6 +135,7 @@ impl CopyWindowActions {
+         seconds: u64,
+         vaults: &VaultSessions,
+         active: &VaultSession,
++        action: CopyWindowAction,
+     ) -> Option<String> {
+         if origin.token.is_empty()
+             || origin.token.len() > 128
+@@ -146,6 +161,7 @@ impl CopyWindowActions {
+             revision,
+             signal: vaults.watch_active_end(|| {}),
+             permit: CopyWindowPermit {
++                action,
+                 generation,
+                 deadline,
+                 valid: Arc::clone(&valid),
+@@ -216,10 +232,7 @@ pub(crate) fn record_copy(
+         return None;
+     }
+     let origin = origin?;
+-    let config = app.state::<ConfigStore>().get().ok()?;
+-    if !config.general.drop_to_back_after_clipboard_copy {
+-        return None;
+-    }
++    let action = current_action(app)?;
+     let vaults = app.state::<VaultSessions>();
+     let session = app.state::<Mutex<VaultSession>>();
+     let active = session.lock().ok()?;
+@@ -228,7 +241,7 @@ pub(crate) fn record_copy(
+     // ordinary workspace close because a ticket was not installed.
+     let token = origin.token.clone();
+     let _ = super::clipboard::with_current_wipe_generation(generation, || {
+-        let _ = actions().record(origin, generation, seconds, &vaults, &active);
++        let _ = actions().record(origin, generation, seconds, &vaults, &active, action);
+         true
+     });
+     Some(token)
+@@ -246,10 +259,7 @@ pub(crate) fn finish_locked(window: &tauri::WebviewWindow, permit: CopyWindowPer
+             .state::<VaultSessions>()
+             .close_session_ids()
+             .is_ok_and(|ids| ids.is_empty())
+-        || !app
+-            .state::<ConfigStore>()
+-            .get()
+-            .is_ok_and(|c| c.general.drop_to_back_after_clipboard_copy)
++        || current_action(app) != Some(permit.action)
+     {
+         return;
+     }
+@@ -270,19 +280,12 @@ pub(crate) fn finish_copy_window_action(
+         return Err("WINDOW_ACTION_UNAVAILABLE".into());
+     }
+     let app = window.app_handle();
+-    if !app
+-        .state::<ConfigStore>()
+-        .get()?
+-        .general
+-        .drop_to_back_after_clipboard_copy
+-    {
+-        return Ok(());
+-    }
++    let Some(action) = current_action(app) else { return Ok(()); };
+     let vaults = app.state::<VaultSessions>();
+     let session = app.state::<Mutex<VaultSession>>();
+     let active = session.lock().map_err(|_| "WINDOW_ACTION_UNAVAILABLE")?;
+     if let Some(ticket) = actions().take(&token, &vaults, &active) {
+-        ticket.permit.drop_window(&window);
++        if ticket.permit.action == action { ticket.permit.drop_window(&window); }
+     }
+     Ok(())
+ }
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index 9b86be38991ed3c050a138fc79ed477f8b9a524a..09a18c390653dd1312d230595396e19f02463d68 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -402,6 +402,8 @@ pub struct GeneralSettings {
+     pub escape_action: String,
+     /// KeePass MainWindow.DropToBackAfterClipboardCopy, Windows only.
+     pub drop_to_back_after_clipboard_copy: bool,
++    /// KeePass MainWindow.MinimizeAfterClipboardCopy; Windows, default off.
++    pub minimize_after_clipboard_copy: bool,
+     #[serde(default = "default_true")]
+     pub remember_last_database: bool,
+     pub auto_reload_changed_files: bool,
+@@ -522,6 +524,7 @@ impl Default for GeneralSettings {
+             always_on_top: false,
+             escape_action: "lock".into(),
+             drop_to_back_after_clipboard_copy: false,
++            minimize_after_clipboard_copy: false,
+             remember_last_database: true,
+             auto_reload_changed_files: false,
+             recent_files: Vec::new(),
+@@ -596,6 +599,8 @@ pub struct SecuritySettings {
+     pub lock_on_minimize_to_tray: bool,
+     #[serde(default = "default_true")]
+     pub clear_on_lock: bool,
++    /// KeePass AceSecurity.ClipboardClearOnExit; independent of lock clearing.
++    pub clipboard_clear_on_exit: bool,
+     pub lock_after_action: bool,
+     pub lock_on_focus_loss: bool,
+     /// Default expiry for newly created entries, in days (0 = never expire).
+@@ -652,6 +657,7 @@ impl Default for SecuritySettings {
+             minimize_to_tray: true,
+             lock_on_minimize_to_tray: false,
+             clear_on_lock: true,
++            clipboard_clear_on_exit: true,
+             lock_after_action: false,
+             lock_on_focus_loss: false,
+             default_expire_days: 0,
+diff --git a/src-tauri/src/config/store.rs b/src-tauri/src/config/store.rs
+index 3c9113a6bb50fad46a692772fb86ed388c98598c..ffd0eaac632fa6bc9038f2ce9234d7c83d57a67c 100644
+--- a/src-tauri/src/config/store.rs
++++ b/src-tauri/src/config/store.rs
+@@ -175,6 +175,14 @@ impl ConfigStore {
+             .map_err(|_| "配置锁已损坏".to_owned())
+     }
+ 
++    pub(crate) fn copy_window_preferences(&self) -> Result<(bool, bool), String> {
++        self.config.lock().map(|config| (config.general.drop_to_back_after_clipboard_copy, config.general.minimize_after_clipboard_copy)).map_err(|_| "WINDOW_ACTION_UNAVAILABLE".to_owned())
++    }
++
++    pub(crate) fn clipboard_exit_enabled(&self) -> Result<bool, String> {
++        self.config.lock().map(|config| config.security.clipboard_clear_on_exit).map_err(|_| "CLIPBOARD_CONFIG_UNAVAILABLE".to_owned())
++    }
++
+     /// Renderer-facing snapshot: remote credentials are blanked so stored
+     /// secrets never cross the IPC boundary (the Transports resolve them
+     /// server-side by profile path; the UI edits through placeholder
+diff --git a/src-tauri/src/entry_menu.rs b/src-tauri/src/entry_menu.rs
+index 72e8e82a2babfa0d1b16a1c9e65600c4f7ce37f6..222bfd2d06520e5e12d2db7f1bfac22520301ac0 100644
+--- a/src-tauri/src/entry_menu.rs
++++ b/src-tauri/src/entry_menu.rs
+@@ -743,6 +743,12 @@ async fn perform(
+             .map_err(|_| "ENTRY_MENU_EXECUTION_FAILED".to_owned())?;
+         }
+         Prepared::Copied(generation) => {
++            use crate::commands::window_copy::CopyWindowAction;
++            let copy_action = if config.general.minimize_after_clipboard_copy {
++                Some(CopyWindowAction::Minimize)
++            } else if config.general.drop_to_back_after_clipboard_copy {
++                Some(CopyWindowAction::DropToBack)
++            } else { None };
+             let deadline = if config.security.clipboard_clear_seconds > 0 {
+                 Some(
+                     Instant::now()
+@@ -780,7 +786,7 @@ async fn perform(
+                 crate::commands::vault::cleanup_closed_workspace(app);
+                 let _ = app.emit("browser-vault-changed", ());
+             }
+-            finish_copy(app, &target, generation, deadline, locking);
++            finish_copy(app, &target, generation, deadline, locking, copy_action);
+         }
+     }
+ 
+@@ -797,6 +803,7 @@ fn finish_copy(
+     generation: u64,
+     deadline: Option<Instant>,
+     locked: bool,
++    copy_action: Option<crate::commands::window_copy::CopyWindowAction>,
+ ) {
+     let active = app.state::<Mutex<VaultSession>>();
+     let Ok(active) = active.lock() else {
+@@ -820,11 +827,12 @@ fn finish_copy(
+         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+             return false;
+         }
+-        if config.general.drop_to_back_after_clipboard_copy {
+-            let _ = crate::platform::focus::drop_main_to_back(&window);
+-        }
+-        if locked && config.security.minimize_after_locking {
++        use crate::commands::window_copy::CopyWindowAction;
++        let current = crate::commands::window_copy::current_action(app);
++        if (copy_action == Some(CopyWindowAction::Minimize) && current == copy_action) || (locked && config.security.minimize_after_locking) {
+             let _ = window.minimize();
++        } else if copy_action == Some(CopyWindowAction::DropToBack) && current == copy_action {
++            let _ = crate::platform::focus::drop_main_to_back(&window);
+         }
+         true
+     });
+diff --git a/src-tauri/src/exit.rs b/src-tauri/src/exit.rs
+index abb0f89a163647d9138b0569d10e743fb5acaecd..dd6d8c900c26ebe5ddc97395eee8a00a035f783d 100644
+--- a/src-tauri/src/exit.rs
++++ b/src-tauri/src/exit.rs
+@@ -59,6 +59,7 @@ pub(crate) fn handle_request(
+                 .close_session_ids()
+                 .is_ok_and(|ids| ids.is_empty())
+             {
++                let _ = crate::commands::clipboard::clear_our_copy_on_exit(app);
+                 return;
+             }
+         }
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 4fa971bebd54b5f01653f524724e9fa5c114a9f4..846ebb5016d9f8340846db757a5997be3dacfb70 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -568,6 +568,8 @@ pub fn run() {
+             #[cfg(desktop)]
+             commands::finish_copy_window_action,
+             #[cfg(desktop)]
++            commands::clipboard_exit_clear_supported,
++            #[cfg(desktop)]
+             entry_menu::entry_menu_focus_lease,
+             commands::open_vault,
+             commands::create_vault,
+diff --git a/src/lib/components/settings/AppearanceSettingsPanel.svelte b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+index fe929e072c676ece8b83f4c184b85023d4dd6b33..224d1a23c0f620b3e5570504cfd12fb3c61e75b3 100644
+--- a/src/lib/components/settings/AppearanceSettingsPanel.svelte
++++ b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+@@ -881,6 +881,14 @@
+         disabled={!copyWindowSupported}
+         onchange={(checked) => change("dropToBackAfterClipboardCopy", checked)}
+       />
++      <SettingToggleCard
++        icon="minimize"
++        label={t(lang, "settings.minimizeAfterCopy")}
++        description={t(lang, "settings.minimizeAfterCopyDesc")}
++        checked={general.minimizeAfterClipboardCopy}
++        disabled={!copyWindowSupported}
++        onchange={(checked) => change("minimizeAfterClipboardCopy", checked)}
++      />
+       <section class="setting-card">
+         <div class="setting-heading">
+           <span class="setting-icon"><AppIcon name="keyboard" size={17} /></span>
+diff --git a/src/lib/components/settings/SecuritySettingsPanel.svelte b/src/lib/components/settings/SecuritySettingsPanel.svelte
+index 7fabb95221e40780861677c3d8579c3aeb8740e5..379f5411c069c763d87d49ca597c669c6aacd66f 100644
+--- a/src/lib/components/settings/SecuritySettingsPanel.svelte
++++ b/src/lib/components/settings/SecuritySettingsPanel.svelte
+@@ -1,5 +1,6 @@
+ <script lang="ts">
+-  import { appSettings, isMobile } from "$lib/services/settings";
++  import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
++  import { invoke } from "@tauri-apps/api/core";
+   import type { SecuritySettings, SecuritySettingsSection } from "$lib/types/settings";
+   import MasterKeyChangeForm from "$lib/components/MasterKeyChangeForm.svelte";
+   import MasterKeyExpiryRuleCard from "$lib/components/settings/MasterKeyExpiryRuleCard.svelte";
+@@ -18,6 +19,14 @@
+   let { onclose, showHeader = true, section = "all" }: Props = $props();
+ 
+   let s = $state($appSettings);
++  let exitClipboardSupported = $state(false);
++  $effect(() => {
++    let disposed = false;
++    if (isTauriRuntime() && !isMobile()) {
++      void invoke<boolean>("clipboard_exit_clear_supported").then((supported) => { if (!disposed) exitClipboardSupported = supported; }).catch(() => {});
++    }
++    return () => { disposed = true; };
++  });
+   $effect(() => {
+     const unsubscribe = appSettings.subscribe((value) => {
+       s = value;
+@@ -116,6 +125,17 @@
+       onchange={(checked) => change("clearOnLock", checked)}
+     />
+ 
++    {#if !isMobile()}
++      <SettingToggleCard
++        icon="copy"
++        label={t(lang, "security.clipboardClearOnExit")}
++        description={t(lang, "security.clipboardClearOnExitDesc")}
++        checked={security.clipboardClearOnExit}
++        disabled={!exitClipboardSupported}
++        onchange={(checked) => change("clipboardClearOnExit", checked)}
++      />
++    {/if}
++
+     <SettingToggleCard
+       icon="eye-off"
+       label={t(lang, "security.lockAfterAction")}
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index a1f48376adc1a0df41e5e45063ff7e76bf4b6f0d..d6720461efbc06e4e30b71fffbd29802f4b4ed44 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -506,6 +506,8 @@ export const en: Record<I18nKey, string> = {
+   "settings.alwaysOnTop": "Always on top",
+   "settings.escapeAction": "Escape key action",
+   "settings.dropAfterCopy": "Drop to back after copying",
++  "settings.minimizeAfterCopy": "Minimize after copying",
++  "settings.minimizeAfterCopyDesc": "Windows: minimize after an entry field or one-time code is copied successfully. Saving and locking finish first; cancellation or failure keeps the window open. This takes priority over dropping to the background.",
+   "settings.dropAfterCopyDesc":
+     "Windows: after copying an entry field or one-time code, hand focus to an eligible window behind this one. Lock after copying handles saving first; cancellation or failure stops handoff. Minimize after locking still follows its setting.",
+   "settings.escapeActionDesc":
+@@ -850,6 +852,8 @@ export const en: Record<I18nKey, string> = {
+   "security.expirySoonDaysDesc":
+     "KeePass-compatible (default 7): entries expiring within this window count into the reminder; 0 disables",
+   "security.clearOnLock": "Clear clipboard on lock",
++  "security.clipboardClearOnExit": "Clear our copied content on exit",
++  "security.clipboardClearOnExitDesc": "Windows: after saving and approving exit, clear text or entries only if they still match our latest copy. Enabled by default, including when timed clearing is off; changed content is preserved.",
+   "security.clearOnLockDesc": "Clear passwords from the clipboard immediately on lock",
+   "security.minimizeTray": "Minimize to tray on close",
+   "security.minimizeTrayDesc": "Closing goes to the tray instead of quitting",
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index 59dcf44b2991342e9e645166e9f5a63b3873f073..d0d8d5a5dede7d2054fdf7b3b440d095a5f578cf 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -482,6 +482,8 @@ export const zhCN = {
+   "settings.alwaysOnTop": "窗口始终置顶",
+   "settings.escapeAction": "Esc 按键操作",
+   "settings.dropAfterCopy": "复制后退后台",
++  "settings.minimizeAfterCopy": "复制后最小化",
++  "settings.minimizeAfterCopyDesc": "Windows：条目字段或验证码复制成功后最小化。先完成保存与锁定；取消或失败保持窗口。此项优先于复制后退后台。",
+   "settings.dropAfterCopyDesc":
+     "Windows：复制条目字段或验证码成功后，将焦点交给后方可用窗口。复制后锁定先处理保存提示；取消或失败不退后台，锁定后最小化仍按原设置执行。",
+   "settings.escapeActionDesc": "对话框、菜单和内联编辑优先处理 Esc。锁定和退出沿用保存或取消提示。",
+@@ -807,6 +809,8 @@ export const zhCN = {
+   "security.expirySoonDays": "即将过期天数",
+   "security.expirySoonDaysDesc": "KeePass 对齐（默认 7 天）：在此天数内到期的条目计入提醒，0 关闭",
+   "security.clearOnLock": "锁定后清空剪贴板",
++  "security.clipboardClearOnExit": "退出时清理本端复制内容",
++  "security.clipboardClearOnExitDesc": "Windows：保存并确认退出后，仅在文本或条目仍匹配本端最近一次复制时清理。默认开启，定时清理关闭时也有效；内容已改变则保留。",
+   "security.clearOnLockDesc": "锁定数据库时立即清除剪贴板中的密码",
+   "security.minimizeTray": "关闭窗口时最小化到托盘",
+   "security.minimizeTrayDesc": "点击关闭按钮转入系统托盘而非退出",
+diff --git a/src/lib/services/security.ts b/src/lib/services/security.ts
+index b0a9649469c3729a3c9a66bb44b4678a98b87bac..649ab62a57a3e27a4bae6d5ec9fa0e14dd58ac6a 100644
+--- a/src/lib/services/security.ts
++++ b/src/lib/services/security.ts
+@@ -73,7 +73,12 @@ export async function copySensitive(value: string): Promise<void> {
+  * stay on copyText and never move the main window. */
+ export async function copyValue(value: string, sensitive: boolean): Promise<void> {
+   const locking = sensitive && get(appSettings).security.lockAfterAction;
+-  const handoff = isTauriRuntime() && get(appSettings).general.dropToBackAfterClipboardCopy;
++  const copyAction = () => {
++    const general = get(appSettings).general;
++    return general.minimizeAfterClipboardCopy ? "minimize" : general.dropToBackAfterClipboardCopy ? "drop" : null;
++  };
++  const capturedAction = copyAction();
++  const handoff = isTauriRuntime() && capturedAction !== null;
+   if (!locking && !handoff) {
+     await copyText(value);
+     return;
+@@ -98,7 +103,7 @@ export async function copyValue(value: string, sensitive: boolean): Promise<void
+     vault.get()?.revision === revision &&
+     (locking
+       ? get(appSettings).security.lockAfterAction
+-      : get(appSettings).general.dropToBackAfterClipboardCopy);
++      : copyAction() === capturedAction);
+   let origin: { token: string; sessionId: string; whenCurrent: () => boolean } | undefined;
+   if (handoff && sessionId && typeof crypto.randomUUID === "function") {
+     origin = { token: crypto.randomUUID(), sessionId, whenCurrent };
+@@ -118,7 +123,7 @@ export async function copyValue(value: string, sensitive: boolean): Promise<void
+               throw error;
+           });
+         }
+-        if (windowToken && get(appSettings).general.dropToBackAfterClipboardCopy) {
++        if (windowToken && copyAction() === capturedAction) {
+           await invoke("finish_copy_window_action", { token: windowToken }).catch(() => {});
+         }
+       },
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index e78856ad2483794f5ca18fecdda06db4a2255479..4c037fdd1ff2a3dee6e07cdaeeac33aacc2fbd1c 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -227,6 +227,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+   alwaysOnTop: false,
+   escapeAction: "lock",
+   dropToBackAfterClipboardCopy: false,
++  minimizeAfterClipboardCopy: false,
+   rememberLastDatabase: true,
+   autoReloadChangedFiles: false,
+   recentFiles: [],
+@@ -263,6 +264,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
+   minimizeToTray: true,
+   lockOnMinimizeToTray: false,
+   clearOnLock: true,
++  clipboardClearOnExit: true,
+   lockAfterAction: false,
+   lockOnFocusLoss: false,
+   defaultExpireDays: 0,
+@@ -1003,6 +1005,8 @@ export function normalizeSettings(
+       typeof g.dropToBackAfterClipboardCopy === "boolean"
+         ? g.dropToBackAfterClipboardCopy
+         : (fallback.general.dropToBackAfterClipboardCopy ?? false),
++    minimizeAfterClipboardCopy:
++      typeof g.minimizeAfterClipboardCopy === "boolean" ? g.minimizeAfterClipboardCopy : fallback.general.minimizeAfterClipboardCopy ?? false,
+     quickFindExcludeExpired:
+       typeof g.quickFindExcludeExpired === "boolean"
+         ? g.quickFindExcludeExpired
+@@ -1117,6 +1121,7 @@ export function normalizeSettings(
+     minimizeToTray: asBool(s.minimizeToTray, fallback.security.minimizeToTray),
+     lockOnMinimizeToTray: asBool(s.lockOnMinimizeToTray, fallback.security.lockOnMinimizeToTray),
+     clearOnLock: asBool(s.clearOnLock, fallback.security.clearOnLock),
++    clipboardClearOnExit: asBool(s.clipboardClearOnExit, fallback.security.clipboardClearOnExit ?? true),
+     lockAfterAction: asBool(s.lockAfterAction, fallback.security.lockAfterAction),
+     lockOnFocusLoss: asBool(s.lockOnFocusLoss, fallback.security.lockOnFocusLoss),
+     defaultExpireDays: clampInt(
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index 5139c448e9b34d9a7f5118756782d614cfdf9b2a..b252efe1397d01b370257354e84771d3c6148f87 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -113,6 +113,8 @@ export interface SecuritySettings {
+    *  meaningful while `minimizeToTray` is enabled. */
+   lockOnMinimizeToTray: boolean;
+   clearOnLock: boolean;
++  /** Clear only our copied content after an approved desktop exit; default on. */
++  clipboardClearOnExit: boolean;
+   lockAfterAction: boolean;
+   lockOnFocusLoss: boolean;
+   /** Default expiry for newly created entries, in days. `0` = never expire,
+@@ -271,6 +273,8 @@ export interface GeneralSettings {
+   escapeAction: EscapeAction;
+   /** KeePass MainWindow.DropToBackAfterClipboardCopy; Windows, default off. */
+   dropToBackAfterClipboardCopy: boolean;
++  /** Windows copy follow-up, preferred over dropping behind other windows. */
++  minimizeAfterClipboardCopy: boolean;
+   rememberLastDatabase: boolean;
+   /** Automatically reload external changes, merging unsaved edits in memory. */
+   autoReloadChangedFiles: boolean;

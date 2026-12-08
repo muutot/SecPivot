@@ -1,0 +1,2246 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index 2cbc1be58fbade1555b6aa20d5e890261d2855d4..eafafd1e26b893a8245a8c8a9a4558f72f3786cd 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,17 @@
+ # Project-wide UI Style and Theming
+ 
++Picker sequence comments reuse autotype-pick-meta/label single-line ellipsis
++and existing text tokens. Their setting reuses the shared row/Toggle loop.
++No CSS/token/color/font/dimension is introduced; actual themes/narrow behavior
++awaits the16–18 combined gate.
++
++Advanced Auto-Type uses the existing ContextMenu cascade and settings toggle
++card. Picker column controls add no CSS. Candidate metadata stays inside the
++existing button surface using min-width0, single-line ellipsis, secondary/muted
++text tokens and --font-mono for raw sequence preview. The existing4px list gap
++also separates stacked details; no parallel palette or font stack. Three themes
++and320px/desktop actual rendering remain pending batch verification.
++
+ AutoTypeSettingsPanel's input controls and filter editor reuse SettingToggleCard,
+ setting-card/setting-row/settings-label/settings-note, TextField, Button and
+ Feedback. No new CSS, color values or theme token aliases are introduced.
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index 754a98b6197e40032a6ba4ed2b2c7b338ae0c7b5..7dcfedf2dc84134cb58984e7c255a8e28429a893 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,5 +1,52 @@
+ # Data Contracts
+ 
++Desktop auto_type_otp requires {sessionId:string,uuid:string,kind:"hotp"|"totp"}.
++It returns AutoTypeOtpResult {state:VaultState|null,status:"completed"|"cancelled"|
++"failed"}; state is masked and present only after HOTP counter consumption.
++No OTP seed/code travels in this command's arguments or result. Preparation
++errors are fixed categories. Replay refusal still returns consumed HOTP state;
++vault.autoTypeOtp captures origin/epoch and commits it before reporting status.
++The page suppresses stale feedback. Completed means the replay helper returned,
++not proof of OS input delivery. Browser/Android reject this desktop command.
++Supported fields include legacy HmacOtp/TimeOtp/otp and official separated
++HmacOtp-/TimeOtp- secrets/parameters. Generic OTP placeholder compilation remains pending.
++All new behavior awaits the next unified batch gate.
++
++totp_code now returns OtpCodeResult {code:TotpCode,state:VaultState|null}; the
++public vault.totpCode method still returns TotpCode to its consumers. Native
++HOTP consumption plus masked state publication is atomic: snapshot failure
++restores the counter and session metadata. Service origin/epoch guards commit
++HOTP state before returning the code; late closed/replaced responses reject.
++TOTP/Steam return state:null. This IPC shape and behavior await batch verification.
++
++otp_fields.rs decodes KeePass's first nonempty Secret/Secret-Hex/Secret-Base32/
++Secret-Base64 per selected kind. TOTP defaults SHA1/6digits/30seconds, accepts
++HMAC-SHA-1/256/512 plus SHA1/256/512 aliases, and supports 1..8 digits and uint32
++period. Blank/zero length/period use official defaults. Missing HOTP counter is
++zero. Invalid numeric/algorithm/encoding or counter overflow rejects instead of
++defaulting to a different credential; each seed input is bounded to64KiB.
++Native HOTP precedes legacy HOTP/Steam, then native TOTP precedes legacy TOTP.
++Explicit advanced actions choose their requested kind independently. Known OTP
++seed custom fields are masked in ordinary/history DTOs even when stored ordinary;
++storage protection is unchanged by a code read. Explicit custom-field access remains.
++
++`general.showAdvAutoTypeCommands` defaults false with strict TS/native bool
++normalization and safe wrong-type fallback. `general.autoTypeCtxFlags` defaults
++0x2b; integers0..127 normalize to(value&0x7b)|1, all invalid shapes use0x2b.
++Title is mandatory; the password bit is excluded. AutotypeCandidate adds optional
++url/notes/sequence/comments,
++omitted unless enabled in the actual picker; username becomes empty when hidden.
++Display copies are single-line, at most4096 UTF-8 bytes including ellipsis,
++without credential/REF expansion. Sequence preview is raw and may contain user
++literal text; replay resolves independently by the existing native token.
++No password field is added to this DTO. New contracts await batch verification.
++
++ColSequenceComments(0x40) prefers !-prefixed raw comments, strips their marker
++and joins them with " - "; otherwise it joins all comments. With that column
++enabled, the sequence preview removes balanced {C:...} comments; display-only
++parsing never dereferences fields. Disabled comments preserve raw sequence preview.
++Live hiding and next-request enabling follow the existing column contract.
++
+ `integration.autoTypeSafety` persists allowInterleaved, cancelOnWindowChange,
+ cancelOnTitleChange (all false) and abortOnWindows (empty), matching KeePass.
+ TS independently normalizes booleans; Rust uses container serde defaults.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 0077b2f9fe9db3e42c7b8829cb22d03f3d1dfc31..975c6587793b4d05efa5b732b11f5114cacfa172 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,36 @@
+ # Project Structure and Runtime Surfaces
+ 
++vault/otp_fields.rs owns official split OTP secret/parameter parsing and sensitive
++spec guards; helpers.rs supplies generic/explicit-kind selection. security.rs
++consumes native HmacOtp-Counter or legacy HmacOtp without changing history/seeds.
++vault/otp_code.rs wraps ordinary code IPC in atomic HOTP state/snapshot rollback;
++commands/vault.rs and vault.ts exchange OtpCodeResult while callers still receive
++TotpCode. serialize.rs/entries.rs mask known OTP seed custom fields in snapshots.
++platform/autotype/comments.rs owns balanced raw comment filtering and important
++comment selection. REF expansion and parse_sequence remove executable comments,
++and candidate projection supplies optional comments/filtered sequence for0x40.
++AutoTypePickerColumns/AutotypePickDialog reuse existing rows/metadata. These
++sources inherit the immutable13–15 formatted baseline;16–18 await later gate.
++
++vault/autotype_otp.rs owns explicit OTP kind/seed selection and atomic HOTP
++counter/snapshot preparation. commands/autotype_otp.rs owns native admission,
++source binding, minimizing/replay and nonsecret completion status; lib.rs registers
++it only on desktop. autotype-commands.ts keeps the two native OTP actions separate
++from eight credential sequence recipes. vault.ts publishes a consumed HOTP's masked
++state to its origin before page feedback; menu/page recheck platform/activity and
++read-only HOTP gates. The next unified batch gate has not run these sources.
++
++autotype-commands.ts owns the eight fixed advanced credential recipes;
++menu-items.ts adds the optional cascade, page binds its source view/native epoch
++and dispatches only enabled desktop actions. security.rs specializes explicit
++username/password recipes without resolving unrelated context.
++autotype-picker-columns.ts normalizes the supported AceAutoTypeCtxFlags mask;
++AutoTypePickerColumns composes shared rows/Toggle in AutoTypeSettingsPanel.
++lib.rs reads matching/columns from one ConfigStore snapshot, calls
++prepare_global_autotype_with_columns and emits bounded optional URL/notes/sequence
++metadata in AutotypeCandidate. AutotypePickDialog renders enabled raw details
++and handles Up/Down/Home/End. All changes remain pending unified verification.
++
+ `platform/autotype/replay.rs` owns UI-independent concurrent admission,
+ cancellation epochs and cancellable startup waits. `autotype/safety.rs` owns
+ bounded foreground snapshots, persisted policy revision caches and sticky
+diff --git a/.agents/skills/secpivot-dev/references/security-model.md b/.agents/skills/secpivot-dev/references/security-model.md
+index 583d4597a6675639e644596095bc7194ccd49f22..58d726b17ab9853e47aa797d3677dc3af2e2464d 100644
+--- a/.agents/skills/secpivot-dev/references/security-model.md
++++ b/.agents/skills/secpivot-dev/references/security-model.md
+@@ -1,5 +1,51 @@
+ # Security Model
+ 
++Advanced OTP input is prepared in vault/autotype_otp.rs and replayed by
++commands/autotype_otp.rs. Admission precedes seed access; explicit kind prevents
++HOTP/TOTP substitution. Only the selected seed is parsed, and parsed secret Vecs
++are cleared on drop. The OTP is owned by the existing zeroizing AutotypeContext
++and substituted literally through {PASSWORD}. No renderer code/seed, clipboard,
++logging, or configuration payload is involved. HOTP requires writability, rejects
++malformed numeric segments/overflow, preserves seed protection, stamps the entry
++and publishes one dirty revision without history. Candidate snapshot failure
++restores database/dirty/revision/time/cache/pending reload. Counter consumption
++is retained after later replay cancellation/failure, and its masked snapshot is
++always returned. Replay binds the post-consumption lifetime/revision; no missing
++or unsuccessfully minimized main window receives input. Native seed parser/crypto
++internals and whole-process erasure are not proven by these ownership measures.
++Supported fields include HmacOtp/TimeOtp/otp and official separate-field
++encodings/parameters. Generic OTP placeholders remain pending. Unified tests are pending.
++
++otp_fields.rs owns first-nonempty secret selection and guarded native UTF8/hex/
++Base32/Base64 decoding. Invalid higher-priority secrets never fall through to
++another credential. Selected numeric/algorithm errors and HOTP overflow reject.
++Native HOTP writes only HmacOtp-Counter, preserving that field's protection;
++legacy HOTP retains its seed format. Both require writability. Known OTP seed
++custom fields are masked in ordinary/history snapshots regardless of stored
++protection, while explicit reveal/edit access remains available. Code reads do
++not change seed protection. otp_code.rs wraps ordinary HOTP display requests in
++snapshot/metadata rollback; its response includes masked state before the service
++returns the explicit code. All parsed spec guards wipe their owned secret Vecs.
++Crypto/library intermediates and complete process erasure remain outside this claim.
++
++Balanced {C:...} sequence comments are removed before REF expansion and parsing.
++Nested credential references/commands inside comments are never evaluated.
++Doubled opening braces preserve literal text, including escaped REF terminal
++values; context username/password values remain literal parser substitutions.
++Malformed comments refuse replay. Picker comments remain raw, bounded display
++metadata; they can contain user-written sensitive text, so no logging/persistence
++or credential expansion is added. These new boundaries await combined tests.
++
++Fixed advanced username/password recipes reuse existing auto_type admission,
++enable inheritance and guarded replay; explicit single-field recipes resolve
++only that field. Terminal credentials remain literal even with an Enter action.
++Entry context menus capture source view/native epoch before dispatch and recheck
++platform/busy/close/reload gates. Picker metadata never reads password fields
++or expands REF; only selected raw fields are projected, bounded to4096 UTF-8
++bytes. Raw user sequences/other raw fields can contain literal sensitive text;
++do not log/persist/display them elsewhere. Column hiding never authorizes a
++different sequence or consumes a native request. New boundaries await validation.
++
+ Auto-Type keyboard replay and TCATO share a replay admission coordinator.
+ Default allowInterleaved=false refuses busy input instead of queuing it;
+ allowInterleaved=true explicitly permits overlap. Every admitted operation holds
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 19eb2aa398f00dfbd4d6aa3a535f8b9da2a792ba..a9820a090d182904e1b3a2361816f42efe0775d2 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,26 @@
+ # Settings Shell and Panel Patterns
+ 
++ShowAdvAutoTypeCommands also exposes HOTP/TOTP entry-menu actions. Existing
++SettingToggleCard text explains Enter submission and HOTP consumption even when
++later input stops; saving retains the counter. No new control/CSS is added.
++OTP absence and read-only HOTP disable their respective actions; native kind
++selection and fixed failure messages avoid displaying seed/parser details.
++Appearance and behavior remain pending the next combined gate.
++
++AutoTypeSettingsPanel reuses SettingToggleCard for ShowAdvAutoTypeCommands and
++AutoTypePickerColumns for five compact shared setting-row/Toggle preferences.
++Title remains fixed; enable changes apply to next native request, hiding to the
++current picker too. Advanced submenu recipes label Enter explicitly as submit.
++AutotypePickDialog reuses its existing small ModalShell/list/button chrome,
++adds one-line metadata with existing font/color tokens, and list-local direction/
++Home/End focus scrolling. Actual themes/narrow keyboard behavior awaits validation.
++
++The fifth optional row controls ColSequenceComments(0x40). Picker comments use
++the existing autotype-pick-meta/label classes; ! comments take display priority,
++and enabled comments are removed from sequence preview. Text stays raw and no
++password/REF is read. Shared cards/rows/Toggle and current theme metrics stay in
++use; this extension awaits the next batch's themes/narrow/keyboard inspection.
++
+ AutoTypeSettingsPanel includes matching preferences plus three AutoTypeSafety
+ toggles and an independent abort-window list draft. All use existing settings
+ cards/TextField/Button/Feedback; there is no new CSS or semantic token.
+diff --git a/TODO.md b/TODO.md
+index b7a2123f0357dd61d53e53731b1008643dd3c914..0b08a90cbe6a3c3c38757c7c09a79df0ab0fac54 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -6,6 +6,11 @@
+ 
+ ## 一、明确待实现
+ 
++- [ ] 高级自动填充菜单（`UI.ShowAdvAutoTypeCommands`）：默认关、TS/Rust 安全默认与共享设置卡已接入；8 种用户名/密码、一次/两次 Tab、可选 Enter 组合及 HOTP/TOTP 两动作已开发。菜单按桌面/忙碌/关闭/重载门禁，来源绑定 view/epoch；单凭据配方不解析无关字段，终值字面量保留。OTP 使用独立原生命令，验证码/种子不回传，按显式种类选择官方分离/既有字段。HOTP 拒绝只读/非法计数器/溢出，候选发布及快照失败回滚，不创建历史；消费后修订绑定回放，后续失败/取消仍回复未保存状态，服务向原库按 epoch 发布。尚待合批官方菜单 oracle、配置重载、原生准备/OTP/回滚及实际主题/窄屏验证；完整 SprEngine OTP 占位符尚待实现。
++- [ ] 自动填充选择框显示列（`UI.AutoTypeCtxFlags`）：官方默认 0x2b、标题固定；用户名/网址/备注/序列/序列注释可选，密码位剔除。原生只为 picker 投影所选元数据，每项最多 4096 UTF-8 bytes，不展开字段引用。0x40 开启后重要 ! 注释优先、去标记并按官方分隔符合并，同时从序列预览移除平衡注释；注释关闭时显示原始序列。界面即时隐藏，新启用列用于下一请求，方向/Home/End 导航已接入。尚待合批 128 mask/invalid 配置、注释语法/REF 字面量/原生 DTO/模式/长文本与主题/窄屏验证；密码列及完整 AceAutoTypeCtxFlags 待补齐。
++- [ ] 官方分离 OTP 字段：HmacOtp-/TimeOtp- 的 UTF8/Hex/Base32/Base64 首个非空 Secret、HOTP Counter、TOTP Length/Period/Algorithm 已开发，并兼容旧 HmacOtp/TimeOtp/otp/Steam。显式种类独立选择，非法高优先级种子不回退；数字错误/溢出拒绝为安全增强。原生 HOTP 仅改 Counter，保留种子和保护标记；普通/历史快照遮蔽已知 OTP 种子。尚待官方/RFC oracle、双种子/无效/只读/回滚和 KDBX 保真统一验证。
++- [ ] 普通 HOTP 请求状态同步：totp_code 回复改为 {code,state}；TOTP/Steam 无状态，HOTP 同次回复遮蔽快照，快照失败回滚计数器及会话 metadata。服务仍返回 TotpCode 给组件，但先按原库/epoch 发布未保存状态并拒绝旧库回复。未跑合批合同/并发/组件/保存重开验证。
++
+ - [~] 窗口打开/启动两项（`MainWindow.MinimizeAfterOpeningDatabase` / `Application.Start.MinimizedAndLocked`）：TS/Rust false 默认、独立规范化与 Window 页开关已接入；启动在原生空库状态最小化并按已有托盘偏好隐藏，不读取保存的主凭据。打开后等待主密钥/KDF 完成信号与现有活动结束，再以活跃会话结束信号、一次性 2 秒票据和前端视图/库代次校验执行最小化；失败不撤销打开。五项合批前端818项（初806通过，12处测试适配修正后仅受影响项重跑）、原生1260项（1259通过，既有 URI Oracle 一项原样隔离重跑通过）、ACL2项及窗口/启动11项、凭据25项/回放14项与七组字节一致依赖证据已覆盖；类型/合同/构建、Clippy和最终格式检查通过。主密钥/KDF 等待、取消/失败/旧回复与来源变化守卫、32种配置组合和原生重载已覆盖；18组中文浅色/英文深色/自定义、1280/320px设置与实际表格预览通过。原 URI 全跑失败原因未确定，生产100ms不变，不声称一次全套通过或负载可用性；真实启动/Windows窗口/托盘/WebView仍待验。
+ 
+ - [~] 快速搜索焦点三项（`FocusResultsAfterQuickFind` / `FocusQuickFindOnRestore` / `FocusQuickFindOnUntray`）：TS/Rust false 默认、独立规范化与 Display 页开关已实现。搜索框 Enter 将焦点交给当前虚拟结果/空列表，输入时保留光标；实际最小化恢复与托盘显示产生原生一次性 2 秒票据，活跃会话结束取消、消费前重读偏好并校验窗口。前端视图/库代次、弹窗/编辑/关闭与输入代次守卫已接入。与窗口两项共用818项前端/1260项原生组合验证及18组实际组件预览：Space独立开关和严格合成写入、已选虚拟行/过滤首行/空列表焦点、滚动可见性，以及输入/修饰Enter/IME/关闭偏好时光标保留通过；票据替换/过期/一次消费、配置/窗口/忙碌/关闭及A→B→A拒绝通过。失败和受影响/剩余续跑证据保留，真实 WebView/窗口恢复/托盘仍待验证。
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index da29f6cef7045a43a8cab10a6f426d9c46608a23..0a760d4b3dc2f51fc808f8fbb67b41b5b43de672 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -136,34 +136,34 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
+ 
+ ## 4. AceUI（31 + 子对象 + 枚举）
+ 
+-| 字段                                                               | 默认    | SecPivot                                                            |
+-| ------------------------------------------------------------------ | ------- | ------------------------------------------------------------------- |
+-| TrayIcon (AceTrayIcon)                                             | —       | 见下                                                                |
+-| Hiding (AceHiding)                                                 | —       | 见下                                                                |
+-| RepeatPasswordOnlyWhenHidden                                       | true    | ✅ `security.repeatPasswordOnlyWhenHidden`：本地/远程建库与改密钥   |
+-| StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                           |
+-| ForceSystemFontUnix                                                | true    | ➖                                                                  |
+-| BannerStyle                                                        | Dark    | ➖                                                                  |
+-| ShowImportStatusDialog                                             | false   | ❌                                                                  |
+-| ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                       |
+-| ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                          |
+-| ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                          |
+-| ShowRefPPlhConfirmDialog                                           | true    | ❌（{REF:P@...} 确认）                                              |
+-| ShowDbMntncResultsDialog                                           | true    | ❌                                                                  |
+-| ShowEmSheetDialog                                                  | true    | ❌                                                                  |
+-| ShowDbOpenUnkVerDialog                                             | true    | ❌                                                                  |
+-| ToolStripRenderer                                                  | ""      | ➖                                                                  |
+-| TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验 |
+-| OptimizeForScreenReader                                            | false   | ❌                                                                  |
+-| DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                     |
+-| DataEditorFont (AceFont)                                           | —       | ❌ 字体族                                                           |
+-| DataEditorWordWrap                                                 | true    | ❌                                                                  |
+-| AutoTypeCtxFlags                                                   | Default | ❌                                                                  |
+-| AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                  |
+-| UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                 |
+-| KeyCreationFlags / KeyPromptFlags（16 位标志）                     | None    | ❌ 密钥 UI 强制状态                                                 |
+-| ShowAdvAutoTypeCommands                                            | false   | ❌                                                                  |
+-| SecureDesktopPlaySound                                             | true    | ➖ 安全桌面不适用                                                   |
++| 字段                                                               | 默认    | SecPivot                                                                                                                                                       |
++| ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| TrayIcon (AceTrayIcon)                                             | —       | 见下                                                                                                                                                           |
++| Hiding (AceHiding)                                                 | —       | 见下                                                                                                                                                           |
++| RepeatPasswordOnlyWhenHidden                                       | true    | ✅ `security.repeatPasswordOnlyWhenHidden`：本地/远程建库与改密钥                                                                                              |
++| StandardFont / PasswordFont (AceFont)                              | —       | ⚠️ `fontSizes` 仅字号，无字体族/样式/单位                                                                                                                      |
++| ForceSystemFontUnix                                                | true    | ➖                                                                                                                                                             |
++| BannerStyle                                                        | Dark    | ➖                                                                                                                                                             |
++| ShowImportStatusDialog                                             | false   | ❌                                                                                                                                                             |
++| ShowRecycleConfirmDialog                                           | true    | ✅ 回收站确认                                                                                                                                                  |
++| ShowCmdUriConfirmDialog                                            | true    | ❌（cmd:// 确认，SecPivot 无 cmd:// 协议）                                                                                                                     |
++| ShowCmdPlhConfirmDialog                                            | true    | ❌（{CMD:...} 占位符确认）                                                                                                                                     |
++| ShowRefPPlhConfirmDialog                                           | true    | ❌（{REF:P@...} 确认）                                                                                                                                         |
++| ShowDbMntncResultsDialog                                           | true    | ❌                                                                                                                                                             |
++| ShowEmSheetDialog                                                  | true    | ❌                                                                                                                                                             |
++| ShowDbOpenUnkVerDialog                                             | true    | ❌                                                                                                                                                             |
++| ToolStripRenderer                                                  | ""      | ➖                                                                                                                                                             |
++| TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验                                                                                            |
++| OptimizeForScreenReader                                            | false   | ❌                                                                                                                                                             |
++| DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                                                                                                                |
++| DataEditorFont (AceFont)                                           | —       | ❌ 字体族                                                                                                                                                      |
++| DataEditorWordWrap                                                 | true    | ❌                                                                                                                                                             |
++| AutoTypeCtxFlags                                                   | Default | ⚠️ `general.autoTypeCtxFlags`：默认0x2b，标题/用户名/网址/备注/序列/注释有界原文预览已接入；重要注释优先，密码位未支持；统一验证待做                           |
++| AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                                                                                                             |
++| UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                                                                                                            |
++| KeyCreationFlags / KeyPromptFlags（16 位标志）                     | None    | ❌ 密钥 UI 强制状态                                                                                                                                            |
++| ShowAdvAutoTypeCommands                                            | false   | ⚠️ `general.showAdvAutoTypeCommands`：8个凭据配方＋原生HOTP/TOTP动作、官方分离OTP字段已接入；验证码不回传，HOTP回复消耗后状态；完整SprEngine待补，统一验证待做 |
++| SecureDesktopPlaySound                                             | true    | ➖ 安全桌面不适用                                                                                                                                              |
+ 
+ ### AceTrayIcon（3）
+ 
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index 90a587837f6382d21be70b0a58f78ed764988fca..0367aed926c999768bc3e32e0946d803280e18f9 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,24 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++`UI.ShowAdvAutoTypeCommands` 与 `UI.AutoTypeCtxFlags` 已开发，等待后续统一验证。
++本地官方 `MainForm.cs::vAdvSeq` 的前8个配方用于高级条目菜单；用户名/密码
++可单填、带Enter或隔一/两次Tab，默认菜单关闭。另两HOTP/TOTP动作走独立
++原生命令，不把验证码或种子传入renderer序列。HOTP快照失败回滚；成功消耗后
++即使回放取消/失败也回复未保存状态。现有HmacOtp、TimeOtp/otp字段以及
++官方EntryUtil的HmacOtp-/TimeOtp-四种Secret编码/分离参数已开发，按显式种类
++选择，HOTP只推进对应计数器。非法参数/溢出拒绝属于安全增强；完整SprEngine
++OTP占位符仍待实现，菜单与OTP回归待统一验证。普通totp_code也已改为同时
++回复HOTP未保存快照，快照失败回滚，前端按原库/epoch发布。
++`AceUI.cs` 默认mask为标题/用户名/网址/序列(0x2b)；本端支持这些和备注，
++剔除密码位，序列评论位已接入。重要!注释优先，启用时从序列预览移除注释。
++picker原生只投影所选raw metadata，不展开REF/密码，
++每项<=4096 UTF-8 bytes；序列原文可能含用户自行写入的文字，应按其原文处理。
++显示裁剪不影响实际原生序列/token/模式或replay。菜单view/native epoch与
++平台/忙碌/关闭/重载复验已接入；键盘、配置/native DTO、主题窄屏尚待验证。
++
++{C:...}原文/嵌套括号注释也已接入回放：REF扩展前移除，不执行注释内命令；
++双开括号保留字面量，未闭合拒绝。注释显示不展开引用，用户原文仍需按其内容处理。
++
+ HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+ 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+diff --git a/src-tauri/src/commands/autotype_otp.rs b/src-tauri/src/commands/autotype_otp.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d28d0c724f081005c2cd2f1880d18e029eb05122
+--- /dev/null
++++ b/src-tauri/src/commands/autotype_otp.rs
+@@ -0,0 +1,52 @@
++//! Advanced OTP input never sends the seed or generated code to the renderer.
++
++use super::with_vault_session;
++use crate::platform::autotype;
++use crate::vault::{
++    AutoTypeOtpKind, AutoTypeOtpResult, AutoTypeOtpStatus, VaultSession, VaultSessions,
++};
++use std::sync::Mutex;
++use tauri::Manager;
++
++#[tauri::command]
++pub(crate) fn auto_type_otp(
++    app: tauri::AppHandle,
++    vaults: tauri::State<'_, VaultSessions>,
++    session: tauri::State<'_, Mutex<VaultSession>>,
++    session_id: String,
++    uuid: String,
++    kind: AutoTypeOtpKind,
++) -> Result<AutoTypeOtpResult, String> {
++    let mut replay = autotype::ReplaySession::new(&app).map_err(|_| "OTP_REPLAY_UNAVAILABLE")?;
++    if !replay.is_current() {
++        return Err("OTP_REPLAY_CANCELLED".into());
++    }
++    let (context, state) = with_vault_session(
++        vaults.inner(),
++        session.inner(),
++        Some(&session_id),
++        |target| {
++            let prepared = target.prepare_otp_autotype(&uuid, kind)?;
++            // HOTP advanced the revision; bind the resulting source, not the
++            // revision before consuming the counter.
++            replay.bind_source(target.autotype_origin());
++            Ok(prepared)
++        },
++    )
++    .map_err(|_| "OTP_PREPARATION_FAILED")?;
++    let status = if !replay.is_current() {
++        AutoTypeOtpStatus::Cancelled
++    } else if let Some(window) = app.get_webview_window("main") {
++        if window.minimize().is_err()
++            || autotype::run_sequence_admitted("{PASSWORD}", &context, replay, || true).is_err()
++        {
++            AutoTypeOtpStatus::Failed
++        } else {
++            AutoTypeOtpStatus::Completed
++        }
++    } else {
++        AutoTypeOtpStatus::Failed
++    };
++    // Always report a consumed HOTP's masked state, including replay refusal.
++    Ok(AutoTypeOtpResult { state, status })
++}
+diff --git a/src-tauri/src/commands/mod.rs b/src-tauri/src/commands/mod.rs
+index 73c2035be48fee2dac6192e24f99939de64036a6..962bc6ecea675d09caa11b27ed28fd99b2ea7d65 100644
+--- a/src-tauri/src/commands/mod.rs
++++ b/src-tauri/src/commands/mod.rs
+@@ -5,6 +5,8 @@
+ use crate::vault::{VaultSession, VaultSessions};
+ use std::sync::Mutex;
+ 
++#[cfg(desktop)]
++mod autotype_otp;
+ #[cfg(desktop)]
+ pub(crate) mod bridge;
+ pub(crate) mod clipboard;
+@@ -37,6 +39,8 @@ pub(crate) mod window;
+ #[cfg(desktop)]
+ pub(crate) mod window_copy;
+ 
++#[cfg(desktop)]
++pub(crate) use self::autotype_otp::*;
+ #[cfg(desktop)]
+ pub(crate) use self::bridge::*;
+ pub(crate) use self::clipboard::*;
+diff --git a/src-tauri/src/commands/vault.rs b/src-tauri/src/commands/vault.rs
+index 97bcf60daf18c6110f7749bf046a97c274197adc..0d1fb83626ae765e6e52ad9c6f2d24387aae7e3a 100644
+--- a/src-tauri/src/commands/vault.rs
++++ b/src-tauri/src/commands/vault.rs
+@@ -10,7 +10,7 @@ use crate::platform::shield;
+ use crate::vault;
+ use crate::vault::{
+     AttachmentInput, EntryAutoTypeInput, EntryInput, EntryPatch, HistoryVersion, ImportEntryInput,
+-    TotpCode, VaultOpenResult, VaultSession, VaultSessions, VaultState,
++    OtpCodeResult, VaultOpenResult, VaultSession, VaultSessions, VaultState,
+ };
+ use std::path::{Path, PathBuf};
+ use std::sync::Mutex;
+@@ -1113,12 +1113,12 @@ pub(crate) fn totp_code(
+     session: tauri::State<'_, Mutex<VaultSession>>,
+     session_id: Option<String>,
+     uuid: String,
+-) -> Result<TotpCode, String> {
++) -> Result<OtpCodeResult, String> {
+     with_vault_session(
+         vaults.inner(),
+         session.inner(),
+         session_id.as_deref(),
+-        |target| target.totp_code(&uuid),
++        |target| target.totp_code_with_state(&uuid),
+     )
+ }
+ 
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index e08eeb0855b62cf52dc3df32d0fe2cb5983337d9..0f800b9108d5a2b7ca429bf3255e12f8942766e5 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -405,6 +405,12 @@ pub struct GeneralSettings {
+     #[serde(default = "default_true")]
+     pub remember_last_database: bool,
+     pub auto_reload_changed_files: bool,
++    /// KeePass UI.ShowAdvAutoTypeCommands; fixed credential recipe menu.
++    #[serde(deserialize_with = "deserialize_advanced_autotype_preference")]
++    pub show_adv_auto_type_commands: bool,
++    /// Supported AceAutoTypeCtxFlags; password/comment columns are excluded.
++    #[serde(deserialize_with = "deserialize_autotype_ctx_flags")]
++    pub auto_type_ctx_flags: u32,
+     pub recent_files: Vec<String>,
+     /// Display names for recent entries whose path has no readable file name
+     /// (Android `content://` document URIs). Keyed by the recent-file path.
+@@ -530,6 +536,8 @@ impl Default for GeneralSettings {
+             drop_to_back_after_clipboard_copy: false,
+             remember_last_database: true,
+             auto_reload_changed_files: false,
++            show_adv_auto_type_commands: false,
++            auto_type_ctx_flags: DEFAULT_AUTOTYPE_CTX_FLAGS,
+             recent_files: Vec::new(),
+             recent_file_names: std::collections::HashMap::new(),
+             window_width: 1100,
+@@ -1619,6 +1627,8 @@ fn normalize_generator_profiles(
+ 
+ /// Apply the same range/default rules as the frontend normalizer.
+ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
++    config.general.auto_type_ctx_flags =
++        normalize_autotype_ctx_flags(config.general.auto_type_ctx_flags);
+     config.local_backup.count = config.local_backup.count.clamp(1, 50);
+     config.local_backup.template = config.local_backup.template.trim().to_owned();
+     if config.local_backup.template.is_empty() {
+@@ -1914,8 +1924,38 @@ fn normalize_remote_profile_path(path: &str) -> Option<String> {
+     }
+ }
+ 
+-/// Sanitize a user-supplied file extension: drop the leading dot, keep only
+-/// alphanumeric characters, fall back to `kdbx` when nothing remains.
++/// Official title/username/URL/sequence defaults; optional comments are supported.
++pub(crate) const DEFAULT_AUTOTYPE_CTX_FLAGS: u32 = 0x2b;
++
++pub(crate) fn normalize_autotype_ctx_flags(value: u32) -> u32 {
++    if value <= 0x7f {
++        (value & 0x7b) | 0x1
++    } else {
++        DEFAULT_AUTOTYPE_CTX_FLAGS
++    }
++}
++
++fn deserialize_autotype_ctx_flags<'de, D>(deserializer: D) -> Result<u32, D::Error>
++where
++    D: serde::Deserializer<'de>,
++{
++    let value = serde_json::Value::deserialize(deserializer)?;
++    Ok(value
++        .as_u64()
++        .filter(|value| *value <= 0x7f)
++        .map(|value| normalize_autotype_ctx_flags(value as u32))
++        .unwrap_or(DEFAULT_AUTOTYPE_CTX_FLAGS))
++}
++
++fn deserialize_advanced_autotype_preference<'de, D>(deserializer: D) -> Result<bool, D::Error>
++where
++    D: serde::Deserializer<'de>,
++{
++    let value = serde_json::Value::deserialize(deserializer)?;
++    Ok(value.as_bool().unwrap_or(false))
++}
++
++/// Drop the leading dot, keep alphanumeric characters, default to `kdbx`.
+ pub(crate) fn normalize_file_extension(ext: &str) -> String {
+     let cleaned: String = ext
+         .trim()
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 74b8178138aefa70db49d3e6f00c90f877644e08..4710c00eea8f7214ab336f637e077fa73292ff31 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -166,7 +166,7 @@ fn handle_password_hotkey(app: &tauri::AppHandle) {
+ 
+ #[cfg(desktop)]
+ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoTypeMode) {
+-    let Some(options) = configured_autotype_matching(app) else {
++    let Some((options, flags)) = configured_autotype_picker(app) else {
+         return;
+     };
+     let Some(window_title) = platform::focus::foreground_external_window_title() else {
+@@ -189,17 +189,13 @@ fn handle_matching_autotype_hotkey(app: &tauri::AppHandle, mode: vault::AutoType
+         let Some(session_id) = vaults.active_id() else {
+             return;
+         };
+-        let prepared = match mode {
+-            vault::AutoTypeMode::Default => {
+-                session.prepare_global_autotype(&window_title, &options, &session_id)
+-            }
+-            vault::AutoTypeMode::Password => session.prepare_global_autotype_with_mode(
+-                &window_title,
+-                &options,
+-                &session_id,
+-                mode,
+-            ),
+-        };
++        let prepared = session.prepare_global_autotype_with_columns(
++            &window_title,
++            &options,
++            &session_id,
++            mode,
++            flags,
++        );
+         match prepared {
+             Ok(action) => {
+                 replay.bind_source(session.autotype_origin());
+@@ -334,6 +330,18 @@ fn handle_tcato_summon_hotkey(app: &tauri::AppHandle) {
+     }
+ }
+ 
++#[cfg(desktop)]
++fn configured_autotype_picker(
++    app: &tauri::AppHandle,
++) -> Option<(config::AutoTypeMatchingSettings, u32)> {
++    app.try_state::<ConfigStore>()?.get().ok().map(|settings| {
++        (
++            settings.integration.auto_type_matching,
++            settings.general.auto_type_ctx_flags,
++        )
++    })
++}
++
+ #[cfg(desktop)]
+ fn configured_autotype_matching(
+     app: &tauri::AppHandle,
+@@ -685,6 +693,8 @@ pub fn run() {
+             #[cfg(desktop)]
+             commands::auto_type,
+             #[cfg(desktop)]
++            commands::auto_type_otp,
++            #[cfg(desktop)]
+             commands::autotype_pick,
+             #[cfg(desktop)]
+             commands::open_tcato_overlay,
+diff --git a/src-tauri/src/platform/autotype.rs b/src-tauri/src/platform/autotype.rs
+index 195b8b6d663fb871e96073d36db2e557a750f4f5..9a62189e903c1e08022694f022571a8d34cc2c5a 100644
+--- a/src-tauri/src/platform/autotype.rs
++++ b/src-tauri/src/platform/autotype.rs
+@@ -13,12 +13,14 @@
+ //!   `{DOWN}` `{LEFT}` `{RIGHT}` `{HOME}` `{END}` `{PAGEUP}` `{PAGEDOWN}` —
+ //!   special keys
+ //! - `{{` and `}}` escape literal braces
++//! - `{C:...}` balanced comments are ignored, without expanding inner fields
+ //! - any other text is typed as-is
+ //!
+ //! Parsing is pure logic and unit-tested; execution runs on a background
+ //! thread so the UI never blocks while keystrokes are being sent.
+ 
+ use std::fmt;
++pub(crate) mod comments;
+ #[cfg(desktop)]
+ use std::time::Duration;
+ #[cfg(desktop)]
+@@ -323,6 +325,8 @@ pub fn parse_sequence(
+     sequence: &str,
+     ctx: &AutotypeContext,
+ ) -> Result<Vec<AutotypeToken>, AutotypeError> {
++    let filtered = zeroize::Zeroizing::new(comments::split_sequence_comments(sequence, false)?.0);
++    let sequence = filtered.as_str();
+     let mut tokens: Vec<AutotypeToken> = Vec::new();
+     let mut literal = zeroize::Zeroizing::new(String::new());
+ 
+diff --git a/src-tauri/src/platform/autotype/comments.rs b/src-tauri/src/platform/autotype/comments.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c67b7e535a43c16c9ee3be898a8ba6eb4c118d52
+--- /dev/null
++++ b/src-tauri/src/platform/autotype/comments.rs
+@@ -0,0 +1,73 @@
++//! Sequence comments are syntax, never commands or credential references.
++
++use super::AutotypeError;
++
++/// KeePass {C:...} comments allow balanced nested braces. Doubled opening
++/// braces retain literal text, including escaped values produced by REF.
++pub(crate) fn split_sequence_comments(
++    input: &str,
++    collect: bool,
++) -> Result<(String, Vec<String>), AutotypeError> {
++    let bytes = input.as_bytes();
++    let mut output = String::with_capacity(input.len());
++    let mut comments = Vec::new();
++    let mut copied = 0;
++    let mut index = 0;
++    while index < bytes.len() {
++        if bytes[index] == b'{' && bytes.get(index + 1) == Some(&b'{') {
++            index += 2;
++            continue;
++        }
++        if bytes[index] == b'{'
++            && matches!(bytes.get(index + 1), Some(b'C' | b'c'))
++            && bytes.get(index + 2) == Some(&b':')
++        {
++            let body = index + 3;
++            let mut end = body;
++            let mut depth = 1usize;
++            while end < bytes.len() {
++                match bytes[end] {
++                    b'{' => depth += 1,
++                    b'}' => {
++                        depth -= 1;
++                        if depth == 0 {
++                            break;
++                        }
++                    }
++                    _ => {}
++                }
++                end += 1;
++            }
++            if depth != 0 {
++                return Err(AutotypeError::UnclosedPlaceholder);
++            }
++            output.push_str(&input[copied..index]);
++            if collect {
++                comments.push(input[body..end].to_owned());
++            }
++            index = end + 1;
++            copied = index;
++        } else {
++            index += 1;
++        }
++    }
++    output.push_str(&input[copied..]);
++    Ok((output, comments))
++}
++
++/// KeePass shows important (!-prefixed) comments when any exist; otherwise all.
++/// Display remains raw and does not resolve REF or read entry fields.
++pub(crate) fn preferred_comments(comments: &[String]) -> String {
++    let important = comments.iter().any(|comment| comment.starts_with('!'));
++    comments
++        .iter()
++        .filter_map(|comment| {
++            if important {
++                comment.strip_prefix('!')
++            } else {
++                Some(comment.as_str())
++            }
++        })
++        .collect::<Vec<_>>()
++        .join(" - ")
++}
+diff --git a/src-tauri/src/vault/autotype_otp.rs b/src-tauri/src/vault/autotype_otp.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a57ea7cfbe9901277fe408413f7e349e01ccce8
+--- /dev/null
++++ b/src-tauri/src/vault/autotype_otp.rs
+@@ -0,0 +1,108 @@
++//! Explicit advanced OTP actions. Codes stay inside native replay preparation.
++
++use super::otp_fields::SensitiveOtpSpec;
++use super::*;
++use crate::crypto::otp;
++use crate::platform::autotype::AutotypeContext;
++use keepass::db::{Times, Value};
++use std::time::{SystemTime, UNIX_EPOCH};
++use zeroize::Zeroizing;
++
++impl VaultSession {
++    /// HOTP consumes one counter at preparation, even if replay is later
++    /// cancelled. Snapshot failure rolls the mutation back before any input.
++    pub(crate) fn prepare_otp_autotype(
++        &mut self,
++        uuid: &str,
++        kind: AutoTypeOtpKind,
++    ) -> Result<(AutotypeContext, Option<VaultState>), String> {
++        self.pending_autotype = None;
++        let id = helpers::parse_entry_id(uuid).map_err(|_| "OTP_ENTRY_INVALID")?;
++        let expected = match kind {
++            AutoTypeOtpKind::Hotp => otp::OtpKind::Hotp,
++            AutoTypeOtpKind::Totp => otp::OtpKind::Totp,
++        };
++        if kind == AutoTypeOtpKind::Hotp {
++            self.ensure_writable()?;
++        }
++        let spec = {
++            let db = self.require_db()?;
++            let entry = db.entry(id).ok_or("OTP_ENTRY_MISSING")?;
++            if !helpers::entry_autotype_enabled(&entry) {
++                return Err("OTP_AUTOTYPE_DISABLED".into());
++            }
++            let parsed = helpers::parse_entry_otp_spec_for_kind(&entry, expected)
++                .map_err(|_| "OTP_SEED_INVALID")?;
++            SensitiveOtpSpec(parsed)
++        };
++        if spec.0.kind != expected {
++            return Err("OTP_KIND_MISMATCH".into());
++        }
++        let now = SystemTime::now()
++            .duration_since(UNIX_EPOCH)
++            .map_err(|_| "OTP_CLOCK_UNAVAILABLE")?
++            .as_secs();
++        let code = otp::compute(&spec.0, now).map_err(|_| "OTP_SEED_INVALID")?;
++        let context = AutotypeContext {
++            username: String::new(),
++            password: code.code,
++            title: String::new(),
++            url: String::new(),
++            notes: String::new(),
++        };
++        if kind == AutoTypeOtpKind::Totp {
++            return Ok((context, None));
++        }
++        let mut next = SensitiveOtpSpec(spec.0.clone());
++        next.0.counter = next
++            .0
++            .counter
++            .checked_add(1)
++            .ok_or("OTP_COUNTER_EXHAUSTED")?;
++        let mut candidate = self.require_db()?.clone();
++        {
++            let mut entry = candidate.entry_mut(id).ok_or("OTP_ENTRY_MISSING")?;
++            let official = super::otp_fields::has_official_otp(&entry.as_ref(), otp::OtpKind::Hotp);
++            let field = if official {
++                super::otp_fields::HOTP_COUNTER
++            } else {
++                FIELD_HMAC_OTP
++            };
++            let mut seed = Zeroizing::new(if official {
++                next.0.counter.to_string()
++            } else {
++                otp::render_hotp_seed(&next.0)
++            });
++            let protected = entry.fields.get(field).is_some_and(Value::is_protected);
++            let seed = std::mem::take(&mut *seed);
++            entry.set(
++                field,
++                if protected {
++                    Value::protected(seed)
++                } else {
++                    Value::unprotected(seed)
++                },
++            );
++            entry.times.last_modification = Some(Times::now());
++        }
++        let original = self.db.replace(candidate);
++        let dirty = self.dirty;
++        let revision = self.revision;
++        let modified = self.modified_at.clone();
++        let cache = self.cached_snapshot.take();
++        let reload = self.pending_file_reload.take();
++        self.mark_dirty();
++        match self.snapshot_without_icons() {
++            Ok(state) => Ok((context, Some(state))),
++            Err(_) => {
++                self.db = original;
++                self.dirty = dirty;
++                self.revision = revision;
++                self.modified_at = modified;
++                self.cached_snapshot = cache;
++                self.pending_file_reload = reload;
++                Err("OTP_SNAPSHOT_FAILED".into())
++            }
++        }
++    }
++}
+diff --git a/src-tauri/src/vault/dto.rs b/src-tauri/src/vault/dto.rs
+index b49a5f5e7c3e616c147a4e57f81cef58c9962450..9060e5f1603b5492ca274e4446cfa61548adea4f 100644
+--- a/src-tauri/src/vault/dto.rs
++++ b/src-tauri/src/vault/dto.rs
+@@ -355,6 +355,40 @@ pub struct AutotypeCandidate {
+     pub uuid: String,
+     pub title: String,
+     pub username: String,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub url: Option<String>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub notes: Option<String>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub sequence: Option<String>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub comments: Option<String>,
++}
++
++#[cfg(desktop)]
++#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub enum AutoTypeOtpKind {
++    Hotp,
++    Totp,
++}
++
++#[cfg(desktop)]
++#[derive(Serialize)]
++#[serde(rename_all = "lowercase")]
++pub enum AutoTypeOtpStatus {
++    Completed,
++    Cancelled,
++    Failed,
++}
++
++/// The state is masked, and present only when an HOTP counter was consumed.
++#[cfg(desktop)]
++#[derive(Serialize)]
++#[serde(rename_all = "camelCase")]
++pub struct AutoTypeOtpResult {
++    pub state: Option<VaultState>,
++    pub status: AutoTypeOtpStatus,
+ }
+ 
+ /// Read-only view of the open database's storage settings.
+@@ -601,6 +635,15 @@ pub struct TotpCode {
+     pub counter: Option<u64>,
+ }
+ 
++/// Explicit OTP display/copy still returns its code; HOTP also publishes the
++/// consumed counter through an ordinary masked snapshot in the same reply.
++#[derive(Serialize)]
++#[serde(rename_all = "camelCase")]
++pub struct OtpCodeResult {
++    pub code: TotpCode,
++    pub state: Option<VaultState>,
++}
++
+ /// Exact optional time metadata; no defaults or lossy JavaScript numbers.
+ #[derive(Debug, Clone, Serialize)]
+ #[serde(rename_all = "camelCase")]
+diff --git a/src-tauri/src/vault/entries.rs b/src-tauri/src/vault/entries.rs
+index 4b0fc5fe7fbc4990cb03f887374bf3ae15616229..4db798c581534ea9ae7800c306ed6f074c278254 100644
+--- a/src-tauri/src/vault/entries.rs
++++ b/src-tauri/src/vault/entries.rs
+@@ -966,6 +966,7 @@ impl VaultSession {
+                         })
+                         .map(|(name, value)| {
+                             let protected = value.is_protected()
++                                || super::otp_fields::is_otp_secret_field(name)
+                                 || links.is_err()
+                                 || links
+                                     .as_ref()
+diff --git a/src-tauri/src/vault/helpers.rs b/src-tauri/src/vault/helpers.rs
+index 623c4f7266ab6b2357e41493dec3ac78010eb203..f73e0047e7831fb3985986d1158594e32f508177 100644
+--- a/src-tauri/src/vault/helpers.rs
++++ b/src-tauri/src/vault/helpers.rs
+@@ -555,11 +555,26 @@ fn entry_otp_field(entry: &Entry) -> Option<(&'static str, &str)> {
+ /// snapshot builder in `vault_serialize`.
+ pub(crate) fn entry_has_otp(entry: &Entry) -> bool {
+     entry_otp_field(entry).is_some()
++        || super::otp_fields::has_official_otp(entry, otp::OtpKind::Hotp)
++        || super::otp_fields::has_official_otp(entry, otp::OtpKind::Totp)
+ }
+ 
+ /// Resolve an entry's OTP seed into a computation spec, picking the parser by
+ /// the field that actually holds the seed.
+ pub(crate) fn parse_entry_otp_spec(entry: &Entry) -> Result<otp::OtpSpec, String> {
++    if let Some(spec) = super::otp_fields::parse_official_otp(entry, otp::OtpKind::Hotp) {
++        return spec;
++    }
++    if let Some((field, value)) = entry_otp_field(entry) {
++        match field {
++            FIELD_HMAC_OTP => return parse_entry_otp_spec_for_kind(entry, otp::OtpKind::Hotp),
++            FIELD_STEAM_OTP | FIELD_STEAM_OTP_ALT => return otp::parse_steam_seed(value),
++            _ => {}
++        }
++    }
++    if let Some(spec) = super::otp_fields::parse_official_otp(entry, otp::OtpKind::Totp) {
++        return spec;
++    }
+     let (field, value) = entry_otp_field(entry).ok_or_else(|| "该条目没有 OTP 种子".to_owned())?;
+     match field {
+         FIELD_HMAC_OTP => otp::parse_hotp_seed(value),
+@@ -568,6 +583,55 @@ pub(crate) fn parse_entry_otp_spec(entry: &Entry) -> Result<otp::OtpSpec, String
+     }
+ }
+ 
++pub(crate) fn parse_entry_otp_spec_for_kind(
++    entry: &Entry,
++    kind: otp::OtpKind,
++) -> Result<otp::OtpSpec, String> {
++    if let Some(spec) = super::otp_fields::parse_official_otp(entry, kind) {
++        return spec;
++    }
++    let spec = match kind {
++        otp::OtpKind::Hotp => {
++            let seed = entry
++                .get(FIELD_HMAC_OTP)
++                .filter(|seed| !seed.is_empty())
++                .ok_or("OTP_SEED_MISSING")?;
++            let parts: Vec<_> = seed.split(':').collect();
++            if parts.len() > 3
++                || parts
++                    .get(1)
++                    .is_some_and(|s| !s.is_empty() && s.parse::<u32>().is_err())
++                || parts
++                    .get(2)
++                    .is_some_and(|s| !s.is_empty() && s.parse::<u64>().is_err())
++            {
++                return Err("OTP_SEED_INVALID".into());
++            }
++            otp::parse_hotp_seed(seed)
++        }
++        otp::OtpKind::Totp => {
++            let seed = [FIELD_TIME_OTP, FIELD_OTP]
++                .iter()
++                .find_map(|name| entry.get(name).filter(|seed| !seed.is_empty()))
++                .ok_or("OTP_SEED_MISSING")?;
++            otp::parse_totp_seed(seed)
++        }
++        otp::OtpKind::Steam => {
++            let seed = [FIELD_STEAM_OTP, FIELD_STEAM_OTP_ALT]
++                .iter()
++                .find_map(|name| entry.get(name).filter(|seed| !seed.is_empty()))
++                .ok_or("OTP_SEED_MISSING")?;
++            otp::parse_steam_seed(seed)
++        }
++    }
++    .map_err(|_| "OTP_SEED_INVALID")?;
++    if spec.kind != kind {
++        let _spec = super::otp_fields::SensitiveOtpSpec(spec);
++        return Err("OTP_KIND_MISMATCH".into());
++    }
++    Ok(spec)
++}
++
+ pub(crate) fn otp_kind_name(kind: otp::OtpKind) -> &'static str {
+     match kind {
+         otp::OtpKind::Totp => "totp",
+diff --git a/src-tauri/src/vault/mod.rs b/src-tauri/src/vault/mod.rs
+index 8af748d612d9680cb49b08e1d74fe378839573d3..7507ad104967d3fa7f08f50d78b808f486604774 100644
+--- a/src-tauri/src/vault/mod.rs
++++ b/src-tauri/src/vault/mod.rs
+@@ -5,6 +5,8 @@
+ #[cfg(test)]
+ mod attachment_edit_history_tests;
+ pub(crate) mod autotype_matching;
++#[cfg(desktop)]
++mod autotype_otp;
+ #[cfg(test)]
+ mod autotype_snapshot_tests;
+ #[cfg(test)]
+@@ -17,6 +19,8 @@ mod custom_field_history_tests;
+ pub mod dto;
+ mod ecma_regex;
+ mod entries;
++mod otp_code;
++mod otp_fields;
+ pub(crate) use autotype_matching::{AutoTypeAction, AutoTypeMode};
+ #[cfg(test)]
+ mod autotype_dispatch_tests;
+@@ -244,10 +248,12 @@ pub use self::dto::{
+     GroupAutoTypeConfig, GroupAutoTypeInput, GroupInput, HibpProgress, HistoryAutoType,
+     HistoryAutoTypeAssociation, HistoryCleanResult, HistoryDiff, HistoryEntryProperties,
+     HistoryEntryPropertyPair, HistoryItemChange, HistoryTimes, HistoryVersion, ImportEntryInput,
+-    MutationDelta, MutationStatus, SecurityReport, SessionInfo, SimilarEntry, SimilarPasswordGroup,
+-    TempAttachmentRef, TotpCode, VaultEntry, VaultGroup, VaultOpenResult, VaultState, WeakEntry,
+-    WritableDatabaseCipher,
++    MutationDelta, MutationStatus, OtpCodeResult, SecurityReport, SessionInfo, SimilarEntry,
++    SimilarPasswordGroup, TempAttachmentRef, TotpCode, VaultEntry, VaultGroup, VaultOpenResult,
++    VaultState, WeakEntry, WritableDatabaseCipher,
+ };
++#[cfg(desktop)]
++pub use self::dto::{AutoTypeOtpKind, AutoTypeOtpResult, AutoTypeOtpStatus};
+ 
+ pub use self::breach::BreachFinding;
+ pub(crate) use self::breach::HIBP_RANGE_URL;
+diff --git a/src-tauri/src/vault/otp_code.rs b/src-tauri/src/vault/otp_code.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ba930b938bb219c859febf229df73f7e56e5de0
+--- /dev/null
++++ b/src-tauri/src/vault/otp_code.rs
+@@ -0,0 +1,53 @@
++//! Explicit code reads publish HOTP consumption with a masked state snapshot.
++
++use super::*;
++use crate::crypto::otp::OtpKind;
++use zeroize::Zeroizing;
++
++impl VaultSession {
++    pub(crate) fn totp_code_with_state(&mut self, uuid: &str) -> Result<OtpCodeResult, String> {
++        let is_hotp = {
++            let entry = self
++                .require_db()?
++                .entry(helpers::parse_entry_id(uuid)?)
++                .ok_or("OTP_ENTRY_MISSING")?;
++            let spec = otp_fields::SensitiveOtpSpec(
++                helpers::parse_entry_otp_spec(&entry).map_err(|_| "OTP_SEED_INVALID")?,
++            );
++            spec.0.kind == OtpKind::Hotp
++        };
++        if !is_hotp {
++            return self
++                .totp_code(uuid)
++                .map(|code| OtpCodeResult { code, state: None });
++        }
++        self.ensure_writable()?;
++        let original = self.db.clone();
++        let dirty = self.dirty;
++        let revision = self.revision;
++        let modified = self.modified_at.clone();
++        let cache = self.cached_snapshot.take();
++        let reload = self.pending_file_reload.take();
++        let result = (|| {
++            let mut code = self.totp_code(uuid)?;
++            let mut text = Zeroizing::new(std::mem::take(&mut code.code));
++            let state = self
++                .snapshot_without_icons()
++                .map_err(|_| "OTP_SNAPSHOT_FAILED")?;
++            code.code = std::mem::take(&mut *text);
++            Ok(OtpCodeResult {
++                code,
++                state: Some(state),
++            })
++        })();
++        if result.is_err() {
++            self.db = original;
++            self.dirty = dirty;
++            self.revision = revision;
++            self.modified_at = modified;
++            self.cached_snapshot = cache;
++            self.pending_file_reload = reload;
++        }
++        result
++    }
++}
+diff --git a/src-tauri/src/vault/otp_fields.rs b/src-tauri/src/vault/otp_fields.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4686998cdb26bef989220842d9a809fce4541f53
+--- /dev/null
++++ b/src-tauri/src/vault/otp_fields.rs
+@@ -0,0 +1,169 @@
++//! KeePass EntryUtil's native split OTP fields, decoded only in the session.
++
++use crate::crypto::otp::{HashAlgo, OtpKind, OtpSpec};
++use base64::engine::general_purpose::STANDARD;
++use base64::Engine;
++use keepass::db::Entry;
++use zeroize::{Zeroize, Zeroizing};
++
++pub(crate) const HOTP_COUNTER: &str = "HmacOtp-Counter";
++const HOTP_SECRETS: [&str; 4] = [
++    "HmacOtp-Secret",
++    "HmacOtp-Secret-Hex",
++    "HmacOtp-Secret-Base32",
++    "HmacOtp-Secret-Base64",
++];
++const TOTP_SECRETS: [&str; 4] = [
++    "TimeOtp-Secret",
++    "TimeOtp-Secret-Hex",
++    "TimeOtp-Secret-Base32",
++    "TimeOtp-Secret-Base64",
++];
++
++pub(crate) struct SensitiveOtpSpec(pub(crate) OtpSpec);
++
++impl Drop for SensitiveOtpSpec {
++    fn drop(&mut self) {
++        self.0.secret.zeroize();
++    }
++}
++
++/// Only known seed fields are masked; similarly prefixed user labels stay ordinary.
++pub(crate) fn is_otp_secret_field(name: &str) -> bool {
++    HOTP_SECRETS.contains(&name)
++        || TOTP_SECRETS.contains(&name)
++        || matches!(name, "otp" | "TimeOtp" | "HmacOtp" | "SteamOtp" | "steam")
++}
++
++fn fields(kind: OtpKind) -> &'static [&'static str] {
++    match kind {
++        OtpKind::Hotp => &HOTP_SECRETS,
++        OtpKind::Totp => &TOTP_SECRETS,
++        OtpKind::Steam => &[],
++    }
++}
++
++pub(crate) fn has_official_otp(entry: &Entry, kind: OtpKind) -> bool {
++    fields(kind)
++        .iter()
++        .any(|name| entry.get(name).is_some_and(|value| !value.is_empty()))
++}
++
++fn hex_digit(value: u8) -> Result<u8, String> {
++    match value {
++        b'0'..=b'9' => Ok(value - b'0'),
++        b'a'..=b'f' => Ok(value - b'a' + 10),
++        b'A'..=b'F' => Ok(value - b'A' + 10),
++        _ => Err("OTP_SECRET_INVALID".into()),
++    }
++}
++
++fn decode_secret(value: &str, encoding: usize) -> Result<Vec<u8>, String> {
++    if value.len() > 65536 {
++        return Err("OTP_SECRET_TOO_LARGE".into());
++    }
++    let mut decoded = Zeroizing::new(Vec::new());
++    match encoding {
++        0 => decoded.extend_from_slice(value.as_bytes()),
++        1 => {
++            if value.len() % 2 != 0 {
++                return Err("OTP_SECRET_INVALID".into());
++            }
++            for pair in value.as_bytes().chunks_exact(2) {
++                decoded.push((hex_digit(pair[0])? << 4) | hex_digit(pair[1])?);
++            }
++        }
++        2 => {
++            let mut bits = 0u32;
++            let mut accumulator = 0u32;
++            for ch in value
++                .chars()
++                .filter(|ch| !ch.is_whitespace() && !matches!(*ch, '-' | '='))
++            {
++                let index = match ch.to_ascii_uppercase() {
++                    'A'..='Z' => ch.to_ascii_uppercase() as u32 - 'A' as u32,
++                    '2'..='7' => ch as u32 - '2' as u32 + 26,
++                    _ => return Err("OTP_SECRET_INVALID".into()),
++                };
++                accumulator = (accumulator << 5) | index;
++                bits += 5;
++                if bits >= 8 {
++                    bits -= 8;
++                    decoded.push((accumulator >> bits) as u8);
++                }
++            }
++        }
++        3 => {
++            let filtered = Zeroizing::new(
++                value
++                    .chars()
++                    .filter(|ch| !ch.is_ascii_whitespace())
++                    .collect::<String>(),
++            );
++            *decoded = STANDARD
++                .decode(filtered.as_bytes())
++                .map_err(|_| "OTP_SECRET_INVALID")?;
++        }
++        _ => return Err("OTP_SECRET_INVALID".into()),
++    }
++    if decoded.is_empty() {
++        return Err("OTP_SECRET_EMPTY".into());
++    }
++    Ok(std::mem::take(&mut *decoded))
++}
++
++fn number(entry: &Entry, field: &str, default: u64) -> Result<u64, String> {
++    match entry.get(field).map(str::trim) {
++        None | Some("") => Ok(default),
++        Some(value) => value.parse().map_err(|_| "OTP_PARAMETER_INVALID".into()),
++    }
++}
++
++/// Preserve KeePass's first-nonempty Secret/Hex/Base32/Base64 precedence.
++/// Malformed chosen secrets do not fall through to a different identity.
++pub(crate) fn parse_official_otp(entry: &Entry, kind: OtpKind) -> Option<Result<OtpSpec, String>> {
++    let (encoding, value) = fields(kind).iter().enumerate().find_map(|(index, name)| {
++        entry
++            .get(name)
++            .filter(|value| !value.is_empty())
++            .map(|value| (index, value))
++    })?;
++    Some((|| {
++        let mut spec = SensitiveOtpSpec(OtpSpec {
++            kind,
++            secret: decode_secret(value, encoding)?,
++            algorithm: HashAlgo::Sha1,
++            digits: 6,
++            period: if kind == OtpKind::Hotp { 0 } else { 30 },
++            counter: 0,
++        });
++        if kind == OtpKind::Hotp {
++            spec.0.counter = number(entry, HOTP_COUNTER, 0)?;
++        } else {
++            let digits = number(entry, "TimeOtp-Length", 6)?;
++            if digits > 8 {
++                return Err("OTP_PARAMETER_INVALID".into());
++            }
++            spec.0.digits = if digits == 0 { 6 } else { digits as u32 };
++            let period = number(entry, "TimeOtp-Period", 30)?;
++            if period > u32::MAX as u64 {
++                return Err("OTP_PARAMETER_INVALID".into());
++            }
++            spec.0.period = if period == 0 { 30 } else { period };
++            spec.0.algorithm = match entry.get("TimeOtp-Algorithm").unwrap_or("") {
++                "" | "HMAC-SHA-1" | "SHA1" => HashAlgo::Sha1,
++                "HMAC-SHA-256" | "SHA256" => HashAlgo::Sha256,
++                "HMAC-SHA-512" | "SHA512" => HashAlgo::Sha512,
++                _ => return Err("OTP_PARAMETER_INVALID".into()),
++            };
++        }
++        Ok(OtpSpec {
++            secret: std::mem::take(&mut spec.0.secret),
++            kind: spec.0.kind,
++            algorithm: spec.0.algorithm,
++            digits: spec.0.digits,
++            period: spec.0.period,
++            counter: spec.0.counter,
++        })
++    })())
++}
+diff --git a/src-tauri/src/vault/security.rs b/src-tauri/src/vault/security.rs
+index b25474fe3471fc3f65118ecf8b1543bae8db342c..ea64711a8044e5a4991be68e3c522ae38769f774 100644
+--- a/src-tauri/src/vault/security.rs
++++ b/src-tauri/src/vault/security.rs
+@@ -23,6 +23,27 @@ use keepass::db::{EntryId, GroupId, Icon, Times, Value};
+ use std::collections::HashMap;
+ use std::time::{SystemTime, UNIX_EPOCH};
+ 
++/// Display copies only: single-line, <=4096 UTF-8 bytes, no placeholder expansion.
++fn picker_display_text(value: &str) -> String {
++    let mut text = String::with_capacity(value.len().min(4096));
++    for ch in value.chars() {
++        let ch = if matches!(ch, '\r' | '\n' | '\t') {
++            ' '
++        } else {
++            ch
++        };
++        if text.len() + ch.len_utf8() > 4096 {
++            while text.len() > 4093 {
++                text.pop();
++            }
++            text.push('…');
++            break;
++        }
++        text.push(ch);
++    }
++    text
++}
++
+ impl VaultSession {
+     pub(crate) fn attachment_data(&self, uuid: &str, name: &str) -> Result<Vec<u8>, String> {
+         let db = self.require_db()?;
+@@ -145,13 +166,17 @@ impl VaultSession {
+             let spec = parse_entry_otp_spec(&entry)?;
+             (spec.kind == otp::OtpKind::Hotp, spec)
+         };
+-        let code = otp::compute(&spec, now)?;
++        let spec = super::otp_fields::SensitiveOtpSpec(spec);
++        if is_hotp {
++            self.ensure_writable()?;
++        }
++        let code = otp::compute(&spec.0, now)?;
+         if is_hotp {
+-            self.advance_hotp_counter(id, &spec)?;
++            self.advance_hotp_counter(id, &spec.0)?;
+         }
+         Ok(TotpCode {
+             code: code.code,
+-            kind: otp_kind_name(spec.kind).to_owned(),
++            kind: otp_kind_name(spec.0.kind).to_owned(),
+             valid_for: code.valid_for,
+             period: code.period,
+             counter: code.counter,
+@@ -165,27 +190,38 @@ impl VaultSession {
+     /// like any other edit so timestamp-based merge keeps ordering the counter
+     /// forward instead of tripping the same-timestamp divergence guard.
+     fn advance_hotp_counter(&mut self, id: EntryId, spec: &otp::OtpSpec) -> Result<(), String> {
+-        let next = {
+-            let mut next = spec.clone();
+-            next.counter = spec
++        self.ensure_writable()?;
++        let official = {
++            let entry = self.require_db()?.entry(id).ok_or("条目不存在")?;
++            super::otp_fields::has_official_otp(&entry, otp::OtpKind::Hotp)
++        };
++        let field = if official {
++            super::otp_fields::HOTP_COUNTER
++        } else {
++            FIELD_HMAC_OTP
++        };
++        let mut next = zeroize::Zeroizing::new({
++            let mut next = super::otp_fields::SensitiveOtpSpec(spec.clone());
++            next.0.counter = spec
+                 .counter
+                 .checked_add(1)
+                 .ok_or_else(|| "HOTP 计数器已达上限".to_owned())?;
+-            otp::render_hotp_seed(&next)
+-        };
++            if official {
++                next.0.counter.to_string()
++            } else {
++                otp::render_hotp_seed(&next.0)
++            }
++        });
+         {
+             let db = self.require_db_mut()?;
+             let mut entry = db.entry_mut(id).ok_or_else(|| "条目不存在".to_owned())?;
+-            let protected = entry
+-                .fields
+-                .get(FIELD_HMAC_OTP)
+-                .is_some_and(Value::is_protected);
++            let protected = entry.fields.get(field).is_some_and(Value::is_protected);
+             entry.set(
+-                FIELD_HMAC_OTP,
++                field,
+                 if protected {
+-                    Value::protected(next)
++                    Value::protected(std::mem::take(&mut *next))
+                 } else {
+-                    Value::unprotected(next)
++                    Value::unprotected(std::mem::take(&mut *next))
+                 },
+             );
+             entry.times.last_modification = Some(Times::now());
+@@ -362,7 +398,12 @@ impl VaultSession {
+     pub fn expand_autotype_sequence(&self, sequence: &str) -> Result<String, String> {
+         let db = self.require_db()?;
+         let bin_id = recycle_bin_id(db);
+-        autotype::expand_refs(sequence, |spec| {
++        let filtered = zeroize::Zeroizing::new(
++            autotype::comments::split_sequence_comments(sequence, false)
++                .map_err(|error| error.to_string())?
++                .0,
++        );
++        autotype::expand_refs(&filtered, |spec| {
+             let mut found: Option<String> = None;
+             walk_ref_match(db.root(), bin_id, spec, &mut found, true);
+             found
+@@ -538,6 +579,10 @@ impl VaultSession {
+                 session_id: String::new(),
+                 title: entry.get_title().unwrap_or_default().to_owned(),
+                 username: entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
++                url: None,
++                notes: None,
++                sequence: None,
++                comments: None,
+                 uuid,
+             });
+         }
+@@ -595,6 +640,91 @@ impl VaultSession {
+         Ok(super::AutoTypeAction::Run(expanded, context))
+     }
+ 
++    pub(crate) fn prepare_global_autotype_with_columns(
++        &mut self,
++        window_title: &str,
++        options: &AutoTypeMatchingSettings,
++        session_id: &str,
++        mode: AutoTypeMode,
++        flags: u32,
++    ) -> Result<super::AutoTypeAction, String> {
++        let mut action = match mode {
++            AutoTypeMode::Default => {
++                self.prepare_global_autotype(window_title, options, session_id)?
++            }
++            AutoTypeMode::Password => {
++                self.prepare_global_autotype_with_mode(window_title, options, session_id, mode)?
++            }
++        };
++        if let super::AutoTypeAction::Pick(request) = &mut action {
++            if let Err(error) = self.project_autotype_picker_metadata(
++                &mut request.candidates,
++                window_title,
++                options,
++                mode,
++                flags,
++            ) {
++                self.pending_autotype = None;
++                return Err(error);
++            }
++        }
++        Ok(action)
++    }
++
++    fn project_autotype_picker_metadata(
++        &self,
++        candidates: &mut [AutotypeCandidate],
++        window_title: &str,
++        options: &AutoTypeMatchingSettings,
++        mode: AutoTypeMode,
++        flags: u32,
++    ) -> Result<(), String> {
++        let flags = crate::config::settings::normalize_autotype_ctx_flags(flags);
++        let db = self.require_db()?;
++        for candidate in candidates {
++            let entry = db
++                .entry(parse_entry_id(&candidate.uuid)?)
++                .ok_or_else(|| "条目不存在".to_owned())?;
++            candidate.title = picker_display_text(&candidate.title);
++            candidate.username = if flags & 0x2 != 0 {
++                picker_display_text(&candidate.username)
++            } else {
++                String::new()
++            };
++            candidate.url = (flags & 0x8 != 0)
++                .then(|| picker_display_text(entry.get(FIELD_URL).unwrap_or_default()));
++            candidate.notes = (flags & 0x10 != 0)
++                .then(|| picker_display_text(entry.get(FIELD_NOTES).unwrap_or_default()));
++            candidate.comments = None;
++            candidate.sequence = if flags & (0x20 | 0x40) != 0 {
++                let sequence = if mode == AutoTypeMode::Password {
++                    super::autotype_matching::PASSWORD_SEQUENCE.to_owned()
++                } else {
++                    self.resolve_autotype_sequence_for_window_with_options(
++                        &candidate.uuid,
++                        window_title,
++                        options,
++                    )?
++                    .ok_or_else(|| "条目自动填充已禁用".to_owned())?
++                };
++                if flags & 0x40 != 0 {
++                    let (filtered, comments) =
++                        autotype::comments::split_sequence_comments(&sequence, true)
++                            .unwrap_or_else(|_| (sequence.clone(), Vec::new()));
++                    candidate.comments = Some(picker_display_text(
++                        &autotype::comments::preferred_comments(&comments),
++                    ));
++                    (flags & 0x20 != 0).then(|| picker_display_text(&filtered))
++                } else {
++                    Some(picker_display_text(&sequence))
++                }
++            } else {
++                None
++            };
++        }
++        Ok(())
++    }
++
+     pub(crate) fn prepare_autotype_pick(
+         &mut self,
+         uuid: &str,
+@@ -669,6 +799,13 @@ impl VaultSession {
+         if sequence == Some(super::autotype_matching::PASSWORD_SEQUENCE) {
+             return self.prepare_password_autotype(uuid);
+         }
++        if let Some(value @ ("{USERNAME}" | "{USERNAME}{ENTER}")) = sequence {
++            return self.prepare_username_autotype(uuid, value);
++        }
++        if sequence == Some("{PASSWORD}{ENTER}") {
++            let (_, context) = self.prepare_password_autotype(uuid)?;
++            return Ok(("{PASSWORD}{ENTER}".to_owned(), context));
++        }
+         let effective = match sequence {
+             Some(value) => value.to_owned(),
+             None => self
+@@ -678,6 +815,29 @@ impl VaultSession {
+         self.prepare_autotype(uuid, &effective)
+     }
+ 
++    /// A username recipe never resolves an unrelated password or entry context.
++    fn prepare_username_autotype(
++        &self,
++        uuid: &str,
++        sequence: &str,
++    ) -> Result<(String, AutotypeContext), String> {
++        let db = self.require_db()?;
++        let entry = db
++            .entry(parse_entry_id(uuid)?)
++            .ok_or_else(|| "条目不存在".to_owned())?;
++        if !entry_autotype_enabled(&entry) {
++            return Err("条目自动填充已禁用".to_owned());
++        }
++        let context = AutotypeContext {
++            username: self.resolve_credential(uuid, FIELD_USERNAME)?,
++            password: String::new(),
++            title: String::new(),
++            url: String::new(),
++            notes: String::new(),
++        };
++        Ok((sequence.to_owned(), context))
++    }
++
+     pub(crate) fn prepare_selected_autotype_request(
+         &mut self,
+         window: &str,
+diff --git a/src-tauri/src/vault/serialize.rs b/src-tauri/src/vault/serialize.rs
+index 91f7fbaa02db961dfb2f3ddefc66d283f94799ef..1d613eb74d7cb28a56b64ba0c509a8a381b60d1b 100644
+--- a/src-tauri/src/vault/serialize.rs
++++ b/src-tauri/src/vault/serialize.rs
+@@ -246,6 +246,7 @@ pub(crate) fn build_entry(entry: &EntryRef<'_>, group_uuid: &str) -> VaultEntry
+                 .filter(|(name, _)| !name.is_empty() && !RESERVED_FIELDS.contains(&name.as_str()))
+                 .map(|(name, value)| {
+                     let protected = value.is_protected()
++                        || super::otp_fields::is_otp_secret_field(name)
+                         || invalid_links
+                         || linked_fields
+                             .as_ref()
+diff --git a/src/lib/components/AutotypePickDialog.svelte b/src/lib/components/AutotypePickDialog.svelte
+index bbe5a266303c390e8d50d72cef743bd57e7a4802..bcc116bd4a7ce1c6e5d84bba4a6e730c418685da 100644
+--- a/src/lib/components/AutotypePickDialog.svelte
++++ b/src/lib/components/AutotypePickDialog.svelte
+@@ -4,6 +4,7 @@
+   import type { AutotypeCandidate } from "$lib/types/vault";
+   import { appSettings } from "$lib/services/settings";
+   import { t } from "$lib/i18n";
++  import { normalizeAutoTypeCtxFlags } from "$lib/utils/autotype-picker-columns";
+ 
+   interface Props {
+     candidates: AutotypeCandidate[];
+@@ -24,6 +25,40 @@
+   });
+ 
+   const lang = $derived(s.general.language);
++  const flags = $derived(normalizeAutoTypeCtxFlags(s.general.autoTypeCtxFlags));
++  let list = $state<HTMLDivElement>();
++  let focused = $state(-1);
++
++  function navigate(event: KeyboardEvent): void {
++    if (
++      event.defaultPrevented ||
++      event.isComposing ||
++      event.ctrlKey ||
++      event.altKey ||
++      event.metaKey ||
++      event.shiftKey ||
++      !list
++    )
++      return;
++    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
++    const items = Array.from(list.querySelectorAll<HTMLButtonElement>('button[role="option"]'));
++    if (items.length === 0) return;
++    event.preventDefault();
++    event.stopPropagation();
++    const index = items.indexOf(document.activeElement as HTMLButtonElement);
++    const next =
++      event.key === "Home"
++        ? 0
++        : event.key === "End"
++          ? items.length - 1
++          : index < 0
++            ? event.key === "ArrowUp"
++              ? items.length - 1
++              : 0
++            : (index + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
++    items[next].focus();
++    items[next].scrollIntoView({ block: "nearest", inline: "nearest" });
++  }
+ 
+   function pick(candidate: AutotypeCandidate): void {
+     // Close the picker immediately (responsive UX) but surface a failed pick
+@@ -45,19 +80,49 @@
+   {onclose}
+ >
+   {#snippet children()}
+-    <div class="autotype-pick-list" role="listbox" aria-label={t(lang, "pick.list")}>
+-      {#each candidates as candidate (candidate.uuid)}
++    <div
++      bind:this={list}
++      class="autotype-pick-list"
++      role="listbox"
++      aria-label={t(lang, "pick.list")}
++      onkeydown={navigate}
++    >
++      {#each candidates as candidate, index (`${candidate.sessionId}:${candidate.uuid}`)}
+         <button
+           type="button"
+           class="autotype-pick-item"
+           role="option"
+-          aria-selected="false"
++          aria-selected={focused === index}
++          onfocus={() => (focused = index)}
+           onclick={() => pick(candidate)}
+         >
+           <span class="autotype-pick-title">{candidate.title || t(lang, "common.untitled")}</span>
+-          {#if candidate.username}
++          {#if (flags & 0x2) !== 0 && candidate.username}
+             <span class="autotype-pick-username">{candidate.username}</span>
+           {/if}
++          {#if (flags & 0x8) !== 0 && candidate.url}
++            <span class="autotype-pick-meta" title={candidate.url}>
++              <span class="autotype-pick-label">{t(lang, "autoType.pickerUrl")}:</span>
++              {candidate.url}
++            </span>
++          {/if}
++          {#if (flags & 0x10) !== 0 && candidate.notes}
++            <span class="autotype-pick-meta" title={candidate.notes}>
++              <span class="autotype-pick-label">{t(lang, "autoType.pickerNotes")}:</span>
++              {candidate.notes}
++            </span>
++          {/if}
++          {#if (flags & 0x20) !== 0 && candidate.sequence}
++            <span class="autotype-pick-meta autotype-pick-sequence" title={candidate.sequence}>
++              {candidate.sequence}
++            </span>
++          {/if}
++          {#if (flags & 0x40) !== 0 && candidate.comments}
++            <span class="autotype-pick-meta" title={candidate.comments}>
++              <span class="autotype-pick-label">{t(lang, "autoType.pickerComments")}:</span>
++              {candidate.comments}
++            </span>
++          {/if}
+         </button>
+       {/each}
+       {#if candidates.length === 0}
+@@ -80,8 +145,9 @@
+ 
+   .autotype-pick-item {
+     display: flex;
+-    align-items: baseline;
+-    gap: 8px;
++    flex-direction: column;
++    align-items: stretch;
++    gap: 4px;
+     min-width: 0;
+     padding: 8px 10px;
+     border: 1px solid var(--border-subtle);
+@@ -111,4 +177,19 @@
+     text-overflow: ellipsis;
+     white-space: nowrap;
+   }
++
++  .autotype-pick-meta {
++    min-width: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    color: var(--text-secondary);
++    font-size: var(--font-size-secondary, 11px);
++  }
++  .autotype-pick-label {
++    color: var(--text-muted);
++  }
++  .autotype-pick-sequence {
++    font-family: var(--font-mono);
++  }
+ </style>
+diff --git a/src/lib/components/settings/AutoTypePickerColumns.svelte b/src/lib/components/settings/AutoTypePickerColumns.svelte
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5368ea610a8faa9cf4673bf0e1d877e337254b9
+--- /dev/null
++++ b/src/lib/components/settings/AutoTypePickerColumns.svelte
+@@ -0,0 +1,38 @@
++<script lang="ts">
++  import { appSettings } from "$lib/services/settings";
++  import {
++    AUTOTYPE_PICKER_COLUMNS,
++    normalizeAutoTypeCtxFlags,
++  } from "$lib/utils/autotype-picker-columns";
++  import Toggle from "$lib/components/templates/form/Toggle.svelte";
++  import AppIcon from "$lib/components/AppIcon.svelte";
++  import { t } from "$lib/i18n";
++
++  const flags = $derived($appSettings.general.autoTypeCtxFlags);
++  const lang = $derived($appSettings.general.language);
++  function change(bit: number, checked: boolean): void {
++    appSettings.updateGeneral({
++      autoTypeCtxFlags: normalizeAutoTypeCtxFlags(checked ? flags | bit : flags & ~bit),
++    });
++  }
++</script>
++
++<section class="setting-card">
++  <div class="setting-heading">
++    <span class="setting-icon"><AppIcon name="keyboard" size={17} /></span>
++    <div>
++      <strong>{t(lang, "autoType.pickerColumns")}</strong>
++      <p>{t(lang, "autoType.pickerColumnsDesc")}</p>
++    </div>
++  </div>
++  {#each AUTOTYPE_PICKER_COLUMNS as column (column.bit)}
++    <div class="setting-row">
++      <span class="settings-label">{t(lang, column.label)}</span>
++      <Toggle
++        checked={(flags & column.bit) !== 0}
++        ariaLabel={t(lang, column.label)}
++        onchange={(checked) => change(column.bit, checked)}
++      />
++    </div>
++  {/each}
++</section>
+diff --git a/src/lib/components/settings/AutoTypeSettingsPanel.svelte b/src/lib/components/settings/AutoTypeSettingsPanel.svelte
+index 534f339e1118740ba3e3927009b54453f8ec02ec..491da9376cf002b940d99c9277ff2196f256d630 100644
+--- a/src/lib/components/settings/AutoTypeSettingsPanel.svelte
++++ b/src/lib/components/settings/AutoTypeSettingsPanel.svelte
+@@ -5,6 +5,7 @@
+   import type { AutoTypeMatchingSettings, AutoTypeSafetySettings } from "$lib/types/settings";
+   import { t } from "$lib/i18n";
+   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
++  import AutoTypePickerColumns from "$lib/components/settings/AutoTypePickerColumns.svelte";
+   import TextField from "$lib/components/templates/form/TextField.svelte";
+   import Button from "$lib/components/templates/action/Button.svelte";
+   import Feedback from "$lib/components/templates/form/Feedback.svelte";
+@@ -98,6 +99,14 @@
+ {/if}
+ 
+ <div class="settings-scroll">
++  <AutoTypePickerColumns />
++  <SettingToggleCard
++    icon="keyboard"
++    label={t(lang, "autoType.showAdvancedCommands")}
++    description={t(lang, "autoType.showAdvancedCommandsDesc")}
++    checked={$appSettings.general.showAdvAutoTypeCommands}
++    onchange={(checked) => appSettings.updateGeneral({ showAdvAutoTypeCommands: checked })}
++  />
+   {#each keys as key}
+     <SettingToggleCard
+       icon="keyboard"
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index 290fe9a8c4b71d7b091a236eeb445b06dc50c056..e20fe6ebe0147404097e819e1c9a9f7be01dc7f9 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -5,6 +5,32 @@ import type { I18nKey } from "./zh-CN";
+  *  without the other fails `npm run check`. */
+ 
+ export const en: Record<I18nKey, string> = {
++  "autoType.pickerColumns": "Auto-Type picker details",
++  "autoType.pickerColumnsDesc":
++    "Title is always shown. Options apply to the next picker; hiding takes effect immediately. Text stays raw and no password field is read. When comments are enabled, ! comments take priority and are removed from the sequence preview.",
++  "autoType.pickerUsername": "Username",
++  "autoType.pickerUrl": "URL",
++  "autoType.pickerNotes": "Notes",
++  "autoType.pickerSequence": "Sequence",
++  "autoType.pickerComments": "Sequence comments",
++  "autoType.showAdvancedCommands": "Show advanced Auto-Type menu",
++  "autoType.showAdvancedCommandsDesc":
++    "Show credential recipes and HOTP/TOTP input in the entry menu. Enter submits the form. HOTP consumes a counter even if later input stops; save the database to retain it. Off by default.",
++  "autoType.advancedMenu": "Advanced Auto-Type",
++  "autoType.commandUsername": "Username",
++  "autoType.commandUsernameEnter": "Username → Enter",
++  "autoType.commandPassword": "Password",
++  "autoType.commandPasswordEnter": "Password → Enter",
++  "autoType.commandLogin": "Username → Tab → Password",
++  "autoType.commandLoginEnter": "Username → Tab → Password → Enter",
++  "autoType.commandLoginTwoTabs": "Username → Two Tabs → Password",
++  "autoType.commandLoginTwoTabsEnter": "Username → Two Tabs → Password → Enter",
++  "autoType.commandHotp": "HOTP code",
++  "autoType.commandTotp": "TOTP code",
++  "autoType.otpFailed":
++    "Could not input the OTP. Check its configuration and target window. A consumed HOTP counter remains unsaved until you save the database.",
++  "autoType.otpCancelled":
++    "OTP input was cancelled. A consumed HOTP counter remains unsaved until you save the database.",
+   "pick.empty":
+     "No entries match the target window. Close this dialog and adjust the window associations or matching options.",
+   "autoType.cancelOnWindowChange": "Cancel when the target window changes",
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index 499e493ee7170a830db03c402052a934f015a403..395dc81f27b70bf499a8ecdd1b3492f6a0ad1a4f 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -3,6 +3,31 @@
+  *  (`en.ts`) must define the exact same key set (type-checked). */
+ 
+ export const zhCN = {
++  "autoType.pickerColumns": "自动填充选择框显示内容",
++  "autoType.pickerColumnsDesc":
++    "标题固定显示；选项用于下一次选择框，隐藏立即生效。不展开引用、不读取密码字段；启用注释后优先显示 ! 注释，并从序列预览移除注释。",
++  "autoType.pickerUsername": "用户名",
++  "autoType.pickerUrl": "网址",
++  "autoType.pickerNotes": "备注",
++  "autoType.pickerSequence": "序列",
++  "autoType.pickerComments": "序列注释",
++  "autoType.showAdvancedCommands": "显示高级自动填充菜单",
++  "autoType.showAdvancedCommandsDesc":
++    "在条目菜单中显示凭据组合及 HOTP／TOTP 输入。Enter 会提交；HOTP 消耗计数器后，即使输入停止也需保存数据库保留进度。默认关闭。",
++  "autoType.advancedMenu": "高级自动填充",
++  "autoType.commandUsername": "用户名",
++  "autoType.commandUsernameEnter": "用户名 → Enter",
++  "autoType.commandPassword": "密码",
++  "autoType.commandPasswordEnter": "密码 → Enter",
++  "autoType.commandLogin": "用户名 → Tab → 密码",
++  "autoType.commandLoginEnter": "用户名 → Tab → 密码 → Enter",
++  "autoType.commandLoginTwoTabs": "用户名 → 两次 Tab → 密码",
++  "autoType.commandLoginTwoTabsEnter": "用户名 → 两次 Tab → 密码 → Enter",
++  "autoType.commandHotp": "HOTP 验证码",
++  "autoType.commandTotp": "TOTP 验证码",
++  "autoType.otpFailed":
++    "无法输入 OTP，请检查配置和目标窗口。已消耗的 HOTP 计数器需保存数据库才能保留。",
++  "autoType.otpCancelled": "OTP 输入已取消。已消耗的 HOTP 计数器需保存数据库才能保留。",
+   "pick.empty": "没有匹配目标窗口的条目。请关闭此窗口，调整窗口关联或匹配选项后重试。",
+   "autoType.cancelOnWindowChange": "目标窗口变化时取消",
+   "autoType.cancelOnWindowChangeDesc": "从回放开始后，前台窗口身份变化即停止余下输入。",
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index 90cc7f479ffb970fe65a275cc37f6b40a9582f6b..9abd296e8f9723cc8e9286a7845e623076459813 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -26,6 +26,10 @@ import { DARK_THEME_COLORS, LIGHT_THEME_COLORS, type ThemeColors } from "$lib/ty
+ import { KEYBOARD_ACTIONS } from "$lib/services/keyboard";
+ import { LatestPersistQueue } from "$lib/utils/latest-persist-queue";
+ import { normalizeMasterKeyTries } from "$lib/utils/master-key-attempts";
++import {
++  DEFAULT_AUTOTYPE_CTX_FLAGS,
++  normalizeAutoTypeCtxFlags,
++} from "$lib/utils/autotype-picker-columns";
+ import { showTip } from "$lib/services/tips";
+ import { t } from "$lib/i18n";
+ 
+@@ -229,6 +233,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+   dropToBackAfterClipboardCopy: false,
+   rememberLastDatabase: true,
+   autoReloadChangedFiles: false,
++  showAdvAutoTypeCommands: false,
++  autoTypeCtxFlags: DEFAULT_AUTOTYPE_CTX_FLAGS,
+   recentFiles: [],
+   recentFileNames: {},
+   windowWidth: 1100,
+@@ -914,6 +920,9 @@ export function normalizeSettings(
+   const general: GeneralSettings = {
+     ...fallback.general,
+     ...(typeof g === "object" ? g : {}),
++    showAdvAutoTypeCommands:
++      typeof g.showAdvAutoTypeCommands === "boolean" ? g.showAdvAutoTypeCommands : false,
++    autoTypeCtxFlags: normalizeAutoTypeCtxFlags(g.autoTypeCtxFlags),
+     theme:
+       g.theme === "light" ||
+       g.theme === "liquid-dark" ||
+diff --git a/src/lib/services/vault.ts b/src/lib/services/vault.ts
+index e3e3db17f51717f5f5ac5b16b4b9e878ba5bf635..aee2284dc13d0d542a7f8978c33a314c733abf93 100644
+--- a/src/lib/services/vault.ts
++++ b/src/lib/services/vault.ts
+@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
+ import { isAndroid, isTauriRuntime, appSettings, RECENT_FILES_MAX } from "$lib/services/settings";
+ import type {
+   VaultState,
++  AutoTypeOtpKind,
++  AutoTypeOtpResult,
+   VaultGroup,
+   VaultEntry,
+   EntryInput,
+@@ -26,6 +28,7 @@ import type {
+   GroupMeta,
+   CreateVaultRequest,
+   TotpCode,
++  OtpCodeResult,
+   HistoryVersion,
+   HistoryEntryPropertyPair,
+   HistorySelection,
+@@ -237,6 +240,7 @@ interface VaultStore {
+   cancelFavicons: (sessionId?: string | null) => Promise<void>;
+   toggleFavorite: (uuid: string) => Promise<VaultState>;
+   autoType: (uuid: string, sequence?: string, requestId?: string) => Promise<void>;
++  autoTypeOtp: (uuid: string, kind: AutoTypeOtpKind) => Promise<AutoTypeOtpResult["status"]>;
+   saveAttachment: (uuid: string, name: string, dest: string) => Promise<void>;
+   previewAttachment: (uuid: string, name: string) => Promise<AttachmentPreview>;
+   openAttachmentTemp: (uuid: string, name: string) => Promise<TempAttachmentRef>;
+@@ -1628,7 +1632,12 @@ export const vault: VaultStore = {
+   /** Compute the entry's current TOTP/HOTP/Steam code with its validity window. */
+   async totpCode(uuid: string): Promise<TotpCode> {
+     if (isTauriRuntime()) {
+-      return invokeSession<TotpCode>("totp_code", { uuid });
++      const sessionId = captureSessionId();
++      const epoch = captureSessionEpoch(sessionId);
++      const result = await invokeSession<OtpCodeResult>("totp_code", { uuid }, sessionId);
++      if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
++      if (result.state) commitSessionStateAtEpoch(sessionId, epoch, result.state);
++      return result.code;
+     }
+     const current = browserState ?? (await ensureBrowserLoaded());
+     const entry = findEntry(current.root, uuid);
+@@ -1856,6 +1865,23 @@ export const vault: VaultStore = {
+     await invokeSession<void>("auto_type", { uuid, sequence, requestId });
+   },
+ 
++  async autoTypeOtp(uuid: string, kind: AutoTypeOtpKind): Promise<AutoTypeOtpResult["status"]> {
++    if (!isTauriRuntime() || isAndroid()) throw browserUnsupported("browser.featAutotype");
++    if (kind !== "hotp" && kind !== "totp") throw new Error(t(lang(), "autoType.otpFailed"));
++    const sessionId = captureSessionId();
++    const epoch = captureSessionEpoch(sessionId);
++    const result = await invokeSession<AutoTypeOtpResult>(
++      "auto_type_otp",
++      { uuid, kind },
++      sessionId,
++    );
++    if (currentSessionEpoch(sessionId) !== epoch) throw new Error(t(lang(), "error.noOpenDb"));
++    // Consume publication before reporting replay failure: HOTP remains dirty
++    // even when a target disappeared or input was refused after preparation.
++    if (result.state) commitSessionStateAtEpoch(sessionId, epoch, result.state);
++    return result.status;
++  },
++
+   async saveAttachment(uuid: string, name: string, dest: string): Promise<void> {
+     await invokeSession<void>("save_attachment", { uuid, name, dest });
+   },
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index f5a8c4c08d77b5a285db1793bfb6f17e52e2b756..cb63d1af90414bdf79e10813ff381d7b0a5fb198 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -274,6 +274,10 @@ export interface GeneralSettings {
+   rememberLastDatabase: boolean;
+   /** Automatically reload external changes, merging unsaved edits in memory. */
+   autoReloadChangedFiles: boolean;
++  /** KeePass UI.ShowAdvAutoTypeCommands; fixed advanced credential recipes. */
++  showAdvAutoTypeCommands: boolean;
++  /** Supported AceAutoTypeCtxFlags; title mandatory, no password/comment columns. */
++  autoTypeCtxFlags: number;
+   recentFiles: string[];
+   /** Readable display names for recent-file paths without a usable file name (Android content URIs). */
+   recentFileNames: Record<string, string>;
+diff --git a/src/lib/types/vault.ts b/src/lib/types/vault.ts
+index 7ba0ddbb56f7958b4d088a30df97600c2bf1da95..cca25119e5a221ed6de0965a9b093aa02c38e0c7 100644
+--- a/src/lib/types/vault.ts
++++ b/src/lib/types/vault.ts
+@@ -66,6 +66,14 @@ export interface WebsiteRuleSet {
+   bitwarden?: BitwardenUriSettings;
+ }
+ 
++export type AutoTypeOtpKind = "hotp" | "totp";
++
++/** Native-only codes; the renderer receives a masked state and completion status. */
++export interface AutoTypeOtpResult {
++  state: VaultState | null;
++  status: "completed" | "cancelled" | "failed";
++}
++
+ export interface VaultEntry {
+   uuid: string;
+   groupUuid: string;
+@@ -311,6 +319,11 @@ export interface AutotypeCandidate {
+   uuid: string;
+   title: string;
+   username: string;
++  /** Bounded raw display text supplied only for enabled picker columns. */
++  url?: string;
++  notes?: string;
++  sequence?: string;
++  comments?: string;
+ }
+ 
+ /** Origin remains explicit when the forced picker has no candidates. */
+@@ -593,6 +606,11 @@ export interface TotpCode {
+   counter?: number;
+ }
+ 
++export interface OtpCodeResult {
++  code: TotpCode;
++  state: VaultState | null;
++}
++
+ /** One changed item (custom field / custom data key / attachment) in a
+  * backend-computed history diff. */
+ export interface HistoryItemChange {
+diff --git a/src/lib/utils/autotype-commands.ts b/src/lib/utils/autotype-commands.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0e59d6797723a6113c2591a3e325134fd3fe810
+--- /dev/null
++++ b/src/lib/utils/autotype-commands.ts
+@@ -0,0 +1,49 @@
++/** Fixed KeePass advanced recipes; no entry-derived values enter menu data. */
++export const ADVANCED_AUTOTYPE_COMMANDS = [
++  { id: "autotype-advanced-username", sequence: "{USERNAME}", label: "autoType.commandUsername" },
++  {
++    id: "autotype-advanced-username-enter",
++    sequence: "{USERNAME}{ENTER}",
++    label: "autoType.commandUsernameEnter",
++  },
++  { id: "autotype-advanced-password", sequence: "{PASSWORD}", label: "autoType.commandPassword" },
++  {
++    id: "autotype-advanced-password-enter",
++    sequence: "{PASSWORD}{ENTER}",
++    label: "autoType.commandPasswordEnter",
++  },
++  {
++    id: "autotype-advanced-login",
++    sequence: "{USERNAME}{TAB}{PASSWORD}",
++    label: "autoType.commandLogin",
++  },
++  {
++    id: "autotype-advanced-login-enter",
++    sequence: "{USERNAME}{TAB}{PASSWORD}{ENTER}",
++    label: "autoType.commandLoginEnter",
++  },
++  {
++    id: "autotype-advanced-login-two-tabs",
++    sequence: "{USERNAME}{TAB}{TAB}{PASSWORD}",
++    label: "autoType.commandLoginTwoTabs",
++  },
++  {
++    id: "autotype-advanced-login-two-tabs-enter",
++    sequence: "{USERNAME}{TAB}{TAB}{PASSWORD}{ENTER}",
++    label: "autoType.commandLoginTwoTabsEnter",
++  },
++] as const;
++
++/** Native OTP actions are dispatched separately from renderer sequences. */
++export const ADVANCED_AUTOTYPE_OTP_COMMANDS = [
++  { id: "autotype-advanced-hotp", kind: "hotp", label: "autoType.commandHotp" },
++  { id: "autotype-advanced-totp", kind: "totp", label: "autoType.commandTotp" },
++] as const;
++
++export function advancedAutoTypeOtpKind(id: string): "hotp" | "totp" | undefined {
++  return ADVANCED_AUTOTYPE_OTP_COMMANDS.find((command) => command.id === id)?.kind;
++}
++
++export function advancedAutoTypeSequence(id: string): string | undefined {
++  return ADVANCED_AUTOTYPE_COMMANDS.find((command) => command.id === id)?.sequence;
++}
+diff --git a/src/lib/utils/autotype-picker-columns.ts b/src/lib/utils/autotype-picker-columns.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ff7edd1ec1f247552bdb7c09dfee132c78165c6
+--- /dev/null
++++ b/src/lib/utils/autotype-picker-columns.ts
+@@ -0,0 +1,15 @@
++/** Supported KeePass AceAutoTypeCtxFlags; title is mandatory, password absent. */
++export const DEFAULT_AUTOTYPE_CTX_FLAGS = 0x2b;
++export const AUTOTYPE_PICKER_COLUMNS = [
++  { bit: 0x2, label: "autoType.pickerUsername" },
++  { bit: 0x8, label: "autoType.pickerUrl" },
++  { bit: 0x10, label: "autoType.pickerNotes" },
++  { bit: 0x20, label: "autoType.pickerSequence" },
++  { bit: 0x40, label: "autoType.pickerComments" },
++] as const;
++
++export function normalizeAutoTypeCtxFlags(value: unknown): number {
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0x7f
++    ? (value & 0x7b) | 0x1
++    : DEFAULT_AUTOTYPE_CTX_FLAGS;
++}
+diff --git a/src/lib/utils/menu-items.ts b/src/lib/utils/menu-items.ts
+index 7de7bd1431bfc1f5a4422a85154f8d25831f3978..eccb3f87222c3823d40d30aec95e6cce1bef2e9f 100644
+--- a/src/lib/utils/menu-items.ts
++++ b/src/lib/utils/menu-items.ts
+@@ -8,16 +8,25 @@ import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
+ import type { VaultEntry } from "$lib/types/vault";
+ import type { Language } from "$lib/types/settings";
+ import { t } from "$lib/i18n";
++import {
++  ADVANCED_AUTOTYPE_COMMANDS,
++  ADVANCED_AUTOTYPE_OTP_COMMANDS,
++  advancedAutoTypeOtpKind,
++} from "$lib/utils/autotype-commands";
+ 
+ /** Options for {@link buildEntryMenuItems}. */
+ export type EntryMenuInput = {
+-  entry: Pick<VaultEntry, "username" | "password" | "url" | "favorite">;
++  entry: Pick<VaultEntry, "username" | "password" | "url" | "favorite"> &
++    Partial<Pick<VaultEntry, "hasTotp">>;
+   /** Number of currently selected rows (>1 switches to multi-select items). */
+   selectedCount: number;
+   /** Whether the real desktop backend is available (Tauri runtime). */
+   isDesktop: boolean;
+   /** Refuse duplication for readonly or busy sessions. */
+   canDuplicate?: boolean;
++  canAutoType?: boolean;
++  canAutoTypeHotp?: boolean;
++  showAdvAutoTypeCommands?: boolean;
+   /** UI locale for labels. */
+   locale: Language;
+ };
+@@ -29,6 +38,9 @@ export function buildEntryMenuItems({
+   selectedCount,
+   isDesktop,
+   canDuplicate = true,
++  canAutoType = isDesktop,
++  canAutoTypeHotp = canAutoType,
++  showAdvAutoTypeCommands = false,
+   locale,
+ }: EntryMenuInput): ContextMenuItem[] {
+   const multi = selectedCount > 1;
+@@ -68,8 +80,35 @@ export function buildEntryMenuItems({
+       disabled: !isDesktop && !entry.password,
+     },
+     { id: "copy-url", label: t(locale, "menu.copyUrl"), icon: "link", disabled: !entry.url },
+-    { id: "autotype", label: t(locale, "menu.autotype"), icon: "keyboard" },
+-    { id: "autotype-password", label: t(locale, "menu.autotypePassword"), icon: "key" },
++    { id: "autotype", label: t(locale, "menu.autotype"), icon: "keyboard", disabled: !canAutoType },
++    {
++      id: "autotype-password",
++      label: t(locale, "menu.autotypePassword"),
++      icon: "key",
++      disabled: !canAutoType,
++    },
++    ...(showAdvAutoTypeCommands
++      ? [
++          {
++            id: "autotype-advanced",
++            label: t(locale, "autoType.advancedMenu"),
++            icon: "keyboard" as const,
++            disabled: !canAutoType,
++            children: [...ADVANCED_AUTOTYPE_COMMANDS, ...ADVANCED_AUTOTYPE_OTP_COMMANDS].map(
++              (command) => ({
++                id: command.id,
++                label: t(locale, command.label),
++                icon: "keyboard" as const,
++                disabled:
++                  !canAutoType ||
++                  (!!advancedAutoTypeOtpKind(command.id) &&
++                    (!entry.hasTotp ||
++                      (advancedAutoTypeOtpKind(command.id) === "hotp" && !canAutoTypeHotp))),
++              }),
++            ),
++          },
++        ]
++      : []),
+     {
+       id: "download-favicon",
+       label: multi
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index de14c655d743e8805dc782fc92a4070d141691a9..742c2c14d0da14c4fc2495d1b40145d480c00f33 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -25,6 +25,7 @@
+   import { isAnyModalOpen } from "$lib/utils/escape-stack";
+   import { collectTemplateEntries } from "$lib/utils/templates";
+   import { t } from "$lib/i18n";
++  import { advancedAutoTypeSequence, advancedAutoTypeOtpKind } from "$lib/utils/autotype-commands";
+   import { BUILTIN_COLUMNS, columnLabel, useEntryColumns } from "$lib/services/columns.svelte";
+   import {
+     cancelFaviconDownload,
+@@ -2176,13 +2177,21 @@
+     }
+   }
+ 
+-  let entryMenu = $state<{ x: number; y: number; entry: VaultEntry } | null>(null);
++  let entryMenu = $state<{
++    x: number;
++    y: number;
++    entry: VaultEntry;
++    view: SessionViewToken;
++    epoch: unknown;
++  } | null>(null);
+   let blankMenu = $state<{ x: number; y: number } | null>(null);
+   let toolbarMenu = $state<{ x: number; y: number } | null>(null);
+ 
+   function openEntryMenu(event: MouseEvent, entry: VaultEntry, point?: ContextMenuPoint): void {
+     event.preventDefault();
+     event.stopPropagation();
++    const view = sessionView.capture();
++    if (!view) return;
+     blankMenu = null;
+     toolbarMenu = null;
+     columnMenu = null;
+@@ -2191,7 +2200,13 @@
+     if (selection.selectedEntry !== entry) layout.suppressNextAutoOpen();
+     if (!selection.selectedUuids.has(entry.uuid)) setSingleSelection(entry);
+     selection.selectedEntry = entry;
+-    entryMenu = { x: point?.x ?? event.clientX, y: point?.y ?? event.clientY, entry };
++    entryMenu = {
++      x: point?.x ?? event.clientX,
++      y: point?.y ?? event.clientY,
++      entry,
++      view,
++      epoch: vault.getSessionEpoch(view.sessionId),
++    };
+     openContextMenu("page");
+   }
+ 
+@@ -2229,6 +2244,14 @@
+       entry,
+       selectedCount: selection.selectedUuids.size,
+       canDuplicate: !currentVault?.readOnly && !busy && !$fileReloadApplying,
++      canAutoType:
++        isTauriRuntime() &&
++        !isMobile() &&
++        !busy &&
++        !isFileReloadBlocked() &&
++        !isVaultClosePending(),
++      showAdvAutoTypeCommands: settings.general.showAdvAutoTypeCommands,
++      canAutoTypeHotp: !currentVault?.readOnly,
+       isDesktop: isTauriRuntime(),
+       locale: settings.general.language,
+     });
+@@ -2268,6 +2291,34 @@
+   );
+ 
+   function handleEntryMenuAction(id: string, entry: VaultEntry): void {
++    const otpKind = advancedAutoTypeOtpKind(id);
++    if (otpKind !== undefined) {
++      if (
++        settings.general.showAdvAutoTypeCommands &&
++        isTauriRuntime() &&
++        !isMobile() &&
++        !busy &&
++        !isFileReloadBlocked() &&
++        !isVaultClosePending() &&
++        entry.hasTotp &&
++        (otpKind !== "hotp" || !currentVault?.readOnly)
++      )
++        void runAutoTypeOtp(entry, otpKind);
++      return;
++    }
++    const advancedSequence = advancedAutoTypeSequence(id);
++    if (advancedSequence !== undefined) {
++      if (
++        settings.general.showAdvAutoTypeCommands &&
++        isTauriRuntime() &&
++        !isMobile() &&
++        !busy &&
++        !isFileReloadBlocked() &&
++        !isVaultClosePending()
++      )
++        void runAutoType(entry, advancedSequence);
++      return;
++    }
+     if (id === "duplicate") {
+       openEntryDuplication(entry);
+       return;
+@@ -2294,6 +2345,30 @@
+   /** Password-only variant: fills just the password, no submit. */
+   const AUTOTYPE_PASSWORD_SEQUENCE = "{PASSWORD}";
+ 
++  async function runAutoTypeOtp(entry: VaultEntry, kind: "hotp" | "totp"): Promise<void> {
++    const view = sessionView.capture();
++    if (!view) return;
++    const epoch = vault.getSessionEpoch(view.sessionId);
++    try {
++      const status = await vault.callInSession(view.sessionId, () =>
++        vault.autoTypeOtp(entry.uuid, kind),
++      );
++      if (!sessionView.isCurrent(view) || vault.getSessionEpoch(view.sessionId) !== epoch) return;
++      if (status === "completed") flash(t(settings.general.language, "page.minimizedHint"));
++      else
++        flash(
++          t(
++            settings.general.language,
++            status === "cancelled" ? "autoType.otpCancelled" : "autoType.otpFailed",
++          ),
++          "error",
++        );
++    } catch {
++      if (sessionView.isCurrent(view) && vault.getSessionEpoch(view.sessionId) === epoch)
++        flash(t(settings.general.language, "autoType.otpFailed"), "error");
++    }
++  }
++
+   async function runAutoType(
+     entry: VaultEntry,
+     sequence?: string,
+@@ -3025,10 +3100,16 @@
+       closeContextMenu("page");
+     }}
+     onaction={(id) => {
+-      const menuEntry = entryMenu!.entry;
++      const menu = entryMenu;
+       entryMenu = null;
+       closeContextMenu("page");
+-      handleEntryMenuAction(id, menuEntry);
++      if (
++        !menu ||
++        !sessionView.isCurrent(menu.view) ||
++        vault.getSessionEpoch(menu.view.sessionId) !== menu.epoch
++      )
++        return;
++      handleEntryMenuAction(id, menu.entry);
+     }}
+   />
+ {/if}

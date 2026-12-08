@@ -1,0 +1,1197 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index c4e55a039a500c45b616b0fb10794f885e84d80b..85be46b70a40d896e62e37af0d37453368cbc752 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,12 @@
+ # Project-wide UI Style and Theming
+ 
++Quick Find's password-search and field-dereference options reuse Appearance
++Display's SettingToggleCard and semantic icons. EntryTable's searchPending
++uses the existing empty-state structure and aria-busy; localized searching
++text replaces the existing heading without adding CSS or theme tokens.
++Both options default off and dereference text explains indirect password
++matching. Light/dark/custom and320px runtime previews are pending.
++
+ Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
+ setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
+ primitives. Both global rows and app actions inherit the shared wrapping and
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index 9cfe3f604be84bf62fc6a3f9a4ccdbc2a4adfb84..3e02a3c83747de2a97cc410a29ed818bfec0bbdd 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,4 +1,56 @@
+ # Data Contracts
++ 
++Quick Find adds general.quickFindSearchInPasswords and quickFindDerefData,
++both false by default in TS and Rust. Appearance > Display uses the shared
++SettingToggleCard; strict normalization and native container serde defaults
++preserve old configuration. ConfigStore::quick_find_settings reads only these
++flags and quickFindExcludeExpired, without cloning remote credentials.
++
++Main-only quick_find_entries takes {query, sessionId, revision, requestId};
++requestId is UUIDv4. It reads saved native preferences and returns only
++{revision, options: {searchInPasswords, derefData, excludeExpired}, entryIds}.
++cancel_quick_find takes {requestId} and cancels only that current request.
++Both commands use static QUICK_FIND_* errors. The query enters Zeroizing before
++validation; matches, expanded values and query text are never returned or saved.
++The worker holds the addressed session/registry during its read, checks revision
++and close/cancel state, and yields QUICK_FIND_BUSY rather than waiting for the
++active session mutex. Query permits cancel superseded work and compare identity
++plus Arc ownership before clearing their slot on Drop.
++
++services/quick-find.ts owns120ms debounce, UUID requests, finite BUSY/CANCELLED
++retry and readiness. +page flushes preferences strictly before invoking and
++checks controller generation after the flush. SessionViewGuard, renderer epoch,
++revision, query and preference identity reject stale results, including A→B→A.
++The native ID getter synchronously rejects stale IDs before effects rerun;
++ready() allows the separate focus-results feature to await successful search.
++Native nonempty ordinary Quick Find uses the private search pipeline; advanced
++search stays separate and browser demo keeps its existing public metadata filter.
++
++Native search supports ASCII whitespace/quoted AND terms, negative terms and
++bounded //case-insensitive regex//, standard/custom values, inherited tags,
++group paths/names and UUIDs. EnableSearching inheritance limits result rows;
++REF target resolution also catalogs disabled-searching rows. The recycle-bin
++subtree is excluded from both rows and references as a SecPivot protection.
++Password search is opt-in; enabling dereference can nevertheless match a password
++referenced from another field, and the setting explains that behavior.
++
++Read-only expansion covers TITLE/USERNAME/PASSWORD/URL/NOTES, S:custom,
++URL:RMVSCM/SCM/HOST/PORT/PATH/QUERY/USERINFO/USERNAME/PASSWORD and REF targets
++T/U/P/A/N/I plus custom-name targets, searching T/U/P/A/N/I/O. O searches
++custom values. Unknown/invalid references and cycles retain their literal;
++missing recognized custom values and invalid URL components expand to empty.
++No command, environment, OTP or macro execution occurs. Rust url parses URL
++components; .NET Uri canonicalization/default-port and non-HTTP details remain
++an interoperability boundary, requiring an independent oracle. This new search
++resolver does not change the older Auto-Type helper's REF search semantics.
++
++Limits are4096 query bytes/128 terms,100000 rows/64 group levels,64KiB values
++and expansion,4096 inherited entry tags,32 expansion levels,2M budget steps,
++64MiB processed bytes and2s deadline. Limit/cancel errors discard the whole
++result. Secret field/term/expansion/lowercase buffers are Zeroizing; parsed URL
++serialization is reclaimed into Zeroizing on Drop. Parser/library temporaries,
++framework query copies and whole-process erasure are not claimed. This batch
++is implemented but awaiting integration, behavioral/native/UI verification.
+ 
+ Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
+ empty/disabled by default, with typed TS normalization and native serde reload.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 75d92f87ff5c2f64490c45aa9689e91e36a51b61..95174c3b27bd6b36039fe73efea551399121efe6 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,16 @@
+ # Project Structure and Runtime Surfaces
+ 
++vault/quick_find.rs owns private read-only search, bounded field expansion and
++its ID-only result/options DTOs. commands/quick_find.rs owns main-only async
++IPC and managed QuickFindState request permits/cancellation. lib.rs registers
++both commands and state; ConfigStore supplies a narrow saved-preference getter.
++services/quick-find.ts owns frontend debounce, cancellation, retry/readiness
++and stale-context rejection. +page.svelte owns strict preference flush and
++session/view/epoch integration; useEntryFilter accepts the native ID set.
++EntryTable exposes optional searchPending through existing empty-state and
++aria-busy primitives. Advanced and public browser demo search remain separate.
++The new code awaits sequential batch integration and unified verification.
++
+ vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
+ PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
+ manual/saved, password-only, selected-window and matcher dispatch and consumes
+diff --git a/.agents/skills/secpivot-dev/references/security-model.md b/.agents/skills/secpivot-dev/references/security-model.md
+index 4243171826a75d958c2ec060a36286fb8eff27bf..068b1d282c411a7b10786e88e8b6904a933a7386 100644
+--- a/.agents/skills/secpivot-dev/references/security-model.md
++++ b/.agents/skills/secpivot-dev/references/security-model.md
+@@ -1,4 +1,20 @@
+ # Security Model
++ 
++Quick Find private search keeps passwords and expanded references in native
++session memory. Its main-only command returns matched IDs plus nonsecret
++revision/preferences, never matched values or query text. Saved native config
++controls direct password search; renderer arguments cannot enable it. Both new
++options default off. Dereference is an independent opt-in and can match a
++password referenced from another searchable field even with direct password
++search off; the visible setting explains this.
++
++Query/field/term/lowercase/expansion buffers use Zeroizing; url::Url serialized
++storage is moved into Zeroizing at Drop. Third-party parser temporaries and
++framework IPC copies are not whole-process erasure evidence. Static errors,
++bounded work, request cancellation, revision/epoch/view guards and exclusion
++of recycle-bin reference targets prevent partial or stale result publication.
++Expansion is read-only: commands/macros/OTP/environment values never execute.
++No query/result cache persists. Native/UI/interop verification is pending.
+ 
+ Auto-Type dispatch binds native mode and request kind to a one-use session
+ UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 7afa96b370615d198b8e035c4afc8fc7c433ac5d..cfb4cb0086f0fffd3fe22395f96f2730aab5f3ab 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,14 @@
+ # Settings Shell and Panel Patterns
+ 
++Appearance > Display adds general.quickFindSearchInPasswords and
++quickFindDerefData, both false by default, using shared SettingToggleCard.
++The latter description explains that expanded references may contain passwords
++independently of direct password search. Native saved preferences govern the
++ID-only search command; the main page flushes preferences strictly before
++requesting a search. The browser demo remains public-metadata-only.
++Types/defaults/normalization/Rust serde/getter and consumer are wired;
++behavioral, reload and light/dark/custom/narrow verification remain pending.
++
+ KeyboardSettingsPanel adds two global binding cards for password-only matching
+ and main-window selected entry, both initially unbound, plus app Ctrl+V and an
+ unbound password-only action. Record/remove/cancel use existing binding chips,
+diff --git a/TODO.md b/TODO.md
+index 4b178ab92702deeabfa4e7e267cec7327a8a30fe..e435f024534a0753afd0818b2ec2d183bb642a10 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -6,6 +6,8 @@
+ 
+ ## 一、明确待实现
+ 
++- [~] Quick Find 密码检索/字段引用展开（`MainWindow.QuickFindSearchInPasswords` / `QuickFindDerefData`）：两项默认关闭的 TS/Rust 配置及外观显示页共享开关已开发；原生依据保存偏好搜索标准/自定义字段、继承标签/分组路径/UUID，只返回匹配 ID。引号短语/负词/AND、有界正则与只读标准/S:custom/URL/REF 展开、取消/预算/来源修订及偏好守卫已接；不执行命令/宏。展开可间接匹配引用密码，设置明确说明；回收站 REF 来源排除为本端保护。高级搜索与浏览器公开元数据 demo 独立。等待前批整合与统一编译/行为/原生/UI验证；Rust url 与 .NET Uri、完整 SprEngine、真实 WebView/跨客户端语义待验
++
+ - [~] Auto-Type 快捷键与保存序列：仅密码全局、主窗口选中条目全局与 Ctrl+V/可配置密码应用快捷键已接入；两个新全局默认空/关闭。普通手动使用条目/分组保存序列，缺省保留不提交增强；全局选中按捕获窗口关联/保存序列，启用继承前置。模式/目标/一次性 UUIDv4/120秒匹配与10秒选中有效期归原生，旧请求不能消费新请求；密码模式仅解析密码，终值命令字面量不执行。Windows 全局/TCATO 捕获拒绝本进程和读取期间前台变化。整批前端788项（初次786项通过，两个新夹具修复后相关52项通过）、原生1218项与ACL2项、依赖40/1363/25/14/4项及官方库180组对照通过；类型/合同/构建、Clippy与最终格式检查已覆盖。中文浅色/英文深色快捷键页、桌面/320px录制解绑与自定义空候选选择框/Esc预览通过；原失败日志保留，验证为复用字节一致的分阶段整批检查；真实全局热键、WebView/焦点/按键、其他 OS/Android 与跨客户端待验。官方 HotKeyEntryMenu 全库层次菜单仍未实现。
+ 
+ - [~] 复制后退后台（`MainWindow.DropToBackAfterClipboardCopy`，官方默认关）：默认关闭的 TS/Rust 配置、重载、Windows 能力门禁与外观窗口设置已接入。条目字段、整条目文本和验证码复制成功后消费一次非秘密票据；敏感复制先完成保存/放弃与锁定，取消/保存失败不退后台，锁定后最小化仍按原设置执行。剪贴板代次/超时/清空、原生寿命/修订及 A→B→A 守卫拒绝旧动作；关闭事务在捕获与最终清理前同锁检查来源。原生窗口遍历仍有 512 步/循环检测及最终前台/目标校验，不强制焦点或最小化。专项回归及浅色/深色/自定义/320px 设置页面检查已覆盖；真实 Windows/WebView/共享剪贴板与其他平台尚未验证
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index dea70dd2928706e02389b2c5e74460d351d0603c..f4e8f4eab0d74b12f9d89aaa957fad8694832485 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -105,9 +105,9 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
+ | MinimizeAfterAutoType                    | false   | ❌（当前无条件最小化）                                                                                                         |
+ | MinimizeAfterLocking                     | true    | ✅ `security.minimizeAfterLocking`（A2 批次，默认 on 与 KeePass 一致）                                                         |
+ | MinimizeAfterOpeningDatabase             | false   | ❌                                                                                                                             |
+-| QuickFindSearchInPasswords               | false   | ❌（搜索不含密码）                                                                                                             |
++| QuickFindSearchInPasswords               | false   | ⚠️ `general.quickFindSearchInPasswords`：原生只返回 ID 的密码搜索已开发，整合/统一验证待做                                      |
+ | QuickFindExcludeExpired                  | false   | ⚠️ `general.quickFindExcludeExpired`：配置/显示页/实际快速搜索与边界回归已接入；真实 WebView待验                               |
+-| QuickFindDerefData                       | false   | ❌                                                                                                                             |
++| QuickFindDerefData                       | false   | ⚠️ `general.quickFindDerefData`：只读标准/自定义/URL/REF 展开已开发；间接密码匹配有说明，整合/统一验证待做                         |
+ | FocusResultsAfterQuickFind               | false   | ❌                                                                                                                             |
+ | FocusQuickFindOnRestore / OnUntray       | false   | ❌                                                                                                                             |
+ | CopyUrlsInsteadOfOpening                 | false   | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                      |
+@@ -319,7 +319,7 @@ NativeKeyTransformations ❌（原生 KDF 加速开关，SecPivot 固定用最
+ **A 层 — 小改动、真行为、可验证（建议优先）**
+ 
+ - 斑马纹、分组树连线、完整路径与 `QuickFindExcludeExpired` 已接入配置/消费点，剩余运行验证见逐项表
+-- `CopyUrlsInsteadOfOpening` 已接入；`QuickFindSearchInPasswords` 尚未实现，需保持默认不读取密码的搜索边界
++- `CopyUrlsInsteadOfOpening` 已接入；`QuickFindSearchInPasswords` / `QuickFindDerefData` 默认关的原生搜索已开发，统一验证待做。后者可间接匹配引用密码；不返回字段值，不执行命令或宏，Rust url/.NET Uri 与完整 SprEngine 兼容仍独立待验
+ - `MinimizeAfterLocking` / `MinimizeAfterAutoType`：需谨慎，前者低风险，后者涉及焦点交接
+ - `HotKeyEntryMenu`：官方为全部打开库的层次化条目菜单，需独立实现；仅密码/选中条目/显示窗口热键见逐项运行边界
+ 
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index 2047241baaae43026a622d5568a410e2ff8f6801..3f76c16b57359729722ac039bdab2e1d48fcffcd 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,19 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++Quick Find 两项已开发，等待统一整合验证：
++`MainWindow.QuickFindSearchInPasswords` 与 `QuickFindDerefData` 映射为
++`general.quickFindSearchInPasswords` / `quickFindDerefData`，默认均 false。
++外观→显示页使用共享开关；原生读取保存的偏好，只返回匹配条目 ID。
++支持引号短语/负词/AND、有界正则、继承标签/组名/路径/UUID/自定义字段，
++以及只读标准字段、S:custom、URL 特殊字段与 REF 展开；不执行命令/宏。
++直接密码搜索关闭时，开启引用展开仍可能间接匹配密码，设置中已说明。
++REF 的 @O 搜索自定义字段值，且可引用禁止搜索的组；回收站来源排除为
++本端保护增强。自定义 REF 目标为本端增强；Rust url 与 .NET Uri、.NET
++专用正则/Unicode 及完整 SprEngine 的差异仍须独立对照，不标完整兼容。
++新 Quick Find resolver 不改变既有 Auto-Type REF helper 的不同搜索语义。
++请求具备取消、预算与来源/修订/偏好守卫；高级搜索和浏览器 demo 独立。
++目前尚无本批编译/行为/原生/UI验收证据，真实 WebView/客户端待验。
++
+ > 本文只覆盖 Options 对话框可见项。KeePass `KeePass.config.xml` 的完整配置面（源码级穷举，字段过百）见 [KEEPASS-CONFIG-INVENTORY.md](KEEPASS-CONFIG-INVENTORY.md)。
+ 
+ 证据来源：KeePass 2.57 官方手册镜像 [keepass.cool 2.57](https://keepass.cool/2.x/2.57/Lapersonnalisation.html)、[keepass.info search 帮助](https://keepass.info/help/base/search.html#mode_se)、官方 changelog 转载（[2.39 Large Entries](https://www.neowin.net/news/keepass-password-safe-2391/#1)、[2.53 报告对话框筛选框](https://www.3dfxzone.it/files/?object=html&objid=21228)）、开源镜像 [dlech/KeePass2.x](https://github.com/dlech/KeePass2.x)。外部资料只作导航，最终以 SecPivot 本地源码为准。
+diff --git a/src-tauri/src/commands/mod.rs b/src-tauri/src/commands/mod.rs
+index 73c2035be48fee2dac6192e24f99939de64036a6..f16af925151c1356551b94bb7bbdc76fbc72a963 100644
+--- a/src-tauri/src/commands/mod.rs
++++ b/src-tauri/src/commands/mod.rs
+@@ -23,6 +23,7 @@ pub(crate) mod import_xml;
+ #[cfg(desktop)]
+ pub(crate) mod qrcode;
+ pub(crate) mod remote;
++pub(crate) mod quick_find;
+ #[cfg(desktop)]
+ pub(crate) mod tcato;
+ #[cfg(test)]
+@@ -54,6 +55,7 @@ pub(crate) use self::import_xml::*;
+ #[cfg(desktop)]
+ pub(crate) use self::qrcode::*;
+ pub(crate) use self::remote::*;
++pub(crate) use self::quick_find::*;
+ #[cfg(desktop)]
+ pub(crate) use self::tcato::*;
+ #[cfg(desktop)]
+diff --git a/src-tauri/src/commands/quick_find.rs b/src-tauri/src/commands/quick_find.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0beabe6ced8d2b1a7ffe848f177b4e0362894806
+--- /dev/null
++++ b/src-tauri/src/commands/quick_find.rs
+@@ -0,0 +1,69 @@
++//! Main-only cancellable Quick Find IPC. All query strings remain transient.
++use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
++use tauri::Manager;
++use zeroize::Zeroizing;
++
++#[derive(Default)]
++pub(crate) struct QuickFindState {
++    current: Arc<Mutex<Option<(uuid::Uuid, Arc<AtomicBool>)>>>,
++}
++
++impl QuickFindState {
++    fn begin(&self, id: uuid::Uuid) -> Result<QueryPermit, String> {
++        let cancelled = Arc::new(AtomicBool::new(false));
++        let previous = self.current.lock().map_err(|_| "QUICK_FIND_UNAVAILABLE".to_owned())?.replace((id, cancelled.clone()));
++        if let Some((_, previous)) = previous { previous.store(true, Ordering::Release); }
++        Ok(QueryPermit { id, cancelled, current: self.current.clone() })
++    }
++    fn cancel(&self, id: uuid::Uuid) {
++        if let Ok(mut current) = self.current.lock() {
++            if current.as_ref().is_some_and(|(current_id, _)| *current_id == id) {
++                if let Some((_, cancelled)) = current.take() { cancelled.store(true, Ordering::Release); }
++            }
++        }
++    }
++}
++
++struct QueryPermit {
++    id: uuid::Uuid,
++    cancelled: Arc<AtomicBool>,
++    current: Arc<Mutex<Option<(uuid::Uuid, Arc<AtomicBool>)>>>,
++}
++impl QueryPermit {
++    fn is_cancelled(&self) -> bool { self.cancelled.load(Ordering::Acquire) }
++}
++impl Drop for QueryPermit {
++    fn drop(&mut self) {
++        if let Ok(mut current) = self.current.lock() {
++            if current.as_ref().is_some_and(|(id, cancelled)| *id == self.id && Arc::ptr_eq(cancelled, &self.cancelled)) { current.take(); }
++        }
++    }
++}
++
++fn request_id(value: &str) -> Result<uuid::Uuid, String> {
++    uuid::Uuid::parse_str(value).ok().filter(|id| id.get_version_num() == 4).ok_or_else(|| "QUICK_FIND_INVALID_REQUEST".to_owned())
++}
++
++#[tauri::command]
++pub(crate) async fn quick_find_entries(app: tauri::AppHandle, window: tauri::WebviewWindow, query: String, session_id: String, revision: u64, request_id: String) -> Result<crate::vault::QuickFindResult, String> {
++    let query = Zeroizing::new(query);
++    if window.label() != "main" { return Err("QUICK_FIND_MAIN_ONLY".to_owned()); }
++    let id = self::request_id(&request_id)?;
++    let permit = app.state::<QuickFindState>().begin(id)?;
++    tokio::task::spawn_blocking(move || {
++        let options = app.state::<crate::config::ConfigStore>().quick_find_settings()?;
++        let sessions = app.state::<crate::vault::VaultSessions>();
++        let session = app.state::<Mutex<crate::vault::VaultSession>>();
++        let mut active = session.try_lock().map_err(|_| "QUICK_FIND_BUSY".to_owned())?;
++        sessions.with_session_mut(&mut active, Some(&session_id), |session| {
++            session.quick_find(&query, options, revision, &|| permit.is_cancelled() || sessions.quick_find_closing())
++        }).map_err(|error| if error.starts_with("QUICK_FIND_") { error } else { "QUICK_FIND_UNAVAILABLE".to_owned() })
++    }).await.map_err(|_| "QUICK_FIND_UNAVAILABLE".to_owned())?
++}
++
++#[tauri::command]
++pub(crate) fn cancel_quick_find(window: tauri::WebviewWindow, state: tauri::State<'_, QuickFindState>, request_id: String) -> Result<(), String> {
++    if window.label() != "main" { return Err("QUICK_FIND_MAIN_ONLY".to_owned()); }
++    state.cancel(self::request_id(&request_id)?);
++    Ok(())
++}
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index 2749410965aa9e778a068dac0661d563cadd74cc..c2eed8a437df5a6afdecb1ef08236035394f24cc 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -448,6 +448,8 @@ pub struct GeneralSettings {
+     pub focus_search_on_type: bool,
+     /// KeePass MainWindow.QuickFindExcludeExpired; default off.
+     pub quick_find_exclude_expired: bool,
++    pub quick_find_search_in_passwords: bool,
++    pub quick_find_deref_data: bool,
+     /// KeePass MainWindow.ShowEntriesOfSubGroups; ordinary browsing, default off.
+     pub show_entries_of_sub_groups: bool,
+     /// KeepPass-style subgroup separator line above each group's entries (default on).
+@@ -541,6 +543,8 @@ impl Default for GeneralSettings {
+             show_detail_on_select: true,
+             focus_search_on_type: true,
+             quick_find_exclude_expired: false,
++            quick_find_search_in_passwords: false,
++            quick_find_deref_data: false,
+             show_entries_of_sub_groups: false,
+             show_group_separators: true,
+             group_separator_color: String::new(),
+diff --git a/src-tauri/src/config/store.rs b/src-tauri/src/config/store.rs
+index 3c9113a6bb50fad46a692772fb86ed388c98598c..90783445cbbb3ffbe36e165a1933f4c5f311c0ba 100644
+--- a/src-tauri/src/config/store.rs
++++ b/src-tauri/src/config/store.rs
+@@ -175,6 +175,15 @@ impl ConfigStore {
+             .map_err(|_| "配置锁已损坏".to_owned())
+     }
+ 
++    /// Quick Find only needs these nonsecret flags, never transport credentials.
++    pub(crate) fn quick_find_settings(&self) -> Result<crate::vault::QuickFindOptions, String> {
++        self.config.lock().map(|guard| crate::vault::QuickFindOptions {
++            search_in_passwords: guard.general.quick_find_search_in_passwords,
++            deref_data: guard.general.quick_find_deref_data,
++            exclude_expired: guard.general.quick_find_exclude_expired,
++        }).map_err(|_| "QUICK_FIND_CONFIG_UNAVAILABLE".to_owned())
++    }
++
+     /// Renderer-facing snapshot: remote credentials are blanked so stored
+     /// secrets never cross the IPC boundary (the Transports resolve them
+     /// server-side by profile path; the UI edits through placeholder
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 1ce9bef4a7fc1cf1755f52ba2f9445a6eb5ba59c..a46ada19a5e4e060a9d00b02a889495d4b687b17 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -486,6 +486,7 @@ pub fn run() {
+             vault::sweep_stale_temp_attachments(std::time::Duration::from_secs(24 * 3600));
+             app.manage(Mutex::new(VaultSession::default()));
+             app.manage(VaultSessions::default());
++            app.manage(commands::QuickFindState::default());
+             #[cfg(desktop)]
+             app.manage(exit::ExitGate::default());
+             app.manage(vault::AttachmentTempStore::default());
+@@ -530,6 +531,8 @@ pub fn run() {
+     let app = builder
+         .invoke_handler(tauri::generate_handler![
+             commands::get_config,
++            commands::quick_find_entries,
++            commands::cancel_quick_find,
+             commands::remote_secret_present,
+             commands::app_info,
+             commands::set_config,
+diff --git a/src-tauri/src/vault/mod.rs b/src-tauri/src/vault/mod.rs
+index f4d72bce43945c7e11805e1f714a2cb7f673bd82..e61ddc6892e9b5b23a05afe9f4e0fcfb3d26a9d2 100644
+--- a/src-tauri/src/vault/mod.rs
++++ b/src-tauri/src/vault/mod.rs
+@@ -74,6 +74,8 @@ mod merge;
+ #[cfg(test)]
+ mod metadata_history_tests;
+ mod persist;
++mod quick_find;
++pub(crate) use quick_find::{QuickFindOptions, QuickFindResult};
+ #[cfg(test)]
+ mod save_as_snapshot_tests;
+ #[cfg(test)]
+diff --git a/src-tauri/src/vault/quick_find.rs b/src-tauri/src/vault/quick_find.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a5226bced57bbfb57577ff930636312deb4a4c8
+--- /dev/null
++++ b/src-tauri/src/vault/quick_find.rs
+@@ -0,0 +1,324 @@
++//! Read-only Quick Find: passwords/expanded values never enter its result DTO.
++use super::{helpers, VaultSession, FIELD_NOTES, FIELD_PASSWORD, FIELD_URL, FIELD_USERNAME, RESERVED_FIELDS};
++use keepass::db::{EntryId, GroupId, GroupRef};
++use keepass::Database;
++use std::time::{Duration, Instant};
++use zeroize::Zeroizing;
++
++const LIMIT: &str = "QUICK_FIND_LIMIT";
++const CANCELLED: &str = "QUICK_FIND_CANCELLED";
++const MAX_ENTRIES: usize = 100_000;
++const MAX_VALUE: usize = 64 * 1024;
++
++// url::Url owns a serialized buffer that may include credentials. Reclaim that
++// buffer into Zeroizing on every return path instead of leaving it to plain Drop.
++struct TransientUrl(Option<url::Url>);
++impl Drop for TransientUrl {
++    fn drop(&mut self) {
++        if let Some(value) = self.0.take() {
++            let _value = Zeroizing::new(String::from(value));
++        }
++    }
++}
++
++fn url_special(value: &str, part: &str) -> Zeroizing<String> {
++    if part == "RMVSCM" {
++        let tail = value.split_once(':').map_or(value, |(_, tail)| {
++            tail.strip_prefix("//").unwrap_or(tail)
++        });
++        return Zeroizing::new(tail.to_owned());
++    }
++    if part == "SCM" {
++        let scheme = value.split_once(':').map_or("", |(scheme, _)| scheme);
++        return Zeroizing::new(scheme.to_owned());
++    }
++    let Ok(parsed) = url::Url::parse(value) else {
++        return Zeroizing::new(String::new());
++    };
++    let parsed = TransientUrl(Some(parsed));
++    let Some(uri) = parsed.0.as_ref() else { return Zeroizing::new(String::new()); };
++    let mut result = Zeroizing::new(String::new());
++    match part {
++        "HOST" => result.push_str(uri.host_str().unwrap_or_default()),
++        "PORT" => {
++            // .NET Uri reports -1 when the scheme has no registered default.
++            let port = uri.port_or_known_default().map_or(-1, i32::from);
++            result.push_str(&port.to_string());
++        }
++        "PATH" => result.push_str(uri.path()),
++        "QUERY" => {
++            if let Some(query) = uri.query().filter(|query| !query.is_empty()) {
++                result.push('?');
++                result.push_str(query);
++            }
++        }
++        "USERINFO" => {
++            result.push_str(uri.username());
++            if let Some(password) = uri.password() {
++                result.push(':');
++                result.push_str(password);
++            }
++        }
++        "USERNAME" => result.push_str(uri.username()),
++        "PASSWORD" => result.push_str(uri.password().unwrap_or_default()),
++        _ => {}
++    }
++    result
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
++#[serde(rename_all = "camelCase")]
++pub(crate) struct QuickFindOptions {
++    pub search_in_passwords: bool,
++    pub deref_data: bool,
++    pub exclude_expired: bool,
++}
++
++#[derive(serde::Serialize)]
++#[serde(rename_all = "camelCase")]
++pub(crate) struct QuickFindResult {
++    pub revision: u64,
++    pub options: QuickFindOptions,
++    pub entry_ids: Vec<String>,
++}
++
++struct Budget<'a> {
++    deadline: Instant,
++    steps: usize,
++    bytes: usize,
++    cancelled: &'a dyn Fn() -> bool,
++}
++
++impl Budget<'_> {
++    fn step(&mut self, bytes: usize) -> Result<(), String> {
++        if (self.cancelled)() { return Err(CANCELLED.to_owned()); }
++        self.steps += 1;
++        self.bytes = self.bytes.saturating_add(bytes);
++        if self.steps > 2_000_000 || self.bytes > 64 * 1024 * 1024 || Instant::now() >= self.deadline { return Err(LIMIT.to_owned()); }
++        Ok(())
++    }
++}
++
++struct Row {
++    id: EntryId,
++    searchable: bool,
++    path: String,
++    group_name: String,
++    tags: Vec<String>,
++}
++
++fn collect(group: GroupRef<'_>, bin: Option<GroupId>, inherited: bool, path: &str, tags: &[String], depth: usize, rows: &mut Vec<Row>, budget: &mut Budget<'_>) -> Result<(), String> {
++    budget.step(group.name.len())?;
++    if depth > 64 { return Err(LIMIT.to_owned()); }
++    if bin == Some(group.id()) { return Ok(()); }
++    let enabled = helpers::group_searching_enabled(group.enable_searching, inherited);
++    let path = if path.is_empty() { group.name.clone() } else { format!("{path}\n{}", group.name) };
++    let mut inherited_tags = tags.to_vec();
++    budget.step(group.tags.iter().map(String::len).sum())?;
++    inherited_tags.extend(group.tags.iter().cloned());
++    let tag_bytes = inherited_tags.iter().map(String::len).sum::<usize>();
++    if path.len() > MAX_VALUE || tag_bytes > MAX_VALUE || inherited_tags.len() > 4096 { return Err(LIMIT.to_owned()); }
++    for entry in group.entries() {
++        budget.step(0)?;
++        if rows.len() >= MAX_ENTRIES { return Err(LIMIT.to_owned()); }
++        budget.step(path.len() + group.name.len() + tag_bytes + entry.tags.iter().map(String::len).sum::<usize>())?;
++        let mut tags = inherited_tags.clone();
++        tags.extend(entry.tags.iter().cloned());
++        if tags.len() > 4096 || tags.iter().map(String::len).sum::<usize>() > MAX_VALUE { return Err(LIMIT.to_owned()); }
++        rows.push(Row { id: entry.id(), searchable: enabled, path: path.clone(), group_name: group.name.clone(), tags });
++    }
++    for child in group.groups() { collect(child, bin, enabled, &path, &inherited_tags, depth + 1, rows, budget)?; }
++    Ok(())
++}
++
++struct Term { text: Zeroizing<String>, negative: bool }
++enum Query { Terms(Vec<Term>), Regex(regex::Regex) }
++
++fn push_source(fields: &mut Vec<Zeroizing<String>>, value: &str, budget: &mut Budget<'_>) -> Result<(), String> {
++    budget.step(value.len())?;
++    if value.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
++    fields.push(Zeroizing::new(value.to_owned()));
++    Ok(())
++}
++
++impl Query {
++    fn new(value: &str, recognize_regex: bool) -> Result<Self, String> {
++        if value.len() > 4096 || value.contains('\0') { return Err(LIMIT.to_owned()); }
++        if recognize_regex && value.len() > 4 && value.starts_with("//") && value.ends_with("//") {
++            let pattern = &value[2..value.len() - 2];
++            return regex::RegexBuilder::new(pattern).case_insensitive(true).size_limit(100_000).build().map(Self::Regex).map_err(|_| "QUICK_FIND_REGEX_INVALID".to_owned());
++        }
++        let mut terms = Vec::new();
++        let mut text = Zeroizing::new(String::new());
++        let mut quoted = false;
++        let push = |text: &mut Zeroizing<String>, terms: &mut Vec<Term>| {
++            if text.is_empty() { return; }
++            let negative = text.len() > 1 && text.starts_with('-');
++            let term = Zeroizing::new(if negative { text[1..].to_lowercase() } else { text.to_lowercase() });
++            terms.push(Term { text: term, negative });
++            text.clear();
++        };
++        for ch in value.chars() {
++            if ch == '"' { quoted = !quoted; }
++            else if matches!(ch, ' ' | '\t' | '\r' | '\n') && !quoted { push(&mut text, &mut terms); }
++            else { text.push(ch); }
++        }
++        push(&mut text, &mut terms);
++        if terms.len() > 128 { return Err(LIMIT.to_owned()); }
++        Ok(Self::Terms(terms))
++    }
++
++    fn test(&self, fields: &[Zeroizing<String>], budget: &mut Budget<'_>) -> Result<bool, String> {
++        match self {
++            Self::Regex(pattern) => {
++                for value in fields {
++                    budget.step(value.len())?;
++                    if pattern.is_match(value) { return Ok(true); }
++                }
++                Ok(false)
++            },
++            Self::Terms(terms) => {
++              for term in terms {
++                let mut matched = false;
++                for field in fields {
++                    budget.step(field.len())?;
++                    let lower = Zeroizing::new(field.to_lowercase());
++                    if lower.contains(term.text.as_str()) { matched = true; break; }
++                }
++                if matched == term.negative { return Ok(false); }
++              }
++              Ok(true)
++            },
++        }
++    }
++}
++
++struct Dereferencer<'a, 'b> {
++    db: &'a Database,
++    rows: &'a [Row],
++    budget: &'b mut Budget<'a>,
++    stack: Vec<(EntryId, Zeroizing<String>)>,
++}
++
++impl Dereferencer<'_, '_> {
++    fn compile(&mut self, owner: EntryId, text: &str, depth: usize) -> Result<Zeroizing<String>, String> {
++        self.budget.step(text.len())?;
++        if depth >= 32 || text.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
++        let mut out = Zeroizing::new(String::new());
++        let mut rest = text;
++        while let Some(start) = rest.find('{') {
++            out.push_str(&rest[..start]);
++            rest = &rest[start..];
++            let Some(end) = rest.find('}') else { break; };
++            let literal = &rest[..=end];
++            let token = &rest[1..end];
++            if !self.stack.iter().any(|(id, key)| *id == owner && key.eq_ignore_ascii_case(token)) {
++                self.stack.push((owner, Zeroizing::new(token.to_owned())));
++                let resolved = self.resolve(owner, token, depth)?;
++                self.stack.pop();
++                if let Some(value) = resolved { out.push_str(&value); }
++                else { out.push_str(literal); }
++            } else { out.push_str(literal); }
++            if out.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
++            rest = &rest[end + 1..];
++        }
++        out.push_str(rest);
++        if out.len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
++        Ok(out)
++    }
++
++    fn resolve(&mut self, owner: EntryId, token: &str, depth: usize) -> Result<Option<Zeroizing<String>>, String> {
++        let Some(entry) = self.db.entry(owner) else { return Ok(None); };
++        let upper = Zeroizing::new(token.to_ascii_uppercase());
++        let field = match upper.as_str() {
++            "TITLE" => Some("Title"), "USERNAME" => Some(FIELD_USERNAME),
++            "PASSWORD" => Some(FIELD_PASSWORD), "URL" => Some(FIELD_URL), "NOTES" => Some(FIELD_NOTES), _ => None,
++        };
++        if let Some(field) = field {
++            return self.compile(owner, entry.get(field).unwrap_or_default(), depth + 1).map(Some);
++        }
++        if upper.starts_with("S:") {
++            let name = &token[2..];
++            if RESERVED_FIELDS.iter().any(|field| field.eq_ignore_ascii_case(name)) { return Ok(None); }
++            if let Some((_, value)) = entry.fields.iter().find(|(field, _)| field.eq_ignore_ascii_case(name)) {
++                return self.compile(owner, value.get(), depth + 1).map(Some);
++            }
++            return Ok(Some(Zeroizing::new(String::new())));
++        }
++        if let Some(part) = upper.strip_prefix("URL:").filter(|part| ["RMVSCM", "SCM", "HOST", "PORT", "PATH", "QUERY", "USERINFO", "USERNAME", "PASSWORD"].contains(part)) {
++            let value = self.compile(owner, entry.get(FIELD_URL).unwrap_or_default(), depth + 1)?;
++            return Ok(Some(url_special(&value, part)));
++        }
++        if !upper.starts_with("REF:") { return Ok(None); }
++        let Some((field, rest)) = token[4..].split_once('@') else { return Ok(None); };
++        let Some((search, needle)) = rest.split_once(':') else { return Ok(None); };
++        if field.is_empty() || search.len() != 1 || needle.is_empty() { return Ok(None); }
++        let target_field = match field.to_ascii_uppercase().as_str() {
++            "T" => "Title", "U" => FIELD_USERNAME, "P" => FIELD_PASSWORD, "A" => FIELD_URL, "N" => FIELD_NOTES, "I" => "", _ => field,
++        };
++        let reference_query = Query::new(needle, false)?;
++        for row in self.rows {
++            self.budget.step(0)?;
++            let Some(target) = self.db.entry(row.id) else { continue; };
++            let mut sources = Vec::new();
++            match search.to_ascii_uppercase().as_str() {
++                "T" => push_source(&mut sources, target.get_title().unwrap_or_default(), self.budget)?,
++                "U" => push_source(&mut sources, target.get(FIELD_USERNAME).unwrap_or_default(), self.budget)?,
++                "P" => push_source(&mut sources, target.get(FIELD_PASSWORD).unwrap_or_default(), self.budget)?,
++                "A" => push_source(&mut sources, target.get(FIELD_URL).unwrap_or_default(), self.budget)?,
++                "N" => push_source(&mut sources, target.get(FIELD_NOTES).unwrap_or_default(), self.budget)?,
++                "I" => sources.push(Zeroizing::new(row.id.uuid().simple().to_string())),
++                "O" => {
++                    for (name, value) in &target.fields {
++                        if !RESERVED_FIELDS.contains(&name.as_str()) {
++                            push_source(&mut sources, value.get(), self.budget)?;
++                        }
++                    }
++                },
++                _ => return Ok(None),
++            }
++            if !reference_query.test(&sources, self.budget)? { continue; }
++            if field.eq_ignore_ascii_case("I") { return Ok(Some(Zeroizing::new(row.id.uuid().simple().to_string()))); }
++            if RESERVED_FIELDS.iter().any(|field| field.eq_ignore_ascii_case(target_field)) && !["Title", FIELD_USERNAME, FIELD_PASSWORD, FIELD_URL, FIELD_NOTES].iter().any(|field| field.eq_ignore_ascii_case(target_field)) { return Ok(None); }
++            let value = target.fields.iter().find(|(name, _)| name.eq_ignore_ascii_case(target_field)).map(|(_, value)| value.get()).unwrap_or_default();
++            return self.compile(row.id, value, depth + 1).map(Some);
++        }
++        Ok(None)
++    }
++}
++
++impl VaultSession {
++    pub(crate) fn quick_find(&self, text: &str, options: QuickFindOptions, revision: u64, cancelled: &dyn Fn() -> bool) -> Result<QuickFindResult, String> {
++        if self.revision != revision { return Err("QUICK_FIND_STALE".to_owned()); }
++        let db = self.require_db()?;
++        let query = Query::new(text, true)?;
++        let mut budget = Budget { deadline: Instant::now() + Duration::from_secs(2), steps: 0, bytes: 0, cancelled };
++        let mut rows = Vec::new();
++        collect(db.root(), helpers::recycle_bin_id(db), true, "", &[], 0, &mut rows, &mut budget)?;
++        let mut resolver = Dereferencer { db, rows: &rows, budget: &mut budget, stack: Vec::new() };
++        let now = chrono::Utc::now().naive_utc();
++        let mut entry_ids = Vec::new();
++        for row in &rows {
++            resolver.budget.step(0)?;
++            if !row.searchable { continue; }
++            let Some(entry) = db.entry(row.id) else { continue; };
++            if options.exclude_expired && entry.times.expires == Some(true) && entry.times.expiry.is_some_and(|expiry| expiry <= now) { continue; }
++            let mut fields = Vec::new();
++            for (name, value) in &entry.fields {
++                if name == FIELD_PASSWORD && !options.search_in_passwords { continue; }
++                if RESERVED_FIELDS.contains(&name.as_str()) && !["Title", FIELD_USERNAME, FIELD_PASSWORD, FIELD_URL, FIELD_NOTES].contains(&name.as_str()) { continue; }
++                if value.get().len() > MAX_VALUE { return Err(LIMIT.to_owned()); }
++                resolver.budget.step(value.get().len())?;
++                fields.push(if options.deref_data { resolver.compile(row.id, value.get(), 0)? } else { Zeroizing::new(value.get().to_owned()) });
++            }
++            for value in row.tags.iter().map(String::as_str).chain([row.path.as_str(), row.group_name.as_str()]) {
++                resolver.budget.step(value.len())?;
++                fields.push(if options.deref_data { resolver.compile(row.id, value, 0)? } else { Zeroizing::new(value.to_owned()) });
++            }
++            fields.push(Zeroizing::new(row.id.uuid().simple().to_string()));
++            if query.test(&fields, resolver.budget)? { entry_ids.push(row.id.uuid().to_string()); }
++        }
++        resolver.budget.step(0)?;
++        Ok(QuickFindResult { revision: self.revision, options, entry_ids })
++    }
++}
+diff --git a/src-tauri/src/vault/sessions.rs b/src-tauri/src/vault/sessions.rs
+index 683d831b8a32334ce394868432ea4b450d92f595..f9be8a066a76bc26488444575025cf4f441fac90 100644
+--- a/src-tauri/src/vault/sessions.rs
++++ b/src-tauri/src/vault/sessions.rs
+@@ -138,6 +138,9 @@ pub struct VaultSessions {
+ }
+ 
+ impl VaultSessions {
++    pub(crate) fn quick_find_closing(&self) -> bool {
++        self.closing.load(std::sync::atomic::Ordering::Acquire)
++    }
+     /// Background checks skip busy writers instead of delaying an explicit save.
+     pub(crate) fn try_acquire_persistence(&self) -> Option<PersistencePermit> {
+         let mut busy = self
+diff --git a/src/lib/components/EntryTable.svelte b/src/lib/components/EntryTable.svelte
+index b73d7c4c7b087bea2e554126fd5675a7b53ad74b..11374df69435d2d1b245d179276377767bca0140 100644
+--- a/src/lib/components/EntryTable.svelte
++++ b/src/lib/components/EntryTable.svelte
+@@ -55,6 +55,7 @@
+      *  sync (narrow rows floor at 36px). */
+     entryRowHeight: number;
+     searchActive: boolean;
++    searchPending?: boolean;
+     /** Render the full column grid on narrow screens too (user opt-in). */
+     mobileColumns?: boolean;
+     /** Custom font color for group separator lines (hex, empty = theme default). */
+@@ -93,6 +94,7 @@
+     showDescriptions,
+     entryRowHeight,
+     searchActive,
++    searchPending = false,
+     mobileColumns = false,
+     separatorColor = "",
+     zebra = false,
+@@ -614,6 +616,7 @@
+     role="listbox"
+     aria-label={t(lang, "table.listLabel")}
+     aria-multiselectable="true"
++    aria-busy={searchPending}
+     tabindex="-1"
+     bind:this={entryListEl}
+     oncontextmenu={(event) => onblankcontextmenu(event, eventPoint(event))}
+@@ -626,8 +629,8 @@
+     {#if entryCount === 0}
+       <div class="empty-state">
+         <span class="empty-icon"><AppIcon name="key" size={20} /></span>
+-        <strong>{searchActive ? t(lang, "table.noMatch") : t(lang, "table.emptyGroup")}</strong>
+-        <p>{searchActive ? t(lang, "table.adjustSearch") : t(lang, "table.createEntryHint")}</p>
++        <strong>{searchPending ? t(lang, "table.searching") : searchActive ? t(lang, "table.noMatch") : t(lang, "table.emptyGroup")}</strong>
++        {#if !searchPending}<p>{searchActive ? t(lang, "table.adjustSearch") : t(lang, "table.createEntryHint")}</p>{/if}
+       </div>
+     {:else}
+       <div
+diff --git a/src/lib/components/settings/AppearanceSettingsPanel.svelte b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+index fe929e072c676ece8b83f4c184b85023d4dd6b33..3d790ec69a05f6c72da15896caad1d45bd2d9855 100644
+--- a/src/lib/components/settings/AppearanceSettingsPanel.svelte
++++ b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+@@ -779,6 +779,20 @@
+       checked={general.quickFindExcludeExpired}
+       onchange={(checked) => change("quickFindExcludeExpired", checked)}
+     />
++    <SettingToggleCard
++      icon="search"
++      label={t(lang, "settings.quickFindSearchInPasswords")}
++      description={t(lang, "settings.quickFindSearchInPasswordsDesc")}
++      checked={general.quickFindSearchInPasswords}
++      onchange={(checked) => change("quickFindSearchInPasswords", checked)}
++    />
++    <SettingToggleCard
++      icon="search"
++      label={t(lang, "settings.quickFindDerefData")}
++      description={t(lang, "settings.quickFindDerefDataDesc")}
++      checked={general.quickFindDerefData}
++      onchange={(checked) => change("quickFindDerefData", checked)}
++    />
+ 
+     <SettingToggleCard
+       icon="eye"
+diff --git a/src/lib/composables/useEntryFilter.svelte.ts b/src/lib/composables/useEntryFilter.svelte.ts
+index db44c968982ae100a2da2f12624c04a735ef8d66..511c6ac65252cce85c5be10a3af172850c21ccb8 100644
+--- a/src/lib/composables/useEntryFilter.svelte.ts
++++ b/src/lib/composables/useEntryFilter.svelte.ts
+@@ -26,6 +26,8 @@ export type EntryFilterOptions = {
+   advancedQuery: () => AdvancedSearchQuery | null;
+   /** Applies only to nonempty quick search, never ordinary/advanced browsing. */
+   quickFindExcludeExpired?: () => boolean;
++  /** Native Quick Find only supplies IDs; null selects the public demo filter. */
++  quickFindEntryIds?: () => ReadonlySet<string> | null;
+ };
+ 
+ export type EntryFilter = {
+@@ -51,6 +53,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
+     if (!options.currentVault()) return [];
+     const query = options.search().trim().toLowerCase();
+     const advancedQuery = options.advancedQuery();
++    const nativeIds = query && !advancedQuery ? options.quickFindEntryIds?.() : null;
+     const excludeExpired = Boolean(query && !advancedQuery && options.quickFindExcludeExpired?.());
+     const now = excludeExpired ? Date.now() : 0;
+     const searching = Boolean(query || advancedQuery);
+@@ -70,7 +73,7 @@ export function useEntryFilter(options: EntryFilterOptions): EntryFilter {
+           const expires = entry.expires ? Date.parse(entry.expires) : NaN;
+           if (Number.isFinite(expires) ? expires <= now : entry.expired === true) continue;
+         }
+-        if (query && !searchTextFor(entry).includes(query)) continue;
++        if (query && (nativeIds ? !nativeIds.has(entry.uuid) : !searchTextFor(entry).includes(query))) continue;
+         if (preparedAdvanced && !preparedAdvanced.test(entry)) continue;
+         result.push({ entry });
+       }
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index 1d80538e0b11937ebec074806454bf58f52bdc9f..4bf609eb3cff802c4b61cac8d6a6320c8418b8d4 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -193,6 +193,7 @@ export const en: Record<I18nKey, string> = {
+   "table.resizeColumn": "Resize column",
+   "table.listLabel": "Entry list",
+   "table.noMatch": "No matching entries",
++  "table.searching": "Searching…",
+   "table.emptyGroup": "This group has no entries yet",
+   "table.adjustSearch": "Try adjusting search keywords",
+   "table.createEntryHint": 'Click "Entry" at the top right to create one',
+@@ -1105,6 +1106,11 @@ export const en: Record<I18nKey, string> = {
+   "database.localBackup": "Back up local saves",
+   "settings.autoReload": "Reload external database changes",
+   "settings.quickFindExcludeExpired": "Exclude expired entries from quick search",
++  "settings.quickFindSearchInPasswords": "Search passwords in Quick Find",
++  "settings.quickFindSearchInPasswordsDesc": "Include passwords in native Quick Find matching. Disabled by default; only matching entry IDs are returned, and passwords remain hidden.",
++  "settings.quickFindDerefData": "Search expanded field references in Quick Find",
++  "settings.quickFindDerefDataDesc": "Search expanded fields and supported references; a reference can include a password even when direct password search is off. Disabled by default; no commands or macros run.",
++  "search.quickFindFailed": "Quick Find could not complete. Try a shorter query or retry.",
+   "settings.quickFindExcludeExpiredDesc":
+     "Off by default. Hide expired entries in toolbar text searches; ordinary browsing and advanced-search filters remain independent.",
+   "settings.autoReloadDesc":
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index 18a047bbfbafdd9425ac20cf1116d57234b0895b..c8e40511c3ac598e87a6138e5c76ce0b565af6ef 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -180,6 +180,7 @@ export const zhCN = {
+   "table.resizeColumn": "调整列宽",
+   "table.listLabel": "条目列表",
+   "table.noMatch": "没有匹配的条目",
++  "table.searching": "正在搜索…",
+   "table.emptyGroup": "这个分组还没有条目",
+   "table.adjustSearch": "尝试调整搜索关键词",
+   "table.createEntryHint": "点击右上角「条目」新建一条",
+@@ -1071,6 +1072,11 @@ export const zhCN = {
+   "database.localBackup": "本地保存备份",
+   "settings.autoReload": "自动加载外部数据库变化",
+   "settings.quickFindExcludeExpired": "快速搜索排除过期条目",
++  "settings.quickFindSearchInPasswords": "快速搜索包含密码",
++  "settings.quickFindSearchInPasswordsDesc": "在原生快速搜索中匹配密码。默认关闭；前端只收到匹配条目 ID，密码继续保持隐藏。",
++  "settings.quickFindDerefData": "快速搜索展开字段引用",
++  "settings.quickFindDerefDataDesc": "搜索展开后的字段和支持的引用；即使直接密码搜索关闭，引用仍可能包含密码。默认关闭；不执行命令或宏。",
++  "search.quickFindFailed": "快速搜索未能完成，请缩短查询内容或重试。",
+   "settings.quickFindExcludeExpiredDesc":
+     "默认关闭。工具栏文字搜索隐藏已过期条目；普通浏览与高级搜索仍使用各自的筛选条件。",
+   "settings.autoReloadDesc":
+diff --git a/src/lib/services/quick-find.ts b/src/lib/services/quick-find.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0400a6d188f33b515c582c66d1a2a2f4664e778
+--- /dev/null
++++ b/src/lib/services/quick-find.ts
+@@ -0,0 +1,136 @@
++import type { QuickFindResult } from "$lib/types/vault";
++
++export interface QuickFindContext {
++  sessionId: string;
++  epoch: symbol;
++  revision: number;
++  query: string;
++  options: QuickFindResult["options"];
++  whenCurrent: () => boolean;
++}
++
++export interface QuickFindState {
++  entryIds: Set<string> | null;
++  pending: boolean;
++  error: boolean;
++}
++
++interface Options {
++  query: (context: QuickFindContext, requestId: string, whenCurrent: () => boolean) => Promise<QuickFindResult>;
++  cancel: (requestId: string) => Promise<void>;
++  publish: (state: QuickFindState) => void;
++}
++
++function sameOptions(a: QuickFindResult["options"], b: QuickFindResult["options"]): boolean {
++  return a.searchInPasswords === b.searchInPasswords && a.derefData === b.derefData && a.excludeExpired === b.excludeExpired;
++}
++
++/** Owns one debounced search. No search text or matched field is persisted. */
++export class QuickFindController {
++  private context: QuickFindContext | null = null;
++  private generation = 0;
++  private requestId: string | null = null;
++  private timer: ReturnType<typeof setTimeout> | undefined;
++  private resolveReady: ((ready: boolean) => void) | undefined;
++  private readiness = Promise.resolve(false);
++  private disposed = false;
++
++  constructor(private options: Options) {}
++
++  update(next: QuickFindContext | null): void {
++    if (this.disposed) return;
++    const old = this.context;
++    if (next && old && old.whenCurrent() && next.sessionId === old.sessionId && next.epoch === old.epoch && next.revision === old.revision && next.query === old.query && sameOptions(next.options, old.options)) return;
++    this.invalidate();
++    this.context = next;
++    if (!next) {
++      this.options.publish({ entryIds: null, pending: false, error: false });
++      return;
++    }
++    const generation = this.generation;
++    this.options.publish({ entryIds: new Set(), pending: true, error: false });
++    this.readiness = new Promise((resolve) => { this.resolveReady = resolve; });
++    this.timer = setTimeout(() => {
++      this.timer = undefined;
++      void this.run(next, generation, 10);
++    }, 120);
++  }
++
++  private invalidate(): void {
++    this.generation += 1;
++    if (this.timer !== undefined) clearTimeout(this.timer);
++    this.timer = undefined;
++    const requestId = this.requestId;
++    this.requestId = null;
++    if (requestId) void this.options.cancel(requestId).catch(() => undefined);
++    this.resolveReady?.(false);
++    this.resolveReady = undefined;
++    this.context = null;
++  }
++
++  private current(context: QuickFindContext, generation: number): boolean {
++    return !this.disposed && this.context === context && this.generation === generation && context.whenCurrent();
++  }
++
++  private async run(context: QuickFindContext, generation: number, retries: number): Promise<void> {
++    if (!this.current(context, generation)) {
++      if (!this.disposed && this.context === context && this.generation === generation) {
++        this.options.publish({ entryIds: new Set(), pending: false, error: false });
++        this.resolveReady?.(false);
++        this.resolveReady = undefined;
++      }
++      return;
++    }
++    const requestId = crypto.randomUUID();
++    this.requestId = requestId;
++    try {
++      const result = await this.options.query(context, requestId, () => this.current(context, generation));
++      if (!this.current(context, generation)) {
++        if (!this.disposed && this.context === context && this.generation === generation) {
++          this.options.publish({ entryIds: new Set(), pending: false, error: false });
++          this.resolveReady?.(false);
++          this.resolveReady = undefined;
++        }
++        return;
++      }
++      if (result.revision !== context.revision || !sameOptions(result.options, context.options)) throw new Error("QUICK_FIND_STALE");
++      this.options.publish({ entryIds: new Set(result.entryIds), pending: false, error: false });
++      this.resolveReady?.(true);
++      this.resolveReady = undefined;
++    } catch (error) {
++      if (!this.current(context, generation)) return;
++      if ((String(error).includes("QUICK_FIND_BUSY") || String(error).includes("QUICK_FIND_CANCELLED")) && retries > 0) {
++        this.timer = setTimeout(() => {
++          this.timer = undefined;
++          void this.run(context, generation, retries - 1);
++        }, 100);
++        return;
++      }
++      this.options.publish({ entryIds: new Set(), pending: false, error: true });
++      this.resolveReady?.(false);
++      this.resolveReady = undefined;
++    } finally {
++      if (this.requestId === requestId) this.requestId = null;
++      if (!this.disposed && this.context === context && this.generation === generation && !context.whenCurrent()) {
++        this.options.publish({ entryIds: new Set(), pending: false, error: false });
++        this.resolveReady?.(false);
++        this.resolveReady = undefined;
++      }
++    }
++  }
++
++  /** Search-result focus may await this without moving the input caret early. */
++  ready(): Promise<boolean> { return this.readiness; }
++
++  /** Prevent a rendered derivation from using old IDs before the next effect. */
++  matches(next: Omit<QuickFindContext, "whenCurrent">): boolean {
++    const current = this.context;
++    return !this.disposed && !!current && current.whenCurrent() && current.sessionId === next.sessionId && current.epoch === next.epoch && current.revision === next.revision && current.query === next.query && sameOptions(current.options, next.options);
++  }
++
++  dispose(): void {
++    this.disposed = true;
++    this.invalidate();
++    this.options.publish({ entryIds: null, pending: false, error: false });
++  }
++}
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index 047b8a5f8849eff0bea8abc053b079def92fd86b..68795f21e096648371201fcbd88f0796d22404ae 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -246,6 +246,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+   showDetailOnSelect: true,
+   focusSearchOnType: true,
+   quickFindExcludeExpired: false,
++  quickFindSearchInPasswords: false,
++  quickFindDerefData: false,
+   showEntriesOfSubGroups: false,
+   entryColumns: DEFAULT_ENTRY_COLUMNS,
+   savedSearches: [],
+@@ -1006,6 +1008,14 @@ export function normalizeSettings(
+       typeof g.quickFindExcludeExpired === "boolean"
+         ? g.quickFindExcludeExpired
+         : (fallback.general.quickFindExcludeExpired ?? false),
++    quickFindSearchInPasswords:
++      typeof g.quickFindSearchInPasswords === "boolean"
++        ? g.quickFindSearchInPasswords
++        : (fallback.general.quickFindSearchInPasswords ?? false),
++    quickFindDerefData:
++      typeof g.quickFindDerefData === "boolean"
++        ? g.quickFindDerefData
++        : (fallback.general.quickFindDerefData ?? false),
+     showEntriesOfSubGroups:
+       typeof g.showEntriesOfSubGroups === "boolean"
+         ? g.showEntriesOfSubGroups
+diff --git a/src/lib/services/vault.ts b/src/lib/services/vault.ts
+index e3e3db17f51717f5f5ac5b16b4b9e878ba5bf635..daf8bfab65a77645ba7362963fdabfcee74ddc41 100644
+--- a/src/lib/services/vault.ts
++++ b/src/lib/services/vault.ts
+@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
+ import { isAndroid, isTauriRuntime, appSettings, RECENT_FILES_MAX } from "$lib/services/settings";
+ import type {
+   VaultState,
++  QuickFindResult,
+   VaultGroup,
+   VaultEntry,
+   EntryInput,
+@@ -104,6 +105,8 @@ export interface VaultLabel {
+ }
+ 
+ interface VaultStore {
++  quickFind: (query: string, revision: number, requestId: string) => Promise<QuickFindResult>;
++  cancelQuickFind: (requestId: string) => Promise<void>;
+   prepareChangedFile: () => Promise<FileReloadResult>;
+   applyChangedFile: (token: string) => Promise<FileReloadResult>;
+   subscribe: typeof state.subscribe;
+@@ -812,6 +815,17 @@ async function ensureBrowserLoaded(): Promise<VaultState> {
+ }
+ 
+ export const vault: VaultStore = {
++  async quickFind(query, revision, requestId): Promise<QuickFindResult> {
++    if (!isTauriRuntime()) throw browserUnsupported("browser.featDbSettings");
++    const sessionId = captureSessionId();
++    const epoch = captureSessionEpoch(sessionId);
++    const result = await backendInvoke<QuickFindResult>("quick_find_entries", { sessionId, query, revision, requestId });
++    if (currentSessionEpoch(sessionId) !== epoch) throw new Error("QUICK_FIND_STALE");
++    return result;
++  },
++  async cancelQuickFind(requestId): Promise<void> {
++    if (isTauriRuntime()) await backendInvoke("cancel_quick_find", { requestId });
++  },
+   async prepareChangedFile(): Promise<FileReloadResult> {
+     if (!isTauriRuntime()) return { status: "disabled", token: null, state: null };
+     const sessionId = captureSessionId();
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index 42b9a8a2a4f5a61f1ca7da9ec0743f2eae84dfbf..b54866078e032351e92296fe505fe60b4fd7a854 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -304,6 +304,10 @@ export interface GeneralSettings {
+   focusSearchOnType: boolean;
+   /** KeePass QuickFindExcludeExpired; advanced searches keep their own filters. */
+   quickFindExcludeExpired: boolean;
++  /** KeePass QuickFindSearchInPasswords; passwords stay backend-owned. */
++  quickFindSearchInPasswords: boolean;
++  /** KeePass QuickFindDerefData; expand supported read-only field references. */
++  quickFindDerefData: boolean;
+   /** KeePass ShowEntriesOfSubGroups; ordinary group browsing, default off. */
+   showEntriesOfSubGroups: boolean;
+   /** Render the full entry-table column grid on narrow screens too. */
+diff --git a/src/lib/types/vault.ts b/src/lib/types/vault.ts
+index 7ba0ddbb56f7958b4d088a30df97600c2bf1da95..3aa647eae04acba697694601c714076fc6825c93 100644
+--- a/src/lib/types/vault.ts
++++ b/src/lib/types/vault.ts
+@@ -268,6 +268,17 @@ export interface VaultState {
+   entryTemplatesGroup?: string;
+ }
+ 
++/** Native Quick Find returns identifiers, never passwords or expanded fields. */
++export interface QuickFindResult {
++  revision: number;
++  options: {
++    searchInPasswords: boolean;
++    derefData: boolean;
++    excludeExpired: boolean;
++  };
++  entryIds: string[];
++}
++
+ /** Result of an open/create command: the registry id of the newly active
+  *  session plus its authoritative state. The renderer keeps `sessionId` so
+  *  later commands can address this session (tabs). Renderer commands capture
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index f6d51cfd315c73ec823c74f8ffb55fc3e7349bd0..3409c801df5e39fbd101e7499dee8492d8eecd6d 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -1,5 +1,5 @@
+ <script lang="ts">
+-  import { onMount, tick, untrack } from "svelte";
++  import { onMount, onDestroy, tick, untrack } from "svelte";
+   import { goto } from "$app/navigation";
+   import { get } from "svelte/store";
+   import { invoke } from "@tauri-apps/api/core";
+@@ -20,6 +20,7 @@
+   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
+   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
+   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
++  import { QuickFindController, type QuickFindState } from "$lib/services/quick-find";
+   import { useEntryEditor } from "$lib/composables/useEntryEditor.svelte";
+   import { buildDisplayRows, type DisplayRow } from "$lib/utils/display-rows";
+   import { isAnyModalOpen } from "$lib/utils/escape-stack";
+@@ -625,6 +626,41 @@
+ 
+   /** Search/filter pipeline lives in the extracted composable; see
+    *  `useEntryFilter.svelte.ts`. */
++  let quickFindState = $state.raw<QuickFindState>({ entryIds: null, pending: false, error: false });
++  const emptyQuickFindIds = new Set<string>();
++  const quickFind = new QuickFindController({
++    query: async (context, requestId, whenCurrent) => {
++      await appSettings.flush(true);
++      if (!whenCurrent()) throw new Error("QUICK_FIND_STALE");
++      return vault.callInSession(context.sessionId, () => vault.quickFind(context.query, context.revision, requestId));
++    },
++    cancel: (requestId) => vault.cancelQuickFind(requestId),
++    publish: (state) => { quickFindState = state; },
++  });
++  $effect(() => {
++    const snapshot = currentVault;
++    const sessionId = currentVaultSessionId;
++    const epoch = currentVaultEpoch;
++    const query = search.trim();
++    const advanced = advancedQuery;
++    const options = {
++      searchInPasswords: settings.general.quickFindSearchInPasswords,
++      derefData: settings.general.quickFindDerefData,
++      excludeExpired: settings.general.quickFindExcludeExpired,
++    };
++    const view = sessionView.capture();
++    if (!isTauriRuntime() || isTcatoOverlay || !snapshot || !sessionId || !epoch || !query || advanced || !view || view.sessionId !== sessionId) {
++      quickFind.update(null);
++      return;
++    }
++    quickFind.update({ sessionId, epoch, revision: snapshot.revision, query, options,
++      whenCurrent: () => sessionView.isCurrent(view) && vault.getSessionEpoch(sessionId) === epoch && currentVaultSessionId === sessionId && currentVault?.revision === snapshot.revision && search.trim() === query && !advancedQuery,
++    });
++  });
++  onDestroy(() => quickFind.dispose());
++  $effect(() => {
++    if (quickFindState.error) flash(t(settings.general.language, "search.quickFindFailed"), "error");
++  });
+   const entryFilter = useEntryFilter({
+     currentVault: () => currentVault,
+     selectedSubtree: () => selectedSubtree,
+@@ -633,6 +669,19 @@
+     search: () => search,
+     advancedQuery: () => advancedQuery,
+     quickFindExcludeExpired: () => settings.general.quickFindExcludeExpired,
++    quickFindEntryIds: () => {
++      if (!isTauriRuntime() || isTcatoOverlay) return null;
++      const ids = quickFindState.entryIds;
++      const sessionId = currentVaultSessionId;
++      const epoch = currentVaultEpoch;
++      const snapshot = currentVault;
++      if (!sessionId || !epoch || !snapshot) return emptyQuickFindIds;
++      return quickFind.matches({ sessionId, epoch, revision: snapshot.revision, query: search.trim(), options: {
++        searchInPasswords: settings.general.quickFindSearchInPasswords,
++        derefData: settings.general.quickFindDerefData,
++        excludeExpired: settings.general.quickFindExcludeExpired,
++      } }) ? ids ?? emptyQuickFindIds : emptyQuickFindIds;
++    },
+   });
+   const filteredEntries = $derived(entryFilter.filteredEntries);
+ 
+@@ -2390,6 +2439,7 @@
+             {showDescriptions}
+             entryRowHeight={groupDensity.entryRowHeight}
+             searchActive={Boolean(search)}
++            searchPending={quickFindState.pending}
+             mobileColumns={settings.general.mobileColumns}
+             separatorColor={settings.general.groupSeparatorColor ?? ""}
+             zebra={settings.general.alternatingRowColors}

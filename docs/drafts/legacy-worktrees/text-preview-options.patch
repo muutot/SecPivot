@@ -1,0 +1,572 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index 8f069d240799a7394aa0da0cd07c6bcf8830d45d..a7a991019f1b551747132b96c298716007cd5c0c 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,15 @@
+ # Project-wide UI Style and Theming
+ 
++Pending text-preview preferences reuse ModalShell/headerActions/Button/Select/
++Toggle/SettingToggleCard and canonical settings rows without control CSS or
++new theme tokens. AttachmentPreviewDialog owns only its pre's min-width0 and
++max-width100% containment and nowrap modifier (pre/normal/normal). Its existing
++semantic surface/border/font/scroll chrome remains. Font overrides use numeric
++8–32px/weight/style and code-owned local stacks; default0/family preserves the
++shared mono/secondary contract. Only plain text receives these presentation
++changes. Long-line horizontal scrolling, enlarged fonts, nested dialog/listbox
++and light/dark/custom/320px rendering still require the unified runtime gate.
++
+ AutoTypeSettingsPanel's input controls and filter editor reuse SettingToggleCard,
+ setting-card/setting-row/settings-label/settings-note, TextField, Button and
+ Feedback. No new CSS, color values or theme token aliases are introduced.
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index abcd93a566791b007d2780e615a78bd543e48696..7ddfcabad20edcd4cd714251b981ba7984398aae 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,5 +1,20 @@
+ # Data Contracts
+ 
++Pending text-preview batch adds general.dataEditorWordWrap (strict bool/default
++true) and dataEditorFont {family,size,bold,italic}. TS/Rust container defaults
++agree on default/0/false/false. Family accepts only default/mono/sans/serif;
++size accepts0 or integer8–32px, with invalid values normalized to the default.
++The TS utility supports a current fallback and returns a fresh font object;
++settings writes replace the nested object. Zero size follows secondary UI font,
++default family keeps the existing preview font and an explicit family maps only
++to code-owned local CSS font stacks. No arbitrary CSS or remote font URL is stored.
++Word-wrap toggling changes only pre white-space/word-break and horizontal scrolling;
++font/bold/italic are presentation. No vault/attachment IPC, bytes or external editor
++contract changes. DataEditorSettings is shared between Appearance Display and the
++preview's nested DataEditorSettingsDialog. Full AceFont/RichText/content editing
++is not implemented. Old-config/native write/reload, actual controls/preview and
++appearance verification are pending one unified batch gate.
++
+ `integration.autoTypeSafety` persists allowInterleaved, cancelOnWindowChange,
+ cancelOnTitleChange (all false) and abortOnWindows (empty), matching KeePass.
+ TS independently normalizes booleans; Rust uses container serde defaults.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 4425eba00e1700104ba1949ddf8c4319c9541cfd..e0f32a99d1efa801be7c2701a1b42ca9f1d13f0e 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,16 @@
+ # Project Structure and Runtime Surfaces
+ 
++The pending text-preview batch adds utils/data-editor-settings.ts for font
++defaults, strict normalization and code-owned CSS family mapping. Typed general
++settings/native DataEditorFont/defaults/normalization own persistence.
++settings/DataEditorSettings.svelte composes shared controls for wrap/family/size/
++bold/italic/reset; Appearance Display and DataEditorSettingsDialog share it.
++AttachmentPreviewDialog's text-only header action opens the nested small modal,
++resets it on resource replacement/close and consumes preferences only on the
++escaped pre content. Its existing memory-read/external-temp/import workflow is
++unchanged. No new native attachment command is added. Unified configuration,
++runtime control, text integrity and theme/width checks remain pending.
++
+ `platform/autotype/replay.rs` owns UI-independent concurrent admission,
+ cancellation epochs and cancellable startup waits. `autotype/safety.rs` owns
+ bounded foreground snapshots, persisted policy revision caches and sticky
+diff --git a/.agents/skills/secpivot-dev/references/security-model.md b/.agents/skills/secpivot-dev/references/security-model.md
+index eca25378877997914b67f7820a95c2affc922a29..033bf4568002e5e515b567ada49bffa41056923b 100644
+--- a/.agents/skills/secpivot-dev/references/security-model.md
++++ b/.agents/skills/secpivot-dev/references/security-model.md
+@@ -1,5 +1,14 @@
+ # Security Model
+ 
++The pending text-preview settings carry only bounded font metadata and wrapping
++preferences in config. Family maps to a fixed local stack, never arbitrary CSS
++or a remote font URL. AttachmentPreviewDialog still displays escaped plain text
++from its existing in-memory preview; font/wrap/reset never rewrite attachment
++bytes, create temp files or invoke external editors. Resource replacement/close
++removes the nested display-options dialog. These changes do not expand native
++secret reads or claim whole-process buffer erasure. Config/control/runtime/text
++integrity checks remain pending; full rich-text/content editing is separate.
++
+ Auto-Type keyboard replay and TCATO share a replay admission coordinator.
+ Default allowInterleaved=false refuses busy input instead of queuing it;
+ allowInterleaved=true explicitly permits overlap. Every admitted operation holds
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 3cebb04d272acff938ad9e1875244dd31a8cfeee..9d1565e6d6d01ea571e47805c2b0d4e7665cacd9 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,15 @@
+ # Settings Shell and Panel Patterns
+ 
++Pending DataEditorSettings composes one shared SettingToggleCard for wrapping
++and one canonical setting-card for font family/size Select controls, labeled
++bold/italic Toggle rows and default-font Button. Appearance Display and the
++small scrollable DataEditorSettingsDialog render this same component. Changes
++apply immediately via updateGeneral; there is no content draft or save action.
++Defaults retain the current preview typography and wrapped lines. The font
++reset changes only font settings, leaving wrap independent. Nested Escape/Select
++focus and both-locale dark/light/custom/320px checks are awaiting unified
++verification; don't infer appearance from static props or build success.
++
+ AutoTypeSettingsPanel includes matching preferences plus three AutoTypeSafety
+ toggles and an independent abort-window list draft. All use existing settings
+ cards/TextField/Button/Feedback; there is no new CSS or semantic token.
+diff --git a/TODO.md b/TODO.md
+index 775389e9d3c932445631e9579f330ed18844503f..f2ea6dc8dea330816a9720ece314285b6aa5f1be 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -6,6 +6,8 @@
+ 
+ ## 一、明确待实现
+ 
++- [ ] 附件文本显示偏好（待关联批次统一验证）：`general.dataEditorWordWrap=true` 与严格 TS/Rust 默认/重载已接入纯文本内存预览；关闭换行保留显式换行、横向滚动并约束预览宽度。`dataEditorFont` 支持默认/等宽/无衬线/衬线本机字体、0 跟随界面或8–32px、粗体/斜体和字体重置，设置页/预览内弹窗共用控件并即时更新，不重写附件字节或传给外部编辑器。字体为受限显示实现，未声称完整 AceFont/RichText 数据编辑器兼容。旧配置/非法值/双入口/主题/320px/长行与字节保真等证据待验证。
++
+ - [~] Auto-Type 输入安全四项（`AutoTypeCancelOnWindowChange` / `AutoTypeCancelOnTitleChange` / `AutoTypeAbortOnWindows` / `AutoTypeAllowInterleaved`）：TS/Rust 官方 false/空默认与独立规范化、原生完整列表校验、设置草稿应用/取消已接入。键盘回放与 TCATO 共用准备前准入/来源寿命及修订/取消代次，启动等待可取消；回放开始捕获目标，事件及 Unicode 字符间重读策略，窗口/标题/列表和来源取消保持停止，条目菜单保留独立来源/目标/活动租约。规则缓存、无额外按键间隔及临时文本清理已实现。整批前端806项（初次804项通过，两处夹具修正后相关11项通过）、原生1258项与ACL2项，依赖40/1363/25/17/4项及焦点10/发布7/窗口8/回放14项已按源字节复用及受影响/剩余续跑覆盖；类型/合同/构建、Clippy与最终格式检查通过。实际设置组件的中文浅色/英文深色/自定义色、桌面及320px应用/取消/失败重试/旧回复预览通过。原100ms域名线程墙钟失败及Clippy失败证据保留；最大批量输出正确性与入队过期拒绝/真实QuickJS中断恢复分开验证，生产100ms政策不变，原超时原因未确定，不声称一次全套通过或负载可用性。真实 Windows/WebView/焦点/按键及其他平台仍待验；非 Windows 窗口信息不可用时启用窗口策略拒绝输入。
+ 
+ - [~] Auto-Type 快捷键与保存序列：仅密码全局、主窗口选中条目全局与 Ctrl+V/可配置密码应用快捷键已接入；两个新全局默认空/关闭。普通手动使用条目/分组保存序列，缺省保留不提交增强；全局选中按捕获窗口关联/保存序列，启用继承前置。模式/目标/一次性 UUIDv4/120秒匹配与10秒选中有效期归原生，旧请求不能消费新请求；密码模式仅解析密码，终值命令字面量不执行。Windows 全局/TCATO 捕获拒绝本进程和读取期间前台变化。整批前端788项（初次786项通过，两个新夹具修复后相关52项通过）、原生1218项与ACL2项、依赖40/1363/25/14/4项及官方库180组对照通过；类型/合同/构建、Clippy与最终格式检查已覆盖。中文浅色/英文深色快捷键页、桌面/320px录制解绑与自定义空候选选择框/Esc预览通过；原失败日志保留，验证为复用字节一致的分阶段整批检查；真实全局热键、WebView/焦点/按键、其他 OS/Android 与跨客户端待验。全局条目菜单见下方独立项，真实原生交互仍待验。
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index 9f5e8b2027f35e62ec1b7a76197661d5b249f205..a20363c946c53d1cd6a3179e8fe21a3b60502da9 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -156,8 +156,8 @@ SecPivot 内置列 20 种：title/username/password/url/totp/notes/tags/created/
+ | TreeViewShowLines                                                  | false   | ⚠️ `general.groupTreeLines`：开关/组件链/连接线已接入；平台运行待验 |
+ | OptimizeForScreenReader                                            | false   | ❌                                                                  |
+ | DataViewerRect / DataEditorRect / CharPickerRect / AutoTypeCtxRect | —       | ➖ 窗口位置缓存                                                     |
+-| DataEditorFont (AceFont)                                           | —       | ❌ 字体族                                                           |
+-| DataEditorWordWrap                                                 | true    | ❌                                                                  |
++| DataEditorFont (AceFont)                                           | —       | ⚠️ `general.dataEditorFont` 已接受限本机字体/字号/粗斜体预览，待验证；完整 AceFont/富文本未实现 |
++| DataEditorWordWrap                                                 | true    | ⚠️ `general.dataEditorWordWrap` 已接纯文本附件内存预览与共享控件，待整批验证 |
+ | AutoTypeCtxFlags                                                   | Default | ❌                                                                  |
+ | AutoTypeCtxColumnWidths                                            | ""      | ➖                                                                  |
+ | UIFlags（13 位标志）                                               | None    | ❌ 管理强制 UI 状态（个人版不适用）                                 |
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index 419cdebd3ab40fec08cc17bf69c574399578909b..6586f684674696f4e720498844444f9c57cdcdf1 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,15 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++附件文本显示偏好已实现待整批验证。官方 `AceUI.DataEditorWordWrap`
++默认 true、DataEditorForm 的 WordWrap/字体菜单作用于附件数据编辑器；本端
++映射到现有纯文本附件内存预览，关闭自动换行后保留显式换行并横向滚动。
++`general.dataEditorFont` 为受限实现：默认/等宽/无衬线/衬线四种本机字体，
++0 跟随界面或8–32px、粗体/斜体、独立字体重置。外观 Display 与预览内
++“文本显示选项”共享同一控件，即时修改显示但不写附件字节或外部编辑器。
++完整任意 AceFont、点单位/字体安装枚举、富文本样式与内置内容编辑均未实现，
++不能据字体开关关闭完整数据编辑器 TODO。配置重载、实际主题/窄屏/键盘与
++文本保真验证待统一执行；保持现有主题、控制原件、内存预览边界。
++
+ HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+ 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index 8b2d43e231b092dfae1ae52ceab81ff2fa4e6867..97656d29726f99eefeb157eb6c03f5f0f1b56d76 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -124,6 +124,22 @@ pub struct FontSizes {
+     pub card_preview: i32,
+ }
+ 
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(rename_all = "camelCase", default)]
++pub struct DataEditorFont {
++    pub family: String,
++    /// Zero follows the shared secondary UI text size; explicit values are px.
++    pub size: i32,
++    pub bold: bool,
++    pub italic: bool,
++}
++
++impl Default for DataEditorFont {
++    fn default() -> Self {
++        Self { family: "default".into(), size: 0, bold: false, italic: false }
++    }
++}
++
+ impl Default for FontSizes {
+     fn default() -> Self {
+         Self {
+@@ -393,6 +409,8 @@ pub struct GeneralSettings {
+     #[serde(default = "default_true")]
+     pub show_descriptions: bool,
+     pub font_sizes: FontSizes,
++    pub data_editor_word_wrap: bool,
++    pub data_editor_font: DataEditorFont,
+     pub window_effect: String,
+     pub window_opacity: i32,
+     /// Keep the main window above other windows (KeePass Interface option).
+@@ -517,6 +535,8 @@ impl Default for GeneralSettings {
+             density: DensitySettings::default(),
+             show_descriptions: true,
+             font_sizes: FontSizes::default(),
++            data_editor_word_wrap: true,
++            data_editor_font: DataEditorFont::default(),
+             window_effect: "off".into(),
+             window_opacity: 100,
+             always_on_top: false,
+@@ -1636,6 +1656,13 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
+         *preset = normalize_colors(std::mem::take(preset));
+     }
+     config.general.font_sizes.base = clamp_i32(config.general.font_sizes.base, 11, 20, 14);
++    config.general.data_editor_font.family = match config.general.data_editor_font.family.as_str() {
++        "default" | "mono" | "sans" | "serif" => config.general.data_editor_font.family,
++        _ => "default".into(),
++    };
++    if config.general.data_editor_font.size != 0 && !(8..=32).contains(&config.general.data_editor_font.size) {
++        config.general.data_editor_font.size = 0;
++    }
+     config.general.font_sizes.secondary = clamp_i32(config.general.font_sizes.secondary, 9, 16, 11);
+     config.general.font_sizes.card_title =
+         clamp_i32(config.general.font_sizes.card_title, 11, 18, 13);
+diff --git a/src/lib/components/AttachmentPreviewDialog.svelte b/src/lib/components/AttachmentPreviewDialog.svelte
+index 8ef45ddf2b7427472ca7e806ef89abc13a777703..8c929b7788207837e5d0e2d5c8a90104a51957ea 100644
+--- a/src/lib/components/AttachmentPreviewDialog.svelte
++++ b/src/lib/components/AttachmentPreviewDialog.svelte
+@@ -7,6 +7,8 @@
+   import { replaceDisposable, settleDisposable } from "$lib/utils/disposable";
+   import { awaitCurrentView, KeyedViewGuard, sessionResourceKey } from "$lib/utils/session-state";
+   import ModalShell from "$lib/components/ModalShell.svelte";
++  import DataEditorSettingsDialog from "$lib/components/DataEditorSettingsDialog.svelte";
++  import { dataEditorFontFamily } from "$lib/utils/data-editor-settings";
+   import { formatBytes } from "$lib/utils/format";
+ 
+   import Button from "$lib/components/templates/action/Button.svelte";
+@@ -32,6 +34,8 @@
+   const lang = $derived(s.general.language);
+ 
+   let preview = $state<AttachmentPreview | null>(null);
++  let textOptionsOpen = $state(false);
++  const previewFont = $derived(s.general.dataEditorFont);
+   let loading = $state(true);
+   let error = $state("");
+   let tempRef = $state<TempAttachmentRef | null>(null);
+@@ -72,6 +76,7 @@
+     dialogView.activate(key);
+     replaceTempRef(null);
+     preview = null;
++    textOptionsOpen = false;
+     loading = key !== null;
+     error = key === null ? t(lang, "attachment.sessionChanged") : "";
+     confirmExternal = false;
+@@ -184,6 +189,7 @@
+   }
+ 
+   function close(): void {
++    textOptionsOpen = false;
+     dialogView.activate(null);
+     replaceTempRef(null);
+     onclose();
+@@ -198,6 +204,11 @@
+   closeOnEscape={!importing}
+   onclose={close}
+ >
++  {#snippet headerActions()}
++    {#if preview?.kind === "text"}
++      <Button variant="action" onclick={() => (textOptionsOpen = true)}>{t(lang, "attachment.textOptions")}</Button>
++    {/if}
++  {/snippet}
+   {#snippet children()}
+     {#if loading}
+       <p class="preview-note">{t(lang, "attachment.loading")}</p>
+@@ -206,7 +217,14 @@
+     {:else if preview?.kind === "image"}
+       <img class="preview-image" src={preview.data} alt={attachment.name} />
+     {:else if preview?.kind === "text"}
+-      <pre class="preview-text">{preview.data}</pre>
++      <pre
++        class="preview-text"
++        class:nowrap={!s.general.dataEditorWordWrap}
++        style:font-family={dataEditorFontFamily(previewFont.family)}
++        style:font-size={previewFont.size === 0 ? undefined : `${previewFont.size}px`}
++        style:font-weight={previewFont.bold ? "700" : "400"}
++        style:font-style={previewFont.italic ? "italic" : "normal"}
++      >{preview.data}</pre>
+     {:else}
+       <p class="preview-note">
+         {t(lang, "attachment.binary")}
+@@ -250,6 +268,10 @@
+   {/snippet}
+ </ModalShell>
+ 
++{#if textOptionsOpen && preview?.kind === "text"}
++  <DataEditorSettingsDialog onclose={() => (textOptionsOpen = false)} />
++{/if}
++
+ <style>
+   .preview-image {
+     display: block;
+@@ -260,6 +282,8 @@
+   }
+ 
+   .preview-text {
++    min-width: 0;
++    max-width: 100%;
+     max-height: 420px;
+     overflow: auto;
+     margin: 0;
+@@ -274,6 +298,12 @@
+     word-break: break-word;
+   }
+ 
++  .preview-text.nowrap {
++    white-space: pre;
++    word-break: normal;
++    overflow-wrap: normal;
++  }
++
+   .preview-note {
+     margin: 8px 0;
+     color: var(--text-faint);
+diff --git a/src/lib/components/DataEditorSettingsDialog.svelte b/src/lib/components/DataEditorSettingsDialog.svelte
+new file mode 100644
+index 0000000000000000000000000000000000000000..62fbb57938c3b504502007e1c131ea1de89bc580
+--- /dev/null
++++ b/src/lib/components/DataEditorSettingsDialog.svelte
+@@ -0,0 +1,17 @@
++<script lang="ts">
++  import { appSettings } from "$lib/services/settings";
++  import { t } from "$lib/i18n";
++  import AppIcon from "$lib/components/AppIcon.svelte";
++  import ModalShell from "$lib/components/ModalShell.svelte";
++  import Button from "$lib/components/templates/action/Button.svelte";
++  import DataEditorSettings from "$lib/components/settings/DataEditorSettings.svelte";
++  let { onclose }: { onclose: () => void } = $props();
++  const lang = $derived($appSettings.general.language);
++</script>
++
++<ModalShell title={t(lang, "attachment.textOptions")} description={t(lang, "settings.previewFontDesc")}
++  size="small" scrollable closeOnEscape {onclose}>
++  {#snippet icon()}<AppIcon name="file" size={17} />{/snippet}
++  <DataEditorSettings />
++  {#snippet actions()}<Button onclick={onclose}>{t(lang, "common.close")}</Button>{/snippet}
++</ModalShell>
+diff --git a/src/lib/components/settings/AppearanceSettingsPanel.svelte b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+index fe929e072c676ece8b83f4c184b85023d4dd6b33..bd4a908edc9d88a9873bf2865d81b9acaf8a4315 100644
+--- a/src/lib/components/settings/AppearanceSettingsPanel.svelte
++++ b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+@@ -8,6 +8,7 @@
+   import Select from "$lib/components/Select.svelte";
+   import SettingRangeCard from "$lib/components/settings/SettingRangeCard.svelte";
+   import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
++  import DataEditorSettings from "$lib/components/settings/DataEditorSettings.svelte";
+   import TextField from "$lib/components/templates/form/TextField.svelte";
+   import Toggle from "$lib/components/templates/form/Toggle.svelte";
+   import Button from "$lib/components/templates/action/Button.svelte";
+@@ -756,6 +757,7 @@
+   {/if}
+ 
+   {#if section === "display"}
++    <DataEditorSettings />
+     <SettingToggleCard
+       icon="eye"
+       label={t(lang, "settings.showDescriptions")}
+diff --git a/src/lib/components/settings/DataEditorSettings.svelte b/src/lib/components/settings/DataEditorSettings.svelte
+new file mode 100644
+index 0000000000000000000000000000000000000000..40296dda617e3b37805d133880aa77ad4f23bc0f
+--- /dev/null
++++ b/src/lib/components/settings/DataEditorSettings.svelte
+@@ -0,0 +1,66 @@
++<script lang="ts">
++  import { appSettings } from "$lib/services/settings";
++  import type { DataEditorFont } from "$lib/types/settings";
++  import { DEFAULT_DATA_EDITOR_FONT, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
++  import { t } from "$lib/i18n";
++  import AppIcon from "$lib/components/AppIcon.svelte";
++  import Select from "$lib/components/Select.svelte";
++  import SettingToggleCard from "$lib/components/settings/SettingToggleCard.svelte";
++  import Toggle from "$lib/components/templates/form/Toggle.svelte";
++  import Button from "$lib/components/templates/action/Button.svelte";
++
++  const lang = $derived($appSettings.general.language);
++  const font = $derived($appSettings.general.dataEditorFont);
++  const sizeOptions = $derived([
++    { value: 0, label: t(lang, "settings.previewFontDefault") },
++    ...Array.from({ length: 25 }, (_, index) => ({ value: index + 8, label: `${index + 8}px` })),
++  ]);
++  function changeFont<K extends keyof DataEditorFont>(key: K, value: DataEditorFont[K]): void {
++    appSettings.updateGeneral("dataEditorFont", normalizeDataEditorFont({ ...font, [key]: value }));
++  }
++</script>
++
++<SettingToggleCard
++  icon="file"
++  label={t(lang, "settings.previewWordWrap")}
++  description={t(lang, "settings.previewWordWrapDesc")}
++  checked={$appSettings.general.dataEditorWordWrap}
++  onchange={(checked) => appSettings.updateGeneral("dataEditorWordWrap", checked)}
++/>
++<section class="setting-card">
++  <div class="setting-heading">
++    <span class="setting-icon"><AppIcon name="file" size={17} /></span>
++    <div><strong>{t(lang, "settings.previewFont")}</strong><p>{t(lang, "settings.previewFontDesc")}</p></div>
++  </div>
++  <div class="setting-row">
++    <span class="settings-label">{t(lang, "settings.previewFontFamily")}</span>
++    <Select value={font.family} ariaLabel={t(lang, "settings.previewFontFamily")}
++      options={[
++        { value: "default", label: t(lang, "settings.previewFontDefault") },
++        { value: "mono", label: t(lang, "settings.previewFontMono") },
++        { value: "sans", label: t(lang, "settings.previewFontSans") },
++        { value: "serif", label: t(lang, "settings.previewFontSerif") },
++      ]}
++      onchange={(value) => changeFont("family", value as DataEditorFont["family"])} />
++  </div>
++  <div class="setting-row">
++    <span class="settings-label">{t(lang, "settings.previewFontSize")}</span>
++    <Select value={font.size} options={sizeOptions} ariaLabel={t(lang, "settings.previewFontSize")}
++      onchange={(value) => changeFont("size", value)} />
++  </div>
++  <div class="setting-row">
++    <span class="settings-label">{t(lang, "settings.previewFontBold")}</span>
++    <Toggle checked={font.bold} ariaLabel={t(lang, "settings.previewFontBold")}
++      onchange={(value) => changeFont("bold", value)} />
++  </div>
++  <div class="setting-row">
++    <span class="settings-label">{t(lang, "settings.previewFontItalic")}</span>
++    <Toggle checked={font.italic} ariaLabel={t(lang, "settings.previewFontItalic")}
++      onchange={(value) => changeFont("italic", value)} />
++  </div>
++  <div class="setting-row">
++    <Button variant="action" onclick={() => appSettings.updateGeneral("dataEditorFont", { ...DEFAULT_DATA_EDITOR_FONT })}>
++      {t(lang, "settings.previewFontReset")}
++    </Button>
++  </div>
++</section>
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index b358a7beea5801a8899169a1486c525a12a18407..d772dc422d0649950d81403f2fa231c4e9360450 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -1262,6 +1262,20 @@ export const en: Record<I18nKey, string> = {
+   "groupautotype.disable": "Disable",
+   "groupautotype.saving": "Saving…",
+   "attachment.sessionChanged": "Database session changed",
++  "attachment.textOptions": "Text view options…",
++  "settings.previewWordWrap": "Wrap text attachments",
++  "settings.previewWordWrapDesc": "Wraps long lines inside the in-memory attachment preview. Turn off to scroll horizontally without changing the attachment bytes.",
++  "settings.previewFont": "Text attachment font",
++  "settings.previewFontDesc": "Applies immediately to plain-text attachment previews. Uses local fonts only; attachment contents and external editor settings stay unchanged.",
++  "settings.previewFontFamily": "Font family",
++  "settings.previewFontSize": "Font size",
++  "settings.previewFontDefault": "UI default",
++  "settings.previewFontMono": "Monospace",
++  "settings.previewFontSans": "Sans serif",
++  "settings.previewFontSerif": "Serif",
++  "settings.previewFontBold": "Bold",
++  "settings.previewFontItalic": "Italic",
++  "settings.previewFontReset": "Use default font",
+   "attachment.truncatedSuffix": " · preview truncated",
+   "attachment.loading": "Loading preview…",
+   "attachment.binary":
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index e2d630e19713222aee3b709b9d6561b9eb1f9f5a..eb8161b9395c4ddefe97505c2ab87f62a246891e 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -980,6 +980,20 @@ export const zhCN = {
+   "welcome.nameConflict": "同一协议下的配置名不允许重复",
+   "timeline.totp": "TOTP",
+   "attachment.sessionChanged": "数据库会话已切换",
++  "attachment.textOptions": "文本显示选项…",
++  "settings.previewWordWrap": "文本附件自动换行",
++  "settings.previewWordWrapDesc": "在内存附件预览中将长行折到下一行；关闭后可横向滚动，不修改附件字节。",
++  "settings.previewFont": "文本附件字体",
++  "settings.previewFontDesc": "立即用于纯文本附件预览，仅使用本机字体；不改变附件内容或外部编辑器设置。",
++  "settings.previewFontFamily": "字体族",
++  "settings.previewFontSize": "字号",
++  "settings.previewFontDefault": "跟随界面",
++  "settings.previewFontMono": "等宽字体",
++  "settings.previewFontSans": "无衬线字体",
++  "settings.previewFontSerif": "衬线字体",
++  "settings.previewFontBold": "粗体",
++  "settings.previewFontItalic": "斜体",
++  "settings.previewFontReset": "使用默认字体",
+   "attachment.truncatedSuffix": " · 预览已截断",
+   "attachment.loading": "正在加载预览…",
+   "attachment.binary": "该附件为二进制文件，无法在内存中预览；可保存到本地后用外部程序打开。",
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index e6404f517e01dee027693153abd60fff5bfc0be0..161ce3c1a83f338609b0a600dbdfface9ea6996d 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -26,6 +26,7 @@ import { DARK_THEME_COLORS, LIGHT_THEME_COLORS, type ThemeColors } from "$lib/ty
+ import { KEYBOARD_ACTIONS } from "$lib/services/keyboard";
+ import { LatestPersistQueue } from "$lib/utils/latest-persist-queue";
+ import { normalizeMasterKeyTries } from "$lib/utils/master-key-attempts";
++import { DEFAULT_DATA_EDITOR_FONT, normalizeDataEditorFont } from "$lib/utils/data-editor-settings";
+ import { showTip } from "$lib/services/tips";
+ import { t } from "$lib/i18n";
+ 
+@@ -221,6 +222,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+     showGroupChevron: true,
+   },
+   showDescriptions: true,
++  dataEditorWordWrap: true,
++  dataEditorFont: { ...DEFAULT_DATA_EDITOR_FONT },
+   fontSizes: { base: 14, secondary: 11, cardTitle: 13, cardPreview: 11 },
+   windowEffect: "off",
+   windowOpacity: 100,
+@@ -907,6 +910,8 @@ export function normalizeSettings(
+   const general: GeneralSettings = {
+     ...fallback.general,
+     ...(typeof g === "object" ? g : {}),
++    dataEditorWordWrap: typeof g.dataEditorWordWrap === "boolean" ? g.dataEditorWordWrap : fallback.general.dataEditorWordWrap,
++    dataEditorFont: normalizeDataEditorFont(g.dataEditorFont, fallback.general.dataEditorFont),
+     theme:
+       g.theme === "light" ||
+       g.theme === "liquid-dark" ||
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index 57b050f799240dd511ca8b324271a07f428eee25..cdcad461b144c76d23e85b0067fb5a189173e210 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -248,6 +248,14 @@ export interface CustomTheme {
+ /** KeePass MainWindow.EscAction; desktop window actions are explicit. */
+ export type EscapeAction = "none" | "lock" | "minimize" | "minimizeToTray" | "exit";
+ 
++/** Local text-attachment presentation; zero size inherits the UI text size. */
++export interface DataEditorFont {
++  family: "default" | "mono" | "sans" | "serif";
++  size: number;
++  bold: boolean;
++  italic: boolean;
++}
++
+ export interface GeneralSettings {
+   language: Language;
+   theme: ThemeMode;
+@@ -256,6 +264,8 @@ export interface GeneralSettings {
+   customThemes: CustomTheme[];
+   density: DensitySettings;
+   showDescriptions: boolean;
++  dataEditorWordWrap: boolean;
++  dataEditorFont: DataEditorFont;
+   fontSizes: {
+     base: number;
+     secondary: number;
+diff --git a/src/lib/utils/data-editor-settings.ts b/src/lib/utils/data-editor-settings.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2480b1034fe8fc3a53b47e7950b487a38c792915
+--- /dev/null
++++ b/src/lib/utils/data-editor-settings.ts
+@@ -0,0 +1,32 @@
++import type { DataEditorFont } from "$lib/types/settings";
++
++export const DEFAULT_DATA_EDITOR_FONT: DataEditorFont = {
++  family: "default", size: 0, bold: false, italic: false,
++};
++
++export function normalizeDataEditorFont(
++  source: unknown, fallback: DataEditorFont = DEFAULT_DATA_EDITOR_FONT,
++): DataEditorFont {
++  const value = source && typeof source === "object" && !Array.isArray(source)
++    ? source as Partial<DataEditorFont> : {};
++  const family = value.family;
++  const size = value.size;
++  return {
++    family: family === "default" || family === "mono" || family === "sans" || family === "serif"
++      ? family : fallback.family,
++    size: typeof size === "number" && Number.isInteger(size) && (size === 0 || (size >= 8 && size <= 32))
++      ? size : fallback.size,
++    bold: typeof value.bold === "boolean" ? value.bold : fallback.bold,
++    italic: typeof value.italic === "boolean" ? value.italic : fallback.italic,
++  };
++}
++
++/** Only code-owned CSS values reach the preview; no stored arbitrary CSS/font URL. */
++export function dataEditorFontFamily(family: DataEditorFont["family"]): string | undefined {
++  switch (family) {
++    case "mono": return "var(--font-mono)";
++    case "sans": return "system-ui, sans-serif";
++    case "serif": return 'Georgia, "Times New Roman", serif';
++    default: return undefined;
++  }
++}

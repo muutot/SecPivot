@@ -1,0 +1,506 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index 7954127081ed2d323a8ab750543f772ea872ed81..79c69ac1f73fe8f0c23b6c523d3584e7eb2ba5e3 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,11 @@
+ # Project-wide UI Style and Theming
+ 
++Pending save/close batch theme gate: reuse SettingToggleCard in Appearance
++Display and existing AppToolbar tool-button/icon-only/btn-label/AppIcon patterns
++for Close database. The action remains in the left group's existing horizontal
++overflow and keyboard focus reveal. No new CSS, metrics, colors or theme tokens.
++Actual light/dark/custom and 320px component verification remains pending.
++
+ Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
+ setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
+ primitives. Both global rows and app actions inherit the shared wrapping and
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index a2a8b9c8a75bf4967b239c7e86a182ae2f80f27e..5058541a39bd0e70daa1524f55804c8d7ecbde30 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,5 +1,12 @@
+ # Data Contracts
+ 
++Pending save/close toolbar batch: GeneralSettings adds strict boolean
++disableSaveIfNotModified=false and hideCloseDatabaseButton=true on both TS/Rust
++container-defaulted config paths. Normalization rejects non-boolean frontend
++values. Manual Save may persist a clean database through unchanged save_vault
++with force=false; the preference gates renderer actions only. Auto-save stays
++dirty-only. Configuration reload and clean native persistence await unified verification.
++
+ Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
+ empty/disabled by default, with typed TS normalization and native serde reload.
+ They map to KeePass HotKeyGlobalAutoTypePassword and HotKeySelectedAutoType.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 7ed3cb0818316857e421712191e4cae84ef3cd69..6dd74d6e6ad9fddc27eead40ac1f1bb301e0b7cc 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,14 @@
+ # Project Structure and Runtime Surfaces
+ 
++Pending save/close batch: utils/database-actions.ts owns shared clean-save and
++single/multiple-database toolbar predicates. AppToolbar uses the predicate in
++all three save layouts and exposes one compact close action at the end of its
++left action group; its availability follows the page's vault.tabs subscription.
++The page routes Save/keyboard/blank-menu through the same preference and closes
++the captured session via closeTab, retaining close confirmation and promotion.
++Browser-only close uses existing demo close with dirty confirmation. No new IPC.
++Runtime/config/visual proof is pending the unified batch gate.
++
+ vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
+ PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
+ manual/saved, password-only, selected-window and matcher dispatch and consumes
+diff --git a/.agents/skills/secpivot-dev/references/security-model.md b/.agents/skills/secpivot-dev/references/security-model.md
+index 79e86761d531374d8c45c531fc3a0ad1a7a9c9ca..e2e92b42cb785d58f3fbe91635c8da373b5dbfda 100644
+--- a/.agents/skills/secpivot-dev/references/security-model.md
++++ b/.agents/skills/secpivot-dev/references/security-model.md
+@@ -1,5 +1,13 @@
+ # Security Model
+ 
++Pending save/close batch: the clean-save preference does not force overwrite or
++bypass read-only/remote conflict/repair/close guards. Manual save keeps existing
++source-session/epoch and busy operation checks. Toolbar Close captures a view
++before dispatch and uses closeTab for that id, with config flush, existing native
++save/discard/cancel, credential cleanup and session promotion. Failure feedback
++and busy cleanup are view-bound. This adds no OS clipboard or credential access.
++Native persistence/close and stale callback behavior await batch verification.
++
+ Auto-Type dispatch binds native mode and request kind to a one-use session
+ UUIDv4 request with a monotonic120s matcher/10s selected-entry expiry. Stale/wrong
+ ids and wrong consumers cannot take a newer request. Matching selection reloads
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 6cb7df78eda8e3c9e934d1f2fd703d008674ef29..2cc84c373acde4cbfb109aa44eaec7beb632f43d 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,12 @@
+ # Settings Shell and Panel Patterns
+ 
++Pending save/close batch: Appearance Display owns two SettingToggleCards for
++disableSaveIfNotModified (default false) and hideCloseDatabaseButton (default
++true). Descriptions explain clean manual re-save and the single-database-only
++hide rule. Values update GeneralSettings immediately; tab close controls remain
++independent. Save/close callbacks reject busy/reload/pending close, and native
++close flushes config through the existing transaction. Reload and visual proof pending.
++
+ KeyboardSettingsPanel adds two global binding cards for password-only matching
+ and main-window selected entry, both initially unbound, plus app Ctrl+V and an
+ unbound password-only action. Record/remove/cancel use existing binding chips,
+diff --git a/TODO.md b/TODO.md
+index 0128ac36aba180cfd67cabfcf8f4a5af9e531c6a..f603cab2a2674d419336766ba9de57f53fd71ed8 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -1,5 +1,7 @@
+ # SecPivot 未完成项 / 待决策项
+ 
++- [~] 保存与关闭工具栏偏好（待整批验证）：`general.disableSaveIfNotModified=false` 与 `general.hideCloseDatabaseButton=true` 已接入 TS/Rust 默认/严格规范化及外观显示页。工具栏三种布局、空白右键保存和应用快捷键采用同一未修改保存策略，默认走现有原生写入/冲突流程而不启用强制覆盖；自动保存仍只处理修改。关闭数据库按钮按官方单库隐藏/多库显示，捕获点击时的会话，沿用原生关闭保存/放弃/取消与既有标签页晋升。配置重载、干净库真实临时 KDBX/离线 remote 写入、取消/失败/切库守卫、主题/窄屏及 WebView/平台交互尚未验证。
++
+ > 本文件只记录**尚未完成**或**尚未决策**的工作。已交付项不在此列。
+ > 状态：`[ ]` 待做 · `[~]` 部分完成，剩余部分明确 · `[?]` 待 Muu 决策。
+ > KeePass 官方设置全量对照见 `docs/KEEPASS-CONFIG-INVENTORY.md` 与 `docs/KEEPASS-OPTIONS-GAP.md`；本文件只收尚未关闭的条目。
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index 7d23cdb35a34e37b580e254c72c413615dfc6481..971eb7eef9886a5a0d310e16940d2bc6b33f2506 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -112,8 +112,8 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
+ | FocusQuickFindOnRestore / OnUntray       | false   | ❌                                                                                                                             |
+ | CopyUrlsInsteadOfOpening                 | false   | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                      |
+ | EntrySelGroupSel                         | true    | ✅ 选中关联分组行为                                                                                                            |
+-| DisableSaveIfNotModified                 | false   | ➖ 语义细节                                                                                                                    |
+-| HideCloseDatabaseButton                  | true    | ➖                                                                                                                             |
++| DisableSaveIfNotModified                 | false   | ⚠ 待验证：`general.disableSaveIfNotModified`；默认允许干净库手动保存，开启才禁用工具栏/菜单/快捷键保存，自动保存独立 |
++| HideCloseDatabaseButton                  | true    | ⚠ 待验证：`general.hideCloseDatabaseButton`；隐藏单库工具栏关闭按钮，多库仍显示，既有 tab × 不受影响 |
+ | ToolBar (AceToolBar: Show)               | true    | ✅ `toolbarItems`                                                                                                              |
+ | EntryView (AceEntryView: Show)           | true    | ✅ 详情面板开关                                                                                                                |
+ | TanView (UseSimpleView/ShowIndices)      | true    | ➖ TAN 视图不适用                                                                                                              |
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index c82e416a9f2688b27345bfc6e0f1499a88f5f51c..b8a3de6aa0ad51ca6ab5d67775717b38855b440f 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,16 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++保存/关闭工具栏批次待验证：官方 `MainForm_Functions.UpdateUIState` 对
++`DisableSaveIfNotModified` 的缺省 false 允许干净库再次保存，true 才禁用；
++`HideCloseDatabaseButton` 缺省 true 仅隐藏单库工具栏按钮，多库仍显示。
++本端分别映射 `general.disableSaveIfNotModified` 与
++`general.hideCloseDatabaseButton`，外观→显示使用共享开关。
++手动保存共用现有原生持久化、冲突与修订守卫，保持 force=false；
++自动保存仍只处理 dirty。工具栏关闭按钮固定在左侧既有动作组末尾，
++复用紧凑按钮；tab × 独立保留，捕获的会话走既有原生关闭事务。
++配置重载、干净库临时 KDBX/离线 remote、关闭取消/失败/切库、实际组件
++与浅色/深色/自定义/320px 尚待统一验证，真实 WebView/平台仍待验。
++
+ HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+ 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index 9b86be38991ed3c050a138fc79ed477f8b9a524a..422ddc43b1739f191ec146f29b202925b636bf78 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -417,6 +417,10 @@ pub struct GeneralSettings {
+     pub panel_widths: PanelWidths,
+     /// Toolbar control buttons show icons only (labels on hover tooltips).
+     pub icon_only_buttons: bool,
++    /// KeePass DisableSaveIfNotModified: a clean manual save remains available by default.
++    pub disable_save_if_not_modified: bool,
++    /// KeePass HideCloseDatabaseButton: hides only the single-database toolbar action.
++    pub hide_close_database_button: bool,
+     /// Collect lower-frequency toolbar actions in a shared More menu (legacy, kept for migration).
+     pub toolbar_overflow_menu: bool,
+     /// Per-item visibility for secondary actions (toolbar + window controls).
+@@ -530,6 +534,8 @@ impl Default for GeneralSettings {
+             window_height: 720,
+             panel_widths: PanelWidths::default(),
+             icon_only_buttons: false,
++            disable_save_if_not_modified: false,
++            hide_close_database_button: true,
+             mobile_columns: false,
+             toolbar_overflow_menu: cfg!(any(target_os = "android", target_os = "ios")),
+             toolbar_items: Some(ToolbarItemVisibility::default()),
+diff --git a/src/lib/components/AppToolbar.svelte b/src/lib/components/AppToolbar.svelte
+index ae6e0f5e0511a0e3843e1e487b6959debc836a4a..40e7c64df5695b375ae2db5c5357d230a3035d23 100644
+--- a/src/lib/components/AppToolbar.svelte
++++ b/src/lib/components/AppToolbar.svelte
+@@ -5,6 +5,7 @@
+   import WindowControls from "$lib/components/WindowControls.svelte";
+   import { appSettings, isMobile, isTauriRuntime } from "$lib/services/settings";
+   import { t } from "$lib/i18n";
++  import { canSaveDatabase, showCloseDatabaseButton } from "$lib/utils/database-actions";
+   import type { ToolbarItemVisibility, ToolbarRightId, ToolbarButtonId } from "$lib/types/settings";
+ 
+   interface Props {
+@@ -21,6 +22,7 @@
+     busy: boolean;
+     dirty: boolean;
+     readOnly: boolean;
++    sessionCount?: number;
+     mobileNavOpen: boolean;
+     detailVisible: boolean;
+     showDetailOnSelect?: boolean;
+@@ -29,6 +31,7 @@
+     ontogglenav: () => void;
+     onsave: () => void;
+     onsaveas: () => void;
++    onclosedatabase?: () => void;
+     onlock: () => void;
+     onnewentry: () => void;
+     onclearsearch: () => void;
+@@ -59,6 +62,7 @@
+     busy,
+     dirty,
+     readOnly,
++    sessionCount = 1,
+     mobileNavOpen,
+     detailVisible,
+     showDetailOnSelect = true,
+@@ -67,6 +71,7 @@
+     ontogglenav,
+     onsave,
+     onsaveas,
++    onclosedatabase,
+     onlock,
+     onnewentry,
+     onclearsearch,
+@@ -107,6 +112,12 @@
+   });
+ 
+   const lang = $derived(s.general.language);
++  const saveDisabled = $derived(
++    busy || !canSaveDatabase({ dirty, readOnly }, s.general.disableSaveIfNotModified),
++  );
++  const showCloseDatabase = $derived(
++    showCloseDatabaseButton(sessionCount, s.general.hideCloseDatabaseButton),
++  );
+   onMount(() => {
+     if (!appWindow || isMobile()) return;
+     const sync = (): void => {
+@@ -210,7 +221,7 @@
+               class="tool-button"
+               class:icon-only={iconOnlyButtons}
+               onclick={onsave}
+-              disabled={busy || !dirty || readOnly}
++              disabled={saveDisabled}
+               title={t(lang, "toolbar.save")}
+             >
+               <AppIcon name="save" size={14} />
+@@ -371,7 +382,7 @@
+         class="tool-button"
+         class:icon-only={iconOnlyButtons}
+         onclick={onsave}
+-        disabled={busy || !dirty || readOnly}
++        disabled={saveDisabled}
+         title={t(lang, "toolbar.save")}
+       >
+         <AppIcon name="save" size={14} />
+@@ -399,6 +410,20 @@
+         {#if !iconOnlyButtons}<span class="btn-label">{t(lang, "toolbar.lockLabel")}</span>{/if}
+       </button>
+     {/if}
++    {#if showCloseDatabase && onclosedatabase}
++      <button
++        type="button"
++        class="tool-button"
++        class:icon-only={iconOnlyButtons}
++        onclick={onclosedatabase}
++        disabled={busy}
++        title={t(lang, "toolbar.closeDatabase")}
++        aria-label={t(lang, "toolbar.closeDatabase")}
++      >
++        <AppIcon name="x" size={14} />
++        {#if !iconOnlyButtons}<span class="btn-label">{t(lang, "toolbar.closeDatabaseLabel")}</span>{/if}
++      </button>
++    {/if}
+   </div>
+ 
+   <div class="toolbar-center">
+@@ -568,7 +593,7 @@
+               class="tool-button"
+               class:icon-only={iconOnlyButtons}
+               onclick={onsave}
+-              disabled={busy || !dirty || readOnly}
++              disabled={saveDisabled}
+               title={t(lang, "toolbar.save")}
+             >
+               <AppIcon name="save" size={14} />
+diff --git a/src/lib/components/settings/AppearanceSettingsPanel.svelte b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+index fe929e072c676ece8b83f4c184b85023d4dd6b33..69845d8f183dbc36a516ba4ea34ea21c4081fd15 100644
+--- a/src/lib/components/settings/AppearanceSettingsPanel.svelte
++++ b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+@@ -756,6 +756,20 @@
+   {/if}
+ 
+   {#if section === "display"}
++    <SettingToggleCard
++      icon="save"
++      label={t(lang, "settings.disableSaveIfNotModified")}
++      description={t(lang, "settings.disableSaveIfNotModifiedDesc")}
++      checked={general.disableSaveIfNotModified}
++      onchange={(checked) => change("disableSaveIfNotModified", checked)}
++    />
++    <SettingToggleCard
++      icon="x"
++      label={t(lang, "settings.hideCloseDatabaseButton")}
++      description={t(lang, "settings.hideCloseDatabaseButtonDesc")}
++      checked={general.hideCloseDatabaseButton}
++      onchange={(checked) => change("hideCloseDatabaseButton", checked)}
++    />
+     <SettingToggleCard
+       icon="eye"
+       label={t(lang, "settings.showDescriptions")}
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index a1f48376adc1a0df41e5e45063ff7e76bf4b6f0d..479523a3250478b9368c221f4e744aea290bf766 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -165,6 +165,8 @@ export const en: Record<I18nKey, string> = {
+   "toolbar.newEntryLabel": "Entry",
+   "toolbar.save": "Save database (Ctrl+S)",
+   "toolbar.saveLabel": "Save",
++  "toolbar.closeDatabase": "Close current database",
++  "toolbar.closeDatabaseLabel": "Close database",
+   "toolbar.saveAs": "Save to a new file and use it for future saves",
+   "toolbar.saveAsLabel": "Save as",
+   "toolbar.lock": "Lock database",
+@@ -478,6 +480,10 @@ export const en: Record<I18nKey, string> = {
+   "settings.focusSearchOnTypeDesc":
+     "Typing a character in the main window focuses the search box and enters that character; shortcuts are unaffected",
+   "settings.iconOnly": "Toolbar icons only",
++  "settings.disableSaveIfNotModified": "Disable Save when the database is unchanged",
++  "settings.disableSaveIfNotModifiedDesc": "Applies to toolbar, menu and keyboard saves. Off by default: Save can write an unchanged database again using the usual conflict checks.",
++  "settings.hideCloseDatabaseButton": "Hide Close database for a single database",
++  "settings.hideCloseDatabaseButtonDesc": "The toolbar button stays visible when several databases are open. Closing uses the usual save, discard or cancel choice; tab close buttons remain available.",
+   "settings.iconOnlyDesc": "Buttons show icons only; names appear on hover",
+   "settings.showGroupIcon": "Show group icons",
+   "settings.showGroupIconDesc": "Show a folder icon before group names",
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index 59dcf44b2991342e9e645166e9f5a63b3873f073..a0475d089317f01d87afc0b6b1f7270eeb61f763 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -152,6 +152,8 @@ export const zhCN = {
+   "toolbar.newEntryLabel": "条目",
+   "toolbar.save": "保存数据库 (Ctrl+S)",
+   "toolbar.saveLabel": "保存",
++  "toolbar.closeDatabase": "关闭当前数据库",
++  "toolbar.closeDatabaseLabel": "关闭数据库",
+   "toolbar.saveAs": "保存到新文件，后续保存使用新文件",
+   "toolbar.saveAsLabel": "另存为",
+   "toolbar.lock": "锁定数据库",
+@@ -459,6 +461,10 @@ export const zhCN = {
+   "settings.focusSearchOnTypeDesc":
+     "在主窗口直接输入字符时自动聚焦搜索框，并把该字符填入搜索内容；快捷键不受影响",
+   "settings.iconOnly": "工具栏仅显示图标",
++  "settings.disableSaveIfNotModified": "数据库未修改时禁用保存",
++  "settings.disableSaveIfNotModifiedDesc": "同时控制工具栏、菜单和快捷键保存。默认关闭，可再次写入未修改的数据库，仍执行原有冲突检查。",
++  "settings.hideCloseDatabaseButton": "单库时隐藏关闭数据库按钮",
++  "settings.hideCloseDatabaseButtonDesc": "多个数据库打开时仍显示工具栏关闭按钮，关闭沿用保存、放弃或取消流程；标签页关闭按钮保持可用。",
+   "settings.iconOnlyDesc": "控制按钮只显示图标，按钮名称在鼠标悬浮时提示",
+   "settings.showGroupIcon": "显示分组图标",
+   "settings.showGroupIconDesc": "在分组名称前显示文件夹图标",
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index e78856ad2483794f5ca18fecdda06db4a2255479..d10db7fc6761d58576ab102ec64a4e16757d4741 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -235,6 +235,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+   windowHeight: 720,
+   panelWidths: { group: 200, detail: 300, urlCol: 200 },
+   iconOnlyButtons: false,
++  disableSaveIfNotModified: false,
++  hideCloseDatabaseButton: true,
+   mobileColumns: false,
+   toolbarOverflowMenu: isMobile(),
+   toolbarItems: defaultToolbarItems(),
+@@ -1022,6 +1024,14 @@ export function normalizeSettings(
+     },
+     iconOnlyButtons:
+       typeof g.iconOnlyButtons === "boolean" ? g.iconOnlyButtons : fallback.general.iconOnlyButtons,
++    disableSaveIfNotModified:
++      typeof g.disableSaveIfNotModified === "boolean"
++        ? g.disableSaveIfNotModified
++        : fallback.general.disableSaveIfNotModified,
++    hideCloseDatabaseButton:
++      typeof g.hideCloseDatabaseButton === "boolean"
++        ? g.hideCloseDatabaseButton
++        : fallback.general.hideCloseDatabaseButton,
+     mobileColumns:
+       typeof g.mobileColumns === "boolean" ? g.mobileColumns : fallback.general.mobileColumns,
+     toolbarOverflowMenu:
+diff --git a/src/lib/services/vault.ts b/src/lib/services/vault.ts
+index e3e3db17f51717f5f5ac5b16b4b9e878ba5bf635..335b5e60123ae994948c91529107059ef5eb9fbd 100644
+--- a/src/lib/services/vault.ts
++++ b/src/lib/services/vault.ts
+@@ -1200,7 +1200,8 @@ export const vault: VaultStore = {
+     });
+   },
+ 
+-  /** Persist dirty changes; `force` overwrites a detected remote conflict.
++  /** Persist the captured database, including an explicit clean save;
++   *  `force` overwrites a detected remote conflict.
+    *  Rejects with the `REMOTE_CHANGED\n` sentinel when remote bytes moved. */
+   async save(force = false): Promise<VaultState> {
+     if (isTauriRuntime()) {
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index 5139c448e9b34d9a7f5118756782d614cfdf9b2a..19bc291f955e806f71ddf45324541da115aa3237 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -283,6 +283,10 @@ export interface GeneralSettings {
+   panelWidths: PanelWidths;
+   /** Toolbar control buttons show icons only; button names appear in hover tooltips. */
+   iconOnlyButtons: boolean;
++  /** KeePass DisableSaveIfNotModified; clean manual saves are allowed by default. */
++  disableSaveIfNotModified: boolean;
++  /** KeePass HideCloseDatabaseButton; multiple databases always expose the toolbar action. */
++  hideCloseDatabaseButton: boolean;
+   /** Collect lower-frequency toolbar actions in a shared More menu (legacy, kept for migration). */
+   toolbarOverflowMenu: boolean;
+   /** Per-item visibility for secondary actions (toolbar + window controls). */
+diff --git a/src/lib/utils/database-actions.ts b/src/lib/utils/database-actions.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..89d97ed5ae4bc63bfdadfde400990ba7f1d7ddf4
+--- /dev/null
++++ b/src/lib/utils/database-actions.ts
+@@ -0,0 +1,15 @@
++import type { VaultState } from "$lib/types/vault";
++
++/** KeePass disables a clean database's Save action only when explicitly requested. */
++export function canSaveDatabase(
++  state: Pick<VaultState, "dirty" | "readOnly"> | null,
++  disableSaveIfNotModified: boolean,
++): boolean {
++  return state !== null && !state.readOnly && (!disableSaveIfNotModified || state.dirty);
++}
++
++/** HideCloseDatabaseButton hides the toolbar action only in the single-database case. */
++export function showCloseDatabaseButton(sessionCount: number, hideCloseDatabaseButton: boolean): boolean {
++  return Number.isInteger(sessionCount) && sessionCount > 0 &&
++    (sessionCount > 1 || !hideCloseDatabaseButton);
++}
+diff --git a/src/lib/utils/menu-items.ts b/src/lib/utils/menu-items.ts
+index 7de7bd1431bfc1f5a4422a85154f8d25831f3978..c4c859e47de78231a2075b321528dc0c2ff5f02d 100644
+--- a/src/lib/utils/menu-items.ts
++++ b/src/lib/utils/menu-items.ts
+@@ -130,7 +130,7 @@ export function buildEntryMenuItems({
+ export type BlankMenuInput = {
+   /** Whether any row is visible (select-all needs content). */
+   hasVisibleEntries: boolean;
+-  /** Current vault dirty/read-only flags gate the save action. */
++  /** Writable/current-operation state and the clean-save preference gate Save. */
+   canSave: boolean;
+   /** UI locale for labels. */
+   locale: Language;
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index f6d51cfd315c73ec823c74f8ffb55fc3e7349bd0..cdb6986ef8ea00bd6f2adcc5aaa1d0f493e7aa0a 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -17,6 +17,7 @@
+   import { dispatchShortcut, effectiveShortcuts } from "$lib/services/keyboard";
+   import { armIdleLock, beginTcatoOverlayOpen, lockVault, copyValue } from "$lib/services/security";
+   import { reportCloseError } from "$lib/services/vault-close";
++  import { canSaveDatabase } from "$lib/utils/database-actions";
+   import { usePanelLayout } from "$lib/composables/usePanelLayout.svelte";
+   import { useVaultSelection } from "$lib/composables/useVaultSelection.svelte";
+   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
+@@ -844,8 +845,11 @@
+     }
+   }
+ 
++  const databaseTabs = vault.tabs;
++
+   async function handleSave(): Promise<void> {
+-    if (!currentVault || !currentVault.dirty) {
++    if (busy || $fileReloadApplying || isVaultClosePending()) return;
++    if (!currentVault || (settings.general.disableSaveIfNotModified && !currentVault.dirty)) {
+       flash(t(settings.general.language, "page.nothingToSave"));
+       return;
+     }
+@@ -876,6 +880,26 @@
+     }
+   }
+ 
++  async function handleCloseDatabase(): Promise<void> {
++    if (busy || $fileReloadApplying || isVaultClosePending()) return;
++    const view = sessionView.capture();
++    if (!view) return;
++    if (
++      !isTauriRuntime() && currentVault?.dirty &&
++      !window.confirm(t(settings.general.language, "page.lockConfirm"))
++    ) return;
++    const operation = busyOperations.begin();
++    busy = true;
++    try {
++      if (isTauriRuntime()) await vault.closeTab(view.sessionId);
++      else await vault.close();
++    } catch (error) {
++      if (sessionView.isCurrent(view)) reportCloseError(error);
++    } finally {
++      if (sessionView.isCurrent(view) && busyOperations.isCurrent(operation)) busy = false;
++    }
++  }
++
+   async function resolveRemoteConflict(action: "merge" | "overwrite" | "download"): Promise<void> {
+     const message = remoteConflict;
+     remoteConflict = null;
+@@ -2092,7 +2116,8 @@
+   const blankMenuItems = $derived<ContextMenuItem[]>(
+     buildBlankMenuItems({
+       hasVisibleEntries: sortedEntries.length > 0,
+-      canSave: Boolean(currentVault?.dirty) && !currentVault?.readOnly,
++      canSave: !busy && !$fileReloadApplying &&
++        canSaveDatabase(currentVault, settings.general.disableSaveIfNotModified),
+       locale: settings.general.language,
+     }),
+   );
+@@ -2288,6 +2313,7 @@
+         {busy}
+         dirty={currentVault.dirty}
+         readOnly={currentVault.readOnly}
++        sessionCount={$databaseTabs.length}
+         mobileNavOpen={layout.mobileNavOpen}
+         detailVisible={layout.detailVisible}
+         showDetailOnSelect={settings.general.showDetailOnSelect ?? true}
+@@ -2296,6 +2322,7 @@
+         ontogglenav={() => (layout.mobileNavOpen = !layout.mobileNavOpen)}
+         onsave={handleSave}
+         onsaveas={() => void handleSaveAs()}
++        onclosedatabase={() => void handleCloseDatabase()}
+         onlock={handleLock}
+         onnewentry={editor.openCreate}
+         onclearsearch={() => (search = "")}

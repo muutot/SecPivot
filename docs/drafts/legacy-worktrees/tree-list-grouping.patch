@@ -1,0 +1,651 @@
+diff --git a/.agents/skills/secpivot-dev/references/css-theming.md b/.agents/skills/secpivot-dev/references/css-theming.md
+index 7954127081ed2d323a8ab750543f772ea872ed81..ceaaa56a460b90595d5c7812b7a9089829427956 100644
+--- a/.agents/skills/secpivot-dev/references/css-theming.md
++++ b/.agents/skills/secpivot-dev/references/css-theming.md
+@@ -1,5 +1,12 @@
+ # Project-wide UI Style and Theming
+ 
++Pending tree/list batch theme gate: reuse the existing compact setting card,
++heading-inline/shared Select, SettingToggleCard and ContextMenu checked-child
++patterns. Explicit grouping modes reuse existing group separator header rows,
++including the single-group header; no new CSS/colors/metrics/tokens. Automatic
++parent tree selection reuses existing selected/reveal styles. Light/dark/custom,
++single header, nested menu and 320px verification remains pending.
++
+ Auto-Type keyboard dispatch additions reuse KeyboardSettingsPanel's existing
+ setting-card/toggle-card, heading/icon and shortcut-bindings/chip/add/disabled
+ primitives. Both global rows and app actions inherit the shared wrapping and
+diff --git a/.agents/skills/secpivot-dev/references/data-contracts.md b/.agents/skills/secpivot-dev/references/data-contracts.md
+index a2a8b9c8a75bf4967b239c7e86a182ae2f80f27e..c9e43cf39c976e49da37ff1b8515ca863c3c4ade 100644
+--- a/.agents/skills/secpivot-dev/references/data-contracts.md
++++ b/.agents/skills/secpivot-dev/references/data-contracts.md
+@@ -1,5 +1,14 @@
+ # Data Contracts
+ 
++Pending tree/list batch: TS GeneralSettings adds entrySelGroupSel=true and
++listGrouping="auto" (auto/on/off). Rust adds strict bool plus optional
++ListGroupingMode; missing old mode migrates showGroupSeparators true→Auto,
++false→Off in normalize_config. New explicit mode wins; the old flag is a
++derived compatibility alias (mode != Off). Rust's serialized Some enum is the
++lowercase string expected by TS. Invalid frontend values use fallback; invalid
++native enum/bool types remain config parse errors. No new IPC/vault payload.
++Migration, persistence/reload and malformed config verification are pending.
++
+ Keyboard config adds autoTypePasswordGlobal and autoTypeSelectedGlobal, both
+ empty/disabled by default, with typed TS normalization and native serde reload.
+ They map to KeePass HotKeyGlobalAutoTypePassword and HotKeySelectedAutoType.
+diff --git a/.agents/skills/secpivot-dev/references/project-structure.md b/.agents/skills/secpivot-dev/references/project-structure.md
+index 7ed3cb0818316857e421712191e4cae84ef3cd69..2517478a0f971744f3691ebd95362f3142381bd9 100644
+--- a/.agents/skills/secpivot-dev/references/project-structure.md
++++ b/.agents/skills/secpivot-dev/references/project-structure.md
+@@ -1,5 +1,17 @@
+ # Project Structure and Runtime Surfaces
+ 
++Pending tree/list batch: page selectedGroup owns tree selection/action target;
++browseGroup independently owns subtree filtering, direct-view reconciliation
++and status filter. Automatic parent selection uses the first selected visible
++row, validates its current group and changes selectedGroup/reveal only. Explicit
++tree selection/Ctrl+G/group move update both; tab/close resets both and removed
++group validation drops invalid ids. Ctrl+G animation frames are view/target-bound.
++utils/list-grouping.ts owns strict migration and Auto's virtual/subgroup rule;
++sorting and display-row building share its predicate. buildDisplayRows accepts
++optional groupSingleGroup, preserving legacy three-argument behavior while the
++page requests explicit mode semantics. View menu owns three checked mode choices.
++Selection, concurrency, virtualization and visual checks remain pending.
++
+ vault/autotype_matching.rs also owns AutoTypeMode, AutoTypeRequestKind,
+ PendingAutoTypeRequest and selected/picker wire envelopes. security.rs prepares
+ manual/saved, password-only, selected-window and matcher dispatch and consumes
+diff --git a/.agents/skills/secpivot-dev/references/settings-panels.md b/.agents/skills/secpivot-dev/references/settings-panels.md
+index 6cb7df78eda8e3c9e934d1f2fd703d008674ef29..e5bf56a5148e6c9731873ff3684dd1df08c5e27c 100644
+--- a/.agents/skills/secpivot-dev/references/settings-panels.md
++++ b/.agents/skills/secpivot-dev/references/settings-panels.md
+@@ -1,5 +1,13 @@
+ # Settings Shell and Panel Patterns
+ 
++Pending tree/list batch: Appearance Display replaces the separator-only switch
++with shared Select in setting-card/setting-heading/heading-inline for the
++Auto/On/Off listGrouping preference; entrySelGroupSel uses SettingToggleCard.
++Descriptions distinguish tree highlighting from list scope and flat sorting
++from grouped sorting. View→Entry list grouping changes the same setting and
++marks one mode checked. Old separator config migrates once; explicit mode wins.
++Defaults/reload, interactions and actual theme/narrow rendering are pending.
++
+ KeyboardSettingsPanel adds two global binding cards for password-only matching
+ and main-window selected entry, both initially unbound, plus app Ctrl+V and an
+ unbound password-only action. Record/remove/cancel use existing binding chips,
+diff --git a/TODO.md b/TODO.md
+index 0128ac36aba180cfd67cabfcf8f4a5af9e531c6a..d42e6f6350336b29d9a2a65d9c41e913f351349c 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -1,5 +1,7 @@
+ # SecPivot 未完成项 / 待决策项
+ 
++- [~] 树选择与列表分组（待整批验证）：`general.entrySelGroupSel=true` 与 `listGrouping=auto/on/off` 已接入 TS/Rust 配置、旧分隔线偏好迁移及外观显示页。首个选中条目的所属分组在树中选中/展开，树选择与浏览范围分离，保留搜索/子组列表与多选；直接选组和 Ctrl+G 仍切换范围，旧视图的异步定位不回填。自动模式对搜索/全部/包含子组视图分组，开启包括单组标题，关闭平面统一排序；More→View 提供三值复选子菜单，复用既有分组标题样式。原清单“选中关联分组已完成”只有显式定位证据，本项撤回该完成结论。配置重载、官方完整控制流对照、真实组件/选择/排序/虚拟化/主题与320px、WebView/跨平台尚待验证。
++
+ > 本文件只记录**尚未完成**或**尚未决策**的工作。已交付项不在此列。
+ > 状态：`[ ]` 待做 · `[~]` 部分完成，剩余部分明确 · `[?]` 待 Muu 决策。
+ > KeePass 官方设置全量对照见 `docs/KEEPASS-CONFIG-INVENTORY.md` 与 `docs/KEEPASS-OPTIONS-GAP.md`；本文件只收尚未关闭的条目。
+diff --git a/docs/KEEPASS-CONFIG-INVENTORY.md b/docs/KEEPASS-CONFIG-INVENTORY.md
+index 7d23cdb35a34e37b580e254c72c413615dfc6481..97a26647672ff4878fbb41224e6a228fb3da36fa 100644
+--- a/docs/KEEPASS-CONFIG-INVENTORY.md
++++ b/docs/KEEPASS-CONFIG-INVENTORY.md
+@@ -111,7 +111,7 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
+ | FocusResultsAfterQuickFind               | false   | ❌                                                                                                                             |
+ | FocusQuickFindOnRestore / OnUntray       | false   | ❌                                                                                                                             |
+ | CopyUrlsInsteadOfOpening                 | false   | ✅ `general.copyUrlsInsteadOfOpening`（A2 批次）：点击 URL 走敏感复制路径                                                      |
+-| EntrySelGroupSel                         | true    | ✅ 选中关联分组行为                                                                                                            |
++| EntrySelGroupSel                         | true    | ⚠ 待验证：`general.entrySelGroupSel`；自动树选择与浏览范围分离，保留搜索/多选。旧完成结论仅有显式定位证据，已撤回 |
+ | DisableSaveIfNotModified                 | false   | ➖ 语义细节                                                                                                                    |
+ | HideCloseDatabaseButton                  | true    | ➖                                                                                                                             |
+ | ToolBar (AceToolBar: Show)               | true    | ✅ `toolbarItems`                                                                                                              |
+@@ -123,7 +123,7 @@ MaxItemCount ✅ `recentFiles`（上限 12，本批对齐 KeePass 默认）· It
+ | EntryListAlternatingBgColors / Color     | true/0  | ⚠️ `general.alternatingRowColors` 默认关，实际虚拟行斑马纹已接入；自定义颜色非独立设置                                         |
+ | EntryListShowDerefData / Async / AndRefs | false   | ❌ 字段引用显示                                                                                                                |
+ | ListSorting (ListSorter)                 | —       | ✅ `sortCol/sortDir`                                                                                                           |
+-| ListGrouping (Auto/On/Off)               | Auto    | ✅ `showGroupSeparators` 近似                                                                                                  |
++| ListGrouping (Auto/On/Off)               | Auto    | ⚠ 待验证：`general.listGrouping` 三值、旧分隔线迁移与 View 子菜单；自动按虚拟/子组视图、开启含单组标题、关闭平面排序 |
+ | ShowEntriesOfSubGroups                   | false   | ⚠️ `general.showEntriesOfSubGroups`：More → View 复选菜单/外观显示开关、直属/子树浏览与配置重载已接入；真实 WebView/跨平台待验 |
+ 
+ ### AceColumnType 枚举（22 种列类型）
+diff --git a/docs/KEEPASS-OPTIONS-GAP.md b/docs/KEEPASS-OPTIONS-GAP.md
+index c82e416a9f2688b27345bfc6e0f1499a88f5f51c..5e6b51d738a4c16d585026a1840cbb7413f55ed5 100644
+--- a/docs/KEEPASS-OPTIONS-GAP.md
++++ b/docs/KEEPASS-OPTIONS-GAP.md
+@@ -1,5 +1,18 @@
+ # KeePass Options ↔ SecPivot Settings Gap Analysis
+ 
++树选择/列表分组批次待验证：`AceMainWindow.EntrySelGroupSel` 默认 true，
++官方 `UpdateUIState` 选择首个选中条目的 parent，`SelectGroup(..., false)`
++阻止 tree 事件且不替换结果列表。本端此前只有显式 Ctrl+G/定位，旧完成
++结论缺少自动选择证据。本批增加 `general.entrySelGroupSel`，将 tree
++selection 与 browseGroup 分开，保留当前搜索/多选和浏览范围；root 条目
++使用现有 All entries 树行，显式选组/定位仍切换浏览范围。
++`AceListGrouping` 三值映射 `general.listGrouping=auto/on/off`；自动在
++virtual/search/all 或包含子组视图开启分组，on 包括单组标题，off 平面
++排序。旧 showGroupSeparators=false 迁移 off、true 迁移 auto；显式新字段
++优先，旧字段仅为同步别名。外观显示用共享 Select，More→View 的分组
++子菜单显示唯一选中模式。按每组 DFS 分块保持虚拟行 key 稳定。
++官方默认/控制流、配置重载、选择/切库/排序/窄屏与实际 WebView 尚待验证。
++
+ HotKeyEntryMenu 已接入 `keyboard.entryMenuGlobal`（默认空）和快捷键页录制。
+ 原生菜单覆盖所有已打开数据库的递归分组/条目，三项动作为 Auto-Type、
+ Copy User Name、Copy Password。数据库具名子菜单与根直属条目为本端增强；
+diff --git a/src-tauri/src/config/settings.rs b/src-tauri/src/config/settings.rs
+index 9b86be38991ed3c050a138fc79ed477f8b9a524a..e2ac1a9dff6425b4cdf28ba928e3b68255ccc6d1 100644
+--- a/src-tauri/src/config/settings.rs
++++ b/src-tauri/src/config/settings.rs
+@@ -381,6 +381,15 @@ impl Default for ToolbarItemVisibility {
+     }
+ }
+ 
++#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub enum ListGroupingMode {
++    #[default]
++    Auto,
++    On,
++    Off,
++}
++
+ #[derive(Debug, Clone, Serialize, Deserialize)]
+ #[serde(rename_all = "camelCase", default)]
+ pub struct GeneralSettings {
+@@ -453,6 +462,11 @@ pub struct GeneralSettings {
+     /// KeepPass-style subgroup separator line above each group's entries (default on).
+     #[serde(default = "default_true")]
+     pub show_group_separators: bool,
++    /// Missing on old configs: migrate the previous separator flag once.
++    #[serde(default)]
++    pub list_grouping: Option<ListGroupingMode>,
++    /// Select an entry's parent in the tree without replacing the list view.
++    pub entry_sel_group_sel: bool,
+     /// Font color for the subgroup separator line (hex, empty = --text-muted).
+     #[serde(default)]
+     pub group_separator_color: String,
+@@ -543,6 +557,8 @@ impl Default for GeneralSettings {
+             quick_find_exclude_expired: false,
+             show_entries_of_sub_groups: false,
+             show_group_separators: true,
++            list_grouping: Some(ListGroupingMode::Auto),
++            entry_sel_group_sel: true,
+             group_separator_color: String::new(),
+             alternating_row_colors: false,
+             group_tree_lines: false,
+@@ -1561,6 +1577,11 @@ fn normalize_generator_profiles(
+ 
+ /// Apply the same range/default rules as the frontend normalizer.
+ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
++    let grouping = config.general.list_grouping.unwrap_or(
++        if config.general.show_group_separators { ListGroupingMode::Auto } else { ListGroupingMode::Off },
++    );
++    config.general.list_grouping = Some(grouping);
++    config.general.show_group_separators = grouping != ListGroupingMode::Off;
+     config.local_backup.count = config.local_backup.count.clamp(1, 50);
+     config.local_backup.template = config.local_backup.template.trim().to_owned();
+     if config.local_backup.template.is_empty() {
+diff --git a/src/lib/components/settings/AppearanceSettingsPanel.svelte b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+index fe929e072c676ece8b83f4c184b85023d4dd6b33..5cf11c98627b1bdf75192f882958a3bba9d2fe1c 100644
+--- a/src/lib/components/settings/AppearanceSettingsPanel.svelte
++++ b/src/lib/components/settings/AppearanceSettingsPanel.svelte
+@@ -2,7 +2,7 @@
+   import { appSettings, isHexColor, isMobile, isTauriRuntime } from "$lib/services/settings";
+   import { invoke } from "@tauri-apps/api/core";
+   import { t } from "$lib/i18n";
+-  import type { EscapeAction, GeneralSettings, WindowEffect } from "$lib/types/settings";
++import type { EscapeAction, GeneralSettings, ListGroupingMode, WindowEffect } from "$lib/types/settings";
+   import AppIcon from "$lib/components/AppIcon.svelte";
+   import ModalShell from "$lib/components/ModalShell.svelte";
+   import Select from "$lib/components/Select.svelte";
+@@ -821,13 +821,34 @@
+       onchange={(checked) => change("mobileColumns", checked)}
+     />
+ 
++    <section class="setting-card">
++      <div class="setting-heading">
++        <span class="setting-icon"><AppIcon name="grid" size={17} /></span>
++        <div class="heading-inline">
++          <div>
++            <strong>{t(lang, "settings.listGrouping")}</strong>
++            <p>{t(lang, "settings.listGroupingDesc")}</p>
++          </div>
++          <Select
++            ariaLabel={t(lang, "settings.listGrouping")}
++            value={general.listGrouping}
++            options={[
++              { value: "auto", label: t(lang, "settings.listGroupingAuto") },
++              { value: "on", label: t(lang, "settings.listGroupingOn") },
++              { value: "off", label: t(lang, "settings.listGroupingOff") },
++            ]}
++            onchange={(value) => change("listGrouping", value as ListGroupingMode)}
++          />
++        </div>
++      </div>
++    </section>
++
+     <SettingToggleCard
+-      icon="grid"
+-      label={t(lang, "settings.showSeparators")}
+-      description={t(lang, "settings.showSeparatorsDesc")}
+-      checked={general.showGroupSeparators ?? true}
+-      ariaLabel={t(lang, "settings.showSeparators")}
+-      onchange={(checked) => change("showGroupSeparators", checked)}
++      icon="folder"
++      label={t(lang, "settings.entrySelGroupSel")}
++      description={t(lang, "settings.entrySelGroupSelDesc")}
++      checked={general.entrySelGroupSel}
++      onchange={(checked) => change("entrySelGroupSel", checked)}
+     />
+ 
+     <SettingToggleCard
+diff --git a/src/lib/i18n/en.ts b/src/lib/i18n/en.ts
+index a1f48376adc1a0df41e5e45063ff7e76bf4b6f0d..09453fb0f267109097b378fa0f3f1096e4ab8aac 100644
+--- a/src/lib/i18n/en.ts
++++ b/src/lib/i18n/en.ts
+@@ -478,6 +478,13 @@ export const en: Record<I18nKey, string> = {
+   "settings.focusSearchOnTypeDesc":
+     "Typing a character in the main window focuses the search box and enters that character; shortcuts are unaffected",
+   "settings.iconOnly": "Toolbar icons only",
++  "settings.listGrouping": "Entry list grouping",
++  "settings.listGroupingDesc": "Automatic groups search, All entries and subgroup views. On always groups by parent; Off uses a flat list and sorts all entries together.",
++  "settings.listGroupingAuto": "Automatic",
++  "settings.listGroupingOn": "On",
++  "settings.listGroupingOff": "Off",
++  "settings.entrySelGroupSel": "Select the parent group with an entry",
++  "settings.entrySelGroupSelDesc": "Selects and reveals the first selected entry's parent in the tree while keeping the current list and search results. Selecting a group directly still changes the list.",
+   "settings.iconOnlyDesc": "Buttons show icons only; names appear on hover",
+   "settings.showGroupIcon": "Show group icons",
+   "settings.showGroupIconDesc": "Show a folder icon before group names",
+diff --git a/src/lib/i18n/zh-CN.ts b/src/lib/i18n/zh-CN.ts
+index 59dcf44b2991342e9e645166e9f5a63b3873f073..d12fc6e84a25e8083276eb9ff32fb82d19aa0ffc 100644
+--- a/src/lib/i18n/zh-CN.ts
++++ b/src/lib/i18n/zh-CN.ts
+@@ -459,6 +459,13 @@ export const zhCN = {
+   "settings.focusSearchOnTypeDesc":
+     "在主窗口直接输入字符时自动聚焦搜索框，并把该字符填入搜索内容；快捷键不受影响",
+   "settings.iconOnly": "工具栏仅显示图标",
++  "settings.listGrouping": "条目列表分组",
++  "settings.listGroupingDesc": "自动模式在搜索、全部条目或包含子组的视图中分组；开启始终按所属分组显示，关闭使用平面列表并对所有条目统一排序。",
++  "settings.listGroupingAuto": "自动",
++  "settings.listGroupingOn": "开启",
++  "settings.listGroupingOff": "关闭",
++  "settings.entrySelGroupSel": "选中条目时选中所属分组",
++  "settings.entrySelGroupSelDesc": "在分组树中选中并显示首个选中条目的所属分组，保留当前列表与搜索结果；直接选择分组仍会切换列表范围。",
+   "settings.iconOnlyDesc": "控制按钮只显示图标，按钮名称在鼠标悬浮时提示",
+   "settings.showGroupIcon": "显示分组图标",
+   "settings.showGroupIconDesc": "在分组名称前显示文件夹图标",
+diff --git a/src/lib/services/settings.ts b/src/lib/services/settings.ts
+index e78856ad2483794f5ca18fecdda06db4a2255479..08e32c8ca4064b8489d6e7e86fd9c518d24c71cf 100644
+--- a/src/lib/services/settings.ts
++++ b/src/lib/services/settings.ts
+@@ -1,4 +1,5 @@
+ import { writable, get } from "svelte/store";
++import { normalizeListGrouping } from "$lib/utils/list-grouping";
+ import { invoke } from "@tauri-apps/api/core";
+ import type {
+   AppSettings,
+@@ -250,6 +251,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
+   entryColumns: DEFAULT_ENTRY_COLUMNS,
+   savedSearches: [],
+   showGroupSeparators: true,
++  listGrouping: "auto",
++  entrySelGroupSel: true,
+   groupSeparatorColor: "",
+   alternatingRowColors: false,
+   groupTreeLines: false,
+@@ -897,6 +900,9 @@ export function normalizeSettings(
+   fallback: AppSettings = DEFAULT_APP_SETTINGS,
+ ): AppSettings {
+   const g = source.general ?? fallback.general;
++  const listGrouping = normalizeListGrouping(
++    g.listGrouping, g.showGroupSeparators, fallback.general.listGrouping,
++  );
+   const recentFiles = normalizeRecentFiles(g.recentFiles);
+   const general: GeneralSettings = {
+     ...fallback.general,
+@@ -1071,10 +1077,10 @@ export function normalizeSettings(
+       typeof (g as unknown as Record<string, unknown>).focusSearchOnType === "boolean"
+         ? ((g as unknown as Record<string, unknown>).focusSearchOnType as boolean)
+         : (fallback.general.focusSearchOnType ?? true),
+-    showGroupSeparators:
+-      typeof (g as unknown as Record<string, unknown>).showGroupSeparators === "boolean"
+-        ? ((g as unknown as Record<string, unknown>).showGroupSeparators as boolean)
+-        : (fallback.general.showGroupSeparators ?? true),
++    listGrouping,
++    showGroupSeparators: listGrouping !== "off",
++    entrySelGroupSel:
++      typeof g.entrySelGroupSel === "boolean" ? g.entrySelGroupSel : fallback.general.entrySelGroupSel,
+     groupSeparatorColor: validHex(
+       String(
+         (g as unknown as Record<string, unknown>).groupSeparatorColor ??
+diff --git a/src/lib/types/settings.ts b/src/lib/types/settings.ts
+index 5139c448e9b34d9a7f5118756782d614cfdf9b2a..60e143a93b8cdc547a2902f5f37e8404a1aa33ad 100644
+--- a/src/lib/types/settings.ts
++++ b/src/lib/types/settings.ts
+@@ -247,6 +247,7 @@ export interface CustomTheme {
+ 
+ /** KeePass MainWindow.EscAction; desktop window actions are explicit. */
+ export type EscapeAction = "none" | "lock" | "minimize" | "minimizeToTray" | "exit";
++export type ListGroupingMode = "auto" | "on" | "off";
+ 
+ export interface GeneralSettings {
+   language: Language;
+@@ -312,8 +313,12 @@ export interface GeneralSettings {
+   entryColumns: EntryColumnState[];
+   /** Named advanced-search queries. */
+   savedSearches: SavedSearch[];
+-  /** KeepPass-style subgroup separator line above each group's entries (default on). */
++  /** Legacy separator flag; normalized from listGrouping for old consumers. */
+   showGroupSeparators: boolean;
++  /** KeePass ListGrouping; Auto groups virtual and subgroup views. */
++  listGrouping: ListGroupingMode;
++  /** KeePass EntrySelGroupSel; changes tree selection without replacing list scope. */
++  entrySelGroupSel: boolean;
+   /** Font color for the subgroup separator line (hex, empty = --text-muted). */
+   groupSeparatorColor: string;
+   /** Alternating row background in the entry table (KeePass
+diff --git a/src/lib/utils/display-rows.ts b/src/lib/utils/display-rows.ts
+index 52e616769c28432fd203e8e1b108d0ca372df3cc..4608d6fd6249ca36e218faec96c0e1489711f78a 100644
+--- a/src/lib/utils/display-rows.ts
++++ b/src/lib/utils/display-rows.ts
+@@ -20,7 +20,9 @@ export interface BuiltDisplayRows {
+ /** Build the entry-list rows from page-sorted entries: flat entry rows unless
+  *  several groups are present and separators are enabled, in which case each
+  *  contiguous group block is preceded by a separator header labeled with the
+- *  group's display path. Pure: reads only its arguments.
++ *  group's display path. Callers with an explicit grouping mode pass
++ *  groupSingleGroup=true to include a header even when one parent is present.
++ *  Pure: reads only its arguments.
+  *
+  *  Key contract: a separator's `id` is its group uuid, used verbatim as the
+  *  keyed-`each` key (`g-${id}`), so callers must pass DFS-blocked rows with
+@@ -30,6 +32,7 @@ export function buildDisplayRows(
+   sortedEntries: ReadonlyArray<SortedEntryRow>,
+   treeIndex: VaultTreeIndex | null | undefined,
+   showGroupSeparators: boolean,
++  groupSingleGroup = false,
+ ): BuiltDisplayRows {
+   if (sortedEntries.length === 0 || !treeIndex || !showGroupSeparators) {
+     return {
+@@ -38,7 +41,7 @@ export function buildDisplayRows(
+     };
+   }
+   const distinct = new Set(sortedEntries.map((r) => r.entry.groupUuid));
+-  if (distinct.size <= 1) {
++  if (distinct.size <= 1 && !groupSingleGroup) {
+     return {
+       rows: sortedEntries.map((r) => ({ kind: "entry" as const, entry: r.entry })),
+       entryCount: sortedEntries.length,
+diff --git a/src/lib/utils/list-grouping.ts b/src/lib/utils/list-grouping.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf00bb2609887f7a5ce0ddb5951ef9176f00462c
+--- /dev/null
++++ b/src/lib/utils/list-grouping.ts
+@@ -0,0 +1,22 @@
++import type { ListGroupingMode } from "$lib/types/settings";
++
++export function normalizeListGrouping(
++  value: unknown,
++  legacyShowSeparators: unknown,
++  fallback: ListGroupingMode = "auto",
++): ListGroupingMode {
++  if (value === "auto" || value === "on" || value === "off") return value;
++  if (value === undefined && typeof legacyShowSeparators === "boolean") {
++    return legacyShowSeparators ? "auto" : "off";
++  }
++  return fallback;
++}
++
++/** KeePass Auto groups virtual views and views that include subgroup entries. */
++export function shouldGroupEntries(
++  mode: ListGroupingMode,
++  virtualView: boolean,
++  includeSubgroups: boolean,
++): boolean {
++  return mode === "on" || (mode === "auto" && (virtualView || includeSubgroups));
++}
+diff --git a/src/lib/utils/menu-items.ts b/src/lib/utils/menu-items.ts
+index 7de7bd1431bfc1f5a4422a85154f8d25831f3978..7c385e01bdeecae69a55dfa83c4ecd9d25a2e961 100644
+--- a/src/lib/utils/menu-items.ts
++++ b/src/lib/utils/menu-items.ts
+@@ -6,7 +6,7 @@
+ 
+ import type { ContextMenuItem } from "$lib/components/ContextMenu.svelte";
+ import type { VaultEntry } from "$lib/types/vault";
+-import type { Language } from "$lib/types/settings";
++import type { Language, ListGroupingMode } from "$lib/types/settings";
+ import { t } from "$lib/i18n";
+ 
+ /** Options for {@link buildEntryMenuItems}. */
+@@ -172,6 +172,7 @@ export type ToolbarMenuInput = {
+   detailVisible: boolean;
+   /** KeePass View → Show Entries of Subgroups, ordinary browsing only. */
+   showEntriesOfSubGroups?: boolean;
++  listGrouping?: ListGroupingMode;
+   /** Whether a long operation is running (disables the security report). */
+   busy: boolean;
+   /** UI locale for labels. */
+@@ -220,6 +221,7 @@ function exportItems(locale: Language): ContextMenuItem[] {
+ export function buildToolbarMenuItems({
+   detailVisible,
+   showEntriesOfSubGroups = false,
++  listGrouping = "auto",
+   busy,
+   locale,
+   toolbarItems,
+@@ -237,6 +239,17 @@ export function buildToolbarMenuItems({
+           checked: showEntriesOfSubGroups,
+           icon: showEntriesOfSubGroups ? "check" : "folder",
+         },
++        {
++          id: "list-grouping",
++          label: t(locale, "settings.listGrouping"),
++          icon: "grid",
++          children: (["auto", "on", "off"] as const).map((mode) => ({
++            id: `list-grouping-${mode}`,
++            label: t(locale, mode === "auto" ? "settings.listGroupingAuto" :
++              mode === "on" ? "settings.listGroupingOn" : "settings.listGroupingOff"),
++            checked: listGrouping === mode,
++          })),
++        },
+       ],
+     },
+     { id: "save-as", label: t(locale, "menu.saveAs"), icon: "copy" },
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index f6d51cfd315c73ec823c74f8ffb55fc3e7349bd0..d9fc7f8cfb36879c91ba0277e1ac562c1af93387 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -22,6 +22,7 @@
+   import { useEntryFilter } from "$lib/composables/useEntryFilter.svelte";
+   import { useEntryEditor } from "$lib/composables/useEntryEditor.svelte";
+   import { buildDisplayRows, type DisplayRow } from "$lib/utils/display-rows";
++  import { shouldGroupEntries } from "$lib/utils/list-grouping";
+   import { isAnyModalOpen } from "$lib/utils/escape-stack";
+   import { collectTemplateEntries } from "$lib/utils/templates";
+   import { t } from "$lib/i18n";
+@@ -184,6 +185,8 @@
+   let advancedQuery = $state<AdvancedSearchQuery | null>(null);
+   let advancedSearchOpen = $state(false);
+   let selectedGroup = $state<string | null>(null);
++  /** Tree selection can follow a result without changing the list's browse scope. */
++  let browseGroup = $state<string | null>(null);
+   let revealGroupUuid = $state<string | null>(null);
+   let groupModalOpen = $state(false);
+   let groupModalParent = $state<string | null>(null);
+@@ -394,6 +397,7 @@
+         search = "";
+         advancedQuery = null;
+         selectedGroup = null;
++        browseGroup = null;
+         editor.reset();
+       } else {
+         selection.selectedEntry = findEntryByUuid(value, selection.selectedEntry?.uuid ?? null);
+@@ -426,6 +430,7 @@
+       search = "";
+       advancedQuery = null;
+       selectedGroup = null;
++      browseGroup = null;
+       revealGroupUuid = null;
+       selection.selectedEntry = null;
+       selection.selectedUuids = new Set();
+@@ -617,24 +622,37 @@
+ 
+   const selectedSubtree = $derived.by((): VaultGroup[] => {
+     if (!currentVault) return [];
+-    if (selectedGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
+-    const group = treeIndex?.groupByUuid.get(selectedGroup);
++    if (browseGroup === null) return allGroups.filter((g) => !groupInBin(g.uuid));
++    const group = treeIndex?.groupByUuid.get(browseGroup);
+     if (!group) return allGroups;
+     return collectGroups(group);
+   });
+ 
++  $effect(() => {
++    if (!currentVault || !treeIndex) return;
++    if (selectedGroup !== null && !treeIndex.groupByUuid.has(selectedGroup)) selectedGroup = null;
++    if (browseGroup !== null && !treeIndex.groupByUuid.has(browseGroup)) browseGroup = null;
++  });
++
+   /** Search/filter pipeline lives in the extracted composable; see
+    *  `useEntryFilter.svelte.ts`. */
+   const entryFilter = useEntryFilter({
+     currentVault: () => currentVault,
+     selectedSubtree: () => selectedSubtree,
+-    selectedGroup: () => selectedGroup,
++    selectedGroup: () => browseGroup,
+     showEntriesOfSubGroups: () => settings.general.showEntriesOfSubGroups,
+     search: () => search,
+     advancedQuery: () => advancedQuery,
+     quickFindExcludeExpired: () => settings.general.quickFindExcludeExpired,
+   });
+   const filteredEntries = $derived(entryFilter.filteredEntries);
++  const entryListGrouped = $derived(
++    shouldGroupEntries(
++      settings.general.listGrouping,
++      browseGroup === null || Boolean(search.trim() || advancedQuery),
++      settings.general.showEntriesOfSubGroups,
++    ),
++  );
+ 
+   type SortCol = string;
+   let sortCol = $state<SortCol>("title");
+@@ -647,7 +665,7 @@
+     const col = sortCol;
+     if (filteredEntries.length === 0) return [];
+     // When group separators are disabled, fall back to global flat sorting.
+-    const grouped = settings.general.showGroupSeparators ?? true;
++    const grouped = entryListGrouped;
+     if (!grouped) {
+       const keyed = filteredEntries.map((row) => ({
+         row,
+@@ -731,7 +749,7 @@
+   });
+ 
+   const displayRowsBuilt = $derived(
+-    buildDisplayRows(sortedEntries, treeIndex, settings.general.showGroupSeparators ?? true),
++    buildDisplayRows(sortedEntries, treeIndex, entryListGrouped, true),
+   );
+   const displayRows = $derived(displayRowsBuilt.rows);
+   /** Entry-only total counted inside the single display-rows build pass. */
+@@ -743,11 +761,26 @@
+     visibleUuids: () => sortedEntries.map((r) => r.entry.uuid),
+   });
+ 
++  // KeePass selects the first selected list item in the tree with its group
++  // selection handler blocked, so this must never change browseGroup.
++  $effect(() => {
++    if (!settings.general.entrySelGroupSel || !currentVault) return;
++    const selected = selection.selectedUuids;
++    const entry = sortedEntries.find((row) => selected.has(row.entry.uuid))?.entry;
++    if (!entry || !treeIndex?.groupByUuid.has(entry.groupUuid)) return;
++    const target = entry.groupUuid === currentVault.root.uuid ? null : entry.groupUuid;
++    untrack(() => {
++      if (selectedGroup === target) return;
++      selectedGroup = target;
++      revealGroupUuid = target;
++    });
++  });
++
+   // A direct-group view must not leave hidden descendants selected or editable
+   // when a preference, snapshot or group change removes them from the list.
+   $effect(() => {
+     const directBrowse =
+-      selectedGroup !== null &&
++      browseGroup !== null &&
+       !settings.general.showEntriesOfSubGroups &&
+       !search.trim() &&
+       !advancedQuery;
+@@ -1447,13 +1480,17 @@
+    *  the group-tree locate button). No-op without a selected entry/vault. */
+   function locateSelectedInTree(): void {
+     if (!selection.selectedEntry || !currentVault) return;
++    const view = sessionView.capture();
++    if (!view) return;
+     const targetGroup = selection.selectedEntry.groupUuid;
+     selectedGroup = targetGroup;
++    browseGroup = targetGroup;
+     // Reset so a repeat locate on the same group still re-expands the tree
+     // even after a full collapse (setting the identical uuid again would not
+     // re-run the reveal effect).
+     revealGroupUuid = null;
+     requestAnimationFrame(() => {
++      if (!sessionView.isCurrent(view) || browseGroup !== targetGroup || selectedGroup !== targetGroup) return;
+       revealGroupUuid = targetGroup;
+     });
+     flash(t(settings.general.language, "page.locatedGroup"));
+@@ -1818,6 +1855,7 @@
+       permanent: forcePermanent || !recycleBinEnabled || containsBin,
+       resetSelectedGroup: () => {
+         if (selectedGroup === uuid) selectedGroup = null;
++        if (browseGroup === uuid) browseGroup = null;
+         // The deleted group's entries left the visible tree; drop them from
+         // the selection so a later batch action cannot hit invisible rows.
+         pruneSelectionToVisible();
+@@ -1981,6 +2019,7 @@
+         selection.selectionAnchor = null;
+       }
+       selectedGroup = move.uuid;
++      browseGroup = move.uuid;
+       // Force a fresh reveal even when the selected group was already revealed.
+       revealGroupUuid = null;
+       await tick();
+@@ -2101,6 +2140,7 @@
+     buildToolbarMenuItems({
+       detailVisible: layout.detailVisible,
+       showEntriesOfSubGroups: settings.general.showEntriesOfSubGroups,
++      listGrouping: settings.general.listGrouping,
+       busy,
+       locale: settings.general.language,
+       toolbarItems: {
+@@ -2220,6 +2260,9 @@
+     else if (id === "toggle-detail") layout.detailVisible = !layout.detailVisible;
+     else if (id === "toggle-subgroup-entries")
+       appSettings.updateGeneral("showEntriesOfSubGroups", !settings.general.showEntriesOfSubGroups);
++    else if (id === "list-grouping-auto") appSettings.updateGeneral("listGrouping", "auto");
++    else if (id === "list-grouping-on") appSettings.updateGeneral("listGrouping", "on");
++    else if (id === "list-grouping-off") appSettings.updateGeneral("listGrouping", "off");
+     else if (id === "security-report") void handleOpenReport();
+     else if (id === "similar-passwords") similarOpen = true;
+     else if (id === "hibp-check") hibpOpen = true;
+@@ -2344,6 +2387,7 @@
+               treeLines={settings.general.groupTreeLines}
+               onselect={(uuid: string | null) => {
+                 selectedGroup = uuid;
++                browseGroup = uuid;
+                 selection.selectedEntry = null;
+                 selection.selectedUuids = new Set();
+                 selection.selectionAnchor = null;
+@@ -2462,10 +2506,10 @@
+               })}
+             </span>
+           {/if}
+-          {#if selectedGroup !== null}
+-            <span class="status-group-filter" title={pathOf(selectedGroup)}>
++          {#if browseGroup !== null}
++            <span class="status-group-filter" title={pathOf(browseGroup)}>
+               {t(settings.general.language, "page.filteredByGroup", {
+-                path: pathOf(selectedGroup),
++                path: pathOf(browseGroup),
+               })}
+             </span>
+           {/if}
