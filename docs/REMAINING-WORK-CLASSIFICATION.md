@@ -6,9 +6,9 @@ reachable evidence path instead of retrying items that need a device.
 ## A0. Synthetic coverage exists, real-device rehearsal still owed
 
 These behaviours already have executed synthetic evidence through the fixture
-harness (tests/fixtures/_.rs driven by the scripts/test-_.mjs npm targets).
-What remains is a rehearsal on a real desktop, not proof that the logic is
-unwritten.
+harness (the `tests/fixtures/*.rs` files driven by the `scripts/test-*.mjs` npm
+targets). What remains is a rehearsal on a real desktop, not proof that the
+logic is unwritten.
 
 | Behaviour                                                                       | Harness                                           | Assertions / functions                                                                   |
 | ------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -25,10 +25,13 @@ unwritten.
 | options unified flows                                                           | test:options-unified                              | see fixture                                                                              |
 | custom icon commands                                                            | test:custom-icons-command                         | see fixture                                                                              |
 
-## A. Needs a real OS session, device or external client (48)
+## A. Needs a real OS session, device or external client
 
 Nothing here can be closed from source inspection or unit tests alone; each
-needs a named environment.
+needs a named environment. Twelve behaviours that were counted here now sit in
+A0 with named fixture coverage, and what is left in this table is dominated by
+**true external dependencies**: a real KeePass GUI, the Kee browser extension, a
+live WebDAV endpoint, an Android device, and CI signing plus four-ABI packaging.
 
 | Area                         | Items                                                                                                                                                                                                                               | Env                  |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
