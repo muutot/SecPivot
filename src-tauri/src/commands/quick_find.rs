@@ -90,6 +90,15 @@ pub(crate) async fn quick_find_entries(
     let id = self::request_id(&request_id)?;
     let permit = app.state::<QuickFindState>().begin(id)?;
     tokio::task::spawn_blocking(move || {
+        // A query superseded while this worker was queued must not contend for
+        // the session lock or the settings store; only the newest one runs.
+        if permit.is_cancelled()
+            || app
+                .state::<crate::vault::VaultSessions>()
+                .quick_find_closing()
+        {
+            return Err("QUICK_FIND_CANCELLED".to_owned());
+        }
         let options = app
             .state::<crate::config::ConfigStore>()
             .quick_find_settings()?;
@@ -127,4 +136,59 @@ pub(crate) fn cancel_quick_find(
     }
     state.cancel(self::request_id(&request_id)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn newest_query_cancels_the_previous_one_and_stale_permits_never_clear_it() {
+        let state = QuickFindState::default();
+        let first = state.begin(uuid::Uuid::new_v4()).unwrap();
+        assert!(!first.is_cancelled());
+        let second = state.begin(uuid::Uuid::new_v4()).unwrap();
+        assert!(
+            first.is_cancelled(),
+            "beginning a newer query cancels the older one"
+        );
+        assert!(!second.is_cancelled());
+        // A stale permit dropping must leave the newer query registered.
+        drop(first);
+        assert!(state.current.lock().unwrap().is_some());
+        assert!(!second.is_cancelled());
+        drop(second);
+        assert!(
+            state.current.lock().unwrap().is_none(),
+            "the last permit clears the slot"
+        );
+    }
+
+    #[test]
+    fn cancel_only_targets_the_matching_request() {
+        let state = QuickFindState::default();
+        let permit = state.begin(uuid::Uuid::new_v4()).unwrap();
+        let unrelated = uuid::Uuid::new_v4();
+        state.cancel(unrelated);
+        assert!(
+            !permit.is_cancelled(),
+            "an unrelated id leaves the running query alone"
+        );
+        assert!(state.current.lock().unwrap().is_some());
+        state.cancel(permit.id);
+        assert!(permit.is_cancelled());
+        assert!(state.current.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn request_ids_must_be_version_four_uuids() {
+        assert!(request_id("not-a-uuid").is_err());
+        let nil = uuid::Uuid::nil();
+        assert!(
+            request_id(&nil.to_string()).is_err(),
+            "the nil UUID has no version"
+        );
+        let valid = uuid::Uuid::new_v4();
+        assert_eq!(request_id(&valid.to_string()).unwrap(), valid);
+    }
 }
