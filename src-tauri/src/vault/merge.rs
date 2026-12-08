@@ -563,5 +563,22 @@ pub(crate) fn merge_databases(local: &Database, remote: &Database) -> Result<Dat
     dest.finalize_attachment_merge(attachment_merge)
         .map_err(|error| format!("无法合并附件：{error}"))?;
     merge_absent_deletion_info(&mut dest, local, remote);
+    merge_change_journal(&mut dest, remote);
     Ok(dest)
+}
+
+/// The change journal is per device: a merge keeps every batch from both
+/// sides. The keepass merge never touches `Meta.CustomData`, so batches
+/// written by the other device would otherwise be dropped. Equal keys keep
+/// the local value (a batch is immutable, so both copies are identical);
+/// non-journal meta custom data keeps the vendor behaviour.
+fn merge_change_journal(dest: &mut Database, remote: &Database) {
+    for (key, item) in &remote.meta.custom_data {
+        if key.starts_with(super::database_journal::PREFIX) {
+            dest.meta
+                .custom_data
+                .entry(key.clone())
+                .or_insert_with(|| item.clone());
+        }
+    }
 }

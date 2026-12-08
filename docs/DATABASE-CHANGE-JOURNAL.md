@@ -13,6 +13,7 @@ A global, names-only log of every change transaction in the current database, st
 
 - An over-limit or unreadable journal never blocks an edit. The session remembers the failure and the next `save`, `save as`, master-key change or storage re-encrypt refuses with `DATABASE_CHANGE_LOG_LIMIT` / `DATABASE_CHANGE_LOG_INVALID`; the dirty edit stays in memory.
 - Journal baselines reset on open/create/adopt, remote refresh/merge, file reload and close, so sessions and reopened databases never share state.
+- A remote merge keeps the batches of both devices: `merge_databases` unions the journal keys of the remote copy into the merged database (equal keys keep the local copy; non-journal meta custom data is untouched). The reader orders the union by batch time.
 
 ## Reading
 
@@ -22,7 +23,7 @@ A global, names-only log of every change transaction in the current database, st
 
 ## Verification
 
-- `cargo test --lib database_journal`: names-only records for in-place and candidate mutations, encrypted save/reopen with retained deletion records, corrupt-journal save refusal that keeps the edit, per-database isolation, fixed-width timestamp ordering.
+- `cargo test --lib database_journal`: names-only records for in-place and candidate mutations, encrypted save/reopen with retained deletion records, corrupt-journal save refusal that keeps the edit, per-database isolation, fixed-width timestamp ordering, two-device merge union with idempotent re-merge.
 - `tests/database-change-log.test.mjs`: admission, locatable marking, no property leakage, whitelist parity.
 - `tests/database-change-services.test.mjs`: IPC identity, invalid caller refusal, mismatched-result refusal, caller/active retirement.
 - `tests/database-changes-layout.test.mjs`: pagination, filters, day groups, scroll ownership, locate admission.

@@ -228,3 +228,62 @@ fn journal_is_isolated_per_database_session() {
         .iter()
         .any(|(_, name, _)| name == "First database entry"));
 }
+
+#[test]
+fn journal_merge_keeps_batches_from_both_devices_and_reads_them_in_time_order() {
+    use crate::vault::merge::merge_databases;
+    let mut base = Database::new();
+    let id = base.root_mut().add_entry().id();
+    base.entry_mut(id)
+        .unwrap()
+        .set_unprotected(FIELD_TITLE, "Base");
+    let pin = |db: &mut Database, label: &str, seconds: i64| {
+        db.entry_mut(id)
+            .unwrap()
+            .set_unprotected(FIELD_TITLE, label);
+        db.entry_mut(id).unwrap().times.last_modification = Some(
+            chrono::DateTime::from_timestamp(1_700_000_000 + seconds, 0)
+                .unwrap()
+                .naive_utc(),
+        );
+    };
+    // One real batch per side through the production append path.
+    let mut local = base.clone();
+    pin(&mut local, "Local edit", 30);
+    let mut local_next = local.clone();
+    pin(&mut local_next, "Local edit", 30);
+    super::database_journal::append_changes(&base, &mut local_next).unwrap();
+    let mut remote = base.clone();
+    pin(&mut remote, "Remote edit", 20);
+    let mut remote_next = remote.clone();
+    super::database_journal::append_changes(&base, &mut remote_next).unwrap();
+    assert_eq!(read_records(&local_next).unwrap().len(), 1);
+    assert_eq!(read_records(&remote_next).unwrap().len(), 1);
+    let merged = merge_databases(&local_next, &remote_next).unwrap();
+    let records = read_records(&merged).unwrap();
+    let names: Vec<_> = records.iter().map(|record| record.name.as_str()).collect();
+    assert_eq!(names.len(), 2);
+    assert!(names.contains(&"Local edit") && names.contains(&"Remote edit"));
+    // Newest first, and the two devices never share a batch time.
+    assert!(records[0].time > records[1].time);
+    assert_ne!(records[0].batch_id, records[1].batch_id);
+    // Re-merging either peer is idempotent for the journal.
+    assert_eq!(
+        read_records(&merge_databases(&merged, &remote_next).unwrap())
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        read_records(&merge_databases(&merged, &local_next).unwrap())
+            .unwrap()
+            .len(),
+        2
+    );
+    // Non-journal meta custom data is untouched by this union.
+    assert!(merged
+        .meta
+        .custom_data
+        .keys()
+        .all(|key| key.starts_with(super::database_journal::PREFIX)));
+}
