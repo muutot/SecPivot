@@ -10,18 +10,20 @@ harness (tests/fixtures/_.rs driven by the scripts/test-_.mjs npm targets).
 What remains is a rehearsal on a real desktop, not proof that the logic is
 unwritten.
 
-| Behaviour                                                           | Harness                                           | Assertions / functions                                                                   |
-| ------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| idle and exit lifecycle                                             | test:idle-exit                                    | 206 / 146                                                                                |
-| tray paths, click, hook failure                                     | test:tray-paths                                   | 95 / 54                                                                                  |
-| window search and focus                                             | test:window-search                                | 49 / 47                                                                                  |
-| startup/minimize-after-open policy, restore observer, focus tickets | test:window-search                                | startup-minimize with a real tray, restore observer transition, four focus-ticket guards |
-| entry menu and focus                                                | test:entry-menu-focus                             | 46 / 31                                                                                  |
-| system lock list behaviour                                          | test:entry-list-system-lock                       | 79 / 65                                                                                  |
-| Auto-Type safety window, replay, OTP, values                        | test:autotype-safety-window, test:autotype-replay | see fixtures                                                                             |
-| clipboard publication and wipe                                      | test:clipboard-write                              | see fixture                                                                              |
-| options unified flows                                               | test:options-unified                              | see fixture                                                                              |
-| custom icon commands                                                | test:custom-icons-command                         | see fixture                                                                              |
+| Behaviour                                                                       | Harness                                           | Assertions / functions                                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| idle and exit lifecycle                                                         | test:idle-exit                                    | 206 / 146                                                                                |
+| tray paths, click, hook failure                                                 | test:tray-paths                                   | 95 / 54                                                                                  |
+| window search and focus                                                         | test:window-search                                | 49 / 47                                                                                  |
+| startup/minimize-after-open policy, restore observer, focus tickets             | test:window-search                                | startup-minimize with a real tray, restore observer transition, four focus-ticket guards |
+| cross-window text/binary publication order, foreign equal copy, binary rollback | test:entry-menu-publication                       | 25 passed; equal-external-copy sequence, delayed schedule, zero-seconds cancel           |
+| busy/save-cancel/new-workspace timing during maintenance                        | test:maintenance-persistence                      | 8 passed; caller abort keeps the permit until worker publication                         |
+| entry menu and focus                                                            | test:entry-menu-focus                             | 46 / 31                                                                                  |
+| system lock list behaviour                                                      | test:entry-list-system-lock                       | 79 / 65                                                                                  |
+| Auto-Type safety window, replay, OTP, values                                    | test:autotype-safety-window, test:autotype-replay | see fixtures                                                                             |
+| clipboard publication and wipe                                                  | test:clipboard-write                              | see fixture                                                                              |
+| options unified flows                                                           | test:options-unified                              | see fixture                                                                              |
+| custom icon commands                                                            | test:custom-icons-command                         | see fixture                                                                              |
 
 ## A. Needs a real OS session, device or external client (48)
 
