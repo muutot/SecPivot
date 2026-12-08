@@ -66,6 +66,8 @@ const commandSurfaceDefaults = {
   largeOpen: false,
   timelineOpen: false,
   historyEventsDraft: null,
+  lastPassCsvPrompt: null,
+  databaseChangesDraft: null,
   hibpOpen: false,
   faviconDialog: null,
   maintenancePrompt: null,

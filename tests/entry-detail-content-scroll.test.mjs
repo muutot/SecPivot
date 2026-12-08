@@ -258,8 +258,8 @@ test("scroll repair preserves the entire frozen production script and markup", (
   assert.ok(styleStart > 0);
   assert.equal(
     createHash("sha256").update(component.slice(0, styleStart)).digest("hex"),
-    "2b046e49da2a52bae47972dab0913ed7ae52d84a501ceb3364ef3d936dc88762",
-    "Exact pre-style bytes from formatter d8f26bf2; no field/notes/session callback changes",
+    "80ced973b328908a771fc5bfc17e53b005bbc2327b298ce2862eb0f570c3f8cf",
+    "Exact pre-style bytes after the accepted icon fallback repair 21134a13; no field/notes/session callback changes",
   );
 });
 

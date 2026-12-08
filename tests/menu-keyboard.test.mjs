@@ -532,6 +532,7 @@ test("page capture shortcuts respect menus owned by recursive group components",
         "timelineOpen",
         "historyEventsDraft",
         "databaseChangesDraft",
+        "lastPassCsvPrompt",
         "hibpOpen",
         "faviconDialog",
         "maintenancePrompt",
@@ -579,6 +580,7 @@ test("page capture shortcuts respect menus owned by recursive group components",
     "entryMoveGroupDraft",
     "historyEventsDraft",
     "databaseChangesDraft",
+    "lastPassCsvPrompt",
   ]) {
     context[key] = { id: Symbol("synthetic-owner"), busy: false };
     if (key === "groupIconDraft") context.groupIconDialogUuid = "synthetic";

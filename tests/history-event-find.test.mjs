@@ -235,6 +235,8 @@ function pageFixture() {
     copyHistoryEventFindResult: helpers.copyHistoryEventFindResult,
     historyEventDisplayRows: helpers.historyEventDisplayRows,
     historyEventsDraft: null,
+    lastPassCsvPrompt: null,
+    databaseChangesDraft: null,
     entryFilterOwner: {},
     search: "old",
     advancedQuery: null,

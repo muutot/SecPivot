@@ -81,6 +81,7 @@ const surfaces = [
   "timelineOpen",
   "historyEventsDraft",
   "databaseChangesDraft",
+  "lastPassCsvPrompt",
   "hibpOpen",
   "faviconDialog",
   "maintenancePrompt",
