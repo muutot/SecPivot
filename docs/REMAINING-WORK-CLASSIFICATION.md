@@ -41,24 +41,19 @@ needs a named environment.
 | Windows Favorites export value; TPM account binding             | product value call; TPM is deferred            |
 | Policy/UIFlags/KeyCreationFlags/KeyPromptFlags scope            | needs a supported-surface call                 |
 
-## C. Reachable from source and tests (18)
+## C. Reachable from source and tests (4)
 
-| Item                                                              | Starting point                                      |
-| ----------------------------------------------------------------- | --------------------------------------------------- |
-| Mobile multi-icon-directory export                                | Android SAF multi-document writer                   |
-| EMF/WMF records, picture frames, GDI+ compatibility               | metafile decoder in custom_icons                    |
-| Recursive SprEngine, modifiers, .NET numeric/regex dialects       | autotype expander + official SprEngine              |
-| Text transforms: Raw, dynamic parameters, nesting, recursive TOTP | autotype transforms                                 |
-| WS escaped path and file encoded DOS root                         | needs one new executed System.Uri basis per dialect |
-| Remaining file/mailto, IPv6, IDNA and .NET Uri components         | URL projection table                                |
-| Non-Windows Unicode, window hand-off, keyboard layout             | platform input layer                                |
-| Selected-body editing, recursive fields, apply policy             | character picker                                    |
-| UTF-16 offsets and other-platform focus                           | character picker placement                          |
-| Unknown KDBX XML element retention                                | vendored FromXml/ToXml unknown-node path            |
-| Other-platform keyfile discovery                                  | per-platform mount enumeration                      |
-| Other-platform system-lock events                                 | per-platform session event source                   |
-| AceFont and rich-text editing                                     | editor                                              |
-| 1Password per-URL matching and history representation             | 1PIF/1PUX parsers                                   |
+| Item                                                  | Starting point                                | Note                                                |
+| ----------------------------------------------------- | --------------------------------------------- | --------------------------------------------------- |
+| EMF/WMF records, picture frames, GDI+ compatibility   | metafile decoder in custom_icons              | needs a new decoder basis                           |
+| 1Password per-URL matching and history representation | 1PIF/1PUX parsers                             | needs the real source rules                         |
+| Unknown KDBX XML element retention                    | vendored FromXml/ToXml unknown-node path      | crosses every type level and the vendored hash gate |
+| WS escaped path and file encoded DOS root             | one new executed System.Uri basis per dialect | blocked on a new oracle run, not on coding          |
+
+The character-picker, UTF-16, transform, IPv6/IDNA, AceFont and non-Windows
+input rows are resolved or reclassified; the mobile icon export, recursive
+SprEngine, keyfile discovery and system-lock rows moved to the device class or
+to an explicit decision.
 
 Ordering guidance: item C entries each need a new official or platform basis
 before code, so budget one basis lookup per item; A and B items must not be
