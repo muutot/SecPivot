@@ -783,7 +783,7 @@
               <AppIcon name="lock" size={12} />
               <span class="read-text mono password-font">••••••••</span>
             {:else}
-              <span class="read-text muted" data-testid="history-password-empty">{t(lang, "history.emptyPassword")}</span>
+              <span class="read-text muted">{t(lang, "history.emptyPassword")}</span>
             {/if}
           </div>
         </div>
