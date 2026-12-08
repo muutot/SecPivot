@@ -2,6 +2,8 @@
 
 仅保留未完成工作；部分完成项只列剩余子项。
 
+原生改动提交前应跑一遍全部 `scripts/test-*.mjs` 合成目标（`npm run test:rust` 与 `test:frontend` 都不覆盖它们，见 [合成夹具状态](docs/SYNTHETIC-FIXTURE-HARNESS.md)）。
+
 每一项的证据前置条件见 [剩余工作分类](docs/REMAINING-WORK-CLASSIFICATION.md)：需实机/真实客户端 48 项、待产品决策 6 项、可凭源码与测试推进 18 项。
 
 ## 优先处理
