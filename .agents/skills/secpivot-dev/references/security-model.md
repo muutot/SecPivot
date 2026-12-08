@@ -757,11 +757,14 @@ cmd/file/mailto/relative values at most64KiB UTF-8 with no control characters.
 Other URL parts admit absolute HTTP(S)/WS(S)/FTP, single mailto authority and file URIs
 under the same
 size/control limits. Later explicit file normalization admits internal spaces
-and backward separators only as native string projection. Existing percent
-escapes and fragment separation remain; file query text is escaped into PATH
-and QUERY is empty. Boundary whitespace and network whitespace/backslash
+and backward separators only as native string projection. File query text
+joins PATH and QUERY is empty; explicit file PATH decodes one layer of escaped
+dots/slashes/backslashes before pinned path compression, retaining other escapes
+and fragment separation. Boundary whitespace and network whitespace/backslash
 refusal stay intact. See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md and
-docs/AUTOTYPE-FILE-QUERY-REPAIR.md for the original G5 mismatch and continuation.
+docs/AUTOTYPE-FILE-QUERY-REPAIR.md and
+docs/AUTOTYPE-FILE-PATH-ESCAPE-REPAIR.md for the original mismatches and
+continuations. WS escaped-path and encoded-DOS-root compatibility remain partial.
 Only file may have an empty host; its
 DOS/path/localhost projection never reads a file/share/provider. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
 credentials and stay inside native escaped sequence/token ownership. They never

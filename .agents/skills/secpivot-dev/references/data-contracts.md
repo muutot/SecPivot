@@ -961,11 +961,14 @@ These two projections admit cmd/file/mailto/relative text without execution.
 The remaining seven parts admit absolute HTTP(S)/WS(S)/FTP, single mailto authority
 and explicit file URIs
 within the existing control and UTF-8 limits. Explicit file URIs later
-normalize backward separators and internal literal spaces while retaining
-existing percent escapes and fragment separation. File query text is escaped
-into PATH and QUERY is empty; boundary whitespace and network URI whitespace/
+normalize backward separators and internal literal spaces. File query text
+joins PATH and QUERY is empty; explicit file PATH decodes one layer of escaped
+dots/slashes/backslashes before pinned path compression, retaining other escapes
+and fragment separation; boundary whitespace and network URI whitespace/
 backslash refusal remain. See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md and
-docs/AUTOTYPE-FILE-QUERY-REPAIR.md for the original G5 mismatch and continuation. Later rooted
+docs/AUTOTYPE-FILE-QUERY-REPAIR.md and
+docs/AUTOTYPE-FILE-PATH-ESCAPE-REPAIR.md for the original mismatches and
+continuations. WS escaped-path and encoded-DOS-root compatibility remain partial. Later rooted
 implicit DOS/UNC paths normalize separators and escape raw percent/query/fragment
 characters, allow internal spaces and retain literal SCM/RMVSCM. Invalid roots,
 device hosts, host-only UNC and boundary whitespace refuse; no file is opened.
