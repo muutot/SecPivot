@@ -184,8 +184,8 @@ async fn authorize_checked(
     let english = settings.general.language == "en";
     drop(settings);
     let detail=match (english,purpose) {
-        (true,SourcePurpose::Read)=>"Unknown features may not be read correctly. SecPivot cannot currently write this source format. Continue reading this database?",
-        (false,SourcePurpose::Read)=>"未知特性可能无法正确读取，SecPivot 当前不支持以此源版本写出。是否继续读取此数据库？",
+        (true,SourcePurpose::Read)=>"Features this version adds are dropped on load: saving afterwards writes a KDBX 4.1 file without them. Back up the original first. Continue reading this database?",
+        (false,SourcePurpose::Read)=>"此版本新增的特性在打开后即被丢弃，之后保存会写出不含这些特性的 KDBX 4.1 文件。请先备份原文件。是否继续读取此数据库？",
         (true,SourcePurpose::Merge)=>"Unknown source features may not be preserved. The merged output uses the current database's destination format, and may replace this newer source file. Continue merging?",
         (false,SourcePurpose::Merge)=>"未知来源特性可能无法保留。合并输出使用当前数据库的目标格式，可能覆盖此较新版本的来源文件。是否继续合并？",
         (true,SourcePurpose::ReloadMerge)=>"Unknown source features may not be preserved. The in-memory merge uses the current database's destination format. A later save may replace this newer source file. Continue merging in memory?",

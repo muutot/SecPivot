@@ -196,6 +196,14 @@ impl VaultSession {
             remote.base_hash = outcome.hash;
         }
     }
+    /// Inert seams: this fixture never exercises the change journal.
+    fn ensure_journal_intact(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn reset_journal_state(&mut self) {}
+    fn db_mut_unjournaled(&mut self) -> Result<&mut Database, String> {
+        self.require_db_mut()
+    }
     // SESSION_METHODS
 }
 impl Drop for VaultSession {

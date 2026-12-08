@@ -29,6 +29,15 @@ const openAdmissionSource = readSource("src-tauri/src/commands/vault_open.rs").r
   "\r\n",
   "\n",
 );
+// The newer-version prompt must state the real consequence: the vendored parser
+// drops unknown elements, so a later save writes a file without them.
+assert(
+  openAdmissionSource.includes("Back up the original first") &&
+    openAdmissionSource.includes("请先备份原文件") &&
+    openAdmissionSource.includes("dropped on load") &&
+    openAdmissionSource.includes("打开后即被丢弃"),
+  "newer-version prompt states the data-loss consequence and asks for a backup",
+);
 const openAdmissionEnd = openAdmissionSource.indexOf("static DIALOG_SLOT:");
 assert(openAdmissionEnd > 0, "complete captured-open ownership module");
 const openAdmission = openAdmissionSource

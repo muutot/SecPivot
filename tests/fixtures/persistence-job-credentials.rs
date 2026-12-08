@@ -380,6 +380,14 @@ impl VaultSession {
     fn local_save_target(&self, path: &Path) -> SaveTarget {
         SaveTarget::Local(path.to_path_buf())
     }
+    /// Inert seams: this fixture never exercises the change journal.
+    fn ensure_journal_intact(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn reset_journal_state(&mut self) {}
+    fn db_mut_unjournaled(&mut self) -> Result<&mut Database, String> {
+        Ok(&mut self.db)
+    }
     // JOB_FACTORIES
 }
 #[derive(Clone, Copy, Debug)]
