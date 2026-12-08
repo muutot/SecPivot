@@ -3045,7 +3045,7 @@ winners receive their original remote tags, including an empty set. Existing
 same-time divergence remains an error; local winners, deletion and recycle-bin
 exclusion keep their existing decisions. No vendored bytes are changed.
 
-Bitwarden nonempty `passwordHistory` arrays are archived as a uniquely named,
+Bitwarden source history and attachments are settled: a nonempty `passwordHistory` becomes a uniquely named protected `Bitwarden Password History` custom field (order, duplicates, empty passwords and optional dates preserved; no invented native versions), while attachment bytes are deliberately not imported because the JSON export carries only metadata and download URLs — the metadata and every unknown extension still survive inside the protected `Bitwarden Source Item` JSON, and creation/revision dates become the entry times. Bitwarden nonempty `passwordHistory` arrays are archived as a uniquely named,
 protected `Bitwarden Password History` custom field. The source JSON preserves
 order, duplicates, empty passwords, optional/null string dates and extra keys;
 it does not invent complete native entry versions. Every record requires a
