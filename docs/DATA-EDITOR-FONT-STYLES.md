@@ -21,7 +21,7 @@ changes. Other preview modes keep their existing behavior.
 bold/italic normalization. `normalizeDataEditorFont` adds attachment-only style
 defaults and strict caller-fallback handling. `normalizeDisplayFont` consumes
 the common helper so the new attachment fields cannot leak into its TS/Rust
-schema. Standard/password underline and strikeout remain a later AceFont gap.
+schema. Standard/password underline and strikeout are implemented too: both font schemas carry `underline` and `strikeout` with false defaults in TS and Rust, `DisplayFontSettings` exposes both toggles, and `displayFontTextDecoration` reuses the same four code-owned `dataEditorTextDecoration` values so no input string can supply CSS. Complete AceFont remains open for the remaining axes (fractional point size and DPI).
 
 Both settings entry points use `DataEditorSettings` with two existing compact
 row/Toggle controls. Each submits one complete normalized font object. The
