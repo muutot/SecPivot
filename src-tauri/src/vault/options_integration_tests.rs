@@ -528,3 +528,52 @@ fn empty_group_maintenance_may_remove_the_recycle_bin_and_deletion_rebuilds_it()
     assert!(db.iter_all_entries().any(|entry| entry.id() == id
         && crate::vault::helpers::group_contains(db, new_bin, entry.parent().id(),)));
 }
+
+#[test]
+fn old_history_may_empty_a_history_entirely_like_the_official_dialog() {
+    let (_directory, mut session) = fixture();
+    let id = add(&mut session, "Synthetic", "");
+    let old = chrono::DateTime::from_timestamp(1_600_000_000, 0)
+        .unwrap()
+        .naive_utc();
+    {
+        let db = session.require_db_mut().unwrap();
+        let mut entry = db.entry_mut(id).unwrap();
+        let current = entry.clone();
+        let versions: Vec<_> = (0..3)
+            .map(|index| {
+                let mut version = current.clone();
+                version.history = None;
+                version.times.last_modification = Some(old + chrono::Duration::days(index));
+                version
+            })
+            .collect();
+        entry.history = Some(keepass::db::History::from_entries(versions));
+    }
+    let current = session.require_db().unwrap().entry(id).unwrap().clone();
+    let revision = session.revision;
+    let offer = session
+        .database_maintenance_offer(session.revision)
+        .unwrap();
+    let result = session
+        .maintain_database_with_history_days(
+            DatabaseMaintenanceKind::OldHistory,
+            offer.revision,
+            uuid::Uuid::parse_str(&offer.token).unwrap(),
+            Some(1),
+        )
+        .unwrap();
+    assert_eq!((result.deleted, result.changed), (3, 0));
+    let db = session.require_db().unwrap();
+    let entry = db.entry(id).unwrap();
+    assert!(
+        entry
+            .history
+            .as_ref()
+            .is_none_or(|history| history.get_entries().is_empty()),
+        "the official dialog keeps no minimum version"
+    );
+    assert_eq!(entry.fields, current.fields);
+    assert_eq!(entry.times, current.times);
+    assert!(session.revision > revision);
+}
