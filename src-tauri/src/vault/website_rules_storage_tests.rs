@@ -1060,3 +1060,41 @@ fn rpc_and_bridge_logins_compile_up_references_like_keeppassrpc() {
         "{REF:P@I:00000000-0000-4000-8000-000000000000}"
     );
 }
+
+#[test]
+fn kprpc_form_field_metadata_from_entry_config_reaches_find_logins_and_light_entries_stay_clean() {
+    use crate::rpc::RpcHost;
+    let (_dir, mut session, id) = crate::vault::autotype_matching_tests::fixture();
+    let config = serde_json::json!({
+        "version": 1,
+        "Fields": [
+            { "Name": "Second factor", "ValuePath": ".", "Value": "synthetic-otp", "Page": 2, "Type": "Text",
+              "MatcherConfigs": [{ "CustomMatcher": { "Names": ["otp"], "Ids": ["field-otp"] } }] },
+            { "Name": "Account", "ValuePath": "UserName", "Value": "", "Page": 1, "Type": "Text" },
+            { "Name": "Blank", "ValuePath": ".", "Value": "", "Page": 1, "Type": "Text" }
+        ]
+    });
+    {
+        let db = session.require_db_mut().unwrap();
+        let mut entry = db.entry_mut(id).unwrap();
+        entry.set_unprotected(crate::vault::FIELD_KPRPC_CONFIG, config.to_string());
+    }
+    session.mark_dirty();
+    let logins = session.find_logins(&["https://www.login.example".to_owned()], None, None, None);
+    let login = logins
+        .iter()
+        .find(|login| login.uuid == id.uuid().to_string())
+        .unwrap();
+    assert_eq!(
+        login.form_fields.len(),
+        1,
+        "standard paths and empty values are skipped"
+    );
+    let field = &login.form_fields[0];
+    assert_eq!(field.display_name, "Second factor");
+    assert_eq!(field.html_name, "otp");
+    assert_eq!(field.html_id, "field-otp");
+    assert_eq!(field.field_type, "FFTtext");
+    assert_eq!(field.value, "synthetic-otp");
+    assert_eq!(field.page, 2);
+}

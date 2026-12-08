@@ -216,6 +216,7 @@ impl RpcHost for MockHost {
             icon_image_data: login.icon_image_data.clone(),
             parent_group: parent,
             match_accuracy: 1,
+            form_fields: Vec::new(),
         };
         self.next_id += 1;
         self.db.root.entries.push(created.clone());
@@ -248,6 +249,7 @@ impl RpcHost for MockHost {
             icon_image_data: login.icon_image_data.clone(),
             parent_group: old.parent_group.clone(),
             match_accuracy: 1,
+            form_fields: Vec::new(),
         };
         self.db.root.entries[pos] = updated.clone();
         Ok(updated)
@@ -271,6 +273,7 @@ fn mock_host() -> MockHost {
         icon_image_data: String::new(),
         parent_group: parent.clone(),
         match_accuracy: 3,
+        form_fields: Vec::new(),
     };
     let root = RpcGroup {
         uuid: "g-root".to_owned(),

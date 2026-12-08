@@ -63,6 +63,20 @@ fn database_summary_dto(db: &RpcDatabase) -> Value {
 }
 
 pub(crate) fn entry_dto(e: &RpcLogin, db: &RpcDatabase) -> Value {
+    let mut form_fields = vec![
+        json!({ "displayName": "KeePass username", "id": "", "name": "KeePass username", "type": "FFTusername", "value": e.username, "page": 0 }),
+        json!({ "displayName": "KeePass password", "id": "", "name": "KeePass password", "type": "FFTpassword", "value": e.password, "page": 0 }),
+    ];
+    form_fields.extend(e.form_fields.iter().map(|field| {
+        json!({
+            "displayName": field.display_name,
+            "id": field.html_id,
+            "name": field.html_name,
+            "type": field.field_type,
+            "value": field.value,
+            "page": field.page,
+        })
+    }));
     json!({
         "uRLs": e.urls,
         "neverAutoFill": false,
@@ -75,10 +89,7 @@ pub(crate) fn entry_dto(e: &RpcLogin, db: &RpcDatabase) -> Value {
         "hTTPRealm": e.http_realm,
         "uniqueID": e.uuid,
         "title": e.title,
-        "formFieldList": [
-            { "displayName": "KeePass username", "id": "", "name": "KeePass username", "type": "FFTusername", "value": e.username, "page": 0 },
-            { "displayName": "KeePass password", "id": "", "name": "KeePass password", "type": "FFTpassword", "value": e.password, "page": 0 },
-        ],
+        "formFieldList": form_fields,
         "db": database_summary_dto(db),
     })
 }

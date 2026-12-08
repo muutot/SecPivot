@@ -121,6 +121,9 @@ pub struct RpcLogin {
     pub parent_group: RpcGroupRef,
     /// KeePassRPC MatchAccuracy: 1 = Best (exact URL), 3 = HostnameAndPort.
     pub match_accuracy: u32,
+    /// Extra form fields configured by Kee for this entry (`KPRPC JSON` Fields),
+    /// appended after the standard username/password items in `formFieldList`.
+    pub form_fields: Vec<crate::vault::helpers::KprpcFormField>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

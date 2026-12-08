@@ -537,6 +537,8 @@ fn build_rpc_group(
                         icon_image_data: String::new(),
                     },
                     match_accuracy: 1,
+                    // Light entries never carry configured field values either.
+                    form_fields: Vec::new(),
                 }
             })
             .collect(),
@@ -613,6 +615,7 @@ fn collect_rpc_logins(
                     icon_image_data: String::new(),
                 },
                 match_accuracy: if by_url { 3 } else { 1 },
+                form_fields: super::helpers::kprpc_form_fields(&entry),
             });
         }
     }

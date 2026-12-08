@@ -124,6 +124,107 @@ fn json_bool(value: &serde_json::Value, key: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// One extra form field Kee configured for this entry (KPRPC `Field`).
+/// Sent back inside `formFieldList` so the extension can fill that control.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KprpcFormField {
+    pub html_name: String,
+    pub html_id: String,
+    pub display_name: String,
+    pub field_type: String,
+    pub value: String,
+    pub page: i64,
+}
+
+/// Official `FieldType` to `FormFieldType` mapping used by the extension.
+fn kprpc_form_field_type(kind: &str) -> &'static str {
+    match kind.to_ascii_lowercase().as_str() {
+        "password" => "FFTpassword",
+        "radio" => "FFTradio",
+        "checkbox" => "FFTcheckbox",
+        "select" | "list" => "FFTselect",
+        "text" => "FFTtext",
+        _ => "FFTtext",
+    }
+}
+
+/// Extra `formFieldList` items for the entry's configured Kee fields.
+/// `UserName`/`Password` paths are skipped because the two standard
+/// entries already carry them, and empty-valued fields are omitted like the
+/// official full-detail listing.
+pub(crate) fn kprpc_form_fields(entry: &keepass::db::EntryRef<'_>) -> Vec<KprpcFormField> {
+    let Some(raw) = entry.get(FIELD_KPRPC_CONFIG) else {
+        return Vec::new();
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return Vec::new();
+    };
+    let Some(fields) = value.get("Fields").and_then(serde_json::Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for field in fields {
+        let Some(name) = field.get("Name").and_then(serde_json::Value::as_str) else {
+            continue;
+        };
+        let path = field
+            .get("ValuePath")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(".");
+        if path.eq_ignore_ascii_case("UserName") || path.eq_ignore_ascii_case("Password") {
+            continue;
+        }
+        let literal = field
+            .get("Value")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        let value = if path == "." {
+            literal.to_owned()
+        } else {
+            entry.get(path).unwrap_or(literal).to_owned()
+        };
+        if value.is_empty() {
+            continue;
+        }
+        let matcher = field
+            .get("MatcherConfigs")
+            .and_then(serde_json::Value::as_array)
+            .and_then(|list| {
+                list.iter().find(|matcher| {
+                    matcher
+                        .get("CustomMatcher")
+                        .is_some_and(|custom| !custom.is_null())
+                })
+            })
+            .and_then(|matcher| matcher.get("CustomMatcher"));
+        let first = |key: &str| {
+            matcher
+                .and_then(|custom| custom.get(key))
+                .and_then(serde_json::Value::as_array)
+                .and_then(|list| list.first())
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let kind = field
+            .get("Type")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("Text");
+        out.push(KprpcFormField {
+            html_name: first("Names"),
+            html_id: first("Ids"),
+            display_name: name.to_owned(),
+            field_type: kprpc_form_field_type(kind).to_owned(),
+            value,
+            page: field
+                .get("Page")
+                .and_then(serde_json::Value::as_i64)
+                .unwrap_or(0),
+        });
+    }
+    out
+}
+
 /// Parse the full KeePassRPC per-entry config from the `KPRPC JSON` field.
 /// Malformed JSON degrades to defaults; the entry then matches via its
 /// primary URL only at `Domain` accuracy.
