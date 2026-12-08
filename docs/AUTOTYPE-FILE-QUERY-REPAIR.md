@@ -81,11 +81,11 @@ UTF-8/string/byte/hash review removed each complete appended group and reversed
 only the stated production edits and expectation corrections. All three
 recovered files match their whole original Git blobs byte for byte.
 
-| File | Original bytes | Prepared bytes | Original SHA-256 | Prepared SHA-256 |
-| ---- | -------------: | -------------: | ---------------- | ---------------- |
-| `src-tauri/src/platform/autotype/metadata.rs` | 11452 | 11458 | `ffcae6bcea89cb3a4499c827d9a450caf39377766b2d55f88745bd605f736fdf` | `64c1bfea293eb2ab819c2f931d79364513f53d6fc4755eceb3edfdb3faaba9d8` |
-| `src-tauri/src/platform/autotype/metadata_tests.rs` | 34458 | 37401 | `0799eeb5fb29ceaff70c51b2979386ad8d8543fe537df2ecf98683ff6de2aee0` | `268bb524f362ae329b511011c1a6c5ebb3382df4d7104248d320b44b8bde0599` |
-| `src-tauri/src/vault/autotype_values_tests.rs` | 63090 | 66378 | `26c0fed252394e199acbc197f27ed9941b564b75ffa5433ef1f805c1eedaa408` | `1d1ba3f1f537c6ecaecd2fb26d9f6210a059182455d450943d6cfad3de9ae328` |
+| File                                                | Original bytes | Prepared bytes | Original SHA-256                                                   | Prepared SHA-256                                                   |
+| --------------------------------------------------- | -------------: | -------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `src-tauri/src/platform/autotype/metadata.rs`       |          11452 |          11458 | `ffcae6bcea89cb3a4499c827d9a450caf39377766b2d55f88745bd605f736fdf` | `64c1bfea293eb2ab819c2f931d79364513f53d6fc4755eceb3edfdb3faaba9d8` |
+| `src-tauri/src/platform/autotype/metadata_tests.rs` |          34458 |          37401 | `0799eeb5fb29ceaff70c51b2979386ad8d8543fe537df2ecf98683ff6de2aee0` | `268bb524f362ae329b511011c1a6c5ebb3382df4d7104248d320b44b8bde0599` |
+| `src-tauri/src/vault/autotype_values_tests.rs`      |          63090 |          66378 | `26c0fed252394e199acbc197f27ed9941b564b75ffa5433ef1f805c1eedaa408` | `1d1ba3f1f537c6ecaecd2fb26d9f6210a059182455d450943d6cfad3de9ae328` |
 
 ## Delegated acceptance and integration
 

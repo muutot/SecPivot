@@ -97,11 +97,11 @@ Builtin UTF-8/byte/hash review inverted only the final production block,
 complete callback runner insertion, appended groups and necessary event/state/
 failure seams. Each complete recovered file exactly matches its base Git blob:
 
-| File | Original bytes | Prepared bytes | Original SHA-256 | Prepared SHA-256 |
-| --- | ---: | ---: | --- | --- |
-| `src-tauri/src/lib.rs` | 34189 | 33974 | `7bc267315b463d293c17ef429aa0a2bfba1a31ec8bac348c50a18eb9256d2248` | `aa070e2919f16bb48550e3e1ddfd52a462c1fc183e4699bfebe16c470d47b508` |
-| `scripts/test-idle-exit.mjs` | 8487 | 9039 | `b9072ade86adbae8f95aec06b9c01842fbc4b30247156065640786a46001e9c5` | `bffca8bdedb09ae1ea7fc70b0d62b956c4bce81a23b8684ab73728d808d39957` |
-| `tests/fixtures/idle-exit.rs` | 69678 | 77235 | `7ded3da81cef5454726df052210b92759f17ec0707d1c1f65dce2b511420a4c3` | `a766449fcb31792e0543f6dab197e45a8258e6f9664565dc6d91a27f88e1b823` |
+| File                          | Original bytes | Prepared bytes | Original SHA-256                                                   | Prepared SHA-256                                                   |
+| ----------------------------- | -------------: | -------------: | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `src-tauri/src/lib.rs`        |          34189 |          33974 | `7bc267315b463d293c17ef429aa0a2bfba1a31ec8bac348c50a18eb9256d2248` | `aa070e2919f16bb48550e3e1ddfd52a462c1fc183e4699bfebe16c470d47b508` |
+| `scripts/test-idle-exit.mjs`  |           8487 |           9039 | `b9072ade86adbae8f95aec06b9c01842fbc4b30247156065640786a46001e9c5` | `bffca8bdedb09ae1ea7fc70b0d62b956c4bce81a23b8684ab73728d808d39957` |
+| `tests/fixtures/idle-exit.rs` |          69678 |          77235 | `7ded3da81cef5454726df052210b92759f17ec0707d1c1f65dce2b511420a4c3` | `a766449fcb31792e0543f6dab197e45a8258e6f9664565dc6d91a27f88e1b823` |
 
 Complete `exit.rs` (7413 bytes), `commands/clipboard.rs` (25304 bytes), native
 idle/worker modules, platform clipboard module, publication runner/fixture and
