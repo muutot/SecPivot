@@ -4,8 +4,11 @@ Requested parsed URL components now admit explicit file URI backward separators
 and internal literal spaces. The original source still supplies SCM/RMVSCM.
 Only file: input takes the new normalization branch: backward separators become
 forward separators and literal spaces become %20 before the pinned parser.
-URI percent escapes, query and fragment delimiters retain their meaning. Raw
-implicit DOS/UNC paths still escape those characters as filename text instead.
+Existing URI percent escapes and fragment separation remain. The later G5
+repair escapes question-mark/query text into PATH and leaves QUERY empty,
+matching the executed Windows oracle. Raw implicit DOS/UNC paths still escape
+those characters as filename text before parsing. See
+[AUTOTYPE-FILE-QUERY-REPAIR.md](AUTOTYPE-FILE-QUERY-REPAIR.md).
 No file, share, provider, network, command, nested macro or OS input is opened.
 
 Controls and input over65536 UTF-8 bytes refuse before normalization. Leading

@@ -757,10 +757,11 @@ cmd/file/mailto/relative values at most64KiB UTF-8 with no control characters.
 Other URL parts admit absolute HTTP(S)/WS(S)/FTP, single mailto authority and file URIs
 under the same
 size/control limits. Later explicit file normalization admits internal spaces
-and backward separators only as native string projection, retaining percent/
-query/fragment semantics and refusing boundary whitespace. Network whitespace/
-backslash policy stays intact. Three complete prepared groups await the next
-composition; see docs/AUTOTYPE-FILE-URI-NORMALIZATION.md.
+and backward separators only as native string projection. Existing percent
+escapes and fragment separation remain; file query text is escaped into PATH
+and QUERY is empty. Boundary whitespace and network whitespace/backslash
+refusal stay intact. See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md and
+docs/AUTOTYPE-FILE-QUERY-REPAIR.md for the original G5 mismatch and continuation.
 Only file may have an empty host; its
 DOS/path/localhost projection never reads a file/share/provider. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
 credentials and stay inside native escaped sequence/token ownership. They never
@@ -2191,7 +2192,7 @@ The `keepass` crate handles KDF (Argon2id/Argon2/AES-KDF), cipher (AES-256/Twofi
 - Auto-type replays entry fields as keystrokes via `enigo`; fields are resolved server-side from the vault session (the frontend never sends the password in the `auto_type` payload), a 300 ms grace period lets the user focus the target window, and manual execution returns replay errors synchronously (global/picker replay uses a worker). The sequence itself may still be observed by other applications on the same machine 閳?an accepted trade-off of the feature.
 - **Remote vault credentials (opt-in)**: each remote profile belongs to exactly one transport and is addressed by canonical path (`s3/config_1`, `webdav/config_1`). S3 access keys / WebDAV username+password are encrypted at rest with Windows DPAPI (`CryptProtectData`, current-user scope) and persisted as `dpapi1:<base64>` in `config.json`. They are a secondary credential, never a vault master password 鈥?anyone who can execute as the same user can still use the storage, but offline readers cannot recover readable text from the file. Desktop non-Windows stores OS-keyring references; mobile has legacy passthrough until a native secret store is wired. Credentials never appear in logs; remote commands send only the non-secret profile path over IPC and resolve decrypted credentials from `ConfigStore`. Stored credentials also never cross the IPC toward the renderer: `get_config`/`set_config` exchange masked snapshots (`accessKey`/`secretKey` blanked), `remote_secret_present` reports only presence flags for the "saved — leave blank to keep" placeholders, and empty submitted credentials keep the stored ones (clearing happens by deleting the profile); transport uses HTTPS (or the user's configured MinIO/WebDAV endpoint), and the uploaded payload is already encrypted KDBX. Local mirror copies live under `<data_dir>/Storage/remote/<kind>/<sanitized profile name>/` (portable: beside the executable; installed: app-data dir) with the same KDBX encryption. DPAPI protects against offline reads by other users/accounts, not a process already running in the same user session.
 - Screen-capture guard (opt-in, default off): when `security.screenCaptureGuard` is enabled, opening or creating a vault (local or remote) applies `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` (Windows 10 2004+; Windows only) to the main window so screenshots, recordings and screen sharing omit it, while the window stays fully visible on screen. The toggle lives on the welcome page and persists in config; the backend reads the setting at open/create time. `WDA_MONITOR` must never be used here 閳?it renders the window as a solid black box on the physical display (black-screen bug) and, on some WebView2 builds, caused the main window to vanish entirely after unlock; the guard defaults off precisely to keep this class of issues away from users who did not ask for it. The guard is released on lock/close. TCATO overlay windows and the lock screen are not guarded (no secrets rendered there).
-- The WebView clipboard write relies on platform clipboard; scheduled clearing uses a renderer timer plus the backend wipe thread. The remaining gap is a full process crash/exit before either fires — tray-quit clears explicitly (`RunEvent::Exit`), but a hard kill cannot be covered.
+- Scheduled clipboard clearing uses a renderer timer plus the backend wipe thread. Approved desktop exits use exit::handle_request and the saved-policy/owned-copy cleanup boundary. RunEvent::Exit only stops idle work, avoiding an unconditional second OS clear. A hard kill remains outside this lifecycle. See docs/CLIPBOARD-FINAL-EXIT-OWNERSHIP-REPAIR.md.
 
 ## Verification for security changes
 
