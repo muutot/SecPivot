@@ -3,6 +3,25 @@
 Classifies every open TODO item so the next round can pick work with a
 reachable evidence path instead of retrying items that need a device.
 
+## A0. Synthetic coverage exists, real-device rehearsal still owed
+
+These behaviours already have executed synthetic evidence through the fixture
+harness (tests/fixtures/_.rs driven by the scripts/test-_.mjs npm targets).
+What remains is a rehearsal on a real desktop, not proof that the logic is
+unwritten.
+
+| Behaviour                                    | Harness                                           | Assertions / functions |
+| -------------------------------------------- | ------------------------------------------------- | ---------------------- |
+| idle and exit lifecycle                      | test:idle-exit                                    | 206 / 146              |
+| tray paths, click, hook failure              | test:tray-paths                                   | 95 / 54                |
+| window search and focus                      | test:window-search                                | 49 / 47                |
+| entry menu and focus                         | test:entry-menu-focus                             | 46 / 31                |
+| system lock list behaviour                   | test:entry-list-system-lock                       | 79 / 65                |
+| Auto-Type safety window, replay, OTP, values | test:autotype-safety-window, test:autotype-replay | see fixtures           |
+| clipboard publication and wipe               | test:clipboard-write                              | see fixture            |
+| options unified flows                        | test:options-unified                              | see fixture            |
+| custom icon commands                         | test:custom-icons-command                         | see fixture            |
+
 ## A. Needs a real OS session, device or external client (48)
 
 Nothing here can be closed from source inspection or unit tests alone; each
