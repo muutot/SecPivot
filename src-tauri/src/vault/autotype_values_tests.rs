@@ -1857,3 +1857,81 @@ fn entry_values_file_query_paths_remain_terminal_read_only_and_source_preserving
     }
     session.close();
 }
+
+#[test]
+fn entry_values_file_path_escapes_keep_terminal_text_and_complete_read_only_state() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    for (value, expected) in [
+        (
+            "file:///C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+            "file|/C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored||-1|C:/Synthetic/a%3Fb/c%3Fx=/%3Fnext||||",
+        ),
+        (
+            "file:///C:/Synthetic/a?x=%2F..%2Fb#f",
+            "file|/C:/Synthetic/a?x=%2F..%2Fb#f||-1|C:/Synthetic/b||||",
+        ),
+        (
+            "FILE://SERVER/share/a%2F..%2Fb",
+            "FILE|SERVER/share/a%2F..%2Fb|server|-1|/share/b||||",
+        ),
+        (
+            "file:///C:/Synthetic/%2F{PASSWORD}%5C{HMACOTP}%2f{ENTER}#ignored%2F..",
+            "file|/C:/Synthetic/%2F{PASSWORD}%5C{HMACOTP}%2f{ENTER}#ignored%2F..||-1|C:/Synthetic//%7BPASSWORD%7D/%7BHMACOTP%7D/%7BENTER%7D||||",
+        ),
+        (
+            "file:///C:/Synthetic/a%252Fb",
+            "file|/C:/Synthetic/a%252Fb||-1|C:/Synthetic/a%252Fb||||",
+        ),
+    ] {
+        for protected in [false, true] {
+            {
+                let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+                if protected {
+                    entry.set_protected(FIELD_URL, value);
+                } else {
+                    entry.set_unprotected(FIELD_URL, value);
+                }
+            }
+            let before = session.require_db().unwrap().clone();
+            let metadata = (session.dirty, session.revision, session.modified_at.clone());
+            let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+            let prepared = session
+                .compile_entry_autotype(
+                    &id.to_string(),
+                    "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}",
+                )
+                .unwrap();
+            assert!(!prepared.1.password_reference_used);
+            assert_eq!(text(&prepared), expected);
+            assert!(parse_sequence(&prepared.0, &prepared.1)
+                .unwrap()
+                .iter()
+                .all(|token| matches!(token, AutotypeToken::Text(_))));
+            let (finalized, state) = session
+                .finalize_autotype_sequence(&id.to_string(), prepared)
+                .unwrap();
+            assert!(state.is_none());
+            assert!(!finalized.1.password_reference_used);
+            assert_eq!(text(&finalized), expected);
+            assert!(parse_sequence(&finalized.0, &finalized.1)
+                .unwrap()
+                .iter()
+                .all(|token| matches!(token, AutotypeToken::Text(_))));
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
+            assert!(session.is_read_only());
+        }
+    }
+    session.close();
+}

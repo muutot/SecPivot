@@ -194,6 +194,13 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
             url.set_query(None);
         }
     }
+    if is_file && !implicit_dos && !implicit_unc {
+        // System.Uri unescapes only path dots and separators before compression.
+        // Query text has already joined PATH; other escapes stay encoded.
+        if let Some(path) = unescape_file_path_dots_and_slashes(url.path()) {
+            url.set_path(&path);
+        }
+    }
     let result = match part {
         // WHATWG collapses localhost in file URLs; System.Uri retains the host
         // and treats a host-prefixed drive as a UNC path, not a DOS path.
@@ -238,6 +245,38 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         _ => unreachable!("checked URL component"),
     };
     Ok(Some(result))
+}
+
+/// Decode one layer of only the explicit-file path characters used in
+/// System.Uri compression. Slice boundaries are ASCII percent-triplet edges.
+fn unescape_file_path_dots_and_slashes(path: &str) -> Option<String> {
+    let bytes = path.as_bytes();
+    let mut result = String::new();
+    let mut copied = 0;
+    let mut index = 0;
+    while index + 2 < bytes.len() {
+        if bytes[index] != b'%' {
+            index += 1;
+            continue;
+        }
+        let decoded = match (bytes[index + 1], bytes[index + 2]) {
+            (b'2', b'e' | b'E') => Some('.'),
+            (b'2', b'f' | b'F') => Some('/'),
+            (b'5', b'c' | b'C') => Some('\\'),
+            _ => None,
+        };
+        if let Some(decoded) = decoded {
+            result.push_str(&path[copied..index]);
+            result.push(decoded);
+            copied = index + 3;
+        }
+        index += 3;
+    }
+    if copied == 0 {
+        return None;
+    }
+    result.push_str(&path[copied..]);
+    Some(result)
 }
 
 /// Mail-to-style authority without slashes; only the standard single-address

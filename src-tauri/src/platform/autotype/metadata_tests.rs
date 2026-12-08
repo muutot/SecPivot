@@ -1216,7 +1216,7 @@ fn sequence_metadata_file_queries_join_escaped_paths_without_absorbing_fragments
             "file",
             "/C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored",
             "",
-            "C:/Synthetic/a%3Fb%2fc%3Fx=%2f%3Fnext",
+            "C:/Synthetic/a%3Fb/c%3Fx=/%3Fnext",
         ),
         (
             "FILE://SERVER/share/a%20b.txt?x=1#f",
@@ -1269,4 +1269,101 @@ fn sequence_metadata_file_queries_join_escaped_paths_without_absorbing_fragments
         }
     }
     assert_eq!(checks, 81);
+}
+
+#[test]
+fn sequence_metadata_explicit_file_escape_normalization_keeps_path_and_source_boundaries() {
+    let rows = [
+        (
+            "file:///C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+            "file",
+            "/C:/Synthetic/a%3Fb%2fc?x=%2f?next#fragment?ignored",
+            "",
+            "C:/Synthetic/a%3Fb/c%3Fx=/%3Fnext",
+        ),
+        (
+            "file:///C:/Synthetic/a%2F..%2Fb",
+            "file",
+            "/C:/Synthetic/a%2F..%2Fb",
+            "",
+            "C:/Synthetic/b",
+        ),
+        (
+            "file:///C:/Synthetic/a%5C..%5cb",
+            "file",
+            "/C:/Synthetic/a%5C..%5cb",
+            "",
+            "C:/Synthetic/b",
+        ),
+        (
+            "file:///C:/Synthetic/a%252Fb",
+            "file",
+            "/C:/Synthetic/a%252Fb",
+            "",
+            "C:/Synthetic/a%252Fb",
+        ),
+        (
+            "file:///C:/Synthetic/a?x=%2F..%2Fb#f",
+            "file",
+            "/C:/Synthetic/a?x=%2F..%2Fb#f",
+            "",
+            "C:/Synthetic/b",
+        ),
+        (
+            "FILE://SERVER/share/a%2F..%2Fb",
+            "FILE",
+            "SERVER/share/a%2F..%2Fb",
+            "server",
+            "/share/b",
+        ),
+        (
+            "file:///C:/Synthetic/keep%2eext%2fnext",
+            "file",
+            "/C:/Synthetic/keep%2eext%2fnext",
+            "",
+            "C:/Synthetic/keep.ext/next",
+        ),
+        (
+            "file:///C:/Synthetic/%2F{PASSWORD}%5C{HMACOTP}%2f{ENTER}#ignored%2F..",
+            "file",
+            "/C:/Synthetic/%2F{PASSWORD}%5C{HMACOTP}%2f{ENTER}#ignored%2F..",
+            "",
+            "C:/Synthetic//%7BPASSWORD%7D/%7BHMACOTP%7D/%7BENTER%7D",
+        ),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, path) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", "-1"),
+            ("URL:PATH", path),
+            ("URL:QUERY", ""),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic file escape component {name}"
+            );
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 72);
+    // Preserve network/implicit behavior outside this file-only repair. The WS
+    // result is a known System.Uri difference, not an official-exact control.
+    for (value, expected) in [
+        ("https://example.com/a%2Fb%5Cc%2Ed", "/a%2Fb%5Cc%2Ed"),
+        ("ftp://example.com/a%2Fb%5Cc%2Ed", "/a%2Fb%5Cc%2Ed"),
+        ("ws://example.com/a%2Fb%5Cc%2Ed", "/a%2Fb%5Cc%2Ed"),
+        ("C:/Synthetic/a%2F..%2Fb", "C:/Synthetic/a%252F..%252Fb"),
+    ] {
+        assert_eq!(
+            url_component(value, "URL:PATH").unwrap().as_deref(),
+            Some(expected)
+        );
+    }
 }
