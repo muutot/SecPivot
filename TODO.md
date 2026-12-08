@@ -2,6 +2,8 @@
 
 仅保留未完成工作；部分完成项只列剩余子项。
 
+每一项的证据前置条件见 [剩余工作分类](docs/REMAINING-WORK-CLASSIFICATION.md)：需实机/真实客户端 48 项、待产品决策 6 项、可凭源码与测试推进 18 项。
+
 ## 优先处理
 
 - [ ] 当前数据库的全局修改日志（[说明](docs/DATABASE-CHANGE-JOURNAL.md)）

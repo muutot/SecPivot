@@ -1,0 +1,65 @@
+# Remaining work classification
+
+Classifies every open TODO item so the next round can pick work with a
+reachable evidence path instead of retrying items that need a device.
+
+## A. Needs a real OS session, device or external client (48)
+
+Nothing here can be closed from source inspection or unit tests alone; each
+needs a named environment.
+
+| Area                         | Items                                                                                                                                                                                                                               | Env                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Change journal dialog layout | narrow width, large font, both themes                                                                                                                                                                                               | real WebView         |
+| Screen reader and paging     | stable paging, virtual list, ARIA, big vault; Narrator/NVDA and mobile                                                                                                                                                              | Win desktop + mobile |
+| 1Password                    | real 1PIF/1PUX files and native picker                                                                                                                                                                                              | real export + picker |
+| Bitwarden                    | real export, dynamic links, source match rules                                                                                                                                                                                      | real export          |
+| LastPass                     | real export file and native picker                                                                                                                                                                                                  | real export          |
+| XML exchange                 | real KeePass GUI object/history/attachment/extension interop                                                                                                                                                                        | KeePass GUI          |
+| Remote storage               | WebDAV provider, auto reload, conflict merge, blank password, mobile key store                                                                                                                                                      | live endpoint        |
+| KPRPC / KeePassHttp          | real Kee extension and browser bridge interaction                                                                                                                                                                                   | Kee + browser        |
+| Window/tray/entry            | startup lock, minimize, focus restore, Esc/save/close, tray combinations, hook failure, copy-then-background, export post-actions                                                                                                   | Win desktop          |
+| Native Auto-Type             | ordinary/global/menu/OTP/TCATO input, target change, focus hand-off, delay precision, HKL/IME, character picker, HOTP IPC, reference confirmation focus                                                                             | Win desktop          |
+| Native dialogs/files         | cmd:// and newer-KDBX confirm/cancel/source change, master-key expiry, weak KDF, retry budget, keyfile-only open, pickers, save-as, local backup, encrypted-export symlink/alias/8.3, corrupt dates, close/window/tray save prompts | Win desktop          |
+| System lock and idle         | app/system idle, background threads, renderer failure, minimize/session/RDP/suspend/logoff, busy-vs-save timing                                                                                                                     | Win desktop          |
+| Clipboard lifecycle          | cross-window text/binary order, foreign owner, timed/exit wipe interleaving, OS history/cloud/viewer formats                                                                                                                        | Win desktop          |
+| Other desktop platforms      | file, window and clipboard behaviour                                                                                                                                                                                                | macOS/Linux          |
+| Compact layout               | narrow columns, real column drag, large font, contrast, font/attachment/preview layout                                                                                                                                              | real WebView         |
+| Android                      | onPause/onStop lock, credential/Keystore audit, pickers and providers, NDK four-ABI TLS on device                                                                                                                                   | Android device       |
+| Secret buffers               | renderer/framework/keyfile buffer and process residue                                                                                                                                                                               | live process         |
+| CI and release               | remote CI result, extreme-optimised Windows config, NDK build, signing, four-ABI APK assets                                                                                                                                         | CI + signing         |
+
+## B. Awaiting a product decision (6)
+
+| Item                                                            | Recommendation                                 |
+| --------------------------------------------------------------- | ---------------------------------------------- |
+| favicon download keeps one history version per entry            | keep no history; record the divergence         |
+| reference-confirmation semantics and a "do not ask again" entry | stay with the official once-per-operation rule |
+| official password column in the Auto-Type picker                | do not add                                     |
+| trimmed remote credential recovery                              | needs a threat-model call                      |
+| Secure desktop master-key entry and process DACL                | needs a threat-model call                      |
+| Windows Favorites export value; TPM account binding             | product value call; TPM is deferred            |
+| Policy/UIFlags/KeyCreationFlags/KeyPromptFlags scope            | needs a supported-surface call                 |
+
+## C. Reachable from source and tests (18)
+
+| Item                                                              | Starting point                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------- |
+| Mobile multi-icon-directory export                                | Android SAF multi-document writer                   |
+| EMF/WMF records, picture frames, GDI+ compatibility               | metafile decoder in custom_icons                    |
+| Recursive SprEngine, modifiers, .NET numeric/regex dialects       | autotype expander + official SprEngine              |
+| Text transforms: Raw, dynamic parameters, nesting, recursive TOTP | autotype transforms                                 |
+| WS escaped path and file encoded DOS root                         | needs one new executed System.Uri basis per dialect |
+| Remaining file/mailto, IPv6, IDNA and .NET Uri components         | URL projection table                                |
+| Non-Windows Unicode, window hand-off, keyboard layout             | platform input layer                                |
+| Selected-body editing, recursive fields, apply policy             | character picker                                    |
+| UTF-16 offsets and other-platform focus                           | character picker placement                          |
+| Unknown KDBX XML element retention                                | vendored FromXml/ToXml unknown-node path            |
+| Other-platform keyfile discovery                                  | per-platform mount enumeration                      |
+| Other-platform system-lock events                                 | per-platform session event source                   |
+| AceFont and rich-text editing                                     | editor                                              |
+| 1Password per-URL matching and history representation             | 1PIF/1PUX parsers                                   |
+
+Ordering guidance: item C entries each need a new official or platform basis
+before code, so budget one basis lookup per item; A and B items must not be
+retried without the environment or the decision.
