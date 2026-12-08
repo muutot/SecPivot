@@ -400,7 +400,9 @@ Do not duplicate product builds or test commands on the primary thread.
 
 ## TODO audit rule
 
-A TODO item is checked only when direct implementation evidence and proportionate verification cover its **full wording**. Evidence is code that executes the described behavior plus a passing check that exercises it. A stub, an unintegrated module, a UI shell, a similar symbol, or a compiled-but-unwired platform adapter is not completion.
+A TODO item is complete only when direct implementation evidence and proportionate verification cover its **full wording**. Evidence is code that executes the described behavior plus a passing check that exercises it. A stub, an unintegrated module, a UI shell, a similar symbol, or a compiled-but-unwired platform adapter is not completion.
+
+Keep `TODO.md` as a concise Markdown checklist of remaining work. Remove completed items after the evidence gate, merge duplicate scopes, and split partial features into concrete unchecked child items. Use only `- [ ]`; do not retain `[x]`, `[~]`, `[?]`, completion counts, execution history or decided exclusions. Keep evidence and historical outcomes in focused documents. Remove obsolete verification tasks only for scopes covered by sealed evidence; retain unresolved failures and missing platform evidence.
 
 When a TODO cannot be verified in the current environment, leave it unchecked and record the missing evidence in the commit report.
 
