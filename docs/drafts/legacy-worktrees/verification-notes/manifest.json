@@ -6,7 +6,7 @@
     "bytes": 5861,
     "sha256": "b752b64287b39fc18026bbf97bb62378e556cad0bb5bc7ce447acdd513229f32",
     "currentMainIdentical": false,
-    "archivePath": "verification-notes/ENTRY-HISTORY-OWNER-FIXTURE-REPAIR.md.original",
+    "archivePath": "verification-notes/ENTRY-HISTORY-OWNER-FIXTURE-REPAIR.md.original"
   },
   {
     "sourceWorktree": "C:/Users/admin/.codex/worktrees/entry-257-273-verifier-20261203-v1/SecPivot",
@@ -15,6 +15,6 @@
     "bytes": 8776,
     "sha256": "e052f7bb4fc8e3ff4527cf323d184d44c75c66879d5bbbcadf83a1eb52dd57e7",
     "currentMainIdentical": true,
-    "archivePath": "verification-notes/ENTRY-SERVICES-HELD-ACK-FIXTURE-REPAIR.md.original",
-  },
+    "archivePath": "verification-notes/ENTRY-SERVICES-HELD-ACK-FIXTURE-REPAIR.md.original"
+  }
 ]

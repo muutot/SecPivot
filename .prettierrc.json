@@ -24,7 +24,8 @@
         "src-tauri/*.json",
         "src-tauri/**/*.json",
         ".claude/audits/*.json",
-        "tests/fixtures/*.json"
+        "tests/fixtures/*.json",
+        "docs/drafts/**/manifest.json"
       ],
       "options": {
         "trailingComma": "none"
