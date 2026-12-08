@@ -975,7 +975,32 @@ impl VaultSession {
         uuid: &str,
         field: &str,
     ) -> Result<(String, bool), String> {
-        let db = self.require_db()?;
+        Self::resolve_field_reference(self.require_db()?, uuid, field)
+    }
+
+    /// Browser-extension and bridge answers compile `{REF:U@I:…}` / `{REF:P@I:…}`
+    /// references the way KeePassRPC does before returning a login; a broken
+    /// reference keeps the stored text so the extension sees what the entry holds.
+    pub(super) fn compiled_login_field(db: &keepass::Database, uuid: &str, field: &str) -> String {
+        Self::resolve_field_reference(db, uuid, field)
+            .map(|(value, _)| value)
+            .unwrap_or_else(|_| {
+                uuid::Uuid::parse_str(uuid)
+                    .ok()
+                    .and_then(|id| db.entry(EntryId::from_uuid(id)))
+                    .map_or_else(String::new, |entry| {
+                        entry.get(field).unwrap_or_default().to_owned()
+                    })
+            })
+    }
+
+    /// Follow complete U/P UUID references created by duplication, retaining
+    /// literal terminal text. Rejects cycles, bins and missing targets.
+    fn resolve_field_reference(
+        db: &keepass::Database,
+        uuid: &str,
+        field: &str,
+    ) -> Result<(String, bool), String> {
         let mut id = parse_entry_id(uuid)?;
         let mut field = field;
         let mut visited = std::collections::HashSet::new();

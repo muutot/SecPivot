@@ -592,8 +592,17 @@ fn collect_rpc_logins(
             out.push(RpcLogin {
                 uuid: entry.id().uuid().to_string(),
                 title: title.to_owned(),
-                username: entry_username.to_owned(),
-                password: entry.get(FIELD_PASSWORD).unwrap_or_default().to_owned(),
+                // KeePassRPC compiles U/P references before answering a login.
+                username: VaultSession::compiled_login_field(
+                    group.database(),
+                    &entry.id().uuid().to_string(),
+                    FIELD_USERNAME,
+                ),
+                password: VaultSession::compiled_login_field(
+                    group.database(),
+                    &entry.id().uuid().to_string(),
+                    FIELD_PASSWORD,
+                ),
                 urls: entry_urls,
                 http_realm: String::new(),
                 icon_image_data: String::new(),
@@ -744,8 +753,16 @@ fn collect_bridge_logins(
             out.push(BridgeLogin {
                 uuid: entry.id().uuid().to_string(),
                 name: entry.get_title().unwrap_or_default().to_owned(),
-                login: entry.get(FIELD_USERNAME).unwrap_or_default().to_owned(),
-                password: entry.get(FIELD_PASSWORD).unwrap_or_default().to_owned(),
+                login: VaultSession::compiled_login_field(
+                    group.database(),
+                    &entry.id().uuid().to_string(),
+                    FIELD_USERNAME,
+                ),
+                password: VaultSession::compiled_login_field(
+                    group.database(),
+                    &entry.id().uuid().to_string(),
+                    FIELD_PASSWORD,
+                ),
             });
         }
     }

@@ -999,3 +999,64 @@ fn history_versions_report_whether_a_snapshot_had_a_password_without_its_value()
     assert!(!wire.contains("historical-secret"));
     assert!(!wire.contains("synthetic-secret"));
 }
+
+#[test]
+fn rpc_and_bridge_logins_compile_up_references_like_keeppassrpc() {
+    use crate::rpc::RpcHost;
+    use crate::vault::{FIELD_PASSWORD, FIELD_TITLE, FIELD_URL, FIELD_USERNAME};
+    let (_dir, mut session, id) = crate::vault::autotype_matching_tests::fixture();
+    let target = {
+        let db = session.require_db_mut().unwrap();
+        let target = db.root_mut().add_entry().id();
+        db.entry_mut(target)
+            .unwrap()
+            .set_unprotected(FIELD_TITLE, "Referenced");
+        db.entry_mut(target)
+            .unwrap()
+            .set_unprotected(FIELD_USERNAME, "referenced-user");
+        db.entry_mut(target)
+            .unwrap()
+            .set_protected(FIELD_PASSWORD, "referenced-secret");
+        target.uuid().to_string()
+    };
+    let mut dangling = {
+        let db = session.require_db_mut().unwrap();
+        let dangling = db.root_mut().add_entry().id();
+        db.entry_mut(dangling)
+            .unwrap()
+            .set_unprotected(FIELD_URL, "https://dangling.example");
+        db.entry_mut(dangling).unwrap().set_protected(
+            FIELD_PASSWORD,
+            "{REF:P@I:00000000-0000-4000-8000-000000000000}",
+        );
+        dangling.uuid().to_string()
+    };
+    let _ = &mut dangling;
+    {
+        let db = session.require_db_mut().unwrap();
+        let mut entry = db.entry_mut(id).unwrap();
+        entry.set_unprotected(FIELD_USERNAME, format!("{{REF:U@I:{target}}}"));
+        entry.set_protected(FIELD_PASSWORD, format!("{{REF:P@I:{target}}}"));
+    }
+    session.mark_dirty();
+    let logins = session.find_logins(&["https://www.login.example".to_owned()], None, None, None);
+    let login = logins
+        .iter()
+        .find(|login| login.uuid == id.uuid().to_string())
+        .unwrap();
+    assert_eq!(login.username, "referenced-user");
+    assert_eq!(login.password, "referenced-secret");
+    let bridge = session.logins_for("https://www.login.example", None);
+    let bridge = bridge
+        .iter()
+        .find(|login| login.uuid == id.uuid().to_string())
+        .unwrap();
+    assert_eq!(bridge.login, "referenced-user");
+    assert_eq!(bridge.password, "referenced-secret");
+    // A reference to a missing entry keeps the stored text instead of failing.
+    let dangling = session.find_logins(&["https://dangling.example".to_owned()], None, None, None);
+    assert_eq!(
+        dangling[0].password,
+        "{REF:P@I:00000000-0000-4000-8000-000000000000}"
+    );
+}
