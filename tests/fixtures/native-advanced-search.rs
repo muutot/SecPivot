@@ -45,6 +45,13 @@ mod vault {
         // PRODUCTION_EXPIRY_WINDOW_MODULE
     }
     pub(crate) use expiry_window::{ExpiryFindRange, ExpiryFindWindow};
+    /// Synthetic seam: the change journal is not exercised by this fixture.
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub(crate) struct DatabaseChangeLog {
+        pub revision: u64,
+        pub records: Vec<serde_json::Value>,
+    }
     static VALIDATION: Mutex<Option<Arc<Observation>>> = Mutex::new(None);
     pub(crate) fn observe_validation(observation: Arc<Observation>) {
         *VALIDATION.lock().unwrap() = Some(observation);
@@ -120,6 +127,19 @@ mod vault {
         observation: Arc<Observation>,
     }
     impl VaultSession {
+        /// Synthetic seam: the change journal is not exercised by this fixture.
+        pub(crate) fn database_change_log(
+            &self,
+            revision: u64,
+        ) -> Result<crate::vault::DatabaseChangeLog, String> {
+            if revision != self.revision {
+                return Err("DATABASE_CHANGE_LOG_STALE".into());
+            }
+            Ok(crate::vault::DatabaseChangeLog {
+                revision,
+                records: Vec::new(),
+            })
+        }
         pub(crate) fn advanced_search_origin(&self, revision: u64) -> Result<Origin, String> {
             if revision != self.revision {
                 return Err("ADVANCED_SEARCH_STALE".into());

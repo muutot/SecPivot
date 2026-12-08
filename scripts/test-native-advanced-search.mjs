@@ -27,6 +27,7 @@ assert.deepEqual(commands, [
   "find_duplicate_passwords",
   "find_password_quality",
   "find_similar_passwords",
+  "find_database_changes",
   "find_history_events",
   "cancel_advanced_search",
 ]);
