@@ -5,6 +5,16 @@ crate, inject synthetic Win32 or Tauri seams and then compile and run real
 assertions. `npm run test:rust` and `npm run test:frontend` do **not** cover
 them, so a change can break a fixture while both primary gates stay green.
 
+## Coverage is complete
+
+There are 18 `scripts/test-*.mjs` files exposed as 19 npm targets (the
+dependency-patch script backs both `test:keepass-patch` and
+`test:quickxml-patch`); every one of them was executed on 2026-12-13 and none
+remains unexposed. Two of them (`test:native-advanced-search`,
+`test:custom-icons-command`, `test:vault-credentials`) had broken because a
+change touched a source file they extract from — that class of breakage is
+invisible to `test:rust` and `test:frontend`.
+
 ## Verified on 2026-12-13
 
 | Target                       | Result                             |
