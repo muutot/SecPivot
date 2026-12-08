@@ -21,7 +21,7 @@
 
 - [ ] 占位符与匹配兼容
   - [ ] 补齐递归 SprEngine、modifier 和 .NET 数值/正则方言。
-  - [ ] 补齐文本转换的 Raw、动态参数、嵌套转换和递归 TOTP。
+  - [ ] 决定是否为 T-CONV 增加 Raw 模式与可被字段值改写的动态参数（现有 8 种模式与「两参数先完整解析、字段值不能改写分隔符/模式」均为有意设计）；嵌套转换与递归 TOTP 属递归 SprEngine 范畴。
   - [ ] 完成 WS 转义路径与 file 编码 DOS 根路径的逐字对齐（已完整对照 System.Uri：399 次比对，见 docs/AUTOTYPE-URL-VERIFICATION-20261207.md）。
   - [ ] 决定 IPv6 与 IDNA 的 HOST 形态是否逐字对齐 System.Uri（当前 `[::1]` 对展开形、punycode 对原样，两处均已被测试显式固定）。
   - [ ] 补齐非 Windows Unicode、窗口交接和键盘布局适配。
