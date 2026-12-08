@@ -23,7 +23,6 @@
   - [ ] 完成 WS 转义路径与 file 编码 DOS 根路径的逐字对齐（已完整对照 System.Uri：399 次比对，见 docs/AUTOTYPE-URL-VERIFICATION-20261207.md）。
   - [ ] 核对其余 file/mailto、IPv6、IDNA 和 .NET Uri 分量。
   - [ ] 补齐非 Windows Unicode、窗口交接和键盘布局适配。
-  - [ ] 核对 OTP 编码、参数拒绝策略与官方客户端差异。
 - [ ] 字符选择器与密码引用确认
   - [ ] 补齐所选正文编辑、递归字段和应用策略。
   - [ ] 核对 UTF-16 位置及其他平台焦点适配。
