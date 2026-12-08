@@ -46,7 +46,7 @@ fn tag_repair_changes_only_refused_lists_preserves_nontag_history_and_actual_sav
     assert_eq!((result.deleted, result.changed), (0, 5));
     assert_eq!(session.revision, revision + 1);
     assert!(
-        session.require_db().unwrap() == &expected,
+        crate::vault::equal_without_journal(session.require_db().unwrap(), &expected),
         "all nontag database state and existing history remain exact"
     );
     assert!(session.dirty);

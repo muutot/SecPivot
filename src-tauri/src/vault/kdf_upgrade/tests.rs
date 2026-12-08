@@ -87,7 +87,10 @@ fn upgrades_preserve_algorithm_and_contents_and_only_save_changes_the_file() {
         assert_eq!(std::fs::read(&path).unwrap(), original_bytes);
         let mut expected = original;
         expected.config.kdf_config = recommended.to_config().unwrap();
-        assert_eq!(session.require_db().unwrap(), &expected);
+        assert!(crate::vault::equal_without_journal(
+            session.require_db().unwrap(),
+            &expected
+        ));
         session.save().unwrap();
         session.close();
         session.open(&path, "synthetic-master-only", None).unwrap();

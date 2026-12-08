@@ -108,6 +108,8 @@
     type HistoryEventFindContext,
     type HistoryEventDisplayRow,
   } from "$lib/utils/history-event-find";
+  import { databaseChangeDisplayRows } from "$lib/utils/database-change-log";
+  import type { DatabaseChangeDisplayRow } from "$lib/types/vault";
   import { formatLocalDateTime } from "$lib/utils/date";
   import {
     EXPIRY_FIND_ACTIONS,
@@ -261,6 +263,7 @@
   import SecurityReportDialog from "$lib/components/SecurityReportDialog.svelte";
   import SimilarPasswordsDialog from "$lib/components/SimilarPasswordsDialog.svelte";
   import ExpiredEntriesDialog from "$lib/components/ExpiredEntriesDialog.svelte";
+  import DatabaseChangesDialog from "$lib/components/DatabaseChangesDialog.svelte";
   import LargeEntriesDialog from "$lib/components/LargeEntriesDialog.svelte";
   import ChangeTimelineDialog from "$lib/components/ChangeTimelineDialog.svelte";
   import HibpCheckDialog from "$lib/components/HibpCheckDialog.svelte";
@@ -371,6 +374,11 @@
     status: { rows: HistoryEventDisplayRow[]; pending: boolean; error: boolean };
   };
   let historyEventsDraft = $state.raw<HistoryEventsDraft | null>(null);
+  type DatabaseChangesDraft = ExpiryFindTarget & {
+    requestId: string;
+    status: { rows: DatabaseChangeDisplayRow[]; pending: boolean; error: boolean };
+  };
+  let databaseChangesDraft = $state.raw<DatabaseChangesDraft | null>(null);
   let expiryFindDisposed = false;
   onDestroy(() => {
     expiryFindDisposed = true;
@@ -1030,6 +1038,7 @@
       similarOpen = false;
       expiredOpen = false;
       largeOpen = false;
+      databaseChangesDraft = null;
       timelineOpen = false;
       hibpOpen = false;
       emergencyExportOpen = false;
@@ -3447,6 +3456,7 @@
       largeOpen ||
       timelineOpen ||
       historyEventsDraft !== null ||
+      databaseChangesDraft !== null ||
       hibpOpen ||
       faviconDialog !== null ||
       maintenancePrompt !== null ||
@@ -5767,6 +5777,8 @@
         !!entryMetadataFindContext?.lastModified,
       canFindHistoryEvents:
         expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) && !!historyEventFindContext,
+      canFindDatabaseChanges:
+        isTauriRuntime() && expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null),
       canFindEntriesWithHistory:
         expiryFindTargetCurrent(toolbarMenu?.expiryTarget ?? null) &&
         !!entryMetadataFindContext?.historyCount,
@@ -6127,6 +6139,7 @@
     else if (id === "similar-passwords") similarOpen = true;
     else if (id === "expired-entries") expiredOpen = true;
     else if (id === "large-entries") largeOpen = true;
+    else if (id === "database-changes") void openDatabaseChanges(captureExpiryFindTarget());
     else if (id === "change-timeline") timelineOpen = true;
     else if (id === "hibp-check") hibpOpen = true;
     else if (id === "clear-history") void handleClearHistory();
@@ -6430,6 +6443,91 @@
 
   function expiryFindTargetCurrent(target: ExpiryFindTarget | null): boolean {
     return !!target && expirySourceCurrent(target) && target.filterCurrent();
+  }
+
+  function databaseChangesDraftCurrent(draft: DatabaseChangesDraft): boolean {
+    return databaseChangesDraft === draft && expiryFindTargetCurrent(draft);
+  }
+
+  function closeDatabaseChanges(draft: DatabaseChangesDraft): void {
+    if (databaseChangesDraft === draft) databaseChangesDraft = null;
+    void vault.cancelAdvancedSearch(draft.requestId).catch(() => undefined);
+  }
+
+  $effect(() => {
+    const draft = databaseChangesDraft;
+    if (draft && !databaseChangesDraftCurrent(draft)) databaseChangesDraft = null;
+    return () => {
+      if (draft) void vault.cancelAdvancedSearch(draft.requestId).catch(() => undefined);
+    };
+  });
+
+  async function openDatabaseChanges(target: ExpiryFindTarget | null): Promise<void> {
+    if (!target || !expiryFindTargetCurrent(target) || isCommandSurfaceOpen() || !isTauriRuntime())
+      return;
+    const status = $state({
+      rows: [] as DatabaseChangeDisplayRow[],
+      pending: true,
+      error: false,
+    });
+    const draft: DatabaseChangesDraft = { ...target, requestId: crypto.randomUUID(), status };
+    databaseChangesDraft = draft;
+    const current = (): boolean => databaseChangesDraftCurrent(draft);
+    try {
+      const result = await vault.callInSession(draft.view.sessionId, () =>
+        vault.findDatabaseChanges(draft.revision, draft.requestId, current),
+      );
+      if (!current()) return;
+      const rows = databaseChangeDisplayRows(currentVault!.root, result, draft.revision);
+      if (!rows) throw new Error("DATABASE_CHANGE_LOG_UNAVAILABLE");
+      status.rows = rows;
+      status.pending = false;
+    } catch {
+      if (!current()) return;
+      status.rows = [];
+      status.pending = false;
+      status.error = true;
+    }
+  }
+
+  function locateDatabaseChange(draft: DatabaseChangesDraft, row: DatabaseChangeDisplayRow): void {
+    if (
+      !databaseChangesDraftCurrent(draft) ||
+      draft.status.pending ||
+      draft.status.error ||
+      !row.locatable ||
+      !draft.status.rows.includes(row)
+    )
+      return;
+    closeDatabaseChanges(draft);
+    entryFilterOwner = {};
+    search = "";
+    advancedQuery = null;
+    tagView = null;
+    expiryView = null;
+    entryReportView = null;
+    revealGroupUuid = null;
+    if (row.objectType === "entry") {
+      const entry = treeIndex?.entryByUuid.get(row.objectId as string);
+      if (!entry) return;
+      browseGroup = entry.groupUuid;
+      selectedGroup = entry.groupUuid === draft.root.uuid ? null : entry.groupUuid;
+      setSingleSelection(entry);
+      void tick().then(() => {
+        if (
+          expirySourceCurrent(draft) &&
+          databaseChangesDraft === null &&
+          selection.selectedEntry === entry
+        )
+          revealGroupUuid = entry.groupUuid;
+      });
+    } else if (row.objectType === "group") {
+      const group = treeIndex?.groupByUuid.get(row.objectId as string);
+      if (!group) return;
+      browseGroup = group.uuid;
+      selectedGroup = group.uuid === draft.root.uuid ? null : group.uuid;
+      setSingleSelection(null);
+    }
   }
 
   function historyEventsDraftCurrent(draft: HistoryEventsDraft): boolean {
@@ -7280,6 +7378,7 @@
     else if (id === "export-emergency") emergencyExportOpen = true;
     else if (id === "expired-entries") expiredOpen = true;
     else if (id === "large-entries") largeOpen = true;
+    else if (id === "database-changes") void openDatabaseChanges(captureExpiryFindTarget());
     else if (id === "clear-history") void handleClearHistory();
     else if (id === "lock") void handleLock();
     else if (id === "db-settings") dbSettingsOpen = true;
@@ -7794,6 +7893,17 @@
   />
 {/if}
 
+{#if databaseChangesDraft}
+  {@const draft = databaseChangesDraft}
+  <DatabaseChangesDialog
+    rows={draft.status.rows}
+    pending={draft.status.pending}
+    error={draft.status.error ? "DATABASE_CHANGE_LOG" : null}
+    onclose={() => closeDatabaseChanges(draft)}
+    onlocate={(row) => locateDatabaseChange(draft, row)}
+  />
+{/if}
+
 {#if historyEventsDraft}
   {@const draft = historyEventsDraft}
   <HistoryEventsDialog
@@ -8004,12 +8114,9 @@
         {/if}
         {#if draft.error}<p class="settings-note warn" role="alert">{draft.error}</p>{/if}
         {#snippet actions()}
-          <Button onclick={() => closeGroupProperties(draft)}
-            >{t(
-              settings.general.language,
-              draft.readOnly ? "common.close" : "common.cancel",
-            )}</Button
-          >
+          <Button onclick={() => closeGroupProperties(draft)}>
+            {t(settings.general.language, draft.readOnly ? "common.close" : "common.cancel")}
+          </Button>
           {#if draft.error}
             <Button
               variant="primary"

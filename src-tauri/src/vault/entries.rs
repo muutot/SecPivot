@@ -702,6 +702,7 @@ impl VaultSession {
         include_icons: bool,
     ) -> Result<VaultState, String> {
         let original = self.db.replace(candidate);
+        self.journal_before = original.as_ref().map(|db| std::sync::Arc::new(db.clone()));
         let dirty = self.dirty;
         let revision = self.revision;
         let modified = self.modified_at.clone();

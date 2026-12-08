@@ -1055,3 +1055,20 @@ export const ROOT_GROUP_NAME = "Root";
 /** Explicit native XML scope; IDs are captured when the export dialog opens. */
 export type XmlExportScope =
   { kind: "all" } | { kind: "group"; uuid: string } | { kind: "entries"; uuids: string[] };
+
+/** Metadata-only transaction journal stored inside the encrypted database. */
+export interface DatabaseChangeRecord {
+  id: string;
+  batchId: string;
+  time: string;
+  objectType: "entry" | "group" | "database" | "icon";
+  objectId: string | null;
+  name: string;
+  action: "created" | "modified" | "moved" | "deleted" | "restored";
+  changes: string[];
+}
+export interface DatabaseChangeLog {
+  revision: number;
+  records: DatabaseChangeRecord[];
+}
+export type DatabaseChangeDisplayRow = DatabaseChangeRecord & { locatable: boolean };

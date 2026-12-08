@@ -48,6 +48,7 @@ import type {
   SimilarPasswordFindMode,
   SimilarPasswordFindResult,
   HistoryEventFindResult,
+  DatabaseChangeLog,
   AutoTypeOtpKind,
   AutoTypeOtpResult,
   EntryListValuesResult,
@@ -244,6 +245,11 @@ interface VaultStore {
     requestId: string,
     whenCurrent?: () => boolean,
   ) => Promise<HistoryEventFindResult>;
+  findDatabaseChanges: (
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ) => Promise<DatabaseChangeLog>;
   findSimilarPasswords: (
     mode: SimilarPasswordFindMode,
     revision: number,
@@ -1509,6 +1515,43 @@ export const vault: VaultStore = {
     const resultCopy = copyHistoryEventFindResult(root, result, revision, context);
     if (!resultCopy) throw new Error("HISTORY_EVENT_FIND_UNAVAILABLE");
     return resultCopy;
+  },
+  async findDatabaseChanges(
+    revision: number,
+    requestId: string,
+    whenCurrent?: () => boolean,
+  ): Promise<DatabaseChangeLog> {
+    if (
+      !isTauriRuntime() ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      typeof requestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)
+    )
+      throw new Error("DATABASE_CHANGE_LOG_UNAVAILABLE");
+    const sessionId = captureSessionId();
+    const epoch = captureSessionEpoch(sessionId);
+    const topology = topologyRevision;
+    const original = get(state);
+    const root = original?.root;
+    const admitted = (): boolean =>
+      currentSessionEpoch(sessionId) === epoch &&
+      topologyRevision === topology &&
+      activeSessionId === sessionId &&
+      get(state) === original &&
+      original?.root === root &&
+      original?.revision === revision &&
+      (!whenCurrent || whenCurrent());
+    if (!original || !root || !admitted()) throw new Error("DATABASE_CHANGE_LOG_STALE");
+    const result = await backendInvoke<DatabaseChangeLog>("find_database_changes", {
+      sessionId,
+      revision,
+      requestId,
+    });
+    if (!admitted()) throw new Error("DATABASE_CHANGE_LOG_STALE");
+    if (!result || result.revision !== revision || !Array.isArray(result.records))
+      throw new Error("DATABASE_CHANGE_LOG_UNAVAILABLE");
+    return result;
   },
   async findSimilarPasswords(
     mode,

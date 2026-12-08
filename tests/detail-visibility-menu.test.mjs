@@ -35,6 +35,7 @@ const topIds = [
   "export",
   "expired-entries",
   "large-entries",
+  "database-changes",
   "clear-history",
   "custom-icons",
   "database-maintenance",
@@ -156,7 +157,14 @@ test("legacy toolbar ordering retains pinned filtering, anchors and View ancestr
     "clearHistory",
     "dbSettings",
   ];
-  const unranked = ["search", "view", "large-entries", "custom-icons", "database-maintenance"];
+  const unranked = [
+    "search",
+    "view",
+    "large-entries",
+    "database-changes",
+    "custom-icons",
+    "database-maintenance",
+  ];
   const cases = [
     { order: undefined, expected: topIds },
     { order: [], expected: topIds },

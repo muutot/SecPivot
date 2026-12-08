@@ -302,6 +302,8 @@ impl VaultSession {
     ) -> Result<FileReloadResult, String> {
         self.validate_file_check(ticket)?;
         // Snapshot refusal must restore the exact previous database/publication state.
+        let previous_journal = (self.journal_before.take(), self.journal_failed);
+        self.journal_failed = false;
         let previous_db = self.db.replace(result.db);
         let previous = (
             self.dirty,
@@ -318,6 +320,7 @@ impl VaultSession {
             Ok(state) => state,
             Err(error) => {
                 self.db = previous_db;
+                (self.journal_before, self.journal_failed) = previous_journal;
                 (
                     self.dirty,
                     self.revision,

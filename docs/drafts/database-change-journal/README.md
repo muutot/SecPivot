@@ -1,6 +1,11 @@
 # Database change journal draft
 
-The current-database journal is unfinished: entry, group and database-setting
+> Superseded: the journal is implemented (see docs/DATABASE-CHANGE-JOURNAL.md).
+> The patches below stay as the historical recovery record for baseline
+> 03ca6e13; production sources now live in src-tauri/src/vault/database_journal.rs
+> and src/lib/components/DatabaseChangesDialog.svelte.
+
+The current-database journal was unfinished: entry, group and database-setting
 changes still need mutation wiring, persistence decisions and acceptance. The
 backend and dialog snapshots below are recovery material; they are not enabled
 in the application. TODO.md retains the feature.

@@ -82,6 +82,9 @@ pub struct GroupDuplicationResult {
     pub entry_count: usize,
     pub state: VaultState,
 }
+mod database_journal;
+#[cfg(test)]
+mod database_journal_tests;
 #[cfg(test)]
 mod entry_autotype_retention_tests;
 #[cfg(test)]
@@ -103,6 +106,9 @@ mod group_search_tests;
 pub(crate) mod helpers;
 mod history_event_find;
 mod history_properties;
+pub(crate) use database_journal::DatabaseChangeLog;
+#[cfg(test)]
+pub(crate) use database_journal::{equal_without_journal, meta_equal_without_journal};
 pub(crate) use history_event_find::HistoryEventFindResult;
 #[cfg(test)]
 mod history_event_find_tests;
@@ -440,6 +446,13 @@ pub struct VaultSession {
     /// Random identity for history selections in this database lifetime.
     /// Independent of decrypted contents; renewed even on same-path reopen.
     history_lifetime: uuid::Uuid,
+    /// Pre-publication database for the next `mark_dirty`: set by candidate
+    /// publishers (the live database they replace) and consumed there, so the
+    /// journal records one batch per mutation instead of per dirty span.
+    journal_before: Option<std::sync::Arc<Database>>,
+    /// Set when a journal append was refused (limit or invalid stored batch).
+    /// Saving stays possible; the dialog reports the incomplete journal.
+    journal_failed: bool,
     cached_snapshot: Option<(u64, VaultState)>,
     /// Browser-bridge client keys (KeePassHttp `Id` → AES key). Session-held
     /// only, never persisted: `close()` wipes them so the loopback server

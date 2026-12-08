@@ -457,6 +457,8 @@ export type ToolbarMenuInput = {
   canFindLastModified?: boolean;
   canFindEntriesWithHistory?: boolean;
   canFindHistoryEvents?: boolean;
+  /** A database change journal needs a native session (encrypted in-database log). */
+  canFindDatabaseChanges?: boolean;
   canFindLargeEntries?: boolean;
   canFindDuplicatePasswords?: boolean;
   canFindPasswordQuality?: boolean;
@@ -567,6 +569,7 @@ export function buildToolbarMenuItems({
   canFindLastModified = false,
   canFindEntriesWithHistory = false,
   canFindHistoryEvents = false,
+  canFindDatabaseChanges = false,
   canFindLargeEntries = false,
   canFindDuplicatePasswords = false,
   canFindPasswordQuality = false,
@@ -930,6 +933,12 @@ export function buildToolbarMenuItems({
     },
     { id: "expired-entries", label: t(locale, "menu.expired"), icon: "clock" },
     { id: "large-entries", label: t(locale, "menu.largeEntries"), icon: "database" },
+    {
+      id: "database-changes",
+      label: t(locale, "databaseChanges.title"),
+      icon: "clock",
+      disabled: busy || !canFindDatabaseChanges,
+    },
     { id: "clear-history", label: t(locale, "menu.clearHistory"), icon: "trash" },
     {
       id: "custom-icons",

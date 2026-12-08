@@ -270,6 +270,7 @@ impl VaultSession {
 
     fn close_impl(&mut self, wipe_rpc_keys: bool) {
         self.pending_file_reload = None;
+        self.reset_journal_state();
         self.path = None;
         self.local_base_hash = None;
         // Wipe secret material before dropping the buffers: setting `None`
@@ -486,6 +487,7 @@ impl VaultSession {
         self.path = Some(format!("{REMOTE_URI_PREFIX}{key}"));
         wipe_replaced_password(&mut self.password, password);
         wipe_replaced_keyfile(&mut self.keyfile, keyfile);
+        self.reset_journal_state();
         self.db = Some(db);
         self.history_lifetime = uuid::Uuid::new_v4();
         self.dirty = false;
@@ -500,8 +502,16 @@ impl VaultSession {
     /// Replace the session with a freshly opened/created local database. Any
     /// remote target from a previous session is dropped: saving a local vault
     /// must never upload to a stale S3 target.
+    /// Drop any pending journal baseline/failure across a database adoption
+    /// or close: the next mutation starts from the adopted database.
+    fn reset_journal_state(&mut self) {
+        self.journal_before = None;
+        self.journal_failed = false;
+    }
+
     fn replace(&mut self, db: Database, path: &Path, password: &str, keyfile: Option<Vec<u8>>) {
         self.pending_file_reload = None;
+        self.reset_journal_state();
         self.local_base_hash = None;
         self.path = Some(path.to_string_lossy().into_owned());
         wipe_replaced_password(&mut self.password, password);
@@ -520,9 +530,38 @@ impl VaultSession {
 
     pub(crate) fn mark_dirty(&mut self) {
         self.pending_file_reload = None;
+        self.journal_mutation();
         self.dirty = true;
         self.revision += 1;
         self.modified_at = now_iso();
+    }
+
+    /// Append one journal batch for the mutation that is about to be marked
+    /// dirty: `before` is the pre-mutation database (the publisher's replaced
+    /// database, or the live database for in-place edits, which requires one
+    /// clone). An over-limit or invalid journal refuses the mutation before any
+    /// session state changes; an empty difference writes nothing.
+    pub(crate) fn journal_changes(&mut self, before: &Database) -> Result<(), String> {
+        let mut candidate = self.require_db()?.clone();
+        super::database_journal::append_changes(before, &mut candidate)?;
+        self.db = Some(candidate);
+        self.cached_snapshot = None;
+        Ok(())
+    }
+
+    /// Best-effort journal append for the mutation being marked dirty. The
+    /// publisher's replaced database is the "before" state; in-place edits
+    /// clone the live database first, because they mutated it in place. An
+    /// over-limit or corrupt journal never blocks the edit: journaling pauses
+    /// and the next save refuses until the journal is valid again.
+    fn journal_mutation(&mut self) {
+        let Some(before) = self.journal_before.take() else {
+            return;
+        };
+        match self.journal_changes(&before) {
+            Ok(()) => {}
+            Err(_) => self.journal_failed = true,
+        }
     }
 
     /// Advance the revision for a session-visible change (group expansion or
@@ -587,6 +626,15 @@ impl VaultSession {
     }
 
     pub(crate) fn require_db_mut(&mut self) -> Result<&mut Database, String> {
+        if self.journal_before.is_none() {
+            self.journal_before = self.db.as_ref().map(|db| std::sync::Arc::new(db.clone()));
+        }
+        self.db.as_mut().ok_or_else(|| "数据库未打开".to_owned())
+    }
+
+    /// Database access for session bookkeeping that must not reach the change
+    /// journal (lock-free completions re-applying already-persisted state).
+    fn db_mut_unjournaled(&mut self) -> Result<&mut Database, String> {
         self.db.as_mut().ok_or_else(|| "数据库未打开".to_owned())
     }
 
@@ -647,7 +695,10 @@ impl VaultSession {
                     .map(|icon| (icon.id().uuid().to_string(), icon_to_data_url(&icon.data)))
                     .collect()
             }),
-            meta_custom_data: custom_data_entries(&db.meta.custom_data),
+            meta_custom_data: custom_data_entries(&db.meta.custom_data)
+                .into_iter()
+                .filter(|entry| !entry.key.starts_with(super::database_journal::PREFIX))
+                .collect(),
             database_name: db.meta.database_name.clone(),
             database_description: db.meta.database_description.clone(),
             entry_templates_group: db.meta.entry_templates_group.map(|uuid| uuid.to_string()),
@@ -678,6 +729,7 @@ impl VaultSession {
     /// explicit new local path. Cheap — no KDF, no disk I/O, so the heavy
     /// re-encrypt + write can run outside the lock.
     pub(crate) fn prepare_save_as(&self, path: &Path) -> Result<SaveJob, String> {
+        self.ensure_journal_intact()?;
         let db = self.require_db()?.clone();
         Ok(SaveJob {
             db,
@@ -788,7 +840,7 @@ impl VaultSession {
             self.mark_dirty();
             self.dirty = false;
         } else {
-            let current = self.require_db_mut()?;
+            let current = self.db_mut_unjournaled()?;
             apply_persisted_database_settings(current, &persisted_db, patch);
             self.mark_dirty();
         }
@@ -812,6 +864,7 @@ impl VaultSession {
         // consecutive-save-failure counter like the other success paths.
         self.note_save_success();
         self.mirror_warning = None;
+        self.reset_journal_state();
         self.db = Some(result.db);
         self.dirty = false;
         self.revision += 1;
@@ -862,6 +915,7 @@ impl VaultSession {
                 "远程合并期间数据库已发生修改；远程已保存合并结果，请重新同步本地更改".to_owned(),
             );
         }
+        self.reset_journal_state();
         self.db = Some(result.db);
         self.dirty = false;
         self.revision += 1;
@@ -900,6 +954,7 @@ impl VaultSession {
     /// edit revision so the completion step can detect concurrent edits.
     pub(crate) fn prepare_change(&self) -> Result<(Database, SaveTarget, u64), String> {
         self.ensure_writable()?;
+        self.ensure_journal_intact()?;
         let db = self.require_db()?.clone();
         let target = match &self.remote {
             Some(remote) => SaveTarget::Remote {
@@ -948,7 +1003,7 @@ impl VaultSession {
     ) -> Result<VaultState, String> {
         // Update only the committed master-key metadata; edits made while the
         // worker saved must remain in the current database and stay dirty.
-        let meta = &mut self.require_db_mut()?.meta;
+        let meta = &mut self.db_mut_unjournaled()?.meta;
         meta.master_key_changed = Some(changed_at);
         if meta.master_key_change_force_once == Some(true) {
             meta.master_key_change_force_once = Some(false);

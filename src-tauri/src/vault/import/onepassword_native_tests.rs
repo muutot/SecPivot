@@ -96,7 +96,10 @@ fn native_import_is_one_flat_destination_publication_with_protected_kdbx_reopen(
     ] {
         assert!(!masked.contains(marker));
     }
-    assert_eq!(session.require_db().unwrap().meta, metadata);
+    assert!(crate::vault::meta_equal_without_journal(
+        &session.require_db().unwrap().meta,
+        &metadata
+    ));
     assert_eq!(std::fs::read(&path).unwrap(), encrypted_before);
     session.save().unwrap();
     session.close();

@@ -55,7 +55,10 @@ fn official_exchange_paste_retains_complete_entry_history_and_shared_resources()
     assert_eq!(state.revision, before_revision + 1);
     let db = session.require_db().unwrap();
     assert_eq!(db.config, original.config);
-    assert_eq!(db.meta, original.meta);
+    assert!(crate::vault::meta_equal_without_journal(
+        &db.meta,
+        &original.meta
+    ));
     assert_eq!(db.deleted_objects, original.deleted_objects);
     assert_eq!(db.num_groups(), original.num_groups());
     assert_eq!(std::fs::read(&path).unwrap(), disk);

@@ -374,7 +374,10 @@ fn vector_batch_import_preserves_existing_content_settings_and_encrypted_reopen(
     assert_ne!(result.uuids[0], result.uuids[1]);
     let db = session.require_db().unwrap();
     assert_eq!(db.config, before.config);
-    assert_eq!(db.meta, before.meta);
+    assert!(crate::vault::meta_equal_without_journal(
+        &db.meta,
+        &before.meta
+    ));
     assert_eq!(db.num_entries(), before.num_entries());
     assert_eq!(db.num_groups(), before.num_groups());
     for icon in db.iter_all_custom_icons() {
@@ -920,7 +923,10 @@ fn ordinary_wmf_icon_candidate_publication_and_encrypted_reopen_preserve_complet
     );
     let db = session.require_db().unwrap();
     assert_eq!(db.config, before.config);
-    assert_eq!(db.meta, before.meta);
+    assert!(crate::vault::meta_equal_without_journal(
+        &db.meta,
+        &before.meta
+    ));
     assert_eq!(db.num_entries(), before.num_entries());
     assert_eq!(db.num_groups(), before.num_groups());
     let expected: std::collections::HashMap<_, _> = db
@@ -1184,7 +1190,10 @@ fn wmf_round_rect_icons_publish_once_with_complete_png_values_after_kdbx_reopen(
     );
     let db = session.require_db().unwrap();
     assert_eq!(db.config, before.config);
-    assert_eq!(db.meta, before.meta);
+    assert!(crate::vault::meta_equal_without_journal(
+        &db.meta,
+        &before.meta
+    ));
     assert_eq!(db.num_entries(), before.num_entries());
     assert_eq!(db.num_groups(), before.num_groups());
     let expected: std::collections::HashMap<_, _> = db

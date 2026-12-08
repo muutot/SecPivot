@@ -80,6 +80,7 @@ const surfaces = [
   "largeOpen",
   "timelineOpen",
   "historyEventsDraft",
+  "databaseChangesDraft",
   "hibpOpen",
   "faviconDialog",
   "maintenancePrompt",

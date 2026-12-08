@@ -100,7 +100,10 @@ fn exact_paths_reuse_first_child_and_publish_all_entries_once_with_kdbx_roundtri
         !masked.contains("synthetic-import-password")
             && !masked.contains("synthetic-protected-source")
     );
-    assert_eq!(session.require_db().unwrap().meta, metadata);
+    assert!(crate::vault::meta_equal_without_journal(
+        &session.require_db().unwrap().meta,
+        &metadata
+    ));
     assert_eq!(std::fs::read(&path).unwrap(), encrypted);
     let entry_id = Uuid::parse_str(&chosen.children[0].children[0].entries[0].uuid).unwrap();
     session.save().unwrap();
