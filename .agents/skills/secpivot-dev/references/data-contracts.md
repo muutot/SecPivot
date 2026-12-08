@@ -1096,8 +1096,13 @@ normalization and safe wrong-type fallback. `general.autoTypeCtxFlags` defaults
 Title is mandatory; the password bit is excluded. AutotypeCandidate adds optional
 url/notes/sequence/comments,
 omitted unless enabled in the actual picker; username becomes empty when hidden.
-Display copies are single-line, at most4096 UTF-8 bytes including ellipsis,
-without credential/REF expansion. Sequence preview is raw and may contain user
+Display copies are single-line, at most4096 UTF-8 bytes including ellipsis.
+Title, user name, URL and notes are compiled like the official chooser
+(UIUtil.CreateEntryList): `{REF:…}` is dereferenced through the same resolver as
+sequences (T/U/P/A/N/I only, so a reference can never address a password), a
+dangling reference keeps the raw text, and every other placeholder such as
+`{PASSWORD}` stays literal. Verified by
+picker_columns_compile_field_references_like_the_official_chooser_without_credentials. Sequence preview is raw and may contain user
 literal text; replay resolves independently by the existing native token.
 No password field is added to this DTO. Native128 masks and real config round-trips pass; synthetic component keyboard/long-text previews cover three themes and1280/320px.
 

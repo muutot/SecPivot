@@ -695,6 +695,17 @@ impl VaultSession {
         Ok(action)
     }
 
+    /// Picker copy of a display field: `{REF:...}` is resolved against the
+    /// database like the official chooser; anything else stays as written.
+    fn picker_compiled(&self, text: &str) -> String {
+        let lower = text.to_ascii_lowercase();
+        if !lower.contains("{ref:") {
+            return text.to_owned();
+        }
+        self.expand_autotype_sequence(text)
+            .unwrap_or_else(|_| text.to_owned())
+    }
+
     fn project_autotype_picker_metadata(
         &self,
         candidates: &mut [AutotypeCandidate],
@@ -709,16 +720,24 @@ impl VaultSession {
             let entry = db
                 .entry(parse_entry_id(&candidate.uuid)?)
                 .ok_or_else(|| "条目不存在".to_owned())?;
-            candidate.title = picker_display_text(&candidate.title);
+            // Official UIUtil.CreateEntryList compiles these four columns. Only
+            // {REF:...} is dereferenced (T/U/P/A/N/I, never passwords); a broken
+            // or missing reference keeps the raw text and other placeholders stay
+            // literal, so no credential can reach the chooser.
+            candidate.title = picker_display_text(&self.picker_compiled(&candidate.title));
             candidate.username = if flags & 0x2 != 0 {
-                picker_display_text(&candidate.username)
+                picker_display_text(&self.picker_compiled(&candidate.username))
             } else {
                 String::new()
             };
-            candidate.url = (flags & 0x8 != 0)
-                .then(|| picker_display_text(entry.get(FIELD_URL).unwrap_or_default()));
-            candidate.notes = (flags & 0x10 != 0)
-                .then(|| picker_display_text(entry.get(FIELD_NOTES).unwrap_or_default()));
+            candidate.url = (flags & 0x8 != 0).then(|| {
+                picker_display_text(&self.picker_compiled(entry.get(FIELD_URL).unwrap_or_default()))
+            });
+            candidate.notes = (flags & 0x10 != 0).then(|| {
+                picker_display_text(
+                    &self.picker_compiled(entry.get(FIELD_NOTES).unwrap_or_default()),
+                )
+            });
             candidate.comments = None;
             candidate.sequence = if flags & (0x20 | 0x40) != 0 {
                 let sequence = if mode == AutoTypeMode::Password {

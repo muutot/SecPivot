@@ -1935,3 +1935,70 @@ fn entry_values_file_path_escapes_keep_terminal_text_and_complete_read_only_stat
     }
     session.close();
 }
+
+#[test]
+fn picker_columns_compile_field_references_like_the_official_chooser_without_credentials() {
+    let (_dir, mut session, id) = fixture();
+    {
+        let db = session.require_db_mut().unwrap();
+        let target = db.root_mut().add_entry().id();
+        db.entry_mut(target)
+            .unwrap()
+            .set_unprotected(FIELD_TITLE, "Target title");
+        db.entry_mut(target)
+            .unwrap()
+            .set_protected(FIELD_PASSWORD, "target-secret");
+        target
+    };
+    {
+        let db = session.require_db_mut().unwrap();
+        let mut entry = db.entry_mut(id).unwrap();
+        // Matching uses the raw title; display columns are compiled afterwards.
+        entry.set_unprotected(FIELD_USERNAME, "{REF:T@T:Target title}");
+        entry.set_unprotected(
+            FIELD_NOTES,
+            "line one\nline two {USERNAME} {PASSWORD} {REF:U@T:Target title}",
+        );
+        entry.set_unprotected(FIELD_URL, "{REF:A@T:Missing entry}");
+    }
+    session.mark_dirty();
+    let forced = AutoTypeMatchingSettings {
+        always_show_selection: true,
+        ..Default::default()
+    };
+    let AutoTypeAction::Pick(request) = session
+        .prepare_global_autotype_with_columns(
+            "Synthetic-login",
+            &forced,
+            "owner",
+            AutoTypeMode::Default,
+            // Title | user name | URL | notes | sequence.
+            0x3b,
+        )
+        .unwrap()
+    else {
+        panic!("picker")
+    };
+    let candidate = request
+        .candidates
+        .iter()
+        .find(|candidate| candidate.uuid == id.uuid().to_string())
+        .unwrap();
+    assert_eq!(candidate.title, "Synthetic-login");
+    assert_eq!(
+        session.expand_autotype_sequence("{REF:T@T:Target title}"),
+        Ok("Target title".to_owned()),
+        "direct expansion diagnostic"
+    );
+    assert_eq!(candidate.username, "Target title");
+    // Other placeholders stay literal and REF cannot address a password.
+    assert_eq!(
+        candidate.notes.as_deref(),
+        Some("line one line two {USERNAME} {PASSWORD} ")
+    );
+    // A dangling reference keeps the raw text instead of failing the whole picker.
+    assert_eq!(candidate.url.as_deref(), Some("{REF:A@T:Missing entry}"));
+    let shown = format!("{candidate:?}");
+    assert!(!shown.contains("target-secret"));
+    assert!(!shown.contains("synthetic-secret"));
+}
