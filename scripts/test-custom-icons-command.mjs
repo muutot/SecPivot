@@ -127,6 +127,24 @@ const sequenceSource = read("src-tauri/src/vault/autotype_sequences.rs");
 const sequenceStart = sequenceSource.indexOf("#[derive(serde::Serialize)]"),
   sequenceEnd = sequenceSource.indexOf("fn refusal()");
 assert(sequenceStart >= 0 && sequenceEnd > sequenceStart);
+// A slice that ends on a bare modifier or with unbalanced braces means an
+// anchor drifted into unrelated text; fail here instead of at Rust compile time.
+const assertInsertable = (body, marker) => {
+  // A line that holds only a visibility modifier is a slice that cut the
+  // declaration in half; no real item looks like this.
+  assert(
+    !/^\s*pub(?:\([a-z]+\))?\s*$/m.test(body),
+    marker + " contains a line with only a visibility modifier",
+  );
+  let depth = 0;
+  for (const ch of body) {
+    if (ch === "{") depth += 1;
+    else if (ch === "}") depth -= 1;
+    assert(depth >= 0, marker + " closes more braces than it opens");
+  }
+  assert.equal(depth, 0, marker + " has unbalanced braces");
+};
+
 for (const [marker, body] of [
   ["// PRODUCTION_ENTRY_REORDER_TYPES", entryReorderTypes],
   ...[
@@ -170,6 +188,7 @@ for (const [marker, body] of [
   ["// PRODUCTION_GROUP_ICON_COMMAND", adapted(group[0][0])],
 ]) {
   assert.equal(fixture.split(marker).length, 2, marker);
+  assertInsertable(body, marker);
   fixture = fixture.replace(marker, () => body);
 }
 const lock = read("src-tauri/Cargo.lock");
