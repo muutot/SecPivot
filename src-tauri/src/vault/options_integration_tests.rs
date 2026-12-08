@@ -492,3 +492,39 @@ fn maintenance_stale_tokens_readonly_and_failed_snapshot_are_atomic() {
         .database_maintenance_offer(0)
         .is_err());
 }
+
+#[test]
+fn empty_group_maintenance_may_remove_the_recycle_bin_and_deletion_rebuilds_it() {
+    let (_directory, mut session) = fixture();
+    let bin = {
+        let db = session.require_db_mut().unwrap();
+        let bin = db.root_mut().add_group().id();
+        db.group_mut(bin).unwrap().name = "Recycle Bin".into();
+        db.meta.recyclebin_enabled = Some(true);
+        db.meta.recyclebin_uuid = Some(bin.uuid());
+        bin.uuid().to_string()
+    };
+    session.mark_dirty();
+    let result = maintenance(&mut session, DatabaseMaintenanceKind::EmptyGroups);
+    assert_eq!((result.deleted, result.changed), (1, 0));
+    // The tracked removal also clears the meta reference (the official dialog
+    // leaves it dangling), so no stale bin pointer survives the maintenance.
+    {
+        let db = session.require_db().unwrap();
+        assert!(db
+            .group(keepass::db::GroupId::from_uuid(
+                uuid::Uuid::parse_str(&bin).unwrap()
+            ))
+            .is_none());
+        assert!(db.meta.recyclebin_uuid.is_none());
+    }
+    // A later deletion recreates the bin because recycling stays enabled.
+    let id = add(&mut session, "Synthetic", "");
+    session.delete_entry(&id.uuid().to_string()).unwrap();
+    let db = session.require_db().unwrap();
+    let new_bin = keepass::db::GroupId::from_uuid(db.meta.recyclebin_uuid.unwrap());
+    assert_ne!(new_bin.to_string(), bin, "the bin is recreated on demand");
+    assert!(db.group(new_bin).is_some());
+    assert!(db.iter_all_entries().any(|entry| entry.id() == id
+        && crate::vault::helpers::group_contains(db, new_bin, entry.parent().id(),)));
+}
