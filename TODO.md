@@ -111,7 +111,6 @@
   - [ ] 获取最终版本的远端 CI 验证结果。
   - [ ] 验证极限优化的 Windows 发布配置及 NDK 构建。
   - [ ] 验收签名、四 ABI universal APK 和发布资产。
-- [ ] 确定 Policy/UIFlags/KeyCreationFlags/KeyPromptFlags 的支持范围。
 - [ ] 评估 Secure desktop 主密钥输入和进程 DACL 保护。
 - [ ] 评估 Windows 收藏夹导出的产品价值。
 - [ ] 评估 TPM 账户绑定（暂缓）。
