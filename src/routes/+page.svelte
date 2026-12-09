@@ -1940,6 +1940,7 @@
   type EntryColumnsTarget = { current: () => boolean };
   type EntryDetailVisibilityTarget = { current: () => boolean };
   let detailPreferenceOwner = $state.raw<object>({});
+  // svelte-ignore state_referenced_locally (Baseline read: the effect compares against the last observed value.)
   let observedDetailPreference = settings.general.showDetailOnSelect ?? true;
   $effect(() => {
     let live = true;
@@ -1960,6 +1961,7 @@
   });
   type ToolbarVisibilityTarget = { current: () => boolean };
   let toolbarPreferenceOwner = $state.raw<object>({});
+  // svelte-ignore state_referenced_locally (Baseline read: the effect compares against the last observed value.)
   let observedToolbarPreference = settings.general.showToolbar ?? true;
   $effect(() => {
     let live = true;
@@ -1980,6 +1982,7 @@
   });
   type ViewLanguageTarget = { current: () => boolean };
   let languagePreferenceOwner = $state.raw<object>({});
+  // svelte-ignore state_referenced_locally (Baseline read: the effect compares against the last observed value.)
   let observedLanguagePreference = settings.general.language;
   $effect(() => {
     let live = true;
@@ -7696,6 +7699,12 @@
         </section>
 
         {#if layout.detailVisible}
+          <!-- A separator that takes focus becomes an ARIA window splitter
+               (aria-valuenow + arrow keys), which is the interaction the
+               keyboard handler already implements; the two a11y rules below
+               do not model that focusable variant. -->
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (Focusable splitter exposes arrow-key resizing.) -->
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Pointer and key handlers are the splitter's whole purpose.) -->
           <span
             class="detail-resize-handle"
             role="separator"
