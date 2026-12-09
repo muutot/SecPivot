@@ -4,7 +4,7 @@
 
 原生改动提交前应跑一遍全部 `scripts/test-*.mjs` 合成目标（`npm run test:rust` 与 `test:frontend` 都不覆盖它们，见 [合成夹具状态](docs/SYNTHETIC-FIXTURE-HARNESS.md)）。
 
-每一项的证据前置条件见 [剩余工作分类](docs/REMAINING-WORK-CLASSIFICATION.md)：当前 64 个叶子项中，需真机/真实客户端约 44 项、需新基准 4 项、已决定不做 4 项、其余为可评估项；2026-12-13 已就密码列、favicon 历史、递归 SprEngine、确认框「不再提示」四项拍板不做，理由见契约文档。
+每一项的证据前置条件见 [剩余工作分类](docs/REMAINING-WORK-CLASSIFICATION.md)：当前 63 个叶子项，绝大多数需真机/真实客户端（约 40 项，其中 4 项已标「真机复演」并有合成断言）、4 项需新基准；8 项产品决策已于 2026-12-13 全部拍板（含 4 项「不做」），理由见契约文档，不再作为待决项。
 
 ## 优先处理
 
