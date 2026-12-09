@@ -27,7 +27,7 @@
 - [ ] 字符选择器与密码引用确认
   - [ ] 验证其他平台的字符选择器焦点适配（UTF-16 码元位置已与官方一致）。
 - [ ] 读屏与分页
-  - [ ] 验证稳定分页、虚拟列表、ARIA 和大库性能。
+  - [ ] 验证大库性能（分页/虚拟列表已覆盖：tests/virtual-list.test.mjs 7 组 + EntryTable 的 aria-posinset/aria-setsize 排除分隔行）。
   - [ ] 验证 Windows Narrator/NVDA 与移动端读屏。
 
 ## 导入、导出与远程存储
