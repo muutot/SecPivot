@@ -54,17 +54,24 @@ live WebDAV endpoint, an Android device, and CI signing plus four-ABI packaging.
 | Secret buffers               | renderer/framework/keyfile buffer and process residue                                                                                                                                                                               | live process         |
 | CI and release               | remote CI result, extreme-optimised Windows config, NDK build, signing, four-ABI APK assets                                                                                                                                         | CI + signing         |
 
-## B. Awaiting a product decision (6)
+## B. Product decisions
 
-| Item                                                            | Recommendation                                 |
-| --------------------------------------------------------------- | ---------------------------------------------- |
-| favicon download keeps one history version per entry            | keep no history; record the divergence         |
-| reference-confirmation semantics and a "do not ask again" entry | stay with the official once-per-operation rule |
-| official password column in the Auto-Type picker                | do not add                                     |
-| trimmed remote credential recovery                              | needs a threat-model call                      |
-| Secure desktop master-key entry and process DACL                | needs a threat-model call                      |
-| Windows Favorites export value; TPM account binding             | product value call; TPM is deferred            |
-| Policy/UIFlags/KeyCreationFlags/KeyPromptFlags scope            | needs a supported-surface call                 |
+Decided on 2026-12-13 (not changing; reasons in the contract reference):
+
+| Item                                                            | Decision                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------- |
+| favicon download keeps one history version per entry            | **no** — one run can repoint every entry of a host            |
+| reference-confirmation semantics and a "do not ask again" entry | **no** — official asks once per operation, setting per dialog |
+| official password column in the Auto-Type picker                | **no** — low-value, high-exposure surface                     |
+
+Still open:
+
+| Item                                                 | What it needs                       |
+| ---------------------------------------------------- | ----------------------------------- |
+| trimmed remote credential recovery                   | a threat-model call                 |
+| Secure desktop master-key entry and process DACL     | a threat-model call                 |
+| Windows Favorites export value; TPM account binding  | product value call; TPM is deferred |
+| Policy/UIFlags/KeyCreationFlags/KeyPromptFlags scope | a supported-surface call            |
 
 ## C. Reachable from source and tests (4)
 
