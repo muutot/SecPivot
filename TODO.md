@@ -97,7 +97,7 @@
 - [ ] 紧凑布局与附件显示
   - [ ] 验证窄屏全列、实际拖列宽、大字号和配色对比度。
   - [ ] 验证字体、附件预览和弹窗的原生 WebView 布局。
-  - [ ] 补齐 AceFont 剩余分量（小数磅值、DPI）；underline/strikeout 已贯通设置到 CSS。
+  - [ ] 真机确认字体渲染效果（小数磅值、underline/strikeout、DPI 缩放均已就绪：pt 小数由 isValidFontSize 放行、CSS pt 由浏览器按标准 DPI 换算）。
 - [ ] Android
   - [ ] 接入 onPause/onStop 后的原生后台锁定。
   - [ ] 审核明文凭据、Keystore、日志和密钥文件授权。
