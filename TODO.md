@@ -110,6 +110,6 @@
 
 - [ ] CI 与发布
   - [ ] 获取最终版本的远端 CI 验证结果。
-  - [ ] 验证极限优化的 Windows 发布配置及 NDK 构建。
+  - [ ] 验证 NDK 构建与四 ABI 产物（Windows 极限优化 profile 已在本机编译通过：LTO+cgu1+opt3+target-cpu=x86-64-v2，15m38s）。
   - [ ] 验收签名、四 ABI universal APK 和发布资产。
 - [ ] 评估 TPM 账户绑定（暂缓）。
