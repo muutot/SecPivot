@@ -978,6 +978,8 @@ export const zhCN = {
   "remote.secretS3": "Secret Key",
   "remote.secretS3Desc": "与 Access Key 配对的私钥",
   "remote.savedKeepHint": "已保存 — 留空保留，填写替换",
+  "remote.credentialUnreadable":
+    "已保存的凭据在本机无法读取（系统凭据库缺失或来自其他设备），请重新输入。",
   "remote.renamedSecretsReset": "配置已重命名，远程凭据需重新输入",
   "remote.dpapiNote":
     "风险提示：凭据以 DPAPI 加密后写入 config.json（属次要凭据）。若泄露仅影响远程存储读写，不会暴露任何数据库内容。",

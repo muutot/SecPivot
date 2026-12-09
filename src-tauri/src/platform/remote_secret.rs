@@ -46,36 +46,36 @@ pub fn store(plain: &str, field_key: &str) -> Result<String, String> {
     }
 }
 
-/// Recover the plaintext previously stored by [`store`]. Failure modes
-/// (missing entry, locked/unavailable store, cross-platform reference)
-/// decrypt to an empty string, matching [`dpapi::decrypt`] semantics.
-pub fn load(stored: &str, _field_key: &str) -> String {
+/// Recover the plaintext previously stored by [`store`].
+///
+/// `None` means the stored value was a reference this machine cannot resolve
+/// (entry gone, store locked, or a reference carried over from another OS), so
+/// the caller can tell "nothing was saved" apart from "the saved secret is
+/// unreadable". Both still yield no usable credential, and the literal
+/// reference never escapes as a credential.
+pub fn load(stored: &str, _field_key: &str) -> Option<String> {
     if stored.is_empty() {
-        return String::new();
+        return Some(String::new());
     }
     #[cfg(all(desktop, not(target_os = "windows")))]
     {
         let Some(field) = stored.strip_prefix(PREFIX) else {
             // Legacy plaintext or a foreign `dpapi1:` blob; dpapi::decrypt
             // passes legacy plaintext through and empties undecryptable blobs.
-            return dpapi::decrypt(stored);
+            return Some(dpapi::decrypt(stored));
         };
         // The entry key rides inside the reference, so a resolved reference
         // carries the same field_key the caller passed to `store`.
-        match keyring::Entry::new(SERVICE, field) {
-            Ok(entry) => entry.get_password().unwrap_or_default(),
-            Err(_) => String::new(),
-        }
+        keyring::Entry::new(SERVICE, field)
+            .ok()
+            .and_then(|entry| entry.get_password().ok())
     }
     #[cfg(any(not(desktop), target_os = "windows"))]
     {
-        // A `keyring1:` reference cannot be resolved on this platform (the
-        // entry belongs to another machine's key store): empty, never the
-        // literal reference, so it can never be used verbatim as a credential.
         if stored.starts_with(PREFIX) {
-            return String::new();
+            return None;
         }
-        dpapi::decrypt(stored)
+        Some(dpapi::decrypt(stored))
     }
 }
 
@@ -96,26 +96,28 @@ mod tests {
             }
         };
         assert!(!stored.contains("s3cret-remote"));
-        assert_eq!(load(&stored, key), "s3cret-remote");
+        assert_eq!(load(&stored, key).as_deref(), Some("s3cret-remote"));
     }
 
     #[test]
     fn empty_stays_empty() {
         assert_eq!(store("", "secpivot-test://empty").unwrap(), "");
-        assert_eq!(load("", "secpivot-test://empty"), "");
+        // Nothing was saved, which is distinct from an unreadable reference.
+        assert_eq!(load("", "secpivot-test://empty").as_deref(), Some(""));
     }
 
     /// A reference whose entry does not exist (or cannot be resolved on this
-    /// platform) decrypts to empty — never the raw reference — so a stale or
-    /// cross-machine value can never be used verbatim as a credential.
+    /// platform) reports `None` — never the raw reference — so a stale or
+    /// cross-machine value can never be used verbatim as a credential, and the
+    /// caller can tell it apart from "nothing was saved".
     #[test]
-    fn unresolvable_reference_yields_empty() {
+    fn unresolvable_reference_is_reported_as_none() {
         assert_eq!(
             load(
                 "keyring1:secpivot-test//no-such-entry",
                 "secpivot-test://any"
             ),
-            ""
+            None
         );
     }
 }

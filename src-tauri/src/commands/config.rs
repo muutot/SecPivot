@@ -79,6 +79,9 @@ pub(crate) async fn search_key_files(
 pub struct RemoteSecretPresence {
     pub access_key: bool,
     pub secret_key: bool,
+    /// The profile had a saved credential reference this machine could not
+    /// resolve, so an empty field means "unreadable", not "never saved".
+    pub unreadable: bool,
 }
 
 #[tauri::command]
@@ -90,6 +93,7 @@ pub(crate) fn remote_secret_present(
     Ok(RemoteSecretPresence {
         access_key,
         secret_key,
+        unreadable: store.credential_unreadable(&profile),
     })
 }
 

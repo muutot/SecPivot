@@ -52,7 +52,9 @@
 
   // Stored secrets never enter the renderer (IPC masked): presence drives
   // the "saved — leave blank to keep" placeholders instead of values.
-  let presenceMap = $state<Record<string, { accessKey: boolean; secretKey: boolean }>>({});
+  let presenceMap = $state<
+    Record<string, { accessKey: boolean; secretKey: boolean; unreadable?: boolean }>
+  >({});
   $effect(() => {
     const unsubscribe = remoteSecretPresence.subscribe((value) => {
       presenceMap = value;
@@ -300,6 +302,10 @@
       </div>
     </div>
   </section>
+
+  {#if presence.unreadable}
+    <p class="settings-note warn" role="status">{t(lang, "remote.credentialUnreadable")}</p>
+  {/if}
 
   <p class="settings-note warn">
     {t(lang, "remote.dpapiNote")}

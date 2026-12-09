@@ -55,7 +55,9 @@ fn config_path(project_dir: &Path) -> PathBuf {
     project_dir.join(CONFIG_SUBDIR).join(CONFIG_FILE)
 }
 
-fn read_config(project_dir: &Path) -> Result<AppConfig, String> {
+/// Returns the normalized config plus the profile names whose stored
+/// credential reference this machine could not resolve.
+fn read_config(project_dir: &Path) -> Result<(AppConfig, Vec<String>), String> {
     let path = config_path(project_dir);
     if path.exists() {
         let text = fs::read_to_string(&path).map_err(|e| format!("读取配置失败: {e}"))?;
@@ -77,17 +79,20 @@ fn read_config(project_dir: &Path) -> Result<AppConfig, String> {
                     e.column(),
                     renamed,
                 );
-                return Ok(normalize_config(AppConfig::default()));
+                return Ok((normalize_config(AppConfig::default()), Vec::new()));
             }
         };
         let mut value = value;
+        let mut unreadable = Vec::new();
         for profile in &mut value.remote_profiles {
             let namespace = credential_namespace(project_dir, &profile.path());
-            decrypt_profile_creds(&namespace, &mut profile.settings);
+            if decrypt_profile_creds(&namespace, &mut profile.settings) {
+                unreadable.push(profile.name.clone());
+            }
         }
-        Ok(normalize_config(value))
+        Ok((normalize_config(value), unreadable))
     } else {
-        Ok(normalize_config(AppConfig::default()))
+        Ok((normalize_config(AppConfig::default()), Vec::new()))
     }
 }
 
@@ -127,11 +132,18 @@ fn credential_namespace(project_dir: &Path, profile_path: &str) -> String {
     format!("remote-v2/{root_hash}/{profile_path}")
 }
 
-fn decrypt_profile_creds(name: &str, settings: &mut RemoteSettings) {
-    settings.access_key =
+/// Resolve both stored secrets. Returns `true` when a reference existed but
+/// this machine could not read it, so the caller can tell the user why the
+/// field came back empty instead of silently presenting a blank credential.
+fn decrypt_profile_creds(name: &str, settings: &mut RemoteSettings) -> bool {
+    let access =
         crate::platform::remote_secret::load(&settings.access_key, &format!("{name}/accessKey"));
-    settings.secret_key =
+    let secret =
         crate::platform::remote_secret::load(&settings.secret_key, &format!("{name}/secretKey"));
+    let unreadable = access.is_none() || secret.is_none();
+    settings.access_key = access.unwrap_or_default();
+    settings.secret_key = secret.unwrap_or_default();
+    unreadable
 }
 
 fn encrypt_profile_creds(name: &str, settings: &mut RemoteSettings) -> Result<(), String> {
@@ -148,6 +160,9 @@ pub struct ConfigStore {
     portable: bool,
     config: Mutex<AppConfig>,
     autotype_revision: AtomicU64,
+    /// Remote profiles whose stored credential reference could not be resolved
+    /// on this machine. Runtime state only; never written to `config.json`.
+    unreadable_credentials: Vec<String>,
 }
 
 impl ConfigStore {
@@ -156,13 +171,20 @@ impl ConfigStore {
     }
 
     pub fn load_with_mode(project_dir: PathBuf, portable: bool) -> Result<Self, String> {
-        let config = read_config(&project_dir)?;
+        let (config, unreadable_credentials) = read_config(&project_dir)?;
         Ok(Self {
             project_dir,
             portable,
             config: Mutex::new(config),
             autotype_revision: AtomicU64::new(0),
+            unreadable_credentials,
         })
+    }
+
+    /// Remote profiles whose stored credential could not be read on this
+    /// machine, so the settings UI can explain an empty password field.
+    pub fn unreadable_credentials(&self) -> &[String] {
+        &self.unreadable_credentials
     }
 
     /// Data root for everything that travels with the installation:
@@ -491,6 +513,15 @@ impl ConfigStore {
             !settings.access_key.is_empty(),
             !settings.secret_key.is_empty(),
         ))
+    }
+
+    /// Whether `path` names a profile whose stored credential reference this
+    /// machine could not resolve. The presence flags are then false for a
+    /// reason other than "nothing was ever saved".
+    pub fn credential_unreadable(&self, path: &str) -> bool {
+        self.unreadable_credentials
+            .iter()
+            .any(|name| name == path || path.ends_with(name))
     }
 
     pub fn set(&self, config: AppConfig) -> Result<AppConfig, String> {

@@ -1042,6 +1042,8 @@ export const en: Record<I18nKey, string> = {
   "remote.secretWebdavDesc": "WebDAV login password",
   "remote.secretS3": "Secret Key",
   "remote.secretS3Desc": "Private key paired with the access key",
+  "remote.credentialUnreadable":
+    "The saved credential cannot be read on this machine (missing OS key store or carried from another device). Enter it again.",
   "remote.savedKeepHint": "Saved — leave blank to keep, type to replace",
   "remote.renamedSecretsReset": "Profile renamed; remote credentials must be re-entered",
   "remote.dpapiNote":

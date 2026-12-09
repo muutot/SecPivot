@@ -1789,6 +1789,8 @@ async function writeSettings(value: AppSettings): Promise<AppSettings> {
 export interface RemoteSecretPresence {
   accessKey: boolean;
   secretKey: boolean;
+  /** A saved reference could not be resolved on this machine. */
+  unreadable?: boolean;
 }
 
 const secretPresence = writable<Record<string, RemoteSecretPresence>>({});
