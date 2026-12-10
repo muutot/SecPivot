@@ -401,11 +401,11 @@ jobs:
           echo "NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
           echo "TARGET_RANLIB=$ranlib" >> "$GITHUB_ENV"
           # rquickjs-sys has no pregenerated Android bindings; its bindgen
-          # feature needs libclang plus libc headers. Use the NDK's own
-          # sysroot so cross-ABI headers resolve, while cc still compiles
-          # QuickJS for the requested ABI.
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--sysroot=$ndk_dir/toolchains/llvm/prebuilt/linux-x86_64/sysroot" >> "$GITHUB_ENV"
-          echo "LIBCLANG_PATH=$ndk_dir/toolchains/llvm/prebuilt/linux-x86_64/lib" >> "$GITHUB_ENV"
+          # feature needs libclang plus the host libc headers. Point libclang
+          # at the runner's host library and add the multilib include path;
+          # cc still cross-compiles QuickJS for the requested ABI.
+          echo "LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=x86_64-unknown-linux-gnu -I/usr/include/x86_64-linux-gnu" >> "$GITHUB_ENV"
 
       - name: Build Android APKs (release, per-ABI, unsigned)
         shell: bash
