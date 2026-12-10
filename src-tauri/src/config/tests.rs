@@ -1496,6 +1496,13 @@ fn remote_password_content_survives_normalization() {
 
 #[test]
 fn remote_password_content_survives_protected_reload_and_blank_keep() {
+    // Same headless keyring gate as the other credential-persisting tests.
+    if let Err(e) =
+        crate::platform::remote_secret::store("probe", "secpivot-test://config-store-probe")
+    {
+        eprintln!("credential store unavailable, skipping: {e}");
+        return;
+    }
     let dir = TempDir::new().unwrap();
     let store = ConfigStore::load(dir.path().to_path_buf()).unwrap();
     for kind in ["s3", "webdav"] {
