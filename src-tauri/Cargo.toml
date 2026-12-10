@@ -70,6 +70,10 @@ regex = "1"
 # lookaround/backreferences. QuickJS-NG polls its interrupt hook during regexp
 # backtracking; the owned wrapper exposes only bounded constructor/test calls.
 rquickjs = { version = "=0.14.0", default-features = false, features = ["std"] }
+
+# Android targets have no pregenerated rquickjs-sys bindings. The Android
+# target table below re-declares rquickjs with bindgen; host/desktop builds keep
+# the pinned bundled bindings.
 # RFC3492 label decoding only; reuse the existing locked URL dependency version.
 idna = "=1.1.0"
 # Static Mozilla PSL, including private tenants, wildcards and exceptions.
@@ -94,6 +98,7 @@ webpki-root-certs = "1.0.10"
 # reqwest's webpki path must also reject distrusted intermediate/root SPKIs.
 # This constraint shares rustls's existing crate; no additional TLS stack.
 rustls-webpki = { version = "0.103.16", default-features = false }
+rquickjs = { version = "=0.14.0", default-features = false, features = ["std", "bindgen"] }
 
 # Desktop-only dependencies. `cfg(desktop)`/`cfg(mobile)` are set by the
 # tauri-build build script and are NOT visible to Cargo's target resolution,

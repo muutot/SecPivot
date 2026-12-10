@@ -400,6 +400,17 @@ jobs:
           fi
           echo "NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
           echo "TARGET_RANLIB=$ranlib" >> "$GITHUB_ENV"
+          # rquickjs-sys has no pregenerated Android bindings; its bindgen
+          # feature needs a host libclang. The NDK libclang cannot parse the
+          # host headers, so use the runner's LLVM installation for bindings
+          # while cc still cross-compiles QuickJS for the requested ABI.
+          llvm_dir=$(find /usr/lib -maxdepth 1 -type d -name 'llvm-*' | LC_ALL=C sort -V | tail -n 1)
+          host_clang="$llvm_dir/lib/libclang.so"
+          if [ ! -f "$host_clang" ]; then
+            echo "Host libclang not found at $host_clang." >&2
+            exit 1
+          fi
+          echo "LIBCLANG_PATH=$llvm_dir/lib" >> "$GITHUB_ENV"
 
       - name: Build Android APKs (release, per-ABI, unsigned)
         shell: bash

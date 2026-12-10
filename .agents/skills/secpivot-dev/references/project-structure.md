@@ -1359,7 +1359,9 @@ linked_fields_tests/native import/draft/service/cache tests cover these boundari
 vault/ecma_regex.rs owns bounded, fresh QuickJS-NG constructor/test calls for
 version2 Regex website policies; Prefix stays in website_rules.rs. ecma_regex_tests.rs consumes the
 independent32-case Node corpus in tests/fixtures/ecma-uri-regex.json. The pinned
-rquickjs dependency disables defaults and enables only std. website_rules.rs
+rquickjs dependency disables defaults and enables only std; the Android target
+table additionally enables bindgen because rquickjs-sys ships no Android binding
+file. website_rules.rs
 retains v1 validation and rejects pattern modes there, validates v2 regex syntax
 before mutation and shares a regex matching deadline. helpers.rs omits expressions
 from RPC launch URLs. WebsiteRulesDraft upgrades new pattern edits and retains

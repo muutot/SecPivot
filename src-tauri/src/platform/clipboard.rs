@@ -352,6 +352,7 @@ pub(crate) fn write_clipboard_text_committed_with_privacy<T>(
 }
 
 #[cfg(not(target_os = "windows"))]
+#[allow(dead_code)]
 pub(crate) fn write_clipboard_text_committed_with_privacy<T>(
     _text: &str,
     _privacy: ClipboardPrivacy,
@@ -361,6 +362,7 @@ pub(crate) fn write_clipboard_text_committed_with_privacy<T>(
 }
 
 #[cfg(not(target_os = "windows"))]
+#[allow(dead_code)]
 pub(crate) fn write_clipboard_text_committed<T>(
     _text: &str,
     _commit: impl FnOnce() -> Result<T, String>,
@@ -547,6 +549,7 @@ pub(crate) fn write_clipboard_bytes_committed_with_privacy<T>(
 }
 
 #[cfg(not(target_os = "windows"))]
+#[allow(dead_code)]
 pub(crate) fn write_clipboard_bytes_with_privacy(
     _format: &str,
     _bytes: &[u8],

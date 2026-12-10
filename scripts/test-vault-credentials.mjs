@@ -339,6 +339,16 @@ try {
   // Cargo may prune the private copy, but shared packages start at the exact
   // repository lock versions instead of picking newer cached transitive crates.
   writeFileSync(join(workspace, "Cargo.lock"), lock);
+  // A fresh CI runner has not downloaded every package in that private lock.
+  // Prefetch the exact locked graph into the shared registry cache first; the
+  // assertions still run offline afterwards and never resolve during test.
+  const fetch = spawnSync("cargo", ["fetch", "--manifest-path", join(workspace, "Cargo.toml")], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (fetch.error) throw fetch.error;
+  assert.equal(fetch.status, 0, "credential fixture dependency prefetch failed");
   const result = spawnSync(
     "cargo",
     [

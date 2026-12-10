@@ -446,7 +446,10 @@ contain no user vaults. Upstream ignored tests do not count as executed coverage
 
 `npm run test:vault-credentials` executes twenty-five synthetic credential-control-flow
 tests in a disposable Cargo fixture, with a private copy of the repository lock
-and offline dependencies. It extracts the four current open/create handler
+and offline dependencies. Before the offline test, the helper prefetches that
+exact lock into the shared Cargo registry cache; a clean Windows runner can then
+resolve path-vendored transitive dependencies that its native build has not
+downloaded. It extracts the four current open/create handler
 bodies plus change_master_key; only the password parameter is replaced by an
 observed payload. The actual guarded-password implementation is included unchanged. Tauri state,
 configuration, persistence and adoption remain stubs; real Tokio workers/abort
