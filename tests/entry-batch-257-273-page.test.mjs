@@ -123,6 +123,7 @@ function fixture() {
       entryByUuid: new Map([E[0], E[1], E[2], E[3]].map((id) => [id, {}])),
     },
     isTcatoOverlay: false,
+    remoteUploadDraft: null,
     xmlExportDraft: null,
     kdbxExportDraft: null,
     entryMoveGroupDraft: null,

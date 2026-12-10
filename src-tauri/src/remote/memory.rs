@@ -47,6 +47,11 @@ impl RemoteStorage for MemoryStorage {
             .ok_or_else(|| format!("远程文件不存在: {key}"))
     }
 
+    fn exists(&self, key: &str) -> Result<bool, String> {
+        let guard = self.objects.read().map_err(|_| "存储锁已损坏".to_owned())?;
+        Ok(guard.contains_key(key))
+    }
+
     fn put(&self, key: &str, data: &[u8]) -> Result<(), String> {
         self.objects
             .write()

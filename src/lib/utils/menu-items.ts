@@ -435,6 +435,7 @@ export function buildBlankMenuItems({
       disabled: !canSave,
     },
     { id: "save-as", label: t(locale, "menu.saveAs"), icon: "copy" },
+    { id: "save-to-remote", label: t(locale, "menu.saveToRemote"), icon: "cloud" },
     { id: "change-timeline", label: t(locale, "menu.timeline"), icon: "undo" },
     { id: "hibp-check", label: t(locale, "menu.hibp"), icon: "globe" },
     { id: "refresh", label: t(locale, "menu.refresh"), icon: "refresh" },
@@ -911,6 +912,7 @@ export function buildToolbarMenuItems({
         ]
       : []),
     { id: "save-as", label: t(locale, "menu.saveAs"), icon: "copy" },
+    { id: "save-to-remote", label: t(locale, "menu.saveToRemote"), icon: "cloud" },
     {
       id: "security-report",
       label: t(locale, "menu.securityReport"),

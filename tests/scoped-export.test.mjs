@@ -86,6 +86,7 @@ async function fixture() {
     get,
     fileReloadApplying,
     $fileReloadApplying: false,
+    remoteUploadDraft: null,
     xmlExportDraft: null,
     kdbxExportDraft: null,
     currentVault: { fileName: "synthetic.kdbx" },

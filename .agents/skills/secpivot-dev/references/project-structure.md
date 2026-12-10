@@ -1326,6 +1326,7 @@ effect and menu dispatcher plus store publication/reload. Native config tests
 exercise old files and both boolean values.
 
 remote/webdav_xml.rs is a child of webdav.rs, owning strict response decoding,
+`commands/remote.rs` owns the local→remote `upload_vault_to_remote` command and its two-phase replace guard: a non-overwrite request calls `RemoteStorage::exists` before any transport write and answers `REMOTE_EXISTS\n<key>`; the confirmed request prepares a zero-base remote `SaveJob` under the originating session, persists on the blocking pool, and adopts the remote target/hash in `VaultSession::complete_upload_to_remote`. `src/lib/services/vault.ts::uploadToRemote` flushes settings, captures the session id/epoch, commits the response only to that live session, clears the remembered local path and refreshes session tabs. `RemoteUploadDialog.svelte` is the compact modal owned by `+page.svelte`: it shows the resolved active profile from `activeRemoteProfile`, trims/admits the object key, requires the conflict key to match before danger-submitting an overwrite, and checks the page's visible-session lifecycle callback at submit time. The renderer never handles remote profile secrets.
 preflight byte/event/depth/attribute budgets and complete XML1.0 validation.
 roxmltree0.21.2 is pinned with std only; encoding_rs0.8.41 reuses the locked
 charset version. No DTD/entity resolver is enabled. webdav_xml_tests.rs covers

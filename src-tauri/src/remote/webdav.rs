@@ -196,6 +196,31 @@ impl RemoteStorage for WebDavStorage {
         }
     }
 
+    /// HEAD the resource instead of downloading it. WebDAV servers answer 404
+    /// for a missing file; any other non-success status is an error so a broken
+    /// endpoint cannot be mistaken for an empty target.
+    fn exists(&self, key: &str) -> Result<bool, String> {
+        let url = self.url_for(key)?;
+        let mut builder = self
+            .client
+            .request(reqwest::Method::HEAD, &url)
+            .timeout(self.io_timeout);
+        if let Some((user, pass)) = &self.auth {
+            builder = builder.basic_auth(user.clone(), Some(pass.clone()));
+        }
+        let response = builder
+            .send()
+            .map_err(|e| format!("WebDAV 探测请求失败: {e}"))?;
+        let status = response.status();
+        if status.is_success() {
+            Ok(true)
+        } else if status == reqwest::StatusCode::NOT_FOUND {
+            Ok(false)
+        } else {
+            Err(format!("WebDAV 探测远程文件失败: HTTP {status}"))
+        }
+    }
+
     fn put(&self, key: &str, data: &[u8]) -> Result<(), String> {
         self.put_if_match(key, data, None)
     }

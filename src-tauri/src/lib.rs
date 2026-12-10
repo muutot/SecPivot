@@ -870,6 +870,7 @@ pub fn run() {
             commands::s3_list_objects,
             commands::open_remote_vault,
             commands::create_remote_vault,
+            commands::upload_vault_to_remote,
             #[cfg(desktop)]
             commands::bridge_status,
             #[cfg(desktop)]

@@ -139,6 +139,7 @@ async function fixture(file, name, agent = "Android") {
     get,
     fileReloadApplying,
     $fileReloadApplying: false,
+    remoteUploadDraft: null,
     xmlExportDraft: null,
     kdbxExportDraft: null,
     browseGroup: null,

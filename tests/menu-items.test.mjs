@@ -187,6 +187,7 @@ describe("buildBlankMenuItems", () => {
     assert.ok(!ids.some((id) => id.startsWith("import-")));
     assert.ok(!ids.some((id) => id.startsWith("export-")));
     assert.ok(!ids.includes("lock"));
+    assert.ok(ids.includes("save-to-remote"));
   });
 });
 

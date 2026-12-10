@@ -306,6 +306,15 @@ interface VaultStore {
     keyfile: string | undefined,
     mode: RemoteMode,
   ) => Promise<VaultState>;
+  /** Upload the open database to the active remote profile and switch the
+   *  session to that target. Rejects with `REMOTE_EXISTS\n<key>` when the
+   *  key is taken and `overwrite` is false. */
+  uploadToRemote: (
+    key: string,
+    mode: RemoteMode,
+    overwrite: boolean,
+    label?: VaultLabel,
+  ) => Promise<VaultState>;
   close: () => Promise<void>;
   /** Close every open session (lock path); `remembered` stays for quick-reopen. */
   closeAll: (
@@ -2042,6 +2051,32 @@ export const vault: VaultStore = {
       rememberRecent(result.state.path);
       await refreshTabs();
       return result.state;
+    });
+  },
+
+  /** Upload the captured database to the active remote profile, then adopt that
+   *  remote target so later saves go straight to the transport. Rejects with
+   *  `REMOTE_EXISTS\n<key>` when the object exists and `overwrite` is false. */
+  async uploadToRemote(key, mode, overwrite, label): Promise<VaultState> {
+    if (!isTauriRuntime()) throw browserUnsupported("browser.featRemote");
+    return topologyQueue.enqueue(async () => {
+      await appSettings.flush(true);
+      const sessionId = captureSessionId();
+      const epoch = captureSessionEpoch(sessionId);
+      const result = await backendInvoke<VaultState>("upload_vault_to_remote", {
+        sessionId,
+        profile: get(appSettings).activeRemote,
+        key,
+        mode,
+        overwrite,
+      });
+      const committed = commitSessionStateAtEpoch(sessionId, epoch, result);
+      // A remote session cannot be reopened from the lock screen, so drop the
+      // remembered local path the same way `openRemote` does.
+      remembered.set(null);
+      rememberRecent(result.path, label);
+      await refreshTabs();
+      return committed;
     });
   },
 

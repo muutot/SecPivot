@@ -4,10 +4,11 @@
 use super::config::normalize_backup_template;
 use super::credentials::VaultPassword;
 use super::vault::apply_capture_guard;
+use super::{with_resolved_vault_session, with_vault_session};
 use crate::config::ConfigStore;
 use crate::remote::{local_storage_dir, make_storage, RemoteObject};
 use crate::vault;
-use crate::vault::{RemoteMode, VaultOpenResult, VaultSession, VaultSessions};
+use crate::vault::{RemoteMode, VaultOpenResult, VaultSession, VaultSessions, VaultState};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -205,4 +206,63 @@ pub(crate) async fn create_remote_vault(
         apply_capture_guard(&app, &config);
     }
     result
+}
+
+/// Upload the database currently open in the session onto the selected remote
+/// profile, then switch the session to that remote target so later saves go
+/// straight to the transport (the "move this vault to remote" gesture).
+///
+/// `overwrite` is the renderer's explicit answer to the
+/// [`crate::remote::REMOTE_EXISTS_MARKER`] refusal: without it a pre-existing
+/// object is never replaced, because the object may belong to another device.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn upload_vault_to_remote(
+    vaults: tauri::State<'_, VaultSessions>,
+    session: tauri::State<'_, Mutex<VaultSession>>,
+    app: tauri::AppHandle,
+    config: tauri::State<'_, ConfigStore>,
+    session_id: Option<String>,
+    profile: String,
+    key: String,
+    mode: String,
+    overwrite: bool,
+) -> Result<VaultState, String> {
+    let (profile_path, cfg) = config.remote_profile(&profile)?;
+    let storage = make_storage(&cfg)?;
+    let mode = RemoteMode::parse(&mode)?;
+    let local_dir = local_storage_dir(&app, &profile_path)?;
+    let backup_count = cfg.backup_count.clamp(0, 10) as usize;
+    let backup_template = normalize_backup_template(&cfg.backup_template);
+    let key = crate::remote::backup::validate_remote_key(&key)?;
+    let _persistence = vaults.acquire_persistence_async().await?;
+    // Existence check before the upload so an accidental replacement of
+    // another device's vault is a confirmation prompt, not a silent overwrite.
+    if !overwrite && storage.exists(&key)? {
+        return Err(format!("{}{key}", crate::remote::REMOTE_EXISTS_MARKER));
+    }
+    let target = crate::vault::RemoteTarget {
+        storage,
+        key: key.clone(),
+        mode,
+        local_dir,
+        backup_count,
+        backup_template,
+        base_hash: [0u8; 32],
+    };
+    let target_for_job = target.clone();
+    let (session_id, job) =
+        with_resolved_vault_session(&vaults, &session, session_id.as_deref(), |s| {
+            s.prepare_upload_to_remote(&target_for_job)
+        })?;
+    let revision = job.revision;
+    let persisted = tauri::async_runtime::spawn_blocking(move || vault::persist_save(job))
+        .await
+        .map_err(|e| format!("远程上传任务异常: {e}"))?;
+    let outcome = persisted?;
+    let state = with_vault_session(&vaults, &session, Some(&session_id), |s| {
+        s.complete_upload_to_remote(target, revision, outcome)
+    })?;
+    apply_capture_guard(&app, &config);
+    Ok(state)
 }

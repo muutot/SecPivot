@@ -28,6 +28,7 @@ const topIds = [
   "search",
   "view",
   "save-as",
+  "save-to-remote",
   "security-report",
   "similar-passwords",
   "hibp-check",
@@ -160,6 +161,7 @@ test("legacy toolbar ordering retains pinned filtering, anchors and View ancestr
   const unranked = [
     "search",
     "view",
+    "save-to-remote",
     "large-entries",
     "database-changes",
     "custom-icons",

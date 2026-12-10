@@ -58,6 +58,7 @@ const commandSurfaceDefaults = {
   autotypePick: null,
   remoteConflict: null,
   emergencyExportOpen: false,
+  remoteUploadDraft: null,
   xmlExportDraft: null,
   kdbxExportDraft: null,
   dbMetaOpen: false,

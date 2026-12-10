@@ -34,6 +34,11 @@ pub const REMOTE_URI_PREFIX: &str = "s3://";
 /// The frontend matches this marker to offer 覆盖远程/下载远程/保留本地.
 pub const REMOTE_CONFLICT_MARKER: &str = "REMOTE_CHANGED\n";
 
+/// Error prefix for "the upload target already holds a file": raised before
+/// any transport write so the renderer can ask for explicit confirmation
+/// instead of replacing another device's vault by accident.
+pub const REMOTE_EXISTS_MARKER: &str = "REMOTE_EXISTS\n";
+
 /// TCP connect timeout for remote storage requests (shared).
 const REMOTE_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Overall bound for the object listing call (small payloads).
@@ -132,6 +137,18 @@ pub trait RemoteStorage: Send + Sync {
     fn list(&self, prefix: &str) -> Result<Vec<RemoteObject>, String>;
     fn get(&self, key: &str) -> Result<Vec<u8>, String>;
     fn put(&self, key: &str, data: &[u8]) -> Result<(), String>;
+
+    /// Whether `key` already holds an object. Used before an upload that would
+    /// otherwise replace another device's vault, so this must distinguish
+    /// "absent" from "cannot tell": an unanswered request is an error.
+    /// Default: probe through `get`, which transports override with a cheaper
+    /// metadata request where the protocol offers one.
+    fn exists(&self, key: &str) -> Result<bool, String> {
+        match self.get(key) {
+            Ok(_) => Ok(true),
+            Err(_) => Ok(false),
+        }
+    }
 
     /// Download plus the transport's content identity (HTTP `ETag` when the
     /// server exposes one). The identity feeds [`RemoteStorage::put_if_match`]

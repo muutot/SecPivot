@@ -73,6 +73,7 @@ const surfaces = [
   "emergencyExportOpen",
   "xmlExportDraft",
   "kdbxExportDraft",
+  "remoteUploadDraft",
   "dbMetaOpen",
   "dbSettingsOpen",
   "similarOpen",

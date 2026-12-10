@@ -975,6 +975,63 @@ impl VaultSession {
         SaveTarget::local(path, &self.local_backup)
     }
 
+    /// Cheap capture for uploading this vault onto a remote target the caller
+    /// already resolved (profile, object key, save mode). No transport I/O and
+    /// no KDF under the lock. The upload skips the remote conflict check: the
+    /// command decided beforehand whether the object may be replaced, so a
+    /// stale base hash must not mask an intentional first upload.
+    pub(crate) fn prepare_upload_to_remote(
+        &self,
+        target: &RemoteTarget,
+    ) -> Result<SaveJob, String> {
+        self.ensure_writable()?;
+        self.ensure_journal_intact()?;
+        Ok(SaveJob {
+            db: self.require_db()?.clone(),
+            password: Zeroizing::new(self.require_password()?.to_owned()),
+            keyfile: Zeroizing::new(self.keyfile.clone()),
+            target: SaveTarget::Remote {
+                storage: target.storage.clone(),
+                key: target.key.clone(),
+                mode: target.mode,
+                local_dir: target.local_dir.clone(),
+                backup_count: target.backup_count,
+                backup_template: target.backup_template.clone(),
+                base_hash: target.base_hash,
+            },
+            revision: self.revision,
+            force: true,
+        })
+    }
+
+    /// Locked completion of `upload_to_remote`: adopt the remote target that
+    /// just received this database, mirroring `complete_save_as`. Edits that
+    /// landed while the upload ran keep the session dirty and are not claimed
+    /// as persisted.
+    pub(crate) fn complete_upload_to_remote(
+        &mut self,
+        target: RemoteTarget,
+        revision: u64,
+        outcome: PersistOutcome,
+    ) -> Result<VaultState, String> {
+        self.note_save_success();
+        self.path = Some(format!("{REMOTE_URI_PREFIX}{}", target.key));
+        self.remote = Some(RemoteTarget {
+            base_hash: outcome.hash,
+            ..target
+        });
+        self.local_base_hash = None;
+        self.mirror_warning = outcome.mirror_warning;
+        self.reset_journal_state();
+        if self.revision == revision {
+            self.dirty = false;
+            self.modified_at = now_iso();
+        }
+        // The save target changed even when edits arrived meanwhile.
+        self.bump_revision();
+        self.snapshot()
+    }
+
     /// Locked completion of `save`: mark the session clean (unless edits
     /// landed while the save ran) and re-snapshot.
     pub(crate) fn complete_save(

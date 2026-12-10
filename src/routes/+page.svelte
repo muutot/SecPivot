@@ -47,7 +47,7 @@
   import EntryIconDialog from "$lib/components/EntryIconDialog.svelte";
   import GroupPropertiesDialog from "$lib/components/GroupPropertiesDialog.svelte";
   import CustomIconsDialog from "$lib/components/CustomIconsDialog.svelte";
-  import type { DatabaseMaintenanceKind } from "$lib/types/vault";
+  import type { DatabaseMaintenanceKind, RemoteMode } from "$lib/types/vault";
   import type { GroupPropertiesOffer, GroupPropertiesPatch } from "$lib/types/vault";
   import type { EntryReorder, GroupReorder, GroupSort } from "$lib/types/vault";
   import {
@@ -240,6 +240,7 @@
   import LastPassCsvSettingsDialog from "$lib/components/LastPassCsvSettingsDialog.svelte";
   import XmlExportDialog from "$lib/components/XmlExportDialog.svelte";
   import KdbxExportDialog from "$lib/components/KdbxExportDialog.svelte";
+  import RemoteUploadDialog from "$lib/components/RemoteUploadDialog.svelte";
   import type { XmlExportScope } from "$lib/types/vault";
   import LockScreen from "$lib/components/LockScreen.svelte";
   import GroupTree from "$lib/components/GroupTree.svelte";
@@ -671,6 +672,15 @@
   }
   let xmlExportDraft = $state<XmlExportDraft | null>(null);
   let kdbxExportDraft = $state<XmlExportDraft | null>(null);
+  interface RemoteUploadDraft {
+    view: SessionViewToken;
+    sessionEpoch: symbol | undefined;
+    suggestedKey: string;
+    busy: boolean;
+    error: string | null;
+    conflictKey: string | null;
+  }
+  let remoteUploadDraft = $state<RemoteUploadDraft | null>(null);
   $effect(() => {
     void currentVault;
     void currentVaultEpoch;
@@ -679,6 +689,8 @@
     if (draft && !xmlExportCurrent(draft)) xmlExportDraft = null;
     const encryptedDraft = kdbxExportDraft;
     if (encryptedDraft && !kdbxExportCurrent(encryptedDraft)) kdbxExportDraft = null;
+    const uploadDraft = remoteUploadDraft;
+    if (uploadDraft && !remoteUploadCurrent(uploadDraft)) remoteUploadDraft = null;
   });
   let bitwardenPrompt = $state<{
     view: SessionViewToken;
@@ -963,6 +975,7 @@
         advancedSearchDraft = null;
         xmlExportDraft = null;
         kdbxExportDraft = null;
+        remoteUploadDraft = null;
         selection.selectedEntry = null;
         selection.selectedUuids = new Set();
         selection.selectionAnchor = null;
@@ -992,6 +1005,7 @@
       sessionView.activate(value);
       xmlExportDraft = null;
       kdbxExportDraft = null;
+      remoteUploadDraft = null;
       finishBitwardenPrompt(null);
       finishLastPassCsvPrompt(null);
       const view = sessionView.capture();
@@ -1110,6 +1124,7 @@
       sessionView.activate(null);
       xmlExportDraft = null;
       kdbxExportDraft = null;
+      remoteUploadDraft = null;
       finishBitwardenPrompt(null);
       finishLastPassCsvPrompt(null);
     };
@@ -2372,6 +2387,69 @@
     }
   }
 
+  /** Upload the captured database to the active remote profile. The dialog
+   *  keeps its own busy state and asks explicitly before replacing an object. */
+  function remoteUploadCurrent(draft: RemoteUploadDraft): boolean {
+    return (
+      remoteUploadDraft === draft &&
+      Boolean(currentVault) &&
+      !isTcatoOverlay &&
+      sessionView.isCurrent(draft.view) &&
+      vault.getSessionEpoch(draft.view.sessionId) === draft.sessionEpoch &&
+      !busy &&
+      !$fileReloadApplying &&
+      !isVaultClosePending()
+    );
+  }
+
+  function openRemoteUpload(): void {
+    if (!currentVault || !isTauriRuntime() || isCommandSurfaceOpen() || remoteUploadDraft) return;
+    const view = sessionView.capture();
+    if (!view || view.sessionId !== currentVaultSessionId) return;
+    const sessionEpoch = vault.getSessionEpoch(view.sessionId);
+    remoteUploadDraft = {
+      view,
+      sessionEpoch,
+      suggestedKey: currentVault.fileName,
+      busy: false,
+      error: null,
+      conflictKey: null,
+    };
+  }
+
+  async function confirmRemoteUpload(
+    rawKey: string,
+    mode: RemoteMode,
+    overwrite: boolean,
+    draft = remoteUploadDraft,
+  ): Promise<void> {
+    const key = rawKey.trim();
+    if (!draft || draft.busy || !remoteUploadCurrent(draft) || key.length === 0) return;
+    draft.busy = true;
+    draft.error = null;
+    const view = draft.view;
+    try {
+      await vault.callInSession(view.sessionId, () =>
+        vault.uploadToRemote(key, mode, overwrite, { name: key, persistable: false }),
+      );
+      if (!remoteUploadCurrent(draft)) return;
+      remoteUploadDraft = null;
+      flash(t(settings.general.language, "remoteUpload.succeeded", { key }));
+    } catch (e) {
+      if (!remoteUploadCurrent(draft)) return;
+      const message = e instanceof Error ? e.message : String(e);
+      const existsAt = message.indexOf("REMOTE_EXISTS\n");
+      if (existsAt >= 0 && !overwrite) {
+        draft.conflictKey = message.slice(existsAt + "REMOTE_EXISTS\n".length);
+        draft.error = null;
+      } else {
+        draft.error = t(settings.general.language, "remoteUpload.failed", { error: message });
+      }
+    } finally {
+      draft.busy = false;
+    }
+  }
+
   async function handleExportCsv(): Promise<void> {
     if (!currentVault) return;
     const view = sessionView.capture();
@@ -3452,6 +3530,7 @@
       emergencyExportOpen ||
       xmlExportDraft !== null ||
       kdbxExportDraft !== null ||
+      remoteUploadDraft !== null ||
       dbMetaOpen ||
       dbSettingsOpen ||
       similarOpen ||
@@ -6139,6 +6218,7 @@
     else if (id === "select-all") selectAllEntries();
     else if (id === "save") void handleSave();
     else if (id === "save-as") void handleSaveAs();
+    else if (id === "save-to-remote") openRemoteUpload();
     else if (id === "similar-passwords") similarOpen = true;
     else if (id === "expired-entries") expiredOpen = true;
     else if (id === "large-entries") largeOpen = true;
@@ -7350,6 +7430,7 @@
     }
     if (handleSearchMenuAction(id)) return;
     if (id === "save-as") void handleSaveAs();
+    else if (id === "save-to-remote") openRemoteUpload();
     else if (id === "custom-icons") openStandaloneCustomIcons();
     else if (id === "maintenance-duplicate-entries")
       void openDatabaseMaintenance("duplicateEntries");
@@ -7428,6 +7509,19 @@
       whenCurrent={() => kdbxExportCurrent(draft)}
       onconfirm={(scope, key) => confirmKdbxExport(scope, key, draft)}
       onclose={() => closeKdbxExport(draft)}
+    />
+  {/each}
+  {#each remoteUploadDraft ? [remoteUploadDraft] : [] as draft (draft)}
+    <RemoteUploadDialog
+      suggestedKey={draft.suggestedKey}
+      busy={draft.busy}
+      error={draft.error}
+      conflictKey={draft.conflictKey}
+      whenCurrent={() => remoteUploadCurrent(draft)}
+      onsubmit={(key, mode, overwrite) => confirmRemoteUpload(key, mode, overwrite, draft)}
+      onclose={() => {
+        if (remoteUploadDraft === draft && !draft.busy) remoteUploadDraft = null;
+      }}
     />
   {/each}
 {/if}

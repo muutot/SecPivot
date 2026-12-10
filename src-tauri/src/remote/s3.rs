@@ -311,6 +311,23 @@ impl RemoteStorage for S3Storage {
         }
     }
 
+    /// HEAD the object instead of downloading it: a large vault must not be
+    /// transferred just to learn whether the key is taken. S3 answers 404 for a
+    /// missing key; any other non-success status is reported as an error so an
+    /// unreachable endpoint can never look like an empty one.
+    fn exists(&self, key: &str) -> Result<bool, String> {
+        let path = self.object_path(key);
+        let response = self.send("HEAD", &path, &[], b"", self.io_timeout, &[])?;
+        let status = response.status();
+        if status.is_success() {
+            Ok(true)
+        } else if status == reqwest::StatusCode::NOT_FOUND {
+            Ok(false)
+        } else {
+            Err(format!("S3 探测远程文件失败: HTTP {status}"))
+        }
+    }
+
     fn put(&self, key: &str, data: &[u8]) -> Result<(), String> {
         self.put_if_match(key, data, None)
     }

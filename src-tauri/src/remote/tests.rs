@@ -1642,3 +1642,13 @@ fn webdav_listed_filenames_get_put_and_read_back_the_same_resource() {
         }
     }
 }
+
+/// The upload pre-check must report "taken" for a seeded key and "free" for an
+/// unused one, so upload-vault-to-remote can refuse a silent replacement.
+#[test]
+fn memory_storage_exists_distinguishes_taken_from_free() {
+    let storage = MemoryStorage::default();
+    storage.seed("vaults/taken.kdbx", vec![1, 2, 3]);
+    assert!(storage.exists("vaults/taken.kdbx").unwrap());
+    assert!(!storage.exists("vaults/free.kdbx").unwrap());
+}
