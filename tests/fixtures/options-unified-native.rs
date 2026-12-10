@@ -1387,11 +1387,15 @@ mod reload_cache {
             assert!(!first.version_declined([2; 32]));
             assert!(!first.version_declined([1; 32]));
             first.remember_version_decline([1; 32]);
-            let stale = Instant::now().checked_sub(Duration::from_secs(30 * 60 + 1)).unwrap();
-            for row in VERSION_DECLINES.get().unwrap().lock().unwrap().iter_mut() {
-                row.at = stale;
+            if let Some(stale) = Instant::now().checked_sub(Duration::from_secs(30 * 60 + 1)) {
+                for row in VERSION_DECLINES.get().unwrap().lock().unwrap().iter_mut() {
+                    row.at = stale;
+                }
+                assert!(!first.version_declined([1; 32]));
             }
-            assert!(!first.version_declined([1; 32]));
+            // A freshly booted Windows runner cannot represent an Instant
+            // older than the TTL; the remaining cases do not need that row.
+            VERSION_DECLINES.get().unwrap().lock().unwrap().clear();
             let mut tickets = vec![];
             for _ in 0..130 {
                 let item = ticket(uuid::Uuid::new_v4());
