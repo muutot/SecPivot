@@ -607,6 +607,9 @@ It records empty state while still owning the synthetic value before release,
 including unwind; it does not inspect released memory or prove process erasure.
 Both disposable offline Cargo fixtures use the shared target serially, enforce
 resolved cleanup roots, and run in the unified gate before ordinary Rust tests.
+The replay fixture prefetches its copied repository lock before the offline
+assertions so a clean Windows runner does not depend on another fixture having
+warmed the shared registry cache.
 
 `npm run test:autotype-otp-command` adds five serial synthetic groups against
 the complete current auto_type_otp command body. Only command attributes/Tauri

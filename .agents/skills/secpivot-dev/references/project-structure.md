@@ -2442,7 +2442,12 @@ menu navigation still refreshes idle time; cleanup uses the same capture flag.
 Android support is scoped and wired into the release workflow: platform-specific
 backend code is desktop-gated (`#[cfg(desktop)]`), mobile-only config lives in
 `src-tauri/tauri.android.conf.json` and `src-tauri/capabilities/android.json`, and
-the frontend hides desktop chrome through `isMobile()`/`isAndroid()`. GitHub run
+the frontend hides desktop chrome through `isMobile()`/`isAndroid()`. The
+single-instance plugin is also registered only under `cfg(desktop)` (its crate is
+empty on Android), and `set_always_on_top` is a no-op off desktop; earlier
+`cfg(not(desktop))` window calls broke cross-compilation. QuickJS regex support
+enables `rquickjs/bindgen` only on Android and supplies host C headers to bindgen
+in the release workflow. GitHub run
 `39409873118` built and signed both 64-bit split APKs (`arm64-v8a`, `x86_64`) for
 v1.6.3. Mobile file picking uses the local `tauri-plugin-saf`
 (`src-tauri/plugins/saf`): `ACTION_OPEN_DOCUMENT`/`ACTION_CREATE_DOCUMENT` with

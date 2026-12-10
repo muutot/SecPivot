@@ -161,6 +161,16 @@ try {
     join(workspace, "Cargo.toml"),
     `[package]\nname = "secpivot-autotype-replay-fixture"\nversion = "0.0.0"\nedition = "2021"\n[features]\ndefault = ["desktop-fixture", "windows-fixture"]\ndesktop-fixture = []\nwindows-fixture = []\n[lib]\npath = "fixture.rs"\n[dependencies]\nzeroize = "=${version("zeroize")}"\nregex = "=${version("regex")}"\nuuid = { version = "=${version("uuid")}", features = ["v4"] }\nserde = { version = "=${version("serde")}", features = ["derive"] }\nserde_json = "=${version("serde_json")}"\nchrono = "=${version("chrono")}"\nurl = "=${version("url")}"\nbase64 = "=${base64Version}"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
+  // A clean CI runner has not downloaded every transitive crate in the copied
+  // repository lock. Prefetch the exact graph first; both assertion runs below
+  // still execute with --offline and cannot silently change dependencies.
+  const prefetch = spawnSync("cargo", ["fetch", "--manifest-path", join(workspace, "Cargo.toml")], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (prefetch.error) throw prefetch.error;
+  assert.equal(prefetch.status, 0, "autotype replay dependency prefetch failed");
   const result = spawnSync(
     "cargo",
     [

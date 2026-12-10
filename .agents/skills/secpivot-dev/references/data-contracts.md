@@ -2836,9 +2836,11 @@ This reference defines the frontend ↔ backend contract. Update it together wit
 CSV/XML/emergency HTML and both attachment-save entry points. Android uses
 `saf.createDocument(fileName, mimeTypes?)`; desktop keeps plugin-dialog save.
 
-Single-instance guard: `tauri-plugin-single-instance` is registered FIRST in
-`run()`'s builder chain (official requirement); a second process launch
-focuses the existing main window (unminimize/show/focus) and exits. Fixed-on
+Single-instance guard: on desktop, `tauri-plugin-single-instance` is registered
+FIRST in `run()`'s builder chain (official requirement); a second process launch
+focuses the existing main window (unminimize/show/focus) and exits. The plugin
+crate compiles to an empty module on Android/iOS, so the registration is
+`cfg(desktop)`-gated; one process per mobile app is already guaranteed. Fixed-on
 native behavior mirroring KeePass `LimitToSingleInstance` (default on) — no
 config key, and the process-level behavior has no unit test.
 Vault create/save-as keep the KDBX MIME default. The helper returns only the

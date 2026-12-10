@@ -6,6 +6,7 @@ use crate::config::ConfigStore;
 #[cfg(desktop)]
 use crate::register_global_hotkeys;
 use crate::vault;
+#[cfg(desktop)]
 use crate::HotkeyKind;
 use tauri::Manager;
 // ---------------------------------------------------------------------------
@@ -171,12 +172,9 @@ pub(crate) fn set_always_on_top(app: tauri::AppHandle, on_top: bool) -> Result<(
     }
     #[cfg(not(desktop))]
     {
-        use tauri::Manager;
-        if let Some(window) = app.get_webview_window("main") {
-            window
-                .set_always_on_top(on_top)
-                .map_err(|_| "AUTOTYPE_WINDOW_UNAVAILABLE")?;
-        }
+        // Always-on-top is a desktop window option; mobile has no main window
+        // to keep above other applications.
+        let _ = (app, on_top);
         Ok(())
     }
 }
