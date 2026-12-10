@@ -103,6 +103,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Every synthetic Cargo fixture copies the repository lock and runs
+      # offline. Warm the registry cache from that exact lock once, before any
+      # fixture starts, so a clean runner never fails on a crate that another
+      # fixture happened not to download.
+      - name: Prefetch fixture dependencies
+        run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+
       - name: Verify
         run: npm run verify
 
