@@ -18,11 +18,13 @@ fn is_ctrl_alt_a(value: &str) -> bool {
 }
 
 #[cfg(any(target_os = "windows", test))]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn non_mutating_probe_supported(major: u32, minor: u32, build: u32) -> bool {
     major > 10 || (major == 10 && (minor > 0 || build >= 14_393))
 }
 
 #[cfg(any(target_os = "windows", test))]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn conflict_character(units: &[u16]) -> Option<String> {
     let text = String::from_utf16(units).ok()?;
     if text.is_empty() || text.ends_with(['a', 'A']) {
