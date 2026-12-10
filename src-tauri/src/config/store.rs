@@ -9,7 +9,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 /// Nonserialized tray flags copied without remote credentials.
-#[cfg(all(desktop, target_os = "windows"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct TrayPreferences {
     pub single_click_default: bool,
@@ -228,7 +227,6 @@ impl ConfigStore {
 
     /// Copy only the three nonsecret tray flags; never clone remote credentials
     /// from the main-window visibility observer or a tray click.
-    #[cfg(all(desktop, target_os = "windows"))]
     pub(crate) fn tray_preferences(&self) -> Result<TrayPreferences, String> {
         let guard = self
             .config

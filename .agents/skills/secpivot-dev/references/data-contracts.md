@@ -3710,8 +3710,9 @@ GeneralSettings persists traySingleClickDefault/trayGrayIcon/trayShowOnlyIfTraye
 with false defaults and strict booleans. Native malformed fields use false; TS
 normalization retains explicit fallback preferences for malformed partial input.
 The non-serde TrayPreferences shape belongs to config/store.rs, outside the
-settings-wire scanner; ConfigStore's narrow getter copies only those three flags.
-tray_preferences_supported requires a live Windows tray. Appearance Window uses
+settings-wire scanner; ConfigStore's narrow getter is available on every desktop
+target and copies only those three flags, while tray_settings chooses platform-
+specific native effects. tray_preferences_supported requires a live Windows tray. Appearance Window uses
 the existing shared cards and disables unsupported desktop controls.
 
 Windows click selection consumes exactly left-up or left-double according to
