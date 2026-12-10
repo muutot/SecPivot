@@ -752,7 +752,9 @@ original failures and precise supporting-byte reuse, including unchanged oracle
 isolation and continued ACL/bin/doc checks, without rerunning the complete gate.
 
 `npm run test:custom-icons-command` runs eleven complete-command/private-file
-groups in a disposable offline private-lock fixture. It includes whole current
+groups in a disposable offline private-lock fixture. It prefetches that lock
+before the offline assertions so a clean Windows runner does not need another
+fixture to warm the registry cache. It includes whole current
 icon metadata/file/preview and group-icon command bodies, OpenGuard/OpenOrigin,
 persistence acquisition/permit and decoder. Only Tauri attributes/API roots and
 session/window/watch/provider seams adapt; real Tokio abort/semaphore ownership

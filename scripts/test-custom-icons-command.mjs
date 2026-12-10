@@ -222,6 +222,15 @@ try {
 chrono = "=${version("chrono")}"\nbase64 = "=0.22.1"\nzeroize = "=${version("zeroize")}"\nimage = { version = "=${version("image")}", default-features = false, features = ["png", "jpeg", "gif", "bmp", "ico", "tiff", "webp"] }\ntempfile = "=${version("tempfile")}"\n[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }\n[profile.dev]\ndebug = 0\nincremental = false\n`;
   assert(lock.includes('name = "windows-sys"\nversion = "0.61.2"'));
   writeFileSync(join(workspace, "Cargo.toml"), manifest);
+  // Populate the registry cache before the offline assertion run; the fixture's
+  // private lock is otherwise unavailable on a fresh GitHub runner.
+  const prefetch = spawnSync("cargo", ["fetch", "--manifest-path", join(workspace, "Cargo.toml")], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (prefetch.error) throw prefetch.error;
+  assert.equal(prefetch.status, 0, "custom-icons dependency prefetch failed");
   const result = spawnSync(
     "cargo",
     [
