@@ -96,6 +96,7 @@ impl ReplayPermit {
 
     /// A non-owning epoch observer cannot resurrect cancelled focus leases.
     /// It does not increment/decrement the coordinator's admitted active count.
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pub(super) fn cancellation_probe(&self) -> Arc<dyn Fn() -> bool + Send + Sync> {
         let coordinator = Arc::clone(&self.coordinator);
         let epoch = self.epoch;

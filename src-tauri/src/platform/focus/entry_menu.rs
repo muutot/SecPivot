@@ -73,6 +73,7 @@ impl EntryMenuFocus {
 
     /// The target HKL is metadata from the captured thread, never a request to
     /// alter the target application's input language or process-wide layout.
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pub(crate) fn keyboard_layout(&self) -> Option<usize> {
         #[cfg(target_os = "windows")]
         {

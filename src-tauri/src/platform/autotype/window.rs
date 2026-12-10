@@ -11,7 +11,9 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const LEASE_LIMIT: usize = 32;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const LEASE_DURATION: Duration = Duration::from_secs(120);
 type LiveProbe = Arc<dyn Fn() -> bool + Send + Sync>;
 static TOPMOST_REVISION: AtomicU64 = AtomicU64::new(0);
@@ -229,6 +231,7 @@ pub(crate) struct ReplayWindow {
     _topmost: Option<TopmostGuard>,
 }
 impl ReplayWindow {
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pub(super) fn prepare(
         main: &tauri::WebviewWindow,
         app: &tauri::AppHandle,

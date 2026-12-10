@@ -22,6 +22,7 @@ impl ModifierState {
     pub(crate) fn without(self, other: Self) -> Self {
         Self(self.0 & !other.0)
     }
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     pub(crate) fn from_bits(bits: u8) -> Result<Self, AutotypeError> {
         if bits > 7 {
             return Err(AutotypeError::Policy("AUTOTYPE_MODIFIER_INVALID".into()));

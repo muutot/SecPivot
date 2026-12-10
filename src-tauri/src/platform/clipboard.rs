@@ -327,6 +327,7 @@ pub fn write_clipboard_text(text: &str) -> Result<(), String> {
 /// Commit native wipe ownership while still holding the OS clipboard lock.
 /// The callback performs metadata work only, never recursive clipboard I/O.
 #[cfg(target_os = "windows")]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn write_clipboard_text_committed<T>(
     text: &str,
     commit: impl FnOnce() -> Result<T, String>,
@@ -515,6 +516,7 @@ pub fn write_clipboard_bytes(format: &str, bytes: &[u8]) -> Result<(), String> {
 }
 
 #[cfg(target_os = "windows")]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn write_clipboard_bytes_with_privacy(
     format: &str,
     bytes: &[u8],

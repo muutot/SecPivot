@@ -3715,6 +3715,8 @@ target and copies only those three flags, while tray_settings chooses platform-
 specific native effects. tray_preferences_supported requires a live Windows tray. Appearance Window uses
 the existing shared cards and disables unsupported desktop controls.
 
+Windows-only Auto-Type focus, replay and clipboard helpers keep their platform-specific code on Linux with `cfg_attr(not(target_os = "windows"), allow(dead_code))`, so Clippy `-D warnings` can exercise the shared desktop cfg without treating defined-but-unused Windows hooks as portable dead code.
+
 Windows click selection consumes exactly left-up or left-double according to
 current flags. Grayscale preserves alpha and dimensions. A500ms observer admits
 one queued main-thread reread; only successful native changes enter its cache.
