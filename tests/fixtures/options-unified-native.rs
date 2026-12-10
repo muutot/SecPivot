@@ -1387,8 +1387,9 @@ mod reload_cache {
             assert!(!first.version_declined([2; 32]));
             assert!(!first.version_declined([1; 32]));
             first.remember_version_decline([1; 32]);
+            let stale = Instant::now().checked_sub(Duration::from_secs(30 * 60 + 1)).unwrap();
             for row in VERSION_DECLINES.get().unwrap().lock().unwrap().iter_mut() {
-                row.at = Instant::now() - Duration::from_secs(30 * 60 + 1);
+                row.at = stale;
             }
             assert!(!first.version_declined([1; 32]));
             let mut tickets = vec![];
