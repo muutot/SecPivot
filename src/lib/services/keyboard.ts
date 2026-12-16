@@ -78,6 +78,13 @@ export const KEYBOARD_ACTIONS: KeyboardAction[] = [
     default: "Ctrl+K",
   },
   {
+    id: "global-search",
+    label: "shortcuts.global-search.label",
+    description: "shortcuts.global-search.description",
+    icon: "search",
+    default: "Ctrl+Shift+F",
+  },
+  {
     id: "clear-search",
     label: "shortcuts.clear-search.label",
     description: "shortcuts.clear-search.description",

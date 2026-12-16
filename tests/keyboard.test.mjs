@@ -24,12 +24,18 @@ describe("effectiveShortcuts", () => {
     assert.equal(merged["copy-password"], "Ctrl+Shift+C");
     assert.equal(merged.duplicate, "Ctrl+D");
     assert.equal(merged["focus-search"], "Ctrl+K");
+    assert.equal(merged["global-search"], "Ctrl+Shift+F");
   });
 
   it("keeps stored bindings and still fills missing ones", () => {
     const merged = effectiveShortcuts({ save: "Ctrl+Shift+S" });
     assert.equal(merged.save, "Ctrl+Shift+S");
     assert.equal(merged.lock, "Ctrl+L");
+  });
+
+  it("lets a stored global-search shortcut override its default", () => {
+    const merged = effectiveShortcuts({ "global-search": "Ctrl+Alt+F" });
+    assert.equal(merged["global-search"], "Ctrl+Alt+F");
   });
 });
 
