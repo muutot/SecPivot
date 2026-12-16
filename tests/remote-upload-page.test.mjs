@@ -49,7 +49,22 @@ function fixture() {
     isVaultClosePending: () => false,
     $fileReloadApplying: false,
     busy: false,
-    settings: { general: { language: "en" } },
+    settings: {
+      general: { language: "en" },
+      remoteProfiles: [
+        { name: "config_1", settings: { kind: "s3" } },
+        { name: "config_1", settings: { kind: "webdav" } },
+      ],
+      activeRemote: "s3/config_1",
+    },
+    appSettings: {
+      setActiveRemote: (path) => {
+        context.settings.activeRemote = path;
+      },
+      flush: async () => {},
+    },
+    findRemoteProfile: (profiles, path) =>
+      profiles.find((profile) => `${profile.settings.kind}/${profile.name}` === path),
     flash: (message, kind) => notices.push({ message, kind }),
     remoteUploadDraft: null,
     vault: {
@@ -58,8 +73,8 @@ function fixture() {
         assert.equal(id, "owner");
         return action();
       },
-      uploadToRemote: async (key, mode, overwrite, label) => {
-        uploads.push({ key, mode, overwrite, label });
+      uploadToRemote: async (profile, key, mode, overwrite, label) => {
+        uploads.push({ profile, key, mode, overwrite, label });
         if (key === "taken.kdbx" && !overwrite) throw new Error(MARKER + "taken.kdbx");
         return { path: context.currentVault.path };
       },
@@ -74,8 +89,9 @@ test("remote upload admits only the captured session and keeps a trimmed key", a
   const f = fixture();
   assert.equal(f.context.remoteUploadDraft.view.sessionId, "owner");
   assert.equal(f.context.remoteUploadDraft.suggestedKey, "source.kdbx");
-  await f.context.confirmRemoteUpload("  vault.kdbx  ", "local", false);
+  await f.context.confirmRemoteUpload("webdav/config_1", "  vault.kdbx  ", "local", false);
   assert.deepEqual(JSON.parse(JSON.stringify(f.uploads[0])), {
+    profile: "webdav/config_1",
     key: "vault.kdbx",
     mode: "local",
     overwrite: false,
@@ -84,17 +100,25 @@ test("remote upload admits only the captured session and keeps a trimmed key", a
   assert.equal(f.context.remoteUploadDraft, null);
   assert.equal(f.notices.length, 1);
   assert.match(f.notices[0].message, /vault\.kdbx/);
+  assert.equal(f.context.settings.activeRemote, "webdav/config_1");
+});
+
+test("remote upload rejects a profile that is no longer configured", async () => {
+  const f = fixture();
+  await f.context.confirmRemoteUpload("s3/missing", "vault.kdbx", "memory", false);
+  assert.equal(f.uploads.length, 0);
+  assert.equal(f.context.remoteUploadDraft.busy, false);
 });
 
 test("an existing remote object requires a second explicit overwrite submission", async () => {
   const f = fixture();
-  await f.context.confirmRemoteUpload("taken.kdbx", "memory", false);
+  await f.context.confirmRemoteUpload("s3/config_1", "taken.kdbx", "memory", false);
   assert.equal(f.uploads.length, 1);
   assert.equal(f.context.remoteUploadDraft.conflictKey, "taken.kdbx");
   assert.equal(f.context.remoteUploadDraft.error, null);
   assert.equal(f.context.remoteUploadDraft.busy, false);
   assert.equal(f.notices.length, 0);
-  await f.context.confirmRemoteUpload("taken.kdbx", "memory", true);
+  await f.context.confirmRemoteUpload("s3/config_1", "taken.kdbx", "memory", true);
   assert.equal(f.uploads.length, 2);
   assert.equal(f.uploads[1].overwrite, true);
   assert.equal(f.context.remoteUploadDraft, null);
@@ -107,7 +131,7 @@ test("a replaced or closed view cannot publish an upload result", async () => {
     f.sessionView.current = false;
     return { path: "s3://taken.kdbx" };
   };
-  await f.context.confirmRemoteUpload("later.kdbx", "memory", false);
+  await f.context.confirmRemoteUpload("s3/config_1", "later.kdbx", "memory", false);
   assert.equal(f.notices.length, 0);
   assert.equal(f.context.remoteUploadDraft.busy, false);
 });
@@ -118,7 +142,7 @@ test("a stale session epoch cannot confirm a remote upload", async () => {
   f.context.openRemoteUpload();
   assert.equal(f.context.remoteUploadDraft.sessionEpoch, f.context.vault.getSessionEpoch("owner"));
   f.context.remoteUploadDraft.sessionEpoch = Symbol("replaced");
-  await f.context.confirmRemoteUpload("stale.kdbx", "memory", false);
+  await f.context.confirmRemoteUpload("s3/config_1", "stale.kdbx", "memory", false);
   assert.equal(f.uploads.length, 0);
   assert.equal(f.notices.length, 0);
   assert.equal(f.context.remoteUploadDraft.busy, false);

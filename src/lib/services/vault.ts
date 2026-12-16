@@ -39,6 +39,7 @@ import {
   appSettings,
   normalizeRecentFiles,
 } from "$lib/services/settings";
+import type { RemoteProfilePath } from "$lib/types/settings";
 import type {
   VaultState,
   QuickFindResult,
@@ -290,7 +291,7 @@ interface VaultStore {
     label?: VaultLabel,
   ) => Promise<VaultState>;
   create: (request: CreateVaultRequest, label?: VaultLabel) => Promise<VaultState>;
-  listRemoteObjects: () => Promise<RemoteObject[]>;
+  listRemoteObjects: (profile?: RemoteProfilePath) => Promise<RemoteObject[]>;
   openRemote: (
     key: string,
     password: string,
@@ -306,10 +307,11 @@ interface VaultStore {
     keyfile: string | undefined,
     mode: RemoteMode,
   ) => Promise<VaultState>;
-  /** Upload the open database to the active remote profile and switch the
-   *  session to that target. Rejects with `REMOTE_EXISTS\n<key>` when the
-   *  key is taken and `overwrite` is false. */
+  /** Upload the open database to `profile`, then switch the session to that
+   *  target. Rejects with `REMOTE_EXISTS\n<key>` when the key is taken and
+   *  `overwrite` is false. */
   uploadToRemote: (
+    profile: RemoteProfilePath,
     key: string,
     mode: RemoteMode,
     overwrite: boolean,
@@ -1987,15 +1989,15 @@ export const vault: VaultStore = {
     return false;
   },
 
-  /** List remote vault objects under the active profile's prefix (`.kdbx`
-   *  first, key descending). Flushes pending settings so a just-added profile
-   *  is visible to the backend. */
-  async listRemoteObjects(): Promise<RemoteObject[]> {
+  /** List remote vault objects under `profile` (`.kdbx` first, key
+   *  descending), defaulting to the active profile. Flushes pending settings
+   *  so a just-added profile is visible to the backend. */
+  async listRemoteObjects(
+    profile: RemoteProfilePath = get(appSettings).activeRemote,
+  ): Promise<RemoteObject[]> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featRemote");
     await appSettings.flush();
-    return backendInvoke<RemoteObject[]>("s3_list_objects", {
-      profile: get(appSettings).activeRemote,
-    });
+    return backendInvoke<RemoteObject[]>("s3_list_objects", { profile });
   },
 
   /** Download and open a remote vault. `mode` is `"memory"` (upload back only)
@@ -2054,10 +2056,10 @@ export const vault: VaultStore = {
     });
   },
 
-  /** Upload the captured database to the active remote profile, then adopt that
-   *  remote target so later saves go straight to the transport. Rejects with
+  /** Upload the captured database to `profile`, then adopt that remote target
+   *  so later saves go straight to the transport. Rejects with
    *  `REMOTE_EXISTS\n<key>` when the object exists and `overwrite` is false. */
-  async uploadToRemote(key, mode, overwrite, label): Promise<VaultState> {
+  async uploadToRemote(profile, key, mode, overwrite, label): Promise<VaultState> {
     if (!isTauriRuntime()) throw browserUnsupported("browser.featRemote");
     return topologyQueue.enqueue(async () => {
       await appSettings.flush(true);
@@ -2065,7 +2067,7 @@ export const vault: VaultStore = {
       const epoch = captureSessionEpoch(sessionId);
       const result = await backendInvoke<VaultState>("upload_vault_to_remote", {
         sessionId,
-        profile: get(appSettings).activeRemote,
+        profile,
         key,
         mode,
         overwrite,

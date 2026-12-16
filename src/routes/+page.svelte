@@ -15,10 +15,21 @@
     vaultClosePending,
   } from "$lib/services/vault";
   import { isFileReloadBlocked } from "$lib/services/file-reload";
-  import { appSettings, isAndroid, isMobile, isTauriRuntime } from "$lib/services/settings";
+  import {
+    appSettings,
+    findRemoteProfile,
+    isAndroid,
+    isMobile,
+    isTauriRuntime,
+  } from "$lib/services/settings";
   import { createDocument } from "$lib/services/saf";
   import { databaseSaveDefaultPath } from "$lib/utils/database-save-path";
-  import type { EntryColumnState, Language, EntryDuplicationSettings } from "$lib/types/settings";
+  import type {
+    EntryColumnState,
+    Language,
+    EntryDuplicationSettings,
+    RemoteProfilePath,
+  } from "$lib/types/settings";
   import type { SavedSearch } from "$lib/types/settings";
   import {
     copySearchProfileQuery,
@@ -675,6 +686,7 @@
   interface RemoteUploadDraft {
     view: SessionViewToken;
     sessionEpoch: symbol | undefined;
+    profile: RemoteProfilePath | null;
     suggestedKey: string;
     busy: boolean;
     error: string | null;
@@ -2387,8 +2399,8 @@
     }
   }
 
-  /** Upload the captured database to the active remote profile. The dialog
-   *  keeps its own busy state and asks explicitly before replacing an object. */
+  /** Upload the captured database to the dialog-selected remote profile. The
+   *  dialog keeps its own busy state and asks before replacing an object. */
   function remoteUploadCurrent(draft: RemoteUploadDraft): boolean {
     return (
       remoteUploadDraft === draft &&
@@ -2410,6 +2422,7 @@
     remoteUploadDraft = {
       view,
       sessionEpoch,
+      profile: null,
       suggestedKey: currentVault.fileName,
       busy: false,
       error: null,
@@ -2418,6 +2431,7 @@
   }
 
   async function confirmRemoteUpload(
+    profile: RemoteProfilePath,
     rawKey: string,
     mode: RemoteMode,
     overwrite: boolean,
@@ -2425,14 +2439,22 @@
   ): Promise<void> {
     const key = rawKey.trim();
     if (!draft || draft.busy || !remoteUploadCurrent(draft) || key.length === 0) return;
+    const selectedProfile = findRemoteProfile(settings.remoteProfiles, profile);
+    if (!selectedProfile) return;
+    draft.profile = profile;
     draft.busy = true;
     draft.error = null;
     const view = draft.view;
     try {
       await vault.callInSession(view.sessionId, () =>
-        vault.uploadToRemote(key, mode, overwrite, { name: key, persistable: false }),
+        vault.uploadToRemote(profile, key, mode, overwrite, { name: key, persistable: false }),
       );
       if (!remoteUploadCurrent(draft)) return;
+      if (!findRemoteProfile(settings.remoteProfiles, profile)) return;
+      if (profile !== settings.activeRemote) {
+        appSettings.setActiveRemote(profile);
+        await appSettings.flush(true);
+      }
       remoteUploadDraft = null;
       flash(t(settings.general.language, "remoteUpload.succeeded", { key }));
     } catch (e) {
@@ -3670,6 +3692,15 @@
         },
         "new-entry": () => editor.openCreate(),
         "focus-search": () => toolbarEl?.focusSearch(),
+        "global-search": () => {
+          entryFilterOwner = {};
+          browseGroup = null;
+          selectedGroup = null;
+          tagView = null;
+          expiryView = null;
+          entryReportView = null;
+          toolbarEl?.focusSearch();
+        },
         "clear-search": () => {
           entryFilterOwner = {};
           search = "";
@@ -7513,12 +7544,14 @@
   {/each}
   {#each remoteUploadDraft ? [remoteUploadDraft] : [] as draft (draft)}
     <RemoteUploadDialog
+      initialProfile={draft.profile}
       suggestedKey={draft.suggestedKey}
       busy={draft.busy}
       error={draft.error}
       conflictKey={draft.conflictKey}
       whenCurrent={() => remoteUploadCurrent(draft)}
-      onsubmit={(key, mode, overwrite) => confirmRemoteUpload(key, mode, overwrite, draft)}
+      onsubmit={(profile, key, mode, overwrite) =>
+        confirmRemoteUpload(profile, key, mode, overwrite, draft)}
       onclose={() => {
         if (remoteUploadDraft === draft && !draft.busy) remoteUploadDraft = null;
       }}
