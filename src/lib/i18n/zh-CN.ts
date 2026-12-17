@@ -28,6 +28,7 @@ export const zhCN = {
   "customIcons.rowLabel":
     "{name}；当前条目引用 {current}，历史版本引用 {history}，分组引用 {groups}",
   "customIcons.references": "当前 {current} · 历史 {history} · 分组 {groups}",
+  "customIcons.referenceSummary": "引用 {count}",
   "customIcons.unnamed": "未命名图标",
   "customIcons.empty": "没有匹配的自定义图标。",
   "customIcons.refresh": "刷新",

@@ -34,6 +34,7 @@ export const en: Record<I18nKey, string> = {
   "customIcons.rowLabel":
     "{name}; {current} current, {history} historical, {groups} group references",
   "customIcons.references": "Current {current} · History {history} · Groups {groups}",
+  "customIcons.referenceSummary": "Refs {count}",
   "customIcons.unnamed": "Unnamed icon",
   "customIcons.empty": "No matching custom icons.",
   "customIcons.refresh": "Refresh",
