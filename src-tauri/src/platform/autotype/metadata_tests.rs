@@ -135,10 +135,7 @@ fn sequence_metadata_ipv6_hosts_use_expanded_uppercase_groups_across_schemes() {
             "ws://[0:0:0:0:0:FFFF:C000:0280]/a",
             "[0000:0000:0000:0000:0000:FFFF:C000:0280]",
         ),
-        (
-            "ftp://[::1]/a",
-            "[0000:0000:0000:0000:0000:0000:0000:0001]",
-        ),
+        ("ftp://[::1]/a", "[0000:0000:0000:0000:0000:0000:0000:0001]"),
         (
             "file://[::1]/share/a",
             "[0000:0000:0000:0000:0000:0000:0000:0001]",
@@ -149,9 +146,7 @@ fn sequence_metadata_ipv6_hosts_use_expanded_uppercase_groups_across_schemes() {
         ),
     ] {
         assert_eq!(
-            url_component(value, "URL:HOST")
-                .unwrap()
-                .as_deref(),
+            url_component(value, "URL:HOST").unwrap().as_deref(),
             Some(expected),
             "synthetic IPv6 host"
         );
