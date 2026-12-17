@@ -1814,7 +1814,7 @@ export const zhCN = {
   "settings.loggingLimit": "当前日志已达到 1 MiB 上限，关闭后重新开启可创建新文件，已有日志保留。",
   "settings.loggingUnavailable": "诊断日志无法打开或写入，请检查应用数据目录的访问权限。",
   "security.searchKeyFilesDesc":
-    "列出本地驱动器或已挂载卷根目录中的 .key、.keyx 候选文件，需手动选择；搜索不读取密钥内容。",
+    "列出系统可用驱动器或已挂载卷根目录中的 .key、.keyx 候选文件，需手动选择；搜索不读取密钥内容。",
   "security.searchKeyFilesRemovable": "同时搜索移动盘或外部卷",
   "security.searchKeyFilesRemovableDesc":
     "候选范围包含移动盘或外部卷根目录，默认关闭；始终可以手动浏览选择。",
