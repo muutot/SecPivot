@@ -1686,7 +1686,11 @@
                 <AppIcon name={keepassIconName(index)} size={16} />
               </button>
             {/each}
-            <div class="icon-library-slot" style={`--icon-library-span: ${iconLibrarySpan}`}>
+            <div
+              class="icon-library-slot"
+              class:icon-library-slot--compact={iconLibrarySpan === 2}
+              style={`--icon-library-span: ${iconLibrarySpan}`}
+            >
               <Button
                 variant="action"
                 disabled={!!iconPicker || !entryIconSourceCurrent()}
@@ -2676,11 +2680,24 @@
   .icon-library-slot :global(.btn) {
     max-width: 100%;
     height: 30px;
+    padding-inline: 6px;
     line-height: 1.15;
     white-space: normal;
   }
 
+  .icon-library-slot--compact :global(.btn) {
+    padding-inline: 4px;
+  }
+
   @media (max-width: 520px) {
+    .icon-grid {
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+    }
+
+    .icon-option {
+      min-width: 0;
+    }
+
     .icon-library-slot {
       grid-column: 1 / -1;
     }

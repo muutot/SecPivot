@@ -70,3 +70,11 @@ is integrated with cherry-pick -x. The sole verifier accepts it with template
 fallback and compact settings/layout repairs in the next assembled Main batch
 and one build. Current icon/RPC freeze excludes these later bytes. No broad
 TODO is checked from preparation.
+
+## Later compact trailing action
+
+The shared database-icon chooser now sits at the trailing right edge of the
+final 9-column icon row inside `.icon-grid` for both ordinary and multi editing.
+Multi editing keeps the same 33 representative choices, a 3-column trailing
+slot and the existing apply hint below the grid. The batch draft, picker guard,
+combined patch and picker markup contracts are unchanged.

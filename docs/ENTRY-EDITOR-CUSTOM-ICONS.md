@@ -38,13 +38,20 @@ contract is documented in [ENTRY-INPUT-CUSTOM-ICON.md](ENTRY-INPUT-CUSTOM-ICON.m
 
 ## Theme and ownership gate
 
-The new entrance reuses the shared action `Button` and `EntryIconDialog`.
-The existing editor grid and its 33 representative built-in choices are retained;
-all 69 numbered choices remain in the shared picker. Header
-preview uses the selected UUID from the captured catalog. Underlying panels,
-tabs and outer save/close actions are blocked while the nested picker is open.
-The editor's entire style block is unchanged: no theme token, color, spacing,
-control metric, parallel CSS spelling or grid redesign is introduced.
+The entrance reuses the shared action `Button` and `EntryIconDialog`. The
+existing 9-column compact grid and its 33 representative built-in choices are
+retained; all 69 numbered choices remain in the shared picker. The chooser is
+the trailing `.icon-library-slot` inside `.icon-grid` after every choice, flush
+with the final icon row's right edge. It spans the unfilled columns (3
+normally, 2 when the initial custom-icon shortcut occupies the first cell) and
+becomes a full-width right-aligned row at viewport widths ≤520px, where the
+grid also uses `minmax(0, 1fr)` tracks and zero-min-width options to prevent
+narrow overflow. The shared action button keeps the 30px row height and wraps
+to at most two lines, with 6px inline padding (4px in the two-column compact
+slot). Header preview uses the selected UUID from the captured catalog.
+Underlying panels, tabs and outer save/close actions are blocked while the
+nested picker is open. Existing semantic tokens, radii and control silhouettes
+are reused; no color, parallel token, glyph size or tertiary hierarchy is added.
 
 This independent work owns `EntryEditorDialog.svelte`, two locale keys and this
 fixture/document. It does not alter shared picker/service/types/Rust/Page or
@@ -73,3 +80,26 @@ here. The sole verifier runs the latest assembled batch once, including these
 sources and the prerequisite contract. Formatting and actual themes/locales/
 narrow/short-height/keyboard acceptance remain pending. No TODO is marked
 complete by this source-only delivery.
+
+## Compact trailing icon action
+
+The shared chooser button now renders after `{#each KEEPASS_ICON_CHOICES}` as
+the last child of the same `.icon-grid`. `--icon-library-span` spans the
+remaining final-row columns (3 for the 33 choices, 2 when an existing custom
+icon adds the 34th option). The slot right-aligns the shared action button flush
+with the grid edge; its DOM position follows the icons so keyboard order matches
+the visual row. At ≤520px the slot drops to its own last grid row and stays
+right-aligned, while `repeat(9, minmax(0, 1fr))` and `.icon-option { min-width:
+0 }` let the existing nine columns shrink inside the narrow modal instead of
+overflowing. The button remains 30px high and wraps only when required (English
+wraps to two lines in the two-column custom slot).
+
+The existing draft/picker guards, disabled condition, `EntryIconDialog` markup
+and modal hierarchy are unchanged. `tests/entry-editor-custom-icons.test.mjs`
+extends the complete-component AST gate to require the slot inside `.icon-grid`,
+its span custom property and the chooser following the choices loop. A
+production-preview browser check covered 34 scenes across Chinese dark/Chinese
+light/English dark, new-entry and custom-icon edit (34 options), and widths from
+1264px down to 320px: zero overflow, clipping, collisions or off-grid right
+edges; Tab moved from the last icon to the chooser; a real click opened the
+nested picker (including the custom icon group) and Escape closed it.
