@@ -79,9 +79,11 @@ the contract reference so none of these gets reopened as a gap.
 The character-picker, UTF-16, transform, IPv6/IDNA, AceFont, non-Windows input,
 WS/file URI, and 1Password source-history/per-URL rows are resolved or
 reclassified. Mobile multi-icon export now writes one ZIP through SAF; its real
-picker/provider behavior remains in the Android device row. Recursive SprEngine,
-keyfile discovery and system-lock rows moved to the device class or to an
-explicit decision.
+picker/provider behavior remains in the Android device row. Keyfile discovery
+now selects `/` and eligible mounted roots on Linux and `/` plus optional
+`/Volumes` roots on macOS; real mount and workstation behavior remains in the
+other-desktop-platforms row. Recursive SprEngine and system-lock rows moved to
+the device class or to an explicit decision.
 
 Ordering guidance: the remaining item C entry needs a new official or platform
 basis before code, so budget one basis lookup for it; A and B items must not be

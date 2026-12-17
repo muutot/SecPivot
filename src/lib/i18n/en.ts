@@ -1863,10 +1863,10 @@ export const en: Record<I18nKey, string> = {
   "settings.loggingUnavailable":
     "The diagnostic log could not be opened or written. Check access to the app data folder.",
   "security.searchKeyFilesDesc":
-    "Windows: list .key and .keyx files from drive roots. Choose a suggestion explicitly; no key content is read during search.",
-  "security.searchKeyFilesRemovable": "Also search removable drives",
+    "List .key and .keyx candidates from local drive or mounted-volume roots. Choose a suggestion explicitly; no key content is read during search.",
+  "security.searchKeyFilesRemovable": "Also search removable or external volumes",
   "security.searchKeyFilesRemovableDesc":
-    "Include removable drive roots in suggestions. Disabled by default; manual browsing remains available.",
+    "Include removable or external drive roots in suggestions. Disabled by default; manual browsing remains available.",
   "vault.keyfileSuggestions": "Choose a discovered keyfile",
   "vault.keyfileSearching": "Searching for keyfile suggestions…",
   "vault.keyfileSearchIncomplete":
