@@ -2,11 +2,9 @@
 
 仅保留未完成工作；部分完成项只列剩余子项。
 
-原生改动提交前应跑一遍全部 `scripts/test-*.mjs` 合成目标（`npm run test:rust` 与 `test:frontend` 都不覆盖它们，见 [合成夹具状态](docs/SYNTHETIC-FIXTURE-HARNESS.md)）。
+`npm run verify` 会统一覆盖 Rust、前端与全部 `scripts/test-*.mjs` 合成目标（见 [合成夹具状态](docs/SYNTHETIC-FIXTURE-HARNESS.md)）。
 
-需实机的验收项已整理成可执行清单：[真机验收清单](docs/REAL-DEVICE-ACCEPTANCE.md)（按设置键名与夹具名逐条对应）。
-
-每一项的证据前置条件见 [剩余工作分类](docs/REMAINING-WORK-CLASSIFICATION.md)：当前 55 个叶子项，绝大多数需真机/真实客户端（约 40 项，其中 4 项已标「真机复演」并有合成断言）、1 项需新基准；8 项产品决策已于 2026-12-13 全部拍板（含 4 项「不做」），理由见契约文档，不再作为待决项。
+证据前提见 [剩余工作分类](docs/REMAINING-WORK-CLASSIFICATION.md)；需实机的逐项清单见 [真机验收清单](docs/REAL-DEVICE-ACCEPTANCE.md)。
 
 ## 优先处理
 
@@ -16,7 +14,7 @@
 ## 条目、分组与历史
 
 - [ ] 自定义图标兼容
-  - [ ] 扩充 EMF/WMF 记录覆盖（现有约 30 种主要绘制记录，未知记录明确拒绝而非静默错绘）；继续需要真实 GDI+ 对照基准。
+  - [ ] 继续扩充有价值的经典矢量记录与状态，并为新增记录补齐布局、生命周期和 GDI+ 像素基线。
 
 ## 自动填充、检索与显示
 

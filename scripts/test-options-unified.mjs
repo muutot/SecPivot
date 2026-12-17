@@ -269,6 +269,15 @@ try {
     join(workspace, "Cargo.toml"),
     `[package]\nname = "secpivot-options-unified-fixture"\nversion = "0.0.0"\nedition = "2021"\n[lib]\npath = "fixture.rs"\n[features]\nwindows = []\ndesktop = []\n[dependencies]\n${dependencyLines.join("\n")}\n[patch.crates-io]\nquick-xml = { path = "${actualQuickXml}" }\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
+  // Host feature selection can omit dependencies that remain in the copied
+  // lock. Prefetch the exact locked graph first; the assertions stay offline.
+  const prefetch = spawnSync("cargo", ["fetch", "--manifest-path", join(workspace, "Cargo.toml")], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (prefetch.error) throw prefetch.error;
+  assert.equal(prefetch.status, 0, "options-unified fixture dependency prefetch failed");
   // This command runs only from the final unified verify. Both synthetic OS
   // selectors execute even if one fails, preserving the uncovered branch.
   for (const selector of ["windows,desktop", "desktop"]) {

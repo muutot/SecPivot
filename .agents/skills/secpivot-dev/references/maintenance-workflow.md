@@ -555,14 +555,16 @@ their dedicated safe API. OS/vendor/framework logs remain outside this gate.
 Tests that intentionally capture process output use synthetic data only.
 
 `npm run test:android-tls` builds a disposable host Cargo fixture using locked
-reqwest/rustls/webpki versions and actual net.rs bodies. Only Android cfg becomes
-a fixture feature; no networking API is stubbed. Public DER fixtures verify the
-removed emSign ECC G3 root and all eight distrusted SPKIs. Both real async and
-blocking clients reject the synthetic localhost CA during TLS, while explicit
-fixture-only trust succeeds. Tests bypass proxies and never contact a provider,
-user vault, device or shared clipboard. The copied lock and synthetic private
-TLS key remain confined to the disposable test; the checked-in key is expressly
-non-production. This is host execution of Android configuration, not an Android
+reqwest/rustls/webpki versions and actual net.rs bodies. It prefetches that lock
+before the offline assertions so a clean Windows runner does not need another
+fixture to warm the registry cache. Only Android cfg becomes a fixture feature;
+no networking API is stubbed. Public DER fixtures verify the removed emSign ECC
+G3 root and all eight distrusted SPKIs. Both real async and blocking clients
+reject the synthetic localhost CA during TLS, while explicit fixture-only trust
+succeeds. Tests bypass proxies and never contact a provider, user vault, device
+or shared clipboard. The copied lock and synthetic private TLS key remain
+confined to the disposable test; the checked-in key is expressly non-production.
+This is host execution of Android configuration, not an Android
 target/APK/OS verifier or real provider result.
 
 `npm run test:clipboard-write` runs seventeen independent text/binary write checks
@@ -736,8 +738,9 @@ accessibility projection, local file-open confirmation/sharing, URL command and
 export policy, and system-minimize lock control flows with synthetic platform
 boundaries. It runs in the complete `npm run verify` milestone alongside current
 frontend behavior and native domain tests. The disposable offline fixture copies
-the committed Cargo lock and uses the shared target with one Cargo job. It sends
-no real keys, launches no external program, and accesses no shared clipboard,
+the committed Cargo lock, prefetches that exact dependency graph before the
+offline assertions, and uses the shared target with one Cargo job. It sends no
+real keys, launches no external program, and accesses no shared clipboard,
 provider, user vault or credentials. Declared groups become evidence only after
 the corresponding selector passes; they do not prove native WebView or OS/client
 interoperability. Preserve the earlier failed logs and rerun only affected checks

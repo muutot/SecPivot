@@ -73,6 +73,15 @@ try {
       `tokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "macros"] }\n` +
       `[lib]\npath = "fixture.rs"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
+  // Android-only dependencies are absent from a fresh host Cargo registry
+  // cache. Prefetch the exact locked graph first; the test stays offline.
+  const prefetch = spawnSync("cargo", ["fetch", "--manifest-path", join(workspace, "Cargo.toml")], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (prefetch.error) throw prefetch.error;
+  assert.equal(prefetch.status, 0, "Android TLS fixture dependency prefetch failed");
   const result = spawnSync(
     "cargo",
     [

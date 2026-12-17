@@ -3,6 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(windows)]
+static REPLACE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Canonical destination host, excluding userinfo, scheme, port and path.
 /// IDNA domains and IP literals use the URL parser's normalized identity;
 /// IPv6 is returned without brackets. Bare hosts/ports and protocol-relative
@@ -128,7 +131,7 @@ pub fn atomic_write(path: &Path, bytes: &[u8], what: &str) -> Result<(), String>
         let _ = std::fs::remove_file(&tmp);
         return Err(format!("写入{what}失败: {e}"));
     }
-    if let Err(e) = std::fs::rename(&tmp, path) {
+    if let Err(e) = replace_file(&tmp, path) {
         let _ = std::fs::remove_file(&tmp);
         return Err(format!("保存{what}失败: {e}"));
     }
@@ -139,6 +142,19 @@ pub fn atomic_write(path: &Path, bytes: &[u8], what: &str) -> Result<(), String>
         }
     }
     Ok(())
+}
+
+fn replace_file(tmp: &Path, path: &Path) -> std::io::Result<()> {
+    // On Windows, std::fs::rename uses MoveFileExW with
+    // MOVEFILE_REPLACE_EXISTING. Concurrent replacements of the same destination
+    // can observe a delete-pending target and fail with ERROR_ACCESS_DENIED.
+    // Serialize only the short final swap; temp writes and fsyncs stay parallel,
+    // while permanent rename errors still return immediately.
+    #[cfg(windows)]
+    let _guard = REPLACE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    std::fs::rename(tmp, path)
 }
 
 /// A random sibling per write; `create_new` remains the final ownership check.

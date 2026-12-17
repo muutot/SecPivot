@@ -15,7 +15,8 @@ An ordinary WMF lacks the placeable header's physical rectangle. This unit
 requires explicitly recorded `META_SETMAPMODE(8)`, `META_SETWINDOWORG` and positive
 `META_SETWINDOWEXT` before its first admitted primitive. Every primitive must use
 the same logical rectangle. The frame observer preserves the complete mapping
-state through at most 64 SaveDC/relative RestoreDC(-1) pairs, so a temporary
+state through at most 64 nested SaveDC entries and stack-relative negative
+RestoreDC depths, so a temporary
 non-drawing change followed by restoration does not lose the original frame.
 Missing mappings, drawing before the frame, a different drawing frame, viewport
 mapping records, non-anisotropic modes, negative/zero extents, signed endpoint
