@@ -237,13 +237,13 @@ fn legacy_default_pair_migrates_together_once_and_sanitized_lists_stay_explicit(
         vec!["saveAs".to_owned(), "saveAs".to_owned()],
     ] {
         let mut explicit = AppConfig::default();
-        explicit.general.toolbar_full_order = legacy_default_toolbar_full_order();
+        explicit.general.toolbar_full_order = super::settings::legacy_default_toolbar_full_order();
         explicit.general.toolbar_full_separators = separators;
         explicit.general.toolbar_divider_migration_done = false;
         let normalized = normalize_config(explicit);
         assert_eq!(
             normalized.general.toolbar_full_order,
-            legacy_default_toolbar_full_order()
+            super::settings::legacy_default_toolbar_full_order()
         );
         assert_eq!(
             normalized.general.toolbar_full_separators,

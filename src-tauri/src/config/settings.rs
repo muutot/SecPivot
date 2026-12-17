@@ -371,7 +371,7 @@ pub fn default_toolbar_full_separators() -> Vec<String> {
         "moreMenu".into(),
     ]
 }
-fn legacy_default_toolbar_full_order() -> Vec<String> {
+pub(crate) fn legacy_default_toolbar_full_order() -> Vec<String> {
     vec![
         "newEntry".into(),
         "save".into(),
