@@ -45,6 +45,7 @@
   const lang = $derived($appSettings.general.language);
   let query = $state("");
   let selected = $state.raw<string[]>([]);
+  let focusedUuid = $state.raw<string | null>(null);
   let rename = $state.raw<{ source: CustomIconCatalog; uuid: string } | null>(null);
   let deletion = $state.raw<{ source: CustomIconCatalog; uuids: string[] } | null>(null);
   let name = $state("");
@@ -61,6 +62,7 @@
         selected = [requested];
         appliedSelection = requested;
         query = "";
+        focusedUuid = requested;
       } else selected = selected.filter((uuid) => ids.has(uuid));
       rename = null;
       deletion = null;
@@ -89,6 +91,7 @@
         row.uuid.toLowerCase().includes(needle),
     );
   });
+  const focusedRow = $derived(rows.find((row) => row.uuid === focusedUuid) ?? rows[0] ?? null);
   const chosen = $derived(orderedIcons.filter((row) => selected.includes(row.uuid)));
   const deleting = $derived(
     deletion?.source === catalog
@@ -134,6 +137,7 @@
 
   function toggle(uuid: string): void {
     if (!canSelect) return;
+    focusedUuid = uuid;
     selected = selected.includes(uuid)
       ? selected.filter((value) => value !== uuid)
       : [...selected, uuid];
@@ -216,8 +220,11 @@
       default:
         return;
     }
+    const target = buttons[next];
+    if (!target) return;
     event.preventDefault();
-    buttons[next]?.focus();
+    focusedUuid = rows[next]?.uuid ?? null;
+    target.focus();
   }
 </script>
 
@@ -292,6 +299,9 @@
       autocomplete="off"
       disabled={busy || loading}
       size="control"
+      oninput={() => {
+        focusedUuid = null;
+      }}
     />
     <div class="icon-toolbar">
       <div class="icon-toolbar__group">
@@ -342,6 +352,7 @@
             role="checkbox"
             aria-checked={isSelected}
             disabled={!canSelect}
+            tabindex={row === focusedRow ? 0 : -1}
             aria-label={t(lang, "customIcons.rowLabel", {
               name: row.name || row.uuid,
               current: row.currentReferences,
@@ -349,6 +360,9 @@
               groups: row.groupReferences,
             })}
             title={rowTitle(row)}
+            onfocus={() => {
+              if (canSelect) focusedUuid = row.uuid;
+            }}
             onclick={() => toggle(row.uuid)}
             onkeydown={moveFocus}
           >
@@ -543,6 +557,7 @@
     text-align: center;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
   }
   .icon-refs {
