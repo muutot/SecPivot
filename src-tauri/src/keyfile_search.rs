@@ -286,7 +286,7 @@ fn valid_block_device_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || byte == b':')
 }
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(target_os = "linux")]
 fn block_device_removable(sysfs: &Path, major_minor: &str) -> Option<bool> {
     if !valid_block_device_id(major_minor) {
         return None;
