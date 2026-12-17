@@ -2028,6 +2028,15 @@ external-file and saved-history regressions cover the boundary; invalid scalars,
 group/meta whitespace and recovery remain separate. No default secret-protection
 policy changes.
 
+Unknown KDBX XML sidecars can contain vault data. Captured raw subtrees,
+key-derived path steps and serializer insertion buffers use Zeroizing ownership,
+and Debug output exposes only the entry count plus `[redacted]`. Unknown
+attributes on modeled elements and wrapper-local descendants of KDBX3 inline
+`Binary` elements are outside this retention contract; the emitted KDBX/PlainXml
+bytes necessarily hold whatever is written. Independent parser, save/reopen and
+official-client checks remain delegated. See
+`docs/UNKNOWN-KDBX-XML-PRESERVATION.md`.
+
 SecPivot stores credentials in standard KDBX 4.0 files. This reference documents the security invariants the frontend and backend must preserve.
 
 Both CSV writers prepend the existing spreadsheet formula guard before quoting

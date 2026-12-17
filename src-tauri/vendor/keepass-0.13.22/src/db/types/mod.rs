@@ -10,7 +10,9 @@ pub(crate) mod meta;
 pub(crate) mod times;
 pub(crate) mod value;
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::hash::Hash;
 
 pub use attachment::{Attachment, AttachmentId, AttachmentMut, AttachmentRef};
 pub use autotype::{AutoType, AutoTypeAssociation, DataTransferObfuscation};
@@ -290,6 +292,120 @@ use crate::config::DatabaseConfig;
 
 use chrono::NaiveDateTime;
 use uuid::Uuid;
+use zeroize::Zeroizing;
+
+/// One raw XML fragment retained beneath a modeled KDBX object.
+#[derive(Clone, Eq, PartialEq)]
+pub(crate) enum PreservedXmlStep {
+    /// A schema container selected by its element name.
+    Element(String),
+    /// A repeated container selected by a direct child key.
+    Keyed(String, Zeroizing<Vec<u8>>),
+    /// A repeated container with no stable key, selected by sibling position.
+    Indexed(String, usize),
+}
+
+impl std::hash::Hash for PreservedXmlStep {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        match self {
+            Self::Element(name) => {
+                0_u8.hash(state);
+                name.hash(state);
+            }
+            Self::Keyed(name, key) => {
+                1_u8.hash(state);
+                name.hash(state);
+                key.as_slice().hash(state);
+            }
+            Self::Indexed(name, index) => {
+                2_u8.hash(state);
+                name.hash(state);
+                index.hash(state);
+            }
+        }
+    }
+}
+
+/// Unknown KDBX XML retained in memory until the next serialization.
+#[derive(Clone, Default, Eq, PartialEq)]
+pub(crate) struct PreservedXml {
+    entries: Vec<(Vec<PreservedXmlStep>, Zeroizing<Vec<u8>>)>,
+}
+
+impl std::fmt::Debug for PreservedXml {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("PreservedXml")
+            .field("entries", &self.entries.len())
+            .field("xml", &"[redacted]")
+            .finish()
+    }
+}
+
+impl PreservedXml {
+    #[cfg(feature = "save_kdbx4")]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    pub(crate) fn push(&mut self, path: Vec<PreservedXmlStep>, xml: Zeroizing<Vec<u8>>) {
+        let mut left = 0;
+        let mut right = self.entries.len();
+        while left < right {
+            let middle = left + (right - left) / 2;
+            match self
+                .entries
+                .get(middle)
+                .map(|(existing, _)| compare_preserved_paths(existing, &path))
+            {
+                Some(Ordering::Greater) => right = middle,
+                Some(Ordering::Less | Ordering::Equal) | None => left = middle.saturating_add(1),
+            }
+        }
+        self.entries.insert(left, (path, xml));
+    }
+
+    #[cfg(feature = "save_kdbx4")]
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&[PreservedXmlStep], &[u8])> + '_ {
+        self.entries
+            .iter()
+            .map(|(path, xml)| (path.as_slice(), xml.as_slice()))
+    }
+}
+
+fn compare_preserved_paths(left: &[PreservedXmlStep], right: &[PreservedXmlStep]) -> Ordering {
+    for (left_step, right_step) in left.iter().zip(right) {
+        let order = compare_preserved_steps(left_step, right_step);
+        if order != Ordering::Equal {
+            return order;
+        }
+    }
+    left.len().cmp(&right.len())
+}
+
+fn compare_preserved_steps(left: &PreservedXmlStep, right: &PreservedXmlStep) -> Ordering {
+    let rank = |step: &PreservedXmlStep| match step {
+        PreservedXmlStep::Element(_) => 0_u8,
+        PreservedXmlStep::Keyed(_, _) => 1,
+        PreservedXmlStep::Indexed(_, _) => 2,
+    };
+    match (left, right) {
+        (PreservedXmlStep::Element(left), PreservedXmlStep::Element(right)) => left.cmp(right),
+        (
+            PreservedXmlStep::Keyed(left_name, left_key),
+            PreservedXmlStep::Keyed(right_name, right_key),
+        ) => left_name
+            .cmp(right_name)
+            .then_with(|| left_key.as_slice().cmp(right_key.as_slice())),
+        (
+            PreservedXmlStep::Indexed(left_name, left_index),
+            PreservedXmlStep::Indexed(right_name, right_index),
+        ) => left_name
+            .cmp(right_name)
+            .then_with(|| left_index.cmp(right_index)),
+        _ => rank(left).cmp(&rank(right)),
+    }
+}
 
 #[cfg(test)]
 mod duplication_tests {
@@ -461,6 +577,10 @@ pub struct Database {
 
     /// References to previously-deleted objects and their deletion times.
     pub deleted_objects: HashMap<Uuid, Option<NaiveDateTime>>,
+
+    /// Unknown XML beneath the document and Root containers.
+    #[cfg_attr(feature = "serialization", serde(skip))]
+    pub(crate) preserved_xml: PreservedXml,
 }
 
 /// Fail closed when a merge cannot map every current/historical binary.
@@ -564,6 +684,7 @@ impl Clone for Database {
             entries: self.entries.clone(),
             groups: self.groups.clone(),
             deleted_objects: self.deleted_objects.clone(),
+            preserved_xml: self.preserved_xml.clone(),
         }
     }
 }
@@ -1185,6 +1306,7 @@ impl Database {
             entries: HashMap::new(),
             groups,
             deleted_objects: HashMap::new(),
+            preserved_xml: PreservedXml::default(),
         }
     }
 
@@ -1205,6 +1327,7 @@ impl Database {
             entries: HashMap::new(),
             groups,
             deleted_objects: HashMap::new(),
+            preserved_xml: PreservedXml::default(),
         }
     }
 

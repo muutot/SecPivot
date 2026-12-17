@@ -14188,6 +14188,55 @@ fn merge_databases_local_newer_edit_wins_and_preserves_remote_history() {
     );
 }
 
+#[test]
+fn merge_databases_recycle_bin_reconstruction_keeps_preserved_xml() {
+    let xml = r#"<KeePassFile>
+        <Meta>
+            <Generator>Synthetic</Generator>
+            <RecycleBinUUID>BwcHBwcHBwcHBwcHBwcHBw==</RecycleBinUUID>
+        </Meta>
+        <Root>
+            <Group>
+                <UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID>
+                <Name>Synthetic root</Name>
+                <Group>
+                    <UUID>BwcHBwcHBwcHBwcHBwcHBw==</UUID>
+                    <Name>Recycle Bin</Name>
+                    <Group>
+                        <UUID>CAgICAgICAgICAgICAgICA==</UUID>
+                        <Name>Deleted group</Name>
+                        <FutureBinGroup/>
+                    </Group>
+                    <Entry>
+                        <UUID>CQkJCQkJCQkJCQkJCQkJCQ==</UUID>
+                        <String><Key>Title</Key><Value>Deleted entry</Value></String>
+                        <History>
+                            <Entry>
+                                <UUID>CgoKCgoKCgoKCgoKCgoKCg==</UUID>
+                                <String><Key>Title</Key><Value>Older deleted entry</Value></String>
+                                <FutureBinHistory/>
+                            </Entry>
+                        </History>
+                        <FutureBinEntry/>
+                    </Entry>
+                </Group>
+            </Group>
+        </Root>
+    </KeePassFile>"#;
+    let local = Database::from_unencrypted_inner_xml(xml.as_bytes(), &[]).unwrap();
+    let remote = local.clone();
+    let merged = merge_databases(&local, &remote).unwrap();
+    let plain = String::from_utf8(merged.export_plain_xml().unwrap()).unwrap();
+
+    for marker in [
+        "<FutureBinGroup/>",
+        "<FutureBinEntry/>",
+        "<FutureBinHistory/>",
+    ] {
+        assert_eq!(plain.matches(marker).count(), 1, "lost {marker}");
+    }
+}
+
 /// 单改: a remote-only edit applies, and entries created on only one side
 /// are kept (local-only) or added (remote-only).
 #[test]

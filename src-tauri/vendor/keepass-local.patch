@@ -100,7 +100,7 @@ index 9b251f88..10ba8d36 100644
 +    }
 +
 diff --git a/src/db/merge.rs b/src/db/merge.rs
-index 6a51294c..f39437b6 100644
+index 6a51294c..c1c0f09c 100644
 --- a/src/db/merge.rs
 +++ b/src/db/merge.rs
 @@ -7 +7,4 @@
@@ -197,16 +197,17 @@ index 6a51294c..f39437b6 100644
 +            // id was selected from source_groups.difference(dest_groups)
 @@ -192,0 +193 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 +            dest_group.builtin_icon = source.builtin_icon;
-@@ -198,0 +200 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -198,0 +200,2 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 +            dest_group.previous_parent_group = source.previous_parent_group;
-@@ -217 +218,0 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
++            dest_group.preserved_xml = source.preserved_xml.clone();
+@@ -217 +219,0 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -    let mut to_delete = Vec::new();
-@@ -219,4 +219,0 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -219,4 +220,0 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -        #[allow(clippy::unwrap_used)] // id is guaranteed to exist
 -        let dest = dest_db.group_mut(id).unwrap();
 -
 -        // was the group deleted in source?
-@@ -224,16 +221 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -224,16 +222 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -            let dest_last_updated = get_last_update(dest.as_ref());
 -            if let (Some(deletion_time), Some(dest_last_updated)) = (deletion_time, dest_last_updated) {
 -                // if the group was deleted and then later modified in dest, do not delete it
@@ -224,7 +225,7 @@ index 6a51294c..f39437b6 100644
 -                event_type: MergeEventType::Deleted,
 -            });
 +            deletion_candidates.insert(id, *deletion_time);
-@@ -248,9 +230,3 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -248,9 +231,3 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -    // perform all group deletions
 -    while let Some(id) = to_delete.pop() {
 -        if let Some(group) = dest_db.group_mut(id) {
@@ -237,32 +238,34 @@ index 6a51294c..f39437b6 100644
 +    // Re-compute after additions. Keep candidate parents available for moves;
 +    // final empty-group deletion follows both entry and group relocation.
 +    let merged_groups = dest_db.groups.keys().cloned().collect::<HashSet<_>>();
-@@ -261 +237 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -261 +238 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -    for &id in dest_groups.intersection(&source_groups) {
 +    for &id in merged_groups.intersection(&source_groups) {
-@@ -286 +262 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -286 +263 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -                    if !dest_groups.contains(&parent_id) {
 +                    if !merged_groups.contains(&parent_id) {
-@@ -297 +273 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -297 +274 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -                    moves.push((id, parent_id));
 +                    moves.push((id, parent_id, source.previous_parent_group));
-@@ -311,0 +288,4 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -311,0 +289,4 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 +        } else if source.times.location_changed > dest.times.location_changed {
 +            // A move away and back still supersedes an older third-device move.
 +            dest.times.location_changed = source.times.location_changed;
 +            dest.previous_parent_group = source.previous_parent_group;
-@@ -348,0 +329 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -348,0 +330 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 +        dest.builtin_icon = source.builtin_icon;
-@@ -350 +331,4 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -350 +332,4 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -        dest.times.last_modification = source.times.last_modification.or(dest.times.last_modification);
 +        dest.times.last_modification = source
 +            .times
 +            .last_modification
 +            .or(dest.times.last_modification);
-@@ -364 +348 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -355,0 +341 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
++        dest.preserved_xml = source.preserved_xml.clone();
+@@ -364 +350 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -    for (group_id, parent_id) in moves {
 +    for (group_id, parent_id, previous_parent) in moves {
-@@ -367,0 +352,47 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -367,0 +354,47 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 +        group.previous_parent_group = previous_parent;
 +    }
 +
@@ -310,71 +313,73 @@ index 6a51294c..f39437b6 100644
 +            // A temporary source-only ancestor never became a merged object.
 +            discarded_groups.insert(id);
 +        }
-@@ -368,0 +400 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -368,0 +402 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 +    log.events.retain(|event| !matches!(event.target, MergeEventTarget::Group(id) if discarded_groups.contains(&id)));
-@@ -374 +406,5 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
+@@ -374 +408,5 @@ fn merge_groups(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog
 -fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
 +fn merge_entries(
 +    dest_db: &mut Database,
 +    source_db: &Database,
 +    log: &mut MergeLog,
 +) -> Result<(), MergeError> {
-@@ -426 +462,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -426 +464,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 -        #[allow(clippy::expect_used)] // id was selected from source_entries.difference(dest_entries)
 +        #[allow(clippy::expect_used)]
 +        // id was selected from source_entries.difference(dest_entries)
-@@ -451 +488,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -451 +490,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 -            if let (Some(deletion_time), Some(dest_update_time)) = (deletion_time, dest_update_time) {
 +            if let (Some(deletion_time), Some(dest_update_time)) = (deletion_time, dest_update_time)
 +            {
-@@ -494,0 +533 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -494,0 +535 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 +                        dest_entry.previous_parent_group = source_entry.previous_parent_group;
-@@ -508,0 +548,3 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -508,0 +550,3 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 +        } else if source_entry.times.location_changed > dest_entry.times.location_changed {
 +            dest_entry.times.location_changed = source_entry.times.location_changed;
 +            dest_entry.previous_parent_group = source_entry.previous_parent_group;
-@@ -538 +580,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -538 +582,2 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 -            log.warnings.push(format!("Source entry {} had no history.", id));
 +            log.warnings
 +                .push(format!("Source entry {} had no history.", id));
-@@ -549,4 +592 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -549,4 +594 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 -        let merged_location_timestamp = dest_entry
 -            .times
 -            .location_changed
 -            .or(source_entry.times.location_changed);
 +        let merged_location_timestamp = dest_entry.times.location_changed;
-@@ -570,0 +611 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -570,0 +613 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 +            dest_entry.builtin_icon = source_entry.builtin_icon;
-@@ -592 +633,5 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
+@@ -574,0 +618 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
++            dest_entry.preserved_xml = source_entry.preserved_xml.clone();
+@@ -592 +636,5 @@ fn merge_entries(dest_db: &mut Database, source_db: &Database, log: &mut MergeLo
 -fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result<History, MergeError> {
 +fn merge_history(
 +    dest: &History,
 +    source: &History,
 +    log: &mut MergeLog,
 +) -> Result<History, MergeError> {
-@@ -674 +719,5 @@ fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result
+@@ -674 +722,5 @@ fn merge_history(dest: &History, source: &History, log: &mut MergeLog) -> Result
 -fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog) -> Result<(), MergeError> {
 +fn merge_icons(
 +    dest_db: &mut Database,
 +    source_db: &Database,
 +    log: &mut MergeLog,
 +) -> Result<(), MergeError> {
-@@ -676 +725,5 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
+@@ -676 +728,5 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
 -    let source_icons = source_db.custom_icons.keys().cloned().collect::<HashSet<_>>();
 +    let source_icons = source_db
 +        .custom_icons
 +        .keys()
 +        .cloned()
 +        .collect::<HashSet<_>>();
-@@ -721 +774,2 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
+@@ -721 +777,2 @@ fn merge_icons(dest_db: &mut Database, source_db: &Database, log: &mut MergeLog)
 -            if let (Some(deletion_time), Some(dest_last_modification)) = (deletion_time, dest_last_modification)
 +            if let (Some(deletion_time), Some(dest_last_modification)) =
 +                (deletion_time, dest_last_modification)
-@@ -796,0 +851 @@ fn have_groups_diverged(a: &Group, b: &Group) -> bool {
+@@ -796,0 +854 @@ fn have_groups_diverged(a: &Group, b: &Group) -> bool {
 +    a.previous_parent_group = None;
-@@ -802,0 +858 @@ fn have_groups_diverged(a: &Group, b: &Group) -> bool {
+@@ -802,0 +861 @@ fn have_groups_diverged(a: &Group, b: &Group) -> bool {
 +    b.previous_parent_group = None;
-@@ -809,11 +865 @@ fn have_entries_diverged(a: &Entry, b: &Entry) -> bool {
+@@ -809,11 +868 @@ fn have_entries_diverged(a: &Entry, b: &Entry) -> bool {
 -    let new_times = Times::default();
 -
 -    let mut a = a.clone();
@@ -387,11 +392,25 @@ index 6a51294c..f39437b6 100644
 -
 -    !a.eq(&b)
 +    !a.content_eq(b)
-@@ -830 +876,2 @@ mod merge_tests {
+@@ -825,0 +875 @@ mod merge_tests {
++    use zeroize::Zeroizing;
+@@ -827 +877 @@ mod merge_tests {
+-    use crate::db::{fields, EntryId, GroupId, History, Times};
++    use crate::db::{fields, EntryId, GroupId, History, PreservedXml, PreservedXmlStep, Times};
+@@ -830 +880,2 @@ mod merge_tests {
 -    const ROOT_GROUP_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000001"));
 +    const ROOT_GROUP_ID: GroupId =
 +        GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000001"));
-@@ -837,0 +885,228 @@ mod merge_tests {
+@@ -837,0 +889,237 @@ mod merge_tests {
++    fn secpivot_preserved_xml(marker: &[u8]) -> PreservedXml {
++        let mut preserved = PreservedXml::default();
++        preserved.push(
++            vec![PreservedXmlStep::Element("FutureElement".to_owned())],
++            Zeroizing::new(marker.to_vec()),
++        );
++        preserved
++    }
++
 +    #[cfg(feature = "save_kdbx4")]
 +    fn secpivot_reopen(db: &Database) -> Database {
 +        let mut bytes = Vec::new();
@@ -620,18 +639,18 @@ index 6a51294c..f39437b6 100644
 +        );
 +    }
 +
-@@ -1514 +1789,3 @@ mod merge_tests {
+@@ -1514 +1802,3 @@ mod merge_tests {
 -        assert!(!destination_db.deleted_objects.contains_key(&new_entry_id.uuid()));
 +        assert!(!destination_db
 +            .deleted_objects
 +            .contains_key(&new_entry_id.uuid()));
-@@ -1653 +1930,4 @@ mod merge_tests {
+@@ -1653 +1943,4 @@ mod merge_tests {
 -        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            entry.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1691,3 +1971,6 @@ mod merge_tests {
+@@ -1691,3 +1984,6 @@ mod merge_tests {
 -        destination_db.entry_mut(ENTRY2_ID).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "entry2_modified_in_destination");
 -        });
@@ -641,13 +660,13 @@ index 6a51294c..f39437b6 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "entry2_modified_in_destination");
 +            });
-@@ -1717 +2000,4 @@ mod merge_tests {
+@@ -1717 +2013,4 @@ mod merge_tests {
 -        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            entry.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1720,2 +2006,8 @@ mod merge_tests {
+@@ -1720,2 +2019,8 @@ mod merge_tests {
 -        assert_eq!(entry.get(fields::TITLE), Some("entry2_modified_in_destination"));
 -        assert_eq!(entry.times.last_modification, Some(entry_modified_timestamp));
 +        assert_eq!(
@@ -658,19 +677,19 @@ index 6a51294c..f39437b6 100644
 +            entry.times.last_modification,
 +            Some(entry_modified_timestamp)
 +        );
-@@ -1779 +2071,4 @@ mod merge_tests {
+@@ -1779 +2084,4 @@ mod merge_tests {
 -        assert_eq!(entry.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            entry.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1783 +2078,4 @@ mod merge_tests {
+@@ -1783 +2091,4 @@ mod merge_tests {
 -        assert_eq!(entry.times.last_modification, Some(entry_modified_timestamp));
 +        assert_eq!(
 +            entry.times.last_modification,
 +            Some(entry_modified_timestamp)
 +        );
-@@ -1813,3 +2111,6 @@ mod merge_tests {
+@@ -1813,3 +2124,6 @@ mod merge_tests {
 -        source_db.entry_mut(new_entry_id).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "new_entry_modified_in_source");
 -        });
@@ -680,19 +699,19 @@ index 6a51294c..f39437b6 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "new_entry_modified_in_source");
 +            });
-@@ -1838 +2139,4 @@ mod merge_tests {
+@@ -1838 +2152,4 @@ mod merge_tests {
 -        assert_eq!(entry.get(fields::TITLE), Some("new_entry_modified_in_source"));
 +        assert_eq!(
 +            entry.get(fields::TITLE),
 +            Some("new_entry_modified_in_source")
 +        );
-@@ -1899 +2203,4 @@ mod merge_tests {
+@@ -1899 +2216,4 @@ mod merge_tests {
 -        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            group.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -1914,3 +2221,6 @@ mod merge_tests {
+@@ -1914,3 +2234,6 @@ mod merge_tests {
 -        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "entry1_updated");
 -        });
@@ -702,7 +721,7 @@ index 6a51294c..f39437b6 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "entry1_updated");
 +            });
-@@ -1924 +2234,6 @@ mod merge_tests {
+@@ -1924 +2247,6 @@ mod merge_tests {
 -        let merged_history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
 +        let merged_history = destination_db
 +            .entry(ENTRY1_ID)
@@ -710,7 +729,7 @@ index 6a51294c..f39437b6 100644
 +            .history
 +            .clone()
 +            .unwrap();
-@@ -1965 +2280,6 @@ mod merge_tests {
+@@ -1965 +2293,6 @@ mod merge_tests {
 -        let merged_history = destination_db.entry(ENTRY1_ID).unwrap().history.clone().unwrap();
 +        let merged_history = destination_db
 +            .entry(ENTRY1_ID)
@@ -718,7 +737,7 @@ index 6a51294c..f39437b6 100644
 +            .history
 +            .clone()
 +            .unwrap();
-@@ -1997,3 +2317,6 @@ mod merge_tests {
+@@ -1997,3 +2330,6 @@ mod merge_tests {
 -        destination_db.entry_mut(ENTRY1_ID).unwrap().edit_tracking(|e| {
 -            e.set_unprotected("Title", "entry1_updated_from_destination");
 -        });
@@ -728,7 +747,7 @@ index 6a51294c..f39437b6 100644
 +            .edit_tracking(|e| {
 +                e.set_unprotected("Title", "entry1_updated_from_destination");
 +            });
-@@ -2049,3 +2372,6 @@ mod merge_tests {
+@@ -2049,3 +2385,6 @@ mod merge_tests {
 -        source_db.group_mut(SUBGROUP1_ID).unwrap().edit_tracking(|g| {
 -            g.name = "subgroup1_updated_name".to_string();
 -        });
@@ -738,13 +757,13 @@ index 6a51294c..f39437b6 100644
 +            .edit_tracking(|g| {
 +                g.name = "subgroup1_updated_name".to_string();
 +            });
-@@ -2187 +2513,4 @@ mod merge_tests {
+@@ -2187 +2526,4 @@ mod merge_tests {
 -        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            group.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -2202,3 +2531,6 @@ mod merge_tests {
+@@ -2202,3 +2544,6 @@ mod merge_tests {
 -        source_db.group_mut(SUBGROUP1_ID).unwrap().edit_tracking(|g| {
 -            g.name = "subgroup1_updated_name".to_string();
 -        });
@@ -754,13 +773,13 @@ index 6a51294c..f39437b6 100644
 +            .edit_tracking(|g| {
 +                g.name = "subgroup1_updated_name".to_string();
 +            });
-@@ -2244 +2576,4 @@ mod merge_tests {
+@@ -2244 +2589,4 @@ mod merge_tests {
 -        assert_eq!(group.times.location_changed, Some(location_changed_timestamp));
 +        assert_eq!(
 +            group.times.location_changed,
 +            Some(location_changed_timestamp)
 +        );
-@@ -2282,2 +2617,10 @@ mod merge_tests {
+@@ -2282,2 +2630,10 @@ mod merge_tests {
 -        source_db.group_mut(GROUP1_ID).unwrap().times.last_modification = None;
 -        source_db.group_mut(GROUP1_ID).unwrap().times.location_changed = None;
 +        source_db
@@ -773,7 +792,7 @@ index 6a51294c..f39437b6 100644
 +            .unwrap()
 +            .times
 +            .location_changed = None;
-@@ -2325,2 +2668,10 @@ mod merge_tests {
+@@ -2325,2 +2681,10 @@ mod merge_tests {
 -        source_db.entry_mut(ENTRY1_ID).unwrap().times.last_modification = None;
 -        source_db.entry_mut(ENTRY1_ID).unwrap().times.location_changed = None;
 +        source_db
@@ -786,6 +805,163 @@ index 6a51294c..f39437b6 100644
 +            .unwrap()
 +            .times
 +            .location_changed = None;
+@@ -2418,0 +2783,156 @@ mod merge_tests {
++
++    #[test]
++    fn secpivot_merge_source_updates_carry_preserved_xml() {
++        let t = |secs| Times::epoch() + std::time::Duration::from_secs(secs);
++        let mut older = Database::new();
++        let group = older.root_mut().add_group().id();
++        let entry = older.group_mut(group).unwrap().add_entry().id();
++        {
++            let mut group = older.group_mut(group).unwrap();
++            group.name = "destination".to_owned();
++            group.times.last_modification = Some(t(10));
++            group.preserved_xml = secpivot_preserved_xml(b"destination group");
++        }
++        {
++            let mut entry = older.entry_mut(entry).unwrap();
++            entry.set_unprotected(fields::TITLE, "destination");
++            entry.times.last_modification = Some(t(10));
++            entry.preserved_xml = secpivot_preserved_xml(b"destination entry");
++        }
++
++        let mut source = older.clone();
++        {
++            let mut group = source.group_mut(group).unwrap();
++            group.name = "source".to_owned();
++            group.times.last_modification = Some(t(20));
++            group.preserved_xml = secpivot_preserved_xml(b"source group");
++        }
++        {
++            let mut entry = source.entry_mut(entry).unwrap();
++            entry.set_unprotected(fields::TITLE, "source");
++            entry.times.last_modification = Some(t(20));
++            entry.preserved_xml = secpivot_preserved_xml(b"source entry");
++        }
++
++        let mut merged = older.clone();
++        merged.merge(&source).unwrap();
++        assert_eq!(
++            merged.group(group).unwrap().preserved_xml,
++            source.group(group).unwrap().preserved_xml
++        );
++        assert_eq!(
++            merged.entry(entry).unwrap().preserved_xml,
++            source.entry(entry).unwrap().preserved_xml
++        );
++
++        let mut destination_wins = source.clone();
++        destination_wins.merge(&older).unwrap();
++        assert_eq!(
++            destination_wins.group(group).unwrap().preserved_xml,
++            source.group(group).unwrap().preserved_xml
++        );
++        assert_eq!(
++            destination_wins.entry(entry).unwrap().preserved_xml,
++            source.entry(entry).unwrap().preserved_xml
++        );
++    }
++
++    #[test]
++    fn secpivot_merge_readded_group_carries_preserved_xml() {
++        let mut source = Database::new();
++        let group = source.root_mut().add_group().id();
++        let entry = source.group_mut(group).unwrap().add_entry().id();
++        source.group_mut(group).unwrap().preserved_xml = secpivot_preserved_xml(b"readded group");
++        source.entry_mut(entry).unwrap().preserved_xml = secpivot_preserved_xml(b"readded entry");
++
++        let mut destination = source.clone();
++        destination.group_mut(group).unwrap().remove();
++        destination.merge(&source).unwrap();
++
++        assert_eq!(
++            destination.group(group).unwrap().preserved_xml,
++            source.group(group).unwrap().preserved_xml
++        );
++        assert_eq!(
++            destination.entry(entry).unwrap().preserved_xml,
++            source.entry(entry).unwrap().preserved_xml
++        );
++    }
++
++    #[test]
++    fn secpivot_merge_history_carries_each_versions_preserved_xml() {
++        let t = |secs| Times::epoch() + std::time::Duration::from_secs(secs);
++        let mut destination = Database::new();
++        let entry = destination.root_mut().add_entry().id();
++        let mut old_history = destination.entry(entry).unwrap().clone();
++        old_history.set_unprotected(fields::TITLE, "destination history");
++        old_history.times.last_modification = Some(t(1));
++        old_history.history = None;
++        old_history.preserved_xml = secpivot_preserved_xml(b"destination history");
++
++        {
++            let mut current = destination.entry_mut(entry).unwrap();
++            current.set_unprotected(fields::TITLE, "destination current");
++            current.times.last_modification = Some(t(10));
++            current.preserved_xml = secpivot_preserved_xml(b"destination current");
++            current.history = Some(History {
++                entries: vec![old_history.clone()],
++            });
++        }
++
++        let mut source = destination.clone();
++        {
++            let mut current = source.entry_mut(entry).unwrap();
++            current.set_unprotected(fields::TITLE, "source current");
++            current.times.last_modification = Some(t(30));
++            current.preserved_xml = secpivot_preserved_xml(b"source current");
++
++            let mut source_history = old_history.clone();
++            source_history.set_unprotected(fields::TITLE, "source history");
++            source_history.times.last_modification = Some(t(5));
++            source_history.preserved_xml = secpivot_preserved_xml(b"source history");
++            current.history = Some(History {
++                entries: vec![source_history, old_history],
++            });
++        }
++
++        destination.merge(&source).unwrap();
++        let current = destination.entry(entry).unwrap();
++        assert_eq!(
++            current.preserved_xml,
++            secpivot_preserved_xml(b"source current")
++        );
++        let history = current.history.as_ref().unwrap().get_entries();
++        assert_eq!(history.len(), 3);
++        assert_eq!(
++            history[0].preserved_xml,
++            secpivot_preserved_xml(b"destination current")
++        );
++        assert_eq!(
++            history[1].preserved_xml,
++            secpivot_preserved_xml(b"source history")
++        );
++        assert_eq!(
++            history[2].preserved_xml,
++            secpivot_preserved_xml(b"destination history")
++        );
++    }
++
++    #[test]
++    fn secpivot_merge_treats_preserved_xml_as_entry_content() {
++        let mut destination = Database::new();
++        let entry = destination.root_mut().add_entry().id();
++        destination
++            .entry_mut(entry)
++            .unwrap()
++            .times
++            .last_modification = Some(Times::epoch());
++        let mut source = destination.clone();
++        source.entry_mut(entry).unwrap().preserved_xml =
++            secpivot_preserved_xml(b"changed without timestamp");
++
++        assert!(matches!(
++            destination.merge(&source),
++            Err(super::MergeError::EntryModificationTimeNotUpdated(id)) if id == entry
++        ));
++    }
 diff --git a/src/db/types/attachment.rs b/src/db/types/attachment.rs
 index c2be04b3..cccb0d94 100644
 --- a/src/db/types/attachment.rs
@@ -865,17 +1041,19 @@ index c2be04b3..cccb0d94 100644
 +            }
 +        }
 diff --git a/src/db/types/entry.rs b/src/db/types/entry.rs
-index 158f5df4..8253e020 100644
+index 158f5df4..817f6f3f 100644
 --- a/src/db/types/entry.rs
 +++ b/src/db/types/entry.rs
-@@ -12,3 +12,3 @@ use crate::{
+@@ -8,0 +9 @@ use uuid::Uuid;
++use super::PreservedXml;
+@@ -12,3 +13,3 @@ use crate::{
 -        fields, Attachment, AttachmentId, AutoType, Color, CustomDataItem, CustomIcon, CustomIconId,
 -        CustomIconMut, CustomIconNotFoundError, CustomIconRef, GroupId, GroupMut, GroupRef, History, Icon,
 -        Times, Value,
 +        fields, Attachment, AttachmentId, AutoType, Color, CustomDataItem, CustomIcon,
 +        CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, GroupId, GroupMut,
 +        GroupRef, History, Icon, Times, Value,
-@@ -75,0 +76,7 @@ pub struct Entry {
+@@ -75,0 +77,7 @@ pub struct Entry {
 +    /// Original IconID beneath a custom override; absent remains absent.
 +    #[cfg_attr(
 +        feature = "serialization",
@@ -883,9 +1061,16 @@ index 158f5df4..8253e020 100644
 +    )]
 +    pub(crate) builtin_icon: Option<usize>,
 +
-@@ -112,0 +120 @@ impl Entry {
+@@ -95,0 +104,4 @@ pub struct Entry {
++
++    /// Unknown XML elements beneath this entry or one of its historical versions.
++    #[cfg_attr(feature = "serialization", serde(skip))]
++    pub(crate) preserved_xml: PreservedXml,
+@@ -112,0 +125 @@ impl Entry {
 +            builtin_icon: None,
-@@ -127,0 +136,16 @@ impl Entry {
+@@ -119,0 +133 @@ impl Entry {
++            preserved_xml: PreservedXml::default(),
+@@ -127,0 +142,25 @@ impl Entry {
 +    /// Compare entry content without timestamps, history or current/previous
 +    /// parent locations. Expiration is part of Times and must be checked by
 +    /// callers that include it in their version identity.
@@ -902,7 +1087,16 @@ index 158f5df4..8253e020 100644
 +        a == b
 +    }
 +
-@@ -132,0 +157,9 @@ impl Entry {
++    /// Copy SecPivot's retained unknown XML when replacing an entry in place.
++    ///
++    /// This is an integration hook for callers that copy modeled fields one by
++    /// one instead of cloning the complete entry.
++    #[doc(hidden)]
++    pub fn copy_preserved_xml_from(&mut self, source: &Self) {
++        self.preserved_xml = source.preserved_xml.clone();
++    }
++
+@@ -132,0 +172,9 @@ impl Entry {
 +    /// Get the raw built-in IconID, including one beneath a custom override.
 +    pub fn icon_builtin(&self) -> Option<usize> {
 +        match self.icon {
@@ -912,7 +1106,7 @@ index 158f5df4..8253e020 100644
 +        }
 +    }
 +
-@@ -189 +222,21 @@ pub struct EntryRef<'a> {
+@@ -189 +237,21 @@ pub struct EntryRef<'a> {
 -    history_index: Option<usize>,
 +    history_path: Vec<usize>,
 +}
@@ -935,13 +1129,13 @@ index 158f5df4..8253e020 100644
 +        entry = entry.history.as_mut()?.entries.get_mut(index)?;
 +    }
 +    Some(entry)
-@@ -197 +250 @@ impl EntryRef<'_> {
+@@ -197 +265 @@ impl EntryRef<'_> {
 -            history_index: None,
 +            history_path: Vec::new(),
-@@ -201 +254 @@ impl EntryRef<'_> {
+@@ -201 +269 @@ impl EntryRef<'_> {
 -    pub(crate) fn new_historical(
 +    pub(crate) fn new_historical_path(
-@@ -204,3 +257,4 @@ impl EntryRef<'_> {
+@@ -204,3 +272,4 @@ impl EntryRef<'_> {
 -        history_index: Option<usize>,
 -    ) -> EntryRef<'_> {
 -        EntryRef {
@@ -949,7 +1143,7 @@ index 158f5df4..8253e020 100644
 +    ) -> Option<EntryRef<'_>> {
 +        entry_at_path(database, id, &history_path)?;
 +        Some(EntryRef {
-@@ -209,2 +263,19 @@ impl EntryRef<'_> {
+@@ -209,2 +278,19 @@ impl EntryRef<'_> {
 -            history_index,
 -        }
 +            history_path,
@@ -971,7 +1165,7 @@ index 158f5df4..8253e020 100644
 +    /// Callers validating damaged topology can inspect the raw parent ID first.
 +    pub fn parent_id(&self) -> GroupId {
 +        self.parent
-@@ -227,13 +298,3 @@ impl EntryRef<'_> {
+@@ -227,13 +313,3 @@ impl EntryRef<'_> {
 -        if let Some(h) = &self.history {
 -            if index < h.entries.len() {
 -                Some(EntryRef {
@@ -988,13 +1182,13 @@ index 158f5df4..8253e020 100644
 +        let mut path = self.history_path.clone();
 +        path.push(index);
 +        Self::new_historical_path(self.database, self.id, path)
-@@ -279 +340,4 @@ impl EntryRef<'_> {
+@@ -279 +355,4 @@ impl EntryRef<'_> {
 -            (name.as_str(), AttachmentRef::new(self.database, attachment_id))
 +            (
 +                name.as_str(),
 +                AttachmentRef::new(self.database, attachment_id),
 +            )
-@@ -298,10 +362,2 @@ impl Deref for EntryRef<'_> {
+@@ -298,10 +377,2 @@ impl Deref for EntryRef<'_> {
 -        // UNWRAP safety: EntryRef can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 -
@@ -1007,16 +1201,16 @@ index 158f5df4..8253e020 100644
 -        }
 +        entry_at_path(self.database, self.id, &self.history_path)
 +            .expect("Entry path is valid while immutably borrowed")
-@@ -315 +371 @@ pub struct EntryMut<'a> {
+@@ -315 +386 @@ pub struct EntryMut<'a> {
 -    history_index: Option<usize>,
 +    history_path: Vec<usize>,
-@@ -323 +379 @@ impl EntryMut<'_> {
+@@ -323 +394 @@ impl EntryMut<'_> {
 -            history_index: None,
 +            history_path: Vec::new(),
-@@ -327 +383 @@ impl EntryMut<'_> {
+@@ -327 +398 @@ impl EntryMut<'_> {
 -    pub(crate) fn new_historical(
 +    pub(crate) fn new_historical_path(
-@@ -330,3 +386,4 @@ impl EntryMut<'_> {
+@@ -330,3 +401,4 @@ impl EntryMut<'_> {
 -        history_index: Option<usize>,
 -    ) -> EntryMut<'_> {
 -        EntryMut {
@@ -1024,7 +1218,7 @@ index 158f5df4..8253e020 100644
 +    ) -> Option<EntryMut<'_>> {
 +        entry_at_path(database, id, &history_path)?;
 +        Some(EntryMut {
-@@ -335,2 +392,12 @@ impl EntryMut<'_> {
+@@ -335,2 +407,12 @@ impl EntryMut<'_> {
 -            history_index,
 -        }
 +            history_path,
@@ -1039,7 +1233,7 @@ index 158f5df4..8253e020 100644
 +    /// Identity of the current entry that owns this version.
 +    pub fn owner_id(&self) -> EntryId {
 +        self.id
-@@ -340,10 +407,4 @@ impl EntryMut<'_> {
+@@ -340,10 +422,4 @@ impl EntryMut<'_> {
 -    pub(crate) fn historical(&mut self, index: usize) -> Option<EntryMut<'_>> {
 -        if index < self.history.as_ref()?.entries.len() {
 -            Some(EntryMut {
@@ -1054,10 +1248,10 @@ index 158f5df4..8253e020 100644
 +        let mut path = self.history_path.clone();
 +        path.push(index);
 +        Self::new_historical_path(self.database, self.id, path)
-@@ -357 +418 @@ impl EntryMut<'_> {
+@@ -357 +433 @@ impl EntryMut<'_> {
 -            history_index: self.history_index,
 +            history_path: self.history_path.clone(),
-@@ -381 +442,9 @@ impl EntryMut<'_> {
+@@ -381 +457,9 @@ impl EntryMut<'_> {
 -        let mut historical: Entry = self.deref().deref().clone();
 +        // Tracking and moving always address the current owner, even when
 +        // invoked through a historical reference.
@@ -1068,7 +1262,7 @@ index 158f5df4..8253e020 100644
 +            .get(&self.id)
 +            .expect("Entry owner exists")
 +            .clone();
-@@ -385,0 +455,27 @@ impl EntryMut<'_> {
+@@ -385,0 +470,27 @@ impl EntryMut<'_> {
 +        let retained_attachments: Vec<_> = historical
 +            .attachments
 +            .values()
@@ -1096,16 +1290,16 @@ index 158f5df4..8253e020 100644
 +                .or_default() += 1;
 +        }
 +
-@@ -389,0 +486,2 @@ impl EntryMut<'_> {
+@@ -389,0 +501,2 @@ impl EntryMut<'_> {
 +            retained_attachments,
 +            retained_icon,
-@@ -392,0 +491,5 @@ impl EntryMut<'_> {
+@@ -392,0 +506,5 @@ impl EntryMut<'_> {
 +    /// Refresh attachment and custom-icon ownership after rebuilding this entry's history.
 +    pub fn reindex_attachment_history(&mut self) {
 +        self.database.reindex_entry_attachments(self.id);
 +    }
 +
-@@ -427 +530,7 @@ impl EntryMut<'_> {
+@@ -427 +545,7 @@ impl EntryMut<'_> {
 -        let attachments: Vec<AttachmentId> = self.attachments.values().copied().collect();
 +        let attachments: Vec<AttachmentId> = self
 +            .attachments
@@ -1114,19 +1308,19 @@ index 158f5df4..8253e020 100644
 +            .collect::<HashSet<_>>()
 +            .into_iter()
 +            .collect();
-@@ -434 +543,5 @@ impl EntryMut<'_> {
+@@ -434 +558,5 @@ impl EntryMut<'_> {
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -437 +550,3 @@ impl EntryMut<'_> {
+@@ -437 +565,3 @@ impl EntryMut<'_> {
 -        let entries: HashSet<(EntryId, Option<usize>)> = vec![(self.id, None)].into_iter().collect();
 +        let entries: HashSet<(EntryId, Vec<usize>)> = vec![(self.id, self.history_path.clone())]
 +            .into_iter()
 +            .collect();
-@@ -443,4 +558,4 @@ impl EntryMut<'_> {
+@@ -443,4 +573,4 @@ impl EntryMut<'_> {
 -        if let Some(old_id) = self.attachments.insert(name.into(), id) {
 -            // if there was an old attachment with this name, remove it
 -            self.remove_attachment_by_id(old_id);
@@ -1135,7 +1329,7 @@ index 158f5df4..8253e020 100644
 +        // Rebuild from actual names/versions. Replacing one name must retain
 +        // other aliases of the old payload and any historical or pending owner.
 +        self.database.reindex_entry_attachments(self.id);
-@@ -455,12 +570,2 @@ impl EntryMut<'_> {
+@@ -455,12 +585,2 @@ impl EntryMut<'_> {
 -        let id = self.id;
 -
 -        // remove the attachment reference from this entry
@@ -1150,13 +1344,13 @@ index 158f5df4..8253e020 100644
 -            }
 +        if self.attachments.remove(name).is_some() {
 +            self.database.reindex_entry_attachments(self.id);
-@@ -470,3 +575,2 @@ impl EntryMut<'_> {
+@@ -470,3 +590,2 @@ impl EntryMut<'_> {
 -    /// Remove an attachment by id from this entry.
 -    ///
 -    /// If it was the last reference to the attachment, remove it from the database.
 +    /// Remove all names for one payload from this version. Shared historical
 +    /// and pending owners retain the payload.
-@@ -474,21 +578,4 @@ impl EntryMut<'_> {
+@@ -474,21 +593,4 @@ impl EntryMut<'_> {
 -        let id = self.id;
 -
 -        // remove the attachment reference from this entry
@@ -1182,10 +1376,10 @@ index 158f5df4..8253e020 100644
 +        self.attachments.retain(|_, id| *id != attachment_id);
 +        if self.attachments.len() != before {
 +            self.database.reindex_entry_attachments(self.id);
-@@ -501 +588 @@ impl EntryMut<'_> {
+@@ -501 +603 @@ impl EntryMut<'_> {
 -        let history_index = self.history_index;
 +        let history_path = self.history_path.clone();
-@@ -506,3 +593,5 @@ impl EntryMut<'_> {
+@@ -506,3 +608,5 @@ impl EntryMut<'_> {
 -                custom_icon.entries.retain(|&(entry_id, entry_history_index)| {
 -                    !(entry_id == id && entry_history_index == history_index)
 -                });
@@ -1194,9 +1388,9 @@ index 158f5df4..8253e020 100644
 +                    .retain(|(entry_id, entry_history_path)| {
 +                        !(*entry_id == id && entry_history_path == &history_path)
 +                    });
-@@ -512,0 +602 @@ impl EntryMut<'_> {
+@@ -512,0 +617 @@ impl EntryMut<'_> {
 +        self.builtin_icon = None;
-@@ -521,2 +611,9 @@ impl EntryMut<'_> {
+@@ -521,2 +626,9 @@ impl EntryMut<'_> {
 -    /// Set a custom icon for this entry by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    /// Set a custom icon override, retaining the raw built-in IconID.
@@ -1208,18 +1402,15 @@ index 158f5df4..8253e020 100644
 +            return Err(CustomIconNotFoundError(custom_icon_id));
 +        }
 +        let builtin_icon = self.icon_builtin();
-@@ -526 +623 @@ impl EntryMut<'_> {
+@@ -526 +638 @@ impl EntryMut<'_> {
 -        let history_index = self.history_index;
 +        let history_path = self.history_path.clone();
-@@ -533 +630 @@ impl EntryMut<'_> {
+@@ -533 +645 @@ impl EntryMut<'_> {
 -        custom_icon.entries.insert((id, history_index));
 +        custom_icon.entries.insert((id, history_path));
-@@ -535,0 +633,4 @@ impl EntryMut<'_> {
+@@ -535,0 +648 @@ impl EntryMut<'_> {
 +        self.builtin_icon = builtin_icon;
-+
-+        Ok(())
-+    }
-@@ -536,0 +638,8 @@ impl EntryMut<'_> {
+@@ -539,0 +653,11 @@ impl EntryMut<'_> {
 +    /// Restore a custom override and its independent raw built-in IconID.
 +    pub fn set_icon_custom_with_builtin(
 +        &mut self,
@@ -1228,32 +1419,35 @@ index 158f5df4..8253e020 100644
 +    ) -> Result<(), CustomIconNotFoundError> {
 +        self.set_icon_custom(custom_icon_id)?;
 +        self.builtin_icon = builtin_icon;
-@@ -542,0 +652 @@ impl EntryMut<'_> {
++        Ok(())
++    }
++
+@@ -542,0 +667 @@ impl EntryMut<'_> {
 +        let builtin_icon = self.icon_builtin();
-@@ -548 +658 @@ impl EntryMut<'_> {
+@@ -548 +673 @@ impl EntryMut<'_> {
 -        let history_index = self.history_index;
 +        let history_path = self.history_path.clone();
-@@ -554 +664 @@ impl EntryMut<'_> {
+@@ -554 +679 @@ impl EntryMut<'_> {
 -                entries: vec![(id, history_index)].into_iter().collect(),
 +                entries: vec![(id, history_path)].into_iter().collect(),
-@@ -562,0 +673 @@ impl EntryMut<'_> {
+@@ -562,0 +688 @@ impl EntryMut<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -580,0 +692,3 @@ impl EntryMut<'_> {
+@@ -580,0 +707,3 @@ impl EntryMut<'_> {
 +        if !self.history_path.is_empty() {
 +            return EntryMut::new(self.database, self.id).move_to(group_id);
 +        }
-@@ -605 +719,2 @@ impl EntryMut<'_> {
+@@ -605 +734,2 @@ impl EntryMut<'_> {
 -    /// Remove this entry from the database, including all its attachments.
 +    /// Remove the current owner and its complete history from the database.
 +    /// Shared and pending resource owners remain; standalone icon data remains.
-@@ -607 +722 @@ impl EntryMut<'_> {
+@@ -607 +737 @@ impl EntryMut<'_> {
 -    pub fn remove(mut self) {
 +    pub fn remove(self) {
-@@ -608,0 +724,3 @@ impl EntryMut<'_> {
+@@ -608,0 +739,3 @@ impl EntryMut<'_> {
 +        // Refresh this owner's complete tree first, including directly assigned
 +        // nested history. Then erase only its paths and collect released binaries.
 +        self.database.reindex_entry_attachments(id);
-@@ -610,22 +728,6 @@ impl EntryMut<'_> {
+@@ -610,22 +743,6 @@ impl EntryMut<'_> {
 -        // remove this entry's back-reference from its custom icon (if any)
 -        self.set_icon_none();
 -
@@ -1282,7 +1476,7 @@ index 158f5df4..8253e020 100644
 +            .remove(&self.id)
 +            .expect("Entry not found");
 +        self.database.reindex_entry_attachments(id);
-@@ -663,10 +765,2 @@ impl Deref for EntryMut<'_> {
+@@ -663,10 +780,2 @@ impl Deref for EntryMut<'_> {
 -        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get(&self.id).expect("Entry not found");
 -
@@ -1295,7 +1489,7 @@ index 158f5df4..8253e020 100644
 -        }
 +        entry_at_path(self.database, self.id, &self.history_path)
 +            .expect("Entry path has a live owner")
-@@ -679,10 +773,2 @@ impl DerefMut for EntryMut<'_> {
+@@ -679,10 +788,2 @@ impl DerefMut for EntryMut<'_> {
 -        // UNWRAP safety: EntryMut can only be constructed with a valid EntryId
 -        let entry = self.database.entries.get_mut(&self.id).expect("Entry not found");
 -
@@ -1308,48 +1502,48 @@ index 158f5df4..8253e020 100644
 -        }
 +        entry_at_path_mut(self.database, self.id, &self.history_path)
 +            .expect("Entry path has a live owner")
-@@ -698,0 +785,2 @@ pub struct EntryTrack<'a> {
+@@ -698,0 +800,2 @@ pub struct EntryTrack<'a> {
 +    retained_attachments: Vec<AttachmentId>,
 +    retained_icon: Option<CustomIconId>,
-@@ -707 +795 @@ impl EntryTrack<'_> {
+@@ -707 +810 @@ impl EntryTrack<'_> {
 -            history_index: None,
 +            history_path: Vec::new(),
-@@ -758 +846,5 @@ impl EntryTrack<'_> {
+@@ -758 +861,5 @@ impl EntryTrack<'_> {
 -    pub fn add_attachment(&mut self, name: impl Into<String>, data: Value<Vec<u8>>) -> AttachmentMut<'_> {
 +    pub fn add_attachment(
 +        &mut self,
 +        name: impl Into<String>,
 +        data: Value<Vec<u8>>,
 +    ) -> AttachmentMut<'_> {
-@@ -781 +873,4 @@ impl EntryTrack<'_> {
+@@ -781 +888,4 @@ impl EntryTrack<'_> {
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    pub fn set_icon_custom(
 +        &mut self,
 +        custom_icon_id: CustomIconId,
 +    ) -> Result<(), CustomIconNotFoundError> {
-@@ -789,0 +885 @@ impl EntryTrack<'_> {
+@@ -789,0 +900 @@ impl EntryTrack<'_> {
 +        let builtin_icon = self.icon_builtin();
-@@ -795 +891 @@ impl EntryTrack<'_> {
+@@ -795 +906 @@ impl EntryTrack<'_> {
 -        let history_index = self.as_mut().history_index;
 +        let history_path = Vec::new();
-@@ -801 +897 @@ impl EntryTrack<'_> {
+@@ -801 +912 @@ impl EntryTrack<'_> {
 -                entries: vec![(id, history_index)].into_iter().collect(),
 +                entries: vec![(id, history_path)].into_iter().collect(),
-@@ -809,0 +906 @@ impl EntryTrack<'_> {
+@@ -809,0 +921 @@ impl EntryTrack<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -820 +917,4 @@ impl Deref for EntryTrack<'_> {
+@@ -820 +932,4 @@ impl Deref for EntryTrack<'_> {
 -        self.database.entries.get(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get(&self.id)
 +            .expect("Entry not found")
-@@ -827 +927,4 @@ impl DerefMut for EntryTrack<'_> {
+@@ -827 +942,4 @@ impl DerefMut for EntryTrack<'_> {
 -        self.database.entries.get_mut(&self.id).expect("Entry not found")
 +        self.database
 +            .entries
 +            .get_mut(&self.id)
 +            .expect("Entry not found")
-@@ -839,0 +943,47 @@ impl Drop for EntryTrack<'_> {
+@@ -839,0 +958,47 @@ impl Drop for EntryTrack<'_> {
 +        for attachment_id in &self.retained_attachments {
 +            if let Some(count) = self
 +                .database
@@ -1397,7 +1591,7 @@ index 158f5df4..8253e020 100644
 +                .attachments
 +                .retain(|id, _| !released.contains(id) || owned.contains(id));
 +        }
-@@ -875 +1025,7 @@ mod tests {
+@@ -875 +1040,7 @@ mod tests {
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1406,25 +1600,25 @@ index 158f5df4..8253e020 100644
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -879 +1035,4 @@ mod tests {
+@@ -879 +1050,4 @@ mod tests {
 -        assert_eq!(db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(), "Entry 1");
 +        assert_eq!(
 +            db.entry(entry_id).unwrap().get(fields::TITLE).unwrap(),
 +            "Entry 1"
 +        );
-@@ -885 +1044,4 @@ mod tests {
+@@ -885 +1059,4 @@ mod tests {
 -                crate::db::Value::unprotected(format!("modified_{}", e.get(fields::USERNAME).unwrap())),
 +                crate::db::Value::unprotected(format!(
 +                    "modified_{}",
 +                    e.get(fields::USERNAME).unwrap()
 +                )),
-@@ -888 +1050,4 @@ mod tests {
+@@ -888 +1065,4 @@ mod tests {
 -            e.add_attachment("Attachment 1", Value::protected(b"Attachment data".to_vec()));
 +            e.add_attachment(
 +                "Attachment 1",
 +                Value::protected(b"Attachment data".to_vec()),
 +            );
-@@ -894 +1059,7 @@ mod tests {
+@@ -894 +1074,7 @@ mod tests {
 -            db.entry(entry_id).unwrap().history.clone().unwrap().entries.len(),
 +            db.entry(entry_id)
 +                .unwrap()
@@ -1433,7 +1627,7 @@ index 158f5df4..8253e020 100644
 +                .unwrap()
 +                .entries
 +                .len(),
-@@ -926,0 +1098,212 @@ mod tests {
+@@ -926,0 +1113,212 @@ mod tests {
 +
 +    #[test]
 +    fn secpivot_shared_attachment_keeps_other_entry_and_history_alive() {
@@ -1647,15 +1841,17 @@ index 158f5df4..8253e020 100644
 +        }
 +    }
 diff --git a/src/db/types/group.rs b/src/db/types/group.rs
-index dda25271..425069a2 100644
+index dda25271..3ad770f2 100644
 --- a/src/db/types/group.rs
 +++ b/src/db/types/group.rs
-@@ -12,2 +12,2 @@ use crate::{
+@@ -9,0 +10 @@ use uuid::Uuid;
++use super::PreservedXml;
+@@ -12,2 +13,2 @@ use crate::{
 -        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Entry,
 -        EntryId, EntryMut, EntryRef, Icon, Times,
 +        CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
 +        CustomIconRef, Entry, EntryId, EntryMut, EntryRef, Icon, Times,
-@@ -76,0 +77,7 @@ pub struct Group {
+@@ -76,0 +78,7 @@ pub struct Group {
 +    /// Original IconID beneath a custom override; absent remains absent.
 +    #[cfg_attr(
 +        feature = "serialization",
@@ -1663,17 +1859,35 @@ index dda25271..425069a2 100644
 +    )]
 +    pub(crate) builtin_icon: Option<usize>,
 +
-@@ -112,0 +120,5 @@ impl Group {
+@@ -104,0 +113,4 @@ pub struct Group {
++
++    /// Unknown XML elements beneath this group.
++    #[cfg_attr(feature = "serialization", serde(skip))]
++    pub(crate) preserved_xml: PreservedXml,
+@@ -112,0 +125,14 @@ impl Group {
++    /// Copy SecPivot's retained unknown XML when replacing a group in place.
++    ///
++    /// This is an integration hook for callers that copy modeled fields one by
++    /// one instead of cloning the complete group.
++    #[doc(hidden)]
++    pub fn copy_preserved_xml_from(&mut self, source: &Self) {
++        self.preserved_xml = source.preserved_xml.clone();
++    }
++
 +    /// Get the raw parent identity without resolving a possibly missing group.
 +    pub fn parent_id(&self) -> Option<GroupId> {
 +        self.parent
 +    }
 +
-@@ -120,0 +133 @@ impl Group {
+@@ -120,0 +147 @@ impl Group {
 +            builtin_icon: None,
-@@ -141,0 +155 @@ impl Group {
+@@ -130,0 +158 @@ impl Group {
++            preserved_xml: PreservedXml::default(),
+@@ -141,0 +170 @@ impl Group {
 +            builtin_icon: None,
-@@ -168,0 +183,9 @@ impl Group {
+@@ -151,0 +181 @@ impl Group {
++            preserved_xml: PreservedXml::default(),
+@@ -168,0 +199,9 @@ impl Group {
 +
 +    /// Get the raw built-in IconID, including one beneath a custom override.
 +    pub fn icon_builtin(&self) -> Option<usize> {
@@ -1683,7 +1897,7 @@ index dda25271..425069a2 100644
 +            None => None,
 +        }
 +    }
-@@ -310,0 +334,23 @@ impl GroupMut<'_> {
+@@ -310,0 +350,23 @@ impl GroupMut<'_> {
 +    /// Install an exact permutation of this group's current entry identities.
 +    ///
 +    /// Reject missing, duplicate, foreign or incorrectly owned entries before
@@ -1707,21 +1921,21 @@ index dda25271..425069a2 100644
 +        Ok(())
 +    }
 +
-@@ -373 +419,4 @@ impl GroupMut<'_> {
+@@ -373 +435,4 @@ impl GroupMut<'_> {
 -    pub fn add_entry_with_id(&mut self, id: EntryId) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
 +    pub fn add_entry_with_id(
 +        &mut self,
 +        id: EntryId,
 +    ) -> Result<EntryMut<'_>, DuplicateEntryIdError> {
-@@ -404 +453,4 @@ impl GroupMut<'_> {
+@@ -404 +469,4 @@ impl GroupMut<'_> {
 -    pub fn add_group_with_id(&mut self, id: GroupId) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
 +    pub fn add_group_with_id(
 +        &mut self,
 +        id: GroupId,
 +    ) -> Result<GroupMut<'_>, DuplicateGroupIdError> {
-@@ -487,0 +540 @@ impl GroupMut<'_> {
+@@ -487,0 +556 @@ impl GroupMut<'_> {
 +        self.builtin_icon = None;
-@@ -496,2 +549,9 @@ impl GroupMut<'_> {
+@@ -496,2 +565,9 @@ impl GroupMut<'_> {
 -    /// Set a custom icon for this group by its ID, removing any existing icon.
 -    pub fn set_icon_custom(&mut self, custom_icon_id: CustomIconId) -> Result<(), CustomIconNotFoundError> {
 +    /// Set a custom icon override, retaining the raw built-in IconID.
@@ -1733,12 +1947,9 @@ index dda25271..425069a2 100644
 +            return Err(CustomIconNotFoundError(custom_icon_id));
 +        }
 +        let builtin_icon = self.icon_builtin();
-@@ -509,0 +570,4 @@ impl GroupMut<'_> {
+@@ -509,0 +586 @@ impl GroupMut<'_> {
 +        self.builtin_icon = builtin_icon;
-+
-+        Ok(())
-+    }
-@@ -510,0 +575,8 @@ impl GroupMut<'_> {
+@@ -513,0 +591,11 @@ impl GroupMut<'_> {
 +    /// Restore a custom override and its independent raw built-in IconID.
 +    pub fn set_icon_custom_with_builtin(
 +        &mut self,
@@ -1747,28 +1958,31 @@ index dda25271..425069a2 100644
 +    ) -> Result<(), CustomIconNotFoundError> {
 +        self.set_icon_custom(custom_icon_id)?;
 +        self.builtin_icon = builtin_icon;
-@@ -516,0 +589 @@ impl GroupMut<'_> {
++        Ok(())
++    }
++
+@@ -516,0 +605 @@ impl GroupMut<'_> {
 +        let builtin_icon = self.icon_builtin();
-@@ -535,0 +609 @@ impl GroupMut<'_> {
+@@ -535,0 +625 @@ impl GroupMut<'_> {
 +        self.builtin_icon = builtin_icon;
-@@ -572 +646,2 @@ impl GroupMut<'_> {
+@@ -572 +662,2 @@ impl GroupMut<'_> {
 -        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that old_parent_id exists
 +        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 +        // we checked that old_parent_id exists
-@@ -577 +652,2 @@ impl GroupMut<'_> {
+@@ -577 +668,2 @@ impl GroupMut<'_> {
 -        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)] // we checked that new_parent_id exists
 +        #[allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 +        // we checked that new_parent_id exists
-@@ -721 +797 @@ impl GroupTrack<'_> {
+@@ -721 +813 @@ impl GroupTrack<'_> {
 -    pub fn remove(self) -> Result<(), CannotDeleteRootError> {
 +    pub fn remove(mut self) -> Result<(), CannotDeleteRootError> {
-@@ -750,2 +826,3 @@ impl GroupTrack<'_> {
+@@ -750,2 +842,3 @@ impl GroupTrack<'_> {
 -        // Finally, remove this group from the database and add to deleted groups
 -        self.database.groups.remove(&self.id);
 +        // Tracked recursion already recorded every descendant. Reuse raw final
 +        // cleanup for this group's icon back-reference and Meta UUID fields.
 +        self.as_mut().remove();
-@@ -779 +856,65 @@ impl DerefMut for GroupTrack<'_> {
+@@ -779 +872,65 @@ impl DerefMut for GroupTrack<'_> {
 -        self.database.groups.get_mut(&self.id).expect("Group not found")
 +        self.database
 +            .groups
@@ -1835,14 +2049,14 @@ index dda25271..425069a2 100644
 +        let before = db.clone();
 +        assert!(db.root_mut().track_changes().remove().is_err());
 +        assert!(db == before);
-@@ -798 +939,5 @@ mod group_tests {
+@@ -798 +955,5 @@ mod group_tests {
 -        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
 +        let general_group_id = db
 +            .root_mut()
 +            .add_group()
 +            .edit(|g| g.name = "General".into())
 +            .id();
-@@ -838 +983,5 @@ mod group_tests {
+@@ -838 +999,5 @@ mod group_tests {
 -        let general_group_id = db.root_mut().add_group().edit(|g| g.name = "General".into()).id();
 +        let general_group_id = db
 +            .root_mut()
@@ -1970,19 +2184,30 @@ index 6435f3cb..5fd41659 100644
 +#[error("Custom icon {0} has a pending history owner")]
 +pub struct CustomIconPendingHistoryError(pub(crate) CustomIconId);
 diff --git a/src/db/types/meta.rs b/src/db/types/meta.rs
-index b6594f71..2601b52a 100644
+index b6594f71..aa5e752c 100644
 --- a/src/db/types/meta.rs
 +++ b/src/db/types/meta.rs
-@@ -47,0 +48,4 @@ pub struct Meta {
+@@ -5,0 +6 @@ use uuid::Uuid;
++use super::PreservedXml;
+@@ -47,0 +49,4 @@ pub struct Meta {
 +    /// Whether the next database opening requires a one-time master-key change.
 +    /// Missing means the KeePass default (false); preserve explicit false too.
 +    pub master_key_change_force_once: Option<bool>,
 +
+@@ -82,0 +88,4 @@ pub struct Meta {
++
++    /// Unknown XML elements beneath database metadata.
++    #[cfg_attr(feature = "serialization", serde(skip))]
++    pub(crate) preserved_xml: PreservedXml,
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..aec15287 100644
+index 5ef7d761..50efd44b 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
-@@ -25 +25,260 @@ pub use history::History;
+@@ -12,0 +13 @@ pub(crate) mod value;
++use std::cmp::Ordering;
+@@ -13,0 +15 @@ use std::collections::HashMap;
++use std::hash::Hash;
+@@ -25 +27,260 @@ pub use history::History;
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
 +
 +/// Fresh subtree identity and original-to-copy current entry pairs in tree order.
@@ -2244,7 +2469,122 @@ index 5ef7d761..aec15287 100644
 +    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
 +    CustomIconPendingHistoryError, CustomIconRef, Icon,
 +};
-@@ -34,0 +294,135 @@ use uuid::Uuid;
+@@ -33,0 +295,249 @@ use uuid::Uuid;
++use zeroize::Zeroizing;
++
++/// One raw XML fragment retained beneath a modeled KDBX object.
++#[derive(Clone, Eq, PartialEq)]
++pub(crate) enum PreservedXmlStep {
++    /// A schema container selected by its element name.
++    Element(String),
++    /// A repeated container selected by a direct child key.
++    Keyed(String, Zeroizing<Vec<u8>>),
++    /// A repeated container with no stable key, selected by sibling position.
++    Indexed(String, usize),
++}
++
++impl std::hash::Hash for PreservedXmlStep {
++    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
++        match self {
++            Self::Element(name) => {
++                0_u8.hash(state);
++                name.hash(state);
++            }
++            Self::Keyed(name, key) => {
++                1_u8.hash(state);
++                name.hash(state);
++                key.as_slice().hash(state);
++            }
++            Self::Indexed(name, index) => {
++                2_u8.hash(state);
++                name.hash(state);
++                index.hash(state);
++            }
++        }
++    }
++}
++
++/// Unknown KDBX XML retained in memory until the next serialization.
++#[derive(Clone, Default, Eq, PartialEq)]
++pub(crate) struct PreservedXml {
++    entries: Vec<(Vec<PreservedXmlStep>, Zeroizing<Vec<u8>>)>,
++}
++
++impl std::fmt::Debug for PreservedXml {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        formatter
++            .debug_struct("PreservedXml")
++            .field("entries", &self.entries.len())
++            .field("xml", &"[redacted]")
++            .finish()
++    }
++}
++
++impl PreservedXml {
++    #[cfg(feature = "save_kdbx4")]
++    pub(crate) fn is_empty(&self) -> bool {
++        self.entries.is_empty()
++    }
++
++    pub(crate) fn push(&mut self, path: Vec<PreservedXmlStep>, xml: Zeroizing<Vec<u8>>) {
++        let mut left = 0;
++        let mut right = self.entries.len();
++        while left < right {
++            let middle = left + (right - left) / 2;
++            match self
++                .entries
++                .get(middle)
++                .map(|(existing, _)| compare_preserved_paths(existing, &path))
++            {
++                Some(Ordering::Greater) => right = middle,
++                Some(Ordering::Less | Ordering::Equal) | None => left = middle.saturating_add(1),
++            }
++        }
++        self.entries.insert(left, (path, xml));
++    }
++
++    #[cfg(feature = "save_kdbx4")]
++    pub(crate) fn iter(&self) -> impl Iterator<Item = (&[PreservedXmlStep], &[u8])> + '_ {
++        self.entries
++            .iter()
++            .map(|(path, xml)| (path.as_slice(), xml.as_slice()))
++    }
++}
++
++fn compare_preserved_paths(left: &[PreservedXmlStep], right: &[PreservedXmlStep]) -> Ordering {
++    for (left_step, right_step) in left.iter().zip(right) {
++        let order = compare_preserved_steps(left_step, right_step);
++        if order != Ordering::Equal {
++            return order;
++        }
++    }
++    left.len().cmp(&right.len())
++}
++
++fn compare_preserved_steps(left: &PreservedXmlStep, right: &PreservedXmlStep) -> Ordering {
++    let rank = |step: &PreservedXmlStep| match step {
++        PreservedXmlStep::Element(_) => 0_u8,
++        PreservedXmlStep::Keyed(_, _) => 1,
++        PreservedXmlStep::Indexed(_, _) => 2,
++    };
++    match (left, right) {
++        (PreservedXmlStep::Element(left), PreservedXmlStep::Element(right)) => left.cmp(right),
++        (
++            PreservedXmlStep::Keyed(left_name, left_key),
++            PreservedXmlStep::Keyed(right_name, right_key),
++        ) => left_name
++            .cmp(right_name)
++            .then_with(|| left_key.as_slice().cmp(right_key.as_slice())),
++        (
++            PreservedXmlStep::Indexed(left_name, left_index),
++            PreservedXmlStep::Indexed(right_name, right_index),
++        ) => left_name
++            .cmp(right_name)
++            .then_with(|| left_index.cmp(right_index)),
++        _ => rank(left).cmp(&rank(right)),
++    }
++}
++
 +#[cfg(test)]
 +mod duplication_tests {
 +    use super::*;
@@ -2379,11 +2719,10 @@ index 5ef7d761..aec15287 100644
 +        );
 +    }
 +}
-+
-@@ -36 +430 @@ use uuid::Uuid;
+@@ -36 +546 @@ use uuid::Uuid;
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +445,8 @@ pub struct Database {
+@@ -50,0 +561,8 @@ pub struct Database {
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
@@ -2392,7 +2731,13 @@ index 5ef7d761..aec15287 100644
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_icons: HashMap<CustomIconId, usize>,
 +
-@@ -63,0 +466,105 @@ pub struct Database {
+@@ -61,0 +580,110 @@ pub struct Database {
++
++    /// Unknown XML beneath the document and Root containers.
++    #[cfg_attr(feature = "serialization", serde(skip))]
++    pub(crate) preserved_xml: PreservedXml,
++}
++
 +/// Fail closed when a merge cannot map every current/historical binary.
 +#[cfg(feature = "_merge")]
 +#[derive(Debug, thiserror::Error)]
@@ -2494,11 +2839,10 @@ index 5ef7d761..aec15287 100644
 +            entries: self.entries.clone(),
 +            groups: self.groups.clone(),
 +            deleted_objects: self.deleted_objects.clone(),
++            preserved_xml: self.preserved_xml.clone(),
 +        }
 +    }
-+}
-+
-@@ -64,0 +572,583 @@ impl Database {
+@@ -64,0 +693,583 @@ impl Database {
 +    /// Whether an unfinished history or merge operation owns resource leases.
 +    /// These owners are in memory and are not part of persisted entry history.
 +    pub fn has_pending_history(&self) -> bool {
@@ -3082,13 +3426,17 @@ index 5ef7d761..aec15287 100644
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +1182,2 @@ impl Database {
+@@ -91,0 +1303,2 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -109,0 +1202,2 @@ impl Database {
+@@ -95,0 +1309 @@ impl Database {
++            preserved_xml: PreservedXml::default(),
+@@ -109,0 +1324,2 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -143,0 +1238,363 @@ impl Database {
+@@ -113,0 +1330 @@ impl Database {
++            preserved_xml: PreservedXml::default(),
+@@ -143,0 +1361,363 @@ impl Database {
 +    /// Rebuild one entry's attachment/custom-icon reverse references and collect
 +    /// only attachments with no entry or in-flight history owner.
 +    pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
@@ -3452,7 +3800,7 @@ index 5ef7d761..aec15287 100644
 +        map
 +    }
 +
-@@ -266,0 +1724,246 @@ impl Database {
+@@ -266,0 +1847,246 @@ impl Database {
 +    /// Duplicate a complete group immediately after its source sibling.
 +    /// Matches PwGroup.Duplicate: fresh group/current/history UUIDs and new
 +    /// current creation/access times, preserving all other metadata and literal
@@ -3699,7 +4047,7 @@ index 5ef7d761..aec15287 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +1990,991 @@ impl Database {
+@@ -286,0 +2113,991 @@ impl Database {
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -4924,7 +5272,7 @@ index 6040c0fa..b39552ca 100644
 +            "00010203-0405-0607-0809-0a0b0c0d0e0f"
 +        );
 diff --git a/src/format/xml_db/meta.rs b/src/format/xml_db/meta.rs
-index e5916178..1a3d8441 100644
+index e5916178..5ef4caf5 100644
 --- a/src/format/xml_db/meta.rs
 +++ b/src/format/xml_db/meta.rs
 @@ -21 +21,5 @@ pub struct Meta {
@@ -5068,21 +5416,23 @@ index e5916178..1a3d8441 100644
 +
 @@ -131,0 +215 @@ impl From<Meta> for crate::db::Meta {
 +            master_key_change_force_once: val.master_key_change_force_once,
-@@ -159 +243,4 @@ impl From<crate::db::Meta> for Meta {
+@@ -146,0 +231 @@ impl From<Meta> for crate::db::Meta {
++            preserved_xml: Default::default(),
+@@ -159 +244,4 @@ impl From<crate::db::Meta> for Meta {
 -            database_description_changed: db.database_description_changed.as_ref().map(|t| (*t).into()),
 +            database_description_changed: db
 +                .database_description_changed
 +                .as_ref()
 +                .map(|t| (*t).into()),
-@@ -166,0 +254 @@ impl From<crate::db::Meta> for Meta {
+@@ -166,0 +255 @@ impl From<crate::db::Meta> for Meta {
 +            master_key_change_force_once: db.master_key_change_force_once,
-@@ -173 +261,4 @@ impl From<crate::db::Meta> for Meta {
+@@ -173 +262,4 @@ impl From<crate::db::Meta> for Meta {
 -            entry_templates_group_changed: db.entry_templates_group_changed.as_ref().map(|t| (*t).into()),
 +            entry_templates_group_changed: db
 +                .entry_templates_group_changed
 +                .as_ref()
 +                .map(|t| (*t).into()),
-@@ -248,0 +340,10 @@ impl CustomData {
+@@ -248,0 +341,10 @@ impl CustomData {
 +    pub(crate) fn plaintext_strings(&mut self) {
 +        for item in &mut self.items {
 +            if let CustomDataValue::Binary(bytes) = &mut item.value {
@@ -5093,70 +5443,70 @@ index e5916178..1a3d8441 100644
 +        }
 +    }
 +
-@@ -279 +380,2 @@ impl CustomData {
+@@ -279 +381,2 @@ impl CustomData {
 -                let last_modification_time = item.last_modification_time.as_ref().map(|t| (*t).into());
 +                let last_modification_time =
 +                    item.last_modification_time.as_ref().map(|t| (*t).into());
-@@ -304 +406,2 @@ impl From<HashMap<String, crate::db::CustomDataItem>> for CustomData {
+@@ -304 +407,2 @@ impl From<HashMap<String, crate::db::CustomDataItem>> for CustomData {
 -                let last_modification_time = item.last_modification_time.as_ref().map(|t| (*t).into());
 +                let last_modification_time =
 +                    item.last_modification_time.as_ref().map(|t| (*t).into());
-@@ -345 +448,5 @@ struct CustomDataItem {
+@@ -345 +449,5 @@ struct CustomDataItem {
 -    #[serde(default, with = "cs_opt_string", skip_serializing_if = "Option::is_none")]
 +    #[serde(
 +        default,
 +        with = "cs_opt_string",
 +        skip_serializing_if = "Option::is_none"
 +    )]
-@@ -591 +698,2 @@ mod tests {
+@@ -591 +699,2 @@ mod tests {
 -                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f,
-@@ -614 +722,4 @@ mod tests {
+@@ -614 +723,4 @@ mod tests {
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -641,0 +753 @@ mod tests {
+@@ -641,0 +754 @@ mod tests {
 +            master_key_change_force_once: Some(true),
-@@ -652,2 +764,2 @@ mod tests {
+@@ -652,2 +765,2 @@ mod tests {
 -                        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 -                        0x0e, 0x0f,
 +                        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
 +                        0x0c, 0x0d, 0x0e, 0x0f,
-@@ -662 +774,2 @@ mod tests {
+@@ -662 +775,2 @@ mod tests {
 -                0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
 +                0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
 +                0x1e, 0x1f,
-@@ -668 +781,2 @@ mod tests {
+@@ -668 +782,2 @@ mod tests {
 -                0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f,
 +                0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d,
 +                0x2e, 0x2f,
-@@ -674 +788,2 @@ mod tests {
+@@ -674 +789,2 @@ mod tests {
 -                0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f,
 +                0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d,
 +                0x3e, 0x3f,
-@@ -677 +792,2 @@ mod tests {
+@@ -677 +793,2 @@ mod tests {
 -                0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f,
 +                0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d,
 +                0x4e, 0x4f,
-@@ -723 +839,3 @@ mod tests {
+@@ -723 +840,3 @@ mod tests {
 -        assert!(serialized.contains("<DatabaseNameChanged>2023-10-05T12:34:56Z</DatabaseNameChanged>"));
 +        assert!(
 +            serialized.contains("<DatabaseNameChanged>2023-10-05T12:34:56Z</DatabaseNameChanged>")
 +        );
-@@ -725 +843,2 @@ mod tests {
+@@ -725 +844,2 @@ mod tests {
 -        assert!(serialized.contains("<DatabaseDescriptionChanged>cKSw3A4AAAA=</DatabaseDescriptionChanged>"));
 +        assert!(serialized
 +            .contains("<DatabaseDescriptionChanged>cKSw3A4AAAA=</DatabaseDescriptionChanged>"));
-@@ -727 +846,2 @@ mod tests {
+@@ -727 +847,2 @@ mod tests {
 -        assert!(serialized.contains("<DefaultUserNameChanged>2023-10-05T12:34:56Z</DefaultUserNameChanged>"));
 +        assert!(serialized
 +            .contains("<DefaultUserNameChanged>2023-10-05T12:34:56Z</DefaultUserNameChanged>"));
-@@ -732,0 +853 @@ mod tests {
+@@ -732,0 +854 @@ mod tests {
 +        assert!(serialized.contains("<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce>"));
-@@ -738,4 +859,9 @@ mod tests {
+@@ -738,4 +860,9 @@ mod tests {
 -        assert!(serialized.contains("<EntryTemplatesGroup>ICEiIyQlJicoKSorLC0uLw==</EntryTemplatesGroup>"));
 -        assert!(serialized.contains("<EntryTemplatesGroupChanged>cKSw3A4AAAA=</EntryTemplatesGroupChanged>"));
 -        assert!(serialized.contains("<LastSelectedGroup>MDEyMzQ1Njc4OTo7PD0+Pw==</LastSelectedGroup>"));
@@ -5170,14 +5520,14 @@ index e5916178..1a3d8441 100644
 +        );
 +        assert!(serialized
 +            .contains("<LastTopVisibleGroup>QEFCQ0RFRkdISUpLTE1OTw==</LastTopVisibleGroup>"));
-@@ -746,2 +872,4 @@ mod tests {
+@@ -746,2 +873,4 @@ mod tests {
 -        assert!(serialized.contains(r#"<Binary ID="0" Compressed="False" Protected="False">AQIDBAU=</Binary>"#));
 -        assert!(serialized.contains(r#"<Binary ID="1" Compressed="True" Protected="True">ChQeKDI=</Binary>"#));
 +        assert!(serialized
 +            .contains(r#"<Binary ID="0" Compressed="False" Protected="False">AQIDBAU=</Binary>"#));
 +        assert!(serialized
 +            .contains(r#"<Binary ID="1" Compressed="True" Protected="True">ChQeKDI=</Binary>"#));
-@@ -750,0 +879,23 @@ mod tests {
+@@ -750,0 +880,23 @@ mod tests {
 +    #[test]
 +    #[cfg(feature = "save_kdbx4")]
 +    fn secpivot_master_key_change_force_once_round_trips_values() {
@@ -5201,45 +5551,55 @@ index e5916178..1a3d8441 100644
 +        }
 +    }
 +
-@@ -842 +993,4 @@ mod tests {
+@@ -842 +994,4 @@ mod tests {
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -848 +1002,4 @@ mod tests {
+@@ -848 +1003,4 @@ mod tests {
 -            &[0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f]
 +            &[
 +                0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
 +                0x1e, 0x1f
 +            ]
-@@ -856 +1013,4 @@ mod tests {
+@@ -856 +1014,4 @@ mod tests {
 -            &[0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f]
 +            &[
 +                0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d,
 +                0x2e, 0x2f
 +            ]
-@@ -864 +1024,4 @@ mod tests {
+@@ -864 +1025,4 @@ mod tests {
 -            &[0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f]
 +            &[
 +                0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d,
 +                0x3e, 0x3f
 +            ]
-@@ -868 +1031,4 @@ mod tests {
+@@ -868 +1032,4 @@ mod tests {
 -            &[0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f]
 +            &[
 +                0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d,
 +                0x4e, 0x4f
 +            ]
 diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
-index 2591836e..0f00c35f 100644
+index 2591836e..bc5f5850 100644
 --- a/src/format/xml_db/mod.rs
 +++ b/src/format/xml_db/mod.rs
+@@ -25 +25 @@ use crate::{
+-    db::{GroupId, Value},
++    db::{EntryId, GroupId, PreservedXml, PreservedXmlStep, Value},
 @@ -27 +27,2 @@ use crate::{
 -        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta, timestamp::Timestamp,
 +        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta,
 +        timestamp::Timestamp,
-@@ -41,0 +43,34 @@ pub fn parse_xml(
+@@ -39 +40,41 @@ pub fn parse_xml(
+-    Ok(kdbx.xml_to_db(inner_decryptor, header_attachments)?)
++    let captured = capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
++    let mut db = kdbx.xml_to_db(inner_decryptor, header_attachments)?;
++    apply_preserved_xml(&mut db, captured);
++    Ok(db)
++}
++
 +/// PlainXml CustomData values are text, even if they happen to be Base64.
 +/// Keep KDBX's legacy typed decoder isolated from this import boundary.
 +pub(crate) fn parse_plain_inner_xml(
@@ -5248,6 +5608,7 @@ index 2591836e..0f00c35f 100644
 +    inner_decryptor: &mut dyn Cipher,
 +) -> Result<crate::db::Database, ParseXmlError> {
 +    let mut kdbx: KeePassFile = quick_xml::de::from_reader(data)?;
++    let captured = capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
 +    fn entry_plain(entry: &mut entry::Entry) {
 +        if let Some(data) = &mut entry.custom_data {
 +            data.plaintext_strings();
@@ -5271,10 +5632,876 @@ index 2591836e..0f00c35f 100644
 +    }
 +    kdbx.meta.plaintext_custom_data();
 +    group_plain(&mut kdbx.root.group);
-+    Ok(kdbx.xml_to_db(inner_decryptor, header_attachments)?)
++    let mut db = kdbx.xml_to_db(inner_decryptor, header_attachments)?;
++    apply_preserved_xml(&mut db, captured);
++    Ok(db)
+@@ -55,0 +97,1142 @@ pub enum ParseXmlError {
++#[derive(Clone, Copy, Eq, PartialEq)]
++enum XmlContext {
++    Document,
++    Meta,
++    Root,
++    Group,
++    Entry,
++    History,
++    Times,
++    StringField,
++    BinaryField,
++    AutoType,
++    AutoTypeAssociation,
++    CustomData,
++    CustomDataItem,
++    Binaries,
++    Binary,
++    CustomIcons,
++    CustomIcon,
++    MemoryProtection,
++    DeletedObjects,
++    DeletedObject,
++    Scalar,
 +}
 +
-@@ -55,0 +91,30 @@ pub enum ParseXmlError {
++#[derive(Clone, Copy, Eq, PartialEq)]
++enum XmlSelection {
++    Structural,
++    KeyedByKey,
++    KeyedByUuid,
++    Indexed,
++}
++
++#[derive(Clone, Copy)]
++struct XmlChildSpec {
++    context: XmlContext,
++    selection: XmlSelection,
++}
++
++const fn xml_child(context: XmlContext, selection: XmlSelection) -> XmlChildSpec {
++    XmlChildSpec { context, selection }
++}
++
++fn recognized_child(parent: XmlContext, name: &[u8]) -> Option<XmlChildSpec> {
++    use XmlContext as C;
++    use XmlSelection as S;
++
++    match parent {
++        C::Document => match name {
++            b"Meta" => Some(xml_child(C::Meta, S::Structural)),
++            b"Root" => Some(xml_child(C::Root, S::Structural)),
++            _ => None,
++        },
++        C::Meta => match name {
++            b"MemoryProtection" => Some(xml_child(C::MemoryProtection, S::Structural)),
++            b"CustomIcons" => Some(xml_child(C::CustomIcons, S::Structural)),
++            b"Binaries" => Some(xml_child(C::Binaries, S::Structural)),
++            b"CustomData" => Some(xml_child(C::CustomData, S::Structural)),
++            b"Generator"
++            | b"DatabaseName"
++            | b"DatabaseNameChanged"
++            | b"DatabaseDescription"
++            | b"DatabaseDescriptionChanged"
++            | b"DefaultUserName"
++            | b"DefaultUserNameChanged"
++            | b"MaintenanceHistoryDays"
++            | b"Color"
++            | b"MasterKeyChanged"
++            | b"MasterKeyChangeRec"
++            | b"MasterKeyChangeForce"
++            | b"MasterKeyChangeForceOnce"
++            | b"RecycleBinEnabled"
++            | b"RecycleBinUUID"
++            | b"RecycleBinChanged"
++            | b"EntryTemplatesGroup"
++            | b"EntryTemplatesGroupChanged"
++            | b"LastSelectedGroup"
++            | b"LastTopVisibleGroup"
++            | b"HistoryMaxItems"
++            | b"HistoryMaxSize"
++            | b"SettingsChanged" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::Root => match name {
++            b"Group" => Some(xml_child(C::Group, S::Structural)),
++            b"DeletedObjects" => Some(xml_child(C::DeletedObjects, S::Structural)),
++            _ => None,
++        },
++        C::Group => match name {
++            b"Times" => Some(xml_child(C::Times, S::Structural)),
++            b"CustomData" => Some(xml_child(C::CustomData, S::Structural)),
++            b"Group" => Some(xml_child(C::Group, S::Structural)),
++            b"Entry" => Some(xml_child(C::Entry, S::Structural)),
++            b"UUID"
++            | b"Name"
++            | b"Notes"
++            | b"Tags"
++            | b"IconID"
++            | b"CustomIconUUID"
++            | b"IsExpanded"
++            | b"DefaultAutoTypeSequence"
++            | b"EnableAutoType"
++            | b"EnableSearching"
++            | b"LastTopVisibleEntry"
++            | b"PreviousParentGroup" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::Entry => match name {
++            b"Times" => Some(xml_child(C::Times, S::Structural)),
++            b"String" => Some(xml_child(C::StringField, S::KeyedByKey)),
++            b"Binary" => Some(xml_child(C::BinaryField, S::KeyedByKey)),
++            b"AutoType" => Some(xml_child(C::AutoType, S::Structural)),
++            b"History" => Some(xml_child(C::History, S::Structural)),
++            b"CustomData" => Some(xml_child(C::CustomData, S::Structural)),
++            b"UUID"
++            | b"IconID"
++            | b"CustomIconUUID"
++            | b"ForegroundColor"
++            | b"BackgroundColor"
++            | b"OverrideURL"
++            | b"Tags"
++            | b"QualityCheck"
++            | b"PreviousParentGroup" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::History => match name {
++            b"Entry" => Some(xml_child(C::Entry, S::Structural)),
++            _ => None,
++        },
++        C::Times => match name {
++            b"CreationTime"
++            | b"LastModificationTime"
++            | b"LastAccessTime"
++            | b"ExpiryTime"
++            | b"Expires"
++            | b"UsageCount"
++            | b"LocationChanged" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::StringField | C::BinaryField => match name {
++            b"Key" | b"Value" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::AutoType => match name {
++            b"Association" => Some(xml_child(C::AutoTypeAssociation, S::Indexed)),
++            b"Enabled" | b"DataTransferObfuscation" | b"DefaultSequence" => {
++                Some(xml_child(C::Scalar, S::Structural))
++            }
++            _ => None,
++        },
++        C::AutoTypeAssociation => match name {
++            b"Window" | b"KeystrokeSequence" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::CustomData => match name {
++            b"Item" => Some(xml_child(C::CustomDataItem, S::KeyedByKey)),
++            _ => None,
++        },
++        C::CustomDataItem => match name {
++            b"Key" | b"Value" | b"LastModificationTime" => {
++                Some(xml_child(C::Scalar, S::Structural))
++            }
++            _ => None,
++        },
++        C::Binaries => match name {
++            b"Binary" => Some(xml_child(C::Binary, S::Indexed)),
++            _ => None,
++        },
++        C::Binary => None,
++        C::CustomIcons => match name {
++            b"Icon" => Some(xml_child(C::CustomIcon, S::KeyedByUuid)),
++            _ => None,
++        },
++        C::CustomIcon => match name {
++            b"UUID" | b"Data" | b"Name" | b"LastModificationTime" => {
++                Some(xml_child(C::Scalar, S::Structural))
++            }
++            _ => None,
++        },
++        C::MemoryProtection => match name {
++            b"ProtectTitle" | b"ProtectUserName" | b"ProtectPassword" | b"ProtectURL"
++            | b"ProtectNotes" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::DeletedObjects => match name {
++            b"DeletedObject" => Some(xml_child(C::DeletedObject, S::KeyedByUuid)),
++            _ => None,
++        },
++        C::DeletedObject => match name {
++            b"UUID" | b"DeletionTime" => Some(xml_child(C::Scalar, S::Structural)),
++            _ => None,
++        },
++        C::Scalar => None,
++    }
++}
++
++struct ScanFrame {
++    name: String,
++    context: XmlContext,
++    selection: XmlSelection,
++    anchor_self: bool,
++    anchor_index: usize,
++    parent: Option<usize>,
++    start: usize,
++    end: usize,
++    close_start: Option<usize>,
++    empty: bool,
++    ordinal: usize,
++    identity_key: Option<zeroize::Zeroizing<Vec<u8>>>,
++    identity_uuid: Option<Uuid>,
++    text: zeroize::Zeroizing<Vec<u8>>,
++    child_counts: HashMap<String, usize>,
++    history_owner: Option<usize>,
++    history_prefix: Vec<usize>,
++}
++
++#[derive(Clone, Copy)]
++enum ScanAnchorKind {
++    Document,
++    Meta,
++    Group,
++    EntryCurrent,
++    EntryHistory,
++}
++
++struct ScanAnchor {
++    kind: ScanAnchorKind,
++    uuid: Option<Uuid>,
++    owner_anchor: Option<usize>,
++    history_path: Vec<usize>,
++}
++
++struct PendingUnknown {
++    parent_frame: usize,
++    xml: zeroize::Zeroizing<Vec<u8>>,
++}
++
++struct ScannedXml {
++    frames: Vec<ScanFrame>,
++    anchors: Vec<ScanAnchor>,
++    pending_unknown: Vec<PendingUnknown>,
++}
++
++#[derive(Clone, Eq, Hash, PartialEq)]
++enum XmlAnchorLocator {
++    Document,
++    Meta,
++    Group(Uuid),
++    EntryCurrent(Uuid),
++    EntryHistory { owner: Uuid, path: Vec<usize> },
++}
++
++struct CapturedXmlEntry {
++    anchor: XmlAnchorLocator,
++    path: Vec<PreservedXmlStep>,
++    xml: zeroize::Zeroizing<Vec<u8>>,
++}
++
++fn xml_position(reader: &quick_xml::Reader<&[u8]>, input_len: usize) -> usize {
++    usize::try_from(reader.buffer_position()).unwrap_or(input_len)
++}
++
++fn new_known_frame(
++    frames: &mut Vec<ScanFrame>,
++    anchors: &mut Vec<ScanAnchor>,
++    stack: &[usize],
++    name: String,
++    spec: XmlChildSpec,
++    start: usize,
++    end: usize,
++    empty: bool,
++) -> usize {
++    let parent = stack.last().copied();
++    let ordinal = parent.map_or(0, |parent_index| {
++        let count = frames
++            .get_mut(parent_index)
++            .and_then(|frame| frame.child_counts.get_mut(&name));
++        if let Some(count) = count {
++            let ordinal = *count;
++            *count = count.saturating_add(1);
++            ordinal
++        } else {
++            if let Some(frame) = frames.get_mut(parent_index) {
++                frame.child_counts.insert(name.clone(), 1);
++            }
++            0
++        }
++    });
++    let anchor_self = matches!(
++        spec.context,
++        XmlContext::Meta | XmlContext::Group | XmlContext::Entry
++    );
++    let parent_context = parent.and_then(|index| frames.get(index).map(|frame| frame.context));
++    let anchor_index = if anchor_self {
++        let anchor = match spec.context {
++            XmlContext::Meta => ScanAnchor {
++                kind: ScanAnchorKind::Meta,
++                uuid: None,
++                owner_anchor: None,
++                history_path: Vec::new(),
++            },
++            XmlContext::Group => ScanAnchor {
++                kind: ScanAnchorKind::Group,
++                uuid: None,
++                owner_anchor: None,
++                history_path: Vec::new(),
++            },
++            XmlContext::Entry if parent_context == Some(XmlContext::History) => {
++                let parent_frame = parent.and_then(|index| frames.get(index));
++                let owner = parent_frame
++                    .and_then(|frame| frame.history_owner)
++                    .unwrap_or(usize::MAX);
++                let mut path = parent_frame
++                    .map(|frame| frame.history_prefix.clone())
++                    .unwrap_or_default();
++                path.push(ordinal);
++                ScanAnchor {
++                    kind: ScanAnchorKind::EntryHistory,
++                    uuid: None,
++                    owner_anchor: Some(owner),
++                    history_path: path,
++                }
++            }
++            XmlContext::Entry => ScanAnchor {
++                kind: ScanAnchorKind::EntryCurrent,
++                uuid: None,
++                owner_anchor: None,
++                history_path: Vec::new(),
++            },
++            _ => ScanAnchor {
++                kind: ScanAnchorKind::Document,
++                uuid: None,
++                owner_anchor: None,
++                history_path: Vec::new(),
++            },
++        };
++        anchors.push(anchor);
++        anchors.len().saturating_sub(1)
++    } else {
++        parent
++            .and_then(|index| frames.get(index))
++            .map_or(0, |frame| frame.anchor_index)
++    };
++    let history_owner = if spec.context == XmlContext::History {
++        let current_anchor = anchors.get(anchor_index);
++        Some(
++            current_anchor
++                .and_then(|anchor| anchor.owner_anchor)
++                .unwrap_or(anchor_index),
++        )
++    } else {
++        None
++    };
++    let history_prefix = if spec.context == XmlContext::History {
++        anchors
++            .get(anchor_index)
++            .map(|anchor| anchor.history_path.clone())
++            .unwrap_or_default()
++    } else {
++        Vec::new()
++    };
++
++    frames.push(ScanFrame {
++        name,
++        context: spec.context,
++        selection: spec.selection,
++        anchor_self,
++        anchor_index,
++        parent,
++        start,
++        end,
++        close_start: None,
++        empty,
++        ordinal,
++        identity_key: None,
++        identity_uuid: None,
++        text: zeroize::Zeroizing::new(Vec::new()),
++        child_counts: HashMap::new(),
++        history_owner,
++        history_prefix,
++    });
++    frames.len().saturating_sub(1)
++}
++
++fn finish_leaf(frames: &mut [ScanFrame], anchors: &mut [ScanAnchor], frame_index: usize) {
++    let Some(frame) = frames.get(frame_index) else {
++        return;
++    };
++    let Some(parent_index) = frame.parent else {
++        return;
++    };
++    let Some(parent) = frames.get(parent_index) else {
++        return;
++    };
++    let parent_context = parent.context;
++    let parent_is_anchor = parent.anchor_self;
++    let parent_anchor_index = parent.anchor_index;
++    let name = frame.name.clone();
++    let text = frame.text.clone();
++    match name.as_str() {
++        "UUID" if matches!(parent_context, XmlContext::Group | XmlContext::Entry) => {
++            if parent_is_anchor {
++                if let Some(anchor) = anchors.get_mut(parent_anchor_index) {
++                    anchor.uuid = parse_preserved_uuid(text.as_slice());
++                }
++            }
++        }
++        "UUID"
++            if matches!(
++                parent_context,
++                XmlContext::CustomIcon | XmlContext::DeletedObject
++            ) =>
++        {
++            if let Some(parent) = frames.get_mut(parent_index) {
++                parent.identity_uuid = parse_preserved_uuid(text.as_slice());
++            }
++        }
++        "Key"
++            if matches!(
++                parent_context,
++                XmlContext::StringField | XmlContext::BinaryField | XmlContext::CustomDataItem
++            ) =>
++        {
++            let key = preserved_key(text.as_slice());
++            if let (Some(key), Some(parent)) = (key, frames.get_mut(parent_index)) {
++                parent.identity_key = Some(key);
++            }
++        }
++        _ => {}
++    }
++}
++
++fn parse_preserved_uuid(text: &[u8]) -> Option<Uuid> {
++    let text = std::str::from_utf8(text).ok()?;
++    let text = text.trim_matches(|character| matches!(character, ' ' | '\t' | '\r' | '\n'));
++    let bytes = base64_engine::STANDARD.decode(text).ok()?;
++    Uuid::from_slice(&bytes).ok()
++}
++
++fn preserved_key(text: &[u8]) -> Option<zeroize::Zeroizing<Vec<u8>>> {
++    let text = std::str::from_utf8(text).ok()?;
++    Some(zeroize::Zeroizing::new(text.as_bytes().to_vec()))
++}
++
++fn xml_namespace_declarations(
++    start: &quick_xml::events::BytesStart<'_>,
++) -> Result<Vec<(String, String)>, quick_xml::Error> {
++    let mut declarations = Vec::new();
++    for attribute in start.attributes() {
++        let attribute = attribute?;
++        let key = attribute.key.as_ref();
++        let prefix = if key == b"xmlns" {
++            Some(String::new())
++        } else {
++            key.strip_prefix(b"xmlns:")
++                .map(|prefix| String::from_utf8_lossy(prefix).into_owned())
++        };
++        if let Some(prefix) = prefix {
++            declarations.push((prefix, attribute.unescape_value()?.into_owned()));
++        }
++    }
++    Ok(declarations)
++}
++
++fn preserved_unknown_xml(
++    data: &[u8],
++    start: &quick_xml::events::BytesStart<'_>,
++    start_position: usize,
++    end_position: usize,
++    empty: bool,
++    namespace_stack: &[Vec<(String, String)>],
++) -> Result<zeroize::Zeroizing<Vec<u8>>, quick_xml::Error> {
++    let raw = data.get(start_position..end_position).unwrap_or_default();
++    let local = xml_namespace_declarations(start)?;
++    let mut inherited = HashMap::new();
++    for scope in namespace_stack {
++        for (prefix, value) in scope {
++            inherited.insert(prefix.clone(), value.clone());
++        }
++    }
++    let mut missing: Vec<_> = inherited
++        .into_iter()
++        .filter(|(prefix, _)| !local.iter().any(|(local, _)| local == prefix))
++        .collect();
++    if missing.is_empty() {
++        return Ok(zeroize::Zeroizing::new(raw.to_vec()));
++    }
++    missing.sort_by(|left, right| left.0.cmp(&right.0));
++    let mut opening = zeroize::Zeroizing::new(Vec::with_capacity(start.len()));
++    opening.extend_from_slice(&start[..]);
++    for (prefix, value) in missing {
++        let escaped = quick_xml::escape::escape(value.as_str());
++        opening.push(b' ');
++        if prefix.is_empty() {
++            opening.extend_from_slice(b"xmlns=\"");
++        } else {
++            opening.extend_from_slice(b"xmlns:");
++            opening.extend_from_slice(prefix.as_bytes());
++            opening.extend_from_slice(b"=\"");
++        }
++        opening.extend_from_slice(escaped.as_bytes());
++        opening.push(b'"');
++    }
++    let opening_len = start.len().saturating_add(if empty { 3 } else { 2 });
++    let Some(tail) = raw.get(opening_len..) else {
++        return Ok(zeroize::Zeroizing::new(raw.to_vec()));
++    };
++    let mut output = zeroize::Zeroizing::new(Vec::with_capacity(
++        opening.len().saturating_add(tail.len()).saturating_add(3),
++    ));
++    output.push(b'<');
++    output.extend_from_slice(opening.as_slice());
++    if empty {
++        output.extend_from_slice(b"/>");
++    } else {
++        output.push(b'>');
++    }
++    output.extend_from_slice(tail);
++    Ok(output)
++}
++
++fn scan_xml(data: &[u8], capture_unknown: bool) -> Result<ScannedXml, quick_xml::Error> {
++    use quick_xml::events::Event;
++
++    let mut reader = quick_xml::Reader::from_reader(data);
++    let mut frames = Vec::new();
++    let mut anchors = Vec::new();
++    let mut stack: Vec<usize> = Vec::new();
++    let mut namespace_stack: Vec<Vec<(String, String)>> = Vec::new();
++    let mut pending_unknown = Vec::new();
++
++    loop {
++        let event_start = xml_position(&reader, data.len());
++        let event = reader.read_event()?;
++        let event_end = xml_position(&reader, data.len());
++        match event {
++            Event::Start(start) => {
++                let name = start.name();
++                let name_bytes = name.as_ref();
++                if stack.is_empty() && name_bytes == b"KeePassFile" {
++                    let declarations = if capture_unknown {
++                        xml_namespace_declarations(&start)?
++                    } else {
++                        Vec::new()
++                    };
++                    anchors.push(ScanAnchor {
++                        kind: ScanAnchorKind::Document,
++                        uuid: None,
++                        owner_anchor: None,
++                        history_path: Vec::new(),
++                    });
++                    frames.push(ScanFrame {
++                        name: "KeePassFile".to_owned(),
++                        context: XmlContext::Document,
++                        selection: XmlSelection::Structural,
++                        anchor_self: true,
++                        anchor_index: 0,
++                        parent: None,
++                        start: event_start,
++                        end: 0,
++                        close_start: None,
++                        empty: false,
++                        ordinal: 0,
++                        identity_key: None,
++                        identity_uuid: None,
++                        text: zeroize::Zeroizing::new(Vec::new()),
++                        child_counts: HashMap::new(),
++                        history_owner: None,
++                        history_prefix: Vec::new(),
++                    });
++                    stack.push(0);
++                    if capture_unknown {
++                        namespace_stack.push(declarations);
++                    }
++                } else if let Some(parent_index) = stack.last().copied() {
++                    let parent_context = frames
++                        .get(parent_index)
++                        .map(|frame| frame.context)
++                        .unwrap_or(XmlContext::Scalar);
++                    if let Some(spec) = recognized_child(parent_context, name_bytes) {
++                        let declarations = if capture_unknown {
++                            xml_namespace_declarations(&start)?
++                        } else {
++                            Vec::new()
++                        };
++                        let name = String::from_utf8_lossy(name_bytes).into_owned();
++                        let frame_index = new_known_frame(
++                            &mut frames,
++                            &mut anchors,
++                            &stack,
++                            name,
++                            spec,
++                            event_start,
++                            event_end,
++                            false,
++                        );
++                        stack.push(frame_index);
++                        if capture_unknown {
++                            namespace_stack.push(declarations);
++                        }
++                    } else {
++                        let mut depth = 1_usize;
++                        loop {
++                            match reader.read_event()? {
++                                Event::Start(_) => depth = depth.saturating_add(1),
++                                Event::End(_) => {
++                                    depth = depth.saturating_sub(1);
++                                    if depth == 0 {
++                                        break;
++                                    }
++                                }
++                                Event::Eof => break,
++                                _ => {}
++                            }
++                        }
++                        if capture_unknown && parent_context != XmlContext::Binary {
++                            let xml = preserved_unknown_xml(
++                                data,
++                                &start,
++                                event_start,
++                                xml_position(&reader, data.len()),
++                                false,
++                                &namespace_stack,
++                            )?;
++                            pending_unknown.push(PendingUnknown {
++                                parent_frame: parent_index,
++                                xml,
++                            });
++                        }
++                    }
++                }
++            }
++            Event::Empty(start) => {
++                let name = start.name();
++                let name_bytes = name.as_ref();
++                if let Some(parent_index) = stack.last().copied() {
++                    let parent_context = frames
++                        .get(parent_index)
++                        .map(|frame| frame.context)
++                        .unwrap_or(XmlContext::Scalar);
++                    if let Some(spec) = recognized_child(parent_context, name_bytes) {
++                        let name = String::from_utf8_lossy(name_bytes).into_owned();
++                        let frame_index = new_known_frame(
++                            &mut frames,
++                            &mut anchors,
++                            &stack,
++                            name,
++                            spec,
++                            event_start,
++                            event_end,
++                            true,
++                        );
++                        if spec.context == XmlContext::Scalar {
++                            finish_leaf(&mut frames, &mut anchors, frame_index);
++                        }
++                    } else if capture_unknown && parent_context != XmlContext::Binary {
++                        let xml = preserved_unknown_xml(
++                            data,
++                            &start,
++                            event_start,
++                            event_end,
++                            true,
++                            &namespace_stack,
++                        )?;
++                        pending_unknown.push(PendingUnknown {
++                            parent_frame: parent_index,
++                            xml,
++                        });
++                    }
++                }
++            }
++            Event::End(_) => {
++                if let Some(frame_index) = stack.pop() {
++                    if capture_unknown {
++                        namespace_stack.pop();
++                    }
++                    let is_leaf = if let Some(frame) = frames.get_mut(frame_index) {
++                        frame.end = event_end;
++                        frame.close_start = Some(event_start);
++                        frame.context == XmlContext::Scalar
++                    } else {
++                        false
++                    };
++                    if is_leaf {
++                        finish_leaf(&mut frames, &mut anchors, frame_index);
++                    }
++                }
++            }
++            Event::Text(text) => {
++                if let Some(frame_index) = stack.last().copied() {
++                    if frames
++                        .get(frame_index)
++                        .is_some_and(|frame| frame.context == XmlContext::Scalar)
++                    {
++                        let decoded = text.xml10_content()?;
++                        let unescaped = quick_xml::escape::unescape(&decoded)?;
++                        if let Some(frame) = frames.get_mut(frame_index) {
++                            frame.text.extend_from_slice(unescaped.as_bytes());
++                        }
++                    }
++                }
++            }
++            Event::CData(text) => {
++                if let Some(frame_index) = stack.last().copied() {
++                    if frames
++                        .get(frame_index)
++                        .is_some_and(|frame| frame.context == XmlContext::Scalar)
++                    {
++                        let decoded = text.xml10_content()?;
++                        if let Some(frame) = frames.get_mut(frame_index) {
++                            frame.text.extend_from_slice(decoded.as_bytes());
++                        }
++                    }
++                }
++            }
++            Event::GeneralRef(reference) => {
++                if let Some(frame_index) = stack.last().copied() {
++                    if frames
++                        .get(frame_index)
++                        .is_some_and(|frame| frame.context == XmlContext::Scalar)
++                    {
++                        let resolved = reference.resolve_char_ref()?;
++                        if let Some(frame) = frames.get_mut(frame_index) {
++                            if let Some(character) = resolved {
++                                let mut encoded = [0_u8; 4];
++                                frame.text.extend_from_slice(
++                                    character.encode_utf8(&mut encoded).as_bytes(),
++                                );
++                            } else {
++                                let name = reference.xml10_content()?;
++                                if let Some(entity) = quick_xml::escape::resolve_xml_entity(&name) {
++                                    frame.text.extend_from_slice(entity.as_bytes());
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++            Event::Eof => break,
++            _ => {}
++        }
++    }
++
++    Ok(ScannedXml {
++        frames,
++        anchors,
++        pending_unknown,
++    })
++}
++
++fn frame_step(frame: &ScanFrame) -> Option<PreservedXmlStep> {
++    if frame.anchor_self {
++        return None;
++    }
++    match frame.selection {
++        XmlSelection::Structural => Some(PreservedXmlStep::Element(frame.name.clone())),
++        XmlSelection::KeyedByKey => {
++            if let Some(key) = &frame.identity_key {
++                Some(PreservedXmlStep::Keyed(frame.name.clone(), key.clone()))
++            } else {
++                Some(PreservedXmlStep::Indexed(frame.name.clone(), frame.ordinal))
++            }
++        }
++        XmlSelection::KeyedByUuid => {
++            if let Some(uuid) = frame.identity_uuid {
++                Some(PreservedXmlStep::Keyed(
++                    frame.name.clone(),
++                    zeroize::Zeroizing::new(uuid.as_bytes().to_vec()),
++                ))
++            } else {
++                Some(PreservedXmlStep::Indexed(frame.name.clone(), frame.ordinal))
++            }
++        }
++        XmlSelection::Indexed => Some(PreservedXmlStep::Indexed(frame.name.clone(), frame.ordinal)),
++    }
++}
++
++fn resolved_anchor(scanned: &ScannedXml, anchor_index: usize) -> Option<XmlAnchorLocator> {
++    let anchor = scanned.anchors.get(anchor_index)?;
++    match anchor.kind {
++        ScanAnchorKind::Document => Some(XmlAnchorLocator::Document),
++        ScanAnchorKind::Meta => Some(XmlAnchorLocator::Meta),
++        ScanAnchorKind::Group => anchor.uuid.map(XmlAnchorLocator::Group),
++        ScanAnchorKind::EntryCurrent => anchor.uuid.map(XmlAnchorLocator::EntryCurrent),
++        ScanAnchorKind::EntryHistory => {
++            let owner_anchor = anchor.owner_anchor?;
++            let owner = scanned.anchors.get(owner_anchor)?.uuid?;
++            Some(XmlAnchorLocator::EntryHistory {
++                owner,
++                path: anchor.history_path.clone(),
++            })
++        }
++    }
++}
++
++fn resolved_path(scanned: &ScannedXml, mut frame_index: usize) -> Vec<PreservedXmlStep> {
++    let mut reverse = Vec::new();
++    while let Some(frame) = scanned.frames.get(frame_index) {
++        if frame.anchor_self {
++            break;
++        }
++        if let Some(step) = frame_step(frame) {
++            reverse.push(step);
++        }
++        let Some(parent) = frame.parent else {
++            break;
++        };
++        frame_index = parent;
++    }
++    reverse.reverse();
++    reverse
++}
++
++fn capture_unknown_xml(data: &[u8]) -> Result<Vec<CapturedXmlEntry>, quick_xml::Error> {
++    let scanned = scan_xml(data, true)?;
++    let mut captured = Vec::new();
++    for unknown in scanned.pending_unknown {
++        let Some(parent) = scanned.frames.get(unknown.parent_frame) else {
++            continue;
++        };
++        let Some(anchor) = resolved_anchor(&scanned, parent.anchor_index) else {
++            continue;
++        };
++        let path = resolved_path(&scanned, unknown.parent_frame);
++        captured.push(CapturedXmlEntry {
++            anchor,
++            path,
++            xml: unknown.xml,
++        });
++    }
++    Ok(captured)
++}
++
++fn apply_preserved_xml(db: &mut crate::db::Database, entries: Vec<CapturedXmlEntry>) {
++    for CapturedXmlEntry { anchor, path, xml } in entries {
++        match anchor {
++            XmlAnchorLocator::Document => db.preserved_xml.push(path, xml),
++            XmlAnchorLocator::Meta => db.meta.preserved_xml.push(path, xml),
++            XmlAnchorLocator::Group(uuid) => {
++                if let Some(group) = db.groups.get_mut(&GroupId::from_uuid(uuid)) {
++                    group.preserved_xml.push(path, xml);
++                }
++            }
++            XmlAnchorLocator::EntryCurrent(uuid) => {
++                if let Some(entry) = db.entries.get_mut(&EntryId::from_uuid(uuid)) {
++                    entry.preserved_xml.push(path, xml);
++                }
++            }
++            XmlAnchorLocator::EntryHistory {
++                owner,
++                path: history_path,
++            } => {
++                let mut entry = db.entries.get_mut(&EntryId::from_uuid(owner));
++                for index in history_path {
++                    entry = entry
++                        .and_then(|entry| entry.history.as_mut())
++                        .and_then(|history| history.entries.get_mut(index));
++                }
++                if let Some(entry) = entry {
++                    entry.preserved_xml.push(path, xml);
++                }
++            }
++        }
++    }
++}
++
 +/// Refuse a lossy tag serialization without changing the loaded database.
 +#[cfg(feature = "save_kdbx4")]
 +fn validate_tag_storage(db: &crate::db::Database) -> Result<(), DatabaseSaveError> {
@@ -5305,7 +6532,253 @@ index 2591836e..0f00c35f 100644
 +    Ok(())
 +}
 +
-@@ -62,5 +127,2 @@ pub fn to_xml(
++#[cfg(feature = "save_kdbx4")]
++fn collect_preserved_targets(db: &crate::db::Database) -> Vec<(XmlAnchorLocator, &PreservedXml)> {
++    let mut targets = Vec::new();
++    if !db.preserved_xml.is_empty() {
++        targets.push((XmlAnchorLocator::Document, &db.preserved_xml));
++    }
++    if !db.meta.preserved_xml.is_empty() {
++        targets.push((XmlAnchorLocator::Meta, &db.meta.preserved_xml));
++    }
++    for group in db.groups.values() {
++        if !group.preserved_xml.is_empty() {
++            targets.push((
++                XmlAnchorLocator::Group(group.id().uuid()),
++                &group.preserved_xml,
++            ));
++        }
++    }
++    for entry in db.entries.values() {
++        let owner = entry.id().uuid();
++        let mut pending = vec![(Vec::new(), entry)];
++        while let Some((path, version)) = pending.pop() {
++            if !version.preserved_xml.is_empty() {
++                let anchor = if path.is_empty() {
++                    XmlAnchorLocator::EntryCurrent(owner)
++                } else {
++                    XmlAnchorLocator::EntryHistory {
++                        owner,
++                        path: path.clone(),
++                    }
++                };
++                targets.push((anchor, &version.preserved_xml));
++            }
++            if let Some(history) = &version.history {
++                for (index, historical) in history.entries.iter().enumerate().rev() {
++                    let mut child_path = path.clone();
++                    child_path.push(index);
++                    pending.push((child_path, historical));
++                }
++            }
++        }
++    }
++    targets
++}
++
++#[cfg(feature = "save_kdbx4")]
++#[derive(Default)]
++struct MissingPreservedContainer {
++    fragments: zeroize::Zeroizing<Vec<u8>>,
++    children: std::collections::BTreeMap<String, MissingPreservedContainer>,
++}
++
++#[cfg(feature = "save_kdbx4")]
++fn write_missing_preserved_container(
++    name: &str,
++    container: &MissingPreservedContainer,
++    output: &mut zeroize::Zeroizing<Vec<u8>>,
++) {
++    output.extend_from_slice(b"<");
++    output.extend_from_slice(name.as_bytes());
++    output.extend_from_slice(b">");
++    output.extend_from_slice(container.fragments.as_slice());
++    for (child_name, child) in &container.children {
++        write_missing_preserved_container(child_name, child, output);
++    }
++    output.extend_from_slice(b"</");
++    output.extend_from_slice(name.as_bytes());
++    output.extend_from_slice(b">");
++}
++
++#[cfg(feature = "save_kdbx4")]
++fn missing_preserved_containers_are_structural(
++    parent: XmlContext,
++    missing: &[PreservedXmlStep],
++) -> bool {
++    let mut parent = parent;
++    for step in missing {
++        let PreservedXmlStep::Element(name) = step else {
++            return false;
++        };
++        let Some(spec) = recognized_child(parent, name.as_bytes()) else {
++            return false;
++        };
++        if matches!(
++            spec.context,
++            XmlContext::Document
++                | XmlContext::Meta
++                | XmlContext::Group
++                | XmlContext::Entry
++                | XmlContext::Scalar
++        ) {
++            return false;
++        }
++        parent = spec.context;
++    }
++    true
++}
++
++#[cfg(feature = "save_kdbx4")]
++fn inject_preserved_xml(xml: &str, db: &crate::db::Database) -> Result<String, DatabaseSaveError> {
++    let targets = collect_preserved_targets(db);
++    if targets.is_empty() {
++        return Ok(xml.to_owned());
++    }
++    let scanned = scan_xml(xml.as_bytes(), false).map_err(|_| {
++        std::io::Error::new(
++            std::io::ErrorKind::InvalidData,
++            "Cannot scan serialized KDBX XML for preserved elements",
++        )
++    })?;
++    let mut records = HashMap::new();
++    for frame_index in 0..scanned.frames.len() {
++        let Some(frame) = scanned.frames.get(frame_index) else {
++            continue;
++        };
++        let Some(anchor) = resolved_anchor(&scanned, frame.anchor_index) else {
++            continue;
++        };
++        let path = resolved_path(&scanned, frame_index);
++        records.entry((anchor, path)).or_insert(frame_index);
++    }
++
++    let mut insertions: HashMap<usize, zeroize::Zeroizing<Vec<u8>>> = HashMap::new();
++    let mut missing_insertions: HashMap<
++        usize,
++        std::collections::BTreeMap<String, MissingPreservedContainer>,
++    > = HashMap::new();
++    for (anchor, preserved) in targets {
++        for (path, raw) in preserved.iter() {
++            if let Some(frame_index) = records.get(&(anchor.clone(), path.to_vec())) {
++                insertions
++                    .entry(*frame_index)
++                    .or_default()
++                    .extend_from_slice(raw);
++                continue;
++            }
++            for prefix_len in (0..path.len()).rev() {
++                let Some(prefix) = path.get(..prefix_len) else {
++                    continue;
++                };
++                let Some(parent_index) = records.get(&(anchor.clone(), prefix.to_vec())) else {
++                    continue;
++                };
++                let Some(missing) = path.get(prefix_len..) else {
++                    continue;
++                };
++                let Some(parent_context) =
++                    scanned.frames.get(*parent_index).map(|frame| frame.context)
++                else {
++                    continue;
++                };
++                if missing.is_empty()
++                    || !missing_preserved_containers_are_structural(parent_context, missing)
++                {
++                    continue;
++                }
++                let mut steps = missing.iter();
++                let Some(PreservedXmlStep::Element(first_name)) = steps.next() else {
++                    continue;
++                };
++                let containers = missing_insertions.entry(*parent_index).or_default();
++                let mut container = containers.entry(first_name.clone()).or_default();
++                for step in steps {
++                    let PreservedXmlStep::Element(name) = step else {
++                        break;
++                    };
++                    container = container.children.entry(name.clone()).or_default();
++                }
++                container.fragments.extend_from_slice(raw);
++                break;
++            }
++        }
++    }
++    for (parent_index, containers) in missing_insertions {
++        let mut rendered = zeroize::Zeroizing::new(Vec::new());
++        for (name, container) in &containers {
++            write_missing_preserved_container(name, container, &mut rendered);
++        }
++        insertions
++            .entry(parent_index)
++            .or_default()
++            .extend_from_slice(rendered.as_slice());
++    }
++
++    struct XmlEdit {
++        start: usize,
++        end: usize,
++        bytes: zeroize::Zeroizing<Vec<u8>>,
++    }
++
++    let mut edits = Vec::new();
++    for (frame_index, content) in insertions {
++        let Some(frame) = scanned.frames.get(frame_index) else {
++            continue;
++        };
++        if frame.empty {
++            let Some(opening) = xml.as_bytes().get(frame.start..frame.end) else {
++                continue;
++            };
++            let Some(slash) = opening.iter().rposition(|byte| *byte == b'/') else {
++                continue;
++            };
++            let Some(prefix) = opening.get(..slash) else {
++                continue;
++            };
++            let mut replacement = zeroize::Zeroizing::new(Vec::with_capacity(
++                prefix
++                    .len()
++                    .saturating_add(content.len())
++                    .saturating_add(frame.name.len().saturating_add(4)),
++            ));
++            replacement.extend_from_slice(prefix);
++            replacement.extend_from_slice(b">");
++            replacement.extend_from_slice(content.as_slice());
++            replacement.extend_from_slice(b"</");
++            replacement.extend_from_slice(frame.name.as_bytes());
++            replacement.extend_from_slice(b">");
++            edits.push(XmlEdit {
++                start: frame.start,
++                end: frame.end,
++                bytes: replacement,
++            });
++        } else if let Some(close_start) = frame.close_start {
++            edits.push(XmlEdit {
++                start: close_start,
++                end: close_start,
++                bytes: zeroize::Zeroizing::new(content.as_slice().to_vec()),
++            });
++        }
++    }
++    edits.sort_by(|left, right| right.start.cmp(&left.start));
++    let mut output = zeroize::Zeroizing::new(xml.as_bytes().to_vec());
++    for edit in edits {
++        if edit.start > edit.end || edit.end > output.len() {
++            continue;
++        }
++        output.splice(edit.start..edit.end, edit.bytes.iter().copied());
++    }
++    let output = std::str::from_utf8(output.as_slice()).map_err(|_| {
++        DatabaseSaveError::Io(std::io::Error::new(
++            std::io::ErrorKind::InvalidData,
++            "Preserved KDBX XML is not valid UTF-8",
++        ))
++    })?;
++    Ok(output.to_owned())
++}
++
+@@ -62,5 +1245,2 @@ pub fn to_xml(
 -    let kdbx = KeePassFile::db_to_xml(db, inner_encryptor)?;
 -    let xml = quick_xml::se::to_string_with_root("KeePassFile", &kdbx)?
 -        .as_bytes()
@@ -5313,7 +6786,7 @@ index 2591836e..0f00c35f 100644
 -
 +    // Check before constructing owned attachment/XML/protected-field copies.
 +    validate_tag_storage(db)?;
-@@ -74,0 +137,62 @@ pub fn to_xml(
+@@ -74,0 +1255,62 @@ pub fn to_xml(
 +    // In-memory IDs may have gaps after deletion. KDBX4 binary Ref values
 +    // address positions in this exact header array, not the original IDs.
 +    let dense_ids: HashMap<usize, usize> = attachments
@@ -5373,10 +6846,126 @@ index 2591836e..0f00c35f 100644
 +        xml.replace('\r', "&#xD;")
 +    } else {
 +        xml
-+    }
-+    .into_bytes();
++    };
++    let xml = inject_preserved_xml(&xml, db)?.into_bytes();
 +
-@@ -86,0 +211,161 @@ struct KeePassFile {
+@@ -86,0 +1329,355 @@ struct KeePassFile {
++#[cfg(feature = "save_kdbx4")]
++fn plain_xml_invalid() -> std::io::Error {
++    std::io::Error::new(
++        std::io::ErrorKind::InvalidData,
++        "Cannot represent database as plaintext XML",
++    )
++}
++
++#[cfg(feature = "save_kdbx4")]
++fn write_plain_xml_leaf_prefix<W: std::io::Write, F>(
++    writer: &mut quick_xml::Writer<W>,
++    start: &quick_xml::events::BytesStart<'_>,
++    raw: &[u8],
++    render: &mut Option<F>,
++) -> Result<(), DatabaseSaveError>
++where
++    F: FnOnce(&[u8]) -> Option<zeroize::Zeroizing<String>>,
++{
++    use quick_xml::events::{BytesText, Event};
++
++    let Some(render) = render.take() else {
++        return Err(plain_xml_invalid().into());
++    };
++    let Some(text) = render(raw) else {
++        return Err(plain_xml_invalid().into());
++    };
++    writer.write_event(Event::Start(start.clone()))?;
++    writer.write_event(Event::Text(BytesText::new(text.as_str())))?;
++    Ok(())
++}
++
++#[cfg(feature = "save_kdbx4")]
++fn write_plain_xml_converted_leaf<'a, W, F>(
++    reader: &mut quick_xml::Reader<&'a [u8]>,
++    writer: &mut quick_xml::Writer<W>,
++    output_start: &quick_xml::events::BytesStart<'_>,
++    render: F,
++) -> Result<(), DatabaseSaveError>
++where
++    W: std::io::Write,
++    F: FnOnce(&[u8]) -> Option<zeroize::Zeroizing<String>>,
++{
++    use quick_xml::events::Event;
++
++    let mut raw = zeroize::Zeroizing::new(Vec::new());
++    let mut render = Some(render);
++    let mut prefix_written = false;
++    let mut depth = 0_usize;
++    loop {
++        let event = reader.read_event().map_err(|_| plain_xml_invalid())?;
++        match event {
++            Event::Text(text) if !prefix_written && depth == 0 => {
++                let decoded = text.xml10_content().map_err(|_| plain_xml_invalid())?;
++                let unescaped =
++                    quick_xml::escape::unescape(&decoded).map_err(|_| plain_xml_invalid())?;
++                raw.extend_from_slice(unescaped.as_bytes());
++            }
++            Event::CData(text) if !prefix_written && depth == 0 => {
++                let decoded = text.xml10_content().map_err(|_| plain_xml_invalid())?;
++                raw.extend_from_slice(decoded.as_bytes());
++            }
++            Event::GeneralRef(reference) if !prefix_written && depth == 0 => {
++                if let Some(character) = reference
++                    .resolve_char_ref()
++                    .map_err(|_| plain_xml_invalid())?
++                {
++                    let mut encoded = [0_u8; 4];
++                    raw.extend_from_slice(character.encode_utf8(&mut encoded).as_bytes());
++                } else {
++                    let name = reference.xml10_content().map_err(|_| plain_xml_invalid())?;
++                    if let Some(entity) = quick_xml::escape::resolve_xml_entity(&name) {
++                        raw.extend_from_slice(entity.as_bytes());
++                    }
++                }
++            }
++            Event::Start(child) => {
++                if !prefix_written {
++                    write_plain_xml_leaf_prefix(writer, output_start, &raw, &mut render)?;
++                    prefix_written = true;
++                }
++                writer.write_event(Event::Start(child))?;
++                depth = depth.saturating_add(1);
++            }
++            Event::Empty(child) => {
++                if !prefix_written {
++                    write_plain_xml_leaf_prefix(writer, output_start, &raw, &mut render)?;
++                    prefix_written = true;
++                }
++                writer.write_event(Event::Empty(child))?;
++            }
++            Event::End(end) if depth == 0 => {
++                if !prefix_written {
++                    write_plain_xml_leaf_prefix(writer, output_start, &raw, &mut render)?;
++                }
++                writer.write_event(Event::End(end))?;
++                return Ok(());
++            }
++            Event::End(end) => {
++                let Some(remaining) = depth.checked_sub(1) else {
++                    return Err(plain_xml_invalid().into());
++                };
++                depth = remaining;
++                writer.write_event(Event::End(end))?;
++            }
++            Event::Eof => return Err(plain_xml_invalid().into()),
++            event => {
++                if !prefix_written {
++                    write_plain_xml_leaf_prefix(writer, output_start, &raw, &mut render)?;
++                    prefix_written = true;
++                }
++                writer.write_event(event)?;
++            }
++        }
++    }
++}
++
 +/// PlainXml reuses the complete KDBX model and its single dense attachment map.
 +/// Only the controlled serializer's field protection and date encodings change;
 +/// arbitrary user field contents are never interpreted as XML or timestamps.
@@ -5405,85 +6994,130 @@ index 2591836e..0f00c35f 100644
 +    )))?;
 +    writer.write_event(Event::Text(BytesText::new("\n")))?;
 +    let mut path: Vec<Vec<u8>> = Vec::new();
++    let mut contexts: Vec<XmlContext> = Vec::new();
++    let mut unknown_depth = 0_usize;
++    let mut has_meta_binaries = false;
++    let mut pending_meta_generator = false;
 +    loop {
-+        match reader.read_event().map_err(|_| invalid())? {
++        let event = reader.read_event().map_err(|_| invalid())?;
++        if pending_meta_generator {
++            let existing_generator = match &event {
++                Event::Start(start) | Event::Empty(start) => start.name().as_ref() == b"Generator",
++                _ => false,
++            };
++            pending_meta_generator = false;
++            if !existing_generator {
++                writer.write_event(Event::Start(BytesStart::new("Generator")))?;
++                writer.write_event(Event::Text(BytesText::new("SecPivot")))?;
++                writer.write_event(Event::End(BytesEnd::new("Generator")))?;
++            }
++        }
++        match event {
 +            Event::Start(start) => {
 +                let name = start.name();
-+                let parent = path.last().map(Vec::as_slice);
-+                if name.as_ref() == b"Generator" && parent == Some(b"Meta") {
-+                    reader.read_text(name).map_err(|_| invalid())?;
++                if unknown_depth > 0 {
++                    unknown_depth = unknown_depth.saturating_add(1);
++                    writer.write_event(Event::Start(start))?;
++                    continue;
++                }
++                if contexts.is_empty() && name.as_ref() == b"KeePassFile" {
++                    path.push(name.as_ref().to_vec());
++                    contexts.push(XmlContext::Document);
++                    writer.write_event(Event::Start(start))?;
++                    continue;
++                }
++                let parent_context = contexts.last().copied();
++                let Some(spec) =
++                    parent_context.and_then(|context| recognized_child(context, name.as_ref()))
++                else {
++                    unknown_depth = 1;
++                    writer.write_event(Event::Start(start))?;
++                    continue;
++                };
++                if name.as_ref() == b"Generator" && parent_context == Some(XmlContext::Meta) {
++                    write_plain_xml_converted_leaf(
++                        &mut reader,
++                        &mut writer,
++                        &BytesStart::new("Generator"),
++                        |_| Some(Zeroizing::new("SecPivot".to_owned())),
++                    )?;
 +                } else if name.as_ref() == b"Value"
-+                    && parent == Some(b"String")
++                    && parent_context == Some(XmlContext::StringField)
 +                    && start
 +                        .try_get_attribute("Protected")
 +                        .map_err(|_| invalid())?
 +                        .is_some_and(|a| a.value.as_ref() == b"True")
 +                {
-+                    let raw = reader.read_text(name).map_err(|_| invalid())?;
-+                    let bytes = Zeroizing::new(
-+                        base64_engine::STANDARD
-+                            .decode(raw.as_ref())
-+                            .map_err(|_| invalid())?,
-+                    );
-+                    let text = std::str::from_utf8(&bytes).map_err(|_| invalid())?;
 +                    let mut value = BytesStart::new("Value");
 +                    value.push_attribute(("ProtectInMemory", "True"));
-+                    writer.write_event(Event::Start(value))?;
-+                    writer.write_event(Event::Text(BytesText::new(text)))?;
-+                    writer.write_event(Event::End(BytesEnd::new("Value")))?;
++                    write_plain_xml_converted_leaf(&mut reader, &mut writer, &value, |raw| {
++                        let bytes = Zeroizing::new(base64_engine::STANDARD.decode(raw).ok()?);
++                        let text = std::str::from_utf8(bytes.as_slice()).ok()?;
++                        Some(Zeroizing::new(text.to_owned()))
++                    })?;
 +                } else if plain_timestamp_path(&path, name.as_ref()) {
-+                    let raw = reader.read_text(name).map_err(|_| invalid())?;
-+                    let bytes: [u8; 8] = base64_engine::STANDARD
-+                        .decode(raw.as_ref())
-+                        .map_err(|_| invalid())?
-+                        .try_into()
-+                        .map_err(|_| invalid())?;
-+                    let time = chrono::Duration::try_seconds(i64::from_le_bytes(bytes))
-+                        .and_then(|duration| {
-+                            timestamp::get_epoch_baseline().checked_add_signed(duration)
-+                        })
-+                        .filter(|t| (1..=9999).contains(&t.date().year()))
-+                        .ok_or_else(invalid)?;
-+                    writer.write_event(Event::Start(start.clone()))?;
-+                    writer.write_event(Event::Text(BytesText::new(
-+                        &time.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
-+                    )))?;
-+                    writer.write_event(Event::End(start.to_end()))?;
++                    write_plain_xml_converted_leaf(&mut reader, &mut writer, &start, |raw| {
++                        let bytes: [u8; 8] =
++                            base64_engine::STANDARD.decode(raw).ok()?.try_into().ok()?;
++                        let time = chrono::Duration::try_seconds(i64::from_le_bytes(bytes))
++                            .and_then(|duration| {
++                                timestamp::get_epoch_baseline().checked_add_signed(duration)
++                            })
++                            .filter(|t| (1..=9999).contains(&t.date().year()))?;
++                        Some(Zeroizing::new(
++                            time.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
++                        ))
++                    })?;
 +                } else {
-+                    let meta = name.as_ref() == b"Meta";
++                    let meta = spec.context == XmlContext::Meta;
++                    if spec.context == XmlContext::Binaries {
++                        has_meta_binaries = true;
++                    }
 +                    path.push(name.as_ref().to_vec());
++                    contexts.push(spec.context);
 +                    writer.write_event(Event::Start(start))?;
 +                    if meta {
-+                        writer.write_event(Event::Start(BytesStart::new("Generator")))?;
-+                        writer.write_event(Event::Text(BytesText::new("SecPivot")))?;
-+                        writer.write_event(Event::End(BytesEnd::new("Generator")))?;
++                        pending_meta_generator = true;
 +                    }
 +                }
 +            }
 +            Event::End(end) => {
++                if unknown_depth > 0 {
++                    unknown_depth = unknown_depth.saturating_sub(1);
++                    writer.write_event(Event::End(end))?;
++                    continue;
++                }
 +                if path.len() == 2 && end.name().as_ref() == b"Meta" {
-+                    writer.write_event(Event::Start(BytesStart::new("Binaries")))?;
-+                    for (id, binary) in binaries.iter().enumerate() {
-+                        let mut start = BytesStart::new("Binary");
-+                        let id = id.to_string();
-+                        start.push_attribute(("ID", id.as_str()));
-+                        start.push_attribute(("Compressed", "False"));
-+                        writer.write_event(Event::Start(start))?;
-+                        let encoded = Zeroizing::new(base64_engine::STANDARD.encode(binary.get()));
-+                        writer.write_event(Event::Text(BytesText::new(&encoded)))?;
-+                        writer.write_event(Event::End(BytesEnd::new("Binary")))?;
++                    if !has_meta_binaries {
++                        writer.write_event(Event::Start(BytesStart::new("Binaries")))?;
++                        write_plain_xml_binaries(&mut writer, &binaries)?;
++                        writer.write_event(Event::End(BytesEnd::new("Binaries")))?;
 +                    }
-+                    writer.write_event(Event::End(BytesEnd::new("Binaries")))?;
++                } else if path.len() == 3
++                    && path.get(1).map(Vec::as_slice) == Some(b"Meta")
++                    && path.get(2).map(Vec::as_slice) == Some(b"Binaries")
++                    && end.name().as_ref() == b"Binaries"
++                {
++                    write_plain_xml_binaries(&mut writer, &binaries)?;
 +                }
 +                path.pop();
++                contexts.pop();
 +                writer.write_event(Event::End(end))?;
++            }
++            Event::Empty(start) if unknown_depth > 0 => {
++                writer.write_event(Event::Empty(start))?;
 +            }
 +            Event::Empty(start)
 +                if start.name().as_ref() == b"Generator"
-+                    && path.last().map(Vec::as_slice) == Some(b"Meta") => {}
++                    && contexts.last() == Some(&XmlContext::Meta) =>
++            {
++                writer.write_event(Event::Start(BytesStart::new("Generator")))?;
++                writer.write_event(Event::Text(BytesText::new("SecPivot")))?;
++                writer.write_event(Event::End(BytesEnd::new("Generator")))?;
++            }
 +            Event::Empty(start)
 +                if start.name().as_ref() == b"Value"
-+                    && path.last().map(Vec::as_slice) == Some(b"String")
++                    && contexts.last() == Some(&XmlContext::StringField)
 +                    && start
 +                        .try_get_attribute("Protected")
 +                        .map_err(|_| invalid())?
@@ -5492,6 +7126,19 @@ index 2591836e..0f00c35f 100644
 +                let mut value = BytesStart::new("Value");
 +                value.push_attribute(("ProtectInMemory", "True"));
 +                writer.write_event(Event::Empty(value))?;
++            }
++            Event::Empty(start)
++                if start.name().as_ref() == b"Binaries"
++                    && contexts.last() == Some(&XmlContext::Meta) =>
++            {
++                has_meta_binaries = true;
++                if binaries.is_empty() {
++                    writer.write_event(Event::Empty(start))?;
++                } else {
++                    writer.write_event(Event::Start(start.clone()))?;
++                    write_plain_xml_binaries(&mut writer, &binaries)?;
++                    writer.write_event(Event::End(start.to_end()))?;
++                }
 +            }
 +            Event::Eof => break,
 +            event => writer.write_event(event)?,
@@ -5508,6 +7155,26 @@ index 2591836e..0f00c35f 100644
 +        return Err(invalid().into());
 +    }
 +    Ok(text.replace('\r', "&#13;").into_bytes())
++}
++
++#[cfg(feature = "save_kdbx4")]
++fn write_plain_xml_binaries<W: std::io::Write>(
++    writer: &mut quick_xml::Writer<W>,
++    binaries: &[crate::db::Value<Vec<u8>>],
++) -> Result<(), DatabaseSaveError> {
++    use quick_xml::events::{BytesEnd, BytesStart, BytesText, Event};
++
++    for (id, binary) in binaries.iter().enumerate() {
++        let mut start = BytesStart::new("Binary");
++        let id = id.to_string();
++        start.push_attribute(("ID", id.as_str()));
++        start.push_attribute(("Compressed", "False"));
++        writer.write_event(Event::Start(start))?;
++        let encoded = zeroize::Zeroizing::new(base64_engine::STANDARD.encode(binary.get()));
++        writer.write_event(Event::Text(BytesText::new(&encoded)))?;
++        writer.write_event(Event::End(BytesEnd::new("Binary")))?;
++    }
++    Ok(())
 +}
 +
 +#[cfg(feature = "save_kdbx4")]
@@ -5538,11 +7205,11 @@ index 2591836e..0f00c35f 100644
 +    }
 +}
 +
-@@ -94 +379,2 @@ impl KeePassFile {
+@@ -94 +1691,2 @@ impl KeePassFile {
 -        let mut db = crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
 +        let mut db =
 +            crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
-@@ -154,3 +440,6 @@ impl KeePassFile {
+@@ -154,3 +1752,6 @@ impl KeePassFile {
 -        self.root
 -            .group
 -            .xml_to_db_handle(db.root_mut(), &attachments, &custom_icons, inner_decryptor)?;
@@ -5552,7 +7219,7 @@ index 2591836e..0f00c35f 100644
 +            &custom_icons,
 +            inner_decryptor,
 +        )?;
-@@ -160,45 +449 @@ impl KeePassFile {
+@@ -160,45 +1761 @@ impl KeePassFile {
 -
 -        // Re-populate CustomIcon back-reference sets.
 -        //
@@ -5599,13 +7266,13 @@ index 2591836e..0f00c35f 100644
 -            }
 -        }
 +        db.rebuild_attachment_references();
-@@ -211 +456,4 @@ impl KeePassFile {
+@@ -211 +1768,4 @@ impl KeePassFile {
 -    fn db_to_xml(db: &crate::db::Database, inner_cipher: &mut dyn Cipher) -> Result<Self, CryptographyError> {
 +    fn db_to_xml(
 +        db: &crate::db::Database,
 +        inner_cipher: &mut dyn Cipher,
 +    ) -> Result<Self, CryptographyError> {
-@@ -307,0 +556,163 @@ mod tests {
+@@ -307,0 +1868,163 @@ mod tests {
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_tag_storage_refuses_every_lossy_case_in_modeled_and_nested_locations() {
@@ -5769,7 +7436,236 @@ index 2591836e..0f00c35f 100644
 +        assert!(db.export_plain_xml().is_err());
 +        assert_eq!(db, before);
 +    }
-@@ -313,0 +725,117 @@ mod tests {
+@@ -310,0 +2034,228 @@ mod tests {
++    #[cfg(feature = "save_kdbx4")]
++    #[test]
++    fn secpivot_unknown_xml_follows_modeled_objects_and_roundtrips() {
++        const FUTURE_DOCUMENT: &str = r#"<FutureDocument xmlns:ext="urn:future" ext:mode="keep"><ext:Nested>literal &amp; text</ext:Nested><![CDATA[synthetic-cdata]]></FutureDocument>"#;
++        const FUTURE_META: &str = r#"<FutureMeta><Meta><Generator>literal-not-secpivot</Generator><Binaries><FutureNestedBinary/></Binaries></Meta><Keep>meta</Keep></FutureMeta>"#;
++        const FUTURE_GROUP_TIME: &str = r#"<FutureGroupTime><Times><CreationTime>not-base64</CreationTime></Times></FutureGroupTime>"#;
++        const FUTURE_STRING: &str = r#"<FutureString><String><Value Protected="True">literal-not-base64</Value></String></FutureString>"#;
++        const FRAGMENTS: &[&str] = &[
++            FUTURE_DOCUMENT,
++            FUTURE_META,
++            "<FutureProtection/>",
++            "<FutureIcon/>",
++            "<FutureMetaItem/>",
++            "<FutureBinary/>",
++            "<FutureRoot/>",
++            r#"<rel:FutureGroup xmlns:rel="urn:relative"/>"#,
++            FUTURE_GROUP_TIME,
++            "<FutureGroupItem/>",
++            "<FutureEntry/>",
++            FUTURE_STRING,
++            "<FutureTime/>",
++            "<FutureAutoType/>",
++            "<FutureAssociation/>",
++            "<FutureEntryItem/>",
++            "<FutureHistory/>",
++            "<FutureHistoryEntry/>",
++            "<FutureDeleted/>",
++        ];
++        let input = r#"<KeePassFile>
++            <FutureDocument xmlns:ext="urn:future" ext:mode="keep"><ext:Nested>literal &amp; text</ext:Nested><![CDATA[synthetic-cdata]]></FutureDocument>
++            <Meta>
++                <Generator>Synthetic</Generator>
++                <FutureMeta><Meta><Generator>literal-not-secpivot</Generator><Binaries><FutureNestedBinary/></Binaries></Meta><Keep>meta</Keep></FutureMeta>
++                <MemoryProtection><ProtectPassword>True</ProtectPassword><FutureProtection/></MemoryProtection>
++                <CustomIcons><Icon><UUID>oaKjpLGywcLR0tPU1dbX2A==</UUID><Data>AQIDBA==</Data><Name>synthetic</Name><FutureIcon/></Icon></CustomIcons>
++                <Binaries><FutureBinary/></Binaries>
++                <CustomData><Item><Key>meta-key</Key><Value>meta-value</Value><FutureMetaItem/></Item></CustomData>
++            </Meta>
++            <Root>
++                <FutureRoot/>
++                <Group xmlns:rel="urn:relative">
++                    <UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID>
++                    <Name>Root</Name>
++                    <rel:FutureGroup/>
++                    <Times><FutureGroupTime><Times><CreationTime>not-base64</CreationTime></Times></FutureGroupTime></Times>
++                    <CustomData><Item><Key>group-key</Key><Value>group-value</Value><FutureGroupItem/></Item></CustomData>
++                    <Entry>
++                        <UUID>AQEBAQEBAQEBAQEBAQEBAQ==</UUID>
++                        <FutureEntry/>
++                        <Times><FutureTime/></Times>
++                        <String><Key>Title</Key><Value>Example</Value><FutureString><String><Value Protected="True">literal-not-base64</Value></String></FutureString></String>
++                        <AutoType><Enabled>True</Enabled><Association><Window>Example</Window><KeystrokeSequence>{USERNAME}{ENTER}</KeystrokeSequence><FutureAssociation/></Association><FutureAutoType/></AutoType>
++                        <CustomData><Item><Key>entry-key</Key><Value>entry-value</Value><FutureEntryItem/></Item></CustomData>
++                        <History>
++                            <FutureHistory/>
++                            <Entry><UUID>AgICAgICAgICAgICAgICAg==</UUID><FutureHistoryEntry/></Entry>
++                        </History>
++                    </Entry>
++                </Group>
++                <DeletedObjects><DeletedObject><UUID>30lsaI9KSYefuJb0PHSRiw==</UUID><FutureDeleted/></DeletedObject></DeletedObjects>
++            </Root>
++        </KeePassFile>"#;
++        let mut cipher = crate::config::InnerCipherConfig::Plain
++            .get_cipher(&[])
++            .unwrap();
++        let mut parsed = parse_xml(input.as_bytes(), &[], &mut *cipher).unwrap();
++        let debug = format!("{parsed:?}");
++        assert!(!debug.contains("Future"));
++        let entry_id = crate::db::EntryId::from_uuid(Uuid::from_bytes([1; 16]));
++        parsed
++            .entry_mut(entry_id)
++            .unwrap()
++            .set_unprotected("Other", "second field");
++        parsed.entry_mut(entry_id).unwrap().add_attachment(
++            "synthetic.bin",
++            crate::db::Value::unprotected(vec![1, 2, 3, 4]),
++        );
++
++        let (xml, attachments) = to_xml(&parsed, &mut *cipher).unwrap();
++        let xml = String::from_utf8(xml).unwrap();
++        for fragment in FRAGMENTS {
++            assert_eq!(
++                xml.matches(*fragment).count(),
++                1,
++                "missing preserved fragment {fragment}"
++            );
++        }
++        let marker = xml.find("<FutureString>").unwrap();
++        let before = xml.get(..marker).unwrap();
++        let string_start = before.rfind("<String>").unwrap();
++        let string_tail = xml.get(string_start..).unwrap();
++        let string_end = string_tail.find("</String>").unwrap();
++        let string_block = string_tail.get(..string_end).unwrap();
++        assert!(string_block.contains("<Key>Title</Key>"));
++        assert!(!string_block.contains("<Key>Other</Key>"));
++
++        let reopened = parse_xml(xml.as_bytes(), &attachments, &mut *cipher).unwrap();
++        assert_eq!(parsed, reopened);
++        let (second_xml, _) = to_xml(&reopened, &mut *cipher).unwrap();
++        let second_xml = String::from_utf8(second_xml).unwrap();
++        for fragment in FRAGMENTS {
++            assert_eq!(second_xml.matches(*fragment).count(), 1);
++        }
++
++        let mut duplicated = parsed.clone();
++        duplicated.duplicate_entry(entry_id, true).unwrap();
++        let (duplicated_xml, _) = to_xml(&duplicated, &mut *cipher).unwrap();
++        let duplicated_xml = String::from_utf8(duplicated_xml).unwrap();
++        assert_eq!(duplicated_xml.matches("<FutureEntry/>").count(), 2);
++        assert_eq!(duplicated_xml.matches("<FutureHistoryEntry/>").count(), 2);
++
++        let mut pruned = parsed.clone();
++        pruned
++            .entry_mut(entry_id)
++            .unwrap()
++            .history
++            .as_mut()
++            .unwrap()
++            .retain_indices(|_| false);
++        let (pruned_xml, _) = to_xml(&pruned, &mut *cipher).unwrap();
++        let pruned_xml = String::from_utf8(pruned_xml).unwrap();
++        assert!(pruned_xml.contains("<FutureHistory/>"));
++        assert!(!pruned_xml.contains("<FutureHistoryEntry/>"));
++
++        let plain = String::from_utf8(parsed.export_plain_xml().unwrap()).unwrap();
++        for marker in [
++            "<FutureDocument",
++            "<rel:FutureGroup",
++            "<FutureString>",
++            "<FutureHistoryEntry/>",
++            "<FutureRoot/>",
++        ] {
++            assert!(plain.contains(marker), "plain XML lost {marker}");
++        }
++        assert!(plain.contains(FUTURE_META));
++        assert!(plain.contains(FUTURE_GROUP_TIME));
++        assert!(plain.contains(FUTURE_STRING));
++        let without_nested_meta = plain.replace(FUTURE_META, "");
++        assert_eq!(without_nested_meta.matches("<Binaries>").count(), 1);
++        assert_eq!(without_nested_meta.matches("</Binaries>").count(), 1);
++        assert_eq!(plain.matches("<FutureBinary/>").count(), 1);
++        assert_eq!(plain.matches("<Binary ID=\"0\"").count(), 1);
++    }
++
++    #[cfg(feature = "save_kdbx4")]
++    #[test]
++    fn secpivot_unknown_xml_rebuilds_an_omitted_structural_container() {
++        let mut db = crate::db::Database::new();
++        let entry_id = db.root_mut().add_entry().id();
++        db.entries.get_mut(&entry_id).unwrap().preserved_xml.push(
++            vec![PreservedXmlStep::Element("AutoType".to_owned())],
++            zeroize::Zeroizing::new(
++                b"<FutureExtension mode=\"keep\"><Nested/></FutureExtension>".to_vec(),
++            ),
++        );
++        db.entries.get_mut(&entry_id).unwrap().preserved_xml.push(
++            vec![PreservedXmlStep::Element("AutoType".to_owned())],
++            zeroize::Zeroizing::new(b"<FutureSibling/>".to_vec()),
++        );
++        db.entries.get_mut(&entry_id).unwrap().preserved_xml.push(
++            vec![
++                PreservedXmlStep::Element("AutoType".to_owned()),
++                PreservedXmlStep::Element("DefaultSequence".to_owned()),
++            ],
++            zeroize::Zeroizing::new(b"<FutureScalar/>".to_vec()),
++        );
++        let debug = format!("{db:?}");
++        assert!(!debug.contains("FutureExtension"));
++        let mut cipher = crate::config::InnerCipherConfig::Plain
++            .get_cipher(&[])
++            .unwrap();
++        let (xml, _) = to_xml(&db, &mut *cipher).unwrap();
++        let xml = String::from_utf8(xml).unwrap();
++        assert_eq!(xml.matches("<AutoType>").count(), 1);
++        assert!(xml.contains(
++            "<AutoType><FutureExtension mode=\"keep\"><Nested/></FutureExtension><FutureSibling/></AutoType>"
++        ));
++        assert!(!xml.contains("FutureScalar"));
++        assert!(!xml.contains("redacted&gt;"));
++    }
++
++    #[cfg(feature = "save_kdbx4")]
++    #[test]
++    fn secpivot_plain_xml_keeps_unknown_children_of_transformed_scalars() {
++        let mut db = crate::db::Database::new();
++        db.meta.generator = Some("synthetic-generator".to_owned());
++        db.meta.preserved_xml.push(
++            vec![PreservedXmlStep::Element("Generator".to_owned())],
++            zeroize::Zeroizing::new(b"<FutureGenerator/>".to_vec()),
++        );
++        let entry_id = db.root_mut().add_entry().id();
++        {
++            let mut entry = db.entry_mut(entry_id).unwrap();
++            entry.set_protected("Password", "plain-secret");
++            entry.times.creation = Some(
++                chrono::NaiveDate::from_ymd_opt(2024, 1, 2)
++                    .unwrap()
++                    .and_hms_opt(3, 4, 5)
++                    .unwrap(),
++            );
++            entry.preserved_xml.push(
++                vec![
++                    PreservedXmlStep::Keyed(
++                        "String".to_owned(),
++                        zeroize::Zeroizing::new(b"Password".to_vec()),
++                    ),
++                    PreservedXmlStep::Element("Value".to_owned()),
++                ],
++                zeroize::Zeroizing::new(b"<FutureProtected/>".to_vec()),
++            );
++            entry.preserved_xml.push(
++                vec![
++                    PreservedXmlStep::Element("Times".to_owned()),
++                    PreservedXmlStep::Element("CreationTime".to_owned()),
++                ],
++                zeroize::Zeroizing::new(b"<FutureTimestamp/>".to_vec()),
++            );
++        }
++
++        let plain = String::from_utf8(to_plain_xml(&db).unwrap()).unwrap();
++        assert!(plain.contains("<Generator>SecPivot<FutureGenerator/></Generator>"));
++        assert!(plain
++            .contains("<Value ProtectInMemory=\"True\">plain-secret<FutureProtected/></Value>"));
++        assert!(
++            plain.contains("<CreationTime>2024-01-02T03:04:05Z<FutureTimestamp/></CreationTime>")
++        );
++    }
++
+@@ -313,0 +2265,117 @@ mod tests {
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_kdbx_scalar_writer_rejects_illegal_text_and_keys() {
@@ -5887,30 +7783,30 @@ index 2591836e..0f00c35f 100644
 +        assert_eq!(entry.get("Reference"), Some("synthetic\nline\ntail"));
 +    }
 +
-@@ -320 +848,4 @@ mod tests {
+@@ -320 +2388,4 @@ mod tests {
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -327 +858,2 @@ mod tests {
+@@ -327 +2398,2 @@ mod tests {
 -            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +            0x0e, 0x0f,
-@@ -338 +870,2 @@ mod tests {
+@@ -338 +2410,2 @@ mod tests {
 -                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                    .unwrap(),
-@@ -342 +875,2 @@ mod tests {
+@@ -342 +2415,2 @@ mod tests {
 -        let serialized = quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
 +        let serialized =
 +            quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
-@@ -373 +907,3 @@ mod tests {
+@@ -373 +2447,3 @@ mod tests {
 -        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
 +        let mut cipher = crate::config::InnerCipherConfig::Plain
 +            .get_cipher(&[])
 +            .unwrap();
-@@ -376 +912,2 @@ mod tests {
+@@ -376 +2452,2 @@ mod tests {
 -        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects).unwrap();
 +        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
 +            .unwrap();

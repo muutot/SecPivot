@@ -228,6 +228,7 @@ impl From<Meta> for crate::db::Meta {
                 .custom_data
                 .map(|cd| cd.xml_to_db().into_iter().collect())
                 .unwrap_or_default(),
+            preserved_xml: Default::default(),
         }
     }
 }

@@ -198,6 +198,7 @@ fn merge_groups(
             dest_group.enable_searching = source.enable_searching;
             dest_group.last_top_visible_entry = source.last_top_visible_entry;
             dest_group.previous_parent_group = source.previous_parent_group;
+            dest_group.preserved_xml = source.preserved_xml.clone();
 
             log.events.push(MergeEvent {
                 target: MergeEventTarget::Group(id),
@@ -337,6 +338,7 @@ fn merge_groups(
         dest.enable_autotype = source.enable_autotype;
         dest.enable_searching = source.enable_searching;
         dest.last_top_visible_entry = source.last_top_visible_entry;
+        dest.preserved_xml = source.preserved_xml.clone();
 
         log.events.push(MergeEvent {
             target: MergeEventTarget::Group(id),
@@ -613,6 +615,7 @@ fn merge_entries(
             dest_entry.background_color = source_entry.background_color.clone();
             dest_entry.override_url = source_entry.override_url.clone();
             dest_entry.quality_check = source_entry.quality_check;
+            dest_entry.preserved_xml = source_entry.preserved_xml.clone();
 
             // TODO: attachments and custom_icons_id
 
@@ -869,8 +872,9 @@ fn have_entries_diverged(a: &Entry, b: &Entry) -> bool {
 #[cfg(test)]
 mod merge_tests {
     use uuid::uuid;
+    use zeroize::Zeroizing;
 
-    use crate::db::{fields, EntryId, GroupId, History, Times};
+    use crate::db::{fields, EntryId, GroupId, History, PreservedXml, PreservedXmlStep, Times};
     use crate::Database;
 
     const ROOT_GROUP_ID: GroupId =
@@ -881,6 +885,15 @@ mod merge_tests {
     const SUBGROUP2_ID: GroupId = GroupId::from_uuid(uuid!("00000000-0000-0000-0000-000000000005"));
     const ENTRY1_ID: EntryId = EntryId::from_uuid(uuid!("00000000-0000-0000-0000-000000000006"));
     const ENTRY2_ID: EntryId = EntryId::from_uuid(uuid!("00000000-0000-0000-0000-000000000007"));
+
+    fn secpivot_preserved_xml(marker: &[u8]) -> PreservedXml {
+        let mut preserved = PreservedXml::default();
+        preserved.push(
+            vec![PreservedXmlStep::Element("FutureElement".to_owned())],
+            Zeroizing::new(marker.to_vec()),
+        );
+        preserved
+    }
 
     #[cfg(feature = "save_kdbx4")]
     fn secpivot_reopen(db: &Database) -> Database {
@@ -2766,5 +2779,161 @@ mod merge_tests {
 
         let icon = destination_db.custom_icon(icon_id).unwrap();
         assert_eq!(icon.data, vec![5, 6, 7, 8]);
+    }
+
+    #[test]
+    fn secpivot_merge_source_updates_carry_preserved_xml() {
+        let t = |secs| Times::epoch() + std::time::Duration::from_secs(secs);
+        let mut older = Database::new();
+        let group = older.root_mut().add_group().id();
+        let entry = older.group_mut(group).unwrap().add_entry().id();
+        {
+            let mut group = older.group_mut(group).unwrap();
+            group.name = "destination".to_owned();
+            group.times.last_modification = Some(t(10));
+            group.preserved_xml = secpivot_preserved_xml(b"destination group");
+        }
+        {
+            let mut entry = older.entry_mut(entry).unwrap();
+            entry.set_unprotected(fields::TITLE, "destination");
+            entry.times.last_modification = Some(t(10));
+            entry.preserved_xml = secpivot_preserved_xml(b"destination entry");
+        }
+
+        let mut source = older.clone();
+        {
+            let mut group = source.group_mut(group).unwrap();
+            group.name = "source".to_owned();
+            group.times.last_modification = Some(t(20));
+            group.preserved_xml = secpivot_preserved_xml(b"source group");
+        }
+        {
+            let mut entry = source.entry_mut(entry).unwrap();
+            entry.set_unprotected(fields::TITLE, "source");
+            entry.times.last_modification = Some(t(20));
+            entry.preserved_xml = secpivot_preserved_xml(b"source entry");
+        }
+
+        let mut merged = older.clone();
+        merged.merge(&source).unwrap();
+        assert_eq!(
+            merged.group(group).unwrap().preserved_xml,
+            source.group(group).unwrap().preserved_xml
+        );
+        assert_eq!(
+            merged.entry(entry).unwrap().preserved_xml,
+            source.entry(entry).unwrap().preserved_xml
+        );
+
+        let mut destination_wins = source.clone();
+        destination_wins.merge(&older).unwrap();
+        assert_eq!(
+            destination_wins.group(group).unwrap().preserved_xml,
+            source.group(group).unwrap().preserved_xml
+        );
+        assert_eq!(
+            destination_wins.entry(entry).unwrap().preserved_xml,
+            source.entry(entry).unwrap().preserved_xml
+        );
+    }
+
+    #[test]
+    fn secpivot_merge_readded_group_carries_preserved_xml() {
+        let mut source = Database::new();
+        let group = source.root_mut().add_group().id();
+        let entry = source.group_mut(group).unwrap().add_entry().id();
+        source.group_mut(group).unwrap().preserved_xml = secpivot_preserved_xml(b"readded group");
+        source.entry_mut(entry).unwrap().preserved_xml = secpivot_preserved_xml(b"readded entry");
+
+        let mut destination = source.clone();
+        destination.group_mut(group).unwrap().remove();
+        destination.merge(&source).unwrap();
+
+        assert_eq!(
+            destination.group(group).unwrap().preserved_xml,
+            source.group(group).unwrap().preserved_xml
+        );
+        assert_eq!(
+            destination.entry(entry).unwrap().preserved_xml,
+            source.entry(entry).unwrap().preserved_xml
+        );
+    }
+
+    #[test]
+    fn secpivot_merge_history_carries_each_versions_preserved_xml() {
+        let t = |secs| Times::epoch() + std::time::Duration::from_secs(secs);
+        let mut destination = Database::new();
+        let entry = destination.root_mut().add_entry().id();
+        let mut old_history = destination.entry(entry).unwrap().clone();
+        old_history.set_unprotected(fields::TITLE, "destination history");
+        old_history.times.last_modification = Some(t(1));
+        old_history.history = None;
+        old_history.preserved_xml = secpivot_preserved_xml(b"destination history");
+
+        {
+            let mut current = destination.entry_mut(entry).unwrap();
+            current.set_unprotected(fields::TITLE, "destination current");
+            current.times.last_modification = Some(t(10));
+            current.preserved_xml = secpivot_preserved_xml(b"destination current");
+            current.history = Some(History {
+                entries: vec![old_history.clone()],
+            });
+        }
+
+        let mut source = destination.clone();
+        {
+            let mut current = source.entry_mut(entry).unwrap();
+            current.set_unprotected(fields::TITLE, "source current");
+            current.times.last_modification = Some(t(30));
+            current.preserved_xml = secpivot_preserved_xml(b"source current");
+
+            let mut source_history = old_history.clone();
+            source_history.set_unprotected(fields::TITLE, "source history");
+            source_history.times.last_modification = Some(t(5));
+            source_history.preserved_xml = secpivot_preserved_xml(b"source history");
+            current.history = Some(History {
+                entries: vec![source_history, old_history],
+            });
+        }
+
+        destination.merge(&source).unwrap();
+        let current = destination.entry(entry).unwrap();
+        assert_eq!(
+            current.preserved_xml,
+            secpivot_preserved_xml(b"source current")
+        );
+        let history = current.history.as_ref().unwrap().get_entries();
+        assert_eq!(history.len(), 3);
+        assert_eq!(
+            history[0].preserved_xml,
+            secpivot_preserved_xml(b"destination current")
+        );
+        assert_eq!(
+            history[1].preserved_xml,
+            secpivot_preserved_xml(b"source history")
+        );
+        assert_eq!(
+            history[2].preserved_xml,
+            secpivot_preserved_xml(b"destination history")
+        );
+    }
+
+    #[test]
+    fn secpivot_merge_treats_preserved_xml_as_entry_content() {
+        let mut destination = Database::new();
+        let entry = destination.root_mut().add_entry().id();
+        destination
+            .entry_mut(entry)
+            .unwrap()
+            .times
+            .last_modification = Some(Times::epoch());
+        let mut source = destination.clone();
+        source.entry_mut(entry).unwrap().preserved_xml =
+            secpivot_preserved_xml(b"changed without timestamp");
+
+        assert!(matches!(
+            destination.merge(&source),
+            Err(super::MergeError::EntryModificationTimeNotUpdated(id)) if id == entry
+        ));
     }
 }

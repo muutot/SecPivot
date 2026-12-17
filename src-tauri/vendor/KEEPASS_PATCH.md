@@ -37,6 +37,28 @@ zero-context mod.rs section and its reviewed hash are updated; formatting,
 dependency/native/official/KDBX and composed gates remain delegated and pending.
 All other patched sections and the47 untouched upstream files remain unchanged.
 
+Unknown-XML preservation development adds crate-private `PreservedXml` sidecars
+to Database, Meta, Group and Entry/history and injects captured element subtrees
+after serde emits the current model. A context-aware scanner keys repeated
+business objects by their key/UUID where available and uses history owner/path or
+sibling position where required. Namespace bindings inherited from modeled
+ancestors are materialized on unknown roots when needed. Removed modeled objects
+no longer serialize their extension paths; missing structural containers can be
+recreated once per omitted wrapper, while scalar values are never invented. Keyed
+paths do not encode a separate generation, so recreated keys are an explicit
+boundary. Merge copies a winning group/current-entry sidecar and keeps each
+history version's sidecar; SecPivot's in-place history/bin reconstruction calls
+the public `copy_preserved_xml_from` hook. PlainXml merges its generated binary
+pool into an existing recreated `Binaries` wrapper and retains unknown children
+inside converted scalar values. Raw data is Zeroizing with redacted Debug
+output. Seven already-patched sections and their reviewed hashes change; the
+other six patched sections, 47 untouched files and 60-file provenance boundary
+stay intact. Parser/dependency/formatting/KDBX, PlainXml and official-library
+acceptance remains delegated and pending; see
+`docs/UNKNOWN-KDBX-XML-PRESERVATION.md`. Unknown attributes on modeled elements
+and wrapper-local descendants of KDBX3 inline `Binary` elements remain outside
+this retention boundary.
+
 SecPivot keeps `keepass = 0.13.22` and applies a local Cargo patch from
 `keepass-0.13.22/`. The complete published package and its MIT license remain
 present. It is the crates.io archive with SHA-256
@@ -78,6 +100,9 @@ Only these upstream files are changed:
   with checked relative historical navigation and owner_id/history_path access.
   Attachment edits retain aliases and nested owners; whole-owner deletion clears
   every path. Tracking/moving through historical handles still targets current.
+  Unknown-XML preservation adds the private current/history sidecar and a
+  doc-hidden public copy hook so SecPivot in-place rewrites keep the same
+  fragment; `content_eq` continues to include that retained content.
 - `src/db/types/attachment.rs`: development196 stores complete history owner
   paths, resolves actual owners before iteration/callbacks and reindexes after
   mutation. Explicit removal refuses pending binary leases and visits actual
@@ -90,6 +115,8 @@ Only these upstream files are changed:
   This newly patched file is formatted without traversing upstream modules.
   Development183 retains the independent optional built-in icon under a custom
   override and exposes the matching raw-pair APIs with atomic missing-ID refusal.
+  Unknown-XML preservation stores the private group sidecar and exposes the
+  matching in-place copy hook for SecPivot.
 - `src/db/types/icon.rs`: development183 raw removal visits actual current and
   nested historical entries/groups, clearing only the removed custom override
   and revealing each owner's retained raw built-in value. This does not depend
@@ -114,7 +141,10 @@ Only these upstream files are changed:
   to ancestors. Only an empty group may be removed; surviving entries/groups
   restore their required ancestors. Each object's own deletion timestamp is
   independent, retained ancestors lose obsolete markers, and Deleted events
-  describe actual removals. Equal/missing-time policy is otherwise preserved.
+  describe actual removals. Unknown-XML preservation copies the winning
+  group/current-entry sidecar, preserves each retained history version's own
+  sidecar, and treats retained-XML-only divergence like other content. Equal
+  and missing timestamp policy is otherwise preserved.
 - `src/db/types/mod.rs`: track ephemeral leases separately from persisted data,
   clear leases on database clone, rebuild current/history ownership, and collect
   only payloads affected by an explicit entry/history removal. Loading preserves
@@ -232,6 +262,9 @@ Only these upstream files are changed:
   then converts only controlled protected-string/date events and embeds the
   original binary pool in Meta. Generator identifies SecPivot; protected empty
   values stay marked. Dates are ISO UTC within the official1–9999 range;
+  unknown-XML preservation injects retained raw subtrees after the modeled
+  children, consolidates reconstructed structural wrappers, and makes PlainXml
+  keep retained children while converting Generator/protected/timestamp text.
   every modeled meta/group/entry/history/custom-data/icon/deletion date is covered.
   Output validates plaintext XML scalars and preserves CR references. No input
   mutation, file I/O or key is involved. Four direct tests cover empty/literal

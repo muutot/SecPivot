@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use chrono::NaiveDateTime;
 use uuid::Uuid;
 
+use super::PreservedXml;
 use crate::db::{Color, CustomDataItem};
 
 /// Database metadata
@@ -84,6 +85,10 @@ pub struct Meta {
 
     /// Additional custom data fields
     pub custom_data: HashMap<String, CustomDataItem>,
+
+    /// Unknown XML elements beneath database metadata.
+    #[cfg_attr(feature = "serialization", serde(skip))]
+    pub(crate) preserved_xml: PreservedXml,
 }
 
 /// Database memory protection settings

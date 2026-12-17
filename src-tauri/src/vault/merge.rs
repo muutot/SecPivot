@@ -377,6 +377,7 @@ fn restore_bin(dest: &mut Database, bin: DetachedBin, original: &Database) -> Re
         group.default_autotype_sequence = snap.group.default_autotype_sequence.clone();
         group.enable_autotype = snap.group.enable_autotype;
         group.enable_searching = snap.group.enable_searching;
+        group.copy_preserved_xml_from(&snap.group);
         match snap.group.icon() {
             Some(Icon::BuiltIn(index)) => group.set_icon_builtin(*index),
             Some(Icon::Custom(id)) => {
@@ -410,6 +411,7 @@ fn restore_bin(dest: &mut Database, bin: DetachedBin, original: &Database) -> Re
         entry.override_url = snap.entry.override_url.clone();
         entry.quality_check = snap.entry.quality_check;
         entry.history = snap.entry.history.clone();
+        entry.copy_preserved_xml_from(&snap.entry);
         match snap.entry.icon() {
             Some(Icon::BuiltIn(index)) => entry.set_icon_builtin(*index),
             Some(Icon::Custom(id)) => {

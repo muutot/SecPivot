@@ -1175,6 +1175,7 @@ impl VaultSession {
                     current.quality_check = version.quality_check;
                     current.autotype = version.autotype.clone();
                     current.custom_data = version.custom_data.clone();
+                    current.copy_preserved_xml_from(&version);
                     let old_names: Vec<_> = current
                         .as_ref()
                         .attachments_named()

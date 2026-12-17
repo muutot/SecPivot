@@ -7,6 +7,7 @@ use indexmap::IndexSet;
 use thiserror::Error;
 use uuid::Uuid;
 
+use super::PreservedXml;
 use crate::{
     db::{
         CustomDataItem, CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
@@ -109,12 +110,25 @@ pub struct Group {
     pub(crate) last_top_visible_entry: Option<EntryId>,
 
     pub(crate) previous_parent_group: Option<GroupId>,
+
+    /// Unknown XML elements beneath this group.
+    #[cfg_attr(feature = "serialization", serde(skip))]
+    pub(crate) preserved_xml: PreservedXml,
 }
 
 impl Group {
     /// Get the unique identifier for this group
     pub fn id(&self) -> GroupId {
         self.id
+    }
+
+    /// Copy SecPivot's retained unknown XML when replacing a group in place.
+    ///
+    /// This is an integration hook for callers that copy modeled fields one by
+    /// one instead of cloning the complete group.
+    #[doc(hidden)]
+    pub fn copy_preserved_xml_from(&mut self, source: &Self) {
+        self.preserved_xml = source.preserved_xml.clone();
     }
 
     /// Get the raw parent identity without resolving a possibly missing group.
@@ -141,6 +155,7 @@ impl Group {
             enable_searching: None,
             last_top_visible_entry: None,
             previous_parent_group: None,
+            preserved_xml: PreservedXml::default(),
         }
     }
 
@@ -163,6 +178,7 @@ impl Group {
             enable_searching: None,
             last_top_visible_entry: None,
             previous_parent_group: None,
+            preserved_xml: PreservedXml::default(),
         }
     }
 

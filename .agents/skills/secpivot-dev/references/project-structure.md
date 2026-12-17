@@ -1430,6 +1430,17 @@ AppearanceSettingsPanel owns the shared toggle. tests/quick-find-expired.test.mj
 executes the actual compiled derivation and settings store with synthetic
 config/clock/snapshots; config/tests.rs verifies legacy/default/both-value reload.
 
+Unknown-XML preservation development spans the existing vendored `db/types`
+object sidecars and `format/xml_db` scanner/injector. Database metadata, groups,
+current/history entries and removed keyed objects keep their existing native
+ownership; no frontend DTO, command or UI surface is added. PlainXml merges its
+generated binary pool into a recreated `Binaries` wrapper. Database merge carries
+group/current-entry sidecars from winners and retains each history version's
+sidecar; `vault/entries.rs` history restore and `vault/merge.rs` recycle-bin
+reconstruction use the vendored `copy_preserved_xml_from` hook. See
+`docs/UNKNOWN-KDBX-XML-PRESERVATION.md`; independent parser/product/formatting
+and official-library acceptance remains with the sole verifier.
+
 `vault/file_reload.rs` owns read/check/decrypt/merge jobs, the single worker lease,
 one-use candidate admission and rollback-safe in-memory publication; its child
 tests use temporary KDBX and MemoryStorage. commands/vault.rs exposes both

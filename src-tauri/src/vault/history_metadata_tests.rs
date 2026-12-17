@@ -350,4 +350,55 @@ fn history_foreground_survives_kdbx_reopen_restore_undo_and_read_is_nonmutating(
     );
 }
 
+#[test]
+fn restoring_history_moves_retained_unknown_xml_with_each_version() {
+    let xml = r#"<KeePassFile>
+        <Meta><Generator>Synthetic</Generator></Meta>
+        <Root>
+            <Group>
+                <UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID>
+                <Name>Synthetic root</Name>
+                <Entry>
+                    <UUID>AQEBAQEBAQEBAQEBAQEBAQ==</UUID>
+                    <String><Key>Title</Key><Value>current</Value></String>
+                    <History>
+                        <Entry>
+                            <UUID>AgICAgICAgICAgICAgICAg==</UUID>
+                            <String><Key>Title</Key><Value>historical</Value></String>
+                            <FutureHistorical/>
+                        </Entry>
+                    </History>
+                    <FutureCurrent/>
+                </Entry>
+            </Group>
+        </Root>
+    </KeePassFile>"#;
+    let db = Database::from_unencrypted_inner_xml(xml.as_bytes(), &[]).unwrap();
+    let id = EntryId::from_uuid(uuid::Uuid::from_bytes([1; 16]));
+    let mut session = VaultSession {
+        db: Some(db),
+        ..Default::default()
+    };
+    let historical = session
+        .get_entry_history(&id.uuid().to_string())
+        .unwrap()
+        .remove(0);
+    session
+        .restore_entry_version(
+            &id.uuid().to_string(),
+            historical.index,
+            &historical.selection_token,
+        )
+        .unwrap();
+
+    let plain =
+        String::from_utf8(session.require_db().unwrap().export_plain_xml().unwrap()).unwrap();
+    let history_start = plain.find("<History>").unwrap();
+    let history_end = plain.find("</History>").unwrap();
+    let displaced_current = plain.find("<FutureCurrent/>").unwrap();
+    let restored_current = plain.rfind("<FutureHistorical/>").unwrap();
+    assert!(history_start < displaced_current && displaced_current < history_end);
+    assert!(restored_current > history_end);
+}
+
 include!("history_icon_projection_tests.rs");

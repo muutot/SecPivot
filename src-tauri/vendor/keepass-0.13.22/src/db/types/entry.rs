@@ -6,6 +6,7 @@ use std::{
 use thiserror::Error;
 use uuid::Uuid;
 
+use super::PreservedXml;
 use crate::{
     db::{
         attachment::{AttachmentMut, AttachmentRef},
@@ -100,6 +101,10 @@ pub struct Entry {
 
     /// history of this entry
     pub history: Option<History>,
+
+    /// Unknown XML elements beneath this entry or one of its historical versions.
+    #[cfg_attr(feature = "serialization", serde(skip))]
+    pub(crate) preserved_xml: PreservedXml,
 }
 
 impl Entry {
@@ -125,6 +130,7 @@ impl Entry {
             attachments: HashMap::new(),
             history: Some(History::default()),
             previous_parent_group: None,
+            preserved_xml: PreservedXml::default(),
         }
     }
 
@@ -147,6 +153,15 @@ impl Entry {
         a.previous_parent_group = None;
         b.previous_parent_group = None;
         a == b
+    }
+
+    /// Copy SecPivot's retained unknown XML when replacing an entry in place.
+    ///
+    /// This is an integration hook for callers that copy modeled fields one by
+    /// one instead of cloning the complete entry.
+    #[doc(hidden)]
+    pub fn copy_preserved_xml_from(&mut self, source: &Self) {
+        self.preserved_xml = source.preserved_xml.clone();
     }
 
     /// Get the icon of this entry, if it exists
