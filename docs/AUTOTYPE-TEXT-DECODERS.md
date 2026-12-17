@@ -48,6 +48,26 @@ Temporary source/mode/input/case and decoded buffers retain existing owned
 zeroization. Errors are static categories and never contain transformed text.
 This is ownership evidence, not proof of complete process-memory erasure.
 
+## Decision: fixed modes, no Raw
+
+Official KeePass `SprEngine.PerformTextTransforms` splits
+`{T-CONV:<sep>Text<sep>Mode<sep>}` before compiling each parameter. Field values
+cannot inject a delimiter or an extra parameter there either, but the mode
+parameter is compiled, so a placeholder can select the command word; extra
+parameters are ignored. The `raw` command skips `TransformContent`, which means
+its output is not escaped as literal Auto-Type text and can re-enter sequence
+interpretation. Unknown commands fall through to the escaped text path.
+
+SecPivot keeps the narrower contract: the eight modes are fixed source text,
+exactly two parameters are admitted, and every result stays terminal escaped
+text. It does not adopt `raw`, a field-driven mode, extra parameters or
+unknown-mode fallback. `raw` would hand vault data back to the sequence parser
+after resolution, which conflicts with the single-pass injection guard and the
+decision against recursive SprEngine. Compiling the mode would let a stored
+field choose the operation; the editor has no use for that, and keeping the mode
+static preserves the source/data boundary. Nested conversions and recursive
+TOTP remain part of the rejected recursive SprEngine scope.
+
 ## Completed bounded combined evidence
 
 The sole verifier exercised real native parameter parsing/entry compilation,
