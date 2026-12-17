@@ -1,5 +1,7 @@
 //! Deterministic date/URL projections for native sequence compilation.
 
+use std::borrow::Cow;
+
 use super::AutotypeError;
 use chrono::{DateTime, Datelike, FixedOffset, Local, Timelike, Utc};
 
@@ -191,22 +193,46 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         .map(url::Host::parse)
         .transpose()
         .map_err(|_| AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()))?;
-    // System.Uri treats file/FTP question marks as escaped path text. Mutate
-    // only path/query; credentials, authority and fragment stay separate.
-    if is_file || url.scheme() == "ftp" {
-        if let Some(query) = url.query() {
-            let path = format!("{}?{query}", url.path());
-            url.set_path(&path);
-            url.set_query(None);
+    // System.Uri treats file/FTP question marks as escaped path text. Rebuild
+    // the path from the pre-parser source so legacy trailing-dot compression
+    // happens before standard dot-segment compression, including `.../../`.
+    let mut path = raw_uri_path(value, implicit_dos, implicit_unc, file_dos_path).to_owned();
+    let joined_query = if is_file || url.scheme() == "ftp" {
+        url.query().map(str::to_owned)
+    } else {
+        None
+    };
+    if let Some(query) = joined_query {
+        if path.is_empty() {
+            path.push('/');
+        }
+        path.push('?');
+        path.push_str(&query);
+    }
+    // System.Uri unescapes only path dots and separators before compression
+    // for WS(S) and explicit file URLs. Query/fragment text and every other
+    // escape stay encoded; implicit DOS/UNC paths retain literal percent signs.
+    if matches!(url.scheme(), "ws" | "wss") || (is_file && !implicit_dos && !implicit_unc) {
+        if let Some(decoded) = unescape_uri_path_dots_and_slashes(&path) {
+            path = decoded.replace('\\', "/");
         }
     }
-    if matches!(url.scheme(), "ws" | "wss") || (is_file && !implicit_dos && !implicit_unc) {
-        // System.Uri unescapes only path dots and separators before compression
-        // for WS(S) and explicit file URLs. Query/fragment text and every other
-        // escape stay encoded; implicit DOS/UNC paths retain literal percent signs.
-        if let Some(path) = unescape_uri_path_dots_and_slashes(url.path()) {
-            url.set_path(&path);
+    let NormalizedUriPath {
+        path,
+        protected_segments,
+    } = normalize_system_uri_path(&path, matches!(url.scheme(), "http" | "https" | "ftp"));
+    url.set_path(&path);
+    let protected_path = if protected_segments.is_empty() {
+        None
+    } else {
+        let mut path = url.path().to_owned();
+        for (marker, segment) in protected_segments {
+            path = path.replace(&marker, segment);
         }
+        Some(path)
+    };
+    if is_file || url.scheme() == "ftp" {
+        url.set_query(None);
     }
     let result = match part {
         // WHATWG collapses localhost in file URLs; System.Uri retains the host
@@ -239,7 +265,7 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
             .port_or_known_default()
             .map(|port| port.to_string())
             .unwrap_or_default(),
-        "PATH" => url.path().to_owned(),
+        "PATH" => protected_path.unwrap_or_else(|| url.path().to_owned()),
         "QUERY" => url
             .query()
             .map(|query| format!("?{query}"))
@@ -265,6 +291,140 @@ fn uri_host<S: AsRef<str>>(host: &url::Host<S>) -> String {
         }
         url::Host::Ipv4(address) => address.to_string(),
         url::Host::Domain(domain) => domain.as_ref().to_owned(),
+    }
+}
+
+/// Extract the raw path from the source handed to `url::Url`, before its
+/// standard dot-segment compression can consume legacy all-dot segments.
+fn raw_uri_path(source: &str, implicit_dos: bool, implicit_unc: bool, file_dos_path: bool) -> &str {
+    let Some((scheme, tail)) = source.split_once(':') else {
+        return "";
+    };
+    let after_slashes = tail.strip_prefix("//").unwrap_or(tail);
+    if implicit_dos {
+        return after_slashes;
+    }
+    if implicit_unc {
+        return after_slashes
+            .find('/')
+            .map(|index| &after_slashes[index..])
+            .unwrap_or("");
+    }
+    if scheme.eq_ignore_ascii_case("file") {
+        let path = if file_dos_path {
+            after_slashes
+        } else {
+            return path_after_authority(after_slashes);
+        };
+        return path.split(['?', '#']).next().unwrap_or("");
+    }
+    path_after_authority(after_slashes)
+}
+
+fn path_after_authority(after_slashes: &str) -> &str {
+    let Some(index) = after_slashes.find(['/', '?', '#']) else {
+        return "";
+    };
+    if after_slashes.as_bytes().get(index) != Some(&b'/') {
+        return "";
+    }
+    after_slashes[index..]
+        .split(['?', '#'])
+        .next()
+        .unwrap_or("")
+}
+
+struct NormalizedUriPath<'a> {
+    path: String,
+    protected_segments: Vec<(String, &'a str)>,
+}
+
+/// Reproduce System.Uri legacy V2 path compression before standard `.`/`..`
+/// handling: strip trailing ASCII dots from each segment and drop all-dot
+/// segments longer than two, while preserving repeated slashes. For HTTP/FTP,
+/// segments that only become WHATWG dot segments after trimming are replaced
+/// by parser-safe markers and returned for restoration after `Url::set_path`.
+fn normalize_system_uri_path<'a>(
+    path: &'a str,
+    protect_trimmed_dot_segments: bool,
+) -> NormalizedUriPath<'a> {
+    let segments: Vec<&str> = path.split('/').collect();
+    let mut normalized: Vec<Cow<'a, str>> = Vec::with_capacity(segments.len());
+    let mut protected_segments = Vec::new();
+    let mut index = 0;
+    while index < segments.len() {
+        if is_long_dot_segment(segments[index]) {
+            while index < segments.len() && is_long_dot_segment(segments[index]) {
+                index += 1;
+            }
+            if index == segments.len() {
+                normalized.push(Cow::Borrowed(""));
+            }
+            continue;
+        }
+        let segment = segments[index];
+        if is_short_dot_segment(segment) {
+            normalized.push(Cow::Borrowed(segment));
+        } else {
+            let trimmed = segment.trim_end_matches('.');
+            if protect_trimmed_dot_segments
+                && trimmed.len() != segment.len()
+                && !is_whatwg_dot_segment(segment)
+                && is_whatwg_dot_segment(trimmed)
+            {
+                let marker = protected_segment_marker(path, protected_segments.len());
+                normalized.push(Cow::Owned(marker.clone()));
+                protected_segments.push((marker, trimmed));
+            } else {
+                normalized.push(Cow::Borrowed(trimmed));
+            }
+        }
+        index += 1;
+    }
+    let path = normalized
+        .iter()
+        .map(|segment| segment.as_ref())
+        .collect::<Vec<_>>()
+        .join("/");
+    NormalizedUriPath {
+        path,
+        protected_segments,
+    }
+}
+
+fn is_long_dot_segment(segment: &str) -> bool {
+    segment.len() > 2 && segment.bytes().all(|byte| byte == b'.')
+}
+
+fn is_short_dot_segment(segment: &str) -> bool {
+    !segment.is_empty() && segment.len() <= 2 && segment.bytes().all(|byte| byte == b'.')
+}
+
+fn is_whatwg_dot_segment(segment: &str) -> bool {
+    matches!(segment, "." | "..")
+        || matches!(
+            segment,
+            "%2e"
+                | "%2E"
+                | "%2e%2e"
+                | "%2e%2E"
+                | "%2E%2e"
+                | "%2E%2E"
+                | "%2e."
+                | "%2E."
+                | ".%2e"
+                | ".%2E"
+        )
+}
+
+fn protected_segment_marker(path: &str, index: usize) -> String {
+    let mut attempt = 0;
+    loop {
+        let marker = format!("~secpivot-uri-dot-{index}-{attempt}~");
+        if !path.contains(&marker) {
+            return marker;
+        }
+        attempt += 1;
     }
 }
 
