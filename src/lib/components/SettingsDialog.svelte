@@ -24,11 +24,10 @@
     | "remote"
     | "integrations"
     | "about";
-  type GeneralTab = "general" | "network";
   type AppearanceTab = "theme" | "display" | "window" | "layout" | "toolbar";
   type RemoteTab = "s3" | "webdav";
   type IntegrationsTab = "http" | "rpc" | "url" | "autoType";
-  type SecurityTab = "lock" | "clipboard" | "passwords" | "masterKey" | "saving" | "expiry";
+  type SecurityTab = "lock" | "clipboard" | "masterKey" | "saving";
 
   interface Props {
     onclose: () => void;
@@ -59,26 +58,23 @@
     })();
   });
 
-  let active: Section = $state("general");
-  let generalTab: GeneralTab = $state("general");
-  let appearanceTab: AppearanceTab = $state("theme");
-  let securityTab: SecurityTab = $state("lock");
-  let remoteTab: RemoteTab = $state("s3");
-  let integrationsTab: IntegrationsTab = $state("http");
+  let active = $state<Section>("general");
+  let appearanceTab = $state<AppearanceTab>("theme");
+  let securityTab = $state<SecurityTab>("lock");
+  let remoteTab = $state<RemoteTab>("s3");
+  let integrationsTab = $state<IntegrationsTab>("http");
   let mobileNavOpen = $state(false);
 
   const currentTab = $derived(
-    active === "general"
-      ? generalTab
-      : active === "appearance"
-        ? appearanceTab
-        : active === "security"
-          ? securityTab
-          : active === "remote"
-            ? remoteTab
-            : active === "integrations"
-              ? integrationsTab
-              : null,
+    active === "appearance"
+      ? appearanceTab
+      : active === "security"
+        ? securityTab
+        : active === "remote"
+          ? remoteTab
+          : active === "integrations"
+            ? integrationsTab
+            : null,
   );
 
   const sections: {
@@ -95,10 +91,6 @@
       icon: "sliders",
       title: t(lang, "nav.general.title"),
       description: t(lang, "nav.general.description"),
-      tabs: [
-        { id: "general", label: t(lang, "nav.general.general") },
-        { id: "network", label: t(lang, "nav.general.network") },
-      ],
     },
     {
       id: "appearance",
@@ -124,9 +116,7 @@
         { id: "lock", label: t(lang, "nav.security.lock") },
         { id: "clipboard", label: t(lang, "nav.security.clipboard") },
         { id: "masterKey", label: t(lang, "nav.security.masterKey") },
-        { id: "passwords", label: t(lang, "nav.security.passwords") },
         { id: "saving", label: t(lang, "nav.security.saving") },
-        { id: "expiry", label: t(lang, "nav.security.expiry") },
       ],
     },
     {
@@ -204,7 +194,6 @@
           class:active={active === section.id}
           onclick={() => {
             active = section.id;
-            if (section.id === "general") generalTab = "general";
             if (section.id === "appearance") appearanceTab = "theme";
             if (section.id === "security") securityTab = "lock";
             if (section.id === "remote") remoteTab = "s3";
@@ -274,7 +263,6 @@
               class="settings-subnav-item"
               class:active={currentTab === tab.id}
               onclick={() => {
-                if (active === "general") generalTab = tab.id as GeneralTab;
                 if (active === "appearance") appearanceTab = tab.id as AppearanceTab;
                 if (active === "security") securityTab = tab.id as SecurityTab;
                 if (active === "remote") remoteTab = tab.id as RemoteTab;
@@ -295,7 +283,7 @@
     </section>
 
     {#if active === "general"}
-      <GeneralSettingsPanel {onclose} showHeader={false} section={generalTab} />
+      <GeneralSettingsPanel {onclose} showHeader={false} />
     {:else if active === "appearance"}
       <AppearanceSettingsPanel {onclose} showHeader={false} section={appearanceTab} />
     {:else if active === "security"}

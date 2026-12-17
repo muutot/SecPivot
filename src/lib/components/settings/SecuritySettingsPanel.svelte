@@ -145,6 +145,22 @@
         onchange={(checked) => change(option.key, checked)}
       />
     {/each}
+    <SettingToggleCard
+      icon="lock"
+      label={t(lang, "security.lockOnMinimizeTray")}
+      description={t(lang, "security.lockOnMinimizeTrayDesc")}
+      checked={security.lockOnMinimizeToTray}
+      disabled={!security.minimizeToTray}
+      onchange={(checked) => change("lockOnMinimizeToTray", checked)}
+    />
+    <SettingToggleCard
+      icon="unlock"
+      label={t(lang, "security.lockOnFocusLoss")}
+      description={t(lang, "security.lockOnFocusLossDesc")}
+      checked={security.lockOnFocusLoss}
+      onchange={(checked) => change("lockOnFocusLoss", checked)}
+    />
+
     <h3 class="settings-group-heading">{t(lang, "settings.group.lockAuto")}</h3>
     <SettingRangeCard
       icon="lock"
@@ -207,24 +223,6 @@
       />
     {/if}
 
-    <h3 class="settings-group-heading">{t(lang, "settings.group.lockTray")}</h3>
-    <SettingToggleCard
-      icon="shield"
-      label={t(lang, "security.minimizeTray")}
-      description={t(lang, "security.minimizeTrayDesc")}
-      checked={security.minimizeToTray}
-      onchange={(checked) => change("minimizeToTray", checked)}
-    />
-
-    <SettingToggleCard
-      icon="lock"
-      label={t(lang, "security.lockOnMinimizeTray")}
-      description={t(lang, "security.lockOnMinimizeTrayDesc")}
-      checked={security.lockOnMinimizeToTray}
-      disabled={!security.minimizeToTray}
-      onchange={(checked) => change("lockOnMinimizeToTray", checked)}
-    />
-
     <SettingToggleCard
       icon="minimize"
       label={t(lang, "security.minimizeAfterLocking")}
@@ -233,18 +231,10 @@
       disabled={security.alwaysExitInsteadOfLocking && isTauriRuntime() && !isMobile()}
       onchange={(checked) => change("minimizeAfterLocking", checked)}
     />
-
-    <SettingToggleCard
-      icon="unlock"
-      label={t(lang, "security.lockOnFocusLoss")}
-      description={t(lang, "security.lockOnFocusLossDesc")}
-      checked={security.lockOnFocusLoss}
-      onchange={(checked) => change("lockOnFocusLoss", checked)}
-    />
   {/if}
 
   {#if section === "all" || section === "clipboard"}
-    <h3 class="settings-group-heading">{t(lang, "settings.group.clipboardClear")}</h3>
+    <h3 class="settings-group-heading">{t(lang, "settings.group.clipboard")}</h3>
     <SettingRangeCard
       icon="clock"
       label={t(lang, "security.clipboardClear")}
@@ -258,7 +248,6 @@
       step={5}
       onchange={(value) => change("clipboardClearSeconds", value)}
     />
-
     <SettingToggleCard
       icon="copy"
       label={t(lang, "security.clearOnLock")}
@@ -266,8 +255,6 @@
       checked={security.clearOnLock}
       onchange={(checked) => change("clearOnLock", checked)}
     />
-
-    <h3 class="settings-group-heading">{t(lang, "settings.group.clipboardPrivacy")}</h3>
     <SettingToggleCard
       icon="copy"
       label={t(lang, "security.clipboardNoPersist")}
@@ -276,7 +263,6 @@
       disabled={!clipboardPrivacySupported}
       onchange={(checked) => change("clipboardNoPersist", checked)}
     />
-
     <SettingToggleCard
       icon="eye-off"
       label={t(lang, "security.useClipboardViewerIgnoreFormat")}
@@ -285,7 +271,6 @@
       disabled={!clipboardPrivacySupported}
       onchange={(checked) => change("useClipboardViewerIgnoreFormat", checked)}
     />
-
     {#if !isMobile()}
       <SettingToggleCard
         icon="copy"
@@ -296,7 +281,6 @@
         onchange={(checked) => change("clipboardClearOnExit", checked)}
       />
     {/if}
-
     <SettingToggleCard
       icon="eye-off"
       label={t(lang, "security.lockAfterAction")}
@@ -304,10 +288,8 @@
       checked={security.lockAfterAction}
       onchange={(checked) => change("lockAfterAction", checked)}
     />
-  {/if}
 
-  {#if section === "all" || section === "passwords"}
-    <h3 class="settings-group-heading">{t(lang, "settings.group.passwordsHidden")}</h3>
+    <h3 class="settings-group-heading">{t(lang, "settings.group.passwordVisibility")}</h3>
     <SettingToggleCard
       icon="eye-off"
       label={t(lang, "security.rememberHidingPasswordsMain")}
@@ -330,7 +312,6 @@
       disabled={!security.separateHidingSettings}
       onchange={(checked) => change("hideInEntryWindow", checked)}
     />
-    <h3 class="settings-group-heading">{t(lang, "settings.group.passwordsReveal")}</h3>
     <SettingToggleCard
       icon="eye-off"
       label={t(lang, "security.unhideEmptyData")}
@@ -443,7 +424,6 @@
       checked={security.autoSaveAfterEdit}
       onchange={(checked) => change("autoSaveAfterEdit", checked)}
     />
-
     <SettingToggleCard
       icon="save"
       label={t(lang, "security.autoSaveOnClose")}
@@ -451,9 +431,15 @@
       checked={security.autoSaveOnClose}
       onchange={(checked) => change("autoSaveOnClose", checked)}
     />
-  {/if}
+    <SettingToggleCard
+      icon="save"
+      label={t(lang, "settings.disableSaveIfNotModified")}
+      description={t(lang, "settings.disableSaveIfNotModifiedDesc")}
+      checked={s.general.disableSaveIfNotModified}
+      onchange={(checked) =>
+        appSettings.updateGeneral("disableSaveIfNotModified", checked)}
+    />
 
-  {#if section === "all" || section === "expiry"}
     <h3 class="settings-group-heading">{t(lang, "settings.group.expiryPolicy")}</h3>
     <SettingRangeCard
       icon="clock"
@@ -468,7 +454,6 @@
       step={1}
       onchange={(value) => change("defaultExpireDays", value)}
     />
-
     <SettingToggleCard
       icon="clock"
       label={t(lang, "security.showExpiredOnOpen")}
@@ -476,7 +461,6 @@
       checked={security.showExpiredOnOpen}
       onchange={(checked) => change("showExpiredOnOpen", checked)}
     />
-
     <SettingRangeCard
       icon="clock"
       label={t(lang, "security.expirySoonDays")}

@@ -822,41 +822,6 @@
   {/if}
 
   {#if section === "display"}
-    <h3 class="settings-group-heading">{t(lang, "settings.group.displayDialogs")}</h3>
-    <SettingToggleCard
-      icon="shield"
-      label={t(lang, "settings.showRefPPlhConfirmDialog")}
-      description={t(lang, "settings.showRefPPlhConfirmDialogDesc")}
-      checked={general.showRefPPlhConfirmDialog}
-      disabled={!isTauriRuntime() || isMobile() || !autoTypeWindowSupported}
-      onchange={(checked) => change("showRefPPlhConfirmDialog", checked)}
-    />
-    <SettingToggleCard
-      icon="shield"
-      label={t(lang, "settings.showCmdUriConfirmDialog")}
-      description={t(lang, "settings.showCmdUriConfirmDialogDesc")}
-      checked={general.showCmdUriConfirmDialog}
-      disabled={!isTauriRuntime() || isMobile()}
-      onchange={(checked) => change("showCmdUriConfirmDialog", checked)}
-    />
-    <SettingToggleCard
-      icon="shield"
-      label={t(lang, "settings.showDbOpenUnkVerDialog")}
-      description={t(lang, "settings.showDbOpenUnkVerDialogDesc")}
-      checked={general.showDbOpenUnkVerDialog}
-      onchange={(checked) => change("showDbOpenUnkVerDialog", checked)}
-    />
-    <h3 class="settings-group-heading">{t(lang, "settings.group.displayEditing")}</h3>
-    <DataEditorSettings />
-    <SettingToggleCard
-      icon="eye"
-      label={t(lang, "settings.optimizeForScreenReader")}
-      description={$accessibility.systemActive
-        ? t(lang, "settings.optimizeForScreenReaderDetected")
-        : t(lang, "settings.optimizeForScreenReaderDesc")}
-      checked={general.optimizeForScreenReader}
-      onchange={(checked) => change("optimizeForScreenReader", checked)}
-    />
     <h3 class="settings-group-heading">{t(lang, "settings.group.displayEntryList")}</h3>
     {#each entryListDerefKeys as key}
       <SettingToggleCard
@@ -870,20 +835,6 @@
       />
     {/each}
     <SettingToggleCard
-      icon="save"
-      label={t(lang, "settings.disableSaveIfNotModified")}
-      description={t(lang, "settings.disableSaveIfNotModifiedDesc")}
-      checked={general.disableSaveIfNotModified}
-      onchange={(checked) => change("disableSaveIfNotModified", checked)}
-    />
-    <SettingToggleCard
-      icon="x"
-      label={t(lang, "settings.hideCloseDatabaseButton")}
-      description={t(lang, "settings.hideCloseDatabaseButtonDesc")}
-      checked={general.hideCloseDatabaseButton}
-      onchange={(checked) => change("hideCloseDatabaseButton", checked)}
-    />
-    <SettingToggleCard
       icon="eye"
       label={t(lang, "settings.showDescriptions")}
       description={t(lang, "settings.showDescriptionsDesc")}
@@ -891,128 +842,6 @@
       ariaLabel={t(lang, "settings.showDescriptionsAria")}
       onchange={(checked) => change("showDescriptions", checked)}
     />
-
-    <h3 class="settings-group-heading">{t(lang, "settings.group.displaySearch")}</h3>
-    <SettingToggleCard
-      icon="search"
-      label={t(lang, "settings.focusSearchOnType")}
-      description={t(lang, "settings.focusSearchOnTypeDesc")}
-      checked={general.focusSearchOnType}
-      onchange={(checked) => change("focusSearchOnType", checked)}
-    />
-    {#each searchFocusKeys as key}
-      <SettingToggleCard
-        icon="search"
-        label={t(lang, `settings.${key}`)}
-        description={t(lang, `settings.${key}Desc`)}
-        checked={general[key]}
-        disabled={key !== "focusResultsAfterQuickFind" && isMobile()}
-        onchange={(checked) => change(key, checked)}
-      />
-    {/each}
-    <SettingToggleCard
-      icon="search"
-      label={t(lang, "settings.quickFindExcludeExpired")}
-      description={t(lang, "settings.quickFindExcludeExpiredDesc")}
-      checked={general.quickFindExcludeExpired}
-      onchange={(checked) => change("quickFindExcludeExpired", checked)}
-    />
-    <SettingToggleCard
-      icon="search"
-      label={t(lang, "settings.quickFindSearchInPasswords")}
-      description={t(lang, "settings.quickFindSearchInPasswordsDesc")}
-      checked={general.quickFindSearchInPasswords}
-      onchange={(checked) => change("quickFindSearchInPasswords", checked)}
-    />
-    <SettingToggleCard
-      icon="search"
-      label={t(lang, "settings.quickFindDerefData")}
-      description={t(lang, "settings.quickFindDerefDataDesc")}
-      checked={general.quickFindDerefData}
-      onchange={(checked) => change("quickFindDerefData", checked)}
-    />
-
-    <h3 class="settings-group-heading">{t(lang, "settings.group.displayInterface")}</h3>
-    <SettingToggleCard
-      icon="eye"
-      label={t(lang, "settings.iconOnly")}
-      description={t(lang, "settings.iconOnlyDesc")}
-      checked={general.iconOnlyButtons}
-      onchange={(checked) => change("iconOnlyButtons", checked)}
-    />
-
-    <SettingToggleCard
-      icon="folder"
-      label={t(lang, "settings.showGroupIcon")}
-      description={t(lang, "settings.showGroupIconDesc")}
-      checked={s.general.density.showGroupIcon}
-      onchange={(checked) =>
-        change("density", {
-          ...s.general.density,
-          showGroupIcon: checked,
-        })}
-    />
-
-    <SettingToggleCard
-      icon="chevron-down"
-      label={t(lang, "settings.showGroupChevron")}
-      description={t(lang, "settings.showGroupChevronDesc")}
-      checked={s.general.density.showGroupChevron}
-      onchange={(checked) =>
-        change("density", {
-          ...s.general.density,
-          showGroupChevron: checked,
-        })}
-    />
-
-    <SettingToggleCard
-      icon="grid"
-      label={t(lang, "settings.mobileColumns")}
-      description={t(lang, "settings.mobileColumnsDesc")}
-      checked={s.general.mobileColumns}
-      ariaLabel={t(lang, "settings.mobileColumns")}
-      onchange={(checked) => change("mobileColumns", checked)}
-    />
-
-    <section class="setting-card">
-      <div class="setting-heading">
-        <span class="setting-icon"><AppIcon name="grid" size={17} /></span>
-        <div class="heading-inline">
-          <div>
-            <strong>{t(lang, "settings.listGrouping")}</strong>
-            <p>{t(lang, "settings.listGroupingDesc")}</p>
-          </div>
-          <Select
-            ariaLabel={t(lang, "settings.listGrouping")}
-            value={general.listGrouping}
-            options={[
-              { value: "auto", label: t(lang, "settings.listGroupingAuto") },
-              { value: "on", label: t(lang, "settings.listGroupingOn") },
-              { value: "off", label: t(lang, "settings.listGroupingOff") },
-            ]}
-            onchange={(value) => change("listGrouping", value as ListGroupingMode)}
-          />
-        </div>
-      </div>
-    </section>
-
-    <SettingToggleCard
-      icon="folder"
-      label={t(lang, "settings.entrySelGroupSel")}
-      description={t(lang, "settings.entrySelGroupSelDesc")}
-      checked={general.entrySelGroupSel}
-      onchange={(checked) => change("entrySelGroupSel", checked)}
-    />
-
-    <SettingToggleCard
-      icon="folder"
-      label={t(lang, "settings.showEntriesOfSubGroups")}
-      description={t(lang, "settings.showEntriesOfSubGroupsDesc")}
-      checked={general.showEntriesOfSubGroups}
-      onchange={(checked) => change("showEntriesOfSubGroups", checked)}
-    />
-
-    <h3 class="settings-group-heading">{t(lang, "settings.group.displayListDetails")}</h3>
     <SettingToggleCard
       icon="grid"
       label={t(lang, "settings.alternatingRows")}
@@ -1076,19 +905,12 @@
     />
 
     <SettingToggleCard
-      icon="folder"
-      label={t(lang, "settings.groupTreeLines")}
-      description={t(lang, "settings.groupTreeLinesDesc")}
-      checked={general.groupTreeLines}
-      onchange={(checked) => change("groupTreeLines", checked)}
-    />
-
-    <SettingToggleCard
-      icon="file"
-      label={t(lang, "settings.fullPathTitle")}
-      description={t(lang, "settings.fullPathTitleDesc")}
-      checked={general.showFullPathInTitle}
-      onchange={(checked) => change("showFullPathInTitle", checked)}
+      icon="grid"
+      label={t(lang, "settings.mobileColumns")}
+      description={t(lang, "settings.mobileColumnsDesc")}
+      checked={s.general.mobileColumns}
+      ariaLabel={t(lang, "settings.mobileColumns")}
+      onchange={(checked) => change("mobileColumns", checked)}
     />
 
     <SettingToggleCard
@@ -1098,11 +920,133 @@
       checked={general.copyUrlsInsteadOfOpening}
       onchange={(checked) => change("copyUrlsInsteadOfOpening", checked)}
     />
+
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayInterface")}</h3>
+    <SettingToggleCard
+      icon="folder"
+      label={t(lang, "settings.showGroupIcon")}
+      description={t(lang, "settings.showGroupIconDesc")}
+      checked={s.general.density.showGroupIcon}
+      onchange={(checked) =>
+        change("density", {
+          ...s.general.density,
+          showGroupIcon: checked,
+        })}
+    />
+
+    <SettingToggleCard
+      icon="chevron-down"
+      label={t(lang, "settings.showGroupChevron")}
+      description={t(lang, "settings.showGroupChevronDesc")}
+      checked={s.general.density.showGroupChevron}
+      onchange={(checked) =>
+        change("density", {
+          ...s.general.density,
+          showGroupChevron: checked,
+        })}
+    />
+
+    <SettingToggleCard
+      icon="folder"
+      label={t(lang, "settings.groupTreeLines")}
+      description={t(lang, "settings.groupTreeLinesDesc")}
+      checked={general.groupTreeLines}
+      onchange={(checked) => change("groupTreeLines", checked)}
+    />
+
+    <section class="setting-card">
+      <div class="setting-heading">
+        <span class="setting-icon"><AppIcon name="grid" size={17} /></span>
+        <div class="heading-inline">
+          <div>
+            <strong>{t(lang, "settings.listGrouping")}</strong>
+            <p>{t(lang, "settings.listGroupingDesc")}</p>
+          </div>
+          <Select
+            ariaLabel={t(lang, "settings.listGrouping")}
+            value={general.listGrouping}
+            options={[
+              { value: "auto", label: t(lang, "settings.listGroupingAuto") },
+              { value: "on", label: t(lang, "settings.listGroupingOn") },
+              { value: "off", label: t(lang, "settings.listGroupingOff") },
+            ]}
+            onchange={(value) => change("listGrouping", value as ListGroupingMode)}
+          />
+        </div>
+      </div>
+    </section>
+
+    <SettingToggleCard
+      icon="folder"
+      label={t(lang, "settings.entrySelGroupSel")}
+      description={t(lang, "settings.entrySelGroupSelDesc")}
+      checked={general.entrySelGroupSel}
+      onchange={(checked) => change("entrySelGroupSel", checked)}
+    />
+
+    <SettingToggleCard
+      icon="folder"
+      label={t(lang, "settings.showEntriesOfSubGroups")}
+      description={t(lang, "settings.showEntriesOfSubGroupsDesc")}
+      checked={general.showEntriesOfSubGroups}
+      onchange={(checked) => change("showEntriesOfSubGroups", checked)}
+    />
+
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displaySearch")}</h3>
+    <SettingToggleCard
+      icon="search"
+      label={t(lang, "settings.focusSearchOnType")}
+      description={t(lang, "settings.focusSearchOnTypeDesc")}
+      checked={general.focusSearchOnType}
+      onchange={(checked) => change("focusSearchOnType", checked)}
+    />
+    {#each searchFocusKeys as key}
+      <SettingToggleCard
+        icon="search"
+        label={t(lang, `settings.${key}`)}
+        description={t(lang, `settings.${key}Desc`)}
+        checked={general[key]}
+        disabled={key !== "focusResultsAfterQuickFind" && isMobile()}
+        onchange={(checked) => change(key, checked)}
+      />
+    {/each}
+    <SettingToggleCard
+      icon="search"
+      label={t(lang, "settings.quickFindExcludeExpired")}
+      description={t(lang, "settings.quickFindExcludeExpiredDesc")}
+      checked={general.quickFindExcludeExpired}
+      onchange={(checked) => change("quickFindExcludeExpired", checked)}
+    />
+    <SettingToggleCard
+      icon="search"
+      label={t(lang, "settings.quickFindSearchInPasswords")}
+      description={t(lang, "settings.quickFindSearchInPasswordsDesc")}
+      checked={general.quickFindSearchInPasswords}
+      onchange={(checked) => change("quickFindSearchInPasswords", checked)}
+    />
+    <SettingToggleCard
+      icon="search"
+      label={t(lang, "settings.quickFindDerefData")}
+      description={t(lang, "settings.quickFindDerefDataDesc")}
+      checked={general.quickFindDerefData}
+      onchange={(checked) => change("quickFindDerefData", checked)}
+    />
+
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayAccessibility")}</h3>
+    <SettingToggleCard
+      icon="eye"
+      label={t(lang, "settings.optimizeForScreenReader")}
+      description={$accessibility.systemActive
+        ? t(lang, "settings.optimizeForScreenReaderDetected")
+        : t(lang, "settings.optimizeForScreenReaderDesc")}
+      checked={general.optimizeForScreenReader}
+      onchange={(checked) => change("optimizeForScreenReader", checked)}
+    />
   {/if}
 
   {#if section === "window"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.windowStartup")}</h3>
     {#if !isMobile()}
-      <h3 class="settings-group-heading">{t(lang, "settings.group.windowStartup")}</h3>
       {#each openWindowKeys as key}
         <SettingToggleCard
           icon="minimize"
@@ -1112,6 +1056,15 @@
           onchange={(checked) => change(key, checked)}
         />
       {/each}
+    {/if}
+    <SettingToggleCard
+      icon="minimize"
+      label={t(lang, "security.minimizeTray")}
+      description={t(lang, "security.minimizeTrayDesc")}
+      checked={s.security.minimizeToTray}
+      onchange={(checked) => appSettings.updateSecurity("minimizeToTray", checked)}
+    />
+    {#if !isMobile()}
       <SettingToggleCard
         icon="widgets"
         label={t(lang, "settings.traySingleClick")}
@@ -1233,6 +1186,14 @@
         </div>
       </div>
     </section>
+
+    <SettingToggleCard
+      icon="file"
+      label={t(lang, "settings.fullPathTitle")}
+      description={t(lang, "settings.fullPathTitleDesc")}
+      checked={general.showFullPathInTitle}
+      onchange={(checked) => change("showFullPathInTitle", checked)}
+    />
   {/if}
 
   {#if section === "layout"}
@@ -1240,6 +1201,13 @@
     <DetailLayoutSettings
       position={general.detailPanePosition}
       onchange={(position) => change("detailPanePosition", position)}
+    />
+    <SettingToggleCard
+      icon="eye"
+      label={t(lang, "settings.detailToggle")}
+      description={t(lang, "settings.detailToggleDesc")}
+      checked={s.general.showDetailOnSelect ?? true}
+      onchange={(checked) => change("showDetailOnSelect", checked)}
     />
     <h3 class="settings-group-heading">{t(lang, "settings.group.layoutFonts")}</h3>
     <DisplayFontSettings kind="standardFont" />
@@ -1263,6 +1231,7 @@
           })}
       />
     {/each}
+    <DataEditorSettings />
 
     <h3 class="settings-group-heading">{t(lang, "settings.group.layoutDensity")}</h3>
     <p class="settings-group-description">{t(lang, "settings.layoutDensity")}</p>
@@ -1286,7 +1255,6 @@
 
   {#if section === "toolbar"}
     <h3 class="settings-group-heading">{t(lang, "settings.group.toolbarVisibility")}</h3>
-    <p class="settings-group-description">{t(lang, "settings.toolbarHelp")}</p>
     <SettingToggleCard
       icon="grid"
       label={t(lang, "menu.showToolbar")}
@@ -1296,10 +1264,17 @@
     />
     <SettingToggleCard
       icon="eye"
-      label={t(lang, "settings.detailToggle")}
-      description={t(lang, "settings.detailToggleDesc")}
-      checked={s.general.showDetailOnSelect ?? true}
-      onchange={(checked) => change("showDetailOnSelect", checked)}
+      label={t(lang, "settings.iconOnly")}
+      description={t(lang, "settings.iconOnlyDesc")}
+      checked={general.iconOnlyButtons}
+      onchange={(checked) => change("iconOnlyButtons", checked)}
+    />
+    <SettingToggleCard
+      icon="x"
+      label={t(lang, "settings.hideCloseDatabaseButton")}
+      description={t(lang, "settings.hideCloseDatabaseButtonDesc")}
+      checked={general.hideCloseDatabaseButton}
+      onchange={(checked) => change("hideCloseDatabaseButton", checked)}
     />
     {@const fullMeta: Record<string, { label: string; desc: string; icon: string }> = {
       newEntry: { label: t(lang, "menu.newEntry"), desc: t(lang, "menu.newEntry"), icon: "plus" },
@@ -1365,6 +1340,7 @@
     {@const fullSeparators: string[] = (s.general as unknown as Record<string, unknown>).toolbarFullSeparators as string[] ?? []}
     {@const sides: Record<string, string> = (s.general as unknown as Record<string, unknown>).toolbarSides as Record<string, string> ?? {}}
     <h3 class="settings-group-heading">{t(lang, "settings.group.toolbarButtons")}</h3>
+    <p class="settings-group-description">{t(lang, "settings.toolbarHelp")}</p>
     <section class="setting-card">
       <div class="setting-heading">
         <span class="setting-icon"><AppIcon name="sliders" size={17} /></span>

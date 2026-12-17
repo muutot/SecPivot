@@ -121,35 +121,39 @@ in `zh-CN.ts` and `en.ts` (compile-time key parity).
 
 | Panel / section              | Groups in order                                                                                                            |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| General · General            | Basics; Files & logs                                                                                                       |
-| General · Network            | Website icons                                                                                                              |
+| General                      | Language & startup; Files, logs & maintenance; Confirmation dialogs; Website icons                                         |
 | Appearance · Theme           | Theme colors; List separators (only when separators are shown)                                                             |
-| Appearance · Display         | Confirmation dialogs; Editor & accessibility; Entry list & buttons; Quick search; Interface & groups; List details & links |
+| Appearance · Display         | Entry list & links; Groups & navigation; Quick search; Accessibility                                                       |
 | Appearance · Window          | Startup & tray (desktop); Window behavior; Window appearance                                                               |
-| Appearance · Layout          | Detail pane; Fonts (standard, monospace, font-size sliders); List density (density sliders)                                |
-| Appearance · Toolbar         | Visibility & behavior (help line + show toolbar + auto-show detail); Toolbar buttons (order/sides/separators card)         |
-| Security · Lock              | System lock triggers; Auto-lock; Tray, minimize & focus                                                                    |
-| Security · Clipboard         | Automatic clearing; Privacy & protection                                                                                   |
-| Security · Passwords         | Default hiding; Reveal controls                                                                                            |
+| Appearance · Layout          | Detail pane; Fonts & text editor (standard/monospace/font-size sliders/data editor); List density (density sliders)        |
+| Appearance · Toolbar         | Visibility & buttons (show toolbar/icon-only/hide Close Database); Toolbar buttons (help/order/sides/separators)           |
+| Security · Lock              | Lock triggers; Auto-lock & exit                                                                                            |
+| Security · Clipboard         | Clipboard; Password visibility                                                                                             |
 | Security · Master key        | Expiry & forced change; Key files (desktop); Validation & reminders; Change master key                                     |
-| Security · Saving            | Auto-save & closing                                                                                                        |
-| Security · Expiry            | Expiry policy                                                                                                              |
+| Security · Saving            | Saving & closing; Entry expiry                                                                                             |
 | Keyboard                     | Global hotkeys; In-window shortcuts                                                                                        |
-| Database                     | Save location; Export & import; Backup & duplication; Encryption & file format; Password generator                         |
+| Database                     | Save location; Export & import; Local backups; Duplication & recycle bin; Encryption & file format; Password generator    |
 | Remote                       | Profile; Connection & credentials; Sync & backup                                                                           |
 | Integrations · KeePassHttp   | Service; Authorized clients                                                                                                |
 | Integrations · KeePassRPC    | Service; Sessions & access; Connection guide                                                                               |
-| Integrations · URL Overrides | Enable; Override rules                                                                                                     |
-| Integrations · Auto-Type     | Typing & matching; Safety; Excluded windows                                                                                |
+| Integrations · URL Overrides | Override rules                                                                                                             |
+| Integrations · Auto-Type     | Timing & behavior; Matching & selection; Safety; Excluded windows                                                          |
 | About                        | Single about card (no group heading)                                                                                       |
 
-Appearance Layout now renders the font-size sliders in the Fonts group ahead of
-the density sliders; the previous inline-styled density label and toolbar help
-note were replaced by the shared group heading/description primitives, with the
-existing `settings.layoutDensity` copy kept under the List density heading and
-`settings.toolbarHelp` kept under Visibility & behavior. The SettingsDialog
-section title is now an `<h2>` with zero margin, so every group `<h3>` sits
-under a real heading.
+General no longer has a two-tab subnavigation: language and startup, recent
+files, logging, maintenance, confirmation dialogs and website icons appear in
+one vertically labelled page. Security consolidates from six tabs to four:
+Clipboard absorbs password visibility, Saving absorbs entry expiry, and the
+minimize/focus lock triggers join Lock while tray minimization moves to Window.
+Confirmation dialogs move to General, the data editor moves to Layout fonts,
+icon-only and hidden-close controls move to Toolbar, and full-path title display
+moves to Window. These are presentation moves only; setting keys, defaults,
+persistence and native behavior are unchanged.
+
+Appearance Layout renders the font-size sliders ahead of the density sliders
+and keeps `settings.layoutDensity` under List density; `settings.toolbarHelp`
+moves under Toolbar buttons. The SettingsDialog section title remains an `<h2>`
+with zero margin, so every group `<h3>` sits under a real heading.
 
 ## Verification ownership
 

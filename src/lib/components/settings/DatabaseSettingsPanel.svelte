@@ -157,6 +157,7 @@
   />
   <h3 class="settings-group-heading">{t(lang, "settings.group.databaseBackup")}</h3>
   <LocalBackupSettingsCard />
+  <h3 class="settings-group-heading">{t(lang, "settings.group.databaseEntries")}</h3>
   <section class="setting-card">
     <div class="setting-heading">
       <span class="setting-icon"><AppIcon name="copy" size={17} /></span>

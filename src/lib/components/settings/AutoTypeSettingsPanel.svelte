@@ -114,7 +114,7 @@
 {/if}
 
 <div class="settings-scroll">
-  <h3 class="settings-group-heading">{t(lang, "settings.group.autoTypeTyping")}</h3>
+  <h3 class="settings-group-heading">{t(lang, "settings.group.autoTypeBehavior")}</h3>
   <AutoTypeTimingCard />
   {#if layoutSupported}
     <SettingToggleCard
@@ -133,6 +133,7 @@
     checked={$appSettings.general.showAdvAutoTypeCommands}
     onchange={(checked) => appSettings.updateGeneral("showAdvAutoTypeCommands", checked)}
   />
+  <h3 class="settings-group-heading">{t(lang, "settings.group.autoTypeMatching")}</h3>
   {#each keys as key}
     <SettingToggleCard
       icon="keyboard"
