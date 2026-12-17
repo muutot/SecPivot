@@ -70,19 +70,17 @@ the contract reference so none of these gets reopened as a gap.
 | Policy / UIFlags / KeyCreationFlags / KeyPromptFlags            | **out of scope** — administrator-enforced state                   |
 | TPM account binding                                             | **deferred**                                                      |
 
-## C. Reachable from source and tests (3)
+## C. Reachable from source and tests (1)
 
 | Item                                                  | Starting point                                | Note                                       |
 | ----------------------------------------------------- | --------------------------------------------- | ------------------------------------------ |
 | EMF/WMF records, picture frames, GDI+ compatibility   | metafile decoder in custom_icons              | needs a new decoder basis                  |
-| 1Password per-URL matching and history representation | 1PIF/1PUX parsers                             | needs the real source rules                |
-| WS escaped path and file encoded DOS root             | one new executed System.Uri basis per dialect | blocked on a new oracle run, not on coding |
 
-The character-picker, UTF-16, transform, IPv6/IDNA, AceFont and non-Windows
-input rows are resolved or reclassified; the mobile icon export, recursive
-SprEngine, keyfile discovery and system-lock rows moved to the device class or
-to an explicit decision.
+The character-picker, UTF-16, transform, IPv6/IDNA, AceFont, non-Windows input,
+WS/file URI, and 1Password source-history/per-URL rows are resolved or
+reclassified; the mobile icon export, recursive SprEngine, keyfile discovery
+and system-lock rows moved to the device class or to an explicit decision.
 
-Ordering guidance: item C entries each need a new official or platform basis
-before code, so budget one basis lookup per item; A and B items must not be
+Ordering guidance: the remaining item C entry needs a new official or platform
+basis before code, so budget one basis lookup for it; A and B items must not be
 retried without the environment or the decision.
