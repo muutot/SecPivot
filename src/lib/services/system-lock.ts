@@ -14,7 +14,7 @@ const sessionId = (id: unknown): id is string =>
 /** Native system/minimize locking survives WebView suspension. This listener
  * synchronizes sessions and policy; it performs no lock, clipboard or OS action. */
 export function installSystemLock(): () => void {
-  if (!isTauriRuntime() || isMobile()) return () => {};
+  if (!isTauriRuntime()) return () => {};
   let disposed = false;
   let signature = "";
   const requests = new Set<string>();
@@ -47,6 +47,16 @@ export function installSystemLock(): () => void {
     },
   );
   void stop.catch(() => {});
+  const stopMobileResume = isMobile()
+    ? listen("background-system-lock-resumed", () => {
+        if (disposed) return;
+        // Events are advisory. Query current native topology after every
+        // Android resume so a missed pause/close delivery cannot leave a stale
+        // unlocked view.
+        void reconcileNativeWorkspace().catch(() => {});
+      })
+    : null;
+  void stopMobileResume?.catch(() => {});
   const stopSettings = appSettings.subscribe((settings) => {
     const next = JSON.stringify([
       settings.security.lockOnWindowMinimize,
@@ -76,5 +86,6 @@ export function installSystemLock(): () => void {
     for (const id of requests) setNativeVaultClosePending(id, false);
     requests.clear();
     void stop.then((unlisten) => unlisten()).catch(() => {});
+    void stopMobileResume?.then((unlisten) => unlisten()).catch(() => {});
   };
 }

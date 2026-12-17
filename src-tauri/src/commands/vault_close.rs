@@ -125,6 +125,36 @@ pub(crate) async fn close_workspace(app: &tauri::AppHandle, keep_rpc: bool) -> R
     Ok(())
 }
 
+/// Android background transitions cannot wait for a renderer prompt. Save dirty
+/// sessions first, then close every session in one native transaction. A save
+/// failure retains the session for data safety and is reported after resume.
+#[cfg(target_os = "android")]
+pub(crate) async fn close_workspace_for_mobile_background(
+    app: &tauri::AppHandle,
+    request_id: &str,
+) -> Result<(), String> {
+    let ticket =
+        crate::mobile_background_lock::take(app, request_id).ok_or(crate::vault::close::CANCELLED)?;
+    let vaults = app.state::<VaultSessions>();
+    crate::vault::close::close_with_save_admitted(
+        &vaults,
+        &app.state::<Mutex<VaultSession>>(),
+        CloseTarget::All { keep_rpc: false },
+        true,
+        |_| async { Ok::<CloseDecision, String>(CloseDecision::Save) },
+        |active| {
+            if ticket.current(&vaults, active) {
+                Ok(())
+            } else {
+                Err(crate::vault::close::CANCELLED.into())
+            }
+        },
+    )
+    .await?;
+    super::vault::cleanup_closed_workspace(app);
+    Ok(())
+}
+
 /// Validate complete workspace lifetimes before snapshots and before wipe.
 pub(crate) async fn close_workspace_for_idle(
     app: &tauri::AppHandle,
@@ -264,7 +294,6 @@ pub(crate) fn finish_background_lock(app: &tauri::AppHandle, paths: &[String], t
     }
 }
 
-#[cfg(desktop)]
 pub(crate) async fn show_background_lock_failure(app: &tauri::AppHandle) {
     let english = app
         .state::<ConfigStore>()
@@ -276,11 +305,13 @@ pub(crate) async fn show_background_lock_failure(app: &tauri::AppHandle) {
         "无法锁定数据库。会话仍保持打开，请检查修改后重试。"
     };
     let activity = DialogActivity::new(app.clone());
+    #[allow(unused_mut)]
     let mut dialog = app
         .dialog()
         .message(message)
         .title("SecPivot")
         .kind(MessageDialogKind::Error);
+    #[cfg(desktop)]
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();

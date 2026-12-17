@@ -7,6 +7,7 @@
 //! plus `takePersistableUriPermission` and returns the provider's display name.
 
 use serde::Serialize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::{
     plugin::{Builder, TauriPlugin},
     AppHandle, Runtime,
@@ -42,6 +43,29 @@ pub struct SafDocument {
 #[cfg(target_os = "android")]
 struct Saf<R: Runtime>(PluginHandle<R>);
 
+static PICKER_ACTIVITY: AtomicUsize = AtomicUsize::new(0);
+
+struct PickerActivity;
+
+impl PickerActivity {
+    fn enter() -> Self {
+        PICKER_ACTIVITY.fetch_add(1, Ordering::AcqRel);
+        Self
+    }
+}
+
+impl Drop for PickerActivity {
+    fn drop(&mut self) {
+        PICKER_ACTIVITY.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+/// The native background-lock observer uses this bounded lifetime to keep an
+/// internal document-picker Activity hand-off from locking its own workspace.
+pub fn picker_active() -> bool {
+    PICKER_ACTIVITY.load(Ordering::Acquire) != 0
+}
+
 #[tauri::command]
 async fn open_document<R: Runtime>(
     app: AppHandle<R>,
@@ -74,6 +98,7 @@ async fn pick<R: Runtime>(
     command: &'static str,
     args: serde_json::Value,
 ) -> Result<Option<SafDocument>, String> {
+    let _activity = PickerActivity::enter();
     #[cfg(not(target_os = "android"))]
     {
         let _ = (app, command, args);

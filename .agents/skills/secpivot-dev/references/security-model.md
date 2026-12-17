@@ -2105,7 +2105,17 @@ URIs never enter recent-vault settings. Device/provider runtime remains pending.
 The idle watcher checks the existing wall-clock deadline before activity or
 rearming can replace it. Expired periods start the shared lock immediately;
 focus and visible resume only check expiry, never extend an unexpired period.
-Hidden visibility does not implement native Android background-lock policy.
+Android `onPause` is delivered to Rust as Tauri's native window suspension event
+and starts a save/close transaction without depending on the paused WebView.
+Android guarantees that callback precedes `onStop`, so a separate stop trigger
+would only repeat an already owned close. Internal SAF picker activity is
+excluded by a bounded native counter; leaving the application otherwise locks.
+Resume asks the renderer to reconcile authoritative native topology even if a
+notification was missed. Dirty databases are saved before the workspace wipe
+because a background prompt cannot be answered; a failed save retains the
+session for data safety and reports the failure after resume. This source path
+still needs Android compilation and real-device evidence (see
+`docs/ANDROID-BACKGROUND-LOCK.md`).
 Keyboard capture observes consumed menu navigation. Discrete input refreshes
 an unexpired period; high-frequency input refreshes within its last 15 seconds.
 Zero disables the timer. Settings rearm only when the duration changes, and

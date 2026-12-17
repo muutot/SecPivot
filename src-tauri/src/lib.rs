@@ -31,6 +31,7 @@ mod idle_lock;
 mod keyfile_search;
 #[cfg(desktop)]
 mod loopback;
+mod mobile_background_lock;
 mod net;
 pub mod platform;
 pub mod remote;
@@ -539,6 +540,8 @@ pub fn run() {
             app.manage(Mutex::new(VaultSession::default()));
             app.manage(VaultSessions::default());
             app.manage(system_lock::SystemLockState::default());
+            #[cfg(target_os = "android")]
+            app.manage(mobile_background_lock::MobileBackgroundLockState::default());
             app.manage(idle_lock::IdleLockState::default());
             system_lock::install(app.handle());
             app.manage(commands::QuickFindState::default());
@@ -611,6 +614,8 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .on_menu_event(|app, event| entry_menu::handle_event(app, event.id().as_ref()));
+
+    let builder = builder.on_window_event(mobile_background_lock::on_window_event);
 
     #[cfg(desktop)]
     let builder = builder.on_window_event(|window, event| {

@@ -107,7 +107,7 @@ SecPivot（Svelte 5 + Tauri 2 + Rust）对安卓平台的可移植性评估、�
 - 2026-11-09：SAF 保存读取旧内容失败时直接取消，禁止把读取错误当成空文件；回滚也读回验证。URI 流在分配过程中限制读取量（库 512 MiB、密钥文件 10 MiB）。Windows 故障注入测试覆盖共享事务助手，不能代替真机提供商验证。
 
 - 禁用 auto-type、TCATO、托盘、全局热键（命令层与入口一并裁掉）
-- **后台 / 设备锁自动锁定**（`onPause` 清内存密钥）——移动端核心安全点
+- **后台 / 设备锁自动锁定**：主窗口收到 Tauri 映射的 Android `onPause` 原生事件后，不依赖 WebView 即可保存并关闭全部会话；Android 保证它早于 `onStop`。应用自己的 SAF 选择器活动不会误锁，保存失败则保留会话并在恢复后提示。实现与限制见 [Android 后台锁定](ANDROID-BACKGROUND-LOCK.md)；目标编译与真机验收仍待完成。
 - 剪贴板定时清除在安卓的语义适配
 - 敏感配置加密：桌面的 DPAPI → 安卓用 Android Keystore；已有明文降级路径
 - `AndroidManifest` 权限声明（远端 S3/WebDAV 需 `INTERNET`；读写走 SAF 则无需存储权限）

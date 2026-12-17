@@ -20,22 +20,21 @@ function fixture() {
     mobile: false,
     pending: [],
     reconciled: [],
-    subscriptions: 0,
+    subscriptions: [],
+    callbacks: new Map(),
+    pendingListeners: [],
     removed: 0,
     flushes: 0,
     flushFail: false,
     reconcileFail: false,
   };
-  let resolveListen;
   const modules = {
     "@tauri-apps/api/event": {
       listen: (name, callback) => {
-        assert.equal(name, "background-system-lock");
-        f.subscriptions++;
-        f.callback = callback;
+        f.subscriptions.push(name);
+        f.callbacks.set(name, callback);
         return new Promise((resolve, reject) => {
-          resolveListen = resolve;
-          f.rejectListen = reject;
+          f.pendingListeners.push({ resolve, reject });
         });
       },
     },
@@ -68,19 +67,41 @@ function fixture() {
   });
   vm.runInContext(js, context);
   f.install = context.exports.installSystemLock;
-  f.ready = () => resolveListen(() => f.removed++);
-  f.event = (payload) => f.callback({ payload });
+  f.ready = () => {
+    for (const listener of f.pendingListeners) listener.resolve(() => f.removed++);
+    f.pendingListeners = [];
+  };
+  f.rejectPending = () => {
+    for (const listener of f.pendingListeners) listener.reject(new Error("synthetic-listen-refusal"));
+    f.pendingListeners = [];
+  };
+  f.event = (payload, name = "background-system-lock") => {
+    const callback = f.callbacks.get(name);
+    assert(callback, `missing listener ${name}`);
+    callback({ payload });
+  };
   f.settings = settings;
   return f;
 }
-test("browser and mobile runtimes never subscribe to native system lock", () => {
-  for (const mode of ["native", "mobile"]) {
-    const f = fixture();
-    f[mode] = mode === "mobile";
-    f.install()();
-    assert.equal(f.subscriptions, 0);
-    assert.equal(f.flushes, 0);
-  }
+test("browser stays inert while mobile subscribes to native close and resume reconciliation", async () => {
+  const browser = fixture();
+  browser.native = false;
+  browser.install()();
+  assert.equal(browser.subscriptions.length, 0);
+  assert.equal(browser.flushes, 0);
+
+  const mobile = fixture();
+  mobile.mobile = true;
+  const stop = mobile.install();
+  assert.deepEqual(mobile.subscriptions, [
+    "background-system-lock",
+    "background-system-lock-resumed",
+  ]);
+  mobile.ready();
+  await settle();
+  stop();
+  await settle();
+  assert.equal(mobile.removed, 2);
 });
 test("actual system listener consumes native phases and non UUID session topology without issuing a lock", async () => {
   const f = fixture(),
@@ -105,6 +126,21 @@ test("actual system listener consumes native phases and non UUID session topolog
   stop();
   await settle();
   assert.equal(f.removed, 1);
+});
+test("mobile resume reconciles authoritative native topology without fabricating a close phase", async () => {
+  const f = fixture();
+  f.mobile = true;
+  const stop = f.install();
+  f.ready();
+  await settle();
+  f.reconciled.length = 0;
+  f.event(null, "background-system-lock-resumed");
+  await settle();
+  assert.deepEqual(f.reconciled, [undefined]);
+  assert.equal(f.pending.length, 0);
+  stop();
+  await settle();
+  assert.equal(f.removed, 2);
 });
 test("actual system listener rejects malformed phases and native metadata before publication", async () => {
   const f = fixture(),
@@ -197,7 +233,7 @@ test("actual system listener reconciles remount and safely handles registration 
   await settle();
   const g = fixture(),
     end = g.install();
-  g.rejectListen(new Error("synthetic-listen-refusal"));
+  g.rejectPending();
   await settle();
   end();
   await settle();
