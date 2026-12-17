@@ -1296,6 +1296,7 @@
   ariaLabel={mode === "create" ? t(lang, "editor.createTitle") : t(lang, "editor.editTitle")}
   size="large"
   scrollable
+  compactTop
   closeOnEscape={!saving && !sequenceDraft && !iconPicker}
   onclose={() => {
     if (!saving && !sequenceDraft && !iconPicker) onclose();
@@ -2230,7 +2231,7 @@
     display: flex;
     overflow-x: auto;
     gap: 2px;
-    margin: -12px 0 12px;
+    margin: -4px 0 12px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--border-subtle);
     scrollbar-width: thin;

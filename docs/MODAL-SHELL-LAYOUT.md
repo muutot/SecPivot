@@ -62,3 +62,14 @@ No broad TODO is checked from this development change. Native WebView and
 platform rendering remain separate evidence. Group/icon layout notes and the
 shared-modal reference document the new body and outer fallback in this same
 logical development unit213, queued after the frozen197–209 batch.
+
+## Compact top opt-in
+
+The later entry-editor repair keeps the same visible tab position after finding
+that a `-12px` first-row margin extended 4px outside the scrollable body's 8px
+focus padding. `ModalShell` now accepts an optional `compactTop` prop, default
+off, which trims only the shell's top inset from 20px to 12px.
+`EntryEditorDialog` opts in and uses a `-4px` `.editor-tabs` top margin. The
+8px moved from the outer inset keeps the visible coordinate unchanged while
+placing the tab row and its focus outline fully inside the scrollport. Other
+dialogs retain the default surface. See `docs/ENTRY-EDITOR-COMPACT-TOP.md`.

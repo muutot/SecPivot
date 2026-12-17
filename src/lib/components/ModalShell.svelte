@@ -17,6 +17,8 @@
     tone?: ModalTone;
     prompt?: boolean;
     scrollable?: boolean;
+    /** Trim the top inset when a dialog attaches its own tab row directly below the header. */
+    compactTop?: boolean;
     showClose?: boolean;
     closeOnEscape?: boolean;
     onclose?: () => void;
@@ -37,6 +39,7 @@
     tone = "default",
     prompt = false,
     scrollable = false,
+    compactTop = false,
     showClose = false,
     closeOnEscape = false,
     onclose,
@@ -128,6 +131,7 @@
     use:liquidGlass
     class={`modal-shell modal-shell--${size}`}
     class:modal-shell--scrollable={scrollable}
+    class:modal-shell--compact-top={compactTop}
     role="dialog"
     aria-modal="true"
     aria-label={ariaLabel ?? title}
@@ -225,6 +229,10 @@
   .modal-shell--report {
     width: min(520px, calc(100% - 40px));
     max-height: min(560px, calc(100% - 80px));
+  }
+
+  .modal-shell--compact-top {
+    padding-top: 12px;
   }
 
   .modal-shell--scrollable {
