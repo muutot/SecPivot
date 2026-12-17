@@ -91,7 +91,8 @@
   - [ ] 验证字体、附件预览和弹窗的原生 WebView 布局。
   - [ ] 真机确认字体渲染效果（小数磅值、underline/strikeout、DPI 缩放均已就绪：pt 小数由 isValidFontSize 放行、CSS pt 由浏览器按标准 DPI 换算）。
 - [ ] Android
-  - [ ] 接入 onPause/onStop 后的原生后台锁定。
+  - [ ] Android 后台锁定
+    - [ ] 真机验证 onPause/onStop 触发、SAF 返回、保存失败与进程残留。
   - [ ] 真机审核 Android Keystore、密钥文件 URI 授权与进程残留（源码级审计已完成：renderer 零 console、两处 localStorage 均过滤、原生日志无凭据，见 [秘密处理审计](docs/SECRET-HANDLING-AUDIT.md)）。
   - [ ] 验证选择器、持久授权、云端和文档/附件 provider。
   - [ ] 完成 NDK 目标编译及四 ABI APK 的 TLS/真机验收。
