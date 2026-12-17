@@ -72,11 +72,11 @@ the contract reference so none of these gets reopened as a gap.
 
 ## C. Reachable from source and tests (3)
 
-| Item                                                  | Starting point                                | Note                                                |
-| ----------------------------------------------------- | --------------------------------------------- | --------------------------------------------------- |
-| EMF/WMF records, picture frames, GDI+ compatibility   | metafile decoder in custom_icons              | needs a new decoder basis                           |
-| 1Password per-URL matching and history representation | 1PIF/1PUX parsers                             | needs the real source rules                         |
-| WS escaped path and file encoded DOS root             | one new executed System.Uri basis per dialect | blocked on a new oracle run, not on coding          |
+| Item                                                  | Starting point                                | Note                                       |
+| ----------------------------------------------------- | --------------------------------------------- | ------------------------------------------ |
+| EMF/WMF records, picture frames, GDI+ compatibility   | metafile decoder in custom_icons              | needs a new decoder basis                  |
+| 1Password per-URL matching and history representation | 1PIF/1PUX parsers                             | needs the real source rules                |
+| WS escaped path and file encoded DOS root             | one new executed System.Uri basis per dialect | blocked on a new oracle run, not on coding |
 
 The character-picker, UTF-16, transform, IPv6/IDNA, AceFont and non-Windows
 input rows are resolved or reclassified; the mobile icon export, recursive
