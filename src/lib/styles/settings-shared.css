@@ -55,7 +55,7 @@ header p {
   --settings-content-max: 864px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 4px;
   min-height: 0;
   padding: 16px max(18px, calc((100% - var(--settings-content-max)) / 2)) 44px;
   overflow: auto;
@@ -68,17 +68,13 @@ header p {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 2px 0;
+  margin: 0 2px;
   color: var(--text-muted);
   font-size: var(--settings-note-size, var(--font-size-tiny, 10px));
   font-weight: 600;
   letter-spacing: 0.08em;
-  line-height: 1.4;
+  line-height: 1.25;
   text-transform: uppercase;
-}
-
-.settings-group-heading:first-child {
-  margin-top: 0;
 }
 
 .settings-group-heading::after {
@@ -89,10 +85,10 @@ header p {
 }
 
 .settings-group-description {
-  margin: -2px 2px 0;
+  margin: 0 2px;
   color: var(--text-faint);
   font-size: var(--settings-note-size, var(--font-size-tiny, 10px));
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .settings-scroll::-webkit-scrollbar {
@@ -110,7 +106,7 @@ header p {
 
 /* ── cards ── */
 .setting-card {
-  padding: 10px 13px;
+  padding: 9px 13px;
   border: 1px solid var(--glass-card-border, var(--border-subtle));
   border-radius: var(--settings-card-radius, 9px);
   background: var(--glass-card-fill, var(--card-bg));
@@ -172,13 +168,19 @@ header p {
   color: var(--text-primary);
   font-size: var(--settings-heading-size, 13px);
   font-weight: 560;
+  line-height: 1.2;
 }
 
 .setting-heading p {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--text-muted);
   font-size: var(--settings-description-size, var(--font-size-secondary, 11px));
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.setting-card > .radio-group {
+  margin-top: 10px;
 }
 
 .heading-inline {
@@ -200,7 +202,7 @@ header p {
 /* ── transparency / range slider ── */
 .transparency-slider {
   width: 100%;
-  margin-top: 12px;
+  margin-top: 10px;
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
@@ -324,6 +326,122 @@ header p {
 .setting-row-input {
   flex: 0 0 200px;
   width: 200px;
+}
+
+/* ── compact shared font controls (font family, size unit/size, styles) ── */
+.font-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
+  margin-top: 10px;
+}
+
+.font-controls .font-field {
+  flex: 1 1 180px;
+  min-width: 0;
+  flex-wrap: wrap;
+  margin-top: 0;
+  gap: 8px;
+}
+
+.font-controls .font-field .settings-label,
+.font-controls .font-detail .settings-label,
+.font-controls .font-toggle-cell .settings-label {
+  flex: 0 0 auto;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.font-controls .font-field .select-root {
+  flex: 1 1 96px;
+  min-width: 0;
+}
+
+.font-controls .font-field > .field,
+.font-controls .font-detail > .field {
+  flex: 1 1 64px;
+  width: auto;
+  min-width: 0;
+}
+
+.font-controls .font-detail--point,
+.font-controls .font-detail--custom {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.font-controls .font-detail--point {
+  flex: 1 1 180px;
+}
+
+.font-controls .font-detail--custom {
+  order: 2;
+  flex: 1 0 100%;
+}
+
+.font-controls .font-detail--custom > .field {
+  flex: 1 1 120px;
+}
+
+.font-controls .font-detail--point > .font-point-actions,
+.font-controls .font-detail--custom > .font-actions {
+  order: 1;
+  margin-top: 0;
+  gap: 6px;
+}
+
+.font-controls .font-detail--point > .font-point-actions {
+  flex: 0 0 auto;
+}
+
+.font-controls .font-detail--custom > .font-actions {
+  flex: 0 1 auto;
+}
+
+.font-controls .font-detail--point > .settings-note,
+.font-controls .font-detail--custom > .settings-note {
+  order: 2;
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.font-controls .font-style-row {
+  order: 3;
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.font-controls .font-toggle-grid {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px 10px;
+}
+
+.font-controls .font-toggle-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.font-controls .font-style-row > .btn {
+  margin-left: auto;
+  align-self: flex-end;
+}
+
+.setting-card > .font-detail + .setting-row {
+  margin-top: 10px;
 }
 
 @media (max-width: 720px) {

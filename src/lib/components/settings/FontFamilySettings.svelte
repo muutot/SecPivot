@@ -127,46 +127,48 @@
   }
 </script>
 
-<div class="setting-row">
+<div class="setting-row font-field font-field--family">
   <span class="settings-label">{label}</span>
   <Select value={family} ariaLabel={ariaLabel ?? label} {options} onchange={chooseFamily} />
 </div>
 {#if family === "custom"}
-  <label class="settings-label" for={inputId}>{t(lang, "settings.fontFamilyName")}</label>
-  <TextField
-    id={inputId}
-    value={draft}
-    size="control"
-    maxlength={128}
-    spellcheck={false}
-    autocomplete="off"
-    {invalid}
-    ariaLabel={`${ariaLabel ?? label}: ${t(lang, "settings.fontFamilyName")}`}
-    oninput={inputFamily}
-  />
-  <p class="settings-note">{t(lang, "settings.fontFamilyLocalHint")}</p>
-  {#if invalid}
-    <p class="settings-note warn" role="status">{t(lang, "settings.fontFamilyInvalid")}</p>
-  {/if}
-  <div class="setting-row font-actions">
-    <Button variant="action" disabled={!valid} onclick={applyFamily}>
-      {t(lang, "common.apply")}
-    </Button>
-    {#if canUseSystemFonts}
-      <Button variant="action" onclick={openSystemDialog}>
-        {t(lang, "settings.systemFontChoose")}
+  <div class="font-detail font-detail--custom">
+    <label class="settings-label" for={inputId}>{t(lang, "settings.fontFamilyName")}</label>
+    <TextField
+      id={inputId}
+      value={draft}
+      size="control"
+      maxlength={128}
+      spellcheck={false}
+      autocomplete="off"
+      {invalid}
+      ariaLabel={`${ariaLabel ?? label}: ${t(lang, "settings.fontFamilyName")}`}
+      oninput={inputFamily}
+    />
+    <p class="settings-note">{t(lang, "settings.fontFamilyLocalHint")}</p>
+    {#if invalid}
+      <p class="settings-note warn" role="status">{t(lang, "settings.fontFamilyInvalid")}</p>
+    {/if}
+    <div class="setting-row font-actions">
+      <Button variant="action" disabled={!valid} onclick={applyFamily}>
+        {t(lang, "common.apply")}
       </Button>
+      {#if canUseSystemFonts}
+        <Button variant="action" onclick={openSystemDialog}>
+          {t(lang, "settings.systemFontChoose")}
+        </Button>
+      {/if}
+    </div>
+    {#if systemDialog}
+      {#key systemDialog?.onselect}
+        <SystemFontFamilyDialog
+          initialValue={systemDialog?.initialValue ?? ""}
+          onselect={systemDialog?.onselect ?? retireSystemDialog}
+          onclose={systemDialog?.onclose ?? retireSystemDialog}
+        />
+      {/key}
     {/if}
   </div>
-  {#if systemDialog}
-    {#key systemDialog?.onselect}
-      <SystemFontFamilyDialog
-        initialValue={systemDialog?.initialValue ?? ""}
-        onselect={systemDialog?.onselect ?? retireSystemDialog}
-        onclose={systemDialog?.onclose ?? retireSystemDialog}
-      />
-    {/key}
-  {/if}
 {/if}
 
 <style>

@@ -69,17 +69,41 @@ windowClose`.
 
 `.settings-scroll` centers its single grid column at
 `--settings-content-max: 864px` using
-`padding: 16px max(18px, calc((100% - var(--settings-content-max)) / 2)) 44px`.
-The existing 8px grid gap and thin scrollbar remain; top padding changes
-14px→16px and bottom padding changes 48px→44px.
+`padding: 16px max(18px, calc((100% - var(--settings-content-max)) / 2)) 44px`
+with a compact 4px grid gap and thin scrollbar (top padding changes 14px→16px
+and bottom padding changes 48px→44px).
+
+The shared spacing rhythm is compact without merging adjacent text lines:
+`.setting-card` uses `padding: 9px 13px`; `.setting-heading strong` uses
+`line-height: 1.2`; `.setting-heading p` keeps a 4px top margin with
+`line-height: 1.35` so title and description stay visually separate;
+`.transparency-slider` uses `margin-top: 10px` (saving 2px versus the previous
+12px), and a segmented `RadioGroup` directly inside a card (the detail pane
+position choice) gets `margin-top: 10px` so the control does not touch the
+heading row above it. No setting rows are added.
+
+The data-editor/attachment font card now places font family, size unit and
+pixel size in one responsive `.font-controls` row, with each field allowed to
+shrink and the select wrap beneath its label instead of forcing horizontal
+overflow. Custom-family and point-size
+details wrap onto their own lines; their action buttons stay beside the input
+before non-focusable helper text, so visual and keyboard order agree. The four
+font-style toggles use an `auto-fit` grid and the reset button trails the row
+or wraps to the right edge when space is tight. `DisplayFontSettings` keeps the
+original stacked rows, while the shared `.font-detail + .setting-row` spacing
+rule prevents a following row from touching a wrapped detail block. These are
+layout-only selectors: the controls, labels, values, defaults and persistence
+are unchanged, and no palette value or theme token is added.
 
 Two shared primitives join `settings-shared.css`:
 
 - `.settings-group-heading` (`<h3>`): muted, uppercase section label with a
-  hairline `--border-subtle` rule via `::after`; `margin-top` is reset when the
-  heading is the first grid child.
+  hairline `--border-subtle` rule via `::after`; `margin: 0 2px` with
+  `line-height: 1.25`, so the grid gap keeps a uniform 4px above and below the
+  heading (including the first grid child).
 - `.settings-group-description`: faint helper text directly below a group
-  heading (used for the toolbar help copy that previously used an inline style).
+  heading (used for the toolbar help copy that previously used an inline style)
+  with `margin: 0 2px` and `line-height: 1.4`.
 
 Both use existing semantic tokens (`--text-muted`, `--text-faint`,
 `--border-subtle`, `--settings-note-size`); no palette value, parallel token or

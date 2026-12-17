@@ -55,57 +55,61 @@
       <p>{t(lang, "settings.previewFontDesc")}</p>
     </div>
   </div>
-  {#key fontReset}
-    <FontFamilySettings
-      family={font.family}
-      customFamily={font.customFamily}
-      label={t(lang, "settings.previewFontFamily")}
-      defaultLabel={t(lang, "settings.previewFontDefault")}
-      onchange={changeFamily}
-    />
-    <FontSizeSettings
-      size={font.size}
-      sizeUnit={font.sizeUnit}
-      maxPixels={32}
-      label={t(lang, "settings.previewFontSize")}
-      onchange={changeSize}
-    />
-  {/key}
-  <div class="setting-row">
-    <span class="settings-label">{t(lang, "settings.previewFontBold")}</span>
-    <Toggle
-      checked={font.bold}
-      ariaLabel={t(lang, "settings.previewFontBold")}
-      onchange={(value) => changeFont("bold", value)}
-    />
-  </div>
-  <div class="setting-row">
-    <span class="settings-label">{t(lang, "settings.previewFontItalic")}</span>
-    <Toggle
-      checked={font.italic}
-      ariaLabel={t(lang, "settings.previewFontItalic")}
-      onchange={(value) => changeFont("italic", value)}
-    />
-  </div>
-  <div class="setting-row">
-    <span class="settings-label">{t(lang, "settings.previewFontUnderline")}</span>
-    <Toggle
-      checked={font.underline}
-      ariaLabel={t(lang, "settings.previewFontUnderline")}
-      onchange={(value) => changeFont("underline", value)}
-    />
-  </div>
-  <div class="setting-row">
-    <span class="settings-label">{t(lang, "settings.previewFontStrikeout")}</span>
-    <Toggle
-      checked={font.strikeout}
-      ariaLabel={t(lang, "settings.previewFontStrikeout")}
-      onchange={(value) => changeFont("strikeout", value)}
-    />
-  </div>
-  <div class="setting-row">
-    <Button variant="action" onclick={resetFont}>
-      {t(lang, "settings.previewFontReset")}
-    </Button>
+  <div class="font-controls">
+    {#key fontReset}
+      <FontFamilySettings
+        family={font.family}
+        customFamily={font.customFamily}
+        label={t(lang, "settings.previewFontFamily")}
+        defaultLabel={t(lang, "settings.previewFontDefault")}
+        onchange={changeFamily}
+      />
+      <FontSizeSettings
+        size={font.size}
+        sizeUnit={font.sizeUnit}
+        maxPixels={32}
+        label={t(lang, "settings.previewFontSize")}
+        onchange={changeSize}
+      />
+    {/key}
+    <div class="font-style-row">
+      <div class="font-toggle-grid">
+        <div class="font-toggle-cell">
+          <span class="settings-label">{t(lang, "settings.previewFontBold")}</span>
+          <Toggle
+            checked={font.bold}
+            ariaLabel={t(lang, "settings.previewFontBold")}
+            onchange={(value) => changeFont("bold", value)}
+          />
+        </div>
+        <div class="font-toggle-cell">
+          <span class="settings-label">{t(lang, "settings.previewFontItalic")}</span>
+          <Toggle
+            checked={font.italic}
+            ariaLabel={t(lang, "settings.previewFontItalic")}
+            onchange={(value) => changeFont("italic", value)}
+          />
+        </div>
+        <div class="font-toggle-cell">
+          <span class="settings-label">{t(lang, "settings.previewFontUnderline")}</span>
+          <Toggle
+            checked={font.underline}
+            ariaLabel={t(lang, "settings.previewFontUnderline")}
+            onchange={(value) => changeFont("underline", value)}
+          />
+        </div>
+        <div class="font-toggle-cell">
+          <span class="settings-label">{t(lang, "settings.previewFontStrikeout")}</span>
+          <Toggle
+            checked={font.strikeout}
+            ariaLabel={t(lang, "settings.previewFontStrikeout")}
+            onchange={(value) => changeFont("strikeout", value)}
+          />
+        </div>
+      </div>
+      <Button variant="action" onclick={resetFont}>
+        {t(lang, "settings.previewFontReset")}
+      </Button>
+    </div>
   </div>
 </section>

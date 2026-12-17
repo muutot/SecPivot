@@ -96,7 +96,7 @@
   }
 </script>
 
-<div class="setting-row">
+<div class="setting-row font-field font-field--unit">
   <span class="settings-label">{t(lang, "settings.fontSizeUnit")}</span>
   <Select
     value={sizeUnit}
@@ -106,7 +106,7 @@
   />
 </div>
 {#if sizeUnit === "px"}
-  <div class="setting-row">
+  <div class="setting-row font-field font-field--size">
     <span class="settings-label">{label}</span>
     <Select
       value={size}
@@ -116,31 +116,33 @@
     />
   </div>
 {:else}
-  <label class="settings-label" for={inputId}>{label}</label>
-  <TextField
-    id={inputId}
-    value={draft}
-    type="number"
-    numeric
-    size="control"
-    min={0}
-    max={maxPixels * 0.75}
-    step={0.25}
-    maxlength={32}
-    autocomplete="off"
-    {invalid}
-    ariaLabel={ariaLabel ?? label}
-    oninput={inputPoints}
-  />
-  <p class="settings-note">{t(lang, "settings.fontSizeFollowsUi")}</p>
-  {#if invalid}
-    <p class="settings-note warn" role="status">
-      {t(lang, "settings.fontSizePointInvalid", { max: maxPixels * 0.75 })}
-    </p>
-  {/if}
-  <div class="setting-row">
-    <Button variant="action" disabled={!valid} onclick={applyPoints}>
-      {t(lang, "common.apply")}
-    </Button>
+  <div class="font-detail font-detail--point">
+    <label class="settings-label" for={inputId}>{label}</label>
+    <TextField
+      id={inputId}
+      value={draft}
+      type="number"
+      numeric
+      size="control"
+      min={0}
+      max={maxPixels * 0.75}
+      step={0.25}
+      maxlength={32}
+      autocomplete="off"
+      {invalid}
+      ariaLabel={ariaLabel ?? label}
+      oninput={inputPoints}
+    />
+    <p class="settings-note">{t(lang, "settings.fontSizeFollowsUi")}</p>
+    {#if invalid}
+      <p class="settings-note warn" role="status">
+        {t(lang, "settings.fontSizePointInvalid", { max: maxPixels * 0.75 })}
+      </p>
+    {/if}
+    <div class="setting-row font-point-actions">
+      <Button variant="action" disabled={!valid} onclick={applyPoints}>
+        {t(lang, "common.apply")}
+      </Button>
+    </div>
   </div>
 {/if}

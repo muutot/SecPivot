@@ -1549,12 +1549,24 @@ No component CSS or theme token is added. See docs/ENTRY-HISTORY-COUNT-FIND.md;
 actual narrow/theme/keyboard acceptance belongs to the next assembled batch.
 
 Settings/toolbar grouping theme gate (development): shared
-`.settings-scroll` keeps its grid/scrollbar behavior and gains a centered
+`.settings-scroll` keeps its grid/scrollbar behavior, centers a
 `--settings-content-max: 864px` column with wider side padding (top padding
-14px→16px, bottom 48px→44px); new
+14px→16px, bottom 48px→44px) and tightens to a 4px grid gap; `.setting-card`
+uses `padding: 9px 13px`, `.setting-heading strong` uses `line-height: 1.2`,
+`.setting-heading p` uses a 4px top margin with `line-height: 1.35`,
+`.transparency-slider` uses a 10px top margin, and a direct card-child
+`.radio-group` uses `margin-top: 10px`. New
 `.settings-group-heading`/`.settings-group-description` use existing
 `--text-muted`, `--text-faint`, `--border-subtle` and `--settings-note-size`
-tokens with no raw palette value or parallel token. AppToolbar full-mode
+tokens with no raw palette value or parallel token; the heading uses
+`margin: 0 2px`/`line-height: 1.25` and the description uses `margin: 0 2px`/
+`line-height: 1.4`. The data-editor font card groups family, size unit and
+pixel size into responsive `.font-controls` fields; custom-family and
+point-size details wrap below while four style toggles use an auto-fit grid
+and Reset wraps to the trailing edge. Outside `.font-controls`,
+`DisplayFontSettings` keeps its stacked rows and uses the shared detail-to-row
+spacing guard. These font rules reuse existing colors, radii, control heights
+and semantic tokens. AppToolbar full-mode
 dividers now render only when a later visible button follows on the same side,
 and default divider/order sets moved to grouped values (see
 `data-contracts.md`); AppToolbar's pinned style block is unchanged (same SHA-256
