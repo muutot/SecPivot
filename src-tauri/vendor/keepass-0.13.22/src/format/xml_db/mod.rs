@@ -37,10 +37,12 @@ pub fn parse_xml(
     header_attachments: &[Value<Vec<u8>>],
     inner_decryptor: &mut dyn Cipher,
 ) -> Result<crate::db::Database, ParseXmlError> {
-    let kdbx: KeePassFile = quick_xml::de::from_reader(data)?;
-    let captured = capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
+    let CapturedUnknownXml { entries, sanitized } =
+        capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
+    let kdbx: KeePassFile = quick_xml::de::from_reader(sanitized.as_slice())?;
+    drop(sanitized);
     let mut db = kdbx.xml_to_db(inner_decryptor, header_attachments)?;
-    apply_preserved_xml(&mut db, captured);
+    apply_preserved_xml(&mut db, entries);
     Ok(db)
 }
 
@@ -51,8 +53,10 @@ pub(crate) fn parse_plain_inner_xml(
     header_attachments: &[Value<Vec<u8>>],
     inner_decryptor: &mut dyn Cipher,
 ) -> Result<crate::db::Database, ParseXmlError> {
-    let mut kdbx: KeePassFile = quick_xml::de::from_reader(data)?;
-    let captured = capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
+    let CapturedUnknownXml { entries, sanitized } =
+        capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
+    let mut kdbx: KeePassFile = quick_xml::de::from_reader(sanitized.as_slice())?;
+    drop(sanitized);
     fn entry_plain(entry: &mut entry::Entry) {
         if let Some(data) = &mut entry.custom_data {
             data.plaintext_strings();
@@ -77,7 +81,7 @@ pub(crate) fn parse_plain_inner_xml(
     kdbx.meta.plaintext_custom_data();
     group_plain(&mut kdbx.root.group);
     let mut db = kdbx.xml_to_db(inner_decryptor, header_attachments)?;
-    apply_preserved_xml(&mut db, captured);
+    apply_preserved_xml(&mut db, entries);
     Ok(db)
 }
 
@@ -336,6 +340,7 @@ struct ScannedXml {
     frames: Vec<ScanFrame>,
     anchors: Vec<ScanAnchor>,
     pending_unknown: Vec<PendingUnknown>,
+    unknown_ranges: Vec<(usize, usize)>,
 }
 
 #[derive(Clone, Eq, Hash, PartialEq)]
@@ -351,6 +356,11 @@ struct CapturedXmlEntry {
     anchor: XmlAnchorLocator,
     path: Vec<PreservedXmlStep>,
     xml: zeroize::Zeroizing<Vec<u8>>,
+}
+
+struct CapturedUnknownXml {
+    entries: Vec<CapturedXmlEntry>,
+    sanitized: zeroize::Zeroizing<Vec<u8>>,
 }
 
 fn xml_position(reader: &quick_xml::Reader<&[u8]>, input_len: usize) -> usize {
@@ -564,6 +574,109 @@ fn xml_namespace_declarations(
     Ok(declarations)
 }
 
+fn qname_prefix(name: &[u8]) -> Option<&[u8]> {
+    let colon = name.iter().position(|byte| *byte == b':')?;
+    name.get(..colon)
+}
+
+fn scope_declares_prefix(scopes: &[Vec<(String, String)>], prefix: &str) -> bool {
+    scopes
+        .iter()
+        .rev()
+        .any(|scope| scope.iter().any(|(declared, _)| declared == prefix))
+}
+
+fn note_used_namespace(
+    prefix: &str,
+    scopes: &[Vec<(String, String)>],
+    inherited: &HashMap<String, String>,
+    required: &mut HashSet<String>,
+) {
+    if prefix == "xml" || prefix == "xmlns" {
+        return;
+    }
+    if !scope_declares_prefix(scopes, prefix)
+        && inherited.get(prefix).is_some_and(|value| !value.is_empty())
+    {
+        required.insert(prefix.to_owned());
+    }
+}
+
+fn note_element_namespace_uses(
+    start: &quick_xml::events::BytesStart<'_>,
+    scopes: &[Vec<(String, String)>],
+    inherited: &HashMap<String, String>,
+    required: &mut HashSet<String>,
+) -> Result<(), quick_xml::Error> {
+    let name = start.name();
+    let name = name.as_ref();
+    if name.contains(&b':') {
+        if let Some(prefix) = qname_prefix(name).and_then(|prefix| std::str::from_utf8(prefix).ok())
+        {
+            note_used_namespace(prefix, scopes, inherited, required);
+        }
+    } else if !scope_declares_prefix(scopes, "") {
+        note_used_namespace("", scopes, inherited, required);
+    }
+    for attribute in start.attributes() {
+        let attribute = attribute?;
+        let key = attribute.key.as_ref();
+        if key == b"xmlns" || key.starts_with(b"xmlns:") {
+            continue;
+        }
+        if key.contains(&b':') {
+            if let Some(prefix) =
+                qname_prefix(key).and_then(|prefix| std::str::from_utf8(prefix).ok())
+            {
+                note_used_namespace(prefix, scopes, inherited, required);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn required_inherited_namespaces(
+    raw: &[u8],
+    inherited: &HashMap<String, String>,
+) -> Result<Vec<(String, String)>, quick_xml::Error> {
+    use quick_xml::events::Event;
+
+    let mut reader = quick_xml::Reader::from_reader(raw);
+    let mut scopes: Vec<Vec<(String, String)>> = Vec::new();
+    let mut required = HashSet::new();
+    loop {
+        match reader.read_event()? {
+            Event::Start(start) => {
+                let local = xml_namespace_declarations(&start)?;
+                scopes.push(local);
+                note_element_namespace_uses(&start, &scopes, inherited, &mut required)?;
+            }
+            Event::Empty(start) => {
+                let local = xml_namespace_declarations(&start)?;
+                scopes.push(local);
+                note_element_namespace_uses(&start, &scopes, inherited, &mut required)?;
+                scopes.pop();
+            }
+            Event::End(_) => {
+                scopes.pop();
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    let mut missing: Vec<_> = required
+        .into_iter()
+        .filter_map(|prefix| {
+            inherited
+                .get(&prefix)
+                .filter(|value| !value.is_empty())
+                .map(|value| (prefix, value.clone()))
+        })
+        .collect();
+    missing.sort_by(|left, right| left.0.cmp(&right.0));
+    Ok(missing)
+}
+
 fn preserved_unknown_xml(
     data: &[u8],
     start: &quick_xml::events::BytesStart<'_>,
@@ -573,21 +686,16 @@ fn preserved_unknown_xml(
     namespace_stack: &[Vec<(String, String)>],
 ) -> Result<zeroize::Zeroizing<Vec<u8>>, quick_xml::Error> {
     let raw = data.get(start_position..end_position).unwrap_or_default();
-    let local = xml_namespace_declarations(start)?;
     let mut inherited = HashMap::new();
     for scope in namespace_stack {
         for (prefix, value) in scope {
             inherited.insert(prefix.clone(), value.clone());
         }
     }
-    let mut missing: Vec<_> = inherited
-        .into_iter()
-        .filter(|(prefix, _)| !local.iter().any(|(local, _)| local == prefix))
-        .collect();
+    let missing = required_inherited_namespaces(raw, &inherited)?;
     if missing.is_empty() {
         return Ok(zeroize::Zeroizing::new(raw.to_vec()));
     }
-    missing.sort_by(|left, right| left.0.cmp(&right.0));
     let mut opening = zeroize::Zeroizing::new(Vec::with_capacity(start.len()));
     opening.extend_from_slice(&start[..]);
     for (prefix, value) in missing {
@@ -630,6 +738,7 @@ fn scan_xml(data: &[u8], capture_unknown: bool) -> Result<ScannedXml, quick_xml:
     let mut stack: Vec<usize> = Vec::new();
     let mut namespace_stack: Vec<Vec<(String, String)>> = Vec::new();
     let mut pending_unknown = Vec::new();
+    let mut unknown_ranges = Vec::new();
 
     loop {
         let event_start = xml_position(&reader, data.len());
@@ -715,19 +824,23 @@ fn scan_xml(data: &[u8], capture_unknown: bool) -> Result<ScannedXml, quick_xml:
                                 _ => {}
                             }
                         }
-                        if capture_unknown && parent_context != XmlContext::Binary {
-                            let xml = preserved_unknown_xml(
-                                data,
-                                &start,
-                                event_start,
-                                xml_position(&reader, data.len()),
-                                false,
-                                &namespace_stack,
-                            )?;
-                            pending_unknown.push(PendingUnknown {
-                                parent_frame: parent_index,
-                                xml,
-                            });
+                        if capture_unknown {
+                            let unknown_end = xml_position(&reader, data.len());
+                            unknown_ranges.push((event_start, unknown_end));
+                            if parent_context != XmlContext::Binary {
+                                let xml = preserved_unknown_xml(
+                                    data,
+                                    &start,
+                                    event_start,
+                                    unknown_end,
+                                    false,
+                                    &namespace_stack,
+                                )?;
+                                pending_unknown.push(PendingUnknown {
+                                    parent_frame: parent_index,
+                                    xml,
+                                });
+                            }
                         }
                     }
                 }
@@ -755,19 +868,22 @@ fn scan_xml(data: &[u8], capture_unknown: bool) -> Result<ScannedXml, quick_xml:
                         if spec.context == XmlContext::Scalar {
                             finish_leaf(&mut frames, &mut anchors, frame_index);
                         }
-                    } else if capture_unknown && parent_context != XmlContext::Binary {
-                        let xml = preserved_unknown_xml(
-                            data,
-                            &start,
-                            event_start,
-                            event_end,
-                            true,
-                            &namespace_stack,
-                        )?;
-                        pending_unknown.push(PendingUnknown {
-                            parent_frame: parent_index,
-                            xml,
-                        });
+                    } else if capture_unknown {
+                        unknown_ranges.push((event_start, event_end));
+                        if parent_context != XmlContext::Binary {
+                            let xml = preserved_unknown_xml(
+                                data,
+                                &start,
+                                event_start,
+                                event_end,
+                                true,
+                                &namespace_stack,
+                            )?;
+                            pending_unknown.push(PendingUnknown {
+                                parent_frame: parent_index,
+                                xml,
+                            });
+                        }
                     }
                 }
             }
@@ -847,6 +963,7 @@ fn scan_xml(data: &[u8], capture_unknown: bool) -> Result<ScannedXml, quick_xml:
         frames,
         anchors,
         pending_unknown,
+        unknown_ranges,
     })
 }
 
@@ -913,9 +1030,29 @@ fn resolved_path(scanned: &ScannedXml, mut frame_index: usize) -> Vec<PreservedX
     reverse
 }
 
-fn capture_unknown_xml(data: &[u8]) -> Result<Vec<CapturedXmlEntry>, quick_xml::Error> {
+fn strip_unknown_xml(data: &[u8], ranges: &[(usize, usize)]) -> zeroize::Zeroizing<Vec<u8>> {
+    let mut sanitized = zeroize::Zeroizing::new(Vec::with_capacity(data.len()));
+    let mut cursor = 0_usize;
+    for &(start, end) in ranges {
+        let Some(prefix) = data.get(cursor..start) else {
+            continue;
+        };
+        let Some(_removed) = data.get(start..end) else {
+            continue;
+        };
+        sanitized.extend_from_slice(prefix);
+        cursor = end;
+    }
+    if let Some(tail) = data.get(cursor..) {
+        sanitized.extend_from_slice(tail);
+    }
+    sanitized
+}
+
+fn capture_unknown_xml(data: &[u8]) -> Result<CapturedUnknownXml, quick_xml::Error> {
     let mut scanned = scan_xml(data, true)?;
     let pending_unknown = std::mem::take(&mut scanned.pending_unknown);
+    let unknown_ranges = std::mem::take(&mut scanned.unknown_ranges);
     let mut captured = Vec::new();
     for unknown in pending_unknown {
         let Some(parent) = scanned.frames.get(unknown.parent_frame) else {
@@ -931,7 +1068,10 @@ fn capture_unknown_xml(data: &[u8]) -> Result<Vec<CapturedXmlEntry>, quick_xml::
             xml: unknown.xml,
         });
     }
-    Ok(captured)
+    Ok(CapturedUnknownXml {
+        entries: captured,
+        sanitized: strip_unknown_xml(data, &unknown_ranges),
+    })
 }
 
 fn apply_preserved_xml(db: &mut crate::db::Database, entries: Vec<CapturedXmlEntry>) {
@@ -2170,7 +2310,7 @@ mod tests {
             "<FutureHistoryEntry/>",
             "<FutureRoot/>",
         ] {
-            assert!(plain.contains(marker), "plain XML lost {marker}");
+            assert!(plain.contains(marker), "plain XML lost {}", marker);
         }
         assert!(plain.contains(FUTURE_META));
         assert!(plain.contains(FUTURE_GROUP_TIME));

@@ -27,7 +27,9 @@ pub use history::History;
 /// Fresh subtree identity and original-to-copy current entry pairs in tree order.
 #[derive(Debug)]
 pub struct DuplicatedGroup {
+    /// Fresh identifier assigned to the duplicated group root.
     pub group: GroupId,
+    /// Original-to-copy entry identifiers in duplicated subtree order.
     pub entries: Vec<(EntryId, EntryId)>,
 }
 

@@ -7,12 +7,13 @@ load and therefore omitted it after save.
 
 ## Capture and ownership
 
-After the normal serde conversion succeeds, a streaming scan classifies every
-element by its containing KDBX context. An unrecognized element is copied as its
-complete original byte subtree, including attributes, namespace declarations,
-nested elements, entities and CDATA. The scanner never interprets an unknown
-subtree as a modeled field. Namespace bindings inherited from modeled ancestors
-are copied onto the unknown root when it does not redeclare them, so moving the
+Before model deserialization, a streaming scan classifies every element by its
+containing KDBX context. An unrecognized element is copied as its complete
+original byte subtree, including attributes, namespace declarations, nested
+elements, entities and CDATA, and removed from the XML view passed to serde.
+The scanner never interprets an unknown subtree as a modeled field. Namespace
+bindings inherited from modeled ancestors that are needed by the unknown
+subtree are copied onto its root when it does not redeclare them, so moving the
 fragment cannot leave an unbound prefix or silently change its default
 namespace.
 
