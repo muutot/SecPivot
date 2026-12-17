@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use base64::{engine::general_purpose as base64_engine, Engine as _};
 use std::collections::{HashMap, HashSet};
+use std::convert::TryFrom;
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -552,7 +553,12 @@ fn xml_namespace_declarations(
                 .map(|prefix| String::from_utf8_lossy(prefix).into_owned())
         };
         if let Some(prefix) = prefix {
-            declarations.push((prefix, attribute.unescape_value()?.into_owned()));
+            declarations.push((
+                prefix,
+                attribute
+                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)?
+                    .into_owned(),
+            ));
         }
     }
     Ok(declarations)
@@ -908,9 +914,10 @@ fn resolved_path(scanned: &ScannedXml, mut frame_index: usize) -> Vec<PreservedX
 }
 
 fn capture_unknown_xml(data: &[u8]) -> Result<Vec<CapturedXmlEntry>, quick_xml::Error> {
-    let scanned = scan_xml(data, true)?;
+    let mut scanned = scan_xml(data, true)?;
+    let pending_unknown = std::mem::take(&mut scanned.pending_unknown);
     let mut captured = Vec::new();
-    for unknown in scanned.pending_unknown {
+    for unknown in pending_unknown {
         let Some(parent) = scanned.frames.get(unknown.parent_frame) else {
             continue;
         };

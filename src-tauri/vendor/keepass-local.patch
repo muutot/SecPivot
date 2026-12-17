@@ -2200,14 +2200,12 @@ index b6594f71..aa5e752c 100644
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) preserved_xml: PreservedXml,
 diff --git a/src/db/types/mod.rs b/src/db/types/mod.rs
-index 5ef7d761..50efd44b 100644
+index 5ef7d761..c9d4a11f 100644
 --- a/src/db/types/mod.rs
 +++ b/src/db/types/mod.rs
 @@ -12,0 +13 @@ pub(crate) mod value;
 +use std::cmp::Ordering;
-@@ -13,0 +15 @@ use std::collections::HashMap;
-+use std::hash::Hash;
-@@ -25 +27,260 @@ pub use history::History;
+@@ -25 +26,260 @@ pub use history::History;
 -pub use icon::{CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError, CustomIconRef, Icon};
 +
 +/// Fresh subtree identity and original-to-copy current entry pairs in tree order.
@@ -2469,7 +2467,7 @@ index 5ef7d761..50efd44b 100644
 +    CustomIcon, CustomIconId, CustomIconMut, CustomIconNotFoundError,
 +    CustomIconPendingHistoryError, CustomIconRef, Icon,
 +};
-@@ -33,0 +295,249 @@ use uuid::Uuid;
+@@ -33,0 +294,249 @@ use uuid::Uuid;
 +use zeroize::Zeroizing;
 +
 +/// One raw XML fragment retained beneath a modeled KDBX object.
@@ -2719,10 +2717,10 @@ index 5ef7d761..50efd44b 100644
 +        );
 +    }
 +}
-@@ -36 +546 @@ use uuid::Uuid;
+@@ -36 +545 @@ use uuid::Uuid;
 -#[derive(Debug, Clone, PartialEq, Eq)]
 +#[derive(Debug, PartialEq, Eq)]
-@@ -50,0 +561,8 @@ pub struct Database {
+@@ -50,0 +560,8 @@ pub struct Database {
 +    /// Attachment leases held by not-yet-appended EntryTrack snapshots.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_attachments: HashMap<AttachmentId, usize>,
@@ -2731,7 +2729,7 @@ index 5ef7d761..50efd44b 100644
 +    #[cfg_attr(feature = "serialization", serde(skip))]
 +    pub(crate) pending_history_icons: HashMap<CustomIconId, usize>,
 +
-@@ -61,0 +580,110 @@ pub struct Database {
+@@ -61,0 +579,110 @@ pub struct Database {
 +
 +    /// Unknown XML beneath the document and Root containers.
 +    #[cfg_attr(feature = "serialization", serde(skip))]
@@ -2842,7 +2840,7 @@ index 5ef7d761..50efd44b 100644
 +            preserved_xml: self.preserved_xml.clone(),
 +        }
 +    }
-@@ -64,0 +693,583 @@ impl Database {
+@@ -64,0 +692,583 @@ impl Database {
 +    /// Whether an unfinished history or merge operation owns resource leases.
 +    /// These owners are in memory and are not part of persisted entry history.
 +    pub fn has_pending_history(&self) -> bool {
@@ -3426,17 +3424,17 @@ index 5ef7d761..50efd44b 100644
 +        serialize(&owned.0)
 +    }
 +
-@@ -91,0 +1303,2 @@ impl Database {
+@@ -91,0 +1302,2 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -95,0 +1309 @@ impl Database {
+@@ -95,0 +1308 @@ impl Database {
 +            preserved_xml: PreservedXml::default(),
-@@ -109,0 +1324,2 @@ impl Database {
+@@ -109,0 +1323,2 @@ impl Database {
 +            pending_history_attachments: HashMap::new(),
 +            pending_history_icons: HashMap::new(),
-@@ -113,0 +1330 @@ impl Database {
+@@ -113,0 +1329 @@ impl Database {
 +            preserved_xml: PreservedXml::default(),
-@@ -143,0 +1361,363 @@ impl Database {
+@@ -143,0 +1360,363 @@ impl Database {
 +    /// Rebuild one entry's attachment/custom-icon reverse references and collect
 +    /// only attachments with no entry or in-flight history owner.
 +    pub(crate) fn reindex_entry_attachments(&mut self, id: EntryId) {
@@ -3800,7 +3798,7 @@ index 5ef7d761..50efd44b 100644
 +        map
 +    }
 +
-@@ -266,0 +1847,246 @@ impl Database {
+@@ -266,0 +1846,246 @@ impl Database {
 +    /// Duplicate a complete group immediately after its source sibling.
 +    /// Matches PwGroup.Duplicate: fresh group/current/history UUIDs and new
 +    /// current creation/access times, preserving all other metadata and literal
@@ -4047,7 +4045,7 @@ index 5ef7d761..50efd44b 100644
 +        Ok(id)
 +    }
 +
-@@ -286,0 +2113,991 @@ impl Database {
+@@ -286,0 +2112,991 @@ impl Database {
 +
 +    /// Replace sibling order with an exact permutation, preserving all group metadata.
 +    pub fn reorder_groups(
@@ -5040,9 +5038,12 @@ index 5ef7d761..50efd44b 100644
 +            .is_some());
 +    }
 diff --git a/src/format/xml_db/entry.rs b/src/format/xml_db/entry.rs
-index a9a51497..6cf82140 100644
+index a9a51497..5f8e27f2 100644
 --- a/src/format/xml_db/entry.rs
 +++ b/src/format/xml_db/entry.rs
+@@ -12 +12 @@ use crate::{
+-    db::{AttachmentId, Color, EntryId, EntryMut, GroupId},
++    db::{AttachmentId, Color, EntryId, GroupId},
 @@ -36 +36,5 @@ pub struct Entry {
 -    #[serde(default, rename = "CustomIconUUID", skip_serializing_if = "Option::is_none")]
 +    #[serde(
@@ -5582,17 +5583,19 @@ index e5916178..5ef4caf5 100644
 +                0x4e, 0x4f
 +            ]
 diff --git a/src/format/xml_db/mod.rs b/src/format/xml_db/mod.rs
-index 2591836e..bc5f5850 100644
+index 2591836e..b8d8a08c 100644
 --- a/src/format/xml_db/mod.rs
 +++ b/src/format/xml_db/mod.rs
-@@ -25 +25 @@ use crate::{
+@@ -19,0 +20 @@ use std::collections::{HashMap, HashSet};
++use std::convert::TryFrom;
+@@ -25 +26 @@ use crate::{
 -    db::{GroupId, Value},
 +    db::{EntryId, GroupId, PreservedXml, PreservedXmlStep, Value},
-@@ -27 +27,2 @@ use crate::{
+@@ -27 +28,2 @@ use crate::{
 -        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta, timestamp::Timestamp,
 +        custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta,
 +        timestamp::Timestamp,
-@@ -39 +40,41 @@ pub fn parse_xml(
+@@ -39 +41,41 @@ pub fn parse_xml(
 -    Ok(kdbx.xml_to_db(inner_decryptor, header_attachments)?)
 +    let captured = capture_unknown_xml(data).map_err(quick_xml::DeError::from)?;
 +    let mut db = kdbx.xml_to_db(inner_decryptor, header_attachments)?;
@@ -5635,7 +5638,7 @@ index 2591836e..bc5f5850 100644
 +    let mut db = kdbx.xml_to_db(inner_decryptor, header_attachments)?;
 +    apply_preserved_xml(&mut db, captured);
 +    Ok(db)
-@@ -55,0 +97,1142 @@ pub enum ParseXmlError {
+@@ -55,0 +98,1148 @@ pub enum ParseXmlError {
 +#[derive(Clone, Copy, Eq, PartialEq)]
 +enum XmlContext {
 +    Document,
@@ -6094,7 +6097,12 @@ index 2591836e..bc5f5850 100644
 +                .map(|prefix| String::from_utf8_lossy(prefix).into_owned())
 +        };
 +        if let Some(prefix) = prefix {
-+            declarations.push((prefix, attribute.unescape_value()?.into_owned()));
++            declarations.push((
++                prefix,
++                attribute
++                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)?
++                    .into_owned(),
++            ));
 +        }
 +    }
 +    Ok(declarations)
@@ -6450,9 +6458,10 @@ index 2591836e..bc5f5850 100644
 +}
 +
 +fn capture_unknown_xml(data: &[u8]) -> Result<Vec<CapturedXmlEntry>, quick_xml::Error> {
-+    let scanned = scan_xml(data, true)?;
++    let mut scanned = scan_xml(data, true)?;
++    let pending_unknown = std::mem::take(&mut scanned.pending_unknown);
 +    let mut captured = Vec::new();
-+    for unknown in scanned.pending_unknown {
++    for unknown in pending_unknown {
 +        let Some(parent) = scanned.frames.get(unknown.parent_frame) else {
 +            continue;
 +        };
@@ -6778,7 +6787,7 @@ index 2591836e..bc5f5850 100644
 +    Ok(output.to_owned())
 +}
 +
-@@ -62,5 +1245,2 @@ pub fn to_xml(
+@@ -62,5 +1252,2 @@ pub fn to_xml(
 -    let kdbx = KeePassFile::db_to_xml(db, inner_encryptor)?;
 -    let xml = quick_xml::se::to_string_with_root("KeePassFile", &kdbx)?
 -        .as_bytes()
@@ -6786,7 +6795,7 @@ index 2591836e..bc5f5850 100644
 -
 +    // Check before constructing owned attachment/XML/protected-field copies.
 +    validate_tag_storage(db)?;
-@@ -74,0 +1255,62 @@ pub fn to_xml(
+@@ -74,0 +1262,62 @@ pub fn to_xml(
 +    // In-memory IDs may have gaps after deletion. KDBX4 binary Ref values
 +    // address positions in this exact header array, not the original IDs.
 +    let dense_ids: HashMap<usize, usize> = attachments
@@ -6849,7 +6858,7 @@ index 2591836e..bc5f5850 100644
 +    };
 +    let xml = inject_preserved_xml(&xml, db)?.into_bytes();
 +
-@@ -86,0 +1329,355 @@ struct KeePassFile {
+@@ -86,0 +1336,355 @@ struct KeePassFile {
 +#[cfg(feature = "save_kdbx4")]
 +fn plain_xml_invalid() -> std::io::Error {
 +    std::io::Error::new(
@@ -7205,11 +7214,11 @@ index 2591836e..bc5f5850 100644
 +    }
 +}
 +
-@@ -94 +1691,2 @@ impl KeePassFile {
+@@ -94 +1698,2 @@ impl KeePassFile {
 -        let mut db = crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
 +        let mut db =
 +            crate::db::Database::new_with_root_id(GroupId::from_uuid(self.root.group.uuid.0));
-@@ -154,3 +1752,6 @@ impl KeePassFile {
+@@ -154,3 +1759,6 @@ impl KeePassFile {
 -        self.root
 -            .group
 -            .xml_to_db_handle(db.root_mut(), &attachments, &custom_icons, inner_decryptor)?;
@@ -7219,7 +7228,7 @@ index 2591836e..bc5f5850 100644
 +            &custom_icons,
 +            inner_decryptor,
 +        )?;
-@@ -160,45 +1761 @@ impl KeePassFile {
+@@ -160,45 +1768 @@ impl KeePassFile {
 -
 -        // Re-populate CustomIcon back-reference sets.
 -        //
@@ -7266,13 +7275,13 @@ index 2591836e..bc5f5850 100644
 -            }
 -        }
 +        db.rebuild_attachment_references();
-@@ -211 +1768,4 @@ impl KeePassFile {
+@@ -211 +1775,4 @@ impl KeePassFile {
 -    fn db_to_xml(db: &crate::db::Database, inner_cipher: &mut dyn Cipher) -> Result<Self, CryptographyError> {
 +    fn db_to_xml(
 +        db: &crate::db::Database,
 +        inner_cipher: &mut dyn Cipher,
 +    ) -> Result<Self, CryptographyError> {
-@@ -307,0 +1868,163 @@ mod tests {
+@@ -307,0 +1875,163 @@ mod tests {
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_tag_storage_refuses_every_lossy_case_in_modeled_and_nested_locations() {
@@ -7436,7 +7445,7 @@ index 2591836e..bc5f5850 100644
 +        assert!(db.export_plain_xml().is_err());
 +        assert_eq!(db, before);
 +    }
-@@ -310,0 +2034,228 @@ mod tests {
+@@ -310,0 +2041,228 @@ mod tests {
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_unknown_xml_follows_modeled_objects_and_roundtrips() {
@@ -7665,7 +7674,7 @@ index 2591836e..bc5f5850 100644
 +        );
 +    }
 +
-@@ -313,0 +2265,117 @@ mod tests {
+@@ -313,0 +2272,117 @@ mod tests {
 +    #[cfg(feature = "save_kdbx4")]
 +    #[test]
 +    fn secpivot_kdbx_scalar_writer_rejects_illegal_text_and_keys() {
@@ -7783,30 +7792,30 @@ index 2591836e..bc5f5850 100644
 +        assert_eq!(entry.get("Reference"), Some("synthetic\nline\ntail"));
 +    }
 +
-@@ -320 +2388,4 @@ mod tests {
+@@ -320 +2395,4 @@ mod tests {
 -            &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]
 +            &[
 +                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +                0x0e, 0x0f
 +            ]
-@@ -327 +2398,2 @@ mod tests {
+@@ -327 +2405,2 @@ mod tests {
 -            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 +            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 +            0x0e, 0x0f,
-@@ -338 +2410,2 @@ mod tests {
+@@ -338 +2417,2 @@ mod tests {
 -                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S").unwrap(),
 +                chrono::NaiveDateTime::parse_from_str("2026-08-15T12:34:56", "%Y-%m-%dT%H:%M:%S")
 +                    .unwrap(),
-@@ -342 +2415,2 @@ mod tests {
+@@ -342 +2422,2 @@ mod tests {
 -        let serialized = quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
 +        let serialized =
 +            quick_xml::se::to_string_with_root("DeletedObject", &deleted_object).unwrap();
-@@ -373 +2447,3 @@ mod tests {
+@@ -373 +2454,3 @@ mod tests {
 -        let mut cipher = crate::config::InnerCipherConfig::Plain.get_cipher(&[]).unwrap();
 +        let mut cipher = crate::config::InnerCipherConfig::Plain
 +            .get_cipher(&[])
 +            .unwrap();
-@@ -376 +2452,2 @@ mod tests {
+@@ -376 +2459,2 @@ mod tests {
 -        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects).unwrap();
 +        let xml = quick_xml::se::to_string_with_root("DeletedObjects", &kdbx.root.deleted_objects)
 +            .unwrap();

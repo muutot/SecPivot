@@ -12,7 +12,6 @@ pub(crate) mod value;
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::hash::Hash;
 
 pub use attachment::{Attachment, AttachmentId, AttachmentMut, AttachmentRef};
 pub use autotype::{AutoType, AutoTypeAssociation, DataTransferObfuscation};
