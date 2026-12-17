@@ -108,9 +108,9 @@ fn linux_mountinfo_selects_fixed_and_removable_local_volume_roots_only() {
         fixed,
         vec![
             "/".to_owned(),
-            "/mnt/fixed".to_owned(),
             "/mnt/My ZFS".to_owned(),
             unicode_path.clone(),
+            "/mnt/fixed".to_owned(),
         ]
     );
     let (all, capped) = select_linux_root_strings(&mounts, true, lookup);
@@ -120,9 +120,9 @@ fn linux_mountinfo_selects_fixed_and_removable_local_volume_roots_only() {
         vec![
             "/".to_owned(),
             "/media/me/My USB".to_owned(),
-            "/mnt/fixed".to_owned(),
             "/mnt/My ZFS".to_owned(),
             unicode_path.clone(),
+            "/mnt/fixed".to_owned(),
             "/run/media/me/card".to_owned(),
         ]
     );
@@ -136,9 +136,9 @@ fn linux_mountinfo_selects_fixed_and_removable_local_volume_roots_only() {
         vec![
             "/".to_owned(),
             "/media/me/My USB".to_owned(),
-            "/mnt/fixed".to_owned(),
             "/mnt/My ZFS".to_owned(),
             unicode_path,
+            "/mnt/fixed".to_owned(),
             "/run/media/me/card".to_owned(),
         ]
     );
