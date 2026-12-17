@@ -806,6 +806,9 @@ pub struct GeneralSettings {
     /// Global separators: ids after which a vertical divider is rendered.
     #[serde(default)]
     pub toolbar_full_separators: Vec<String>,
+    /// Persisted one-shot marker; omitted by legacy configs and written after normalization.
+    #[serde(default)]
+    pub toolbar_divider_migration_done: bool,
     /// KeePass MainWindow.ToolBar.Show; fold business actions, retaining window/navigation chrome.
     #[serde(deserialize_with = "deserialize_toolbar_visibility")]
     pub show_toolbar: bool,
@@ -955,6 +958,7 @@ impl Default for GeneralSettings {
             toolbar_full_order: default_toolbar_full_order(),
             toolbar_sides: default_toolbar_sides(),
             toolbar_full_separators: default_toolbar_full_separators(),
+            toolbar_divider_migration_done: true,
             show_toolbar: true,
             show_detail_on_select: true,
             focus_search_on_type: true,
@@ -2467,8 +2471,9 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         &config.general.toolbar_order,
     );
     let legacy_full_order_missing = config.general.toolbar_full_order.is_empty();
-    let legacy_toolbar_defaults = (legacy_full_order_missing
-        || config.general.toolbar_full_order == legacy_default_toolbar_full_order())
+    let legacy_toolbar_defaults = !config.general.toolbar_divider_migration_done
+        && (legacy_full_order_missing
+            || config.general.toolbar_full_order == legacy_default_toolbar_full_order())
         && config.general.toolbar_full_separators.len() == 1
         && config.general.toolbar_full_separators[0] == "saveAs";
     let mut toolbar_full_order =
@@ -2487,6 +2492,7 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
     );
     config.general.toolbar_full_order = toolbar_full_order;
     config.general.toolbar_full_separators = toolbar_full_separators;
+    config.general.toolbar_divider_migration_done = true;
     for preset in &mut config.general.custom_presets {
         *preset = normalize_colors(std::mem::take(preset));
     }

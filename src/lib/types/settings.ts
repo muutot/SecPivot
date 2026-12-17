@@ -410,6 +410,8 @@ export interface GeneralSettings {
   toolbarSides: Record<ToolbarButtonId, "left" | "right">;
   /** Global separators: ids after which a vertical divider is rendered (applies within the same side group). */
   toolbarFullSeparators: ToolbarButtonId[];
+  /** Persisted one-shot marker; legacy configs omit it and normalized configs keep it true. */
+  toolbarDividerMigrationDone: boolean;
   /** KeePass MainWindow.ToolBar.Show; retain navigation/search/window chrome when folded. */
   showToolbar: boolean;
   /** Whether clicking an entry automatically shows the detail panel. */

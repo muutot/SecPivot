@@ -218,6 +218,7 @@ fn legacy_default_pair_migrates_together_once_and_sanitized_lists_stay_explicit(
     .map(str::to_owned)
     .collect();
     legacy.general.toolbar_full_separators = vec!["saveAs".into()];
+    legacy.general.toolbar_divider_migration_done = false;
     let migrated = normalize_config(legacy);
     assert_eq!(
         migrated.general.toolbar_full_order,
@@ -238,6 +239,7 @@ fn legacy_default_pair_migrates_together_once_and_sanitized_lists_stay_explicit(
         let mut explicit = AppConfig::default();
         explicit.general.toolbar_full_order = legacy_default_toolbar_full_order();
         explicit.general.toolbar_full_separators = separators;
+        explicit.general.toolbar_divider_migration_done = false;
         let normalized = normalize_config(explicit);
         assert_eq!(
             normalized.general.toolbar_full_order,

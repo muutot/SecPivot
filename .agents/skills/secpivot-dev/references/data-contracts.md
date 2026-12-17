@@ -4008,6 +4008,10 @@ after `exportMenu`; `DEFAULT_TOOLBAR_FULL_SEPARATORS` is `saveAs`,
 pair once: when the stored full order is missing/empty or is exactly the legacy
 default order and the stored separator list is exactly `["saveAs"]`, both the
 order and separators become the new grouped defaults (idempotent afterwards).
+`toolbarDividerMigrationDone`/`toolbar_divider_migration_done` is the persisted
+one-shot marker: old configs omit it and deserialize it as `false`, while every
+normalized result writes `true`, so an explicit list that sanitizes to
+`["saveAs"]` is not promoted on a later pass or restart.
 Any other stored list — including explicit `["saveAs"]` with a current/custom
 order, `[]`, or lists containing unknown, duplicate, or non-string entries —
 stays explicit and is never overwritten; normalization filters those entries
@@ -4020,5 +4024,6 @@ save-as/save-to-remote → security-report/similar-passwords/hibp-check/expired-
 import/export → clear-history/custom-icons/database-maintenance → lock/db-settings/settings.
 `groupToolbarMenuItems` derives `separatorBefore` from those groups after pin
 filtering, and `toolbarOrder` remains API-compatible but no longer re-ranks
-overflow items. Config defaults/normalization need no new field. See
+overflow items. `toolbarDividerMigrationDone` is the persisted one-shot marker;
+legacy configs omit it and normalized results always write `true`. See
 docs/SETTINGS-TOOLBAR-GROUPING.md.

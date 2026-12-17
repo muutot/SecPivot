@@ -43,6 +43,11 @@ windowClose`.
   order (or missing/empty) and the stored separator list is exactly
   `["saveAs"]`, both become the new grouped defaults. The migrated result is
   no longer a legacy candidate, so normalization is idempotent.
+- `toolbarDividerMigrationDone` (Rust `toolbar_divider_migration_done`) is the
+  persisted one-shot marker. Older configs omit it (deserializing as `false`);
+  every normalized result writes `true`, including explicit lists that only
+  sanitize down to `["saveAs"]`. A second normalization or restart therefore
+  cannot promote that explicit result to the new defaults.
 - `normalizeToolbarFullSeparators` / `normalize_toolbar_full_separators` stay
   pure filters/dedupers. Any other stored list — including an explicit
   `["saveAs"]` alongside a non-legacy or custom order, `[]` from the Clear

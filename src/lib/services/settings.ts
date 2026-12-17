@@ -293,6 +293,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   toolbarFullOrder: [...DEFAULT_TOOLBAR_FULL_ORDER],
   toolbarSides: { ...DEFAULT_TOOLBAR_SIDES },
   toolbarFullSeparators: [...DEFAULT_TOOLBAR_FULL_SEPARATORS],
+  toolbarDividerMigrationDone: true,
   showToolbar: true,
   showDetailOnSelect: true,
   focusSearchOnType: true,
@@ -1060,6 +1061,7 @@ export function normalizeSettings(
     normalizedToolbarFullOrder,
   );
   const legacyToolbarDefaults =
+    rawGeneral.toolbarDividerMigrationDone !== true &&
     (!Array.isArray(rawToolbarFullOrder) ||
       rawToolbarFullOrder.length === 0 ||
       sameToolbarIds(rawToolbarFullOrder, LEGACY_TOOLBAR_FULL_ORDER)) &&
@@ -1346,6 +1348,7 @@ export function normalizeSettings(
       toolbarFullOrder,
     ),
     toolbarFullSeparators,
+    toolbarDividerMigrationDone: true,
     showToolbar:
       typeof (g as unknown as Record<string, unknown>).showToolbar === "boolean"
         ? ((g as unknown as Record<string, unknown>).showToolbar as boolean)
