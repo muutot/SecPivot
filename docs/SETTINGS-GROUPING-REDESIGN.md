@@ -57,7 +57,7 @@ and Security drops from six tabs to four while keeping every control.
 - **Appearance · Display headings**: `Confirmation dialogs` moves out to General;
   `Editor & accessibility` is dissolved (data editor moves to Layout fonts,
   screen-reader optimization becomes the sole Accessibility group); `List
-  details & links` is dissolved into Entry list & links; the old Entry list &
+details & links` is dissolved into Entry list & links; the old Entry list &
   buttons, Quick search, and Interface & groups ordering is replaced by Entry
   list & links, Groups & navigation, Quick search, and Accessibility.
 - **Security · Lock / Clipboard headings**: `Tray, minimize & focus` is dissolved
