@@ -377,6 +377,7 @@ fn restoring_history_moves_retained_unknown_xml_with_each_version() {
     let id = EntryId::from_uuid(uuid::Uuid::from_bytes([1; 16]));
     let mut session = VaultSession {
         db: Some(db),
+        path: Some("synthetic-history.kdbx".to_owned()),
         ..Default::default()
     };
     let historical = session
@@ -397,8 +398,19 @@ fn restoring_history_moves_retained_unknown_xml_with_each_version() {
     let history_end = plain.find("</History>").unwrap();
     let displaced_current = plain.find("<FutureCurrent/>").unwrap();
     let restored_current = plain.rfind("<FutureHistorical/>").unwrap();
+    assert_eq!(plain.matches("<History>").count(), 1);
+    assert_eq!(plain.matches("</History>").count(), 1);
+    assert_eq!(plain.matches("<FutureCurrent/>").count(), 1);
+    assert_eq!(plain.matches("<FutureHistorical/>").count(), 2);
     assert!(history_start < displaced_current && displaced_current < history_end);
     assert!(restored_current > history_end);
+    let history = &plain[history_start..history_end];
+    assert_eq!(history.matches("<Entry>").count(), 2);
+    assert_eq!(history.matches("<FutureCurrent/>").count(), 1);
+    assert_eq!(history.matches("<FutureHistorical/>").count(), 1);
+    let current = &plain[history_end..];
+    assert_eq!(current.matches("<FutureCurrent/>").count(), 0);
+    assert_eq!(current.matches("<FutureHistorical/>").count(), 1);
 }
 
 include!("history_icon_projection_tests.rs");

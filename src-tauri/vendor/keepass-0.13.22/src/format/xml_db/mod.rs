@@ -21,9 +21,11 @@ use std::convert::TryFrom;
 use thiserror::Error;
 use uuid::Uuid;
 
+#[cfg(feature = "save_kdbx4")]
+use crate::db::PreservedXml;
 use crate::{
     crypt::ciphers::Cipher,
-    db::{EntryId, GroupId, PreservedXml, PreservedXmlStep, Value},
+    db::{EntryId, GroupId, PreservedXmlStep, Value},
     format::xml_db::{
         custom_serde::cs_opt_string, entry::UnprotectError, group::Group, meta::Meta,
         timestamp::Timestamp,
@@ -302,9 +304,11 @@ struct ScanFrame {
     anchor_self: bool,
     anchor_index: usize,
     parent: Option<usize>,
+    #[cfg_attr(not(feature = "save_kdbx4"), allow(dead_code))]
     start: usize,
     end: usize,
     close_start: Option<usize>,
+    #[cfg_attr(not(feature = "save_kdbx4"), allow(dead_code))]
     empty: bool,
     ordinal: usize,
     identity_key: Option<zeroize::Zeroizing<Vec<u8>>>,
