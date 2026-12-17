@@ -47,8 +47,7 @@ export const en: Record<I18nKey, string> = {
   "customIcons.allFiles": "All files",
   "customIcons.fileHint":
     "Import adds icons to this database without applying them to entries. Export writes PNG files.",
-  "customIcons.mobileExport":
-    "On mobile, exporting multiple icons saves them as one ZIP archive.",
+  "customIcons.mobileExport": "On mobile, exporting multiple icons saves them as one ZIP archive.",
   "customIcons.imported": "Imported {count} custom icons. Save the database to keep them.",
   "customIcons.exported": "Exported {count} PNG icons.",
   "customIcons.exportedArchive": "Exported {count} PNG icons in a ZIP archive.",

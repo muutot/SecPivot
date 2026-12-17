@@ -9,8 +9,8 @@ use std::{
     sync::Mutex,
 };
 use tauri::Manager;
-use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 use zeroize::Zeroizing;
+use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
 const MAX_PATH_BYTES: usize = 32_768;
 const MAX_BATCH_INPUT: usize = 32 * 1024 * 1024;
@@ -455,7 +455,10 @@ pub(crate) async fn export_custom_icons(
             let exported = prepared.len();
             let archive = encode_archive(&prepared, fallback_name)?;
             write_export(&app, &origin, &destination, None, None, &archive)?;
-            return Ok(CustomIconExportResult { exported, failed: 0 });
+            return Ok(CustomIconExportResult {
+                exported,
+                failed: 0,
+            });
         }
         let mut result = CustomIconExportResult {
             exported: 0,
