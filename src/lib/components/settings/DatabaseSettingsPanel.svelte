@@ -113,7 +113,9 @@
 {/if}
 
 <div class="settings-scroll">
+  <h3 class="settings-group-heading">{t(lang, "settings.group.databaseStorage")}</h3>
   <DatabaseSaveDirectoryCard />
+  <h3 class="settings-group-heading">{t(lang, "settings.group.databaseExchange")}</h3>
   <SettingToggleCard
     icon="folder"
     label={t(lang, "database.exportParentGroups")}
@@ -153,6 +155,7 @@
     checked={s.general.showImportStatusDialog}
     onchange={(checked) => appSettings.updateGeneral("showImportStatusDialog", checked)}
   />
+  <h3 class="settings-group-heading">{t(lang, "settings.group.databaseBackup")}</h3>
   <LocalBackupSettingsCard />
   <section class="setting-card">
     <div class="setting-heading">
@@ -174,6 +177,7 @@
     checked={s.database.recycleBinCollapse}
     onchange={(checked) => appSettings.updateDatabase("recycleBinCollapse", checked)}
   />
+  <h3 class="settings-group-heading">{t(lang, "settings.group.databaseFormat")}</h3>
   <section class="setting-card">
     <div class="setting-heading">
       <span class="setting-icon"><AppIcon name="shield" size={17} /></span>
@@ -254,6 +258,7 @@
     </div>
   </section>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.databaseGenerator")}</h3>
   <SettingRangeCard
     icon="key"
     label={t(lang, "database.passwordLength")}

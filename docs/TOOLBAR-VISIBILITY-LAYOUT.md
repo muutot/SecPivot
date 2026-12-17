@@ -24,8 +24,11 @@ leaves before Save As, using existing bilingual `menu.newEntry`/`menu.save`
 labels and plus/save icons. Their independent `canCreateEntry` and
 `canSaveEntryChanges` capabilities default to `false` and refuse while busy.
 Root passes `toolbarItems: undefined` while folded so all existing pinned
-business actions remain reachable through More. The original default-mode
-overflow pin/order implementation remains unchanged.
+business actions remain reachable through More. Later work superseded the
+default-mode overflow ranking: More now renders canonical action groups with
+boundary dividers independent of `toolbarOrder`, and full-toolbar dividers are
+suppressed when no visible button follows. See
+`docs/SETTINGS-TOOLBAR-GROUPING.md`; the folded behavior above is unchanged.
 
 ## Directly inspected official source
 

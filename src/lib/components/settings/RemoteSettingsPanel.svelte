@@ -87,6 +87,7 @@
 {/if}
 
 <div class="settings-scroll settings-scroll--stack-rows">
+  <h3 class="settings-group-heading">{t(lang, "settings.group.remoteProfile")}</h3>
   <section class="setting-card">
     <div class="setting-row">
       <div class="setting-heading">
@@ -158,6 +159,7 @@
     </div>
   </section>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.remoteConnection")}</h3>
   <section class="setting-card">
     <div class="setting-row">
       <div class="setting-heading">
@@ -311,6 +313,7 @@
     {t(lang, "remote.dpapiNote")}
   </p>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.remoteSync")}</h3>
   <section class="setting-card">
     <div class="setting-row">
       <div class="setting-heading">

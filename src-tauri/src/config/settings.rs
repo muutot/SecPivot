@@ -330,7 +330,48 @@ pub fn default_toolbar_order() -> Vec<String> {
         "appSettings".into(),
     ]
 }
+pub fn default_toolbar_separators() -> Vec<String> {
+    vec![
+        "toggleDetail".into(),
+        "expiredEntries".into(),
+        "clearHistory".into(),
+        "exportMenu".into(),
+    ]
+}
 pub fn default_toolbar_full_order() -> Vec<String> {
+    vec![
+        "newEntry".into(),
+        "save".into(),
+        "saveAs".into(),
+        "lock".into(),
+        "toggleDetail".into(),
+        "securityReport".into(),
+        "similarPasswords".into(),
+        "hibpCheck".into(),
+        "expiredEntries".into(),
+        "importMenu".into(),
+        "exportMenu".into(),
+        "clearHistory".into(),
+        "dbSettings".into(),
+        "appSettings".into(),
+        "moreMenu".into(),
+        "windowMinimize".into(),
+        "windowMaximize".into(),
+        "windowClose".into(),
+    ]
+}
+pub fn default_toolbar_full_separators() -> Vec<String> {
+    vec![
+        "saveAs".into(),
+        "toggleDetail".into(),
+        "expiredEntries".into(),
+        "exportMenu".into(),
+        "dbSettings".into(),
+        "appSettings".into(),
+        "moreMenu".into(),
+    ]
+}
+fn legacy_default_toolbar_full_order() -> Vec<String> {
     vec![
         "newEntry".into(),
         "save".into(),
@@ -910,10 +951,10 @@ impl Default for GeneralSettings {
             toolbar_overflow_menu: cfg!(any(target_os = "android", target_os = "ios")),
             toolbar_items: Some(ToolbarItemVisibility::default()),
             toolbar_order: default_toolbar_order(),
-            toolbar_separators: Vec::new(),
+            toolbar_separators: default_toolbar_separators(),
             toolbar_full_order: default_toolbar_full_order(),
             toolbar_sides: default_toolbar_sides(),
-            toolbar_full_separators: vec!["saveAs".into()],
+            toolbar_full_separators: default_toolbar_full_separators(),
             show_toolbar: true,
             show_detail_on_select: true,
             focus_search_on_type: true,
@@ -2425,16 +2466,27 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
         std::mem::take(&mut config.general.toolbar_separators),
         &config.general.toolbar_order,
     );
-    config.general.toolbar_full_order =
+    let legacy_full_order_missing = config.general.toolbar_full_order.is_empty();
+    let legacy_toolbar_defaults = (legacy_full_order_missing
+        || config.general.toolbar_full_order == legacy_default_toolbar_full_order())
+        && config.general.toolbar_full_separators.len() == 1
+        && config.general.toolbar_full_separators[0] == "saveAs";
+    let mut toolbar_full_order =
         normalize_toolbar_full_order(std::mem::take(&mut config.general.toolbar_full_order));
+    let mut toolbar_full_separators = normalize_toolbar_full_separators(
+        std::mem::take(&mut config.general.toolbar_full_separators),
+        &toolbar_full_order,
+    );
+    if legacy_toolbar_defaults {
+        toolbar_full_order = default_toolbar_full_order();
+        toolbar_full_separators = default_toolbar_full_separators();
+    }
     config.general.toolbar_sides = normalize_toolbar_sides(
         std::mem::take(&mut config.general.toolbar_sides),
-        &config.general.toolbar_full_order,
+        &toolbar_full_order,
     );
-    config.general.toolbar_full_separators = normalize_toolbar_full_separators(
-        std::mem::take(&mut config.general.toolbar_full_separators),
-        &config.general.toolbar_full_order,
-    );
+    config.general.toolbar_full_order = toolbar_full_order;
+    config.general.toolbar_full_separators = toolbar_full_separators;
     for preset in &mut config.general.custom_presets {
         *preset = normalize_colors(std::mem::take(preset));
     }

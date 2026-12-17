@@ -52,14 +52,47 @@ header p {
 
 /* ── scroll container ── */
 .settings-scroll {
+  --settings-content-max: 864px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-height: 0;
-  padding: 14px 18px 48px;
+  padding: 16px max(18px, calc((100% - var(--settings-content-max)) / 2)) 44px;
   overflow: auto;
   scrollbar-color: var(--scrollbar-color) transparent;
   scrollbar-width: thin;
+}
+
+/* ── logical groups ── */
+.settings-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 2px 0;
+  color: var(--text-muted);
+  font-size: var(--settings-note-size, var(--font-size-tiny, 10px));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.settings-group-heading:first-child {
+  margin-top: 0;
+}
+
+.settings-group-heading::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.settings-group-description {
+  margin: -2px 2px 0;
+  color: var(--text-faint);
+  font-size: var(--settings-note-size, var(--font-size-tiny, 10px));
+  line-height: 1.5;
 }
 
 .settings-scroll::-webkit-scrollbar {

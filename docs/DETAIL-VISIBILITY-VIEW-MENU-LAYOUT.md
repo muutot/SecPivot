@@ -14,9 +14,10 @@ supplies this leaf's label or state.
 
 View remains available regardless of `toolbarItems.toggleDetail`. The one
 detail action therefore remains reachable when the toolbar button is pinned
-or hidden. There is no second top-level copy. Existing filtering and ordering
-of unrelated overflow actions, including Save As and Lock anchors, retain
-their implementation and public behavior.
+or hidden. There is no second top-level copy. Existing filtering of unrelated
+overflow actions retains its behavior; the earlier overflow ordering and Save
+As/Lock anchors were later superseded by canonical overflow groups (see
+`docs/SETTINGS-TOOLBAR-GROUPING.md`).
 
 ## Visual and integration ownership
 
@@ -38,7 +39,8 @@ same integration batch. Stable skill and workflow rules do not change.
 Five test groups exercise the complete actual menu builder and source AST:
 localized saved/default preference crossed with temporary visibility and
 busy/capability availability; omitted defaults; absent, individually pinned
-and fully pinned toolbar choices; legacy overflow ordering and anchors; and
+and fully pinned toolbar choices; canonical overflow groups with ignored
+toolbar order; and
 unique complete builder/API declarations with the exact View/direct-leaf
 ancestry. The existing actual source is imported through the repository alias
 loader; no substitute builder is used.

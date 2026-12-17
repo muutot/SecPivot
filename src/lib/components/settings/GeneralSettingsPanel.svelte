@@ -47,6 +47,7 @@
 
 <div class="settings-scroll">
   {#if section === "general"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.generalBasics")}</h3>
     <section class="setting-card">
       <div class="setting-heading">
         <span class="setting-icon"><AppIcon name="globe" size={17} /></span>
@@ -82,6 +83,7 @@
       checked={general.rememberLastDatabase}
       onchange={(checked) => change("rememberLastDatabase", checked)}
     />
+    <h3 class="settings-group-heading">{t(lang, "settings.group.generalFiles")}</h3>
     <RecentFilesSettings />
     <LoggingSettingsCard />
     <SettingToggleCard
@@ -101,6 +103,7 @@
   {/if}
 
   {#if section === "network"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.generalNetwork")}</h3>
     <SettingToggleCard
       icon="save"
       label={t(lang, "settings.faviconAutosave")}

@@ -141,6 +141,7 @@
 {/if}
 
 <div class="settings-scroll">
+  <h3 class="settings-group-heading">{t(lang, "settings.group.keyboardGlobals")}</h3>
   <SettingToggleCard
     icon="keyboard"
     label={t(lang, "keyboard.checkHotKeys")}
@@ -344,6 +345,7 @@
     </div>
   </section>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.keyboardInternal")}</h3>
   {#each KEYBOARD_ACTIONS as action (action.id)}
     <section class="setting-card toggle-card">
       <div class="setting-heading">

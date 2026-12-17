@@ -91,6 +91,7 @@
 {/if}
 
 <div class="settings-scroll">
+  <h3 class="settings-group-heading">{t(lang, "settings.group.bridgeService")}</h3>
   <SettingToggleCard
     icon="plug"
     label={t(lang, "bridge.toggle")}
@@ -122,6 +123,7 @@
     </div>
   </section>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.bridgeClients")}</h3>
   <section class="setting-card">
     <div class="setting-heading">
       <span class="setting-icon"><AppIcon name="shield" size={17} /></span>

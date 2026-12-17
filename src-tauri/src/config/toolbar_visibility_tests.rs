@@ -69,3 +69,241 @@ fn toolbar_visibility_real_store_ack_disk_and_reload_preserve_full_configuration
         assert_eq!(serde_json::to_value(reloaded).unwrap(), expected);
     }
 }
+
+#[test]
+fn toolbar_group_defaults_match_frontend_contract() {
+    let defaults = GeneralSettings::default();
+    assert_eq!(
+        defaults.toolbar_full_order,
+        vec![
+            "newEntry",
+            "save",
+            "saveAs",
+            "lock",
+            "toggleDetail",
+            "securityReport",
+            "similarPasswords",
+            "hibpCheck",
+            "expiredEntries",
+            "importMenu",
+            "exportMenu",
+            "clearHistory",
+            "dbSettings",
+            "appSettings",
+            "moreMenu",
+            "windowMinimize",
+            "windowMaximize",
+            "windowClose",
+        ]
+    );
+    assert_eq!(
+        defaults.toolbar_separators,
+        vec![
+            "toggleDetail",
+            "expiredEntries",
+            "clearHistory",
+            "exportMenu"
+        ]
+    );
+    assert_eq!(
+        defaults.toolbar_full_separators,
+        vec![
+            "saveAs",
+            "toggleDetail",
+            "expiredEntries",
+            "exportMenu",
+            "dbSettings",
+            "appSettings",
+            "moreMenu",
+        ]
+    );
+}
+
+#[test]
+fn legacy_full_separator_default_migrates_without_overwriting_explicit_lists() {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(directory.path().join("conf")).unwrap();
+    std::fs::write(
+        directory.path().join("conf/config.json"),
+        serde_json::to_vec(&json!({"general":{"toolbarFullSeparators":["saveAs"]}})).unwrap(),
+    )
+    .unwrap();
+    let migrated = ConfigStore::load(directory.path().to_owned())
+        .unwrap()
+        .get()
+        .unwrap();
+    assert_eq!(
+        migrated.general.toolbar_full_separators,
+        default_toolbar_full_separators()
+    );
+
+    for (stored, expected) in [
+        (json!([]), Vec::<String>::new()),
+        (json!(["lock"]), vec!["lock".to_owned()]),
+    ] {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(directory.path().join("conf")).unwrap();
+        std::fs::write(
+            directory.path().join("conf/config.json"),
+            serde_json::to_vec(&json!({"general":{"toolbarFullSeparators": stored}})).unwrap(),
+        )
+        .unwrap();
+        let loaded = ConfigStore::load(directory.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert_eq!(loaded.general.toolbar_full_separators, expected);
+    }
+}
+
+#[test]
+fn explicit_single_save_as_divider_survives_normalize_and_store_round_trip() {
+    let defaults = default_toolbar_full_order();
+    let mut config = AppConfig::default();
+    config.general.toolbar_full_order = defaults.clone();
+    config.general.toolbar_full_separators = vec!["saveAs".into()];
+    let normalized = normalize_config(config.clone());
+    assert_eq!(normalized.general.toolbar_full_order, defaults);
+    assert_eq!(
+        normalized.general.toolbar_full_separators,
+        vec!["saveAs".to_owned()]
+    );
+    assert_eq!(
+        normalize_config(normalized.clone())
+            .general
+            .toolbar_full_separators,
+        vec!["saveAs".to_owned()]
+    );
+    let directory = tempfile::tempdir().unwrap();
+    let store = ConfigStore::load(directory.path().to_owned()).unwrap();
+    let stored = store.set(config).unwrap();
+    assert_eq!(
+        stored.general.toolbar_full_separators,
+        vec!["saveAs".to_owned()]
+    );
+    let reloaded = ConfigStore::load(directory.path().to_owned())
+        .unwrap()
+        .get()
+        .unwrap();
+    assert_eq!(
+        reloaded.general.toolbar_full_separators,
+        vec!["saveAs".to_owned()]
+    );
+}
+
+#[test]
+fn legacy_default_pair_migrates_together_once_and_sanitized_lists_stay_explicit() {
+    let mut legacy = AppConfig::default();
+    legacy.general.toolbar_full_order = [
+        "newEntry",
+        "save",
+        "saveAs",
+        "lock",
+        "toggleDetail",
+        "securityReport",
+        "similarPasswords",
+        "hibpCheck",
+        "expiredEntries",
+        "clearHistory",
+        "importMenu",
+        "exportMenu",
+        "dbSettings",
+        "appSettings",
+        "moreMenu",
+        "windowMinimize",
+        "windowMaximize",
+        "windowClose",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    legacy.general.toolbar_full_separators = vec!["saveAs".into()];
+    let migrated = normalize_config(legacy);
+    assert_eq!(
+        migrated.general.toolbar_full_order,
+        default_toolbar_full_order()
+    );
+    assert_eq!(
+        migrated.general.toolbar_full_separators,
+        default_toolbar_full_separators()
+    );
+    assert_eq!(
+        serde_json::to_value(normalize_config(migrated.clone())).unwrap(),
+        serde_json::to_value(migrated).unwrap()
+    );
+    for separators in [
+        vec!["saveAs".to_owned(), "unknown".to_owned()],
+        vec!["saveAs".to_owned(), "saveAs".to_owned()],
+    ] {
+        let mut explicit = AppConfig::default();
+        explicit.general.toolbar_full_order = legacy_default_toolbar_full_order();
+        explicit.general.toolbar_full_separators = separators;
+        let normalized = normalize_config(explicit);
+        assert_eq!(
+            normalized.general.toolbar_full_order,
+            legacy_default_toolbar_full_order()
+        );
+        assert_eq!(
+            normalized.general.toolbar_full_separators,
+            vec!["saveAs".to_owned()]
+        );
+        assert_eq!(
+            serde_json::to_value(normalize_config(normalized.clone())).unwrap(),
+            serde_json::to_value(normalized).unwrap()
+        );
+    }
+
+    for stored in [json!(["saveAs", "unknown"]), json!(["saveAs", "saveAs"])] {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(directory.path().join("conf")).unwrap();
+        std::fs::write(
+            directory.path().join("conf/config.json"),
+            serde_json::to_vec(&json!({
+                "general": {
+                    "toolbarFullOrder": default_toolbar_full_order(),
+                    "toolbarFullSeparators": stored,
+                }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let loaded = ConfigStore::load(directory.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert_eq!(
+            loaded.general.toolbar_full_separators,
+            vec!["saveAs".to_owned()]
+        );
+        assert_eq!(
+            normalize_config(loaded.clone())
+                .general
+                .toolbar_full_separators,
+            vec!["saveAs".to_owned()]
+        );
+    }
+    for stored in [json!(["saveAs", "unknown"]), json!(["saveAs", "saveAs"])] {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(directory.path().join("conf")).unwrap();
+        std::fs::write(
+            directory.path().join("conf/config.json"),
+            serde_json::to_vec(&json!({
+                "general": { "toolbarFullSeparators": stored }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let loaded = ConfigStore::load(directory.path().to_owned())
+            .unwrap()
+            .get()
+            .unwrap();
+        assert_eq!(
+            loaded.general.toolbar_full_order,
+            default_toolbar_full_order()
+        );
+        assert_eq!(
+            loaded.general.toolbar_full_separators,
+            vec!["saveAs".to_owned()]
+        );
+    }
+}

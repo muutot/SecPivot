@@ -114,6 +114,7 @@
 {/if}
 
 <div class="settings-scroll">
+  <h3 class="settings-group-heading">{t(lang, "settings.group.autoTypeTyping")}</h3>
   <AutoTypeTimingCard />
   {#if layoutSupported}
     <SettingToggleCard
@@ -141,6 +142,7 @@
       onchange={(checked) => change(key, checked)}
     />
   {/each}
+  <h3 class="settings-group-heading">{t(lang, "settings.group.autoTypeSafety")}</h3>
   {#each safetyKeys as key}
     <SettingToggleCard
       icon="keyboard"
@@ -151,6 +153,7 @@
       onchange={(checked) => changeSafety(key, checked)}
     />
   {/each}
+  <h3 class="settings-group-heading">{t(lang, "settings.group.autoTypeExclude")}</h3>
   <section class="setting-card">
     <label class="settings-label" for="autotype-abort-windows"
       >{t(lang, "autoType.abortOnWindows")}</label

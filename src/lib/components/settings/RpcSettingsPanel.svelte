@@ -98,6 +98,7 @@
 {/if}
 
 <div class="settings-scroll">
+  <h3 class="settings-group-heading">{t(lang, "settings.group.bridgeService")}</h3>
   <SettingToggleCard
     icon="link"
     label={t(lang, "rpc.toggle")}
@@ -126,6 +127,7 @@
     </div>
   </section>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.rpcAccess")}</h3>
   <SettingToggleCard
     icon="lock"
     label={t(lang, "rpc.keepKeys")}
@@ -210,6 +212,7 @@
     {/if}
   </section>
 
+  <h3 class="settings-group-heading">{t(lang, "settings.group.rpcGuide")}</h3>
   <section class="setting-card">
     <div class="setting-heading">
       <span class="setting-icon"><AppIcon name="shield" size={17} /></span>

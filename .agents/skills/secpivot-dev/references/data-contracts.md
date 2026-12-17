@@ -3996,3 +3996,29 @@ IMPORT_PROGRESS_INVALID without reflection. It is the first native argument
 to own cleanup when later decoding refuses. Option<Channel<T>> is not a
 deserializable argument in this lock. See docs/NATIVE-IMPORT-PROGRESS-ARGUMENT.md;
 actual generated-argument acceptance remains sole-verifier next308+ batch.
+
+Toolbar menu grouping and default dividers (development): TS
+`DEFAULT_TOOLBAR_SEPARATORS` is `toggleDetail`, `expiredEntries`,
+`clearHistory`, `exportMenu`; `DEFAULT_TOOLBAR_FULL_ORDER` moves `clearHistory`
+after `exportMenu`; `DEFAULT_TOOLBAR_FULL_SEPARATORS` is `saveAs`,
+`toggleDetail`, `expiredEntries`, `exportMenu`, `dbSettings`, `appSettings`,
+`moreMenu`. TS `normalizeToolbarFullSeparators` and Rust
+`normalize_toolbar_full_separators` are pure sanitize/dedup filters. Frontend
+`normalizeSettings` and Rust `normalize_config` migrate the untouched legacy
+pair once: when the stored full order is missing/empty or is exactly the legacy
+default order and the stored separator list is exactly `["saveAs"]`, both the
+order and separators become the new grouped defaults (idempotent afterwards).
+Any other stored list — including explicit `["saveAs"]` with a current/custom
+order, `[]`, or lists containing unknown, duplicate, or non-string entries —
+stays explicit and is never overwritten; normalization filters those entries
+without promoting the sanitized result to an untouched legacy default.
+Missing/non-array frontend separator input yields `[]`. Rust
+`default_toolbar_separators()`/`default_toolbar_full_separators()`
+and the `GeneralSettings` default initializer match TS. `buildToolbarMenuItems`
+canonical top-level order is now search/view → (folded new/save) toolbar-new-entry/toolbar-save →
+save-as/save-to-remote → security-report/similar-passwords/hibp-check/expired-entries/large-entries/database-changes →
+import/export → clear-history/custom-icons/database-maintenance → lock/db-settings/settings.
+`groupToolbarMenuItems` derives `separatorBefore` from those groups after pin
+filtering, and `toolbarOrder` remains API-compatible but no longer re-ranks
+overflow items. Config defaults/normalization need no new field. See
+docs/SETTINGS-TOOLBAR-GROUPING.md.

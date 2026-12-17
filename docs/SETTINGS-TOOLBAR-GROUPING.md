@@ -1,0 +1,123 @@
+# Settings and toolbar menu grouping
+
+The main toolbar and overflow menu group actions canonically, and settings
+panels separate their cards into labelled logical sections. This pass is a
+layout/grouping change only: it adds no preference, IPC command, credential
+handling or database mutation.
+
+## Canonical overflow (More) menu groups
+
+`buildToolbarMenuItems` now builds its top level in canonical group order and
+`sorted` toolbar order no longer re-ranks hidden actions. `toolbarOrder`
+remains accepted on `ToolbarMenuInput` for existing callers but has no effect
+on overflow ordering. `groupToolbarMenuItems` adds `separatorBefore` to the
+first surviving row after each group boundary, after pin filtering, so a
+pinned row never leaves an orphan divider.
+
+| Group          | Direct top-level ids in order                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Navigation     | `search`, `view`                                                                                             |
+| File & entry   | `toolbar-new-entry`, `toolbar-save` (folded only), `save-as`, `save-to-remote`                               |
+| Checks/reports | `security-report`, `similar-passwords`, `hibp-check`, `expired-entries`, `large-entries`, `database-changes` |
+| Exchange       | `import`, `export`                                                                                           |
+| Cleanup        | `clear-history`, `custom-icons`, `database-maintenance`                                                      |
+| Session/app    | `lock`, `db-settings`, `settings`                                                                            |
+
+View children, labels, icons, checked/disabled expressions, busy guards, folded
+toolbar recovery leaves and single-occurrence cascade contents are unchanged.
+Import and export move next to each other before cleanup; `large-entries` and
+`database-changes` follow `expired-entries` in the checks group.
+
+## Toolbar defaults, dividers and migration
+
+- Legacy right-group separators default to `toggleDetail`, `expiredEntries`,
+  `clearHistory`, `exportMenu` (hidden separators are skipped automatically).
+- `DEFAULT_TOOLBAR_FULL_ORDER` moves `clearHistory` after `exportMenu`, so the
+  default order ends `... expiredEntries, importMenu, exportMenu, clearHistory,
+dbSettings, appSettings, moreMenu, windowMinimize, windowMaximize,
+windowClose`.
+- `DEFAULT_TOOLBAR_FULL_SEPARATORS` is `saveAs`, `toggleDetail`,
+  `expiredEntries`, `exportMenu`, `dbSettings`, `appSettings`, `moreMenu`.
+- Frontend `normalizeSettings` and Rust `normalize_config` migrate the untouched
+  legacy pair once: when the stored full order is exactly the legacy default
+  order (or missing/empty) and the stored separator list is exactly
+  `["saveAs"]`, both become the new grouped defaults. The migrated result is
+  no longer a legacy candidate, so normalization is idempotent.
+- `normalizeToolbarFullSeparators` / `normalize_toolbar_full_separators` stay
+  pure filters/dedupers. Any other stored list — including an explicit
+  `["saveAs"]` alongside a non-legacy or custom order, `[]` from the Clear
+  dividers action, and lists that only sanitize down to `["saveAs"]` — remains
+  explicit and is never overwritten by the default. Missing/non-array frontend
+  input still yields `[]` as before.
+- Rust `default_toolbar_separators()` / `default_toolbar_full_separators()` and
+  the `GeneralSettings::default()` initializer match the TypeScript defaults.
+- `AppToolbar` full mode now renders a divider only when another visible button
+  follows on the same side. Hidden items, folded business actions and hidden
+  window controls no longer leave a trailing divider (for example after `saveAs`
+  when `lock` is hidden and Close Database is hidden, or after `moreMenu` in
+  browser previews without window controls). A visible Close Database button
+  rendered after the left list counts as a following left-side button, so the
+  `saveAs` divider stays when `lock` is hidden and Close Database is shown.
+  Legacy mode keeps its original markup and fixed divider behavior.
+
+## Settings panel group layout
+
+`.settings-scroll` centers its single grid column at
+`--settings-content-max: 864px` using
+`padding: 16px max(18px, calc((100% - var(--settings-content-max)) / 2)) 44px`.
+The existing 8px grid gap and thin scrollbar remain; top padding changes
+14px→16px and bottom padding changes 48px→44px.
+
+Two shared primitives join `settings-shared.css`:
+
+- `.settings-group-heading` (`<h3>`): muted, uppercase section label with a
+  hairline `--border-subtle` rule via `::after`; `margin-top` is reset when the
+  heading is the first grid child.
+- `.settings-group-description`: faint helper text directly below a group
+  heading (used for the toolbar help copy that previously used an inline style).
+
+Both use existing semantic tokens (`--text-muted`, `--text-faint`,
+`--border-subtle`, `--settings-note-size`); no palette value, parallel token or
+new control metric is introduced. Headings are direct grid children of
+`.settings-scroll` between cards, labelled by bilingual `settings.group.*` keys
+in `zh-CN.ts` and `en.ts` (compile-time key parity).
+
+| Panel / section              | Groups in order                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| General · General            | Basics; Files & logs                                                                                                       |
+| General · Network            | Website icons                                                                                                              |
+| Appearance · Theme           | Theme colors; List separators (only when separators are shown)                                                             |
+| Appearance · Display         | Confirmation dialogs; Editor & accessibility; Entry list & buttons; Quick search; Interface & groups; List details & links |
+| Appearance · Window          | Startup & tray (desktop); Window behavior; Window appearance                                                               |
+| Appearance · Layout          | Detail pane; Fonts (standard, monospace, font-size sliders); List density (density sliders)                                |
+| Appearance · Toolbar         | Visibility & behavior (help line + show toolbar + auto-show detail); Toolbar buttons (order/sides/separators card)         |
+| Security · Lock              | System lock triggers; Auto-lock; Tray, minimize & focus                                                                    |
+| Security · Clipboard         | Automatic clearing; Privacy & protection                                                                                   |
+| Security · Passwords         | Default hiding; Reveal controls                                                                                            |
+| Security · Master key        | Expiry & forced change; Key files (desktop); Validation & reminders; Change master key                                     |
+| Security · Saving            | Auto-save & closing                                                                                                        |
+| Security · Expiry            | Expiry policy                                                                                                              |
+| Keyboard                     | Global hotkeys; In-window shortcuts                                                                                        |
+| Database                     | Save location; Export & import; Backup & duplication; Encryption & file format; Password generator                         |
+| Remote                       | Profile; Connection & credentials; Sync & backup                                                                           |
+| Integrations · KeePassHttp   | Service; Authorized clients                                                                                                |
+| Integrations · KeePassRPC    | Service; Sessions & access; Connection guide                                                                               |
+| Integrations · URL Overrides | Enable; Override rules                                                                                                     |
+| Integrations · Auto-Type     | Typing & matching; Safety; Excluded windows                                                                                |
+| About                        | Single about card (no group heading)                                                                                       |
+
+Appearance Layout now renders the font-size sliders in the Fonts group ahead of
+the density sliders; the previous inline-styled density label and toolbar help
+note were replaced by the shared group heading/description primitives, with the
+existing `settings.layoutDensity` copy kept under the List density heading and
+`settings.toolbarHelp` kept under Visibility & behavior. The SettingsDialog
+section title is now an `<h2>` with zero margin, so every group `<h3>` sits
+under a real heading.
+
+## Verification ownership
+
+This unit is implemented but awaiting independent acceptance. The designated
+verifier owns frontend/type/contract/build checks, native configuration tests,
+formatting, and rendered inspection of the toolbar, overflow menu and every
+settings section across locales, themes and narrow layouts. A separate repair
+agent owns any actual failure. Development source review does not close a TODO.

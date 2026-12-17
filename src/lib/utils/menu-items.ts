@@ -523,7 +523,8 @@ export type ToolbarMenuInput = {
     dbSettings: boolean;
     appSettings: boolean;
   };
-  /** Optional order for the right toolbar group; overflow items that are still hidden follow this order. */
+  /** Retained for existing callers; overflow grouping is canonical and no longer
+   *  re-ranks hidden actions by their toolbar position. */
   toolbarOrder?: string[];
 };
 
@@ -553,9 +554,10 @@ function exportItems(locale: Language, canExportKdbx: boolean): ContextMenuItem[
   ];
 }
 
-/** Toolbar overflow menu (⋯): Search/View, report, import/export cascades,
- *  maintenance and settings. When `toolbarItems` is provided, items pinned
- *  to the toolbar (true) are omitted from the top level; View children remain. */
+/** Toolbar overflow menu (⋯): grouped into navigation, file, checks, data,
+ *  maintenance and session/app sections. When `toolbarItems` is provided,
+ *  items pinned to the toolbar (true) are omitted from the top level; View
+ *  children remain. */
 export function buildToolbarMenuItems({
   tagViews = [],
   tagViewsUnavailable = false,
@@ -601,7 +603,6 @@ export function buildToolbarMenuItems({
   canManageIcons = false,
   locale,
   toolbarItems,
-  toolbarOrder,
 }: ToolbarMenuInput): ContextMenuItem[] {
   const all: ContextMenuItem[] = [
     {
@@ -921,6 +922,14 @@ export function buildToolbarMenuItems({
     },
     { id: "similar-passwords", label: t(locale, "menu.similarPasswords"), icon: "shield" },
     { id: "hibp-check", label: t(locale, "menu.hibp"), icon: "globe" },
+    { id: "expired-entries", label: t(locale, "menu.expired"), icon: "clock" },
+    { id: "large-entries", label: t(locale, "menu.largeEntries"), icon: "database" },
+    {
+      id: "database-changes",
+      label: t(locale, "databaseChanges.title"),
+      icon: "clock",
+      disabled: busy || !canFindDatabaseChanges,
+    },
     {
       id: "import",
       label: t(locale, "menu.import"),
@@ -932,14 +941,6 @@ export function buildToolbarMenuItems({
       label: t(locale, "menu.export"),
       icon: "download",
       children: exportItems(locale, canExportKdbx),
-    },
-    { id: "expired-entries", label: t(locale, "menu.expired"), icon: "clock" },
-    { id: "large-entries", label: t(locale, "menu.largeEntries"), icon: "database" },
-    {
-      id: "database-changes",
-      label: t(locale, "databaseChanges.title"),
-      icon: "clock",
-      disabled: busy || !canFindDatabaseChanges,
     },
     { id: "clear-history", label: t(locale, "menu.clearHistory"), icon: "trash" },
     {
@@ -991,7 +992,7 @@ export function buildToolbarMenuItems({
     { id: "db-settings", label: t(locale, "menu.dbSettings"), icon: "settings" },
     { id: "settings", label: t(locale, "menu.settings"), icon: "settings" },
   ];
-  if (!toolbarItems) return all;
+  if (!toolbarItems) return groupToolbarMenuItems(all);
   const map: Record<string, keyof NonNullable<ToolbarMenuInput["toolbarItems"]>> = {
     "save-as": "saveAs",
     "toggle-detail": "toggleDetail",
@@ -1010,40 +1011,38 @@ export function buildToolbarMenuItems({
     if (!key) return true;
     return !toolbarItems[key];
   });
-  if (!toolbarOrder || toolbarOrder.length === 0) return filtered;
-  const orderMap = new Map<string, number>();
-  toolbarOrder.forEach((id, idx) => {
-    const menuId =
-      id === "toggleDetail"
-        ? "toggle-detail"
-        : id === "securityReport"
-          ? "security-report"
-          : id === "similarPasswords"
-            ? "similar-passwords"
-            : id === "hibpCheck"
-              ? "hibp-check"
-              : id === "importMenu"
-                ? "import"
-                : id === "exportMenu"
-                  ? "export"
-                  : id === "expiredEntries"
-                    ? "expired-entries"
-                    : id === "clearHistory"
-                      ? "clear-history"
-                      : id === "dbSettings"
-                        ? "db-settings"
-                        : id === "appSettings"
-                          ? "settings"
-                          : id;
-    orderMap.set(menuId, idx);
-  });
-  const anchor = new Map<string, number>([
-    ["save-as", -1],
-    ["lock", 100],
-  ]);
-  return [...filtered].sort((a, b) => {
-    const ai = anchor.has(a.id) ? anchor.get(a.id)! : (orderMap.get(a.id) ?? 50);
-    const bi = anchor.has(b.id) ? anchor.get(b.id)! : (orderMap.get(b.id) ?? 50);
-    return ai - bi;
+  return groupToolbarMenuItems(filtered);
+}
+
+/** Canonical overflow groups in display order. Pinned actions are filtered
+ *  out before grouping, so the first surviving row of a group owns its
+ *  divider instead of losing the boundary with the pinned row. */
+const TOOLBAR_MENU_GROUPS: readonly (readonly string[])[] = [
+  ["search", "view"],
+  ["toolbar-new-entry", "toolbar-save", "save-as", "save-to-remote"],
+  [
+    "security-report",
+    "similar-passwords",
+    "hibp-check",
+    "expired-entries",
+    "large-entries",
+    "database-changes",
+  ],
+  ["import", "export"],
+  ["clear-history", "custom-icons", "database-maintenance"],
+  ["lock", "db-settings", "settings"],
+];
+
+const TOOLBAR_MENU_GROUP = new Map<string, number>(
+  TOOLBAR_MENU_GROUPS.flatMap((ids, group) => ids.map((id) => [id, group] as const)),
+);
+
+function groupToolbarMenuItems(items: ContextMenuItem[]): ContextMenuItem[] {
+  let group: number | null = null;
+  return items.map((item, index) => {
+    const nextGroup = TOOLBAR_MENU_GROUP.get(item.id) ?? group ?? 0;
+    const separatorBefore = index > 0 && nextGroup !== group;
+    group = nextGroup;
+    return separatorBefore ? { ...item, separatorBefore: true } : item;
   });
 }

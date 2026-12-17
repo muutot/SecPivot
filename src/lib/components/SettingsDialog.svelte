@@ -245,7 +245,7 @@
           >
             <AppIcon name="menu" size={15} />
           </button>
-          <div class="settings-breadcrumb">{activeSection.title}</div>
+          <h2 class="settings-breadcrumb">{activeSection.title}</h2>
         </div>
         <div class="settings-section-actions">
           <span class="settings-count">
@@ -472,6 +472,7 @@
   }
 
   .settings-breadcrumb {
+    margin: 0;
     color: var(--text-primary);
     font-size: var(--settings-page-title-size, 18px);
     font-weight: 590;

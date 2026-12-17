@@ -32,11 +32,11 @@ const topIds = [
   "security-report",
   "similar-passwords",
   "hibp-check",
-  "import",
-  "export",
   "expired-entries",
   "large-entries",
   "database-changes",
+  "import",
+  "export",
   "clear-history",
   "custom-icons",
   "database-maintenance",
@@ -145,7 +145,7 @@ test("View detail action survives absent, individual and fully pinned toolbar ch
   }
 });
 
-test("legacy toolbar ordering retains pinned filtering, anchors and View ancestry", () => {
+test("toolbar order input never re-ranks canonical overflow groups or hidden anchors", () => {
   const forward = [
     "appSettings",
     "securityReport",
@@ -158,58 +158,10 @@ test("legacy toolbar ordering retains pinned filtering, anchors and View ancestr
     "clearHistory",
     "dbSettings",
   ];
-  const unranked = [
-    "search",
-    "view",
-    "save-to-remote",
-    "large-entries",
-    "database-changes",
-    "custom-icons",
-    "database-maintenance",
-  ];
-  const cases = [
-    { order: undefined, expected: topIds },
-    { order: [], expected: topIds },
-    {
-      order: forward,
-      expected: [
-        "save-as",
-        "settings",
-        "security-report",
-        "similar-passwords",
-        "hibp-check",
-        "import",
-        "export",
-        "expired-entries",
-        "clear-history",
-        "db-settings",
-        ...unranked,
-        "lock",
-      ],
-    },
-    {
-      order: [...forward].reverse(),
-      expected: [
-        "save-as",
-        "db-settings",
-        "clear-history",
-        "expired-entries",
-        "export",
-        "import",
-        "hibp-check",
-        "similar-passwords",
-        "security-report",
-        "settings",
-        ...unranked,
-        "lock",
-      ],
-    },
-    {
-      order: ["toggleDetail", "unknown"],
-      expected: ["save-as", ...topIds.filter((id) => id !== "save-as" && id !== "lock"), "lock"],
-    },
-  ];
-  for (const { order, expected } of cases) {
+  const separatorIds = (items) =>
+    items.filter((item) => item.separatorBefore).map((item) => item.id);
+  const cases = [undefined, [], forward, [...forward].reverse(), ["toggleDetail", "unknown"]];
+  for (const order of cases) {
     for (const toggleDetail of [false, true]) {
       const items = menu({
         toolbarItems: toolbarItems(false, { toggleDetail }),
@@ -217,14 +169,45 @@ test("legacy toolbar ordering retains pinned filtering, anchors and View ancestr
       });
       assert.deepEqual(
         items.map((item) => item.id),
-        expected,
+        topIds,
       );
+      assert.deepEqual(separatorIds(items), [
+        "save-as",
+        "security-report",
+        "import",
+        "clear-history",
+        "lock",
+      ]);
       detailLeaf(items);
+      const folded = menu({
+        toolbarItems: toolbarItems(false, { toggleDetail }),
+        toolbarOrder: order,
+        showToolbar: false,
+      });
+      assert.deepEqual(
+        folded.map((item) => item.id),
+        [...topIds.slice(0, 2), "toolbar-new-entry", "toolbar-save", ...topIds.slice(2)],
+      );
+      assert.deepEqual(separatorIds(folded), [
+        "toolbar-new-entry",
+        "security-report",
+        "import",
+        "clear-history",
+        "lock",
+      ]);
+      detailLeaf(folded);
       const withoutPins = menu({ toolbarOrder: order });
       assert.deepEqual(
         withoutPins.map((item) => item.id),
         topIds,
       );
+      assert.deepEqual(separatorIds(withoutPins), [
+        "save-as",
+        "security-report",
+        "import",
+        "clear-history",
+        "lock",
+      ]);
       detailLeaf(withoutPins);
       const allPinned = menu({
         toolbarItems: toolbarItems(true, { toggleDetail }),
@@ -232,10 +215,23 @@ test("legacy toolbar ordering retains pinned filtering, anchors and View ancestr
       });
       assert.deepEqual(
         allPinned.map((item) => item.id),
-        order?.length
-          ? [...unranked, "lock"]
-          : topIds.filter((id) => unranked.includes(id) || id === "lock"),
+        [
+          "search",
+          "view",
+          "save-to-remote",
+          "large-entries",
+          "database-changes",
+          "custom-icons",
+          "database-maintenance",
+          "lock",
+        ],
       );
+      assert.deepEqual(separatorIds(allPinned), [
+        "save-to-remote",
+        "large-entries",
+        "custom-icons",
+        "lock",
+      ]);
       detailLeaf(allPinned);
     }
   }

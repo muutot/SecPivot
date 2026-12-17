@@ -124,7 +124,15 @@ test("complete settings normalization retains caller fallback and isolates unrel
   const control = normalizeSettings({}, baseline);
   // A supplied general object follows the existing partial-config toolbar migration.
   const nestedControl = normalizeSettings({ general: {} }, baseline);
-  assert.deepEqual(control.general.toolbarFullSeparators, ["saveAs"]);
+  assert.deepEqual(control.general.toolbarFullSeparators, [
+    "saveAs",
+    "toggleDetail",
+    "expiredEntries",
+    "exportMenu",
+    "dbSettings",
+    "appSettings",
+    "moreMenu",
+  ]);
   assert.deepEqual(nestedControl.general.toolbarFullSeparators, []);
   for (const input of [{}, { general: {} }, { general: { entryListSorting: null } }]) {
     const normalized = normalizeSettings(input, baseline);
@@ -140,4 +148,79 @@ test("complete settings normalization retains caller fallback and isolates unrel
   expected.general.entryListSorting = { column: "uuid", direction: "asc", databaseOrder: true };
   assert.deepEqual(normalized, expected);
   assert.deepEqual(DEFAULT_APP_SETTINGS, original);
+});
+
+test("toolbar divider migration is one-shot and explicit saveAs-only lists persist", () => {
+  const defaults = DEFAULT_APP_SETTINGS.general;
+  const legacyOrder = [
+    "newEntry",
+    "save",
+    "saveAs",
+    "lock",
+    "toggleDetail",
+    "securityReport",
+    "similarPasswords",
+    "hibpCheck",
+    "expiredEntries",
+    "clearHistory",
+    "importMenu",
+    "exportMenu",
+    "dbSettings",
+    "appSettings",
+    "moreMenu",
+    "windowMinimize",
+    "windowMaximize",
+    "windowClose",
+  ];
+  const normalize = (general) => normalizeSettings({ general }, DEFAULT_APP_SETTINGS).general;
+  const explicit = normalize({
+    toolbarFullOrder: [...defaults.toolbarFullOrder],
+    toolbarFullSeparators: ["saveAs"],
+  });
+  assert.deepEqual(explicit.toolbarFullSeparators, ["saveAs"]);
+  assert.deepEqual(normalize(structuredClone(explicit)).toolbarFullSeparators, ["saveAs"]);
+  const custom = normalize({
+    toolbarFullOrder: [...defaults.toolbarFullOrder].reverse(),
+    toolbarFullSeparators: ["saveAs"],
+  });
+  assert.deepEqual(custom.toolbarFullSeparators, ["saveAs"]);
+  assert.deepEqual(normalize(structuredClone(custom)).toolbarFullSeparators, ["saveAs"]);
+  for (const toolbarFullSeparators of [
+    ["saveAs", "unknown"],
+    ["saveAs", "saveAs"],
+    ["saveAs", null],
+  ]) {
+    const sanitized = normalize({
+      toolbarFullOrder: [...defaults.toolbarFullOrder],
+      toolbarFullSeparators,
+    });
+    assert.deepEqual(sanitized.toolbarFullSeparators, ["saveAs"]);
+    assert.deepEqual(normalize(structuredClone(sanitized)).toolbarFullSeparators, ["saveAs"]);
+  }
+  for (const toolbarFullSeparators of [
+    ["saveAs", "unknown"],
+    ["saveAs", "saveAs"],
+  ]) {
+    const explicitLegacy = normalize({
+      toolbarFullOrder: legacyOrder,
+      toolbarFullSeparators,
+    });
+    assert.deepEqual(explicitLegacy.toolbarFullOrder, legacyOrder);
+    assert.deepEqual(explicitLegacy.toolbarFullSeparators, ["saveAs"]);
+    assert.deepEqual(normalize(structuredClone(explicitLegacy)), explicitLegacy);
+  }
+  const explicitMissingOrder = normalize({ toolbarFullSeparators: ["saveAs", "unknown"] });
+  assert.deepEqual(explicitMissingOrder.toolbarFullOrder, defaults.toolbarFullOrder);
+  assert.deepEqual(explicitMissingOrder.toolbarFullSeparators, ["saveAs"]);
+  assert.deepEqual(normalize(structuredClone(explicitMissingOrder)), explicitMissingOrder);
+  const missingOrder = normalize({ toolbarFullSeparators: ["saveAs"] });
+  assert.deepEqual(missingOrder.toolbarFullOrder, defaults.toolbarFullOrder);
+  assert.deepEqual(missingOrder.toolbarFullSeparators, defaults.toolbarFullSeparators);
+  const legacy = normalize({
+    toolbarFullOrder: legacyOrder,
+    toolbarFullSeparators: ["saveAs"],
+  });
+  assert.deepEqual(legacy.toolbarFullOrder, defaults.toolbarFullOrder);
+  assert.deepEqual(legacy.toolbarFullSeparators, defaults.toolbarFullSeparators);
+  assert.deepEqual(normalize(structuredClone(legacy)), legacy);
 });

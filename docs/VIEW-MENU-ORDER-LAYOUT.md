@@ -20,9 +20,12 @@ Language, placement and grouping retain their complete existing choices.
 
 The product change moves existing menu objects and adds five direct separators.
 IDs, labels, icons, checks, capability/busy expressions, nested menus, top-level
-pin filtering, folded-toolbar recovery and toolbar ordering retain their previous
-behavior. In particular, grouping/subgroup actions do not gain a busy guard and
-the password visibility action retains its independent password capability.
+pin filtering and folded-toolbar recovery retain their previous behavior. In
+particular, grouping/subgroup actions do not gain a busy guard and the
+password visibility action retains its independent password capability.
+Later overflow grouping supersedes the earlier toolbar-order ranking of the
+top-level list (`docs/SETTINGS-TOOLBAR-GROUPING.md`); View's own children and
+separators are unchanged.
 
 ## Direct official evidence
 

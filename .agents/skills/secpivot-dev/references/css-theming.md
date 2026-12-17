@@ -1547,3 +1547,15 @@ The existing History column leads its temporary report with an 80px initial
 width when hidden; existing visible widths and saved layout remain independent.
 No component CSS or theme token is added. See docs/ENTRY-HISTORY-COUNT-FIND.md;
 actual narrow/theme/keyboard acceptance belongs to the next assembled batch.
+
+Settings/toolbar grouping theme gate (development): shared
+`.settings-scroll` keeps its grid/scrollbar behavior and gains a centered
+`--settings-content-max: 864px` column with wider side padding (top padding
+14px→16px, bottom 48px→44px); new
+`.settings-group-heading`/`.settings-group-description` use existing
+`--text-muted`, `--text-faint`, `--border-subtle` and `--settings-note-size`
+tokens with no raw palette value or parallel token. AppToolbar full-mode
+dividers now render only when a later visible button follows on the same side,
+and default divider/order sets moved to grouped values (see
+`data-contracts.md`); AppToolbar's pinned style block is unchanged (same SHA-256
+guard). See docs/SETTINGS-TOOLBAR-GROUPING.md.

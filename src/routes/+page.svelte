@@ -5969,9 +5969,6 @@
             appSettings: toolbarItems.appSettings,
           }
         : undefined,
-      toolbarOrder: toolbarFullOrder.length
-        ? (toolbarFullOrder as unknown as string[])
-        : (toolbarOrder as unknown as string[]),
     }),
   );
 

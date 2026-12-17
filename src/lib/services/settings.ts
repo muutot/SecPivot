@@ -168,7 +168,12 @@ export const DEFAULT_TOOLBAR_ORDER: import("$lib/types/settings").ToolbarRightId
   "appSettings",
 ];
 
-export const DEFAULT_TOOLBAR_SEPARATORS: import("$lib/types/settings").ToolbarRightId[] = [];
+export const DEFAULT_TOOLBAR_SEPARATORS: import("$lib/types/settings").ToolbarRightId[] = [
+  "toggleDetail",
+  "expiredEntries",
+  "clearHistory",
+  "exportMenu",
+];
 
 export const DEFAULT_TOOLBAR_FULL_ORDER: import("$lib/types/settings").ToolbarButtonId[] = [
   "newEntry",
@@ -180,9 +185,9 @@ export const DEFAULT_TOOLBAR_FULL_ORDER: import("$lib/types/settings").ToolbarBu
   "similarPasswords",
   "hibpCheck",
   "expiredEntries",
-  "clearHistory",
   "importMenu",
   "exportMenu",
+  "clearHistory",
   "dbSettings",
   "appSettings",
   "moreMenu",
@@ -217,6 +222,12 @@ export const DEFAULT_TOOLBAR_SIDES: Record<
 
 export const DEFAULT_TOOLBAR_FULL_SEPARATORS: import("$lib/types/settings").ToolbarButtonId[] = [
   "saveAs",
+  "toggleDetail",
+  "expiredEntries",
+  "exportMenu",
+  "dbSettings",
+  "appSettings",
+  "moreMenu",
 ];
 
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
@@ -887,6 +898,33 @@ function normalizeToolbarFullOrder(
   for (const id of fallback) if (!seen.has(id as unknown as string)) out.push(id);
   return out;
 }
+const LEGACY_TOOLBAR_FULL_ORDER = [
+  "newEntry",
+  "save",
+  "saveAs",
+  "lock",
+  "toggleDetail",
+  "securityReport",
+  "similarPasswords",
+  "hibpCheck",
+  "expiredEntries",
+  "clearHistory",
+  "importMenu",
+  "exportMenu",
+  "dbSettings",
+  "appSettings",
+  "moreMenu",
+  "windowMinimize",
+  "windowMaximize",
+  "windowClose",
+];
+const LEGACY_TOOLBAR_FULL_SEPARATORS = ["saveAs"];
+function sameToolbarIds(left: readonly unknown[], right: readonly unknown[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every((value, index) => String(value) === String(right[index]))
+  );
+}
 function normalizeToolbarFullSeparators(
   source: unknown,
   order: import("$lib/types/settings").ToolbarButtonId[],
@@ -1010,6 +1048,29 @@ export function normalizeSettings(
   fallback: AppSettings = DEFAULT_APP_SETTINGS,
 ): AppSettings {
   const g = source.general ?? fallback.general;
+  const rawGeneral = g as unknown as Record<string, unknown>;
+  const rawToolbarFullOrder = rawGeneral.toolbarFullOrder;
+  const rawToolbarFullSeparators = rawGeneral.toolbarFullSeparators;
+  const normalizedToolbarFullOrder = normalizeToolbarFullOrder(
+    rawToolbarFullOrder,
+    fallback.general.toolbarFullOrder,
+  );
+  const normalizedToolbarFullSeparators = normalizeToolbarFullSeparators(
+    rawGeneral.toolbarFullSeparators,
+    normalizedToolbarFullOrder,
+  );
+  const legacyToolbarDefaults =
+    (!Array.isArray(rawToolbarFullOrder) ||
+      rawToolbarFullOrder.length === 0 ||
+      sameToolbarIds(rawToolbarFullOrder, LEGACY_TOOLBAR_FULL_ORDER)) &&
+    Array.isArray(rawToolbarFullSeparators) &&
+    sameToolbarIds(rawToolbarFullSeparators, LEGACY_TOOLBAR_FULL_SEPARATORS);
+  const toolbarFullOrder = legacyToolbarDefaults
+    ? [...DEFAULT_TOOLBAR_FULL_ORDER]
+    : normalizedToolbarFullOrder;
+  const toolbarFullSeparators = legacyToolbarDefaults
+    ? normalizeToolbarFullSeparators(DEFAULT_TOOLBAR_FULL_SEPARATORS, toolbarFullOrder)
+    : normalizedToolbarFullSeparators;
   const listGrouping = normalizeListGrouping(
     g.listGrouping,
     g.showGroupSeparators,
@@ -1278,25 +1339,13 @@ export function normalizeSettings(
         fallback.general.toolbarOrder,
       ),
     ),
-    toolbarFullOrder: normalizeToolbarFullOrder(
-      (g as unknown as Record<string, unknown>).toolbarFullOrder,
-      fallback.general.toolbarFullOrder,
-    ),
+    toolbarFullOrder,
     toolbarSides: normalizeToolbarSides(
       (g as unknown as Record<string, unknown>).toolbarSides,
       fallback.general.toolbarSides,
-      normalizeToolbarFullOrder(
-        (g as unknown as Record<string, unknown>).toolbarFullOrder,
-        fallback.general.toolbarFullOrder,
-      ),
+      toolbarFullOrder,
     ),
-    toolbarFullSeparators: normalizeToolbarFullSeparators(
-      (g as unknown as Record<string, unknown>).toolbarFullSeparators,
-      normalizeToolbarFullOrder(
-        (g as unknown as Record<string, unknown>).toolbarFullOrder,
-        fallback.general.toolbarFullOrder,
-      ),
-    ),
+    toolbarFullSeparators,
     showToolbar:
       typeof (g as unknown as Record<string, unknown>).showToolbar === "boolean"
         ? ((g as unknown as Record<string, unknown>).showToolbar as boolean)

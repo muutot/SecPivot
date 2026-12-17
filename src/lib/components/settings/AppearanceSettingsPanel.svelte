@@ -534,6 +534,7 @@
 
 <div class="settings-scroll">
   {#if section === "theme"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.themeColors")}</h3>
     <section class="setting-card">
       <div class="setting-heading">
         <span class="setting-icon"><AppIcon name="palette" size={17} /></span>
@@ -771,6 +772,7 @@
     {/if}
 
     {#if general.showGroupSeparators ?? true}
+      <h3 class="settings-group-heading">{t(lang, "settings.group.themeSeparators")}</h3>
       <section class="setting-card">
         <div class="setting-row">
           <div class="setting-heading">
@@ -820,6 +822,7 @@
   {/if}
 
   {#if section === "display"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayDialogs")}</h3>
     <SettingToggleCard
       icon="shield"
       label={t(lang, "settings.showRefPPlhConfirmDialog")}
@@ -843,6 +846,7 @@
       checked={general.showDbOpenUnkVerDialog}
       onchange={(checked) => change("showDbOpenUnkVerDialog", checked)}
     />
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayEditing")}</h3>
     <DataEditorSettings />
     <SettingToggleCard
       icon="eye"
@@ -853,6 +857,7 @@
       checked={general.optimizeForScreenReader}
       onchange={(checked) => change("optimizeForScreenReader", checked)}
     />
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayEntryList")}</h3>
     {#each entryListDerefKeys as key}
       <SettingToggleCard
         icon="link"
@@ -887,6 +892,7 @@
       onchange={(checked) => change("showDescriptions", checked)}
     />
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displaySearch")}</h3>
     <SettingToggleCard
       icon="search"
       label={t(lang, "settings.focusSearchOnType")}
@@ -926,6 +932,7 @@
       onchange={(checked) => change("quickFindDerefData", checked)}
     />
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayInterface")}</h3>
     <SettingToggleCard
       icon="eye"
       label={t(lang, "settings.iconOnly")}
@@ -1005,6 +1012,7 @@
       onchange={(checked) => change("showEntriesOfSubGroups", checked)}
     />
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.displayListDetails")}</h3>
     <SettingToggleCard
       icon="grid"
       label={t(lang, "settings.alternatingRows")}
@@ -1094,6 +1102,7 @@
 
   {#if section === "window"}
     {#if !isMobile()}
+      <h3 class="settings-group-heading">{t(lang, "settings.group.windowStartup")}</h3>
       {#each openWindowKeys as key}
         <SettingToggleCard
           icon="minimize"
@@ -1127,6 +1136,12 @@
         disabled={!trayCapabilities.showOnlyIfTrayed}
         onchange={(checked) => change("trayShowOnlyIfTrayed", checked)}
       />
+    {/if}
+
+    {#if !isMobile() || autoTypeWindowSupported}
+      <h3 class="settings-group-heading">{t(lang, "settings.group.windowBehavior")}</h3>
+    {/if}
+    {#if !isMobile()}
       <SettingToggleCard
         icon="minimize"
         label={t(lang, "settings.dropAfterCopy")}
@@ -1178,6 +1193,7 @@
       />
     {/if}
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.windowAppearance")}</h3>
     <SettingToggleCard
       icon="eye"
       label={t(lang, "settings.alwaysOnTop")}
@@ -1220,36 +1236,14 @@
   {/if}
 
   {#if section === "layout"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.layoutDetail")}</h3>
     <DetailLayoutSettings
       position={general.detailPanePosition}
       onchange={(position) => change("detailPanePosition", position)}
     />
+    <h3 class="settings-group-heading">{t(lang, "settings.group.layoutFonts")}</h3>
     <DisplayFontSettings kind="standardFont" />
     <DisplayFontSettings kind="passwordFont" />
-    <p
-      class="settings-note"
-      style="margin: 0 0 8px; color: var(--text-muted); font-size: var(--settings-description-size);"
-    >
-      {t(lang, "settings.layoutDensity")}
-    </p>
-
-    {#each densitySliders as slider (slider.key)}
-      <SettingRangeCard
-        icon="sliders"
-        label={slider.label}
-        description={slider.description}
-        value={s.general.density[slider.key]}
-        valueLabel={`${s.general.density[slider.key]}px`}
-        min={slider.min}
-        max={slider.max}
-        onchange={(value) =>
-          change("density", {
-            ...s.general.density,
-            [slider.key]: value,
-          })}
-      />
-    {/each}
-
     {#each fontSliders as slider (slider.key)}
       <SettingRangeCard
         icon="keyboard"
@@ -1269,15 +1263,30 @@
           })}
       />
     {/each}
+
+    <h3 class="settings-group-heading">{t(lang, "settings.group.layoutDensity")}</h3>
+    <p class="settings-group-description">{t(lang, "settings.layoutDensity")}</p>
+    {#each densitySliders as slider (slider.key)}
+      <SettingRangeCard
+        icon="sliders"
+        label={slider.label}
+        description={slider.description}
+        value={s.general.density[slider.key]}
+        valueLabel={`${s.general.density[slider.key]}px`}
+        min={slider.min}
+        max={slider.max}
+        onchange={(value) =>
+          change("density", {
+            ...s.general.density,
+            [slider.key]: value,
+          })}
+      />
+    {/each}
   {/if}
 
   {#if section === "toolbar"}
-    <p
-      class="settings-note"
-      style="margin: 0 0 8px; color: var(--text-muted); font-size: var(--settings-description-size);"
-    >
-      {t(lang, "settings.toolbarHelp")}
-    </p>
+    <h3 class="settings-group-heading">{t(lang, "settings.group.toolbarVisibility")}</h3>
+    <p class="settings-group-description">{t(lang, "settings.toolbarHelp")}</p>
     <SettingToggleCard
       icon="grid"
       label={t(lang, "menu.showToolbar")}
@@ -1355,6 +1364,7 @@
     {@const fullOrder: string[] = (s.general as unknown as Record<string, unknown>).toolbarFullOrder as string[] ?? []}
     {@const fullSeparators: string[] = (s.general as unknown as Record<string, unknown>).toolbarFullSeparators as string[] ?? []}
     {@const sides: Record<string, string> = (s.general as unknown as Record<string, unknown>).toolbarSides as Record<string, string> ?? {}}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.toolbarButtons")}</h3>
     <section class="setting-card">
       <div class="setting-heading">
         <span class="setting-icon"><AppIcon name="sliders" size={17} /></span>
@@ -1519,9 +1529,9 @@
                   "similarPasswords",
                   "hibpCheck",
                   "expiredEntries",
-                  "clearHistory",
                   "importMenu",
                   "exportMenu",
+                  "clearHistory",
                   "dbSettings",
                   "appSettings",
                   "moreMenu",

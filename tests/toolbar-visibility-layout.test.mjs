@@ -119,7 +119,7 @@ function markup(extra = {}, state = {}) {
     general: {
       language: state.locale ?? "en",
       disableSaveIfNotModified: true,
-      hideCloseDatabaseButton: true,
+      hideCloseDatabaseButton: state.hideCloseDatabaseButton ?? true,
     },
   });
   return render(AppToolbar, {
@@ -248,6 +248,73 @@ test("folded full ordering retains chrome on either side and restores missing Mo
       }
     }
   }
+});
+
+test("full toolbar dividers never trail a hidden or trailing button", () => {
+  const base = {
+    toolbarFullOrder: fullOrder,
+    toolbarSides: {},
+    toolbarFullSeparators: ["saveAs", "toggleDetail", "exportMenu", "appSettings", "moreMenu"],
+  };
+  assert.equal(classCount(markup(base), "toolbar-divider"), 5);
+  assert.equal(classCount(markup({ ...base, showWindowControls: false }), "toolbar-divider"), 4);
+  // Two databases keep Close Database visible after Save As even when Lock is
+  // hidden, so the Save As divider stays.
+  assert.equal(
+    classCount(
+      markup(
+        { ...base, toolbarItems: pins(true, { lock: false }) },
+        { hideCloseDatabaseButton: true },
+      ),
+      "toolbar-divider",
+    ),
+    5,
+  );
+  assert.equal(
+    classCount(
+      markup(
+        { ...base, toolbarItems: pins(true, { lock: false }) },
+        { hideCloseDatabaseButton: false },
+      ),
+      "toolbar-divider",
+    ),
+    5,
+  );
+  // A single database with Close Database hidden leaves Save As trailing.
+  assert.equal(
+    classCount(
+      markup(
+        { ...base, sessionCount: 1, toolbarItems: pins(true, { lock: false }) },
+        { hideCloseDatabaseButton: true },
+      ),
+      "toolbar-divider",
+    ),
+    4,
+  );
+  assert.equal(
+    classCount(
+      markup(
+        { ...base, sessionCount: 1, toolbarItems: pins(true, { lock: false, exportMenu: false }) },
+        { hideCloseDatabaseButton: true },
+      ),
+      "toolbar-divider",
+    ),
+    3,
+  );
+  assert.equal(
+    classCount(
+      markup({
+        ...base,
+        toolbarItems: pins(true, {
+          windowMinimize: false,
+          windowMaximize: false,
+          windowClose: false,
+        }),
+      }),
+      "toolbar-divider",
+    ),
+    4,
+  );
 });
 
 test("omitted Show toolbar matches true across default, legacy, full and custom controls", () => {

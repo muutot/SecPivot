@@ -109,12 +109,23 @@
   );
   const fullSeparators = $derived(new Set<string>((toolbarFullSeparators ?? []) as string[]));
   const sidesMap = $derived((toolbarSides ?? {}) as Record<string, "left" | "right">);
+  const windowControlIds = ["windowMinimize", "windowMaximize", "windowClose"];
+  function sideOf(id: ToolbarButtonId): "left" | "right" {
+    return sidesMap[id] ?? (["newEntry", "save", "saveAs", "lock"].includes(id) ? "left" : "right");
+  }
   function isVisible(id: string): boolean {
     if (id === "moreMenu") return true;
-    if (!showToolbar && !["windowMinimize", "windowMaximize", "windowClose"].includes(id)) {
-      return false;
-    }
+    if (!showToolbar && !windowControlIds.includes(id)) return false;
+    if (windowControlIds.includes(id) && !showWindowControls) return false;
     return (toolbarItems as unknown as Record<string, boolean>)[id] !== false;
+  }
+  function visibleAfter(id: string): boolean {
+    const side = sideOf(id as ToolbarButtonId);
+    const ordered = fullOrder.filter((item) => sideOf(item) === side && isVisible(item));
+    const index = ordered.indexOf(id as ToolbarButtonId);
+    if (index === -1) return false;
+    if (index < ordered.length - 1) return true;
+    return side === "left" && showToolbar && showCloseDatabase && !!onclosedatabase;
   }
 
   let maximized = $state(false);
@@ -220,7 +231,7 @@
       <AppIcon name="menu" size={15} />
     </button>
     {#if useFull}
-      {#each fullOrder.filter((id) => (sidesMap[id] ?? (["newEntry", "save", "saveAs", "lock"].includes(id) ? "left" : "right")) === "left") as id (id)}
+      {#each fullOrder.filter((id) => sideOf(id) === "left") as id (id)}
         {#if isVisible(id)}
           {#if id === "newEntry"}
             <button
@@ -380,7 +391,7 @@
               </button>
             {/if}
           {/if}
-          {#if fullSeparators.has(id)}
+          {#if fullSeparators.has(id) && visibleAfter(id)}
             <span class="toolbar-divider" aria-hidden="true"></span>
           {/if}
         {/if}
@@ -495,7 +506,7 @@
       >
     {/if}
     {#if useFull}
-      {#each fullOrder.filter((id) => (sidesMap[id] ?? (["newEntry", "save", "saveAs", "lock"].includes(id) ? "left" : "right")) === "right") as id (id)}
+      {#each fullOrder.filter((id) => sideOf(id) === "right") as id (id)}
         {#if isVisible(id)}
           {#if id === "toggleDetail"}
             <button
@@ -655,7 +666,7 @@
                 >{/if}
             </button>
           {/if}
-          {#if fullSeparators.has(id)}
+          {#if fullSeparators.has(id) && visibleAfter(id)}
             <span class="toolbar-divider" aria-hidden="true"></span>
           {/if}
         {/if}

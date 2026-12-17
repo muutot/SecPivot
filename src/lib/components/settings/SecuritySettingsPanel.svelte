@@ -134,6 +134,7 @@
 
 <div class="settings-scroll">
   {#if section === "all" || section === "lock"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.lockSystem")}</h3>
     {#each systemLockKeys as option}
       <SettingToggleCard
         icon="lock"
@@ -144,6 +145,7 @@
         onchange={(checked) => change(option.key, checked)}
       />
     {/each}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.lockAuto")}</h3>
     <SettingRangeCard
       icon="lock"
       label={t(lang, "security.autoLock")}
@@ -205,6 +207,7 @@
       />
     {/if}
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.lockTray")}</h3>
     <SettingToggleCard
       icon="shield"
       label={t(lang, "security.minimizeTray")}
@@ -241,6 +244,7 @@
   {/if}
 
   {#if section === "all" || section === "clipboard"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.clipboardClear")}</h3>
     <SettingRangeCard
       icon="clock"
       label={t(lang, "security.clipboardClear")}
@@ -263,6 +267,7 @@
       onchange={(checked) => change("clearOnLock", checked)}
     />
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.clipboardPrivacy")}</h3>
     <SettingToggleCard
       icon="copy"
       label={t(lang, "security.clipboardNoPersist")}
@@ -302,6 +307,7 @@
   {/if}
 
   {#if section === "all" || section === "passwords"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.passwordsHidden")}</h3>
     <SettingToggleCard
       icon="eye-off"
       label={t(lang, "security.rememberHidingPasswordsMain")}
@@ -324,6 +330,7 @@
       disabled={!security.separateHidingSettings}
       onchange={(checked) => change("hideInEntryWindow", checked)}
     />
+    <h3 class="settings-group-heading">{t(lang, "settings.group.passwordsReveal")}</h3>
     <SettingToggleCard
       icon="eye-off"
       label={t(lang, "security.unhideEmptyData")}
@@ -342,11 +349,13 @@
   {/if}
 
   {#if section === "all" || section === "masterKey"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.masterKeyExpiry")}</h3>
     <MasterKeyExpiryRuleCard setting="masterKeyExpiryRec" />
 
     <MasterKeyExpiryRuleCard setting="masterKeyExpiryForce" />
 
     {#if !isMobile()}
+      <h3 class="settings-group-heading">{t(lang, "settings.group.masterKeyFiles")}</h3>
       <SettingToggleCard
         icon="key"
         label={t(lang, "security.searchKeyFiles")}
@@ -365,6 +374,7 @@
       />
     {/if}
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.masterKeyVerify")}</h3>
     <section class="setting-card">
       <div class="setting-heading">
         <span class="setting-icon"><AppIcon name="key" size={17} /></span>
@@ -420,10 +430,12 @@
       onchange={(checked) => change("rememberPassword", checked)}
     />
 
+    <h3 class="settings-group-heading">{t(lang, "settings.group.masterKeyChange")}</h3>
     <MasterKeyChangeForm />
   {/if}
 
   {#if section === "all" || section === "saving"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.savingAuto")}</h3>
     <SettingToggleCard
       icon="save"
       label={t(lang, "security.autoSaveAfterEdit")}
@@ -442,6 +454,7 @@
   {/if}
 
   {#if section === "all" || section === "expiry"}
+    <h3 class="settings-group-heading">{t(lang, "settings.group.expiryPolicy")}</h3>
     <SettingRangeCard
       icon="clock"
       label={t(lang, "security.defaultExpire")}
