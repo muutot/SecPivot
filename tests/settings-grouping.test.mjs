@@ -256,6 +256,8 @@ test("Security merges clipboard/passwords and saving/expiry, and absorbs misplac
     "Security",
   );
   assert.match(source, /disabled=\{!security\.minimizeToTray\}/);
+  assert.match(source, /checked=\{security\.lockOnMinimizeToTray\}/);
+  assert.doesNotMatch(source, /checked=\{security\.lockOnMinimizeTray\}/);
   assert.doesNotMatch(source, /checked=\{security\.minimizeToTray\}/);
   assert.doesNotMatch(source, /section === "passwords"|section === "expiry"/);
   assert.match(source, /updateGeneral\("disableSaveIfNotModified", checked\)/);
