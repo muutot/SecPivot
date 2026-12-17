@@ -85,7 +85,7 @@ fn sequence_metadata_empty_query_preserves_explicit_question_mark() {
 }
 
 #[test]
-fn sequence_metadata_native_ipv6_and_idna_difference_is_explicit() {
+fn sequence_metadata_ipv6_host_matches_official_while_idna_stays_canonical() {
     let data = oracle();
     let ipv6 = data["urls"]
         .as_array()
@@ -97,7 +97,7 @@ fn sequence_metadata_native_ipv6_and_idna_difference_is_explicit() {
         url_component(ipv6["value"].as_str().unwrap(), "URL:HOST")
             .unwrap()
             .as_deref(),
-        Some("[::1]")
+        ipv6["components"]["URL:HOST"].as_str()
     );
     assert_eq!(
         ipv6["components"]["URL:HOST"],
@@ -114,6 +114,72 @@ fn sequence_metadata_native_ipv6_and_idna_difference_is_explicit() {
         .unwrap();
     assert!(actual.is_ascii() && actual.starts_with("xn--"));
     assert_ne!(actual, idna["components"]["URL:HOST"].as_str().unwrap());
+}
+
+#[test]
+fn sequence_metadata_ipv6_hosts_use_expanded_uppercase_groups_across_schemes() {
+    for (value, expected) in [
+        (
+            "http://[2001:DB8:0:0:0:0:0:1]/",
+            "[2001:0DB8:0000:0000:0000:0000:0000:0001]",
+        ),
+        (
+            "https://[::ffff:192.0.2.128]/",
+            "[0000:0000:0000:0000:0000:FFFF:C000:0280]",
+        ),
+        (
+            "wss://[2001:db8::1]:8443/a",
+            "[2001:0DB8:0000:0000:0000:0000:0000:0001]",
+        ),
+        (
+            "ws://[0:0:0:0:0:FFFF:C000:0280]/a",
+            "[0000:0000:0000:0000:0000:FFFF:C000:0280]",
+        ),
+        (
+            "ftp://[::1]/a",
+            "[0000:0000:0000:0000:0000:0000:0000:0001]",
+        ),
+        (
+            "file://[::1]/share/a",
+            "[0000:0000:0000:0000:0000:0000:0000:0001]",
+        ),
+        (
+            "mailto:user@[2001:db8::1]",
+            "[2001:0DB8:0000:0000:0000:0000:0000:0001]",
+        ),
+    ] {
+        assert_eq!(
+            url_component(value, "URL:HOST")
+                .unwrap()
+                .as_deref(),
+            Some(expected),
+            "synthetic IPv6 host"
+        );
+    }
+    assert_eq!(
+        url_component("wss://[2001:db8::1]:8443/a", "URL:PORT")
+            .unwrap()
+            .as_deref(),
+        Some("8443")
+    );
+    assert_eq!(
+        url_component("ftp://[::1]/a", "URL:PORT")
+            .unwrap()
+            .as_deref(),
+        Some("21")
+    );
+    assert_eq!(
+        url_component("file://[::1]/share/a", "URL:PORT")
+            .unwrap()
+            .as_deref(),
+        Some("-1")
+    );
+    assert_eq!(
+        url_component("mailto:user@[2001:db8::1]", "URL:PORT")
+            .unwrap()
+            .as_deref(),
+        Some("25")
+    );
 }
 
 #[test]

@@ -853,6 +853,13 @@ ownership. Metadata tests prepare WS escape/compression, malformed file-root,
 accepted marker/host and entry read-only/HOTP preservation groups. See
 docs/AUTOTYPE-URI-ESCAPE-PARITY.md; independent System.Uri/native acceptance
 remains delegated.
+A later HOST projection helper formats IPv6 as eight bracketed, four-digit
+uppercase hexadecimal groups for HTTP(S), WS(S), FTP, file and mailto while
+leaving IPv4 and canonical lowercase domains unchanged. IDNA hosts remain
+lowercase ASCII A-labels by product decision rather than reproducing the
+runtime-dependent Unicode `System.Uri.Host` display. Metadata tests prepare
+cross-scheme compressed/expanded/mapped IPv6 cases; see
+docs/AUTOTYPE-HOST-SHAPE.md.
 metadata_tests.rs gains three prepared lexical oracle/path/boundary groups and
 vault/autotype_values_tests.rs gains two prepared actual terminal/finalization/
 HOTP/source-preservation groups. The later FTP unit changes only three obsolete

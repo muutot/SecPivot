@@ -232,8 +232,9 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
             path
         }
         "HOST" => file_host
-            .map(|host| host.to_string())
-            .unwrap_or_else(|| url.host_str().unwrap_or_default().to_owned()),
+            .as_ref()
+            .map(uri_host)
+            .unwrap_or_else(|| url.host().map(|host| uri_host(&host)).unwrap_or_default()),
         "PORT" => url
             .port_or_known_default()
             .map(|port| port.to_string())
@@ -252,6 +253,19 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         _ => unreachable!("checked URL component"),
     };
     Ok(Some(result))
+}
+
+/// Project HOST with System.Uri's expanded, uppercase IPv6 form. Domains retain
+/// the parser's canonical lowercase DNS-safe form, including A-label IDNs.
+fn uri_host<S: AsRef<str>>(host: &url::Host<S>) -> String {
+    match host {
+        url::Host::Ipv6(address) => {
+            let [a, b, c, d, e, f, g, h] = address.segments();
+            format!("[{a:04X}:{b:04X}:{c:04X}:{d:04X}:{e:04X}:{f:04X}:{g:04X}:{h:04X}]")
+        }
+        url::Host::Ipv4(address) => address.to_string(),
+        url::Host::Domain(domain) => domain.as_ref().to_owned(),
+    }
 }
 
 /// Decode one layer of only the path characters used in System.Uri compression
@@ -315,7 +329,7 @@ fn mailto_component(value: &str, part: &str) -> Result<String, AutotypeError> {
         .and_then(|(_, port)| port.parse::<u16>().ok())
         .unwrap_or(25);
     Ok(match part {
-        "HOST" => uri.host_str().unwrap_or_default().to_owned(),
+        "HOST" => uri.host().map(|host| uri_host(&host)).unwrap_or_default(),
         "PORT" => port.to_string(),
         "PATH" => String::new(),
         "QUERY" => uri

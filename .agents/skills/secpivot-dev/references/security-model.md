@@ -771,6 +771,10 @@ marker lacks a literal root separator; encoded markers remain ordinary rooted
 text and a real authority retains UNC ownership. These edits remain native
 string projection with no I/O or execution. Independent System.Uri/native
 acceptance belongs to docs/AUTOTYPE-URI-ESCAPE-PARITY.md.
+A later HOST-only presentation change expands IPv6 into the System.Uri
+eight-group uppercase form and keeps IDNA hosts in canonical ASCII A-labels.
+HOST remains terminal sequence text with no DNS query or network access; see
+docs/AUTOTYPE-HOST-SHAPE.md.
 Only file may have an empty host; its
 DOS/path/localhost projection never reads a file/share/provider. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
 credentials and stay inside native escaped sequence/token ownership. They never
