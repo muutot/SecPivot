@@ -758,7 +758,7 @@ Character picker batches55–57 development (not a green gate): platform/autotyp
 
 ## Pending password visibility ownership (52–54)
 
-services/password-hiding.ts installs the main-renderer lifetime vault.tabs observer once, before main-page refresh. utils/password-hiding.ts holds nonsecret workspace topology, initial editor rules, mask/empty rules and the bounded-concurrency visible-row password cache. EntryTable/EntryDetail own temporary display values and invalidate source/visibility generations; EntryEditorDialog initializes and remembers only the independent hide boolean. SettingsDialog routes the new passwords Security section; SecuritySettingsPanel uses shared controls. vault/dto.rs and serialize.rs publish sorted direct emptyCustomFields names without protected values. All new routes/behavior await unified verification.
+services/password-hiding.ts installs the main-renderer lifetime vault.tabs observer once, before main-page refresh. utils/password-hiding.ts holds nonsecret workspace topology, initial editor rules, mask/empty rules and the bounded-concurrency visible-row password cache. EntryTable/EntryDetail own temporary display values and invalidate source/visibility generations; EntryEditorDialog initializes and remembers only the independent hide boolean. SettingsDialog routes the combined Clipboard & passwords Security tab; SecuritySettingsPanel uses shared controls. vault/dto.rs and serialize.rs publish sorted direct emptyCustomFields names without protected values. All new routes/behavior await unified verification.
 
 Batches49–51 pending: tray_settings.rs owns scalar ConfigStore::tray_preferences, actual tray_icon_capabilities, coalesced async-to-main policy application, bounded grayscale image and Windows click classification. tray_settings/windows.rs independently subclasses only the main HWND for WM_SHOWWINDOW/WM_NCDESTROY and retains an AppHandle before calling the original procedure; its subclass ID differs from system_lock's. lib.rs retains tray construction/menu/window toggle and installs the single tray policy via the existing tray_preferences::start compatibility entry after tray construction; hidden transitions first require a visible return tray and use the existing minimize-to-tray lock preference. set_config schedules refresh only after successful persistence. Appearance Window composes three existing SettingToggleCards gated by actual capabilities. New module/IPC/config names are unverified; later integration uses base-to-source deltas after46–48 without overwriting older modules or close ownership.
 
@@ -1317,10 +1317,21 @@ cancels handoff after lock admission, while changed vault origins abort closure.
 Appearance Window exposes the default-off setting with the native capability gate.
 Real WebView/Windows focus, shared clipboard and other platforms remain open.
 
-SettingsDialog security navigation owns five UI sections and passes securityTab
-to SecuritySettingsPanel. The panel groups its existing cards into Lock & window,
-Clipboard, Master key, Saving and Expiry; standalone composition defaults to all.
-The UI-only SecuritySettingsSection type does not add a stored preference.
+SettingsDialog security navigation owns four UI tabs and passes securityTab
+to SecuritySettingsPanel: Lock (lock triggers / auto-lock & exit), Clipboard &
+passwords (clipboard / password visibility), Master key (expiry & forced change /
+key files / unlock & validation / change master key), and Saving & expiry
+(saving & closing / entry expiry); standalone composition defaults to all. The
+UI-only `"lock" | "clipboard" | "masterKey" | "saving"` SecuritySettingsSection
+type does not add a stored preference. General is a single page with no tabs
+(language & startup, files/logs/maintenance, confirmation dialogs, website
+icons); Appearance keeps five tabs with Display regrouped into entry list &
+links, groups & navigation, quick search, and accessibility, Window owning tray
+minimization and full-path title, Layout owning detail auto-show and the data
+editor under fonts, and Toolbar owning icon-only and hidden Close Database.
+Database splits local backups from duplication/recycle bin, URL Overrides uses
+one Override rules group, and Auto-Type splits timing & behavior from matching.
+See `docs/SETTINGS-GROUPING-REDESIGN.md`.
 
 `lib/styles/liquid-glass.css`, imported by app.css, owns only the independent
 liquid-dark/liquid-light material variables and accessibility gates.

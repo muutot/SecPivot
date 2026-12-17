@@ -1589,4 +1589,7 @@ colors, radii, control heights and semantic tokens. AppToolbar full-mode
 dividers now render only when a later visible button follows on the same side,
 and default divider/order sets moved to grouped values (see
 `data-contracts.md`); AppToolbar's pinned style block is unchanged (same SHA-256
-guard). See docs/SETTINGS-TOOLBAR-GROUPING.md.
+guard). The later bottom-up settings regrouping changes grouping, navigation,
+labels, and control placement without modifying these CSS primitives or
+metrics; see docs/SETTINGS-GROUPING-REDESIGN.md and
+docs/SETTINGS-TOOLBAR-GROUPING.md.

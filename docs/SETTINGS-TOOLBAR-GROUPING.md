@@ -157,8 +157,12 @@ with zero margin, so every group `<h3>` sits under a real heading.
 
 ## Verification ownership
 
-This unit is implemented but awaiting independent acceptance. The designated
-verifier owns frontend/type/contract/build checks, native configuration tests,
-formatting, and rendered inspection of the toolbar, overflow menu and every
-settings section across locales, themes and narrow layouts. A separate repair
-agent owns any actual failure. Development source review does not close a TODO.
+The toolbar/overflow grouping and shared settings spacing primitives remain
+covered by the mtime-bound checks cited in `data-contracts.md` and the
+`SETTINGS-TOOLBAR-GROUPING-*-VERIFICATION-20261217.md` records. The settings
+grouping table above was later reorganized bottom-up (General single page,
+Security four tabs, moved controls); see
+`docs/SETTINGS-GROUPING-REDESIGN.md` for the current information architecture
+and `docs/SETTINGS-GROUPING-REDESIGN-VERIFICATION-20261218.md` for rendered
+acceptance of that regrouping. This document's spacing primitives and toolbar
+menu grouping remain current.
