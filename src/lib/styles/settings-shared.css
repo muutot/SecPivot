@@ -328,6 +328,11 @@ header p {
   width: 200px;
 }
 
+/* Stacked font cards keep a separated action row after the detail input. */
+.setting-card > .font-detail > .setting-row {
+  margin-top: 8px;
+}
+
 /* ── compact shared font controls (font family, size unit/size, styles) ── */
 .font-controls {
   display: flex;
