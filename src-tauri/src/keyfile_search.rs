@@ -135,10 +135,7 @@ fn parse_linux_mountinfo(text: &[u8]) -> (Vec<UnixMount>, bool) {
             .split(u8::is_ascii_whitespace)
             .filter(|field| !field.is_empty())
             .collect::<Vec<_>>();
-        let Some(separator) = fields
-            .iter()
-            .position(|field| *field == &b"-"[..])
-        else {
+        let Some(separator) = fields.iter().position(|field| *field == &b"-"[..]) else {
             incomplete = true;
             continue;
         };
@@ -284,7 +281,9 @@ fn valid_block_device_id(value: &str) -> bool {
         && !minor.is_empty()
         && !minor.contains(':')
         && value.len() <= 32
-        && value.bytes().all(|byte| byte.is_ascii_digit() || byte == b':')
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || byte == b':')
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -301,9 +300,8 @@ fn drive_roots(removable: bool) -> RootCandidates {
     use std::io::Read;
 
     let mut bytes = Vec::new();
-    let read = std::fs::File::open("/proc/self/mountinfo").and_then(|file| {
-        file.take(MAX_MOUNTINFO_BYTES + 1).read_to_end(&mut bytes)
-    });
+    let read = std::fs::File::open("/proc/self/mountinfo")
+        .and_then(|file| file.take(MAX_MOUNTINFO_BYTES + 1).read_to_end(&mut bytes));
     if !read.is_ok_and(|_| bytes.len() as u64 <= MAX_MOUNTINFO_BYTES) {
         return RootCandidates {
             roots: vec![PathBuf::from("/")],

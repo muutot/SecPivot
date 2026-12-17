@@ -146,7 +146,10 @@ fn linux_mountinfo_selects_fixed_and_removable_local_volume_roots_only() {
 
 #[test]
 fn linux_mountinfo_marks_malformed_input_incomplete_and_bounds_roots() {
-    assert_eq!(unescape_mountinfo(br"/mnt/My\040USB").unwrap(), b"/mnt/My USB");
+    assert_eq!(
+        unescape_mountinfo(br"/mnt/My\040USB").unwrap(),
+        b"/mnt/My USB"
+    );
     assert!(unescape_mountinfo(br"/mnt/\777").is_none());
     assert!(parse_linux_mountinfo(b"").1);
     let (mounts, incomplete) = parse_linux_mountinfo(
