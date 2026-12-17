@@ -191,6 +191,21 @@ test("Appearance Window, Layout, and Toolbar own their moved controls", () => {
   assert.doesNotMatch(toolbarBlock, /detailToggle|showDetailOnSelect/);
 });
 
+test("Toolbar order rows wrap their actions within narrow settings panes", () => {
+  const source = panel("AppearanceSettingsPanel");
+  const itemRule = source.match(/\.toolbar-order-item\s*\{([^}]*)\}/)?.[1] ?? "";
+  const actionsRule = source.match(/\.order-actions\s*\{([^}]*)\}/)?.[1] ?? "";
+
+  assert.match(itemRule, /display:\s*flex;/);
+  assert.match(itemRule, /flex-wrap:\s*wrap;/);
+  assert.match(actionsRule, /flex-wrap:\s*wrap;/);
+  assert.match(actionsRule, /justify-content:\s*flex-end;/);
+  assert.match(actionsRule, /flex:\s*0\s+1\s+auto;/);
+  assert.match(actionsRule, /min-width:\s*0;/);
+  assert.match(actionsRule, /max-width:\s*100%;/);
+  assert.match(actionsRule, /margin-left:\s*auto;/);
+});
+
 test("Security merges clipboard/passwords and saving/expiry, and absorbs misplaced controls", () => {
   const source = markup(panel("SecuritySettingsPanel"));
   assertOrder(
