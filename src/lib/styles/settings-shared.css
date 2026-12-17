@@ -379,7 +379,6 @@ header p {
 }
 
 .font-controls .font-detail--custom {
-  order: 2;
   flex: 1 0 100%;
 }
 
@@ -389,7 +388,6 @@ header p {
 
 .font-controls .font-detail--point > .font-point-actions,
 .font-controls .font-detail--custom > .font-actions {
-  order: 1;
   margin-top: 0;
   gap: 6px;
 }
@@ -404,13 +402,11 @@ header p {
 
 .font-controls .font-detail--point > .settings-note,
 .font-controls .font-detail--custom > .settings-note {
-  order: 2;
   flex: 1 0 100%;
   margin: 0;
 }
 
 .font-controls .font-style-row {
-  order: 3;
   flex: 1 0 100%;
   min-width: 0;
   display: flex;

@@ -82,12 +82,13 @@ The shared spacing rhythm is compact without merging adjacent text lines:
 position choice) gets `margin-top: 10px` so the control does not touch the
 heading row above it. No setting rows are added.
 
-The data-editor/attachment font card now places font family, size unit and
-pixel size in one responsive `.font-controls` row, with each field allowed to
-shrink and the select wrap beneath its label instead of forcing horizontal
-overflow. Custom-family and point-size
-details wrap onto their own lines; their action buttons stay beside the input
-before non-focusable helper text, so visual and keyboard order agree. The four
+The data-editor/attachment font card groups font family, size unit and pixel
+size in responsive `.font-controls` fields, with each field allowed to shrink
+and the select wrap beneath its label instead of forcing horizontal overflow.
+When a custom family or point-size input is shown, its detail block wraps onto
+its own line immediately after the owning field. Its action buttons follow the
+input in the DOM before the non-focusable helper text, so visual and keyboard
+order agree without a CSS `order` jump across focusable controls. The four
 font-style toggles use an `auto-fit` grid and the reset button trails the row
 or wraps to the right edge when space is tight. `DisplayFontSettings` keeps the
 original stacked rows, while the shared `.font-detail + .setting-row` spacing

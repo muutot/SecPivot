@@ -145,10 +145,6 @@
       ariaLabel={`${ariaLabel ?? label}: ${t(lang, "settings.fontFamilyName")}`}
       oninput={inputFamily}
     />
-    <p class="settings-note">{t(lang, "settings.fontFamilyLocalHint")}</p>
-    {#if invalid}
-      <p class="settings-note warn" role="status">{t(lang, "settings.fontFamilyInvalid")}</p>
-    {/if}
     <div class="setting-row font-actions">
       <Button variant="action" disabled={!valid} onclick={applyFamily}>
         {t(lang, "common.apply")}
@@ -159,6 +155,10 @@
         </Button>
       {/if}
     </div>
+    <p class="settings-note">{t(lang, "settings.fontFamilyLocalHint")}</p>
+    {#if invalid}
+      <p class="settings-note warn" role="status">{t(lang, "settings.fontFamilyInvalid")}</p>
+    {/if}
     {#if systemDialog}
       {#key systemDialog?.onselect}
         <SystemFontFamilyDialog

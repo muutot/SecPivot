@@ -1562,8 +1562,10 @@ tokens with no raw palette value or parallel token; the heading uses
 `margin: 0 2px`/`line-height: 1.25` and the description uses `margin: 0 2px`/
 `line-height: 1.4`. The data-editor font card groups family, size unit and
 pixel size into responsive `.font-controls` fields; custom-family and
-point-size details wrap below while four style toggles use an auto-fit grid
-and Reset wraps to the trailing edge. Outside `.font-controls`,
+point-size details wrap after their owning field, with actions before helper
+text in DOM order, while four style toggles use an auto-fit grid and Reset
+wraps to the trailing edge. No flex `order` moves a focusable control across
+another. Outside `.font-controls`,
 `DisplayFontSettings` keeps its stacked rows and uses the shared detail-to-row
 spacing guard. These font rules reuse existing colors, radii, control heights
 and semantic tokens. AppToolbar full-mode

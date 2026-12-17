@@ -133,16 +133,16 @@
       ariaLabel={ariaLabel ?? label}
       oninput={inputPoints}
     />
+    <div class="setting-row font-point-actions">
+      <Button variant="action" disabled={!valid} onclick={applyPoints}>
+        {t(lang, "common.apply")}
+      </Button>
+    </div>
     <p class="settings-note">{t(lang, "settings.fontSizeFollowsUi")}</p>
     {#if invalid}
       <p class="settings-note warn" role="status">
         {t(lang, "settings.fontSizePointInvalid", { max: maxPixels * 0.75 })}
       </p>
     {/if}
-    <div class="setting-row font-point-actions">
-      <Button variant="action" disabled={!valid} onclick={applyPoints}>
-        {t(lang, "common.apply")}
-      </Button>
-    </div>
   </div>
 {/if}
