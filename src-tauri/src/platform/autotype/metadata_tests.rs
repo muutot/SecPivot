@@ -2122,28 +2122,50 @@ fn sequence_metadata_trailing_dot_and_long_dot_paths_match_official_system_uri_m
 }
 
 #[test]
-fn sequence_metadata_http_ftp_trailing_dots_do_not_promote_trimmed_segments_to_whatwg_dots() {
-    let rows = [
+fn sequence_metadata_http_ftp_encoded_dot_segments_preserve_official_literals_after_trailing_dot_trimming(
+) {
+    let path_rows = [
+        (r"http://example.com/a/%2E/b", r"/a/%2E/b"),
+        (r"http://example.com/a/%2E./b", r"/a/%2E/b"),
+        (r"http://example.com/a/.%2E/b", r"/a/.%2E/b"),
+        (r"http://example.com/a/%2E%2E/b", r"/a/%2E%2E/b"),
+        (r"http://example.com/a/%2e/b", r"/a/%2e/b"),
+        (r"http://example.com/a/%2e./b", r"/a/%2e/b"),
+        (r"http://example.com/a/.%2e/b", r"/a/.%2e/b"),
+        (r"http://example.com/a/%2e%2e/b", r"/a/%2e%2e/b"),
+        (r"http://example.com/a/%2E%2e/b", r"/a/%2E%2e/b"),
+        (r"http://example.com/a/%2e%2E/b", r"/a/%2e%2E/b"),
         (r"http://example.com/a/%2E../b", r"/a/%2E/b"),
-        (r"http://example.com/a/%2E.../b", r"/a/%2E/b"),
         (r"http://example.com/a/%2E%2E./b", r"/a/%2E%2E/b"),
         (r"http://example.com/a/.%2E./b", r"/a/.%2E/b"),
+        (r"http://example.com/a/%2E./../b", r"/a/b"),
         (r"http://example.com/a/%2E../../b", r"/a/b"),
-        (r"http://example.com/a/%2E%2E./../b", r"/a/b"),
+        (r"http://example.com/a/%2E//b", r"/a/%2E//b"),
         (r"http://example.com/a//%2E../b", r"/a//%2E/b"),
-        (r"http://example.com/a/%2E..//b", r"/a/%2E//b"),
-        (r"http://example.com/a/%2e../b", r"/a/%2e/b"),
+        (r"http://example.com/a/%252E/b", r"/a/%252E/b"),
+        (r"http://example.com/a/%252E./b", r"/a/%252E/b"),
         (
-            r"http://example.com/a/~secpivot-uri-dot-0-0~/%2E../b",
+            r"http://example.com/a/~secpivot-uri-dot-0-0~/%2E/b",
             r"/a/~secpivot-uri-dot-0-0~/%2E/b",
         ),
-        (r"ftp://example.com/a/%2E../b", r"/a/%2E/b"),
+        (r"http://example.com/%2E/b", r"/%2E/b"),
+        (r"ftp://example.com/a/%2E/b", r"/a/%2E/b"),
+        (r"ftp://example.com/a/%2E./b", r"/a/%2E/b"),
+        (r"ftp://example.com/a/.%2E/b", r"/a/.%2E/b"),
+        (r"ftp://example.com/a/%2E%2E/b", r"/a/%2E%2E/b"),
+        (r"ftp://example.com/a/%2e/b", r"/a/%2e/b"),
+        (r"ftp://example.com/a/%2e./b", r"/a/%2e/b"),
+        (r"ftp://example.com/a/.%2e/b", r"/a/.%2e/b"),
+        (r"ftp://example.com/a/%2e%2e/b", r"/a/%2e%2e/b"),
+        (r"ftp://example.com/a/%2E%2e./b", r"/a/%2E%2e/b"),
         (r"ftp://example.com/a/%2E%2E./b", r"/a/%2E%2E/b"),
-        (r"ftp://example.com/a/.%2E./b", r"/a/.%2E/b"),
         (r"ftp://example.com/a//%2e%2E./b", r"/a//%2e%2E/b"),
+        (r"ftp://example.com/a/%2E./../b", r"/a/b"),
+        (r"ftp://example.com/a/%252E/b", r"/a/%252E/b"),
+        (r"ftp://example.com/?q=/%2E./b", r"/%3Fq=/%2E/b"),
     ];
     let mut checks = 0;
-    for (value, expected) in rows {
+    for (value, expected) in path_rows {
         assert_eq!(
             url_component(value, "URL:PATH").unwrap().as_deref(),
             Some(expected),
@@ -2151,5 +2173,41 @@ fn sequence_metadata_http_ftp_trailing_dots_do_not_promote_trimmed_segments_to_w
         );
         checks += 1;
     }
-    assert_eq!(checks, 14);
+    assert_eq!(checks, 35);
+
+    for (value, expected_path, expected_query) in [
+        (
+            r"http://example.com/a/%2E./?q=%2E#f%2E",
+            r"/a/%2E/",
+            r"?q=%2E",
+        ),
+        (
+            r"ftp://example.com/a/%2E./?q=%2E#f%2E",
+            r"/a/%2E/%3Fq=%2E",
+            "",
+        ),
+        (
+            r"http://example.com/a/.%2E/b?q=%2E#f%2E",
+            r"/a/.%2E/b",
+            r"?q=%2E",
+        ),
+        (
+            r"ftp://example.com/a/.%2E/b?q=%2E#f%2E",
+            r"/a/.%2E/b%3Fq=%2E",
+            "",
+        ),
+    ] {
+        assert_eq!(
+            url_component(value, "URL:PATH").unwrap().as_deref(),
+            Some(expected_path),
+            "{value} PATH"
+        );
+        assert_eq!(
+            url_component(value, "URL:QUERY").unwrap().as_deref(),
+            Some(expected_query),
+            "{value} QUERY"
+        );
+        checks += 2;
+    }
+    assert_eq!(checks, 43);
 }

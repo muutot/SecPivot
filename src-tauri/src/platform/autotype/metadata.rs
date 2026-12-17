@@ -342,11 +342,11 @@ struct NormalizedUriPath<'a> {
 /// Reproduce System.Uri legacy V2 path compression before standard `.`/`..`
 /// handling: strip trailing ASCII dots from each segment and drop all-dot
 /// segments longer than two, while preserving repeated slashes. For HTTP/FTP,
-/// segments that only become WHATWG dot segments after trimming are replaced
-/// by parser-safe markers and returned for restoration after `Url::set_path`.
+/// encoded WHATWG dot segments are replaced by parser-safe markers and
+/// returned for restoration after `Url::set_path`.
 fn normalize_system_uri_path<'a>(
     path: &'a str,
-    protect_trimmed_dot_segments: bool,
+    protect_encoded_dot_segments: bool,
 ) -> NormalizedUriPath<'a> {
     let segments: Vec<&str> = path.split('/').collect();
     let mut normalized: Vec<Cow<'a, str>> = Vec::with_capacity(segments.len());
@@ -367,9 +367,8 @@ fn normalize_system_uri_path<'a>(
             normalized.push(Cow::Borrowed(segment));
         } else {
             let trimmed = segment.trim_end_matches('.');
-            if protect_trimmed_dot_segments
-                && trimmed.len() != segment.len()
-                && !is_whatwg_dot_segment(segment)
+            if protect_encoded_dot_segments
+                && trimmed.contains('%')
                 && is_whatwg_dot_segment(trimmed)
             {
                 let marker = protected_segment_marker(path, protected_segments.len());

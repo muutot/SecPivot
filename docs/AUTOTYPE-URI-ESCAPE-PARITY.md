@@ -27,14 +27,14 @@ on) before ordinary `.`/`..` compression. Repeated slashes are preserved. The
 ordering is observable for `.../../`: `a/.../../b` projects `/b`, while
 `a/.../b` projects `/a/b` and a final all-dot segment leaves its preceding
 slash (`a/...` becomes `/a/`). WS(S) and explicit file URLs apply one `%2E`
-decode layer before this normalization (`a%2E%2E/b` becomes `/a/b`), whereas
-HTTP/FTP retain `%2E` (`a%2E/b` stays `/a%2E/b`), double-encoded `%252E`
-remains encoded, and implicit DOS/UNC percent text stays literal. HTTP/FTP
-segments that are already WHATWG dot segments (isolated `%2E`, `%2E.`,
-`.%2E`, whole `%2E%2E`, and their case variants) retain the pinned URL
-parser's pre-existing behavior and remain outside this trailing-dot repair.
-Trailing-dot trimming shields newly shortened segments from a second WHATWG
-dot-segment pass, so `a/%2E../b` projects `/a/%2E/b`.
+decode layer before this normalization (`a%2E%2E/b` becomes `/a/b`). HTTP/FTP
+do not decode `%2E`. After trimming trailing ASCII dots, every encoded WHATWG
+dot-segment spelling (`%2E`, `%2E.`, `.%2E`, `%2E%2E`, and their case/mixed
+variants) is shielded from the pinned URL parser's dot-segment pass and
+restored literally, matching System.Uri: `a/%2E/b` stays `/a/%2E/b`,
+`a/%2E./b` projects `/a/%2E/b`, `a/.%2E/b` stays `/a/.%2E/b`, and
+`a/%2E%2E/b` stays `/a/%2E%2E/b`. Double-encoded `%252E` remains encoded, and
+implicit DOS/UNC percent text stays literal.
 
 For an explicit file URL with no authority, a literal ASCII drive marker
 (`letter:` or `letter|`) must be followed by `/` or `\`. Thus
@@ -51,9 +51,9 @@ separator still decodes. A real authority retains its UNC ownership:
 
 `src-tauri/src/platform/autotype/metadata.rs` reuses its one-pass
 dot/separator decoder for WS(S) and explicit file paths, extracts the
-pre-parser path for legacy segment normalization, shields HTTP/FTP segments
-that trimming would otherwise turn into WHATWG dot segments, and then
-delegates standard `.`/`..` compression to the pinned URL parser.
+pre-parser path for legacy segment normalization, shields HTTP/FTP encoded
+WHATWG dot segments from the parser's dot-segment pass, and then delegates
+standard `.`/`..` compression to the pinned URL parser.
 Empty-authority file admission rejects a drive-like prefix unless its third
 byte is a literal separator. No network, DNS, filesystem, provider, clipboard,
 command, or OS input operation is added.
@@ -63,9 +63,9 @@ malformed empty-authority file roots, and accepted encoded-marker/host
 controls. The 33-row metadata matrix checks all nine URL selectors against the
 official System.Uri results for WS/WSS, explicit file, HTTP, FTP, implicit
 DOS/UNC, trailing dots, all-dot segments, `.../../`, repeated slashes, encoded
-controls, and query/fragment ownership. A 14-case HTTP/FTP regression group
-checks that trimming-created encoded dots are not reinterpreted as WHATWG dot
-segments, including marker-collision and repeated-slash controls. A
+controls, and query/fragment ownership. A 43-check HTTP/FTP regression group
+exercises isolated, trailing-dot-trimmed, mixed-case, repeated-slash,
+marker-collision, `%252E`, `..`-popping, and query/fragment forms. A
 lightweight entry group exercises protected and unprotected values through
 compile/finalize and verifies terminal text, read-only state, HOTP zero, and
 unchanged database/cache/session metadata. The original HTTP/FTP and
