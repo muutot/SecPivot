@@ -45,3 +45,19 @@ computed `text-decoration-line`, unchanged long-text preview bytes, both
 word-wrap modes, keyboard controls, three themes, two languages and narrow/
 short windows. Real native WebView/Android and complete AceFont remain outside
 this prepared evidence.
+
+## Compact layout currency
+
+`DataEditorSettings` now wraps its shared controls in a responsive
+`.font-controls` flex layout owned by `settings-shared.css`; see
+`docs/SETTINGS-TOOLBAR-GROUPING.md` for the full layout description. In the
+default state font family, size unit and pixel size share the first row and
+wrap at narrow widths. The custom-family detail is a wide item after the
+family field that shares its row when width allows and wraps below when space
+is tight; the point-size detail follows the unit field and shares a row when
+it fits. Both keep label, input, actions and helper/warning notes in
+DOM order; the four style toggles use an auto-fit grid with Reset trailing the
+row. The earlier statement that no CSS or fixed width was added describes the
+original stacked rows. Controls, labels, values, draft/Apply guards, Reset
+behavior and persistence are unchanged. `DisplayFontSettings` keeps its
+stacked rows and the shared detail spacing guards.

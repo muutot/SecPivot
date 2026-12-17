@@ -83,16 +83,23 @@ position choice) gets `margin-top: 10px` so the control does not touch the
 heading row above it. No setting rows are added.
 
 The data-editor/attachment font card groups font family, size unit and pixel
-size in responsive `.font-controls` fields, with each field allowed to shrink
-and the select wrap beneath its label instead of forcing horizontal overflow.
-When a custom family or point-size input is shown, its detail block wraps onto
-its own line immediately after the owning field. Its action buttons follow the
+size (or the point-size detail) in responsive `.font-controls` fields, with
+each field allowed to shrink and the select wrap beneath its label instead of
+forcing horizontal overflow. The custom-family detail is a wide flex item
+(440px basis) that follows the family field in the DOM, shares its row when
+width allows and wraps below when space is tight; while it is present the
+family field keeps a 224px minimum capped to the container width so its select
+label stays readable without overflowing narrow dialogs. The
+point-size detail follows the unit field and shares a row when it fits. Detail
+action buttons follow the
 input in the DOM before the non-focusable helper text, so visual and keyboard
 order agree without a CSS `order` jump across focusable controls. The four
 font-style toggles use an `auto-fit` grid and the reset button trails the row
 or wraps to the right edge when space is tight. `DisplayFontSettings` keeps the
-original stacked rows, while the shared `.font-detail + .setting-row` spacing
-rule prevents a following row from touching a wrapped detail block. These are
+original stacked rows: `.setting-card > .font-detail > .setting-row` adds 8px
+above its detail action row, and the shared
+`.setting-card > .font-detail + .setting-row` spacing rule prevents a following
+row from touching a wrapped detail block. These are
 layout-only selectors: the controls, labels, values, defaults and persistence
 are unchanged, and no palette value or theme token is added.
 

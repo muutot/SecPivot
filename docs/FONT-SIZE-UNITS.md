@@ -50,3 +50,12 @@ rejection. No original scenario is dropped. Shared control script, parent
 Reset/kind/unmount callbacks, cross-window changes, three themes, two languages,
 narrow/short layout and computed font size join the next assembled verification.
 Native WebView/Android glyph availability and complete AceFont remain open.
+
+## Compact layout currency
+
+The later grouped settings layout adds shared `.font-controls` CSS for the
+attachment font card; see `docs/SETTINGS-TOOLBAR-GROUPING.md` for the current
+layout. Size/unit parsing, bounds, conversion, draft ownership, persistence and
+callbacks are unchanged, and no theme token or palette value is added.
+`DisplayFontSettings` retains its stacked rows with the shared detail spacing
+guards.

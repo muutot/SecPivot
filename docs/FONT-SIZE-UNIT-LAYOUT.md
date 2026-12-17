@@ -89,3 +89,17 @@ The source-snapshot correction starts at
 `38bd5027a4b50e39fdd26367e8f052fdf52bf27a`. It changes only the draft effect
 and its ordinary snapshot, adds the eighth group and updates this document.
 Shared reference currency remains with Root's integration commit.
+
+## Compact layout currency
+
+Within `DataEditorSettings`, the shared size controls participate in the
+`.font-controls` layout described in `docs/SETTINGS-TOOLBAR-GROUPING.md`: font
+family, size unit and pixel size share a responsive first row, and point mode
+renders its detail as a flex item after the unit field with label, numeric
+input and Apply on one line and helper/warning notes below in DOM order; it
+shares a row with family/unit when space allows. Fields wrap and stack without
+horizontal overflow at narrow and modal widths and no CSS `order` moves a
+focusable control across another. `DisplayFontSettings` retains its original
+stacked point input/Apply rows with the shared detail spacing guards. The
+earlier no-CSS/full-width statements describe the original rows; conversion,
+draft retention and callback behavior are unchanged.

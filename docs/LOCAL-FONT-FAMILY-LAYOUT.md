@@ -63,3 +63,18 @@ batch. The current history batch freeze excludes this later font feature.
 Root owns types, helpers, Rust persistence, locales, shared references and TODO;
 this document records preparation rather than runtime acceptance or completion
 of full font/editor parity.
+
+## Compact layout currency
+
+Within `DataEditorSettings`, the custom family detail participates in the
+shared `.font-controls` layout described in `docs/SETTINGS-TOOLBAR-GROUPING.md`:
+the wide detail sits beside the family field when width allows and wraps below
+when space is tight. Within it, the name field shares the line
+with the Apply and installed-font actions when width allows (the actions wrap
+beneath otherwise), and helper/warning notes sit below in DOM order. Narrow and
+modal layouts wrap fields without horizontal overflow, and no CSS `order` moves
+a focusable control across another. The
+earlier full-width/no-CSS statements describe the original layout; labels,
+validation, draft lifetime, callbacks and accessibility bindings are
+unchanged. `DisplayFontSettings` retains its stacked rows with the shared
+spacing guards.

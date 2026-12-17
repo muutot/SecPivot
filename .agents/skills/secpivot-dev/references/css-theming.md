@@ -895,10 +895,12 @@ English dark and320px renders cover mouse/keyboard selection, Escape, full path
 display and contained width with the shared Cascadia font.
 
 MasterKeyExpiryRuleCard uses existing settings cards, TextField, field Button
-and Feedback. Its scoped input/action flex row sits 12px below the heading with
-an 8px gap; the input is capped at 280px and shrinks while Apply retains its
-content width and shared 30px height. The format note follows below using the
-shared 8px margin and anywhere text wrapping.
+and Feedback. Its wrapping heading row keeps the title/description on a 200px
+flex basis and places the input/action controls beside it when width allows;
+at narrow widths the controls fold onto their own row below the heading, with
+an 8px row gap and 8px control gap. The input is capped at 280px and shrinks
+while Apply retains its content width and shared 30px height. The format note
+follows below using the shared 8px margin and anywhere text wrapping.
 MasterKeyChangeForm retains existing field/keyfile spacing and uses a stretched
 shared submit Button: primary in settings, warning for opening renewal.
 MasterKeyExpiryDialog uses confirm/small ModalShell at prompt layer with only
@@ -1561,14 +1563,15 @@ uses `padding: 9px 13px`, `.setting-heading strong` uses `line-height: 1.2`,
 tokens with no raw palette value or parallel token; the heading uses
 `margin: 0 2px`/`line-height: 1.25` and the description uses `margin: 0 2px`/
 `line-height: 1.4`. The data-editor font card groups family, size unit and
-pixel size into responsive `.font-controls` fields; custom-family and
-point-size details wrap after their owning field, with actions before helper
-text in DOM order, while four style toggles use an auto-fit grid and Reset
-wraps to the trailing edge. No flex `order` moves a focusable control across
-another. Outside `.font-controls`,
-`DisplayFontSettings` keeps its stacked rows and uses the shared detail-to-row
-spacing guard. These font rules reuse existing colors, radii, control heights
-and semantic tokens. AppToolbar full-mode
+pixel size into responsive `.font-controls` fields; the wide custom-family
+detail and the point-size detail follow their owning field in DOM order,
+sitting beside it when width allows and wrapping when tight, with actions
+before helper text so visual and keyboard order agree while four style toggles
+use an auto-fit grid and Reset wraps to the trailing edge. No flex `order`
+moves a focusable control across another. Outside `.font-controls`,
+`DisplayFontSettings` keeps its stacked rows and uses the shared detail
+action-row and detail-to-row spacing guards. These font rules reuse existing
+colors, radii, control heights and semantic tokens. AppToolbar full-mode
 dividers now render only when a later visible button follows on the same side,
 and default divider/order sets moved to grouped values (see
 `data-contracts.md`); AppToolbar's pinned style block is unchanged (same SHA-256

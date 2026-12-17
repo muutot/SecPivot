@@ -58,49 +58,60 @@
 </script>
 
 <section class="setting-card">
-  <div class="setting-heading">
+  <div class="setting-heading rule-heading">
     <span class="setting-icon"><AppIcon name="key" size={17} /></span>
-    <div class="heading-inline">
-      <div>
-        <strong>{t(lang, required ? "security.keyExpiryForce" : "security.keyExpiryRec")}</strong>
-        <p>{t(lang, required ? "security.keyExpiryForceDesc" : "security.keyExpiryRecDesc")}</p>
+    <div class="rule-copy">
+      <strong>{t(lang, required ? "security.keyExpiryForce" : "security.keyExpiryRec")}</strong>
+      <p>{t(lang, required ? "security.keyExpiryForceDesc" : "security.keyExpiryRecDesc")}</p>
+    </div>
+    <div class="rule-controls">
+      <div class="rule-input">
+        <TextField
+          size="control"
+          bind:value
+          disabled={busy}
+          ariaLabel={t(lang, required ? "security.keyExpiryForce" : "security.keyExpiryRec")}
+          placeholder="P90D / 2027-01-01T00:00:00Z"
+          oninput={() => (error = "")}
+        />
       </div>
+      <Button
+        variant="field"
+        disabled={busy || value === current || !isTauriRuntime()}
+        {busy}
+        onclick={() => void applyRule()}
+      >
+        {t(lang, "common.apply")}
+      </Button>
     </div>
-  </div>
-  <div class="rule-controls">
-    <div class="rule-input">
-      <TextField
-        size="control"
-        bind:value
-        disabled={busy}
-        ariaLabel={t(lang, required ? "security.keyExpiryForce" : "security.keyExpiryRec")}
-        placeholder="P90D / 2027-01-01T00:00:00Z"
-        oninput={() => (error = "")}
-      />
-    </div>
-    <Button
-      variant="field"
-      disabled={busy || value === current || !isTauriRuntime()}
-      {busy}
-      onclick={() => void applyRule()}
-    >
-      {t(lang, "common.apply")}
-    </Button>
   </div>
   <p class="settings-note">{t(lang, "security.keyExpiryFormat")}</p>
   {#if error}<Feedback inline message={error} />{/if}
 </section>
 
 <style>
+  .setting-heading.rule-heading {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .rule-copy {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
   .rule-controls {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 12px;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .rule-input {
     flex: 0 1 280px;
+    width: 280px;
     min-width: 0;
   }
 

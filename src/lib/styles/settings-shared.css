@@ -350,6 +350,10 @@ header p {
   gap: 8px;
 }
 
+.font-controls:has(.font-detail--custom) .font-field--family {
+  min-width: min(224px, 100%);
+}
+
 .font-controls .font-field .settings-label,
 .font-controls .font-detail .settings-label,
 .font-controls .font-toggle-cell .settings-label {
@@ -384,7 +388,7 @@ header p {
 }
 
 .font-controls .font-detail--custom {
-  flex: 1 0 100%;
+  flex: 1 1 440px;
 }
 
 .font-controls .font-detail--custom > .field {
