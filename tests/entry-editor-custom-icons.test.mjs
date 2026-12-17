@@ -543,6 +543,32 @@ test("complete component retains shared picker, compact grid and guarded nested 
     false,
     "The same shared chooser is available in ordinary and multi editing",
   );
+  const librarySlot = chooser[0].ancestors.find(
+    (node) =>
+      node.type === "RegularElement" &&
+      node.attributes?.some(
+        (attr) => attr.name === "class" && attr.value?.[0]?.data?.includes("icon-library-slot"),
+      ),
+  );
+  assert(librarySlot, "The shared chooser sits in the trailing icon-grid library slot");
+  const librarySlotMarkup = component.slice(librarySlot.start, librarySlot.end);
+  assert(librarySlotMarkup.includes("--icon-library-span: ${iconLibrarySpan}"));
+  assert(
+    chooser[0].ancestors.some(
+      (node) =>
+        node.type === "RegularElement" &&
+        node.attributes?.some(
+          (attr) => attr.name === "class" && attr.value?.[0]?.data?.includes("icon-grid"),
+        ),
+    ),
+  );
+  const choicesEachStart = component.indexOf("{#each KEEPASS_ICON_CHOICES as index}");
+  const choicesEachEnd = component.indexOf("{/each}", choicesEachStart);
+  assert(choicesEachStart >= 0 && choicesEachEnd > choicesEachStart);
+  assert(
+    chooser[0].node.start > choicesEachEnd,
+    "The library chooser follows every built-in icon in the final grid row",
+  );
   assert(pickerMarkup.includes("count={multi ? sourceBatchEntryUuids.length : 1}"));
   assert(component.includes("{#each KEEPASS_ICON_CHOICES as index}"));
   assert(component.includes("{#if customIconSelected && customIconUrl}"));

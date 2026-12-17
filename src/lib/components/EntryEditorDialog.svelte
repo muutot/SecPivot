@@ -184,6 +184,8 @@
    * Only single mode renders it, as the first icon option. */
   const initialCustomIconUrl =
     !multi && initialEntry?.customIcon ? sourceCustomIcons[initialEntry.customIcon] : undefined;
+  /** Keep the library action flush with the final 9-column icon row. */
+  const iconLibrarySpan = 9 - ((KEEPASS_ICON_CHOICES.length + (initialCustomIconUrl ? 1 : 0)) % 9);
   /** Whether the current draft uses a database custom icon. */
   let customIconSelected = $state(!!initialCustomIconUrl);
   let customIconUuid = $state<string | null>(multi ? null : (initialEntry?.customIcon ?? null));
@@ -1655,13 +1657,6 @@
 
         <section class="field full">
           <span class="section-title">{t(lang, "editor.iconSection")}</span>
-          <Button
-            variant="action"
-            disabled={!!iconPicker || !entryIconSourceCurrent()}
-            onclick={openEntryIconPicker}
-          >
-            {t(lang, "editor.chooseDatabaseIcon")}
-          </Button>
           <div class="icon-grid">
             {#if !multi && initialCustomIconUrl}
               <button
@@ -1691,6 +1686,15 @@
                 <AppIcon name={keepassIconName(index)} size={16} />
               </button>
             {/each}
+            <div class="icon-library-slot" style={`--icon-library-span: ${iconLibrarySpan}`}>
+              <Button
+                variant="action"
+                disabled={!!iconPicker || !entryIconSourceCurrent()}
+                onclick={openEntryIconPicker}
+              >
+                {t(lang, "editor.chooseDatabaseIcon")}
+              </Button>
+            </div>
           </div>
           {#if multi}
             <span class="field-hint">{t(lang, "editor.iconApplyHint")}</span>
@@ -2659,6 +2663,27 @@
     display: grid;
     grid-template-columns: repeat(9, 1fr);
     gap: 4px;
+  }
+
+  .icon-library-slot {
+    display: flex;
+    grid-column: span var(--icon-library-span, 3);
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .icon-library-slot :global(.btn) {
+    max-width: 100%;
+    height: 30px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  @media (max-width: 520px) {
+    .icon-library-slot {
+      grid-column: 1 / -1;
+    }
   }
 
   .icon-option {
