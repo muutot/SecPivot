@@ -119,26 +119,26 @@ new control metric is introduced. Headings are direct grid children of
 `.settings-scroll` between cards, labelled by bilingual `settings.group.*` keys
 in `zh-CN.ts` and `en.ts` (compile-time key parity).
 
-| Panel / section              | Groups in order                                                                                                            |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| General                      | Language & startup; Files, logs & maintenance; Confirmation dialogs; Website icons                                         |
-| Appearance · Theme           | Theme colors; List separators (only when separators are shown)                                                             |
-| Appearance · Display         | Entry list & links; Groups & navigation; Quick search; Accessibility                                                       |
-| Appearance · Window          | Startup & tray (desktop); Window behavior; Window appearance                                                               |
-| Appearance · Layout          | Detail pane; Fonts & text editor (standard/monospace/font-size sliders/data editor); List density (density sliders)        |
-| Appearance · Toolbar         | Visibility & buttons (show toolbar/icon-only/hide Close Database); Toolbar buttons (help/order/sides/separators)           |
-| Security · Lock              | Lock triggers; Auto-lock & exit                                                                                            |
-| Security · Clipboard         | Clipboard; Password visibility                                                                                             |
-| Security · Master key        | Expiry & forced change; Key files (desktop); Validation & reminders; Change master key                                     |
-| Security · Saving            | Saving & closing; Entry expiry                                                                                             |
-| Keyboard                     | Global hotkeys; In-window shortcuts                                                                                        |
-| Database                     | Save location; Export & import; Local backups; Duplication & recycle bin; Encryption & file format; Password generator    |
-| Remote                       | Profile; Connection & credentials; Sync & backup                                                                           |
-| Integrations · KeePassHttp   | Service; Authorized clients                                                                                                |
-| Integrations · KeePassRPC    | Service; Sessions & access; Connection guide                                                                               |
-| Integrations · URL Overrides | Override rules                                                                                                             |
-| Integrations · Auto-Type     | Timing & behavior; Matching & selection; Safety; Excluded windows                                                          |
-| About                        | Single about card (no group heading)                                                                                       |
+| Panel / section              | Groups in order                                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| General                      | Language & startup; Files, logs & maintenance; Confirmation dialogs; Website icons                                     |
+| Appearance · Theme           | Theme colors; List separators (only when separators are shown)                                                         |
+| Appearance · Display         | Entry list & links; Groups & navigation; Quick search; Accessibility                                                   |
+| Appearance · Window          | Startup & tray (desktop); Window behavior; Window appearance                                                           |
+| Appearance · Layout          | Detail pane; Fonts & text editor (standard/monospace/font-size sliders/data editor); List density (density sliders)    |
+| Appearance · Toolbar         | Visibility & buttons (show toolbar/icon-only/hide Close Database); Toolbar buttons (help/order/sides/separators)       |
+| Security · Lock              | Lock triggers; Auto-lock & exit                                                                                        |
+| Security · Clipboard         | Clipboard; Password visibility                                                                                         |
+| Security · Master key        | Expiry & forced change; Key files (desktop); Validation & reminders; Change master key                                 |
+| Security · Saving            | Saving & closing; Entry expiry                                                                                         |
+| Keyboard                     | Global hotkeys; In-window shortcuts                                                                                    |
+| Database                     | Save location; Export & import; Local backups; Duplication & recycle bin; Encryption & file format; Password generator |
+| Remote                       | Profile; Connection & credentials; Sync & backup                                                                       |
+| Integrations · KeePassHttp   | Service; Authorized clients                                                                                            |
+| Integrations · KeePassRPC    | Service; Sessions & access; Connection guide                                                                           |
+| Integrations · URL Overrides | Override rules                                                                                                         |
+| Integrations · Auto-Type     | Timing & behavior; Matching & selection; Safety; Excluded windows                                                      |
+| About                        | Single about card (no group heading)                                                                                   |
 
 General no longer has a two-tab subnavigation: language and startup, recent
 files, logging, maintenance, confirmation dialogs and website icons appear in

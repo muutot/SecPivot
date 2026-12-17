@@ -436,8 +436,7 @@
       label={t(lang, "settings.disableSaveIfNotModified")}
       description={t(lang, "settings.disableSaveIfNotModifiedDesc")}
       checked={s.general.disableSaveIfNotModified}
-      onchange={(checked) =>
-        appSettings.updateGeneral("disableSaveIfNotModified", checked)}
+      onchange={(checked) => appSettings.updateGeneral("disableSaveIfNotModified", checked)}
     />
 
     <h3 class="settings-group-heading">{t(lang, "settings.group.expiryPolicy")}</h3>
