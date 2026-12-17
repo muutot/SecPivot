@@ -1,5 +1,10 @@
 # Custom icon compact field layout
 
+> Superseded 2026-12-18 by `docs/CUSTOM-ICONS-MANAGER-LAYOUT.md`. The current
+> manager uses a full-width search field, stacked rename label, thumbnail tile
+> grid, toolbar/footer action split and responsive single-scroll narrow/short
+> behavior; the `icon-field-row` overrides described below are historical.
+
 Development source, 2026-12-05; assembled verification is pending.
 
 The custom-icon search and rename rows previously inherited the shared

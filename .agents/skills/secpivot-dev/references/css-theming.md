@@ -11,7 +11,7 @@ verifier next composed acceptance. No broad TODO is checked.
 
 CustomIconPreview reuses existing 13/16/20px glyph/image sizes and caller-provided 0/2/3px image radii. Five ordinary display parents keep their complete original style bytes; keyed current-URL/current-element errors fall back to the original builtin expression without palette or spacing changes. See docs/CUSTOM-ICON-DISPLAY-FALLBACK.md; later combined actual UI acceptance is pending.
 
-CustomIconsDialog uses a local icon-field-row override only for search/rename: max-content label plus minmax(0,1fr) input, center alignment and zero label margin. The shared10px gap/30px TextField, semantic-variable sequence and complete script remain. See docs/CUSTOM-ICONS-COMPACT-LAYOUT.md; later actual narrow/font/theme acceptance remains delegated.
+CustomIconsDialog manager layout (2026-12-18, supersedes the earlier icon-field-row override): uses large 500px ModalShell with showClose={!busy}, full-width control-size search TextField with placeholder/aria-label, compact selection/file toolbar, responsive 72px-min thumbnail grid (36px preview/32px image, 2-line name, compact total reference summary, selected check badge), and a two-group footer (Export/Rename/Delete left, Close right). Roomy desktop bounds the grid to min(440px,52vh) with its own scrollbar; <=520px widths or <=760px heights drop the inner max/scrollbar so the ModalShell body is the single scroller, with display:contents toolbar wrapping and <=340px footer gap tightening. Rename stacks its label over a full-width field; Delete bounds its confirm list to 180px. Only existing semantic tokens/primitives are used; tiles keep role=checkbox/aria-label/title metadata and computed-column arrow/Home/End movement. See docs/CUSTOM-ICONS-MANAGER-LAYOUT.md; docs/CUSTOM-ICONS-COMPACT-LAYOUT.md is historical.
 
 LastPassCsvSettingsDialog integrates source4ce92ae4 using the existing small scrollable ModalShell, Select/AppIcon/Button, semantic secondary font/text and wrapping metadata. Only10/6px stack spacing, min-width0 and Select className full width are added; no colors/tokens/chrome/extra modal body or global Page style changes. Parent keyed mounts own bool-only source choice and cancellation. See docs/LASTPASS-CSV-DECODE-DIALOG.md and docs/LASTPASS-XML-ENTITIES.md; actual EN/ZH/themes/narrow/short/large-font/keyboard acceptance remains delegated.
 
@@ -205,11 +205,12 @@ using existing8px focus padding. No new token/control metric. Actual themes/
 locales/320px/large-text/short-view checks queue; see docs/ICON-PICKER-LAYOUT.md.
 
 Group-properties208 theme gate (development, unverified): Custom Data reuses the
-shared section RadioGroup and full-width207 fields.32-row keyed lists use the
-existing CustomIconsDialog checkbox-row chrome,4/6/2px gaps,14px check/plus,
-semantic border/input/hover/selection/text/radius tokens. Actions wrap; readonly
-key/value/UTC fields use TextField. No new token/metric/glyph. Actual themes/
-locales/320px/short-view/keyboard checks are delegated; see docs/GROUP-PROPERTIES.md.
+shared section RadioGroup and full-width207 fields.32-row keyed lists use its
+own checkbox-row chrome modeled on the former manager rows,4/6/2px gaps,14px
+check/plus, semantic border/input/hover/selection/text/radius tokens. Actions
+wrap; readonly key/value/UTC fields use TextField. No new token/metric/glyph.
+Actual themes/locales/320px/short-view/keyboard checks are delegated; see
+docs/GROUP-PROPERTIES.md.
 
 Group-properties207 layout gate (development, unverified): the property editor
 uses full-width long fields and component-owned1:2 short label/control tracks,

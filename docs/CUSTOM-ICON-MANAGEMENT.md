@@ -56,10 +56,13 @@ deadline failure after candidate work still prevents publication. These are
 explicit local resource limits, not assertions about decoded image validity.
 
 CustomIconsDialog185 now connects catalog/rename/delete from the entry icon
-picker. It lists optional names/UUIDs and separate reference counts, supports
-name/UUID search, unnamed-first natural sorting, multi-selection and arrow/Home/
-End focus. Inline rename and deletion steps keep exact catalog identity; deletion
-shows copied selected names and aggregate current/history/group counts. Cancel
+picker. The 2026-12-18 manager layout presents icons as a responsive thumbnail
+tile grid with optional name, compact total reference count, selection check
+badge, and UUID/time/full reference breakdown in the tooltip and ARIA label. It
+supports name/UUID search, unnamed-first natural sorting, multi-selection and
+column-aware arrow/Home/End focus; see `docs/CUSTOM-ICONS-MANAGER-LAYOUT.md`.
+Inline rename and deletion steps keep exact catalog identity; deletion shows
+copied selected names and aggregate current/history/group counts. Cancel
 changes no icons. Mutations disable dismissal until their source-bound reply
 and metadata refresh complete; loading-only dismissal may retire the read.
 

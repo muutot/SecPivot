@@ -89,14 +89,17 @@ No broad TODO is checked from this development.
 ## Manager and picker188
 
 CustomIconsDialog adds Import and Export alongside the existing actions, reusing
-Button, ModalShell, settings-note/Feedback and the wrapping icon-actions container.
-No CSS, theme token, settings field or glyph is added. File work shows a generic
-processing status and disables dismissal and further actions until it settles.
-Rename/delete retain writable admission; selecting/searching and exporting an
-already opened manager also work with a read-only snapshot. The entry-picker
-management launcher still requires an editable entry context. The189 standalone
-entry supports readonly and empty databases;191 adds the group picker entry and
-explicit management return described in docs/GROUP-ICON-SELECTION.md.
+Button, ModalShell, settings-note/Feedback and the responsive icon manager
+toolbar/footer. Refresh and Import sit in the selection toolbar; Export, Rename
+and Delete form the footer selection group with Close at the right (see
+docs/CUSTOM-ICONS-MANAGER-LAYOUT.md). No theme token, settings field or glyph is
+added. File work shows a generic processing status and disables dismissal and
+further actions until it settles. Rename/delete retain writable admission;
+selecting/searching and exporting an already opened manager also work with a
+read-only snapshot. The entry-picker management launcher still requires an
+editable entry context. The189 standalone entry supports readonly and empty
+databases;191 adds the group picker entry and explicit management return
+described in docs/GROUP-ICON-SELECTION.md.
 
 io::pickCustomIconFiles returns only copied native path/SAF-name selections.
 Desktop uses a multi-file image/all-files dialog; Android uses one SAF document
