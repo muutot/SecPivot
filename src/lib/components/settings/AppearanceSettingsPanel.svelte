@@ -1647,6 +1647,7 @@
   }
   .toolbar-order-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
@@ -1688,6 +1689,7 @@
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
+    margin-left: auto;
   }
   .order-action-label,
   .order-sep-label {
