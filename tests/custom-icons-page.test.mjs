@@ -452,15 +452,15 @@ test("complete import picker cancellation/staleness/read-only never calls native
   }
 });
 test("complete readonly export owns display-order UUIDs across picker and shows exact partial output counts", async () => {
-  for (const stage of ["valid", "partial", "cancel", "catalog", "mobile", "missing"]) {
+  for (const stage of ["valid", "partial", "archive", "cancel", "catalog", "missing"]) {
     const f = fixture(),
       draft = ready(f),
       source = draft.catalog;
     f.c.currentVault.readOnly = true;
-    if (stage === "mobile") f.c.isMobile = () => true;
+    if (stage === "archive") f.c.isMobile = () => true;
     const ids = stage === "missing" ? ["missing"] : [other, uuid, other],
       run = f.api.customIconFileDraft(draft, source, { kind: "export", uuids: ids });
-    if (stage === "mobile" || stage === "missing") {
+    if (stage === "missing") {
       await run;
       assert(!f.pending.length);
       continue;
@@ -472,9 +472,15 @@ test("complete readonly export owns display-order UUIDs across picker and shows 
     p.resolve(
       stage === "cancel"
         ? null
-        : { kind: "folder", path: "C:/synthetic/export", fallbackName: "Export" },
+        : stage === "archive"
+          ? {
+              kind: "archive",
+              path: "content://synthetic/document/archive",
+              fallbackName: "Export",
+            }
+          : { kind: "folder", path: "C:/synthetic/export", fallbackName: "Export" },
     );
-    if (stage === "valid" || stage === "partial") {
+    if (stage === "valid" || stage === "partial" || stage === "archive") {
       const exported = await waiting(f, "export");
       assert.deepEqual(Array.from(exported.args[0]), [other, uuid]);
       exported.resolve(
@@ -486,6 +492,12 @@ test("complete readonly export owns display-order UUIDs across picker and shows 
       assert.equal(draft.error.key, "customIcons.exportPartial");
       assert.equal(draft.error.count, 1);
       assert.equal(draft.error.failed, 1);
+    }
+    if (stage === "archive") {
+      const notice = f.calls.findLast((call) => call[0] === "flash");
+      assert.equal(notice[1].key, "customIcons.exportedArchive");
+      assert.equal(notice[1].count, 2);
+      assert.equal(draft.error, "");
     }
     assert.equal(f.c.busy, false);
     assert.equal(draft.busy, false);

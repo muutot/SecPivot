@@ -3,15 +3,19 @@ use super::custom_icons::{capture_icon_origin, reserve_icon_worker, IconOrigin};
 use crate::vault::{self, CustomIconImportResult, VaultSession, VaultSessions};
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashSet,
+    io::{Cursor, Write},
     path::{Path, PathBuf},
     sync::Mutex,
 };
 use tauri::Manager;
+use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 use zeroize::Zeroizing;
 
 const MAX_PATH_BYTES: usize = 32_768;
 const MAX_BATCH_INPUT: usize = 32 * 1024 * 1024;
 const MAX_BATCH_OUTPUT: usize = 64 * 1024 * 1024;
+const MAX_ARCHIVE_OVERHEAD: usize = 1024 * 1024;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -28,6 +32,11 @@ pub(crate) enum CustomIconExportDestination {
         path: String,
     },
     Folder {
+        path: String,
+        #[serde(rename = "fallbackName")]
+        fallback_name: String,
+    },
+    Archive {
         path: String,
         #[serde(rename = "fallbackName")]
         fallback_name: String,
@@ -196,6 +205,51 @@ fn file_stem(name: &str, fallback: &str) -> String {
     stem
 }
 
+fn archive_file_name(stem: &str, used: &mut HashSet<String>) -> Result<String, String> {
+    for suffix in 0..4096 {
+        let filename = if suffix == 0 {
+            format!("{stem}.png")
+        } else {
+            format!("{stem} ({suffix}).png")
+        };
+        // Stored names are case-sensitive, but common extractors on Windows
+        // and default macOS volumes are not. Keep the archive portable.
+        if used.insert(filename.to_lowercase()) {
+            return Ok(filename);
+        }
+    }
+    Err("图标文件名冲突过多".into())
+}
+
+fn encode_archive(
+    entries: &[(Option<String>, Vec<u8>)],
+    fallback_name: &str,
+) -> Result<Vec<u8>, String> {
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    let options = SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Stored)
+        .unix_permissions(0o600);
+    let mut used = HashSet::with_capacity(entries.len());
+    for (name, bytes) in entries {
+        let stem = file_stem(name.as_deref().unwrap_or(""), fallback_name);
+        let filename = archive_file_name(&stem, &mut used)?;
+        writer
+            .start_file(filename, options)
+            .map_err(|_| "无法创建 ZIP 图标包".to_owned())?;
+        writer
+            .write_all(bytes)
+            .map_err(|_| "无法创建 ZIP 图标包".to_owned())?;
+    }
+    let bytes = writer
+        .finish()
+        .map_err(|_| "无法完成 ZIP 图标包".to_owned())?
+        .into_inner();
+    if bytes.len() > MAX_BATCH_OUTPUT.saturating_add(MAX_ARCHIVE_OVERHEAD) {
+        return Err("本次 ZIP 图标包超过 65 MiB；未写入任何文件".into());
+    }
+    Ok(bytes)
+}
+
 /// A synced private sibling is published without replacing an existing name.
 fn write_new_png(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
@@ -265,57 +319,64 @@ fn write_export(
     let mut active = session.lock().map_err(|_| "图标来源无效")?;
     vaults.with_export_session(&mut active, &origin.session_id, |target, reserved| {
         origin.ensure_target(target, vaults.inner())?;
-        match destination {
-            CustomIconExportDestination::File { path } => {
-                let chosen = checked_path(path)?;
-                #[cfg(mobile)]
-                if vault::file_io::is_document_uri(&chosen) {
-                    vault::export_destination::refuse_document_sources(&chosen, reserved)?;
-                    origin.ensure_target(target, vaults.inner())?;
-                    return vault::file_io::write_named(&chosen, bytes, "PNG 图标");
-                }
-                let resolved = vault::export_destination::resolve_destination(&chosen)?;
-                vault::export_destination::refuse_open_sources(&resolved, reserved)?;
-                origin.ensure_target(target, vaults.inner())?;
-                if vault::export_destination::resolve_destination(&chosen)? != resolved {
-                    return Err("图标导出目标已改变".into());
-                }
-                vault::export_destination::refuse_open_sources(&resolved, reserved)?;
-                vault::file_io::write_named(&resolved, bytes, "PNG 图标")
+        let single = match destination {
+            CustomIconExportDestination::File { path } => Some((path.as_str(), "PNG 图标")),
+            CustomIconExportDestination::Archive { path, .. } => {
+                Some((path.as_str(), "ZIP 图标包"))
             }
-            CustomIconExportDestination::Folder {
-                path,
-                fallback_name,
-            } => {
-                let folder = folder_path(&checked_path(path)?)?;
-                if Some(folder.as_path()) != prepared_folder {
-                    return Err("图标导出目录已改变".into());
-                }
-                let stem = file_stem(name.unwrap_or(""), fallback_name);
-                for suffix in 0..4096 {
-                    let filename = if suffix == 0 {
-                        format!("{stem}.png")
-                    } else {
-                        format!("{stem} ({suffix}).png")
-                    };
-                    let path = folder.join(filename);
-                    // An existing file, directory or symlink consumes a name.
-                    match std::fs::symlink_metadata(&path) {
-                        Ok(_) => continue,
-                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                        Err(_) => return Err("无法检查图标导出目标".into()),
-                    }
-                    vault::export_destination::refuse_open_sources(&path, reserved)?;
-                    origin.ensure_target(target, vaults.inner())?;
-                    match write_new_png(&path, bytes) {
-                        Ok(()) => return Ok(()),
-                        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                        Err(_) => return Err("无法写入 PNG 图标".into()),
-                    }
-                }
-                Err("图标文件名冲突过多".into())
+            CustomIconExportDestination::Folder { .. } => None,
+        };
+        if let Some((path, what)) = single {
+            let chosen = checked_path(path)?;
+            #[cfg(mobile)]
+            if vault::file_io::is_document_uri(&chosen) {
+                vault::export_destination::refuse_document_sources(&chosen, reserved)?;
+                origin.ensure_target(target, vaults.inner())?;
+                return vault::file_io::write_named(&chosen, bytes, what);
+            }
+            let resolved = vault::export_destination::resolve_destination(&chosen)?;
+            vault::export_destination::refuse_open_sources(&resolved, reserved)?;
+            origin.ensure_target(target, vaults.inner())?;
+            if vault::export_destination::resolve_destination(&chosen)? != resolved {
+                return Err("图标导出目标已改变".into());
+            }
+            vault::export_destination::refuse_open_sources(&resolved, reserved)?;
+            return vault::file_io::write_named(&resolved, bytes, what);
+        }
+        let CustomIconExportDestination::Folder {
+            path,
+            fallback_name,
+        } = destination
+        else {
+            return Err("图标导出目标无效".into());
+        };
+        let folder = folder_path(&checked_path(path)?)?;
+        if Some(folder.as_path()) != prepared_folder {
+            return Err("图标导出目录已改变".into());
+        }
+        let stem = file_stem(name.unwrap_or(""), fallback_name);
+        for suffix in 0..4096 {
+            let filename = if suffix == 0 {
+                format!("{stem}.png")
+            } else {
+                format!("{stem} ({suffix}).png")
+            };
+            let path = folder.join(filename);
+            // An existing file, directory or symlink consumes a name.
+            match std::fs::symlink_metadata(&path) {
+                Ok(_) => continue,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err("无法检查图标导出目标".into()),
+            }
+            vault::export_destination::refuse_open_sources(&path, reserved)?;
+            origin.ensure_target(target, vaults.inner())?;
+            match write_new_png(&path, bytes) {
+                Ok(()) => return Ok(()),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(_) => return Err("无法写入 PNG 图标".into()),
             }
         }
+        Err("图标文件名冲突过多".into())
     })
 }
 
@@ -351,6 +412,16 @@ pub(crate) async fn export_custom_icons(
             }
             Some(folder_path(&checked_path(path)?)?)
         }
+        CustomIconExportDestination::Archive {
+            path,
+            fallback_name,
+        } => {
+            checked_path(path)?;
+            if fallback_name.len() > 4096 || fallback_name.contains('\0') {
+                return Err("图标导出名称无效".into());
+            }
+            None
+        }
     };
     let (_owner, origin) = capture_icon_origin(
         vaults.inner(),
@@ -379,6 +450,12 @@ pub(crate) async fn export_custom_icons(
                 return Err("本次 PNG 图标总量超过 64 MiB；未写入任何文件".into());
             }
             prepared.push((source.name, bytes));
+        }
+        if let CustomIconExportDestination::Archive { fallback_name, .. } = &destination {
+            let exported = prepared.len();
+            let archive = encode_archive(&prepared, fallback_name)?;
+            write_export(&app, &origin, &destination, None, None, &archive)?;
+            return Ok(CustomIconExportResult { exported, failed: 0 });
         }
         let mut result = CustomIconExportResult {
             exported: 0,

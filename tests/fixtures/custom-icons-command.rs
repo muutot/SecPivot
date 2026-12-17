@@ -1151,6 +1151,17 @@ mod command {
             )
             .unwrap()
         }
+        fn archive(
+            path: &std::path::Path,
+            fallback_name: &str,
+        ) -> command::custom_icon_files::CustomIconExportDestination {
+            serde_json::from_value(serde_json::json!({
+                "kind": "archive",
+                "path": path,
+                "fallbackName": fallback_name,
+            }))
+            .unwrap()
+        }
         async fn catalog(app: tauri::AppHandle) -> Result<vault::CustomIconCatalog, String> {
             command::custom_icons::get_custom_icon_catalog(
                 app.clone(),
@@ -1517,6 +1528,71 @@ mod command {
                         .load(Ordering::Acquire),
                     0
                 );
+            }
+        }
+        #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+        async fn complete_archive_export_is_portable_atomic_and_refuses_invalid_images_before_write(
+        ) {
+            for invalid in [false, true] {
+                let app = fixture_app();
+                let dir = tempfile::tempdir().unwrap();
+                let target = dir.path().join("icons.zip");
+                let ids = (100..104).map(icon_id).collect::<Vec<_>>();
+                {
+                    let mut session = app.session.lock().unwrap();
+                    session.readonly = true;
+                    session.inputs = ids
+                        .iter()
+                        .enumerate()
+                        .map(|(index, id)| {
+                            (
+                                id.clone(),
+                                if invalid && index == 3 {
+                                    b"invalid".to_vec()
+                                } else {
+                                    raster(image::ImageFormat::Png)
+                                },
+                            )
+                        })
+                        .collect();
+                    session.names = vec![
+                        None,
+                        Some("Same".into()),
+                        Some("same".into()),
+                        Some("bad/name:?".into()),
+                    ];
+                }
+                let result = exported(app.clone(), ids, archive(&target, "导出")).await;
+                assert_eq!(
+                    app.session
+                        .lock()
+                        .unwrap()
+                        .publications
+                        .load(Ordering::Acquire),
+                    0
+                );
+                if invalid {
+                    assert!(result.is_err());
+                    assert!(!target.exists());
+                    continue;
+                }
+                let value = serde_json::to_value(result.unwrap()).unwrap();
+                assert_eq!(value["exported"], 4);
+                assert_eq!(value["failed"], 0);
+                let archive = std::fs::read(&target).unwrap();
+                let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
+                assert_eq!(zip.len(), 4);
+                let expected = ["导出.png", "Same.png", "same (1).png", "bad-name.png"];
+                for (index, name) in expected.into_iter().enumerate() {
+                    use std::io::Read;
+                    let mut member = zip.by_index(index).unwrap();
+                    assert_eq!(member.name(), name);
+                    assert_eq!(member.compression(), zip::CompressionMethod::Stored);
+                    let mut bytes = Vec::new();
+                    member.read_to_end(&mut bytes).unwrap();
+                    let image = image::load_from_memory(&bytes).unwrap();
+                    assert_eq!((image.width(), image.height()), (256, 64));
+                }
             }
         }
         #[tokio::test(flavor = "multi_thread", worker_threads = 1)]

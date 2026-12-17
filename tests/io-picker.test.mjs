@@ -22,7 +22,8 @@ globalThis.__TAURI_INTERNALS__ = {
     return respond(command, args);
   },
 };
-const { pickImportFile, pickCustomIconFiles } = await import("../src/lib/services/io.ts");
+const { pickImportFile, pickCustomIconFiles, pickCustomIconExportDestination } =
+  await import("../src/lib/services/io.ts");
 const { t } = await import("../src/lib/i18n/index.ts");
 const { SessionViewGuard, LatestOperationGuard } =
   await import("../src/lib/utils/session-state.ts");
@@ -198,4 +199,46 @@ test("Android icon selection keeps SAF and does not request Windows decoder capa
   ]);
   assert.equal(calls.length, 1);
   assert.ok(calls[0].command.includes("open_document"));
+});
+
+test("Android multi-icon export creates one ZIP document with the sanitized fallback name", async () => {
+  fixture("Android");
+  const uri = "content://synthetic/document/archive";
+  respond = async (command, args) => {
+    assert.equal(command, "plugin:saf|create_document");
+    assert.equal(args.fileName, "导出.zip");
+    assert.deepEqual(args.mimeTypes, ["application/zip"]);
+    return { uri, name: args.fileName };
+  };
+  assert.deepEqual(await pickCustomIconExportDestination(["first", "second"], "导出"), {
+    kind: "archive",
+    path: uri,
+    fallbackName: "导出",
+  });
+  assert.deepEqual(calls, [
+    {
+      command: "plugin:saf|create_document",
+      args: { fileName: "导出.zip", mimeTypes: ["application/zip"] },
+    },
+  ]);
+});
+
+test("mobile archive export cancellation returns without a destination", async () => {
+  fixture("Android");
+  respond = async () => null;
+  assert.equal(await pickCustomIconExportDestination(["first", "second"], "Export"), null);
+  assert.equal(calls.length, 1);
+});
+
+test("desktop multi-icon export retains the directory picker", async () => {
+  fixture("Windows");
+  respond = async () => "C:/synthetic/export";
+  assert.deepEqual(await pickCustomIconExportDestination(["first", "second"], "Export"), {
+    kind: "folder",
+    path: "C:/synthetic/export",
+    fallbackName: "Export",
+  });
+  assert.equal(calls[0].command, "plugin:dialog|open");
+  assert.equal(calls[0].args.options.directory, true);
+  assert.equal(calls[0].args.options.multiple, false);
 });

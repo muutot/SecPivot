@@ -40,9 +40,10 @@ export const zhCN = {
   "customIcons.imageFiles": "图标图片",
   "customIcons.allFiles": "所有文件",
   "customIcons.fileHint": "导入将图标加入此数据库，不会应用到条目。导出将写出 PNG 文件。",
-  "customIcons.mobileExport": "移动端请选择一个图标导出。",
+  "customIcons.mobileExport": "移动端多选导出会将 PNG 图标保存为一个 ZIP 压缩包。",
   "customIcons.imported": "已导入 {count} 个自定义图标，保存数据库后保留。",
   "customIcons.exported": "已导出 {count} 个 PNG 图标。",
+  "customIcons.exportedArchive": "已将 {count} 个 PNG 图标导出到 ZIP 压缩包。",
   "customIcons.exportPartial":
     "已导出 {count} 个 PNG 图标，另有 {failed} 个未能写入。成功导出的文件保留在所选目标中。",
   "entryQuickEdit.menu": "快速编辑",

@@ -294,6 +294,7 @@ export async function pickSaveFile(
       xml: "application/xml",
       html: "text/html",
       png: "image/png",
+      zip: "application/zip",
     };
     const mimeTypes = [
       ...new Set(
@@ -363,7 +364,13 @@ export async function pickCustomIconExportDestination(
     });
     return path ? { kind: "file", path } : null;
   }
-  if (isMobile()) return null;
+  if (isMobile()) {
+    const path = await pickSaveFile({
+      defaultPath: `${customIconFileStem("", fallbackName)}.zip`,
+      filters: [{ name: "ZIP", extensions: ["zip"] }],
+    });
+    return path ? { kind: "archive", path, fallbackName } : null;
+  }
   const path = await open({
     directory: true,
     multiple: false,

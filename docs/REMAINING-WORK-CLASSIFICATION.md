@@ -23,7 +23,7 @@ logic is unwritten.
 | Auto-Type safety window, replay, OTP, values                                    | test:autotype-safety-window, test:autotype-replay | see fixtures                                                                             |
 | clipboard publication and wipe                                                  | test:clipboard-write                              | see fixture                                                                              |
 | options unified flows                                                           | test:options-unified                              | see fixture                                                                              |
-| custom icon commands                                                            | test:custom-icons-command                         | see fixture                                                                              |
+| custom icon commands and mobile ZIP export                                      | test:custom-icons-command                         | see fixture                                                                              |
 
 ## A. Needs a real OS session, device or external client
 
@@ -78,8 +78,10 @@ the contract reference so none of these gets reopened as a gap.
 
 The character-picker, UTF-16, transform, IPv6/IDNA, AceFont, non-Windows input,
 WS/file URI, and 1Password source-history/per-URL rows are resolved or
-reclassified; the mobile icon export, recursive SprEngine, keyfile discovery
-and system-lock rows moved to the device class or to an explicit decision.
+reclassified. Mobile multi-icon export now writes one ZIP through SAF; its real
+picker/provider behavior remains in the Android device row. Recursive SprEngine,
+keyfile discovery and system-lock rows moved to the device class or to an
+explicit decision.
 
 Ordering guidance: the remaining item C entry needs a new official or platform
 basis before code, so budget one basis lookup for it; A and B items must not be

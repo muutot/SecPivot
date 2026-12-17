@@ -4049,11 +4049,7 @@
       return;
     const selected = action.kind === "export" ? [...new Set(action.uuids)] : [];
     const icons = selected.map((uuid) => source.icons.find((row) => row.uuid === uuid));
-    if (
-      action.kind === "export" &&
-      (!selected.length || icons.some((row) => !row) || (isMobile() && selected.length !== 1))
-    )
-      return;
+    if (action.kind === "export" && (!selected.length || icons.some((row) => !row))) return;
     const ownedOperation = busyOperations.begin();
     const admitted = (): boolean =>
       draft.catalog === source &&
@@ -4096,6 +4092,12 @@
             count: result.exported,
             failed: result.failed,
           });
+        else if (destination.kind === "archive")
+          flash(
+            t(settings.general.language, "customIcons.exportedArchive", {
+              count: result.exported,
+            }),
+          );
         else
           flash(t(settings.general.language, "customIcons.exported", { count: result.exported }));
       }

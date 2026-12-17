@@ -50,24 +50,38 @@ original geometry. Each output retains the decoder's32MiB cap, with64MiB aggrega
 prepared PNG data. A decode/aggregate refusal writes no file. Once writes start,
 individual I/O/source failures are counted while earlier successful exports remain.
 This matches the official per-image failure boundary instead of claiming a
-transaction over arbitrary external files.
+transaction over arbitrary external files. A mobile multi-icon archive is the
+exception: it is completed in memory and written once, so a failure returns an
+error without reporting partially successful icons.
 
 A single selection uses the chosen file/SAF destination. Desktop writes use the
 existing atomic writer; SAF writes use its read-before-truncate verified rollback.
-Multiple selections use a canonical existing desktop directory. KeePass
-FilterFileName substitutions are retained: control/quote/star/colon/question-mark
+Multiple desktop selections use a canonical existing directory. Multiple mobile
+selections use the save picker to create one `application/zip` document containing
+the PNG icons. KeePass FilterFileName substitutions are retained:
+control/quote/star/colon/question-mark
 removal, slash/backslash/pipe to dash, angle brackets to parentheses and trimming
 trailing spaces/periods. Local policy bounds the stem to160 UTF-8 bytes and prefixes
 reserved Windows device names. Empty names use the supplied localized Export label.
 Name collisions receive ` (1)`, ` (2)` and so on, with4096 bounded attempts per icon.
 Existing files, directories and symlinks consume names.
 
-Multi-export writes a synced private random sibling, then publishes without
-replacement: Windows MoveFileExW flags0 or a same-directory Unix hard link. A raced
-existing name retries the next suffix. Filesystems that cannot publish a hard link
-on Unix report a failed export; no replacing rename fallback is used. Temporary
-cleanup and directory synchronization remain best-effort. Real filesystem race,
-ACL, symlink, provider, cancellation and platform behavior still require evidence.
+Desktop directory export writes a synced private random sibling, then publishes
+without replacement: Windows MoveFileExW flags0 or a same-directory Unix hard
+link. A raced existing name retries the next suffix. Filesystems that cannot
+publish a hard link on Unix report a failed export; no replacing rename fallback
+is used. Temporary cleanup and directory synchronization remain best-effort.
+
+Mobile multi-icon export stores already-compressed PNGs with ZIP's Stored method,
+with no directory prefix. Archive entry names reuse the same sanitized fallback
+and collision suffixes; collision checks fold Unicode case to avoid case-only
+collisions on common case-insensitive filesystems. The prepared PNGs and
+archive overhead stay within the existing 64 MiB content cap plus 1 MiB of ZIP
+structure. After every image has decoded, the archive is written through the same
+single-target open-document guard and verified SAF rollback as a single PNG.
+
+Real filesystem race, ACL, symlink, provider, cancellation and platform behavior
+still require evidence.
 
 Every actual write reacquires the active/registry locks and the export session,
 keeping all open database/mirror paths stable through destination checks and I/O.
@@ -76,7 +90,8 @@ filesystem paths. Filesystem protection resolves file URLs and existing/missing
 locations through the existing canonical/case/8.3 guards. SAF protection compares
 authority/port and percent-decoded document IDs, including tree-grant URLs, before
 the writer runs. Arbitrary provider-specific aliases and native SAF behavior
-remain unproved. Mobile directory export remains open.
+remain unproved. The mobile ZIP route avoids the unavailable folder picker, but
+real SAF provider create/write/rollback behavior remains device acceptance.
 
 Official source references are IconPickerForm.cs ImportCustomIcons and
 ExportCustomIcons/SaveImageFile, and KeePassLib/Utility/UrlUtil.cs FilterFileName
@@ -106,9 +121,10 @@ Desktop uses a multi-file image/all-files dialog; Android uses one SAF document
 per import action, accepting image and generic-binary MIME types. No FileReader,
 browser demo import or image-byte IPC path is added. A single export uses the
 save picker and PNG MIME mapping, with KeePass-derived sanitized default names.
-Desktop multi-export picks a directory; mobile multi-export is disabled with
-an explicit one-selection hint. The filename helper mirrors the native
-substitutions,160-byte bound and Windows device-name prefix policy.
+Desktop multi-export picks a directory; mobile multi-export creates one ZIP
+document and explains that selection outcome in the manager. The filename helper
+mirrors the native substitutions,160-byte bound and Windows device-name prefix
+policy.
 
 Page customIconFileDraft captures the actual reactive manager and catalog
 identities, revision, view/session epoch and exact exported UUIDs before picking.
@@ -126,7 +142,9 @@ is visible and seeds that UUID when returning to the entry picker, without
 applying it to entries. Later refreshes retain user selections instead of
 reselecting that imported UUID. Export keeps the source state/revision untouched
 and reports complete or partial counts; partial output files are not described
-as rolled back. All12 new strings have English and Simplified-Chinese values.
+as rolled back. A successful archive export reports its bundled icon count
+explicitly. The new archive hint and completion text have English and
+Simplified-Chinese values.
 
 Root performed static source/identity/contract/theme/Git review only. Full picker
 callbacks, readonly/stale/busy behavior, actual-component themes/locale/320px,

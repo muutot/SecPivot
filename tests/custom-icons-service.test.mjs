@@ -221,10 +221,27 @@ const operations = [
       destination: { kind: "folder", path: "C:/synthetic/out", fallbackName: "Export" },
     },
   },
+  {
+    command: "export_custom_icons",
+    run: (value, source, guard) => vault.exportCustomIcons([other, uuid], value, source, guard),
+    value: {
+      kind: "archive",
+      path: "content://synthetic/document/archive",
+      fallbackName: "Export",
+    },
+    args: {
+      uuids: [other, uuid],
+      destination: {
+        kind: "archive",
+        path: "content://synthetic/document/archive",
+        fallbackName: "Export",
+      },
+    },
+  },
 ];
 function replyFor(c, id) {
   return c.command === "export_custom_icons"
-    ? { exported: 0, failed: 1 }
+    ? { exported: 0, failed: c.args.uuids.length }
     : c.command === "import_custom_icons"
       ? { uuids: [other], state: snapshot(id, 2) }
       : { changed: 1, state: snapshot(id, 2) };
@@ -241,7 +258,10 @@ test("complete icon mutations copy source, arrays and nested file destinations b
     if (Array.isArray(value)) {
       if (typeof value[0] === "string") value[0] = "changed";
       else value[0].path = "changed";
-    } else if (typeof value === "object") value.path = "changed";
+    } else if (typeof value === "object") {
+      value.path = "changed";
+      if ("fallbackName" in value) value.fallbackName = "changed";
+    }
     const config = await waiting("set_config");
     assert(!calls.some((p) => p.command === c.command));
     config.resolve(config.args.config);
@@ -321,6 +341,24 @@ test("complete file service rejects invalid selected inputs and malformed aggreg
       vault.exportCustomIcons(
         [uuid],
         { kind: "folder", path: "x", fallbackName: "bad\0" },
+        origin(),
+      ),
+    () =>
+      vault.exportCustomIcons(
+        [uuid, other],
+        { kind: "archive", path: "x", fallbackName: "bad\0" },
+        origin(),
+      ),
+    () =>
+      vault.exportCustomIcons(
+        [uuid, other],
+        { kind: "archive", path: "x\0", fallbackName: "Export" },
+        origin(),
+      ),
+    () =>
+      vault.exportCustomIcons(
+        [uuid, other],
+        { kind: "archive", path: "x", fallbackName: "中".repeat(1366) },
         origin(),
       ),
     () => vault.renameCustomIcon(uuid, "bad\0", origin()),

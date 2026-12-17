@@ -695,7 +695,9 @@ export interface CustomIconImportResult {
   state: VaultState;
 }
 export type CustomIconExportDestination =
-  { kind: "file"; path: string } | { kind: "folder"; path: string; fallbackName: string };
+  | { kind: "file"; path: string }
+  | { kind: "folder"; path: string; fallbackName: string }
+  | { kind: "archive"; path: string; fallbackName: string };
 export interface CustomIconExportResult {
   exported: number;
   failed: number;

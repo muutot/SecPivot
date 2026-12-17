@@ -110,9 +110,7 @@
   );
   const canSelect = $derived(!!catalog && !busy && !loading);
   const canEdit = $derived(canSelect && !readOnly);
-  const canExport = $derived(
-    canSelect && chosen.length > 0 && (!isMobile() || chosen.length === 1),
-  );
+  const canExport = $derived(canSelect && chosen.length > 0);
   const validName = $derived(
     !name.includes("\0") && new TextEncoder().encode(name).byteLength <= 4096,
   );

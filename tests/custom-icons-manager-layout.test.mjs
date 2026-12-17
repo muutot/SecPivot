@@ -191,6 +191,9 @@ test("manager structure is preserved across the three existing actions", () => {
   assert.match(component, /tabindex=\{row === focusedRow \? 0 : -1\}/);
   assert.match(component, /oninput=\{\(\) => \{\s*focusedUuid = null;/);
   assert.match(component, /customIcons\.mobileExport/);
+  assert.match(component, /const canExport = \$derived\(canSelect && chosen\.length > 0\)/);
+  assert.match(en["customIcons.mobileExport"], /ZIP archive/);
+  assert.match(zhCN["customIcons.mobileExport"], /ZIP 压缩包/);
   assert.match(component, /common\.cancel/);
   assert.match(component, /common\.save/);
   assert.match(component, /variant="danger"/);

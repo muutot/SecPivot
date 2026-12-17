@@ -2883,7 +2883,7 @@ export const vault: VaultStore = {
       ) ||
       !destination ||
       !validIconFilePath(destination.path) ||
-      !["file", "folder"].includes(destination.kind)
+      !["file", "folder", "archive"].includes(destination.kind)
     )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
     const selected = [...new Set(uuids.map((uuid) => uuid.toLowerCase()))];
@@ -2893,13 +2893,19 @@ export const vault: VaultStore = {
         (isMobile() ||
           typeof destination.fallbackName !== "string" ||
           destination.fallbackName.includes("\0") ||
+          new TextEncoder().encode(destination.fallbackName).byteLength > 4096)) ||
+      (destination.kind === "archive" &&
+        (typeof destination.fallbackName !== "string" ||
+          destination.fallbackName.includes("\0") ||
           new TextEncoder().encode(destination.fallbackName).byteLength > 4096))
     )
       throw new Error("ICON_MANAGEMENT_CANCELLED");
     const chosen: CustomIconExportDestination =
       destination.kind === "file"
         ? { kind: "file", path: destination.path }
-        : { kind: "folder", path: destination.path, fallbackName: destination.fallbackName };
+        : destination.kind === "folder"
+          ? { kind: "folder", path: destination.path, fallbackName: destination.fallbackName }
+          : { kind: "archive", path: destination.path, fallbackName: destination.fallbackName };
     const { result } = await invokeCustomIconFiles<CustomIconExportResult>(
       "export_custom_icons",
       { uuids: selected, destination: chosen },
