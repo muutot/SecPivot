@@ -1586,7 +1586,7 @@ mod command {
                 for (index, name) in expected.into_iter().enumerate() {
                     use std::io::Read;
                     let mut member = zip.by_index(index).unwrap();
-                    assert_eq!(member.name(), name);
+                    assert_eq!(member.name().unwrap(), name);
                     assert_eq!(member.compression(), zip::CompressionMethod::Stored);
                     let mut bytes = Vec::new();
                     member.read_to_end(&mut bytes).unwrap();
