@@ -2002,3 +2002,101 @@ fn picker_columns_compile_field_references_like_the_official_chooser_without_cre
     assert!(!shown.contains("target-secret"));
     assert!(!shown.contains("synthetic-secret"));
 }
+
+#[test]
+fn entry_values_uri_escape_paths_and_malformed_file_roots_preserve_read_only_source_and_hotp() {
+    let (_dir, mut session, id) = fixture();
+    seeds(&mut session, id);
+    session.save_failures = 3;
+    assert!(session.is_read_only());
+    let sequence = "{URL:SCM}|{URL:RMVSCM}|{URL:HOST}|{URL:PORT}|{URL:PATH}|{URL:QUERY}|{URL:USERINFO}|{URL:USERNAME}|{URL:PASSWORD}";
+    for (value, expected) in [
+        (
+            "ws://example.com/a%2Fb%5Cc%2Ed",
+            "ws|example.com/a%2Fb%5Cc%2Ed|example.com|80|/a/b/c.d||||",
+        ),
+        (
+            "wss://example.com:8443/a%5C..%5Cb?q=%2F%5C#%2F",
+            "wss|example.com:8443/a%5C..%5Cb?q=%2F%5C#%2F|example.com|8443|/b|?q=%2F%5C|||",
+        ),
+        (
+            "file:///C:/Synthetic/a%2Fb",
+            "file|/C:/Synthetic/a%2Fb||-1|C:/Synthetic/a/b||||",
+        ),
+        (
+            "file://server/C:%2FSynthetic/a",
+            "file|server/C:%2FSynthetic/a|server|-1|/C:/Synthetic/a||||",
+        ),
+    ] {
+        for protected in [false, true] {
+            {
+                let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+                if protected {
+                    entry.set_protected(FIELD_URL, value);
+                } else {
+                    entry.set_unprotected(FIELD_URL, value);
+                }
+            }
+            let before = session.require_db().unwrap().clone();
+            let metadata = (session.dirty, session.revision, session.modified_at.clone());
+            let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+            let prepared = session
+                .compile_entry_autotype(&id.to_string(), sequence)
+                .unwrap();
+            assert_eq!(text(&prepared), expected);
+            assert!(parse_sequence(&prepared.0, &prepared.1)
+                .unwrap()
+                .iter()
+                .all(|token| matches!(token, AutotypeToken::Text(_))));
+            let (finalized, state) = session
+                .finalize_autotype_sequence(&id.to_string(), prepared)
+                .unwrap();
+            assert!(state.is_none());
+            assert_eq!(text(&finalized), expected);
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
+            assert!(session.is_read_only());
+        }
+    }
+    for invalid in [
+        "file:///C:%2FSynthetic/a",
+        "file:///C:%5CSynthetic/a",
+        "file:///C|%2FSynthetic/a",
+        "file:///C:foo",
+        "file:///C:?x=1",
+        "file:////C:%2FSynthetic/a",
+    ] {
+        {
+            let mut entry = session.require_db_mut().unwrap().entry_mut(id).unwrap();
+            entry.set_protected(FIELD_URL, invalid);
+        }
+        let before = session.require_db().unwrap().clone();
+        let metadata = (session.dirty, session.revision, session.modified_at.clone());
+        let cache = serde_json::to_value(&session.cached_snapshot).unwrap();
+        for sequence in ["{HMACOTP}{URL:PATH}", "{URL:HOST}{HMACOTP}"] {
+            assert!(session
+                .compile_entry_autotype(&id.to_string(), sequence)
+                .is_err());
+            assert_eq!(counter(&session, id), "0");
+            assert_eq!(session.require_db().unwrap(), &before);
+            assert_eq!(
+                (session.dirty, session.revision, session.modified_at.clone()),
+                metadata
+            );
+            assert_eq!(
+                serde_json::to_value(&session.cached_snapshot).unwrap(),
+                cache
+            );
+            assert!(session.is_read_only());
+        }
+    }
+    session.close();
+}

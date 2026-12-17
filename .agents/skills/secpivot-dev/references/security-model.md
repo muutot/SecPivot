@@ -765,7 +765,12 @@ and fragment separation. Boundary whitespace and network whitespace/backslash
 refusal stay intact. See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md and
 docs/AUTOTYPE-FILE-QUERY-REPAIR.md and
 docs/AUTOTYPE-FILE-PATH-ESCAPE-REPAIR.md for the original mismatches and
-continuations. WS escaped-path and encoded-DOS-root compatibility remain partial.
+continuations. A later bounded repair extends one-layer path dot/separator
+decoding to WS(S) and refuses empty-authority file sources whose literal drive
+marker lacks a literal root separator; encoded markers remain ordinary rooted
+text and a real authority retains UNC ownership. These edits remain native
+string projection with no I/O or execution. Independent System.Uri/native
+acceptance belongs to docs/AUTOTYPE-URI-ESCAPE-PARITY.md.
 Only file may have an empty host; its
 DOS/path/localhost projection never reads a file/share/provider. USERINFO/USERNAME/PASSWORD and literal URL text may contain URL
 credentials and stay inside native escaped sequence/token ownership. They never

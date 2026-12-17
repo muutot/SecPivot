@@ -1353,12 +1353,11 @@ fn sequence_metadata_explicit_file_escape_normalization_keeps_path_and_source_bo
         }
     }
     assert_eq!(checks, 72);
-    // Preserve network/implicit behavior outside this file-only repair. The WS
-    // result is a known System.Uri difference, not an official-exact control.
+    // Preserve HTTP/FTP path escapes and implicit-DOS literal percent signs.
+    // WS now uses its own System.Uri-aligned path canonicalization below.
     for (value, expected) in [
         ("https://example.com/a%2Fb%5Cc%2Ed", "/a%2Fb%5Cc%2Ed"),
         ("ftp://example.com/a%2Fb%5Cc%2Ed", "/a%2Fb%5Cc%2Ed"),
-        ("ws://example.com/a%2Fb%5Cc%2Ed", "/a%2Fb%5Cc%2Ed"),
         ("C:/Synthetic/a%2F..%2Fb", "C:/Synthetic/a%252F..%252Fb"),
     ] {
         assert_eq!(
@@ -1366,4 +1365,201 @@ fn sequence_metadata_explicit_file_escape_normalization_keeps_path_and_source_bo
             Some(expected)
         );
     }
+}
+
+#[test]
+fn sequence_metadata_websocket_escaped_paths_follow_uri_dot_and_separator_compression() {
+    let rows = [
+        (
+            "ws://example.com/a%2Fb%5Cc%2Ed",
+            "ws",
+            "example.com/a%2Fb%5Cc%2Ed",
+            "example.com",
+            "80",
+            "/a/b/c.d",
+            "",
+        ),
+        (
+            "wss://example.com:8443/a%5C..%5Cb?q=%2F%5C#%2F",
+            "wss",
+            "example.com:8443/a%5C..%5Cb?q=%2F%5C#%2F",
+            "example.com",
+            "8443",
+            "/b",
+            "?q=%2F%5C",
+        ),
+        (
+            "WS://EXAMPLE.COM:80/a/%2e%2E/b",
+            "WS",
+            "EXAMPLE.COM:80/a/%2e%2E/b",
+            "example.com",
+            "80",
+            "/b",
+            "",
+        ),
+        (
+            "ws://example.com/a/.%2e/b",
+            "ws",
+            "example.com/a/.%2e/b",
+            "example.com",
+            "80",
+            "/b",
+            "",
+        ),
+        (
+            "ws://example.com/a%2f%5cb%2ed",
+            "ws",
+            "example.com/a%2f%5cb%2ed",
+            "example.com",
+            "80",
+            "/a//b.d",
+            "",
+        ),
+        (
+            "ws://example.com/a%252Fb%5Cc",
+            "ws",
+            "example.com/a%252Fb%5Cc",
+            "example.com",
+            "80",
+            "/a%252Fb/c",
+            "",
+        ),
+        (
+            "ws://example.com/a%41b%20c%3Fd%252F",
+            "ws",
+            "example.com/a%41b%20c%3Fd%252F",
+            "example.com",
+            "80",
+            "/a%41b%20c%3Fd%252F",
+            "",
+        ),
+        (
+            "ws://example.com/%2F%2Fa",
+            "ws",
+            "example.com/%2F%2Fa",
+            "example.com",
+            "80",
+            "///a",
+            "",
+        ),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, port, path, query) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", port),
+            ("URL:PATH", path),
+            ("URL:QUERY", query),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic websocket escape component {name}"
+            );
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 72);
+}
+
+#[test]
+fn sequence_metadata_file_encoded_drive_roots_refuse_nonliteral_boundaries() {
+    for invalid in [
+        "file:///C:%2FSynthetic/a",
+        "file:///C:%2fSynthetic/a",
+        "file:///C:%5CSynthetic/a",
+        "file:///C:%252FSynthetic/a",
+        "file:///C|%2FSynthetic/a",
+        "file:///c:%5csynthetic/a",
+        "file:///C:foo",
+        "file:///C|foo",
+        "file:///C:",
+        "file:///C|",
+        "file:////C:%2FSynthetic/a",
+        "file:///C:?x=1",
+        "file:///C:#fragment",
+    ] {
+        for name in [
+            "URL:HOST",
+            "URL:PORT",
+            "URL:PATH",
+            "URL:QUERY",
+            "URL:USERINFO",
+            "URL:USERNAME",
+            "URL:PASSWORD",
+        ] {
+            assert!(
+                matches!(url_component(invalid, name), Err(AutotypeError::Policy(ref code)) if code == "AUTOTYPE_URL_INVALID"),
+                "synthetic malformed file root {name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn sequence_metadata_file_encoded_root_controls_keep_host_and_encoded_marker_boundaries() {
+    let rows = [
+        (
+            "file:///C:/Synthetic/a%2Fb",
+            "file",
+            "/C:/Synthetic/a%2Fb",
+            "",
+            "C:/Synthetic/a/b",
+        ),
+        (
+            "file:///C%3A/Synthetic/a%2Fb",
+            "file",
+            "/C%3A/Synthetic/a%2Fb",
+            "",
+            "/C%3A/Synthetic/a/b",
+        ),
+        (
+            "file:///C%7C/Synthetic/a%2Fb",
+            "file",
+            "/C%7C/Synthetic/a%2Fb",
+            "",
+            "/C%7C/Synthetic/a/b",
+        ),
+        (
+            "file://server/C:%2FSynthetic/a",
+            "file",
+            "server/C:%2FSynthetic/a",
+            "server",
+            "/C:/Synthetic/a",
+        ),
+        (
+            "file://localhost/C:%2FSynthetic/a",
+            "file",
+            "localhost/C:%2FSynthetic/a",
+            "localhost",
+            "/C:/Synthetic/a",
+        ),
+    ];
+    let mut checks = 0;
+    for (value, scheme, remainder, host, path) in rows {
+        for (name, expected) in [
+            ("URL:SCM", scheme),
+            ("URL:RMVSCM", remainder),
+            ("URL:HOST", host),
+            ("URL:PORT", "-1"),
+            ("URL:PATH", path),
+            ("URL:QUERY", ""),
+            ("URL:USERINFO", ""),
+            ("URL:USERNAME", ""),
+            ("URL:PASSWORD", ""),
+        ] {
+            assert_eq!(
+                url_component(value, name).unwrap().as_deref(),
+                Some(expected),
+                "synthetic file root control {name}"
+            );
+            checks += 1;
+        }
+    }
+    assert_eq!(checks, 45);
 }

@@ -150,13 +150,13 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         .split_once(':')
         .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))
         .map(|(_, path)| path);
-    let file_dos_path = file_path.is_some_and(|path| {
-        let path = path.trim_start_matches('/').as_bytes();
-        path.len() >= 3
-            && path[0].is_ascii_alphabetic()
-            && matches!(path[1], b':' | b'|')
-            && path[2] == b'/'
+    let file_payload = file_path.map(|path| path.trim_start_matches('/'));
+    let file_dos_drive = file_payload.is_some_and(|path| {
+        let path = path.as_bytes();
+        path.len() >= 2 && path[0].is_ascii_alphabetic() && matches!(path[1], b':' | b'|')
     });
+    let file_dos_path =
+        file_dos_drive && file_payload.is_some_and(|path| path.as_bytes().get(2) == Some(&b'/'));
     if file_path.is_some_and(|path| !path.starts_with("//")) && !file_dos_path {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
@@ -165,6 +165,12 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
         .and_then(|(_, rest)| rest.strip_prefix("//"))
         .and_then(|rest| rest.split(['/', '?', '#']).next())
         .filter(|authority| !authority.is_empty());
+    // An empty-host file path with a literal drive prefix must use an actual
+    // root separator. System.Uri rejects encoded separators or other trailing
+    // text after the drive marker instead of treating them as a rooted path.
+    if authority.is_none() && file_dos_drive && !file_dos_path {
+        return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
+    }
     if authority.is_none() && file_path.is_none() {
         return Err(AutotypeError::Policy("AUTOTYPE_URL_INVALID".into()));
     }
@@ -194,10 +200,11 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
             url.set_query(None);
         }
     }
-    if is_file && !implicit_dos && !implicit_unc {
-        // System.Uri unescapes only path dots and separators before compression.
-        // Query text has already joined PATH; other escapes stay encoded.
-        if let Some(path) = unescape_file_path_dots_and_slashes(url.path()) {
+    if matches!(url.scheme(), "ws" | "wss") || (is_file && !implicit_dos && !implicit_unc) {
+        // System.Uri unescapes only path dots and separators before compression
+        // for WS(S) and explicit file URLs. Query/fragment text and every other
+        // escape stay encoded; implicit DOS/UNC paths retain literal percent signs.
+        if let Some(path) = unescape_uri_path_dots_and_slashes(url.path()) {
             url.set_path(&path);
         }
     }
@@ -247,9 +254,10 @@ pub(crate) fn url_component(value: &str, name: &str) -> Result<Option<String>, A
     Ok(Some(result))
 }
 
-/// Decode one layer of only the explicit-file path characters used in
-/// System.Uri compression. Slice boundaries are ASCII percent-triplet edges.
-fn unescape_file_path_dots_and_slashes(path: &str) -> Option<String> {
+/// Decode one layer of only the path characters used in System.Uri compression
+/// for WS(S) and explicit file URLs. Slice boundaries are ASCII percent-triplet
+/// edges.
+fn unescape_uri_path_dots_and_slashes(path: &str) -> Option<String> {
     let bytes = path.as_bytes();
     let mut result = String::new();
     let mut copied = 0;

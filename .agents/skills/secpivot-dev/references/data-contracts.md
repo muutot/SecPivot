@@ -1014,7 +1014,16 @@ and fragment separation; boundary whitespace and network URI whitespace/
 backslash refusal remain. See docs/AUTOTYPE-FILE-URI-NORMALIZATION.md and
 docs/AUTOTYPE-FILE-QUERY-REPAIR.md and
 docs/AUTOTYPE-FILE-PATH-ESCAPE-REPAIR.md for the original mismatches and
-continuations. WS escaped-path and encoded-DOS-root compatibility remain partial: the sealed G4 comparison (docs/AUTOTYPE-URL-VERIFICATION-20261207.md) ran 399 official-vs-native comparisons with 327 exact matches, 30 retained historical differences and 42 strict-invalid refusals, so these two dialects are the only outstanding URL projection gaps and each needs a new executed System.Uri basis rather than a guess. Later rooted
+continuations. A later bounded repair applies the same one-layer
+dot/separator decoding to WS(S) PATH before compression; the extra pass stays
+absent for HTTP(S)/FTP, and implicit DOS/UNC paths keep literal percent signs. An
+empty-authority explicit file source with a literal drive marker must use a
+literal root separator; encoded separators, other trailing text, and an empty
+remainder refuse. Encoded colons/bars in the first path segment are ordinary
+rooted text, and a real authority retains UNC ownership. The G4 comparison
+(docs/AUTOTYPE-URL-VERIFICATION-20261207.md) remains the historical record of
+the two former differences; independent System.Uri/native and unified
+acceptance for this repair belong to docs/AUTOTYPE-URI-ESCAPE-PARITY.md. Later rooted
 implicit DOS/UNC paths normalize separators and escape raw percent/query/fragment
 characters, allow internal spaces and retain literal SCM/RMVSCM. Invalid roots,
 device hosts, host-only UNC and boundary whitespace refuse; no file is opened.

@@ -845,6 +845,14 @@ first-colon/exact-two-slash operations before the HTTP(S)/WS(S)/FTP/file/mailto
 URI gate. File empty-host/DOS-source/port-1/localhost projections are local to
 metadata.rs; no path read or launch occurs. vault/autotype_values.rs requests them during the existing one-pass
 native compilation; no command/type/settings or visual surface is added.
+A later bounded URI escape repair applies the existing one-pass dot/separator
+decoder to WS(S) path projections and rejects empty-authority explicit file
+paths whose literal drive marker is not followed by a literal root separator.
+Encoded markers remain ordinary rooted text and a real authority retains UNC
+ownership. Metadata tests prepare WS escape/compression, malformed file-root,
+accepted marker/host and entry read-only/HOTP preservation groups. See
+docs/AUTOTYPE-URI-ESCAPE-PARITY.md; independent System.Uri/native acceptance
+remains delegated.
 metadata_tests.rs gains three prepared lexical oracle/path/boundary groups and
 vault/autotype_values_tests.rs gains two prepared actual terminal/finalization/
 HOTP/source-preservation groups. The later FTP unit changes only three obsolete
