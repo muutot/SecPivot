@@ -187,7 +187,9 @@ async fn attempt(app: &tauri::AppHandle) {
     let Ok(active) = active_state.try_lock() else {
         return;
     };
-    let Ok(origins) = vaults.try_workspace_lock_origins(&active) else {
+    // The Windows helper avoids blocking its message thread; this async task
+    // can wait for the registry lock before capturing the workspace identity.
+    let Ok(origins) = vaults.workspace_lock_origins(&active) else {
         return;
     };
     if origins.is_empty() {

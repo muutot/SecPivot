@@ -135,3 +135,20 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         })
         .build()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{picker_active, PickerActivity};
+
+    #[test]
+    fn picker_activity_remains_active_until_every_guard_is_dropped() {
+        assert!(!picker_active());
+        let first = PickerActivity::enter();
+        assert!(picker_active());
+        let second = PickerActivity::enter();
+        drop(first);
+        assert!(picker_active());
+        drop(second);
+        assert!(!picker_active());
+    }
+}
