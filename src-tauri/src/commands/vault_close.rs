@@ -133,8 +133,8 @@ pub(crate) async fn close_workspace_for_mobile_background(
     app: &tauri::AppHandle,
     request_id: &str,
 ) -> Result<(), String> {
-    let ticket =
-        crate::mobile_background_lock::take(app, request_id).ok_or(crate::vault::close::CANCELLED)?;
+    let ticket = crate::mobile_background_lock::take(app, request_id)
+        .ok_or(crate::vault::close::CANCELLED)?;
     let vaults = app.state::<VaultSessions>();
     crate::vault::close::close_with_save_admitted(
         &vaults,

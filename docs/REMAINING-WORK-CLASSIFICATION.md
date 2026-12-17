@@ -72,9 +72,9 @@ the contract reference so none of these gets reopened as a gap.
 
 ## C. Reachable from source and tests (1)
 
-| Item                                                  | Starting point                                | Note                                       |
-| ----------------------------------------------------- | --------------------------------------------- | ------------------------------------------ |
-| EMF/WMF records, picture frames, GDI+ compatibility   | metafile decoder in custom_icons              | needs a new decoder basis                  |
+| Item                                                | Starting point                   | Note                      |
+| --------------------------------------------------- | -------------------------------- | ------------------------- |
+| EMF/WMF records, picture frames, GDI+ compatibility | metafile decoder in custom_icons | needs a new decoder basis |
 
 The character-picker, UTF-16, transform, IPv6/IDNA, AceFont, non-Windows input,
 WS/file URI, and 1Password source-history/per-URL rows are resolved or

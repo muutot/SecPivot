@@ -59,11 +59,7 @@ pub(crate) struct Ticket {
 
 #[cfg(target_os = "android")]
 impl Ticket {
-    pub(crate) fn current(
-        &self,
-        vaults: &VaultSessions,
-        active: &VaultSession,
-    ) -> bool {
+    pub(crate) fn current(&self, vaults: &VaultSessions, active: &VaultSession) -> bool {
         vaults
             .workspace_lock_origins(active)
             .is_ok_and(|current| !current.is_empty() && current == self.origins)
@@ -93,10 +89,7 @@ pub(crate) fn take(app: &tauri::AppHandle, request_id: &str) -> Option<Ticket> {
 }
 
 #[cfg(target_os = "android")]
-pub(crate) fn on_window_event(
-    window: &tauri::Window<tauri::Wry>,
-    event: &tauri::WindowEvent,
-) {
+pub(crate) fn on_window_event(window: &tauri::Window<tauri::Wry>, event: &tauri::WindowEvent) {
     use tauri::{Emitter, WindowEvent};
 
     if window.label() != "main" {
@@ -122,11 +115,7 @@ pub(crate) fn on_window_event(
 }
 
 #[cfg(not(target_os = "android"))]
-pub(crate) fn on_window_event(
-    _window: &tauri::Window<tauri::Wry>,
-    _event: &tauri::WindowEvent,
-) {
-}
+pub(crate) fn on_window_event(_window: &tauri::Window<tauri::Wry>, _event: &tauri::WindowEvent) {}
 
 #[cfg(target_os = "android")]
 fn request(app: &tauri::AppHandle) {
@@ -207,7 +196,10 @@ async fn attempt(app: &tauri::AppHandle) {
     drop(pending);
     drop(active);
 
-    let closed_ids = origins.into_iter().map(|(session_id, _)| session_id).collect::<Vec<_>>();
+    let closed_ids = origins
+        .into_iter()
+        .map(|(session_id, _)| session_id)
+        .collect::<Vec<_>>();
     notify(app, &id, "closing", Vec::new());
     match crate::commands::vault_close::close_workspace_for_mobile_background(app, &id).await {
         Ok(()) => {

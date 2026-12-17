@@ -72,7 +72,8 @@ function fixture() {
     f.pendingListeners = [];
   };
   f.rejectPending = () => {
-    for (const listener of f.pendingListeners) listener.reject(new Error("synthetic-listen-refusal"));
+    for (const listener of f.pendingListeners)
+      listener.reject(new Error("synthetic-listen-refusal"));
     f.pendingListeners = [];
   };
   f.event = (payload, name = "background-system-lock") => {
