@@ -2,12 +2,8 @@
   import { tick, untrack } from "svelte";
   import { appSettings } from "$lib/services/settings";
   import type { EntryIconSelection } from "$lib/types/vault";
-  import {
-    ALL_ENTRY_ICON_INDICES,
-    buildEntryCustomIconChoices,
-    sameEntryIcon,
-  } from "$lib/utils/entry-quick-edit";
-  import { keepassIconName } from "$lib/utils/keepass-icons";
+  import { buildEntryCustomIconChoices, sameEntryIcon } from "$lib/utils/entry-quick-edit";
+  import { KEEPASS_ICON_CHOICES, keepassIconName } from "$lib/utils/keepass-icons";
   import { t } from "$lib/i18n";
   import ModalShell from "$lib/components/ModalShell.svelte";
   import AppIcon from "$lib/components/AppIcon.svelte";
@@ -49,7 +45,7 @@
   let useDefault = $state(untrack(() => initialDefault));
   const lang = $derived($appSettings.general.language);
   const custom = $derived(buildEntryCustomIconChoices(customIcons));
-  const builtinOptions = ALL_ENTRY_ICON_INDICES.map((index) => ({
+  const builtinOptions = KEEPASS_ICON_CHOICES.map((index) => ({
     kind: "builtIn" as const,
     index,
   }));
@@ -63,7 +59,12 @@
       ? Number.isInteger(chosen.index) && chosen.index >= 0 && chosen.index <= 68
       : !loading && !!custom?.some((icon) => icon.uuid.toLowerCase() === chosen.uuid.toLowerCase());
   });
-  const builtinTabStop = $derived(selection?.kind === "builtIn" && valid ? selection.index : 0);
+  const builtinTabStop = $derived(
+    Math.max(
+      0,
+      builtinOptions.findIndex((choice) => sameEntryIcon(selection, choice)),
+    ),
+  );
   const customTabStop = $derived(
     Math.max(
       0,
@@ -132,9 +133,11 @@
       default:
         return;
     }
+    const choice = choices[next];
     event.preventDefault();
-    pick(choices[next]);
+    pick(choice);
     const request = focusRequest;
+    const targetKey = choice.kind === "builtIn" ? choice.index : next;
     void tick().then(() => {
       if (
         busy ||
@@ -143,7 +146,7 @@
         document.activeElement !== source
       )
         return;
-      const target = group.querySelector<HTMLElement>(`[data-icon-index="${next}"]`);
+      const target = group.querySelector<HTMLElement>(`[data-icon-index="${targetKey}"]`);
       if (!target || target.matches(":disabled")) return;
       target.focus({ preventScroll: true });
       if (document.activeElement !== target) return;
@@ -182,16 +185,15 @@
         role="radio"
         disabled={busy}
         aria-checked={sameEntryIcon(selection, choice)}
-        aria-label={t(lang, "editor.builtinIcon", { index })}
-        title={t(lang, "editor.builtinIcon", { index })}
+        aria-label={t(lang, "editor.builtinIcon", { index: choice.index })}
+        title={t(lang, "editor.builtinIcon", { index: choice.index })}
         tabindex={builtinTabStop === index ? 0 : -1}
-        data-icon-index={index}
+        data-icon-index={choice.index}
         onclick={() => pick(choice)}
         onkeydown={(event) => handleGridKeydown(event, index, builtinOptions)}
       >
-        <span class="icon-symbol"><AppIcon name={keepassIconName(index)} size={16} /></span><span
-          class="icon-number">{index}</span
-        >
+        <span class="icon-symbol"><AppIcon name={keepassIconName(choice.index)} size={16} /></span
+        ><span class="icon-number">{choice.index}</span>
       </button>
     {/each}
   </div>

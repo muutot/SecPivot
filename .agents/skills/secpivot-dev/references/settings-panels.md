@@ -189,7 +189,7 @@ grids and buttons retain compact chrome. No CSS/token/metric/persisted preferenc
 See docs/CUSTOM-ICON-PREVIEWS.md; actual component/theme/locale/320px evidence pending.
 
 Group-icons191 development (unverified): group picker reuses EntryIconDialog's
-all69/custom radio grids and shared ModalShell/Button/settings chrome. Optional
+deduplicated built-in/custom radio grids and shared ModalShell/Button/settings chrome. Optional
 title/description/reset/busy controls preserve entry mode. Native management
 returns to the captured group; no CSS/token/metric/settings field is added.
 See docs/GROUP-ICON-SELECTION.md; actual themes/locale/320px/keyboard pending.
@@ -225,10 +225,11 @@ No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
 indexing remain open.
 
 Entry-icon182 development (unverified): EntryIconDialog uses independent keyed
-selection, shared ModalShell/Button and labels/notes. All69 numbered builtin
-choices and bounded existing custom UUID/data-image choices use radio grids,
-Tab stops and arrows/Home/End. Invalid selections refuse Apply; Cancel stores
-no preference or change. Source revision/epoch/view and callback identity retire
+selection, shared ModalShell/Button and labels/notes. Deduplicated numbered
+built-in choices (one per distinct glyph; all69 indices remain valid values)
+and bounded existing custom UUID/data-image choices use radio grids, Tab stops
+and arrows/Home/End. Invalid selections refuse Apply; Cancel stores no
+preference or change. Source revision/epoch/view and callback identity retire
 stale drafts; see docs/ENTRY-QUICK-EDIT.md.
 
 Entry-color180 development (unverified): EntryColorDialog keeps an independent

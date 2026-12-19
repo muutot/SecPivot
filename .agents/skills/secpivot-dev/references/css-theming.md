@@ -45,7 +45,7 @@ GroupPicker keyboard ownership follows the existing Select trigger/listbox patte
 
 Compact settings controls integrate sourcebf8a20a681f44f615632f0c6a81f1f0efbf181cc with cherry-pick -x. Database profile rows/footer wrap complete actions, names keep ellipsis with120px preferred width; Keyboard explicit cards/headings/binding groups/chips wrap and bound long chords while retaining26/30px chrome. The complete scripts/markup and all semantic tokens stay identical; no extra scroller/sharedstyle. Six actual SettingsDialog/theme/locale/320px/721px/short/font/control scenarios are prepared for the next composed batch. See docs/SETTINGS-COMPACT-CONTROL-LAYOUT.md.
 
-The ordinary multi-editor now shares its existing action Button/keyed EntryIconDialog with single editing; actual selected target count is passed and a touched builtin reuses the existing selected class. Original33 representative inline choices, glyph sizes, complete CSS and modal chrome are unchanged; shared picker contains all69 numbered choices. No new token, CSS spelling, spacing or management entrance. Theme/locale/320px/short/keyboard execution remains in the next composed batch. See docs/ENTRY-BATCH-EDITOR-CUSTOM-ICONS.md.
+The ordinary multi-editor now shares its existing action Button/keyed EntryIconDialog with single editing; actual selected target count is passed and a touched builtin reuses the existing selected class. Original33 representative inline choices, glyph sizes, complete CSS and modal chrome are unchanged; shared picker contains the deduplicated numbered built-in choices (one per distinct glyph). No new token, CSS spelling, spacing or management entrance. Theme/locale/320px/short/keyboard execution remains in the next composed batch. See docs/ENTRY-BATCH-EDITOR-CUSTOM-ICONS.md.
 
 Ordinary entry-editor database icon selection reuses the existing action Button and keyed EntryIconDialog grid/default/modal chrome. The original33 representative built-in editor choices, 16px glyphs, original-custom shortcut and entire editor style block remain byte-identical. Selected custom UUID supplies the header preview; underlying panels/tabs/actions are inert or disabled during the nested picker. No new CSS/token/spacing hierarchy is introduced. Static theme/source gate only; desktop/320px, short-height, themes/locales and keyboard rendered acceptance are delegated in the next assembled batch. See docs/ENTRY-EDITOR-CUSTOM-ICONS.md.
 
@@ -221,7 +221,7 @@ min-width0 and wrapping contain long metadata. Scroll/footer/focus/theme/locale/
 
 Group-properties205 theme gate (development, unverified): General icon action
 uses existing action Button,16px group glyph/PNG and settings-label/note. Nested
-EntryIconDialog retains its existing all69/custom keyboard grids and shared
+EntryIconDialog retains its deduplicated built-in/custom keyboard grids and shared
 ModalShell/Button/focus/Escape. No CSS/token/metric/glyph addition; actual theme/
 locale/320px/nested focus evidence is delegated. See docs/GROUP-PROPERTIES.md.
 
@@ -305,9 +305,10 @@ No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
 indexing remain open.
 
 Entry-icon182 theme gate (development, unverified): EntryIconDialog uses shared
-medium/scrollable ModalShell, Button and settings-label/note/warn. Numbered all69
-choices use existing entry-editor30px cells,16px images, border/input/selection
-tokens and settings radius;44px minimum grid columns adapt to narrow widths.
+medium/scrollable ModalShell, Button and settings-label/note/warn. Numbered
+deduplicated built-in choices use existing entry-editor30px cells,16px images,
+border/input/selection tokens and settings radius;44px minimum grid columns
+adapt to narrow widths.
 Each radio grid has one Tab stop and guarded arrow focus. No parallel token or
 new glyph is introduced. Actual themes/locale/320px evidence remains delegated;
 see docs/ENTRY-QUICK-EDIT.md.

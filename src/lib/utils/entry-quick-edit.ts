@@ -1,10 +1,6 @@
 /** KeePass quick-edit choices, independent of application theme settings. */
 import type { EntryIconSelection } from "$lib/types/vault";
 
-export const ALL_ENTRY_ICON_INDICES: readonly number[] = Object.freeze(
-  Array.from({ length: 69 }, (_, index) => index),
-);
-
 export interface EntryCustomIconChoice {
   uuid: string;
   url: string;

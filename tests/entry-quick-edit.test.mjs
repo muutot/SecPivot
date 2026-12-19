@@ -3,7 +3,6 @@ import { register } from "node:module";
 import test from "node:test";
 register("./lib-alias-loader.mjs", new URL("./helpers/", import.meta.url));
 const {
-  ALL_ENTRY_ICON_INDICES,
   buildEntryCustomIconChoices,
   sameEntryIcon,
   QUICK_ENTRY_COLORS,
@@ -13,12 +12,7 @@ const {
 const uuid = (i) => `00000000-0000-0000-0000-${i.toString(16).padStart(12, "0")}`;
 const png = "data:image/png;base64,AA==";
 
-test("all69 built-in indices and the four pinned entry colors retain exact choice identities", () => {
-  assert.deepEqual(
-    ALL_ENTRY_ICON_INDICES,
-    Array.from({ length: 69 }, (_, i) => i),
-  );
-  assert(Object.isFrozen(ALL_ENTRY_ICON_INDICES));
+test("the four pinned entry colors retain exact choice identities", () => {
   assert.deepEqual(
     QUICK_ENTRY_COLORS.map((value) => value.color),
     [null, "#FFCCCC", "#CCFFCC", "#99CCFF", "#FFFF99"],

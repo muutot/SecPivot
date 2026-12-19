@@ -11,9 +11,11 @@ This and later183–196 work are excluded from the frozen166–182 acceptance.
 
 182 connects Quick Edit/Icon to an independently keyed EntryIconDialog and
 setEntriesIcon. The first captured selected entry supplies the initial effective
-icon, matching official OnEntryMassSetIcon. The dialog shows all69 standard
-indices with the existing compact glyph plus number, and existing native custom
-UUID/image choices. Custom icon capture accepts at most512 UUIDs, rejects parsed
+icon, matching official OnEntryMassSetIcon. The dialog shows each distinct
+built-in glyph once, using the first KeePass index that maps to it, with the
+existing compact glyph plus its real index number, and existing native custom
+UUID/image choices. All69 standard KeePass indices (0–68) remain valid stored
+selection values. Custom icon capture accepts at most512 UUIDs, rejects parsed
 UUID aliases and non-PNG/empty/malformed-base64 data URLs, and bounds each URL to
 4Mi characters and the aggregate to16Mi. It rejects the entire custom list on
 failure while retaining standard choices; this is a rendering admission bound,
@@ -28,9 +30,13 @@ identity prevent stale dialogs from acting on another selection/session.
 Native success retains the selected entries, while color retains its official
 deselection policy. Shared settings labels/notes, ModalShell and Button plus
 existing entry-editor colors/radii/30px cells/16px images preserve the theme
-pattern; the numbered69-choice grid uses responsive44px minimum columns.
+pattern; the numbered built-in choice grid uses responsive44px minimum columns.
 Actual component keyboard/theme/narrow, native save-reopen/rollback, official
 comparison and the combined gate remain delegated. No broad TODO is checked.
+The shared picker's built-in options come from KEEPASS_ICON_CHOICES (one
+first-occurrence index per distinct glyph); native validation still accepts
+all69 indices, and the deduplicated choice labels/focus targets keep their real
+KeePass indices.
 
 181 adds source-bound set_entries_icon for all69 standard KeePass indices
 (0–68) and existing database custom UUIDs. Missing/invalid custom icons and

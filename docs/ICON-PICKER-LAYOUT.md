@@ -11,6 +11,13 @@ open. Earlier development notes below are historical;210–215 and217+ are separ
 
 Configured base20/secondary16 with512 icons and End keyboard executes in v6; computed numeric label size is16px. Older base-token-only boundary attempts remain historical.
 
+2026-12-20: EntryIconDialog's built-in grid now renders `KEEPASS_ICON_CHOICES`
+(one first-occurrence index per distinct glyph) instead of all 69 built-in
+indices. Each cell keeps its real KeePass index for its glyph, number, title,
+aria-label, data attribute and keyboard focus target, while all 69 indices
+remain valid stored selection values. The all-69 grid descriptions below are
+historical.
+
 Development descriptions below are historical implementation notes; pending-verifier statements describe the original pre-acceptance state.
 
 EntryIconDialog's keyboard grid previously focused its Arrow/Home/End target

@@ -319,7 +319,7 @@ unchanged. See docs/CUSTOM-ICON-PREVIEWS.md; assembled evidence pending.
 Group-icons191 development (unverified): page owns reactive group icon draft, exact
 source/target/busy guards and explicit custom-manager group return. GroupFlow
 uses190 service; EntryIconDialog adds optional title/description/reset/busy props
-while sharing all69/custom grid chrome. No new component/CSS/settings schema.
+while sharing deduplicated built-in/custom grid chrome. No new component/CSS/settings schema.
 See docs/GROUP-ICON-SELECTION.md; runtime/theme/official evidence remains pending.
 
 Group-icons190 development (unverified): vault/group_icons.rs owns one candidate
@@ -390,10 +390,10 @@ No broad TODO is checked. Earlier 153–165 acceptance remains historical; later
 indexing remain open.
 
 Entry-icon182 development (unverified): components/EntryIconDialog.svelte owns
-the independent all69/existing-custom radio selection draft; entry-quick-edit.ts
-owns bounded data-image discovery/effective equality. Page captured source and
-draft identity dispatch setEntriesIcon; menu-items.ts owns Quick Edit/Icon.
-See docs/ENTRY-QUICK-EDIT.md for outstanding icon-model/management boundaries.
+the independent deduplicated built-in/existing-custom radio selection draft;
+entry-quick-edit.ts owns bounded data-image discovery/effective equality. Page
+captured source and draft identity dispatch setEntriesIcon; menu-items.ts owns
+Quick Edit/Icon. See docs/ENTRY-QUICK-EDIT.md for outstanding icon-model/management boundaries.
 
 Entry-icon181 development (unverified): entry_quick_edit vault/command modules
 add all69 builtin/existing custom-icon selection. setEntriesIcon copies nested
