@@ -232,7 +232,7 @@
   }
 
   .modal-shell--compact-top {
-    padding-top: 12px;
+    padding-top: 6px;
   }
 
   .modal-shell--scrollable {
