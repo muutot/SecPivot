@@ -1228,12 +1228,13 @@ see docs/MODAL-SHELL-LAYOUT.md.
 
 `compactTop` is an opt-in surface mode for a caller whose own first row already
 owns the transition below the header. It trims only the shell's 20px top inset
-(to 6px for the entry editor, halved from the earlier 12px compact inset) and
-defaults off, so other dialogs retain the canonical surface.
-`EntryEditorDialog` pairs it with a `-4px` `.editor-tabs` top margin; its
-scrollable body keeps the shared `-8px` margin and 8px focus padding, placing
-their top edge and focus outline 4px inside the scrollport instead of 4px
-outside it. See docs/ENTRY-EDITOR-COMPACT-TOP.md.
+(to 10px for the entry editor, half of the shared default) and defaults off,
+so other dialogs retain the canonical surface. `EntryEditorDialog` pairs it
+with a `-4px` `.editor-tabs` top margin, which makes the 10px header-to-tabs
+gap equal the compact top inset; its scrollable body keeps the shared `-8px`
+margin and 8px focus padding, placing their top edge and focus outline 4px
+inside the scrollport instead of 4px outside it. See
+docs/ENTRY-EDITOR-COMPACT-TOP.md.
 
 The shared footer wraps complete actions onto right-aligned rows when localized
 labels exceed the available width, retaining the existing 8px gap and Button
@@ -1252,9 +1253,10 @@ nonshrinking items. The row scrolls horizontally with the existing thin
 scrollbar token when labels, locale or configured font exceed its width. Focus
 entry scrolls the item with nearest block/inline alignment so partially visible
 tabs are fully revealed; the existing focus outline is inset to avoid clipping.
-The dialog opts into `ModalShell`'s `compactTop` mode (currently a 6px shell
-top inset, halved from 12px) and keeps the tab row inside the scrollport's
-focus-safe top padding; see docs/ENTRY-EDITOR-COMPACT-TOP.md. Keep this overflow inside the tab row,
+The dialog opts into `ModalShell`'s `compactTop` mode (currently a 10px shell
+top inset, half of the shared 20px default, matching its 10px header-to-tabs
+gap) and keeps the tab row inside the scrollport's focus-safe top padding; see
+docs/ENTRY-EDITOR-COMPACT-TOP.md. Keep this overflow inside the tab row,
 including on narrow screens, rather than widening the modal surface.
 
 ## Viewport menu

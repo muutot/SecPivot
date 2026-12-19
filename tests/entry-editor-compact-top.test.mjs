@@ -36,7 +36,7 @@ test("compactTop is an opt-in ModalShell surface mode", () => {
   assert.match(openings[0][1], /\bcompactTop\b/);
 });
 
-test("compact top halves the editor inset while keeping tabs inside the scrollport", () => {
+test("compact top halves the editor inset and matches its header-to-tabs gap", () => {
   const modalPaddingTop = px(rule(modal, ".modal-shell"), "padding");
   const compactPaddingTop = px(rule(modal, ".modal-shell--compact-top"), "padding-top");
   const headingMarginBottom = px(rule(modal, ".modal-shell__head"), "margin-bottom");
@@ -45,20 +45,21 @@ test("compact top halves the editor inset while keeping tabs inside the scrollpo
   const bodyPaddingTop = px(scrollBody, "padding");
   const tabsMarginTop = px(rule(editor, ".editor-tabs"), "margin");
 
-  // The editor's compact inset is halved from the earlier 12px setting while
-  // the shared surface keeps its default 20px inset.
-  assert.equal(compactPaddingTop, 6);
+  // The compact inset is half of the shared 20px surface inset.
   assert.equal(modalPaddingTop, 20);
+  assert.equal(compactPaddingTop, 10);
+  assert.equal(modalPaddingTop - compactPaddingTop, 10);
+
+  // The gap between the header and the tab row equals the compact top inset,
+  // so the title's distance from the top border matches the spacing above
+  // the tabs.
+  const headerToTabsGap = headingMarginBottom + bodyMarginTop + bodyPaddingTop + tabsMarginTop;
+  assert.equal(headerToTabsGap, compactPaddingTop);
+  assert.equal(headerToTabsGap, 10);
 
   // The tab row previously poked 4px above the scrollport's padding box.
   // Keeping this sum non-negative keeps its top edge and focus outline inside
   // the scroll region when short-height scrolling begins.
   assert.ok(bodyPaddingTop + tabsMarginTop >= 0);
   assert.equal(bodyPaddingTop + tabsMarginTop, 4);
-
-  // Halving the shell inset moves the header and tab row up together without
-  // changing the internal spacing above the tabs.
-  const compactVisibleOffset =
-    compactPaddingTop + headingMarginBottom + bodyMarginTop + bodyPaddingTop + tabsMarginTop;
-  assert.equal(compactVisibleOffset, 16);
 });
