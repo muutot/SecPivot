@@ -41,6 +41,8 @@ bounded EMF logical color-space object lifecycle for empty-profile sRGB and
 Windows color spaces,
 bounded output-neutral EMF UniversalFontId mapping and linked-font state,
 bounded private EMR_COMMENT data,
+bounded playback-neutral EMF `EMR_DRAWESCAPE`/`EMR_EXTESCAPE`/`EMR_NAMEDESCAPE`
+escapes and bounded `EMR_COLORCORRECTPALETTE` palette correction,
 bounded mapper, stretch, miter and color-adjustment state with bitmap
 parity guards described in CUSTOM-ICON-EMF-COLOR-ADJUSTMENT.md and
 CUSTOM-ICON-EMF-MAPPER-STRETCH-MITER.md, bounded
@@ -177,12 +179,14 @@ META_DIBBITBLT/META_DIBSTRETCHBLT forms; each admitted embedded-DIB
 META_DIBBITBLT, META_STRETCHDIB, META_SETDIBTODEV, EMR_BITBLT, EMR_STRETCHBLT,
 EMR_STRETCHDIBITS or
 EMR_SETDIBITSTODEVICE, EMR_ALPHABLEND, EMR_TRANSPARENTBLT or
-META_DIBSTRETCHBLT costs one unit per DIB pixel; EMR_COMMENT and
-EMR_PIXELFORMAT and admitted WMF `META_ESCAPE` records cost no primitive work;
+META_DIBSTRETCHBLT costs one unit per DIB pixel; EMR_COMMENT,
+EMR_PIXELFORMAT, admitted WMF `META_ESCAPE` and admitted EMF escape records
+cost no primitive work;
 each
 admitted EMF or WMF pattern-brush creation and EMF DIB pattern-pen creation
 costs one unit per tile pixel; EMF and WMF palette creation charge per entry,
-entry replacement and WMF `META_ANIMATEPALETTE` animation per updated entry,
+entry replacement, `EMR_COLORCORRECTPALETTE` correction and WMF
+`META_ANIMATEPALETTE` animation per updated entry,
 resizing the new entry count and realization the selected palette's entry
 count (one for the default palette);
 each EMF or
@@ -225,9 +229,11 @@ brushes are in CUSTOM-ICON-EMF-PATTERN-BRUSH.md. Bounded palette records and
 their isolation
 from the monochrome form are in CUSTOM-ICON-EMF-PALETTE-STATE.md. The WMF
 palette lifecycle, including `META_ANIMATEPALETTE` entry animation, is in
-CUSTOM-ICON-WMF-PALETTE-STATE.md. The playback-neutral WMF escape allowlist is
-in CUSTOM-ICON-WMF-ESCAPE.md. The WMF pattern brush record and its explicit
-monochrome palette are in
+CUSTOM-ICON-WMF-PALETTE-STATE.md. `EMR_COLORCORRECTPALETTE` palette correction
+is in CUSTOM-ICON-EMF-COLOR-CORRECT-PALETTE.md. The playback-neutral WMF escape
+allowlist is in CUSTOM-ICON-WMF-ESCAPE.md, and the playback-neutral EMF escape
+allowlist is in CUSTOM-ICON-EMF-ESCAPES.md. The WMF pattern brush record and
+its explicit monochrome palette are in
 CUSTOM-ICON-WMF-PATTERN-BRUSH.md. The legacy monochrome DDB pattern-brush and
 SETRELABS records are in CUSTOM-ICON-WMF-CREATEPATTERNBRUSH.md. The bounded WMF
 font creation, selection and horizontal text records are in

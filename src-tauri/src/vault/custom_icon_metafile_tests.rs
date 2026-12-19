@@ -18429,3 +18429,453 @@ fn real_emf_and_wmf_nested_restore_dc_restore_saved_brushes() {
     .to_rgba8();
     assert_eq!(wmf_pixels.get_pixel(48, 24).0, [0, 255, 0, 255]);
 }
+
+fn emf_escape_declared(kind: u32, function: u32, declared: u32, data: &[u8]) -> Vec<u8> {
+    let mut body = Vec::with_capacity(8 + data.len() + 3);
+    body.extend_from_slice(&function.to_le_bytes());
+    body.extend_from_slice(&declared.to_le_bytes());
+    body.extend_from_slice(data);
+    body.resize((body.len() + 3) & !3, 0);
+    let mut record = Vec::with_capacity(8 + body.len());
+    record.extend_from_slice(&kind.to_le_bytes());
+    record.extend_from_slice(&((8 + body.len()) as u32).to_le_bytes());
+    record.extend_from_slice(&body);
+    record
+}
+
+fn emf_escape_record(kind: u32, function: u32, data: &[u8]) -> Vec<u8> {
+    emf_escape_declared(kind, function, data.len() as u32, data)
+}
+
+fn emf_driver_name(name: &str) -> Vec<u8> {
+    let mut driver: Vec<u8> = name
+        .encode_utf16()
+        .flat_map(|unit| unit.to_le_bytes())
+        .collect();
+    driver.extend_from_slice(&[0, 0]);
+    driver
+}
+
+fn emf_named_escape_declared(
+    function: u32,
+    driver: &[u8],
+    declared_driver: u32,
+    data: &[u8],
+    declared_data: u32,
+) -> Vec<u8> {
+    let mut body = Vec::with_capacity(12 + driver.len() + data.len() + 3);
+    body.extend_from_slice(&function.to_le_bytes());
+    body.extend_from_slice(&declared_driver.to_le_bytes());
+    body.extend_from_slice(&declared_data.to_le_bytes());
+    body.extend_from_slice(driver);
+    body.extend_from_slice(data);
+    body.resize((body.len() + 3) & !3, 0);
+    let mut record = Vec::with_capacity(8 + body.len());
+    record.extend_from_slice(&110u32.to_le_bytes());
+    record.extend_from_slice(&((8 + body.len()) as u32).to_le_bytes());
+    record.extend_from_slice(&body);
+    record
+}
+
+fn emf_named_escape_record(function: u32, driver: &[u8], data: &[u8]) -> Vec<u8> {
+    emf_named_escape_declared(
+        function,
+        driver,
+        driver.len() as u32,
+        data,
+        data.len() as u32,
+    )
+}
+
+fn emf_color_correct_palette(index: u32, first: u32, count: u32, reserved: u32) -> Vec<u8> {
+    emf_record(
+        111,
+        &[index as i32, first as i32, count as i32, reserved as i32],
+    )
+}
+
+fn emf_neutral_escape_records() -> Vec<Vec<u8>> {
+    let mut records = Vec::new();
+    for kind in [105u32, 106] {
+        records.push(emf_escape_record(kind, 8, &[25, 0]));
+        records.push(emf_escape_record(kind, 14, &[]));
+        records.push(emf_escape_record(kind, 15, &[]));
+        records.push(emf_escape_record(kind, 15, b"hello"));
+        records.push(emf_escape_record(kind, 15, &[1, 2, 3]));
+        records.push(emf_escape_record(kind, 17, &[2, 0]));
+        records.push(emf_escape_record(kind, 21, &[1, 0]));
+        records.push(emf_escape_record(kind, 22, &[2, 0]));
+        records.push(emf_escape_record(kind, 23, &[4, 0]));
+        records.push(emf_escape_record(kind, 32, &[1, 0]));
+        records.push(emf_escape_record(kind, 33, &[1, 0]));
+        records.push(emf_escape_record(kind, 38, &[1, 0]));
+        records.push(emf_escape_record(kind, 39, &[7, 0]));
+        records.push(emf_escape_record(kind, 39, &[0x55; 31]));
+    }
+    for driver in [
+        emf_driver_name("WINSPOOL"),
+        emf_driver_name("PSCRIPT5.DLL"),
+        emf_driver_name("Unknown Driver"),
+    ] {
+        for function in [8u32, 14, 15, 17, 21, 22, 23, 32, 33, 38, 39] {
+            records.push(emf_named_escape_record(function, &driver, &[7, 0]));
+        }
+        records.push(emf_named_escape_record(15, &driver, &[]));
+        records.push(emf_named_escape_record(15, &driver, &[1, 2, 3]));
+    }
+    records
+}
+
+#[test]
+fn emf_neutral_escapes_admit_exact_layouts_without_work() {
+    let drawing = vec![
+        emf_record(39, &[1, 0, 0x0000_00ff, 0]),
+        emf_record(37, &[1]),
+        emf_record(43, &[8, 8, 40, 40]),
+        emf_record(37, &[0x8000_0000u32 as i32]),
+        emf_record(40, &[1]),
+    ];
+    let escapes = emf_neutral_escape_records();
+    let baseline = inspect(&emf(&drawing, 96, 48)).unwrap();
+    assert_eq!(baseline.kind, Kind::Emf);
+    for record in &escapes {
+        assert!(inspect(&emf(std::slice::from_ref(record), 96, 48)).is_ok());
+    }
+
+    let mut with_escapes = escapes.clone();
+    with_escapes.extend_from_slice(&drawing);
+    with_escapes.push(emf_escape_record(105, 15, b"trailing"));
+    with_escapes.push(emf_named_escape_record(
+        33,
+        &emf_driver_name("WINSPOOL"),
+        &[9],
+    ));
+    let admitted = inspect(&emf(&with_escapes, 96, 48)).unwrap();
+    assert_eq!(admitted.kind, Kind::Emf);
+    assert_eq!(admitted.primitive_work, baseline.primitive_work);
+
+    let mut interleaved = Vec::new();
+    for (index, record) in escapes.iter().enumerate() {
+        if index == 0 {
+            interleaved.extend_from_slice(&drawing[..2]);
+        } else if index == escapes.len() / 2 {
+            interleaved.extend_from_slice(&drawing[2..4]);
+        }
+        interleaved.push(record.clone());
+    }
+    interleaved.push(drawing[4].clone());
+    assert_eq!(
+        inspect(&emf(&interleaved, 96, 48)).unwrap().primitive_work,
+        baseline.primitive_work
+    );
+
+    let mut padded_escape = emf_escape_record(105, 15, &[0x42]);
+    let padding = padded_escape.len() - 3;
+    padded_escape[padding..].fill(0x7f);
+    assert!(inspect(&emf(std::slice::from_ref(&padded_escape), 96, 48)).is_ok());
+
+    let short_driver = emf_driver_name("W");
+    let mut padded_named = emf_named_escape_record(15, &short_driver, &[0x42]);
+    let padding_start = 20 + short_driver.len() + 1;
+    assert_eq!(padded_named.len(), (padding_start + 3) & !3);
+    padded_named[padding_start..].fill(0x5a);
+    assert!(inspect(&emf(std::slice::from_ref(&padded_named), 96, 48)).is_ok());
+
+    let unicode_driver = emf_named_escape_record(15, &emf_driver_name("Wïnspool — драйвер"), &[1]);
+    assert!(inspect(&emf(&[unicode_driver], 96, 48)).is_ok());
+
+    let max_comment = emf_escape_record(106, 15, &vec![0x5a; 65_535]);
+    assert_eq!(
+        inspect(&emf(&[max_comment], 96, 48))
+            .unwrap()
+            .primitive_work,
+        1
+    );
+    let max_named =
+        emf_named_escape_record(15, &emf_driver_name(&"D".repeat(255)), &vec![0x5a; 65_535]);
+    assert!(inspect(&emf(&[max_named], 96, 48)).is_ok());
+
+    let bracket = [
+        emf_escape_record(105, 15, b"inside"),
+        emf_escape_record(106, 15, b"inside"),
+        emf_named_escape_record(15, &emf_driver_name("WINSPOOL"), &[1, 2]),
+    ];
+    for record in bracket {
+        assert!(inspect(&emf(std::slice::from_ref(&record), 96, 48)).is_ok());
+        assert!(inspect(&emf(&[path_record(59), record, path_record(60)], 96, 48)).is_err());
+    }
+    assert!(inspect(&emf(&[path_record(59), path_record(60)], 96, 48)).is_ok());
+}
+
+#[test]
+fn emf_neutral_escapes_reject_unknown_functions_and_bad_layouts() {
+    let driver = emf_driver_name("WINSPOOL");
+    let mut invalid = vec![
+        emf_record(105, &[]),
+        emf_record(106, &[15]),
+        emf_record(105, &[15, 0, 0]),
+        emf_record(110, &[]),
+        emf_record(110, &[15, 4, 0]),
+        emf_record(110, &[15, 4, 0, 0]),
+        emf_record(110, &[15, 4, 0, 0, 0]),
+    ];
+    for function in [
+        0u32,
+        1,
+        2,
+        10,
+        11,
+        12,
+        13,
+        16,
+        19,
+        20,
+        25,
+        37,
+        40,
+        51,
+        4095,
+        9999,
+        u32::MAX,
+    ] {
+        for kind in [105u32, 106] {
+            invalid.push(emf_escape_record(kind, function, &[0, 0]));
+        }
+        invalid.push(emf_named_escape_record(function, &driver, &[0, 0]));
+    }
+    for kind in [105u32, 106] {
+        invalid.push(emf_escape_declared(kind, 15, 0, b"hello"));
+        invalid.push(emf_escape_declared(kind, 15, 9, b"hello"));
+        invalid.push(emf_escape_declared(kind, 15, 65_536, &[]));
+        invalid.push(emf_escape_record(kind, 15, &vec![0; 65_536]));
+        let mut truncated = emf_escape_record(kind, 15, b"hello");
+        truncated.truncate(truncated.len() - 4);
+        invalid.push(truncated);
+    }
+    for driver_bytes in [
+        vec![0, 0],
+        vec![0x41, 0, 0],
+        vec![0x41, 0, 0x42, 0],
+        vec![0x41, 0, 0x42, 0, 0],
+        vec![0x57, 0, 0, 0, 0, 0],
+        emf_driver_name("\u{1}WIN"),
+        vec![0x00, 0xd8, 0, 0],
+    ] {
+        invalid.push(emf_named_escape_record(15, &driver_bytes, &[]));
+    }
+    invalid.push(emf_named_escape_declared(15, &driver, 22, &[1, 2, 3, 4], 4));
+    invalid.push(emf_named_escape_declared(
+        15,
+        &driver,
+        driver.len() as u32,
+        &[1, 2, 3, 4],
+        10,
+    ));
+    invalid.push(emf_named_escape_declared(15, &driver, 65_536, &[], 0));
+    invalid.push(emf_named_escape_declared(15, &[0x41, 0, 0, 0], 2, &[], 0));
+    invalid.push(emf_named_escape_record(15, &driver, &vec![0; 65_536]));
+    for record in invalid {
+        assert!(inspect(&emf(&[record], 96, 48)).is_err());
+    }
+}
+
+#[test]
+fn emf_color_correct_palette_requires_existing_palette_ranges_and_work() {
+    let palette = emf_palette_create(2, 4, 0xa5);
+    assert_eq!(
+        inspect(&emf(std::slice::from_ref(&palette), 96, 48))
+            .unwrap()
+            .primitive_work,
+        4
+    );
+    for (first, count, reserved, expected) in [
+        (0u32, 0u32, 0u32, 4usize),
+        (1, 2, 0x1234_5678, 6),
+        (4, 0, 0, 4),
+        (0, 4, u32::MAX, 8),
+    ] {
+        let records = [
+            palette.clone(),
+            emf_color_correct_palette(2, first, count, reserved),
+        ];
+        let admitted = inspect(&emf(&records, 96, 48)).unwrap();
+        assert_eq!(admitted.kind, Kind::Emf);
+        assert_eq!(admitted.primitive_work, expected);
+    }
+    assert_eq!(
+        inspect(&emf(
+            &[
+                palette.clone(),
+                emf_palette_select(2),
+                emf_color_correct_palette(2, 0, 4, 0),
+            ],
+            96,
+            48
+        ))
+        .unwrap()
+        .primitive_work,
+        8
+    );
+
+    let mut invalid = Vec::new();
+    for record in [
+        emf_record(111, &[]),
+        emf_record(111, &[1, 0, 0]),
+        emf_record(111, &[1, 0, 0, 0, 0]),
+    ] {
+        invalid.push(vec![palette.clone(), record]);
+    }
+    for index in [0u32, 1, 3, 0x8000_0002, u32::MAX] {
+        invalid.push(vec![
+            palette.clone(),
+            emf_color_correct_palette(index, 0, 0, 0),
+        ]);
+    }
+    invalid.push(vec![
+        emf_record(39, &[1, 0, 0x0000_00ff, 0]),
+        emf_color_correct_palette(1, 0, 0, 0),
+    ]);
+    for (first, count) in [
+        (3, 2),
+        (4, 1),
+        (5, 0),
+        (0, 5),
+        (0, 1025),
+        (u32::MAX, 1),
+        (1, u32::MAX),
+    ] {
+        invalid.push(vec![
+            palette.clone(),
+            emf_color_correct_palette(2, first, count, 0),
+        ]);
+    }
+    invalid.push(vec![
+        palette.clone(),
+        emf_record(40, &[2]),
+        emf_color_correct_palette(2, 0, 0, 0),
+    ]);
+    invalid.push(vec![
+        palette.clone(),
+        path_record(59),
+        emf_color_correct_palette(2, 0, 1, 0),
+        path_record(60),
+    ]);
+
+    let mono = emf_pattern_brush_record(93, 1, 2, &mono_pattern_dib(0), 36);
+    let color = emf_pattern_brush_record(94, 1, 0, &dib_crop_pattern(false, 0), 36);
+    invalid.push(vec![
+        palette.clone(),
+        emf_color_correct_palette(2, 0, 1, 0),
+        mono.clone(),
+    ]);
+    invalid.push(vec![
+        palette.clone(),
+        emf_palette_select(2),
+        emf_color_correct_palette(2, 0, 1, 0),
+        mono.clone(),
+    ]);
+    invalid.push(vec![
+        palette.clone(),
+        emf_color_correct_palette(2, 0, 1, 0),
+        emf_record(40, &[2]),
+        mono,
+    ]);
+    for records in invalid {
+        assert!(inspect(&emf(&records, 96, 48)).is_err());
+    }
+    assert!(inspect(&emf(
+        &[
+            palette.clone(),
+            emf_color_correct_palette(2, 0, 1, 0),
+            color.clone(),
+        ],
+        96,
+        48
+    ))
+    .is_ok());
+    assert!(inspect(&emf(&[color, palette], 96, 48)).is_ok());
+
+    let full = emf_palette_create(2, 1024, 0);
+    let correct_full = emf_color_correct_palette(2, 0, 1024, 0);
+    let mut records = vec![full.clone()];
+    for _ in 0..31 {
+        records.push(correct_full.clone());
+    }
+    assert_eq!(
+        inspect(&emf(&records, 1, 1)).unwrap().primitive_work,
+        32_768
+    );
+    records.push(correct_full);
+    assert!(inspect(&emf(&records, 1, 1)).is_err());
+}
+
+#[cfg(windows)]
+#[test]
+fn real_emf_neutral_escapes_leave_private_memory_pixels_unchanged() {
+    let baseline = super::decode(&red_emf(97, 49)).unwrap().to_rgba8();
+    let mut records = vec![
+        emf_record(39, &[1, 0, 0x0000_00ff, 0]),
+        emf_record(37, &[1]),
+    ];
+    records.extend(emf_neutral_escape_records());
+    records.extend([
+        emf_record(37, &[0x8000_0008u32 as i32]),
+        emf_record(43, &[8, 8, 89, 41]),
+        emf_escape_record(105, 15, b"between draw records"),
+        emf_named_escape_record(21, &emf_driver_name("PSCRIPT5.DLL"), &[0, 1, 2]),
+        emf_record(37, &[0x8000_0000u32 as i32]),
+        emf_record(40, &[1]),
+        emf_escape_record(105, 15, b"trailing"),
+        emf_named_escape_record(33, &emf_driver_name("WINSPOOL"), &[0; 17]),
+    ]);
+    let pixels = super::decode(&emf(&records, 97, 49)).unwrap().to_rgba8();
+    assert_eq!(pixels.dimensions(), baseline.dimensions());
+    assert_eq!(pixels.as_raw(), baseline.as_raw());
+}
+
+#[cfg(windows)]
+#[test]
+fn real_emf_color_correct_palette_leaves_private_memory_pixels_unchanged() {
+    let baseline = super::decode(&red_emf(96, 48)).unwrap().to_rgba8();
+    for generic_selection in [false, true] {
+        let select_palette = if generic_selection {
+            emf_record(37, &[2])
+        } else {
+            emf_palette_select(2)
+        };
+        let select_default = if generic_selection {
+            emf_record(37, &[0x8000_000fu32 as i32])
+        } else {
+            emf_palette_select(0x8000_000f)
+        };
+        let records = vec![
+            emf_palette_create(2, 2, 0),
+            select_palette.clone(),
+            emf_color_correct_palette(2, 0, 2, 0),
+            emf_palette_entries(2, 0, 2, 0),
+            emf_color_correct_palette(2, 1, 1, 0x1234_5678),
+            emf_color_correct_palette(2, 2, 0, 0),
+            emf_palette_realize(),
+            emf_record(39, &[1, 0, 0x0000_00ff, 0]),
+            emf_record(37, &[1]),
+            emf_record(37, &[0x8000_0008u32 as i32]),
+            emf_record(43, &[8, 8, 88, 40]),
+            emf_record(37, &[0x8000_0000u32 as i32]),
+            emf_record(40, &[1]),
+            select_default.clone(),
+            emf_palette_resize(2, 3),
+            select_palette,
+            emf_color_correct_palette(2, 0, 3, 0),
+            emf_palette_realize(),
+            select_default,
+            emf_record(40, &[2]),
+        ];
+        let pixels = super::decode(&emf(&records, 96, 48)).unwrap().to_rgba8();
+        assert_eq!(pixels.dimensions(), baseline.dimensions());
+        assert_eq!(
+            pixels.as_raw(),
+            baseline.as_raw(),
+            "generic_selection={generic_selection}"
+        );
+    }
+}

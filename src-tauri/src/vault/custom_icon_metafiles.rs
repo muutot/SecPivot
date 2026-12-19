@@ -1,7 +1,8 @@
 //! Admit a bounded classic vector subset before calling any Windows drawing API.
-//! Only a bounded horizontal text subset and a closed allowlist of
-//! playback-neutral WMF escapes are admitted; device-bearing escapes, predefined
-//! comment records/EMF+, profiles and complex embedded images are not admitted.
+//! Only a bounded horizontal text subset and closed allowlists of
+//! playback-neutral WMF and EMF escapes plus EMF palette color correction are
+//! admitted; device-bearing escapes, predefined comment records/EMF+, profiles
+//! and complex embedded images are not admitted.
 
 pub(super) fn recognizes(bytes: &[u8]) -> bool {
     bytes.starts_with(&1u32.to_le_bytes())
@@ -77,6 +78,18 @@ mod admission {
     const WMF_ESCAPE_EPSPRINTING: u16 = 33;
     const WMF_ESCAPE_POSTSCRIPT_IGNORE: u16 = 38;
     const WMF_ESCAPE_MOUSETRAILS: u16 = 39;
+    const MAX_EMF_ESCAPE_BYTES: usize = 65_535;
+    const EMR_ESCAPE_QUERYESCSUPPORT: u32 = 8;
+    const EMR_ESCAPE_GETSCALINGFACTOR: u32 = 14;
+    const EMR_ESCAPE_MFCOMMENT: u32 = 15;
+    const EMR_ESCAPE_SETCOPYCOUNT: u32 = 17;
+    const EMR_ESCAPE_SETLINECAP: u32 = 21;
+    const EMR_ESCAPE_SETLINEJOIN: u32 = 22;
+    const EMR_ESCAPE_SETMITERLIMIT: u32 = 23;
+    const EMR_ESCAPE_SETDIBSCALING: u32 = 32;
+    const EMR_ESCAPE_EPSPRINTING: u32 = 33;
+    const EMR_ESCAPE_POSTSCRIPT_IGNORE: u32 = 38;
+    const EMR_ESCAPE_MOUSETRAILS: u32 = 39;
     const EMR_COMMENT_EMFSPOOL: u32 = 0;
     const EMR_COMMENT_EMFPLUS: u32 = 0x2b46_4d45;
     const EMR_COMMENT_PUBLIC: u32 = 0x4349_4447;
@@ -316,6 +329,23 @@ mod admission {
             count: usize,
         ) -> Result<(), &'static str> {
             if self.monochrome_pattern_brush || count == 0 || count > MAX_PALETTE_ENTRIES {
+                return Err(INVALID);
+            }
+            let entries = self.palette_entries(index)?;
+            if start.checked_add(count).ok_or(INVALID)? > entries {
+                return Err(INVALID);
+            }
+            self.palette_activity = true;
+            self.charge(count)
+        }
+
+        fn correct_palette_entries(
+            &mut self,
+            index: usize,
+            start: usize,
+            count: usize,
+        ) -> Result<(), &'static str> {
+            if self.monochrome_pattern_brush || count > MAX_PALETTE_ENTRIES {
                 return Err(INVALID);
             }
             let entries = self.palette_entries(index)?;
@@ -789,6 +819,67 @@ mod admission {
             return Err(INVALID);
         }
         Ok(())
+    }
+
+    fn neutral_emf_escape(function: u32) -> bool {
+        matches!(
+            function,
+            EMR_ESCAPE_QUERYESCSUPPORT
+                | EMR_ESCAPE_GETSCALINGFACTOR
+                | EMR_ESCAPE_MFCOMMENT
+                | EMR_ESCAPE_SETCOPYCOUNT
+                | EMR_ESCAPE_SETLINECAP
+                | EMR_ESCAPE_SETLINEJOIN
+                | EMR_ESCAPE_SETMITERLIMIT
+                | EMR_ESCAPE_SETDIBSCALING
+                | EMR_ESCAPE_EPSPRINTING
+                | EMR_ESCAPE_POSTSCRIPT_IGNORE
+                | EMR_ESCAPE_MOUSETRAILS
+        )
+    }
+
+    fn padded_escape_end(offset: usize, length: usize) -> Result<usize, &'static str> {
+        offset
+            .checked_add(length)
+            .and_then(|end| end.checked_add(3))
+            .map(|end| end & !3)
+            .ok_or(INVALID)
+    }
+
+    fn emf_escape(record: &[u8]) -> Result<(), &'static str> {
+        if record.len() < 16 {
+            return Err(INVALID);
+        }
+        let function = u32_at(record, 8)?;
+        let data = u32_at(record, 12)? as usize;
+        if !neutral_emf_escape(function) || data > MAX_EMF_ESCAPE_BYTES {
+            return Err(INVALID);
+        }
+        exact(record, padded_escape_end(16, data)?)
+    }
+
+    fn emf_named_escape(record: &[u8]) -> Result<(), &'static str> {
+        if record.len() < 20 {
+            return Err(INVALID);
+        }
+        let function = u32_at(record, 8)?;
+        let driver = u32_at(record, 12)? as usize;
+        let data = u32_at(record, 16)? as usize;
+        if !neutral_emf_escape(function)
+            || driver < 4
+            || !driver.is_multiple_of(2)
+            || driver > MAX_EMF_ESCAPE_BYTES
+            || data > MAX_EMF_ESCAPE_BYTES
+        {
+            return Err(INVALID);
+        }
+        let name_end = 20usize.checked_add(driver).ok_or(INVALID)?;
+        exact(record, padded_escape_end(name_end, data)?)?;
+        let name = record.get(20..name_end).ok_or(INVALID)?;
+        if !name.ends_with(&[0, 0]) {
+            return Err(INVALID);
+        }
+        utf16_text(&name[..driver - 2])
     }
 
     fn brush(style: u32, hatch: u32) -> Result<(), &'static str> {
@@ -1849,6 +1940,13 @@ mod admission {
                 exact(record, 8)?;
                 objects.realize_palette()
             }
+            111 => {
+                exact(record, 24)?;
+                let index = u32_at(record, 8)? as usize;
+                let start = u32_at(record, 12)? as usize;
+                let entries = u32_at(record, 16)? as usize;
+                objects.correct_palette_entries(index, start, entries)
+            }
             _ => Err(INVALID),
         }
     }
@@ -2652,6 +2750,12 @@ mod admission {
                 70 => {
                     emf_comment(record)?;
                 }
+                105 | 106 => {
+                    emf_escape(record)?;
+                }
+                110 => {
+                    emf_named_escape(record)?;
+                }
                 59 => {
                     exact(record, 8)?;
                     objects.begin_path()?;
@@ -2993,7 +3097,7 @@ mod admission {
                 71..=74 => {
                     emf_region_work(record, kind, &mut objects)?;
                 }
-                48..=52 => {
+                48..=52 | 111 => {
                     emf_palette_record(record, kind, &mut objects)?;
                 }
                 53 => {
