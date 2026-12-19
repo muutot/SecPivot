@@ -1248,21 +1248,28 @@ remain programmatically invoked by their visible Add button. Only the top modal
 handles unconsumed keys. `tests/modal-focus.test.mjs` exercises the production
 handler with a DOM seam; actual native Tab/layout needs browser verification.
 
-EntryEditorDialog's secondary tabs retain compact padding, one-line labels and
-nonshrinking items. Tab labels use balanced 6px top / 4px bottom vertical
-padding (10px total, 12px inline) with the existing normal line height: the
+EntryEditorDialog's secondary tabs retain compact padding (6px top / 4px
+bottom vertical padding, 10px total, and 10px inline padding with the shared
+2px row gap, giving 22px label-to-label spacing and the existing 26px CJK tab
+height), one-line labels and nonshrinking items. Tab labels use balanced 6px
+top / 4px bottom vertical padding with the existing normal line height: the
 one-pixel top bias compensates the descender space and 2px underline so the
 rendered CJK and Latin ink sits optically centered in the hover box without
-changing tab height or row rhythm; see docs/ENTRY-EDITOR-TAB-CENTERING.md. The
-row scrolls horizontally with the existing thin scrollbar token when labels,
-locale or configured font exceed its width. Focus entry scrolls the item with
-nearest block/inline alignment so partially visible tabs are fully revealed;
-the existing focus outline is inset to avoid clipping.
+changing tab height or row rhythm; see docs/ENTRY-EDITOR-TAB-CENTERING.md.
+The row scrolls horizontally with the existing thin scrollbar token when
+labels, locale or configured font exceed its width; at the default 11px size
+the seven-tab strip measures 423.56px (was 451.56px before the inline padding
+reduction), inside the 500px modal's 448px scrollport, so the default desktop
+dialog has no horizontal tab scrollbar; see docs/ENTRY-EDITOR-TAB-SPACING.md.
+Focus entry scrolls the item with nearest block/inline alignment so partially
+visible tabs are fully revealed; the existing focus outline is inset to avoid
+clipping.
 The dialog opts into `ModalShell`'s `compactTop` mode (currently a 10px shell
 top inset, half of the shared 20px default, matching its 10px header-to-tabs
 gap) and keeps the tab row inside the scrollport's focus-safe top padding; see
-docs/ENTRY-EDITOR-COMPACT-TOP.md. Keep this overflow inside the tab row,
-including on narrow screens, rather than widening the modal surface.
+docs/ENTRY-EDITOR-COMPACT-TOP.md and docs/ENTRY-EDITOR-TAB-SPACING.md. Keep
+this overflow inside the tab row, including on narrow screens, rather than
+widening the modal surface.
 
 ## Viewport menu
 

@@ -36,9 +36,10 @@ test("entry editor tab padding optically centers compact labels", () => {
   const tab = rule(editor, ".editor-tab");
   const [top, right, bottom, left] = pxList(tab, "padding");
 
-  // Symmetric horizontal padding keeps the label centered in the tab width.
+  // Symmetric 10px horizontal padding keeps the label centered in the tab
+  // width; see tests/entry-editor-tab-spacing.test.mjs for the row gap.
   assert.equal(left, right);
-  assert.equal(left, 12);
+  assert.equal(left, 10);
 
   // The inherited line box and bottom underline leave labels visually high;
   // one extra top pixel balances the ink while the 10px vertical total keeps
