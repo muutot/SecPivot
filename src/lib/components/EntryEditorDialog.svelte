@@ -2241,7 +2241,11 @@
   .editor-tab {
     flex: 0 0 auto;
     white-space: nowrap;
-    padding: 5px 12px;
+    /* Normal line height leaves descender space below the glyphs and the 2px
+       underline adds to the bottom gap, so compact labels sit visually high.
+       One pixel more top padding than bottom optically centers the ink
+       without changing the tab height. */
+    padding: 6px 12px 4px;
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: var(--settings-control-radius, 6px) var(--settings-control-radius, 6px) 0 0;

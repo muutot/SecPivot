@@ -1249,10 +1249,15 @@ handles unconsumed keys. `tests/modal-focus.test.mjs` exercises the production
 handler with a DOM seam; actual native Tab/layout needs browser verification.
 
 EntryEditorDialog's secondary tabs retain compact padding, one-line labels and
-nonshrinking items. The row scrolls horizontally with the existing thin
-scrollbar token when labels, locale or configured font exceed its width. Focus
-entry scrolls the item with nearest block/inline alignment so partially visible
-tabs are fully revealed; the existing focus outline is inset to avoid clipping.
+nonshrinking items. Tab labels use balanced 6px top / 4px bottom vertical
+padding (10px total, 12px inline) with the existing normal line height: the
+one-pixel top bias compensates the descender space and 2px underline so the
+rendered CJK and Latin ink sits optically centered in the hover box without
+changing tab height or row rhythm; see docs/ENTRY-EDITOR-TAB-CENTERING.md. The
+row scrolls horizontally with the existing thin scrollbar token when labels,
+locale or configured font exceed its width. Focus entry scrolls the item with
+nearest block/inline alignment so partially visible tabs are fully revealed;
+the existing focus outline is inset to avoid clipping.
 The dialog opts into `ModalShell`'s `compactTop` mode (currently a 10px shell
 top inset, half of the shared 20px default, matching its 10px header-to-tabs
 gap) and keeps the tab row inside the scrollport's focus-safe top padding; see
