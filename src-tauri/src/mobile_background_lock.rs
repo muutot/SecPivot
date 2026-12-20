@@ -219,7 +219,7 @@ async fn attempt(app: &tauri::AppHandle) {
         if pending.as_ref().is_some_and(|ticket| ticket.id == id) {
             pending.take();
         }
-    }
+    };
 }
 
 #[cfg(target_os = "android")]
