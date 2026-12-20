@@ -164,44 +164,48 @@ async fn attempt(app: &tauri::AppHandle) {
     if tauri_plugin_saf::picker_active() {
         return;
     }
-    let Some(vaults) = app.try_state::<VaultSessions>() else {
-        return;
+    let (id, origins) = {
+        let Some(vaults) = app.try_state::<VaultSessions>() else {
+            return;
+        };
+        if vaults.is_closing() {
+            return;
+        }
+        let Some(active_state) = app.try_state::<Mutex<VaultSession>>() else {
+            return;
+        };
+        let Ok(active) = active_state.try_lock() else {
+            return;
+        };
+        // The Windows helper avoids blocking its message thread; this async task
+        // can wait for the registry lock before capturing the workspace identity.
+        let Ok(origins) = vaults.workspace_lock_origins(&active) else {
+            return;
+        };
+        if origins.is_empty() {
+            return;
+        }
+        let state = app.state::<MobileBackgroundLockState>();
+        let id = uuid::Uuid::new_v4().to_string();
+        let Ok(mut pending) = state.ticket.try_lock() else {
+            return;
+        };
+        *pending = Some(Ticket {
+            id: id.clone(),
+            origins: origins.clone(),
+        });
+        (id, origins)
     };
-    if vaults.is_closing() {
-        return;
-    }
-    let Some(active_state) = app.try_state::<Mutex<VaultSession>>() else {
-        return;
-    };
-    let Ok(active) = active_state.try_lock() else {
-        return;
-    };
-    // The Windows helper avoids blocking its message thread; this async task
-    // can wait for the registry lock before capturing the workspace identity.
-    let Ok(origins) = vaults.workspace_lock_origins(&active) else {
-        return;
-    };
-    if origins.is_empty() {
-        return;
-    }
-    let state = app.state::<MobileBackgroundLockState>();
-    let id = uuid::Uuid::new_v4().to_string();
-    let Ok(mut pending) = state.ticket.try_lock() else {
-        return;
-    };
-    *pending = Some(Ticket {
-        id: id.clone(),
-        origins: origins.clone(),
-    });
-    drop(pending);
-    drop(active);
 
     let closed_ids = origins
         .into_iter()
         .map(|(session_id, _)| session_id)
         .collect::<Vec<_>>();
     notify(app, &id, "closing", Vec::new());
-    match crate::commands::vault_close::close_workspace_for_mobile_background(app, &id).await {
+    let outcome =
+        crate::commands::vault_close::close_workspace_for_mobile_background(app, &id).await;
+    let state = app.state::<MobileBackgroundLockState>();
+    match outcome {
         Ok(()) => {
             state.failure.store(false, Ordering::Release);
             notify(app, &id, "closed", closed_ids);
