@@ -1,4 +1,5 @@
 //! Fixtures and assertion helpers for custom icon metafile tests.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 use super::super::admission::{inspect, Kind};
 
