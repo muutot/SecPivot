@@ -45,15 +45,63 @@ function version(name) {
   assert.equal(entries.length, 1, `Expected one locked ${name}`);
   return entries[0].match(/\nversion = "([\d.]+)"/)[1];
 }
-const source = readFileSync(join(root, "src-tauri/src/net.rs"), "utf8")
-  .replaceAll("\r\n", "\n")
-  .replaceAll('target_os = "android"', 'feature = "android-fixture"');
+const readSource = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
+const source = readSource("src-tauri/src/net.rs").replaceAll(
+  'target_os = "android"',
+  'feature = "android-fixture"',
+);
 assert.equal((source.match(/feature = "android-fixture"/g) ?? []).length, 5);
+const settings = readSource("src-tauri/src/config/settings.rs");
+const proxyStart = settings.indexOf(
+  "#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]\n" +
+    '#[serde(rename_all = "camelCase", default)]\npub struct ProxySettings {',
+);
+assert(proxyStart >= 0, "actual ProxySettings declaration");
+const proxyDefault = settings.indexOf("impl Default for ProxySettings {", proxyStart);
+assert(proxyDefault > proxyStart, "actual ProxySettings default impl");
+let proxyDepth = 0,
+  proxyEnd = -1;
+for (let i = settings.indexOf("{", proxyDefault); i < settings.length; i += 1) {
+  if (settings[i] === "{") proxyDepth += 1;
+  else if (settings[i] === "}" && --proxyDepth === 0) {
+    proxyEnd = i + 1;
+    break;
+  }
+}
+assert(proxyEnd > 0, "complete ProxySettings default impl");
+const proxySettings = settings.slice(proxyStart, proxyEnd);
+const crypto = readSource("src-tauri/src/crypto/primitives.rs");
+const cryptoBoundary = crypto.indexOf("\n#[cfg(test)]\nmod tests");
+assert(cryptoBoundary > 0, "actual crypto primitives without test module");
+const cryptoBody = crypto
+  .slice(0, cryptoBoundary)
+  .replaceAll("cfg(desktop)", 'cfg(feature = "desktop-fixture")');
+let fixture = readSource("tests/fixtures/android-tls.rs");
+for (const [marker, body] of [
+  ["// PRODUCTION_PROXY_SETTINGS", proxySettings],
+  ["// PRODUCTION_CRYPTO", cryptoBody],
+]) {
+  assert.equal(fixture.split(marker).length, 2, marker);
+  fixture = fixture.replace(marker, () => body);
+}
+for (const [name, pinned] of [
+  ["base64", "0.22.1"],
+  ["getrandom", "0.2.17"],
+  ["hmac", "0.12.1"],
+  ["sha1", "0.10.7"],
+  ["sha2", "0.10.9"],
+  ["windows-sys", "0.59.0"],
+]) {
+  assert(
+    lock.includes(`\nname = "${name}"\nversion = "${pinned}"\n`),
+    `Expected locked ${name} ${pinned}`,
+  );
+}
 const temporaryRoot = realpathSync(tmpdir());
 const workspace = mkdtempSync(join(temporaryRoot, "secpivot-android-tls-"));
 try {
   writeFileSync(join(workspace, "net.rs"), source);
-  copyFileSync(join(root, "tests/fixtures/android-tls.rs"), join(workspace, "fixture.rs"));
+  writeFileSync(join(workspace, "fixture.rs"), fixture);
   for (const file of [
     "tls-removed-emsign-g3.der",
     "tls-distrusted-spkis.der",
@@ -66,11 +114,16 @@ try {
   writeFileSync(
     join(workspace, "Cargo.toml"),
     `[package]\nname = "secpivot-android-tls-fixture"\nversion = "0.0.0"\nedition = "2021"\n` +
-      `[features]\ndefault = ["android-fixture"]\nandroid-fixture = []\n` +
+      `[features]\ndefault = ["android-fixture"]\nandroid-fixture = []\ndesktop-fixture = []\n` +
       `[dependencies]\nreqwest = { version = "=${version("reqwest")}", features = ["rustls", "blocking"] }\n` +
       `rustls = "=${version("rustls")}"\nrustls-webpki = "=${version("rustls-webpki")}"\n` +
       `rustls-pki-types = "=${version("rustls-pki-types")}"\nwebpki-root-certs = "=${version("webpki-root-certs")}"\n` +
       `tokio = { version = "=${version("tokio")}", features = ["rt-multi-thread", "macros"] }\n` +
+      `serde = { version = "=${version("serde")}", features = ["derive"] }\n` +
+      `url = "=${version("url")}"\n` +
+      `base64 = "=0.22.1"\ngetrandom = "=0.2.17"\nhmac = "=0.12.1"\n` +
+      `sha1 = "=0.10.7"\nsha2 = "=0.10.9"\n` +
+      `[target.'cfg(windows)'.dependencies]\nwindows-sys = { version = "=0.59.0", features = ["Win32_Foundation", "Win32_System_Registry"] }\n` +
       `[lib]\npath = "fixture.rs"\n[profile.dev]\ndebug = 0\nincremental = false\n`,
   );
   // Android-only dependencies are absent from a fresh host Cargo registry

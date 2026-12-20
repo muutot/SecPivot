@@ -1,6 +1,16 @@
 //! Host fixture: actual Android builders, public DER and disposable localhost TLS only.
+#![allow(dead_code)]
 #[path = "net.rs"]
 mod net;
+
+mod config {
+    use serde::{Deserialize, Serialize};
+    // PRODUCTION_PROXY_SETTINGS
+}
+
+mod crypto {
+    // PRODUCTION_CRYPTO
+}
 
 #[cfg(test)]
 mod tests {
