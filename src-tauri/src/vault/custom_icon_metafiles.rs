@@ -1160,6 +1160,25 @@ mod admission {
         Ok(dx_end)
     }
 
+    fn emf_text_payload_regions(
+        record: &[u8],
+        floor: usize,
+        regions: &mut [(usize, usize)],
+    ) -> Result<(), &'static str> {
+        for &(start, end) in regions.iter() {
+            if start < floor || end > record.len() || start >= end {
+                return Err(INVALID);
+            }
+        }
+        regions.sort_unstable();
+        for pair in regions.windows(2) {
+            if pair[1].0 < pair[0].1 {
+                return Err(INVALID);
+            }
+        }
+        Ok(())
+    }
+
     fn emf_ext_text_out(
         record: &[u8],
         objects: &mut Objects,
@@ -1170,16 +1189,10 @@ mod admission {
         }
         emf_text_header(record)?;
         let entry = emf_text_entry(record, 36, encoding)?;
-        if entry.string_offset != 76 {
-            return Err(INVALID);
-        }
         let string_end = emf_text_validate_string(record, entry, encoding)?;
-        let dx_offset = string_end.checked_add(3).ok_or(INVALID)? & !3;
-        if entry.dx_offset != dx_offset {
-            return Err(INVALID);
-        }
         let dx_end = emf_text_dx_end(record, entry.dx_offset, entry.count, entry.pdy)?;
-        exact(record, dx_end)?;
+        let mut regions = [(entry.string_offset, string_end), (entry.dx_offset, dx_end)];
+        emf_text_payload_regions(record, 76, &mut regions)?;
         text_work(entry.count, objects)
     }
 
@@ -1203,34 +1216,20 @@ mod admission {
             return Err(INVALID);
         }
 
-        let mut counts = [0usize; MAX_POLY_TEXT_STRINGS];
-        let mut dx_offsets = [0usize; MAX_POLY_TEXT_STRINGS];
-        let mut pdy = [false; MAX_POLY_TEXT_STRINGS];
-        let mut string_cursor = entries_end;
+        let mut regions = [(0usize, 0usize); MAX_POLY_TEXT_STRINGS * 2];
         let mut total_characters = 0usize;
         for index in 0..strings {
             let entry = emf_text_entry(record, 40 + index * 40, encoding)?;
-            if entry.string_offset != string_cursor {
-                return Err(INVALID);
-            }
-            string_cursor = emf_text_validate_string(record, entry, encoding)?;
+            let string_end = emf_text_validate_string(record, entry, encoding)?;
+            let dx_end = emf_text_dx_end(record, entry.dx_offset, entry.count, entry.pdy)?;
+            regions[index * 2] = (entry.string_offset, string_end);
+            regions[index * 2 + 1] = (entry.dx_offset, dx_end);
             total_characters = total_characters.checked_add(entry.count).ok_or(INVALID)?;
             if total_characters > 4096 {
                 return Err(INVALID);
             }
-            counts[index] = entry.count;
-            dx_offsets[index] = entry.dx_offset;
-            pdy[index] = entry.pdy;
         }
-
-        let mut dx_cursor = string_cursor.checked_add(3).ok_or(INVALID)? & !3;
-        for index in 0..strings {
-            if dx_offsets[index] != dx_cursor {
-                return Err(INVALID);
-            }
-            dx_cursor = emf_text_dx_end(record, dx_cursor, counts[index], pdy[index])?;
-        }
-        exact(record, dx_cursor)?;
+        emf_text_payload_regions(record, entries_end, &mut regions[..strings * 2])?;
         text_work(total_characters, objects)
     }
 

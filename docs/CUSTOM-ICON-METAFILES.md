@@ -83,11 +83,12 @@ stock objects 0..8 and
 those EMF/WMF font stock objects are admitted. Bounded EMF font creation across
 short `LogFont`, fixed `LogFontPanose` and variable-axis `LogFontExDv`
 records, selection, bounded ANSI and Unicode text with optional `ETO_PDY`
-paired advances, `EMR_POLYTEXTOUTA/W` batches, and `EMR_SMALLTEXTOUT` are
-admitted as described in
+paired advances and disjoint arbitrary payload placement, `EMR_POLYTEXTOUTA/W`
+batches, and `EMR_SMALLTEXTOUT` are admitted as described in
 CUSTOM-ICON-EMF-TEXT.md, CUSTOM-ICON-EMF-POLYTEXT.md, and
 CUSTOM-ICON-EMF-SMALLTEXT.md, with paired-advance details in
-CUSTOM-ICON-EMF-TEXT-PDY.md.
+CUSTOM-ICON-EMF-TEXT-PDY.md and payload-placement details in
+CUSTOM-ICON-EMF-TEXT-PLACEMENT.md.
 Selected or saved objects cannot be deleted. EMF resizing refuses a selected or
 saved palette; WMF `META_RESIZEPALETTE` resizes the currently selected custom
 palette and restored state observes that shared object. Missing, duplicate and
@@ -243,7 +244,8 @@ CUSTOM-ICON-WMF-CONSTANT-BLT.md. Their EMF counterparts are in
 CUSTOM-ICON-EMF-TEXT.md,
 batched EMF text is in CUSTOM-ICON-EMF-POLYTEXT.md, and compact EMF text is in
 CUSTOM-ICON-EMF-SMALLTEXT.md. Paired `ETO_PDY` advances and ignored
-absent-option rectangles are in CUSTOM-ICON-EMF-TEXT-PDY.md.
+absent-option rectangles are in CUSTOM-ICON-EMF-TEXT-PDY.md. Bounded arbitrary
+disjoint EMF text payload placement is in CUSTOM-ICON-EMF-TEXT-PLACEMENT.md.
 EMR_BITBLT admits full-height horizontal source crops. EMR_STRETCHBLT admits
 bounded 1:1 source rectangles with only vertically centered top-down bands,
 while EMR_STRETCHDIBITS admits bounded 1:1 source rectangles with ySrc > 0 or
@@ -339,3 +341,6 @@ acceptance is pending.
 The later WMF `META_STRETCHDIB` signed-destination mirror extension is
 documented in docs/CUSTOM-ICON-WMF-DIB.md and
 docs/CUSTOM-ICON-WMF-INDEXED-DIB.md; combined acceptance is pending.
+The later bounded arbitrary disjoint EMF text payload placement extension is
+prepared in docs/CUSTOM-ICON-EMF-TEXT-PLACEMENT.md; combined acceptance is
+pending.

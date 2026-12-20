@@ -35,18 +35,20 @@ point, option-mask, encoding, string and coordinate rules remain unchanged.
 
 `ETO_PDY` can be used alone or combined with `ETO_OPAQUE`, `ETO_CLIPPED` or
 both. All other option bits remain refused. Every `dx` and `dy` component must
-be a signed 32-bit integer in `-4096..=4096`; incomplete pairs, extra pairs,
-misaligned `offDx`, gaps, overlaps and trailing bytes refuse the complete
-metafile.
+be a signed 32-bit integer in `-4096..=4096`; incomplete pairs, misaligned
+`offDx`, overlaps and payloads inside the fixed prefix or table refuse the
+complete metafile. Disjoint payloads may be reordered with arbitrary gaps or
+trailing bytes as described in
+[CUSTOM-ICON-EMF-TEXT-PLACEMENT.md](CUSTOM-ICON-EMF-TEXT-PLACEMENT.md).
 
-For `EMR_EXTTEXTOUTA/W`, the string occupies its existing fixed position just
-after the 76-byte prefix. After alignment to four bytes, an ordinary entry
-ends after `4 * count` bytes, while an `ETO_PDY` entry ends after
-`8 * count` bytes. For `EMR_POLYTEXTOUTA/W`, all strings and their alignment
-still precede the advance arrays. The arrays follow in entry order; each
-ordinary entry contributes one signed 32-bit value per code unit and each
-`ETO_PDY` entry contributes two, so later offsets depend on the earlier entry
-options.
+For `EMR_EXTTEXTOUTA/W`, the string is addressed by `offString` after the
+76-byte prefix, and the advance array by `offDx` as either `4 * count` bytes
+for an ordinary entry or `8 * count` bytes for an `ETO_PDY` entry. For
+`EMR_POLYTEXTOUTA/W`, each entry independently addresses its string and
+advance array after the complete `EmrText` table; each ordinary entry
+contributes one signed 32-bit value per code unit and each `ETO_PDY` entry
+contributes two, regardless of whether canonical order or arbitrary disjoint
+placement is used.
 
 The primitive-work charge is unchanged: eight units plus four per character.
 The paired-array parser is bounded by the existing 4096 code-unit maximum per

@@ -36,17 +36,19 @@ whenever `ETO_OPAQUE` or `ETO_CLIPPED` is present. Otherwise the rectangle
 bytes are ignored, as in native Windows playback. `offString` must satisfy the
 encoding alignment and `offDx` must be 32-bit aligned.
 
-The prepared subset requires one canonical packing rather than arbitrary
-variable gaps. The fixed header and all `EmrText` structures occupy
-`40 + 40 * cStrings` bytes. String buffers follow in entry order, each aligned
-to its one-byte ANSI or two-byte UTF-16 unit. After the last string, one pad to
-a four-byte boundary is skipped. The advance arrays then follow in entry order,
-one signed 32-bit horizontal advance per code unit for ordinary entries and
-one interleaved signed 32-bit `(dx, dy)` pair per code unit for `ETO_PDY`
-entries. The record ends exactly after the final array. `offString` and
-`offDx` must match those positions. Unused alignment bytes before the advances
-are ignored; trailing bytes, gaps between entries, overlaps, and buffers placed
-before the complete table are refused.
+The fixed header and all `EmrText` structures occupy `40 + 40 * cStrings`
+bytes. The prepared subset admits arbitrary disjoint payload placement after
+that table: each `offString` and `offDx` must start at or after the table end,
+satisfy its existing alignment, stay inside the record and identify a nonempty
+region; all string and advance regions must be pairwise disjoint. Payloads may
+appear in any order, including interleaved entry payloads, with unconstrained
+UndefinedSpace gaps and trailing bytes. Buffers placed inside the fixed header
+or table, or overlapping each other, are refused. Canonical Windows packing
+follows the table with strings in entry order and then advance arrays in entry
+order, one signed 32-bit horizontal advance per code unit for ordinary entries
+and one interleaved signed 32-bit `(dx, dy)` pair per code unit for `ETO_PDY`
+entries. Placement rules and tests are detailed in
+[CUSTOM-ICON-EMF-TEXT-PLACEMENT.md](CUSTOM-ICON-EMF-TEXT-PLACEMENT.md).
 
 ANSI strings accept the same high-bit bytes as the single-string subset and
 refuse NUL and ASCII control bytes. Unicode strings refuse unpaired surrogates
@@ -83,10 +85,12 @@ transparent two-entry case, the mixed transparent/opaque case, and mixed paired
 advance batches in private memory.
 
 The sole verifier owns compilation, formatting, tests and final acceptance;
-real failures go to an independent repair agent. This subset does not admit
-arbitrary `UndefinedSpace` placement, advance encodings other than `ETO_PDY`,
-right-to-left reading, glyph indices, rotated fonts, EMF+ text,
-`EMR_SMALLTEXTOUT`, or other text escape forms.
+real failures go to an independent repair agent. This subset admits arbitrary
+disjoint `UndefinedSpace` payload placement as detailed in
+[CUSTOM-ICON-EMF-TEXT-PLACEMENT.md](CUSTOM-ICON-EMF-TEXT-PLACEMENT.md) but
+does not admit advance encodings other than `ETO_PDY`, right-to-left reading,
+glyph indices, rotated fonts, EMF+ text, `EMR_SMALLTEXTOUT`, or other text
+escape forms.
 
 Primary references: Microsoft [MS-EMF] sections 2.2.5, 2.3.5.32 and 2.3.5.33;
 the `EMRPOLYTEXTOUTA/W`, `EMRTEXT` and `PolyTextOutA/W` declarations in

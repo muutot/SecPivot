@@ -71,7 +71,8 @@ the 76-byte fixed prefix emitted by Windows for the Unicode form:
 - the signed reference point at offsets 36 and 40, bounded by the existing
   coordinate limit;
 - a count of one through 4096 characters at offset 44;
-- `offString` equal to 76 at offset 48;
+- `offString` at offset 48, aligned to the one-byte ANSI or two-byte UTF-16
+  code unit;
 - any combination of `ETO_OPAQUE` (`0x0002`), `ETO_CLIPPED` (`0x0004`) and
   `ETO_PDY` (`0x2000`) at offset 52, including zero, while every other option
   bit is refused;
@@ -82,7 +83,10 @@ When either `ETO_OPAQUE` or `ETO_CLIPPED` is present, the rectangle must be
 bounded and nonempty. When neither flag is present, Windows ignores the
 rectangle and admission likewise leaves its bytes unconstrained; this admits
 the `(0, 0, -1, -1)` value written by Windows recorders as well as four
-negative ones. The string starts at offset 76.
+negative ones. The string resides at `offString` after the 76-byte prefix;
+canonical Windows records place it at 76, while arbitrary disjoint placement,
+gaps and trailing bytes are documented in
+[CUSTOM-ICON-EMF-TEXT-PLACEMENT.md](CUSTOM-ICON-EMF-TEXT-PLACEMENT.md).
 For type 83 it contains one single-byte ANSI character per count unit. Bytes
 below `0x20` and `0x7f` are refused; other bytes, including high-bit values,
 are passed unchanged to GDI+ for the system ANSI code page. For type 84 it
@@ -90,12 +94,13 @@ contains one UTF-16LE code unit per count unit. Unpaired surrogates and Unicode
 control characters are refused, while ordinary Unicode text, including valid
 surrogate pairs, is passed unchanged.
 
-For both forms, `offDx` must equal the four-byte-aligned end of the string.
-Without `ETO_PDY`, the record ends exactly after one signed 32-bit horizontal
-advance per count unit. With `ETO_PDY`, it ends exactly after one interleaved
-`(dx, dy)` pair of signed 32-bit values per count unit. Alignment-padding bytes
-are ignored, and every advance component must lie in `-4096..=4096`. Paired
-advance geometry and GDI+ evidence are documented in
+For both forms, `offDx` identifies a four-byte-aligned advance array disjoint
+from the string and fixed prefix. Without `ETO_PDY`, the array contains one
+signed 32-bit horizontal advance per count unit. With `ETO_PDY`, it contains
+one interleaved `(dx, dy)` pair of signed 32-bit values per count unit.
+Alignment padding, gaps and trailing UndefinedSpace bytes are ignored, and
+every advance component must lie in `-4096..=4096`. Paired advance geometry and
+GDI+ evidence are documented in
 [CUSTOM-ICON-EMF-TEXT-PDY.md](CUSTOM-ICON-EMF-TEXT-PDY.md).
 The current font can be created, stock or the playback device's initial
 default font. The existing text color, background mode, background color,
@@ -165,8 +170,10 @@ and `EMR_SMALLTEXTOUT` are covered separately in
 [CUSTOM-ICON-EMF-SMALLTEXT.md](CUSTOM-ICON-EMF-SMALLTEXT.md). This subset does
 not admit other EMF text/font records, other font record sizes or more than
 sixteen design axes, glyph indices, right-to-left or numeric options,
-unbounded rotations, variable gaps before the string or advances, missing
-advances, EMF+ text, or other palette or text escape forms.
+unbounded rotations, payloads inside the fixed prefix or overlapping payload
+regions, missing advances, EMF+ text, or other palette or text escape forms.
+Disjoint arbitrary payload placement is documented in
+[CUSTOM-ICON-EMF-TEXT-PLACEMENT.md](CUSTOM-ICON-EMF-TEXT-PLACEMENT.md).
 
 Primary references: Microsoft [MS-EMF] `EMR_EXTCREATEFONTINDIRECTW`,
 `EMR_EXTTEXTOUTA`, `EMR_EXTTEXTOUTW`, `LogFont`, `LogFontEx`,

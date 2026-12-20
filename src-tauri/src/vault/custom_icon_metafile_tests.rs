@@ -8727,11 +8727,6 @@ fn emf_text_records_reject_invalid_fonts_layouts_and_lifecycles() {
     for unit in [0u16, 1, 0x7f, 0x85, 0xd800, 0xdc00] {
         invalid_text.push(mutated16(&text, 76, unit));
     }
-    let mut trailing = text.clone();
-    trailing.extend_from_slice(&[0; 4]);
-    let size = trailing.len() as u32;
-    put32(&mut trailing, 4, size);
-    invalid_text.push(trailing);
     let mut truncated = text;
     truncated.truncate(truncated.len() - 4);
     let size = truncated.len() as u32;
@@ -8825,11 +8820,6 @@ fn emf_ansi_text_records_reject_invalid_strings_and_layouts() {
     for advance in [-4097i32, 4097, i32::MIN, i32::MAX] {
         invalid.push(mutated32(&text, 80, advance as u32));
     }
-    let mut trailing = text.clone();
-    trailing.extend_from_slice(&[0; 4]);
-    let size = trailing.len() as u32;
-    put32(&mut trailing, 4, size);
-    invalid.push(trailing);
     let mut truncated = text;
     truncated.truncate(truncated.len() - 4);
     let size = truncated.len() as u32;
@@ -8913,11 +8903,6 @@ fn emf_ext_text_pdy_records_admit_paired_advances_and_ignored_rectangles() {
             put32(&mut record, 4, keep as u32);
             invalid.push(record);
         }
-        let mut trailing = base.clone();
-        trailing.extend_from_slice(&[0; 4]);
-        let size = trailing.len() as u32;
-        put32(&mut trailing, 4, size);
-        invalid.push(trailing);
         invalid.push(mutated32(&base, 52, 0x2002));
         assert_emf_invalid(&invalid, 96, 48);
     }
@@ -9014,11 +8999,6 @@ fn emf_poly_text_pdy_records_admit_mixed_buffers_and_reject_malformed_advances()
     truncated.truncate(96);
     put32(&mut truncated, 4, 96);
     invalid.push(truncated);
-    let mut trailing = base.clone();
-    trailing.extend_from_slice(&[0; 4]);
-    let size = trailing.len() as u32;
-    put32(&mut trailing, 4, size);
-    invalid.push(trailing);
     let mut opaque_without_rectangle = base;
     put32(&mut opaque_without_rectangle, 56, 0x2002);
     invalid.push(opaque_without_rectangle);
@@ -9246,12 +9226,16 @@ fn emf_poly_text_records_reject_invalid_metadata_entries_and_layouts() {
             (24, 0),
             (24, 2),
             (36, 0),
-            (36, 1),
             (36, 3),
             (36, 65),
             (36, u32::MAX as i32),
         ],
     );
+    let mut single_table_string = base.clone();
+    put32(&mut single_table_string, 36, 1);
+    single_table_string[60..64].copy_from_slice(b"A\0B\0");
+    put32(&mut single_table_string, 52, 60);
+    invalid.push(single_table_string);
     for bounds in [
         [8, 8, 8, 40],
         [80, 8, 8, 40],
@@ -9321,11 +9305,6 @@ fn emf_poly_text_records_reject_invalid_metadata_entries_and_layouts() {
     for unit in [0u16, 1, 0x7f, 0x85, 0xd800, 0xdc00] {
         invalid.push(mutated16(&base, 120, unit));
     }
-    let mut trailing = base.clone();
-    trailing.extend_from_slice(&[0; 4]);
-    let size = trailing.len() as u32;
-    put32(&mut trailing, 4, size);
-    invalid.push(trailing);
     let mut truncated = base.clone();
     truncated.truncate(truncated.len() - 4);
     let size = truncated.len() as u32;
@@ -9345,6 +9324,105 @@ fn emf_poly_text_records_reject_invalid_metadata_entries_and_layouts() {
         .map(|index| (index, 0, 0u32, None, b"A".to_vec()))
         .collect();
     invalid.push(emf_poly_text_out_record_bytes(96, &too_many));
+
+    assert_emf_invalid(&invalid, 96, 48);
+}
+
+#[test]
+fn emf_text_records_admit_disjoint_payloads_after_header_and_table() {
+    let canonical = emf_ext_text_out_record(10, 12, 0, None, "ABCD");
+    assert_eq!(canonical.len(), 100);
+    let mut reordered = vec![0x5a; 120];
+    reordered[..76].copy_from_slice(&canonical[..76]);
+    reordered[84..100].copy_from_slice(&canonical[84..100]);
+    reordered[104..112].copy_from_slice(&canonical[76..84]);
+    let reordered_len = reordered.len() as u32;
+    put32(&mut reordered, 4, reordered_len);
+    put32(&mut reordered, 48, 104);
+    put32(&mut reordered, 72, 84);
+    assert_emf_work_at(std::slice::from_ref(&reordered), 96, 48, 24);
+
+    let ansi_base = emf_ext_text_out_ansi_record(10, 12, 0, None, b"AB");
+    assert_eq!(ansi_base.len(), 88);
+    let mut ansi = vec![0x6b; 116];
+    ansi[..76].copy_from_slice(&ansi_base[..76]);
+    ansi[80..88].copy_from_slice(&ansi_base[80..88]);
+    ansi[101..103].copy_from_slice(&ansi_base[76..78]);
+    let ansi_len = ansi.len() as u32;
+    put32(&mut ansi, 4, ansi_len);
+    put32(&mut ansi, 48, 101);
+    put32(&mut ansi, 72, 80);
+    assert_emf_work_at(std::slice::from_ref(&ansi), 96, 48, 16);
+
+    let pdy_base =
+        emf_ext_text_out_record_bytes(84, 10, 12, b"A\0B\0", 0x2000, None, &[18, -22, 123, 456]);
+    assert_eq!(pdy_base.len(), 96);
+    let mut pdy = vec![0x77; 112];
+    pdy[..76].copy_from_slice(&pdy_base[..76]);
+    pdy[84..100].copy_from_slice(&pdy_base[80..96]);
+    pdy[100..104].copy_from_slice(&pdy_base[76..80]);
+    let pdy_len = pdy.len() as u32;
+    put32(&mut pdy, 4, pdy_len);
+    put32(&mut pdy, 48, 100);
+    put32(&mut pdy, 72, 84);
+    assert_emf_work_at(std::slice::from_ref(&pdy), 96, 48, 16);
+
+    let poly_base = emf_poly_text_out_record(&[(10, 12, 0, None, "AB"), (46, 12, 0, None, "CD")]);
+    assert_eq!(poly_base.len(), 144);
+    let mut poly = vec![0x3c; 164];
+    poly[..120].copy_from_slice(&poly_base[..120]);
+    poly[124..132].copy_from_slice(&poly_base[136..144]);
+    poly[136..140].copy_from_slice(&poly_base[120..124]);
+    poly[140..144].copy_from_slice(&poly_base[124..128]);
+    poly[148..156].copy_from_slice(&poly_base[128..136]);
+    let poly_len = poly.len() as u32;
+    put32(&mut poly, 4, poly_len);
+    put32(&mut poly, 52, 136);
+    put32(&mut poly, 76, 148);
+    put32(&mut poly, 92, 140);
+    put32(&mut poly, 116, 124);
+    assert_emf_work_at(std::slice::from_ref(&poly), 96, 48, 24);
+
+    let mut single_poly = poly_base.clone();
+    put32(&mut single_poly, 36, 1);
+    assert_emf_work_at(std::slice::from_ref(&single_poly), 96, 48, 16);
+
+    let ansi_poly_base = emf_poly_text_out_ansi_record(&[(10, 12, 0, None, b"AB")]);
+    assert_eq!(ansi_poly_base.len(), 92);
+    let mut ansi_poly = vec![0x4d; 108];
+    ansi_poly[..80].copy_from_slice(&ansi_poly_base[..80]);
+    ansi_poly[84..92].copy_from_slice(&ansi_poly_base[84..92]);
+    ansi_poly[97..99].copy_from_slice(&ansi_poly_base[80..82]);
+    let ansi_poly_len = ansi_poly.len() as u32;
+    put32(&mut ansi_poly, 4, ansi_poly_len);
+    put32(&mut ansi_poly, 52, 97);
+    put32(&mut ansi_poly, 76, 84);
+    assert_emf_work_at(std::slice::from_ref(&ansi_poly), 96, 48, 16);
+
+    let mut invalid = Vec::new();
+
+    let mut below_header = canonical.clone();
+    below_header[56..64].copy_from_slice(b"A\0B\0C\0D\0");
+    put32(&mut below_header, 48, 56);
+    invalid.push(below_header);
+
+    let mut overlap_single = emf_ext_text_out_ansi_record(10, 12, 0, None, &[0xff, 0xff]);
+    overlap_single[78] = 0xff;
+    overlap_single[79] = 0xff;
+    put32(&mut overlap_single, 72, 76);
+    invalid.push(overlap_single);
+
+    let mut below_table = ansi_poly_base;
+    below_table[60..62].copy_from_slice(b"AB");
+    put32(&mut below_table, 52, 60);
+    invalid.push(below_table);
+
+    let mut overlap_poly = emf_poly_text_out_record_with_advances(
+        96,
+        &[(10, 12, 0, None, vec![0xffu8, 0xff], vec![-1, 5])],
+    );
+    put32(&mut overlap_poly, 52, 84);
+    invalid.push(overlap_poly);
 
     assert_emf_invalid(&invalid, 96, 48);
 }
@@ -9393,6 +9471,48 @@ fn real_emf_poly_text_records_render_in_private_memory() {
         opaque,
     ));
     assert_opaque_text_box(&pixels, 40..80, 8..40);
+}
+
+#[cfg(windows)]
+#[test]
+fn real_emf_reordered_text_payloads_match_canonical_pixels_in_private_memory() {
+    let font = emf_font_record("Arial");
+
+    let canonical = emf_ext_text_out_record(10, 12, 0, None, "ABCD");
+    let mut reordered = vec![0x5a; 120];
+    reordered[..76].copy_from_slice(&canonical[..76]);
+    reordered[84..100].copy_from_slice(&canonical[84..100]);
+    reordered[104..112].copy_from_slice(&canonical[76..84]);
+    let reordered_len = reordered.len() as u32;
+    put32(&mut reordered, 4, reordered_len);
+    put32(&mut reordered, 48, 104);
+    put32(&mut reordered, 72, 84);
+    assert_emf_ok_at(std::slice::from_ref(&reordered), 96, 48);
+    let baseline = decode_rgba(&emf_with_text_font(font.clone(), 2, 0, canonical));
+    assert_eq!(baseline.dimensions(), (97, 49));
+    assert_text_rendered(&baseline, 8);
+    let actual = decode_rgba(&emf_with_text_font(font.clone(), 2, 0, reordered));
+    assert_eq!(actual, baseline);
+
+    let canonical_poly =
+        emf_poly_text_out_record(&[(10, 12, 0, None, "AB"), (46, 12, 0, None, "CD")]);
+    let mut poly = vec![0x3c; 164];
+    poly[..120].copy_from_slice(&canonical_poly[..120]);
+    poly[124..132].copy_from_slice(&canonical_poly[136..144]);
+    poly[136..140].copy_from_slice(&canonical_poly[120..124]);
+    poly[140..144].copy_from_slice(&canonical_poly[124..128]);
+    poly[148..156].copy_from_slice(&canonical_poly[128..136]);
+    let poly_len = poly.len() as u32;
+    put32(&mut poly, 4, poly_len);
+    put32(&mut poly, 52, 136);
+    put32(&mut poly, 76, 148);
+    put32(&mut poly, 92, 140);
+    put32(&mut poly, 116, 124);
+    assert_emf_ok_at(std::slice::from_ref(&poly), 96, 48);
+    let baseline_poly = decode_rgba(&emf_with_text_font(font.clone(), 2, 0, canonical_poly));
+    assert_text_rendered(&baseline_poly, 8);
+    let actual_poly = decode_rgba(&emf_with_text_font(font, 2, 0, poly));
+    assert_eq!(actual_poly, baseline_poly);
 }
 
 #[cfg(windows)]
