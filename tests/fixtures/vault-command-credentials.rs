@@ -180,6 +180,8 @@ struct Config {
     local_backup: LocalBackupSettings,
 }
 struct PersistOutcome;
+#[derive(Default)]
+pub(crate) struct ProxySettings;
 #[derive(Clone)]
 struct RemoteConfig {
     backup_count: i32,
@@ -203,6 +205,9 @@ impl ConfigStore {
             },
         ))
     }
+    fn proxy_settings(&self) -> Result<ProxySettings, String> {
+        Ok(ProxySettings)
+    }
 }
 struct Storage;
 impl Storage {
@@ -214,7 +219,7 @@ impl Storage {
 fn synthetic_vault_bytes() -> Vec<u8> {
     vec![0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5, 1, 0, 4, 0]
 }
-fn make_storage(_: &RemoteConfig) -> Result<Arc<Storage>, String> {
+fn make_storage(_: &RemoteConfig, _: &ProxySettings) -> Result<Arc<Storage>, String> {
     if current().fault == Fault::Transport {
         Err("synthetic transport error".into())
     } else {

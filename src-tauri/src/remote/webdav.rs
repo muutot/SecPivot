@@ -42,6 +42,7 @@ pub struct WebDavStorage {
 }
 
 impl WebDavStorage {
+    #[cfg(test)]
     pub fn new(cfg: &RemoteSettings) -> Result<Self, String> {
         Self::new_with_proxy(cfg, &ProxySettings::default())
     }
@@ -50,6 +51,7 @@ impl WebDavStorage {
         Self::with_timeouts_and_proxy(cfg, proxy, REMOTE_LIST_TIMEOUT, REMOTE_IO_TIMEOUT)
     }
 
+    #[cfg(test)]
     pub(crate) fn with_timeouts(
         cfg: &RemoteSettings,
         list_timeout: Duration,

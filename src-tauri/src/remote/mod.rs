@@ -134,7 +134,10 @@ fn build_blocking_client(
             };
             #[cfg(not(test))]
             let builder = crate::net::apply_proxy_to_blocking_builder(builder, &plan)?;
-            builder.connect_timeout(REMOTE_CONNECT_TIMEOUT).build()
+            builder
+                .connect_timeout(REMOTE_CONNECT_TIMEOUT)
+                .build()
+                .map_err(|e| e.to_string())
         })
         .map_err(|e| format!("无法初始化远程存储客户端: 创建初始化线程失败: {e}"))?;
     match handle.join() {

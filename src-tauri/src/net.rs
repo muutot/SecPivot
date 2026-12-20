@@ -159,9 +159,7 @@ pub(crate) fn manual_proxy_url(address: &str, port: &str) -> Option<String> {
         format!("http://{address}")
     };
     let mut url = url::Url::parse(&candidate).ok()?;
-    if url.host_str().is_none() {
-        return None;
-    }
+    url.host_str()?;
     if !port.trim().is_empty() {
         let parsed: u16 = port.trim().parse().ok()?;
         if parsed == 0 {
