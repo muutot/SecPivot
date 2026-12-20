@@ -1,5 +1,93 @@
 # Changelog
 
+## 1.8.0 (2026-12-20)
+
+### ✨ Features
+
+- **icons**: admit disjoint EMF text payload placement (48e5192c)
+- **settings**: add KeePass-aligned proxy configuration (65416b05)
+- **icons**: bundle mobile multi-icon export (a301c063)
+- **kdbx**: preserve unknown XML elements (e68046e7)
+- **settings**: group toolbar and settings actions (82c50f24)
+- **search**: add Ctrl+Shift+F global search shortcut (c2a6b0ac)
+- **remote**: select profile and directory before upload (4dfe5405)
+
+### 🐛 Bug Fixes
+
+- **test**: supply proxy dependencies to Android TLS fixture (a4c08fc6)
+- **test**: allow non-Windows metafile test helpers (b3517da5)
+- **icons**: release icon permit before persistence (7665a62e)
+- **android**: scope background lock guards before await (6362ea6f)
+- **test**: remove needless borrow in color space test (9c5fcc21)
+- **android**: drop background lock guard before state (03a709b2)
+- **proxy**: compile release remote client with proxy plan (4ec4179c)
+- **icons**: deduplicate built-in glyphs in shared icon picker (5b697f70)
+- **settings**: wrap narrow toolbar order footer (acf241f7)
+- **settings**: wrap narrow toolbar order actions (a04d8c05)
+- **keyfiles**: scope block device probe to Linux (e2466191)
+- **autotype**: keep HTTP and FTP encoded dots literal (e90aaab0)
+- **android**: repair background lock target build (f8bf2b3a)
+- **icons**: use roving focus in custom icon grid (d6e4dad4)
+- **icons**: refine custom icon dialog layout (86bce236)
+- **security**: lock vault natively on Android background (56fbb4f8)
+- **autotype**: strip trailing path dots like System.Uri (bd42e0bb)
+- **autotype**: align IPv6 host presentation with System.Uri (59d219b1)
+- **autotype**: align websocket and file URI escapes (9f3130a1)
+- **editor**: keep compact tabs inside modal scrollport (6ee2a13c)
+- **editor**: keep compact icon slot within nine columns (7e8b89d8)
+- **settings**: refine compact expiry and font layouts (d2540209)
+- **editor**: align icon library action with grid (c7bfc634)
+- **kdbx**: repair history XML fixture and feature warnings (045e4556)
+- **kdbx**: restore unknown XML deserialization and namespaces (8fff8118)
+- **kdbx**: unblock vendored unknown XML build checks (dc8fa5fd)
+- **settings**: separate stacked font detail actions (9ac822a3)
+- **settings**: preserve compact font control focus order (b5477b01)
+- **config**: wire legacy toolbar fixture into tests (9438f7f0)
+- **settings**: keep explicit toolbar divider lists (bbed1884)
+
+### 🎨 Styling
+
+- **editor**: tighten entry editor tab horizontal spacing (a21a57b8)
+- **icons**: admit bounded EMF escape and palette correction records (af5ba9aa)
+- **editor**: center entry editor tab labels (d20d2354)
+- **editor**: align entry editor top inset with header-to-tabs gap (6e79e232)
+- **editor**: halve entry editor compact top inset (75fdbd3b)
+- **icons**: admit bounded EMF mapper, stretch and miter state (21498948)
+- **docs**: format settings grouping redesign notes (fdcfd832)
+- format settings navigation changes (790b7906)
+- format keyfile discovery implementation (a0d433b8)
+- format mobile icon archive export (98600017)
+- format verification preflight files (9bb2fad1)
+- **autotype**: format URI metadata tests (5cb3c27e)
+- **settings**: compact shared settings and font controls (5d2c6f5b)
+
+### 📝 Documentation
+
+- **verification**: record settings grouping redesign batch (85e957ee)
+- **verification**: record settings navigation and keyfile batch (3d67842b)
+- **verification**: record URI host Android and icon batch (8b895aad)
+- **todo**: retire completed URI and import decisions (f65d4cdc)
+- **onepassword**: keep per-website behavior unmapped (7b725582)
+- **onepassword**: keep source history archived (245dbb02)
+- **autotype**: decide against Raw and dynamic T-CONV modes (56e30f79)
+- **icons**: document responsive manager layout (49ceb0cc)
+- **verification**: record compact top modal verification (0045820f)
+- **todo**: format remaining work classification (df039d9e)
+- **todo**: retire completed unknown XML work (73582e90)
+- **verification**: accept toolbar test visibility repair (7dbfe0d5)
+- **verification**: record settings toolbar grouping gate (6ea75e8f)
+- **verification**: record compact icon slot verification (cfa4e0f6)
+- **verification**: record compact UI follow-up verification (de6eeb70)
+- **verification**: record unknown XML integrated verification (5b50fdcc)
+- **evidence**: record retired verification snapshots (e8ca0b30)
+
+### ✅ Testing
+
+- **icons**: consolidate custom icon metafile tests (3b65f1fb)
+- **settings**: assert lock tray toggle binding (d6d91133)
+- **keyfiles**: align Linux root expectations with sort (e0bf8c5a)
+- **icons**: unwrap zip member names in archive fixture (cd50f323)
+
 ## 1.7.0 (2026-12-10)
 
 ### ✨ Features
