@@ -4512,7 +4512,7 @@ fn emf_color_space_records_reject_invalid_layouts_and_lifecycles() {
         let metadata_end = if is_wide { 600 } else { 340 };
         extend8(
             &mut invalid,
-            &base,
+            base,
             &[80, metadata_end - 1].map(|offset| (offset, 1)),
         );
         let mut truncated = base.clone();
