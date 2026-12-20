@@ -24,6 +24,9 @@ import type {
   KeyboardSettings,
   FaviconSettings,
   IntegrationSettings,
+  ProxyMode,
+  ProxyAuthType,
+  ProxySettings,
   UrlSchemeOverride,
   EntryColumnState,
   PasswordGeneratorSettings,
@@ -442,6 +445,47 @@ export const DEFAULT_FAVICON_SETTINGS: FaviconSettings = {
   autoSave: false,
 };
 
+export const DEFAULT_PROXY_SETTINGS: ProxySettings = {
+  mode: "system",
+  address: "",
+  port: "",
+  authType: "auto",
+  userName: "",
+  password: "",
+};
+
+/** KeePass proxy defaults: system proxy, automatic auth resolution. */
+export function normalizeProxySettings(
+  value: unknown,
+  fallback: ProxySettings = DEFAULT_PROXY_SETTINGS,
+): ProxySettings {
+  const source =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Partial<ProxySettings>)
+      : {};
+  const rawMode = typeof source.mode === "string" ? source.mode.trim().toLowerCase() : source.mode;
+  const mode: ProxyMode =
+    rawMode === "none" || rawMode === "system" || rawMode === "manual" ? rawMode : fallback.mode;
+  const rawAuthType =
+    typeof source.authType === "string" ? source.authType.trim().toLowerCase() : source.authType;
+  const authType: ProxyAuthType =
+    rawAuthType === "none" ||
+    rawAuthType === "default" ||
+    rawAuthType === "manual" ||
+    rawAuthType === "auto"
+      ? rawAuthType
+      : fallback.authType;
+  return {
+    mode,
+    address: (typeof source.address === "string" ? source.address : fallback.address).trim(),
+    port: (typeof source.port === "string" ? source.port : fallback.port).trim(),
+    authType,
+    userName: (typeof source.userName === "string" ? source.userName : fallback.userName).trim(),
+    // Preserve password whitespace exactly; only an empty string is the keep placeholder.
+    password: typeof source.password === "string" ? source.password : fallback.password,
+  };
+}
+
 export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
   autoTypeInterKeyDelay: -1,
   autoTypeAdjustKeyboardLayout: true,
@@ -467,6 +511,7 @@ export const DEFAULT_INTEGRATION_SETTINGS: IntegrationSettings = {
   urlOverride: "",
   builtInOverridesEnabled: 0,
   customOverrides: [],
+  proxy: DEFAULT_PROXY_SETTINGS,
 };
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -1692,6 +1737,10 @@ export function normalizeSettings(
       0,
     ),
     customOverrides: normalizeUrlOverrides(source.integration?.customOverrides),
+    proxy: normalizeProxySettings(
+      (source.integration as { proxy?: unknown } | undefined)?.proxy,
+      fallback.integration?.proxy ?? DEFAULT_PROXY_SETTINGS,
+    ),
   };
 
   return {
@@ -1757,6 +1806,9 @@ interface AppSettingsStore {
     key: K,
     value: IntegrationSettings[K],
   ) => void;
+  updateProxy: <K extends keyof ProxySettings>(key: K, value: ProxySettings[K]) => void;
+  /** Explicitly delete the stored proxy password backend-side. */
+  clearProxySecret: () => Promise<void>;
   updateRemote: <K extends RemoteUpdateKey>(
     path: RemoteProfilePath,
     key: K,
@@ -1819,6 +1871,10 @@ function withoutSecrets(value: AppSettings): AppSettings {
     }) as RemoteSettings;
   return {
     ...value,
+    integration: {
+      ...value.integration,
+      proxy: { ...value.integration.proxy, password: "" },
+    },
     remoteProfiles: value.remoteProfiles.map((p) => ({ ...p, settings: strip(p.settings) })),
   };
 }
@@ -1848,6 +1904,26 @@ export interface RemoteSecretPresence {
 const secretPresence = writable<Record<string, RemoteSecretPresence>>({});
 
 export const remoteSecretPresence = { subscribe: secretPresence.subscribe };
+
+export interface ProxySecretPresence {
+  saved: boolean;
+  /** A saved reference could not be resolved on this machine. */
+  unreadable?: boolean;
+}
+
+const proxySecretPresenceState = writable<ProxySecretPresence>({ saved: false });
+
+export const proxySecretPresence = { subscribe: proxySecretPresenceState.subscribe };
+
+async function refreshProxySecretPresence(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    const presence = await invoke<ProxySecretPresence>("proxy_secret_present");
+    proxySecretPresenceState.set(presence);
+  } catch {
+    proxySecretPresenceState.set({ saved: false });
+  }
+}
 
 export function getRemoteSecretPresence(path: string): RemoteSecretPresence | undefined {
   return get(secretPresence)[path];
@@ -1889,6 +1965,10 @@ function markSubmittedSecretsPresent(submitted: AppSettings): void {
     }
     return next;
   });
+  proxySecretPresenceState.update((current) => ({
+    saved: current.saved || submitted.integration.proxy.password !== "",
+    unreadable: false,
+  }));
 }
 
 function applyPersistedSettings(saved: AppSettings, submitted: AppSettings): void {
@@ -1948,6 +2028,7 @@ export const appSettings: AppSettingsStore = {
         // Secrets arrive masked: fetch per-profile presence for the
         // placeholder UI ("saved — leave blank to keep").
         void refreshSecretPresence(get(settings).remoteProfiles);
+        void refreshProxySecretPresence();
       } catch {
         settings.set(DEFAULT_APP_SETTINGS);
       }
@@ -2034,6 +2115,40 @@ export const appSettings: AppSettingsStore = {
 
   updateIntegration(key, value): void {
     settings.update((s) => ({ ...s, integration: { ...s.integration, [key]: value } }));
+    schedulePersist();
+  },
+
+  updateProxy(key, value): void {
+    settings.update((s) => ({
+      ...s,
+      integration: { ...s.integration, proxy: { ...s.integration.proxy, [key]: value } },
+    }));
+    schedulePersist();
+  },
+
+  async clearProxySecret(): Promise<void> {
+    if (isTauriRuntime()) {
+      // Persist any pending edit first so the explicit clear is the last write
+      // and a queued snapshot cannot restore the deleted credential.
+      await appSettings.flush(true);
+      await invoke("clear_proxy_secret");
+      proxySecretPresenceState.set({ saved: false, unreadable: false });
+      settings.update((s) => ({
+        ...s,
+        integration: {
+          ...s.integration,
+          proxy: { ...s.integration.proxy, password: "" },
+        },
+      }));
+      return;
+    }
+    settings.update((s) => ({
+      ...s,
+      integration: {
+        ...s.integration,
+        proxy: { ...s.integration.proxy, password: "" },
+      },
+    }));
     schedulePersist();
   },
 

@@ -1608,3 +1608,13 @@ guard). The later bottom-up settings regrouping changes grouping, navigation,
 labels, and control placement without modifying these CSS primitives or
 metrics; see docs/SETTINGS-GROUPING-REDESIGN.md and
 docs/SETTINGS-TOOLBAR-GROUPING.md.
+
+KeePass proxy settings (Integrations → Proxy) reuse existing settings
+primitives: RadioGroup, TextField, Button, `.setting-card`, `.setting-row`,
+`.setting-heading`, `.setting-icon`, `.setting-row-input`, `.settings-note`
+(with `.warn` for unreadable-credential and limitation notes), and
+`.settings-scroll--stack-rows`. ProxySettingsPanel adds only two scoped
+layout-only helpers (`.proxy-credential-row` top margin and
+`.proxy-secret-actions` flex-end alignment); no new theme tokens, palette
+values, colors, radii, control heights, or typography are introduced. Shared
+settings CSS bytes are unchanged. See docs/KEEPASS-PROXY-SETTINGS.md.

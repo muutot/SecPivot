@@ -2336,6 +2336,7 @@ export const zhCN = {
   "urlOverrides.help":
     "占位符：{BASE} 为被覆盖的 URL，{BASE:HOST} 等可取其中一部分；{URL} 为条目网址；{USERNAME}/{PASSWORD}/{TITLE}/{NOTES} 为条目字段；cmd:// 前缀表示启动外部命令。",
   "nav.integrations.urlOverrides": "URL 覆盖",
+  "nav.integrations.proxy": "代理",
   "sequenceEditor.title": "编辑自动填充序列",
   "sequenceEditor.mode": "序列模式",
   "sequenceEditor.inherit": "使用继承序列",
@@ -2401,6 +2402,37 @@ export const zhCN = {
   "sequenceEditor.insertionPreview": "待插入占位符",
   "sequenceEditor.repeatHint": "0 表示省略此按键，每个占位符最多重复 4096 次。",
   "sequenceEditor.delayHint": "0–2147483647 毫秒，可单次等待或调整后续按键间隔。",
+  "settings.group.proxy": "代理",
+  "proxy.title": "代理",
+  "proxy.desc":
+    "用于图标下载、HIBP 查询和 S3/WebDAV 远程数据库的出站 HTTP 代理，与 KeePass 集成代理设置对齐。",
+  "proxy.modeTitle": "代理服务器",
+  "proxy.modeDesc": "选择出站连接如何访问网络。",
+  "proxy.modeNone": "不使用代理",
+  "proxy.modeSystem": "使用系统代理设置",
+  "proxy.modeManual": "手动配置代理",
+  "proxy.connectionNote":
+    "不使用代理会同时禁用环境变量和系统代理。系统模式优先跟随 Windows Internet 设置中已启用的代理，否则使用平台默认设置。",
+  "proxy.address": "服务器地址",
+  "proxy.addressDesc": "手动代理的主机名或 URL；留空时回退到系统代理。",
+  "proxy.port": "端口",
+  "proxy.portDesc": "TCP 端口（1–65535）。留空使用代理默认端口；无效值会回退到系统代理。",
+  "proxy.manualFallbackNote":
+    "仅在选择“手动配置代理”时应用手动代理；地址为空或无效时与 KeePass 一样回退到系统代理。",
+  "proxy.authTitle": "身份验证",
+  "proxy.authDesc": "所选代理使用的凭据。",
+  "proxy.authNone": "无凭据",
+  "proxy.authDefault": "默认凭据",
+  "proxy.authManual": "使用以下凭据",
+  "proxy.userName": "用户名",
+  "proxy.userNameDesc": "通过 Basic 代理认证发送的用户名。",
+  "proxy.password": "密码",
+  "proxy.passwordDesc": "在本机受保护保存且不会再次显示；留空表示保留已保存的密码。",
+  "proxy.clearSecret": "清除已保存的密码",
+  "proxy.credentialUnreadable": "存在已保存的代理密码，但本机无法读取。请重新输入或清除。",
+  "proxy.limitationNote":
+    "手动凭据使用 Basic 认证。HTTP 客户端不支持操作系统默认凭据（NTLM/Kerberos）；代理要求认证时请填写明确的用户名和密码。",
+  "proxy.clearFailed": "无法清除已保存的代理密码。",
 } as const;
 
 export type I18nKey = keyof typeof zhCN;

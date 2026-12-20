@@ -98,6 +98,35 @@ pub(crate) fn remote_secret_present(
     })
 }
 
+/// Whether the proxy configuration holds a stored password, without revealing
+/// it. Drives the settings placeholder ("saved — leave blank to keep") and
+/// the unreadable explanation; clearing is an explicit separate command so a
+/// blank field never deletes a saved credential.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProxySecretPresence {
+    pub saved: bool,
+    pub unreadable: bool,
+}
+
+#[tauri::command]
+pub(crate) fn proxy_secret_present(
+    store: tauri::State<'_, ConfigStore>,
+) -> Result<ProxySecretPresence, String> {
+    Ok(ProxySecretPresence {
+        saved: store.proxy_secret_presence()?,
+        unreadable: store.proxy_password_unreadable(),
+    })
+}
+
+/// Explicitly delete the stored proxy password (KeePass's empty
+/// password field means no credential; the renderer's blank-field-keeps rule
+/// needs this separate action).
+#[tauri::command]
+pub(crate) fn clear_proxy_secret(store: tauri::State<'_, ConfigStore>) -> Result<(), String> {
+    store.clear_proxy_secret().map(|_| ())
+}
+
 /// Where the app keeps its data and whether it runs portably (data beside the
 /// executable). Read-only introspection for the About panel.
 #[derive(Debug, Clone, serde::Serialize)]

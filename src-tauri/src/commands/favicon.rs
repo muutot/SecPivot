@@ -1,8 +1,8 @@
-//! Favicon download command: per-host HTTPS fetch (WinINET system proxy),
-//! 512 KiB cap, concurrency-limited fan-out, write-back as custom icons
-//! (extracted from commands.rs).
+//! Favicon download command: per-host HTTPS fetch (KeePass proxy settings,
+//! including WinINET system proxy on Windows), 512 KiB cap, concurrency-limited
+//! fan-out, write-back as custom icons (extracted from commands.rs).
 
-use crate::config::ConfigStore;
+use crate::config::{ConfigStore, ProxySettings};
 use crate::vault;
 use crate::vault::{VaultSession, VaultSessions};
 use regex::Regex;
@@ -95,135 +95,28 @@ pub(crate) fn cancel_favicons(
 // Download Favicons (KeePass-style: fetch per host, store as custom icons)
 // ---------------------------------------------------------------------------
 
-/// Build the favicon HTTP client. Windows follows the WinINET system proxy
-/// (`ProxyEnable`/`ProxyServer` in the Internet Settings registry hive, the
-/// same source .NET/KeePass uses); reqwest's `system-proxy` feature only
-/// reads environment variables, which is why KeePass can reach hosts that
-/// SecPivot could not. The proxy is applied to both https targets (the fast
-/// path) and the http fallback (sites without TLS), matching WinINET's
-/// default proxy behavior; a scheme-less `host:port` proxy thus serves both.
-/// Other platforms rely on the env-var proxy instead.
+/// Build the favicon HTTP client from the saved KeePass proxy settings
+/// (`AceIntegration` `ProxyType/ProxyAddress/ProxyPort/ProxyAuthType/...`).
+/// Windows system mode reads the WinINET registry through `crate::net` (the
+/// same source .NET/KeePass uses, including scheme-qualified `ProxyServer`
+/// values); `None` mode disables every proxy including environment variables,
+/// and manual mode falls back to the system proxy exactly like KeePass when
+/// the address is empty or the port is invalid.
 ///
 /// The timeout is generous (20 s) on purpose: the first TLS handshake
 /// through a proxy frequently takes ~5-10 s, and a tight timeout kills the
 /// first request while the retry on the warm connection succeeds. The
 /// User-Agent is a bare browser-compatible token so WAFs that reject
 /// unknown/client bot agents still serve the icon.
-fn build_favicon_client() -> Option<reqwest::Client> {
-    let mut builder = reqwest::Client::builder()
+fn build_favicon_client(proxy: &ProxySettings) -> Result<reqwest::Client, String> {
+    let plan = crate::net::proxy_plan(proxy);
+    let builder = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(20))
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-    if let Some(proxy) = wininet_https_proxy() {
-        if let Ok(proxy) = reqwest::Proxy::all(&proxy) {
-            builder = builder.proxy(proxy);
-        } else if let Ok(proxy) = reqwest::Proxy::https(proxy) {
-            builder = builder.proxy(proxy);
-        }
-    }
-    crate::net::client_builder(builder).build().ok()
-}
-
-/// Windows system proxy for https targets, as `http://host:port`. Returns
-/// `None` when the system proxy is disabled or cannot be parsed.
-#[cfg(windows)]
-fn wininet_https_proxy() -> Option<String> {
-    use std::ptr;
-    use windows_sys::Win32::System::Registry::{
-        RegCloseKey, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
-        RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
-    };
-
-    fn u16z(s: &str) -> Vec<u16> {
-        s.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-
-    let mut hkey: HKEY = ptr::null_mut();
-    let status = unsafe {
-        RegOpenKeyExW(
-            HKEY_CURRENT_USER,
-            u16z("Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings").as_ptr(),
-            0,
-            KEY_QUERY_VALUE,
-            &mut hkey,
-        )
-    };
-    if status != 0 {
-        return None;
-    }
-    let mut enabled: u32 = 0;
-    let mut len = std::mem::size_of::<u32>() as u32;
-    let ok = unsafe {
-        RegGetValueW(
-            hkey,
-            ptr::null(),
-            u16z("ProxyEnable").as_ptr(),
-            RRF_RT_REG_DWORD,
-            ptr::null_mut(),
-            &mut enabled as *mut u32 as *mut _,
-            &mut len,
-        )
-    };
-    if ok != 0 || enabled == 0 {
-        unsafe { RegCloseKey(hkey) };
-        return None;
-    }
-    let mut buf = [0u16; 1024];
-    len = (buf.len() * 2) as u32;
-    let ok = unsafe {
-        RegGetValueW(
-            hkey,
-            ptr::null(),
-            u16z("ProxyServer").as_ptr(),
-            RRF_RT_REG_SZ,
-            ptr::null_mut(),
-            buf.as_mut_ptr() as *mut _,
-            &mut len,
-        )
-    };
-    unsafe { RegCloseKey(hkey) };
-    if ok != 0 {
-        return None;
-    }
-    let raw = String::from_utf16_lossy(&buf[..len as usize / 2]);
-    parse_proxy_server(raw.trim_end_matches('\0')).map(|p| format!("http://{p}"))
-}
-
-/// Parse a WinINET `ProxyServer` value: plain `host:port`, scheme-qualified
-/// `http=host:port;https=host:port;…`, or default-plus-`secure=` form
-/// `host:port;secure=host:port`. Returns the proxy for https traffic.
-#[cfg(any(windows, test))]
-pub(crate) fn parse_proxy_server(raw: &str) -> Option<String> {
-    let parts: Vec<&str> = raw
-        .split(';')
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .collect();
-    if parts.is_empty() {
-        return None;
-    }
-    let picked = if parts
-        .iter()
-        .any(|p| p.starts_with("https=") || p.starts_with("http="))
-    {
-        parts
-            .iter()
-            .find_map(|part| part.strip_prefix("https="))
-            .or_else(|| parts.iter().find_map(|part| part.strip_prefix("http=")))
-    } else if parts.iter().any(|p| p.starts_with("secure=")) {
-        parts.iter().find_map(|part| part.strip_prefix("secure="))
-    } else if !parts[0].contains('=') {
-        Some(parts[0])
-    } else {
-        None
-    };
-    picked
-        .map(|value| value.strip_prefix("http://").unwrap_or(value))
-        .map(str::to_owned)
-}
-
-#[cfg(not(windows))]
-fn wininet_https_proxy() -> Option<String> {
-    None
+    let builder = crate::net::apply_proxy_to_builder(builder, &plan)?;
+    crate::net::client_builder(builder)
+        .build()
+        .map_err(|e| format!("构建图标 HTTP 客户端失败: {e}"))
 }
 
 /// Size cap for a downloaded icon (ICO/PNG/SVG body).
@@ -519,7 +412,8 @@ pub(crate) async fn download_favicons(
     // cancel from another tab cannot abort it; previous run's cancel must
     // not poison the next.
     let epoch = cancel_state.reset_for(&session_id);
-    let client = build_favicon_client();
+    let proxy = config.proxy_settings()?;
+    let client = build_favicon_client(&proxy)?;
     let mut set = tokio::task::JoinSet::new();
     for job in &jobs {
         let host = job.host.clone();
@@ -537,13 +431,7 @@ pub(crate) async fn download_favicons(
             if cancel.should_stop(epoch) {
                 return (host, None);
             }
-            let bytes = match client.as_ref() {
-                Some(client) => fetch_favicon(client, &host, &cancel, epoch).await,
-                None => {
-                    eprintln!("[favicon] 构建 HTTP 客户端失败 ({host})");
-                    None
-                }
-            };
+            let bytes = fetch_favicon(&client, &host, &cancel, epoch).await;
             (host, bytes)
         });
     }

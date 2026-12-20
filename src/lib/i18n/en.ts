@@ -2496,6 +2496,7 @@ export const en: Record<I18nKey, string> = {
   "urlOverrides.help":
     "Placeholders: {BASE} is the overridden URL and {BASE:HOST} etc. take a part; {URL} is the entry URL; {USERNAME}/{PASSWORD}/{TITLE}/{NOTES} are entry fields; a cmd:// prefix launches an external command.",
   "nav.integrations.urlOverrides": "URL Overrides",
+  "nav.integrations.proxy": "Proxy",
   "sequenceEditor.title": "Edit Auto-Type sequence",
   "sequenceEditor.mode": "Sequence mode",
   "sequenceEditor.inherit": "Use inherited sequence",
@@ -2568,4 +2569,39 @@ export const en: Record<I18nKey, string> = {
   "sequenceEditor.repeatHint": "0 omits this key. Maximum: 4096 repetitions per token.",
   "sequenceEditor.delayHint":
     "0–2147483647 ms. Pause once, or change the interval for following keys.",
+  "settings.group.proxy": "Proxy",
+  "proxy.title": "Proxy",
+  "proxy.desc":
+    "Outbound HTTP proxy for favicon downloads, HIBP checks, and remote S3/WebDAV vaults, aligned with KeePass Integration proxy settings.",
+  "proxy.modeTitle": "Proxy server",
+  "proxy.modeDesc": "Choose how outbound connections reach the network.",
+  "proxy.modeNone": "No proxy",
+  "proxy.modeSystem": "Use system proxy settings",
+  "proxy.modeManual": "Manual proxy configuration",
+  "proxy.connectionNote":
+    "No proxy disables environment and system proxies. System mode follows the Windows Internet Settings proxy when enabled, then the platform default.",
+  "proxy.address": "Server address",
+  "proxy.addressDesc":
+    "Host name or URL of the manual proxy. Leave empty to fall back to the system proxy.",
+  "proxy.port": "Port",
+  "proxy.portDesc":
+    "TCP port (1–65535). Leave empty for the proxy default; an invalid value falls back to the system proxy.",
+  "proxy.manualFallbackNote":
+    "Manual proxy settings apply only while Manual proxy configuration is selected. An empty or invalid address falls back to the system proxy, as in KeePass.",
+  "proxy.authTitle": "Authentication",
+  "proxy.authDesc": "Credentials for the selected proxy.",
+  "proxy.authNone": "No credentials",
+  "proxy.authDefault": "Default credentials",
+  "proxy.authManual": "Use the following credentials",
+  "proxy.userName": "User name",
+  "proxy.userNameDesc": "User name sent with Basic proxy authentication.",
+  "proxy.password": "Password",
+  "proxy.passwordDesc":
+    "Stored protected on this device and never shown again; leave blank to keep it.",
+  "proxy.clearSecret": "Clear saved password",
+  "proxy.credentialUnreadable":
+    "A saved proxy password exists but could not be read on this machine. Enter it again or clear it.",
+  "proxy.limitationNote":
+    "Basic authentication is sent for manual credentials. OS default credentials (NTLM/Kerberos) are not supported by the HTTP client; use explicit user name and password when the proxy requires authentication.",
+  "proxy.clearFailed": "Could not clear the saved proxy password.",
 };

@@ -20,9 +20,10 @@ pub use self::memory::MemoryStorage;
 
 use self::s3::S3Storage;
 use self::webdav::WebDavStorage;
-use crate::config::RemoteSettings;
+use crate::config::{ProxySettings, RemoteSettings};
 use serde::Serialize;
-use std::sync::{Arc, OnceLock};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 /// Prefix used for the display path of remote vaults (`s3://<key>`).
@@ -83,44 +84,64 @@ pub(crate) fn read_response_capped(
     Ok(buffer)
 }
 
-/// One process-wide shared reqwest blocking client used by both the S3 and
-/// WebDAV transports. The client owns a tokio runtime that must never be
-/// dropped from an async context (dropping it on a runtime worker panics —
-/// e.g. when a vault session closes); keeping the original alive forever means
-/// per-storage clones never tear the runtime down.
+/// Shared reqwest blocking clients used by the S3 and WebDAV transports, one
+/// per resolved proxy plan (settings can change while a session is open).
+/// Each client owns a tokio runtime that must never be dropped from an async
+/// context (dropping it on a runtime worker panics — e.g. when a vault
+/// session closes); clients are leaked once so per-storage clones never tear
+/// the runtime down and cached entries stay valid for the process lifetime.
 ///
 /// `reqwest::blocking::Client::build` also *blocks* (`wait::enter`), so it
 /// must run off any async worker or it panics on first use — hence a dedicated
-/// init thread for the one-time construction. A failed construction (thread
-/// spawn/join failure, resource exhaustion) is cached and reported as an
-/// error instead of aborting the process: remote sync stays unavailable but
-/// the vault session survives. The failure is sticky by design — retrying a
-/// half-initialized runtime is not safe.
-pub(crate) fn shared_blocking_client() -> Result<&'static reqwest::blocking::Client, String> {
-    static CLIENT: OnceLock<Result<reqwest::blocking::Client, String>> = OnceLock::new();
-    CLIENT
-        .get_or_init(|| {
-            let handle = std::thread::Builder::new()
-                .name("remote-client-init".into())
-                .spawn(|| {
-                    let builder =
-                        crate::net::blocking_client_builder(reqwest::blocking::Client::builder());
-                    // Offline HTTP fixtures must talk directly to their local
-                    // peer. A system proxy can relay even 127.0.0.1 requests
-                    // and inject 502s unrelated to the transport under test.
-                    #[cfg(test)]
-                    let builder = builder.no_proxy();
-                    builder.connect_timeout(REMOTE_CONNECT_TIMEOUT).build()
-                })
-                .map_err(|e| format!("无法初始化远程存储客户端: 创建初始化线程失败: {e}"))?;
-            match handle.join() {
-                Ok(Ok(client)) => Ok(client),
-                Ok(Err(e)) => Err(format!("无法初始化远程存储客户端: {e}")),
-                Err(_) => Err("无法初始化远程存储客户端: 初始化线程异常退出".to_owned()),
-            }
+/// init thread per construction. A failed construction (thread spawn/join
+/// failure, resource exhaustion) is cached under its plan and reported as an
+/// error instead of aborting the process: remote sync stays unavailable for
+/// that plan but the vault session survives. The failure is sticky by design —
+/// retrying a half-initialized runtime is not safe.
+pub(crate) fn shared_blocking_client(
+    proxy: &ProxySettings,
+) -> Result<&'static reqwest::blocking::Client, String> {
+    type Cached = Result<&'static reqwest::blocking::Client, String>;
+    static CLIENTS: OnceLock<Mutex<HashMap<String, Cached>>> = OnceLock::new();
+    let plan = crate::net::proxy_plan(proxy);
+    let key = plan.cache_key();
+    let clients = CLIENTS.get_or_init(Default::default);
+    let mut guard = clients.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(existing) = guard.get(&key) {
+        return existing.clone();
+    }
+    let result = build_blocking_client(&plan).map(|client| &*Box::leak(Box::new(client)));
+    guard.insert(key, result.clone());
+    result
+}
+
+fn build_blocking_client(
+    plan: &crate::net::ProxyPlan,
+) -> Result<reqwest::blocking::Client, String> {
+    let plan = plan.clone();
+    let handle = std::thread::Builder::new()
+        .name("remote-client-init".into())
+        .spawn(move || {
+            let builder = crate::net::blocking_client_builder(reqwest::blocking::Client::builder());
+            // Offline HTTP fixtures must talk directly to their local peer. A
+            // system/manual proxy can relay even 127.0.0.1 requests and inject
+            // 502s unrelated to the transport under test. Production builds
+            // apply the configured proxy plan.
+            #[cfg(test)]
+            let builder = {
+                let _ = &plan;
+                builder.no_proxy()
+            };
+            #[cfg(not(test))]
+            let builder = crate::net::apply_proxy_to_blocking_builder(builder, &plan)?;
+            builder.connect_timeout(REMOTE_CONNECT_TIMEOUT).build()
         })
-        .as_ref()
-        .map_err(|message| message.clone())
+        .map_err(|e| format!("无法初始化远程存储客户端: 创建初始化线程失败: {e}"))?;
+    match handle.join() {
+        Ok(Ok(client)) => Ok(client),
+        Ok(Err(e)) => Err(format!("无法初始化远程存储客户端: {e}")),
+        Err(_) => Err("无法初始化远程存储客户端: 初始化线程异常退出".to_owned()),
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -167,10 +188,13 @@ pub trait RemoteStorage: Send + Sync {
         self.put(key, data)
     }
 }
-pub fn make_storage(cfg: &RemoteSettings) -> Result<Arc<dyn RemoteStorage>, String> {
+pub fn make_storage(
+    cfg: &RemoteSettings,
+    proxy: &ProxySettings,
+) -> Result<Arc<dyn RemoteStorage>, String> {
     match cfg.kind.as_str() {
-        "webdav" => Ok(Arc::new(WebDavStorage::new(cfg)?)),
-        "s3" => Ok(Arc::new(S3Storage::new(cfg)?)),
+        "webdav" => Ok(Arc::new(WebDavStorage::new_with_proxy(cfg, proxy)?)),
+        "s3" => Ok(Arc::new(S3Storage::new_with_proxy(cfg, proxy)?)),
         other => Err(format!("未知的远程存储类型: {other}（仅支持 s3 / webdav）")),
     }
 }
@@ -181,8 +205,11 @@ pub fn make_storage(cfg: &RemoteSettings) -> Result<Arc<dyn RemoteStorage>, Stri
 /// which panics when called from an async runtime worker thread (the command
 /// future then aborts and the invoke never resolves). Hop to the blocking pool
 /// first, exactly like the open/create commands do.
-pub async fn list_objects_async(cfg: RemoteSettings) -> Result<Vec<RemoteObject>, String> {
-    let storage = make_storage(&cfg)?;
+pub async fn list_objects_async(
+    cfg: RemoteSettings,
+    proxy: ProxySettings,
+) -> Result<Vec<RemoteObject>, String> {
+    let storage = make_storage(&cfg, &proxy)?;
     let prefix = cfg.prefix.clone();
     let mut objects = tokio::task::spawn_blocking(move || storage.list(&prefix))
         .await

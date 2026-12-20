@@ -5,7 +5,7 @@ use super::shared_blocking_client;
 use super::RemoteObject;
 use super::RemoteStorage;
 use super::{REMOTE_CONFLICT_MARKER, REMOTE_IO_TIMEOUT, REMOTE_LIST_TIMEOUT};
-use crate::config::RemoteSettings;
+use crate::config::{ProxySettings, RemoteSettings};
 use quick_xml::events::Event;
 use quick_xml::name::ResolveResult;
 use quick_xml::NsReader;
@@ -43,11 +43,24 @@ pub struct WebDavStorage {
 
 impl WebDavStorage {
     pub fn new(cfg: &RemoteSettings) -> Result<Self, String> {
-        Self::with_timeouts(cfg, REMOTE_LIST_TIMEOUT, REMOTE_IO_TIMEOUT)
+        Self::new_with_proxy(cfg, &ProxySettings::default())
+    }
+
+    pub fn new_with_proxy(cfg: &RemoteSettings, proxy: &ProxySettings) -> Result<Self, String> {
+        Self::with_timeouts_and_proxy(cfg, proxy, REMOTE_LIST_TIMEOUT, REMOTE_IO_TIMEOUT)
     }
 
     pub(crate) fn with_timeouts(
         cfg: &RemoteSettings,
+        list_timeout: Duration,
+        io_timeout: Duration,
+    ) -> Result<Self, String> {
+        Self::with_timeouts_and_proxy(cfg, &ProxySettings::default(), list_timeout, io_timeout)
+    }
+
+    pub(crate) fn with_timeouts_and_proxy(
+        cfg: &RemoteSettings,
+        proxy: &ProxySettings,
         list_timeout: Duration,
         io_timeout: Duration,
     ) -> Result<Self, String> {
@@ -65,7 +78,7 @@ impl WebDavStorage {
             Some((username.to_owned(), cfg.secret_key.clone()))
         };
         Ok(Self {
-            client: shared_blocking_client()?.clone(),
+            client: shared_blocking_client(proxy)?.clone(),
             auth,
             base_url,
             list_timeout,

@@ -554,6 +554,24 @@ export interface AutoTypeSafetySettings {
   abortOnWindows: string[];
 }
 
+/** KeePass `AceIntegration` proxy settings (`ProxyType`, `ProxyAddress`,
+ *  `ProxyPort`, `ProxyAuthType`, `ProxyUserName`, `ProxyPassword`).
+ *  `mode`: none | system (default) | manual.
+ *  `authType`: none | default | manual | auto (upgrade default; resolves like
+ *  KeePass to manual when a user/password exists, else default).
+ *  `password` is stored protected, masked over IPC, and blank means keep. */
+export type ProxyMode = "none" | "system" | "manual";
+export type ProxyAuthType = "none" | "default" | "manual" | "auto";
+
+export interface ProxySettings {
+  mode: ProxyMode;
+  address: string;
+  port: string;
+  authType: ProxyAuthType;
+  userName: string;
+  password: string;
+}
+
 export interface IntegrationSettings {
   /** KeePass CheckCtrlAltA: warn about Polish AltGr+A; default enabled. */
   checkHotKeys: boolean;
@@ -576,6 +594,8 @@ export interface IntegrationSettings {
   builtInOverridesEnabled: number;
   /** User overrides; evaluated after enabled built-ins, first match wins. */
   customOverrides: UrlSchemeOverride[];
+  /** Outbound HTTP proxy (favicon, HIBP, S3/WebDAV), aligned with KeePass. */
+  proxy: ProxySettings;
 }
 
 export interface AppSettings {

@@ -241,7 +241,9 @@ fn webdav_full_xml_http_listing_decodes_strictly_and_caps_declared_or_chunked_by
         }
     });
     let storage = WebDavStorage {
-        client: crate::remote::shared_blocking_client().unwrap().clone(),
+        client: crate::remote::shared_blocking_client(&crate::config::ProxySettings::default())
+            .unwrap()
+            .clone(),
         auth: None,
         base_url: format!("http://{addr}/dav"),
         list_timeout: Duration::from_secs(3),

@@ -689,6 +689,8 @@ pub fn run() {
             commands::cancel_entry_list_values,
             commands::cancel_quick_find,
             commands::remote_secret_present,
+            commands::proxy_secret_present,
+            commands::clear_proxy_secret,
             commands::app_info,
             commands::set_config,
             commands::set_window_opacity,

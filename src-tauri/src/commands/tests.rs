@@ -64,36 +64,6 @@ fn read_text_file_rejects_oversize_and_invalid_utf8_without_echoing_content() {
 }
 
 #[test]
-fn parse_proxy_server_handles_wininet_forms() {
-    assert_eq!(
-        parse_proxy_server("127.0.0.1:51400").as_deref(),
-        Some("127.0.0.1:51400")
-    );
-    assert_eq!(
-        parse_proxy_server("host:8080;secure=10.0.0.1:8443").as_deref(),
-        Some("10.0.0.1:8443")
-    );
-    assert_eq!(
-        parse_proxy_server("http=127.0.0.1:7890;https=127.0.0.1:7891").as_deref(),
-        Some("127.0.0.1:7891")
-    );
-    assert_eq!(
-        parse_proxy_server("https=proxy.local:3128").as_deref(),
-        Some("proxy.local:3128")
-    );
-    assert_eq!(
-        parse_proxy_server("ftp=ftp.local:21;http=127.0.0.1:8080").as_deref(),
-        Some("127.0.0.1:8080")
-    );
-    assert_eq!(
-        parse_proxy_server("http://127.0.0.1:51400").as_deref(),
-        Some("127.0.0.1:51400")
-    );
-    assert_eq!(parse_proxy_server("").as_deref(), None);
-    assert_eq!(parse_proxy_server("ftp=ftp.local:21").as_deref(), None);
-}
-
-#[test]
 fn looks_like_image_sniffs_common_formats() {
     assert!(looks_like_image(&[0x00, 0x00, 0x01, 0x00])); // ICO
     assert!(looks_like_image(&[0x00, 0x00, 0x02, 0x00])); // CUR

@@ -26,7 +26,8 @@ pub(crate) async fn s3_list_objects(
     config: tauri::State<'_, ConfigStore>,
 ) -> Result<Vec<RemoteObject>, String> {
     let cfg = config.remote_settings(&profile)?;
-    crate::remote::list_objects_async(cfg).await
+    let proxy = config.proxy_settings()?;
+    crate::remote::list_objects_async(cfg, proxy).await
 }
 
 /// Download a vault from the selected remote transport and open it. `mode` is
@@ -49,7 +50,8 @@ pub(crate) async fn open_remote_vault(
     let guard = super::vault_open::OpenGuard::capture(&vaults, &session)?;
     let origin = guard.origin();
     let (profile_path, cfg) = config.remote_profile(&profile)?;
-    let storage = make_storage(&cfg)?;
+    let proxy = config.proxy_settings()?;
+    let storage = make_storage(&cfg, &proxy)?;
     let mode = RemoteMode::parse(&mode)?;
     let local_dir = local_storage_dir(&app, &profile_path)?;
     let backup_count = cfg.backup_count.clamp(0, 10) as usize;
@@ -141,7 +143,8 @@ pub(crate) async fn create_remote_vault(
     mode: String,
 ) -> Result<VaultOpenResult, String> {
     let (profile_path, cfg) = config.remote_profile(&profile)?;
-    let storage = make_storage(&cfg)?;
+    let proxy = config.proxy_settings()?;
+    let storage = make_storage(&cfg, &proxy)?;
     let mode = RemoteMode::parse(&mode)?;
     let local_dir = local_storage_dir(&app, &profile_path)?;
     let backup_count = cfg.backup_count.clamp(0, 10) as usize;
@@ -229,7 +232,8 @@ pub(crate) async fn upload_vault_to_remote(
     overwrite: bool,
 ) -> Result<VaultState, String> {
     let (profile_path, cfg) = config.remote_profile(&profile)?;
-    let storage = make_storage(&cfg)?;
+    let proxy = config.proxy_settings()?;
+    let storage = make_storage(&cfg, &proxy)?;
     let mode = RemoteMode::parse(&mode)?;
     let local_dir = local_storage_dir(&app, &profile_path)?;
     let backup_count = cfg.backup_count.clamp(0, 10) as usize;

@@ -12,6 +12,7 @@
   import RpcSettingsPanel from "$lib/components/settings/RpcSettingsPanel.svelte";
   import UrlOverridesSettingsPanel from "$lib/components/settings/UrlOverridesSettingsPanel.svelte";
   import AutoTypeSettingsPanel from "$lib/components/settings/AutoTypeSettingsPanel.svelte";
+  import ProxySettingsPanel from "$lib/components/settings/ProxySettingsPanel.svelte";
   import KeyboardSettingsPanel from "$lib/components/settings/KeyboardSettingsPanel.svelte";
   import AboutSettingsPanel from "$lib/components/settings/AboutSettingsPanel.svelte";
 
@@ -26,7 +27,7 @@
     | "about";
   type AppearanceTab = "theme" | "display" | "window" | "layout" | "toolbar";
   type RemoteTab = "s3" | "webdav";
-  type IntegrationsTab = "http" | "rpc" | "url" | "autoType";
+  type IntegrationsTab = "http" | "rpc" | "url" | "autoType" | "proxy";
   type SecurityTab = "lock" | "clipboard" | "masterKey" | "saving";
 
   interface Props {
@@ -155,6 +156,7 @@
         { id: "rpc", label: "KeePassRPC" },
         { id: "url", label: t(lang, "nav.integrations.urlOverrides") },
         { id: "autoType", label: t(lang, "autoType.title") },
+        { id: "proxy", label: t(lang, "nav.integrations.proxy") },
       ],
     },
     {
@@ -301,6 +303,8 @@
         <UrlOverridesSettingsPanel {onclose} showHeader={false} />
       {:else if integrationsTab === "autoType"}
         <AutoTypeSettingsPanel {onclose} showHeader={false} />
+      {:else if integrationsTab === "proxy"}
+        <ProxySettingsPanel {onclose} showHeader={false} />
       {:else}
         <BridgeSettingsPanel {onclose} showHeader={false} />
       {/if}

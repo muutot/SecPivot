@@ -10,7 +10,7 @@ use super::shared_blocking_client;
 use super::RemoteObject;
 use super::RemoteStorage;
 use super::{REMOTE_CONFLICT_MARKER, REMOTE_IO_TIMEOUT, REMOTE_LIST_TIMEOUT};
-use crate::config::RemoteSettings;
+use crate::config::{ProxySettings, RemoteSettings};
 use crate::crypto::{hex, hmac_sha256, sha256_bytes};
 use quick_xml::events::Event;
 use quick_xml::Reader;
@@ -43,11 +43,24 @@ pub struct S3Storage {
 
 impl S3Storage {
     pub fn new(cfg: &RemoteSettings) -> Result<Self, String> {
-        Self::with_timeouts(cfg, REMOTE_LIST_TIMEOUT, REMOTE_IO_TIMEOUT)
+        Self::new_with_proxy(cfg, &ProxySettings::default())
+    }
+
+    pub fn new_with_proxy(cfg: &RemoteSettings, proxy: &ProxySettings) -> Result<Self, String> {
+        Self::with_timeouts_and_proxy(cfg, proxy, REMOTE_LIST_TIMEOUT, REMOTE_IO_TIMEOUT)
     }
 
     pub(crate) fn with_timeouts(
         cfg: &RemoteSettings,
+        list_timeout: Duration,
+        io_timeout: Duration,
+    ) -> Result<Self, String> {
+        Self::with_timeouts_and_proxy(cfg, &ProxySettings::default(), list_timeout, io_timeout)
+    }
+
+    pub(crate) fn with_timeouts_and_proxy(
+        cfg: &RemoteSettings,
+        proxy: &ProxySettings,
         list_timeout: Duration,
         io_timeout: Duration,
     ) -> Result<Self, String> {
@@ -94,7 +107,7 @@ impl S3Storage {
             return Err("请先在设置中配置 S3 Secret Key".to_owned());
         }
         Ok(Self {
-            client: shared_blocking_client()?.clone(),
+            client: shared_blocking_client(proxy)?.clone(),
             endpoint: endpoint.trim_end_matches('/').to_owned(),
             region: region.to_owned(),
             bucket: bucket_name.to_owned(),

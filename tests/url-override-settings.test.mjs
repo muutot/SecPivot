@@ -61,6 +61,7 @@ test("legacy integration config loads an empty global template without changing 
     searchKeyFilesOnRemovableMedia: false,
     checkHotKeys: true,
     urlOverride: "",
+    proxy: DEFAULT_APP_SETTINGS.integration.proxy,
   });
   assert.equal(
     normalizeSettings({ integration: { urlOverride: 42 } }, DEFAULT_APP_SETTINGS).integration

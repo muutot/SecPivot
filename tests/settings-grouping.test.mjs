@@ -41,7 +41,13 @@ test("settings shell uses one General page and the merged secondary tabs", () =>
   ]);
   assert.deepEqual(sectionTabIds(dialog, "security"), ["lock", "clipboard", "masterKey", "saving"]);
   assert.deepEqual(sectionTabIds(dialog, "remote"), ["s3", "webdav"]);
-  assert.deepEqual(sectionTabIds(dialog, "integrations"), ["http", "rpc", "url", "autoType"]);
+  assert.deepEqual(sectionTabIds(dialog, "integrations"), [
+    "http",
+    "rpc",
+    "url",
+    "autoType",
+    "proxy",
+  ]);
   assert.doesNotMatch(dialog, /generalTab|GeneralTab/);
   assert.match(dialog, /<GeneralSettingsPanel \{onclose\} showHeader=\{false\} \/>/);
   const general = dialog.match(/id: "general",([\s\S]*?)\n    \},/);

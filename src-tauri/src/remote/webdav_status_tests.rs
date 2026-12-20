@@ -204,7 +204,9 @@ fn webdav_status_http_list_applies_inner_statuses_and_rejects_ambiguous_lists() 
         }
     });
     let storage = WebDavStorage {
-        client: crate::remote::shared_blocking_client().unwrap().clone(),
+        client: crate::remote::shared_blocking_client(&crate::config::ProxySettings::default())
+            .unwrap()
+            .clone(),
         auth: None,
         base_url: format!("http://{addr}/dav"),
         list_timeout: Duration::from_secs(3),

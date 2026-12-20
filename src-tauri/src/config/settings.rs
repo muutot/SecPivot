@@ -1324,6 +1324,35 @@ impl Default for FaviconSettings {
     }
 }
 
+/// KeePass `AceIntegration` proxy settings (`ProxyType`, `ProxyAddress`,
+/// `ProxyPort`, `ProxyAuthType`, `ProxyUserName`, `ProxyPassword`).
+/// `mode` is `none`, `system` (default) or `manual`; `auth_type` is `none`,
+/// `default`, `manual` or `auto` (default, resolved like KeePass's upgrade
+/// state). `password` is protected at rest and never crosses IPC.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProxySettings {
+    pub mode: String,
+    pub address: String,
+    pub port: String,
+    pub auth_type: String,
+    pub user_name: String,
+    pub password: String,
+}
+
+impl Default for ProxySettings {
+    fn default() -> Self {
+        Self {
+            mode: "system".into(),
+            address: String::new(),
+            port: String::new(),
+            auth_type: "auto".into(),
+            user_name: String::new(),
+            password: String::new(),
+        }
+    }
+}
+
 /// One remote configuration. `kind` discriminates the only valid shape:
 /// S3 uses region/bucket, while WebDAV uses endpoint + Basic-auth credentials.
 /// WebDAV normalization clears region/bucket so one profile never carries two
@@ -1701,6 +1730,8 @@ pub struct IntegrationSettings {
     pub built_in_overrides_enabled: u64,
     /// User overrides, evaluated after enabled built-ins; first match wins.
     pub custom_overrides: Vec<UrlSchemeOverride>,
+    /// KeePass `AceIntegration` proxy configuration shared by outbound HTTP.
+    pub proxy: ProxySettings,
 }
 
 impl Default for IntegrationSettings {
@@ -1717,6 +1748,7 @@ impl Default for IntegrationSettings {
             url_override: String::new(),
             built_in_overrides_enabled: 0,
             custom_overrides: Vec::new(),
+            proxy: ProxySettings::default(),
         }
     }
 }
@@ -2313,6 +2345,7 @@ pub fn normalize_config(mut config: AppConfig) -> AppConfig {
     config.integration.built_in_overrides_enabled &= all_builtin_flags;
     config.integration.custom_overrides =
         normalize_url_overrides(std::mem::take(&mut config.integration.custom_overrides));
+    normalize_proxy_settings(&mut config.integration.proxy);
 
     let recent = std::mem::take(&mut config.general.recent_files);
     config.general.recent_files_max = clamp_i32(
@@ -2515,6 +2548,27 @@ fn normalize_remote_kind(kind: &str) -> String {
             "s3".into()
         }
     }
+}
+
+fn normalize_proxy_settings(proxy: &mut ProxySettings) {
+    proxy.mode = match proxy.mode.trim().to_ascii_lowercase().as_str() {
+        "none" => "none".into(),
+        "manual" => "manual".into(),
+        "system" => "system".into(),
+        _ => "system".into(),
+    };
+    proxy.auth_type = match proxy.auth_type.trim().to_ascii_lowercase().as_str() {
+        "none" => "none".into(),
+        "default" => "default".into(),
+        "manual" => "manual".into(),
+        "auto" => "auto".into(),
+        _ => "auto".into(),
+    };
+    proxy.address = proxy.address.trim().to_owned();
+    proxy.port = proxy.port.trim().to_owned();
+    proxy.user_name = proxy.user_name.trim().to_owned();
+    // ProxyPassword content (including surrounding whitespace) is preserved;
+    // only the exact empty string acts as the renderer placeholder/keep marker.
 }
 
 fn normalize_remote_settings(settings: &mut RemoteSettings) {

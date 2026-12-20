@@ -2,7 +2,7 @@
 //! `<project_dir>/conf/config.json`, plus the managed `ConfigStore`
 //! (extracted from config.rs).
 
-use super::{normalize_config, AppConfig, RemoteSettings};
+use super::{normalize_config, AppConfig, ProxySettings, RemoteSettings};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -54,9 +54,10 @@ fn config_path(project_dir: &Path) -> PathBuf {
     project_dir.join(CONFIG_SUBDIR).join(CONFIG_FILE)
 }
 
-/// Returns the normalized config plus the profile names whose stored
-/// credential reference this machine could not resolve.
-fn read_config(project_dir: &Path) -> Result<(AppConfig, Vec<String>), String> {
+/// Returns the normalized config, the profile names whose stored credential
+/// reference this machine could not resolve, and whether the stored proxy
+/// password reference could not be resolved.
+fn read_config(project_dir: &Path) -> Result<(AppConfig, Vec<String>, bool), String> {
     let path = config_path(project_dir);
     if path.exists() {
         let text = fs::read_to_string(&path).map_err(|e| format!("读取配置失败: {e}"))?;
@@ -78,7 +79,7 @@ fn read_config(project_dir: &Path) -> Result<(AppConfig, Vec<String>), String> {
                     e.column(),
                     renamed,
                 );
-                return Ok((normalize_config(AppConfig::default()), Vec::new()));
+                return Ok((normalize_config(AppConfig::default()), Vec::new(), false));
             }
         };
         let mut value = value;
@@ -89,9 +90,10 @@ fn read_config(project_dir: &Path) -> Result<(AppConfig, Vec<String>), String> {
                 unreadable.push(profile.name.clone());
             }
         }
-        Ok((normalize_config(value), unreadable))
+        let proxy_unreadable = decrypt_proxy_password(project_dir, &mut value.integration.proxy);
+        Ok((normalize_config(value), unreadable, proxy_unreadable))
     } else {
-        Ok((normalize_config(AppConfig::default()), Vec::new()))
+        Ok((normalize_config(AppConfig::default()), Vec::new(), false))
     }
 }
 
@@ -104,6 +106,10 @@ fn write_config(project_dir: &Path, config: &AppConfig) -> Result<(), String> {
         let namespace = credential_namespace(project_dir, &profile.path());
         encrypt_profile_creds(&namespace, &mut profile.settings)?;
     }
+    persisted.integration.proxy.password = crate::platform::remote_secret::store(
+        &persisted.integration.proxy.password,
+        &proxy_secret_field_key(project_dir),
+    )?;
     let text =
         serde_json::to_string_pretty(&persisted).map_err(|e| format!("序列化配置失败: {e}"))?;
     crate::util::atomic_write(&path, text.as_bytes(), "配置")?;
@@ -129,6 +135,36 @@ fn credential_namespace(project_dir: &Path, profile_path: &str) -> String {
         absolute.as_os_str().as_encoded_bytes(),
     ));
     format!("remote-v2/{root_hash}/{profile_path}")
+}
+
+/// Separate installations and the proxy password from remote profile keys.
+fn proxy_secret_field_key(project_dir: &Path) -> String {
+    let absolute = project_dir
+        .canonicalize()
+        .unwrap_or_else(|_| project_dir.to_path_buf());
+    let root_hash = crate::crypto::hex(&crate::crypto::sha256_bytes(
+        absolute.as_os_str().as_encoded_bytes(),
+    ));
+    format!("proxy-v1/{root_hash}/password")
+}
+
+/// Resolve the stored proxy password. Returns `true` when a reference existed
+/// but this machine could not read it, leaving the field empty and marked so
+/// the UI can explain why it is not shown as "never saved".
+fn decrypt_proxy_password(project_dir: &Path, proxy: &mut ProxySettings) -> bool {
+    match crate::platform::remote_secret::load(
+        &proxy.password,
+        &proxy_secret_field_key(project_dir),
+    ) {
+        Some(value) => {
+            proxy.password = value;
+            false
+        }
+        None => {
+            proxy.password.clear();
+            true
+        }
+    }
 }
 
 /// Resolve both stored secrets. Returns `true` when a reference existed but
@@ -162,6 +198,9 @@ pub struct ConfigStore {
     /// Remote profiles whose stored credential reference could not be resolved
     /// on this machine. Runtime state only; never written to `config.json`.
     unreadable_credentials: Vec<String>,
+    /// Whether the stored proxy password reference could not be resolved on
+    /// this machine. Runtime state only; never written to `config.json`.
+    proxy_password_unreadable: std::sync::atomic::AtomicBool,
 }
 
 impl ConfigStore {
@@ -170,13 +209,17 @@ impl ConfigStore {
     }
 
     pub fn load_with_mode(project_dir: PathBuf, portable: bool) -> Result<Self, String> {
-        let (config, unreadable_credentials) = read_config(&project_dir)?;
+        let (config, unreadable_credentials, proxy_password_unreadable) =
+            read_config(&project_dir)?;
         Ok(Self {
             project_dir,
             portable,
             config: Mutex::new(config),
             autotype_revision: AtomicU64::new(0),
             unreadable_credentials,
+            proxy_password_unreadable: std::sync::atomic::AtomicBool::new(
+                proxy_password_unreadable,
+            ),
         })
     }
 
@@ -184,6 +227,12 @@ impl ConfigStore {
     /// machine, so the settings UI can explain an empty password field.
     pub fn unreadable_credentials(&self) -> &[String] {
         &self.unreadable_credentials
+    }
+
+    /// Whether the stored proxy password reference could not be resolved on
+    /// this machine, so an empty field means "unreadable", not "never saved".
+    pub fn proxy_password_unreadable(&self) -> bool {
+        self.proxy_password_unreadable.load(Ordering::Acquire)
     }
 
     /// Data root for everything that travels with the installation:
@@ -498,6 +547,7 @@ impl ConfigStore {
                     profile.settings.access_key.clear();
                     profile.settings.secret_key.clear();
                 }
+                masked.integration.proxy.password.clear();
                 masked
             })
             .map_err(|_| "配置锁已损坏".to_owned())
@@ -511,6 +561,35 @@ impl ConfigStore {
             !settings.access_key.is_empty(),
             !settings.secret_key.is_empty(),
         ))
+    }
+
+    /// Whether the saved proxy configuration holds a password (placeholder UI
+    /// only; never reveals secret material).
+    pub fn proxy_secret_presence(&self) -> Result<bool, String> {
+        Ok(!self.proxy_settings()?.password.is_empty())
+    }
+
+    /// Outbound client configuration: proxy settings including the decrypted
+    /// password. Backend-only; callers must not return this across IPC.
+    pub fn proxy_settings(&self) -> Result<ProxySettings, String> {
+        self.config
+            .lock()
+            .map(|guard| guard.integration.proxy.clone())
+            .map_err(|_| "配置锁已损坏".to_owned())
+    }
+
+    /// Remove the saved proxy password: the config keeps the proxy address and
+    /// username, but no credential material remains at rest or in memory.
+    pub fn clear_proxy_secret(&self) -> Result<ProxySettings, String> {
+        let mut guard = self.config.lock().map_err(|_| "配置锁已损坏".to_owned())?;
+        let mut updated = guard.clone();
+        updated.integration.proxy.password.clear();
+        write_config(&self.project_dir, &updated)?;
+        let masked = updated.integration.proxy.clone();
+        *guard = updated;
+        self.proxy_password_unreadable
+            .store(false, Ordering::Release);
+        Ok(masked)
     }
 
     /// Whether `path` names a profile whose stored credential reference this
@@ -550,12 +629,17 @@ impl ConfigStore {
                 }
             }
         }
+        if normalized.integration.proxy.password.is_empty() {
+            normalized.integration.proxy.password = guard.integration.proxy.password.clone();
+        }
         write_config(&self.project_dir, &normalized)?;
         let policy_changed = guard.integration.auto_type_safety
             != normalized.integration.auto_type_safety
             || guard.integration.auto_type_matching.normalize_dashes
                 != normalized.integration.auto_type_matching.normalize_dashes;
         *guard = normalized.clone();
+        self.proxy_password_unreadable
+            .store(false, Ordering::Release);
         if policy_changed {
             self.autotype_revision.fetch_add(1, Ordering::Release);
         }
@@ -565,6 +649,7 @@ impl ConfigStore {
             profile.settings.access_key.clear();
             profile.settings.secret_key.clear();
         }
+        normalized.integration.proxy.password.clear();
         Ok(normalized)
     }
 

@@ -4066,3 +4066,30 @@ filtering, and `toolbarOrder` remains API-compatible but no longer re-ranks
 overflow items. `toolbarDividerMigrationDone` is the persisted one-shot marker;
 legacy configs omit it and normalized results always write `true`. See
 docs/SETTINGS-TOOLBAR-GROUPING.md.
+
+KeePass proxy settings align `AceIntegration.ProxyType/ProxyAddress/ProxyPort/
+ProxyAuthType/ProxyUserName/ProxyPassword` with
+`AppConfig.integration.proxy` (`ProxySettings`): TS/Rust fields `mode`
+(`none|system|manual`, default `system`), `address`, `port` (string),
+`authType` (`none|default|manual|auto`, default `auto`), `userName`, and
+`password` (masked over IPC). Rust `normalize_proxy_settings` lowercases/clamps
+mode/auth identifiers, trims address/port/user, and preserves password bytes;
+TS `normalizeProxySettings` matches. Persistence uses
+`platform::remote_secret::{store,load}` with field key
+`proxy-v1/<sha256(canonical data_dir)>/password`; `ConfigStore` decrypts on
+load, encrypts on write, clears password in `get_masked`/`set` echo and
+`withoutSecrets`, keeps the stored password when the incoming one is empty,
+and resets unreadable state after save/clear. New commands
+`proxy_secret_present() -> {saved,unreadable}` and `clear_proxy_secret()` are
+registered; `proxy_settings()` is backend-only. `src-tauri/src/net.rs` owns
+`ProxyPlan` (`Direct`, `System{auth}`, `Explicit{url,auth}`), `proxy_plan`,
+`manual_proxy_url`, `resolve_proxy_auth`, Windows WinINET
+`system_proxy_url`/`parse_proxy_server`, `apply_proxy_to_builder` and
+`apply_proxy_to_blocking_builder`; plan Debug redacts the password and cache
+keys use its SHA-256 digest. Favicon and HIBP clients and S3/WebDAV
+`make_storage`/`list_objects_async`/`shared_blocking_client` consume the plan;
+blocking clients are cached per plan key and leaked once to keep their runtime
+alive. None disables proxies, manual invalid/empty address falls back to
+system, Auto resolves to manual/default, manual nonempty credentials use Basic;
+OS default credentials/NTLM and non-Windows explicit credentials on detected
+system proxies are documented limitations. See docs/KEEPASS-PROXY-SETTINGS.md.

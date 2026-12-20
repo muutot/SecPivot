@@ -356,6 +356,7 @@ pub(crate) async fn check_hibp(
     app: tauri::AppHandle,
     vaults: tauri::State<'_, VaultSessions>,
     session: tauri::State<'_, Mutex<VaultSession>>,
+    config: tauri::State<'_, ConfigStore>,
     cancel_state: tauri::State<'_, HibpCancel>,
     session_id: Option<String>,
     uuids: Option<Vec<String>>,
@@ -375,13 +376,15 @@ pub(crate) async fn check_hibp(
     // cancel from another tab cannot abort it).
     let epoch = cancel_state.reset_for(&resolved_id);
 
-    let client = crate::net::client_builder(
-        reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(15))
-            .user_agent("SecPivot/1.0 (HIBP k-anonymity range check)"),
-    )
-    .build()
-    .map_err(|e| format!("构建 HIBP 客户端失败: {e}"))?;
+    let proxy = config.proxy_settings()?;
+    let plan = crate::net::proxy_plan(&proxy);
+    let builder = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .user_agent("SecPivot/1.0 (HIBP k-anonymity range check)");
+    let builder = crate::net::apply_proxy_to_builder(builder, &plan)?;
+    let client = crate::net::client_builder(builder)
+        .build()
+        .map_err(|e| format!("构建 HIBP 客户端失败: {e}"))?;
 
     check_hibp_entries(
         entries,

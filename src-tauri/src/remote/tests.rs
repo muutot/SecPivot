@@ -227,11 +227,11 @@ fn local_dir_name_is_sanitized() {
 /// list/open/save. Both calls must resolve to the exact same instance.
 #[test]
 fn s3_uses_a_single_shared_client() {
-    let Ok(a) = shared_blocking_client() else {
+    let Ok(a) = shared_blocking_client(&crate::config::ProxySettings::default()) else {
         panic!("shared client must initialize in tests");
     };
     let a: *const reqwest::blocking::Client = a;
-    let Ok(b) = shared_blocking_client() else {
+    let Ok(b) = shared_blocking_client(&crate::config::ProxySettings::default()) else {
         panic!("shared client must stay initialized");
     };
     let b: *const reqwest::blocking::Client = b;
@@ -560,7 +560,8 @@ fn unknown_storage_kind_is_rejected() {
     // (which would surface as a confusing network error later).
     let mut cfg = mock_config("127.0.0.1:9000".parse().expect("addr"));
     cfg.kind = "WebDav".into();
-    match make_storage(&cfg) {
+    let proxy = crate::config::ProxySettings::default();
+    match make_storage(&cfg, &proxy) {
         Err(err) => assert!(
             err.contains("未知的远程存储类型"),
             "unexpected error: {err}"
@@ -569,7 +570,10 @@ fn unknown_storage_kind_is_rejected() {
     }
 
     cfg.kind = "s3".into();
-    assert!(make_storage(&cfg).is_ok(), "canonical s3 must build");
+    assert!(
+        make_storage(&cfg, &proxy).is_ok(),
+        "canonical s3 must build"
+    );
 }
 
 #[test]
@@ -706,7 +710,9 @@ fn s3_list_objects_async_works_from_runtime_worker_thread() {
         .expect("rt");
     let cfg = mock_config(spawn_s3_mock());
     rt.block_on(async move {
-        let objects = list_objects_async(cfg).await.expect("list");
+        let objects = list_objects_async(cfg, crate::config::ProxySettings::default())
+            .await
+            .expect("list");
         assert_eq!(objects.len(), 1);
         assert_eq!(objects[0].key, "vaults/a.kdbx");
         assert_eq!(objects[0].size, 3);
@@ -724,7 +730,9 @@ fn s3_list_objects_async_lists_all_objects_kdbx_first() {
         .expect("rt");
     let cfg = mock_config(spawn_s3_mock_with_xml(MIXED_V2_XML));
     rt.block_on(async move {
-        let objects = list_objects_async(cfg).await.expect("list");
+        let objects = list_objects_async(cfg, crate::config::ProxySettings::default())
+            .await
+            .expect("list");
         let keys: Vec<&str> = objects.iter().map(|o| o.key.as_str()).collect();
         assert_eq!(keys, ["vaults/z.kdbx", "vaults/a.kdbx", "vaults/notes.txt"]);
     });
@@ -887,7 +895,9 @@ fn webdav_list_objects_async_works_from_runtime_worker_thread() {
         .expect("rt");
     let cfg = mock_webdav_config(spawn_webdav_mock());
     rt.block_on(async move {
-        let objects = list_objects_async(cfg).await.expect("list");
+        let objects = list_objects_async(cfg, crate::config::ProxySettings::default())
+            .await
+            .expect("list");
         let keys: Vec<&str> = objects.iter().map(|o| o.key.as_str()).collect();
         // .kdbx first (both are), then key descending.
         assert_eq!(keys, ["vaults/z.kdbx", "vaults/a.kdbx"]);
@@ -976,7 +986,9 @@ fn webdav_named_property_request_filters_collections_and_keeps_extensionless_fil
         names
     });
     let storage = WebDavStorage {
-        client: super::shared_blocking_client().unwrap().clone(),
+        client: super::shared_blocking_client(&crate::config::ProxySettings::default())
+            .unwrap()
+            .clone(),
         auth: None,
         base_url: format!("http://{addr}/dav"),
         list_timeout: Duration::from_secs(3),
@@ -1271,7 +1283,9 @@ fn webdav_http_list_rejects_invalid_document_envelopes() {
         served
     });
     let storage = WebDavStorage {
-        client: super::shared_blocking_client().unwrap().clone(),
+        client: super::shared_blocking_client(&crate::config::ProxySettings::default())
+            .unwrap()
+            .clone(),
         auth: None,
         base_url: format!("http://{addr}/dav"),
         list_timeout: Duration::from_secs(3),
@@ -1433,7 +1447,9 @@ fn webdav_extension_fields_list_get_put_and_read_back_only_the_actual_file() {
         (requests, files)
     });
     let storage = WebDavStorage {
-        client: super::shared_blocking_client().unwrap().clone(),
+        client: super::shared_blocking_client(&crate::config::ProxySettings::default())
+            .unwrap()
+            .clone(),
         auth: None,
         base_url: format!("http://{addr}/dav"),
         list_timeout: Duration::from_secs(3),
