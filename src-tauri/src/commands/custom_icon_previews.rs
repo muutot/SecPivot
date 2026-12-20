@@ -34,8 +34,8 @@ pub(crate) async fn get_custom_icon_previews(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         let inputs = origin.with_target(&app, |target, lifetime| {
             target.custom_icon_preview_inputs(expected_revision, lifetime)
         })?;

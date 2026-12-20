@@ -114,8 +114,8 @@ pub(crate) async fn import_custom_icons(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         let mut prepared = Vec::with_capacity(files.len());
         let mut total = 0usize;
         for (path, name) in files {
@@ -434,8 +434,8 @@ pub(crate) async fn export_custom_icons(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         let sources = origin.with_target(&app, |target, lifetime| {
             target.custom_icon_export_inputs(&uuids, expected_revision, lifetime)
         })?;

@@ -36,8 +36,8 @@ pub(crate) async fn import_entries_with_group_paths(
         .acquire_persistence_async()
         .await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         with_vault_session(
             app.state::<VaultSessions>().inner(),
             app.state::<Mutex<VaultSession>>().inner(),

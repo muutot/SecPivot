@@ -32,8 +32,8 @@ pub(crate) async fn reorder_entries(
     let permit = reserve_icon_worker().map_err(|_| "条目排序正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.reorder_entries(&uuids, movement, expected_revision, lifetime)
         })

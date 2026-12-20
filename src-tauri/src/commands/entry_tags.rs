@@ -48,8 +48,8 @@ pub(crate) async fn mutate_entry_tags(
         .map_err(|_| "标签修改正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         let vaults = app.state::<VaultSessions>();
         let session = app.state::<Mutex<VaultSession>>();
         with_vault_session(

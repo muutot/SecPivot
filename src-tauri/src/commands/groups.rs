@@ -87,8 +87,8 @@ pub(crate) async fn reorder_group(
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.reorder_group(&uuid, movement, expected_revision, lifetime)
         })
@@ -123,8 +123,8 @@ pub(crate) async fn move_group_previous_parent(
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.move_group_previous_parent(&uuid, expected_revision, lifetime)
         })
@@ -160,8 +160,8 @@ pub(crate) async fn sort_groups(
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.sort_groups(&uuid, scope, expected_revision, lifetime)
         })
@@ -196,8 +196,8 @@ pub(crate) async fn duplicate_group(
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             // Read the real persisted configuration after final source admission.
             let settings = app.state::<ConfigStore>().get()?;
@@ -262,8 +262,8 @@ pub(crate) async fn set_group_icon_selection(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.set_group_icon_selection(&uuid, selection.as_ref(), expected_revision, lifetime)
         })
@@ -296,8 +296,8 @@ pub(crate) async fn get_group_properties(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.group_properties_offer(&uuid, expected_revision, lifetime)
         })
@@ -330,8 +330,8 @@ pub(crate) async fn get_auto_type_sequence_suggestions(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.auto_type_sequence_suggestions(&group_uuid, expected_revision, lifetime)
         })
@@ -368,8 +368,8 @@ pub(crate) async fn update_group_properties(
     let permit = reserve_icon_worker()?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.update_group_properties(&uuid, &patch, expected_revision, lifetime)
         })
@@ -468,8 +468,8 @@ pub(crate) async fn set_group_subtree_expanded(
     let permit = reserve_icon_worker().map_err(|_| "分组操作正在进行，请稍后重试")?;
     let persistence = vaults.acquire_persistence_async().await?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _permit = permit;
         let _persistence = persistence;
+        let _permit = permit;
         origin.with_target(&app, |target, lifetime| {
             target.set_group_subtree_expanded(&uuid, expanded, expected_revision, lifetime)
         })
